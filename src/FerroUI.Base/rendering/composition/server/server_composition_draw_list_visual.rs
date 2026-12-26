@@ -1,7 +1,7 @@
 use super::server_draw_items::draw_with_fragment;
 use super::{
-    IServerRenderResource, IServerRenderResourceObserver, IServerVisualContent, ServerCompositionVisual, ServerDrawItems,
-    ServerVisualRenderContext,
+    IServerRenderResource, IServerRenderResourceObserver, IServerVisualContent, OwnDrawing, ServerCompositionVisual,
+    ServerDrawItems, ServerVisualRenderContext,
 };
 use crate::platform::{IDrawingFragment, LtrbRect};
 use crate::rendering::composition::drawing::ServerCompositionRenderData;
@@ -52,6 +52,11 @@ impl ServerCompositionDrawListVisual {
 }
 
 impl IServerVisualContent for ServerCompositionDrawListVisual {
+    fn own_drawing(&self) -> OwnDrawing {
+        let bounds = self.render_commands.borrow().as_ref().and_then(|commands| commands.bounds());
+        bounds.map_or(OwnDrawing::Nothing, OwnDrawing::Within)
+    }
+
     fn compute_own_content_bounds(&self, _visual: &ServerCompositionVisual) -> Option<LtrbRect> {
         let own = self.render_commands.borrow().as_ref().and_then(|commands| commands.bounds());
         match self.items.get() {
@@ -62,6 +67,10 @@ impl IServerVisualContent for ServerCompositionDrawListVisual {
 
     fn draw_items(&self) -> Option<&ServerDrawItems> {
         ServerCompositionDrawListVisual::draw_items(self)
+    }
+
+    fn draws_by_size(&self) -> bool {
+        false
     }
 
     fn deserialize_changes_core(

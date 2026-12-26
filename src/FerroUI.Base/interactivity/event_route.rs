@@ -1,4 +1,5 @@
 use super::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};
+use crate::stored_call::Call2;
 use crate::Ref;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -7,9 +8,32 @@ use std::rc::Rc;
 /// handler is attached to and the args being routed.
 pub type RouteHandler = Rc<dyn Fn(&Interactive, &dyn IRoutedEventArgs)>;
 
+/// Internal handler representation: zero-capture closures and `fn` items are stored as a bare
+/// function pointer (zero heap allocation, zero `Rc` refcount traffic), while capturing closures
+/// share a single `Rc`.
+#[derive(Clone)]
+pub(crate) enum StoredRouteHandler {
+    FnPtr(fn(&Interactive, &dyn IRoutedEventArgs)),
+    /// A closure made here for a handler of its own args type.
+    Typed(Rc<dyn for<'a, 'b> Call2<&'a Interactive, &'b dyn IRoutedEventArgs, ()>>),
+    /// A closure that was given as it is.
+    Shared(RouteHandler),
+}
+
+impl StoredRouteHandler {
+    #[inline]
+    pub(crate) fn invoke(&self, sender: &Interactive, args: &dyn IRoutedEventArgs) {
+        match self {
+            Self::FnPtr(f) => f(sender, args),
+            Self::Typed(rc) => rc.run(sender, args),
+            Self::Shared(rc) => rc(sender, args),
+        }
+    }
+}
+
 struct RouteItem {
     target: Ref<Interactive>,
-    handler: Option<RouteHandler>,
+    handler: Option<StoredRouteHandler>,
     routes: RoutingStrategies,
     handled_events_too: bool,
 }
@@ -53,12 +77,14 @@ fn give_back(mut route: Vec<RouteItem>) {
 pub struct EventRoute {
     event: RoutedEvent,
     route: Option<Vec<RouteItem>>,
+    /// The routes any handler on the list listens to.
+    handler_routes: RoutingStrategies,
 }
 
 impl EventRoute {
     /// Creates a route for a routed event.
     pub fn new<T: ?Sized>(e: &RoutedEvent<T>) -> Self {
-        Self { event: e.as_routed_event(), route: None }
+        Self { event: e.as_routed_event(), route: None, handler_routes: RoutingStrategies::empty() }
     }
 
     /// Whether the route has any handlers.
@@ -74,6 +100,17 @@ impl EventRoute {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) {
+        self.add_stored(target, StoredRouteHandler::Shared(handler), routes, handled_events_too);
+    }
+
+    pub(crate) fn add_stored(
+        &mut self,
+        target: &Ref<Interactive>,
+        handler: StoredRouteHandler,
+        routes: RoutingStrategies,
+        handled_events_too: bool,
+    ) {
+        self.handler_routes |= routes;
         self.route.get_or_insert_with(rent).push(RouteItem {
             target: target.clone(),
             handler: Some(handler),
@@ -120,6 +157,7 @@ impl EventRoute {
 
     /// Releases the route's handler list back to the pool.
     pub fn dispose(&mut self) {
+        self.handler_routes = RoutingStrategies::empty();
         if let Some(route) = self.route.take() {
             give_back(route);
         }
@@ -133,7 +171,7 @@ impl EventRoute {
             self.event.invoke_raised(source, e);
             for entry in route {
                 if let Some(handler) = &entry.handler {
-                    handler(source, e);
+                    handler.invoke(source, e);
                 }
             }
         }
@@ -144,6 +182,14 @@ impl EventRoute {
         let Some(route) = &self.route else { return };
 
         let route_strategy = e.route();
+
+        // Nothing on the route and no class handler listens to this pass, so nothing runs in it, a handler that would add one
+        // included: the targets are not visited (not from upstream; desktop-performance.md, section 9.28). A pointer event is
+        // registered for both passes and is almost always heard in one.
+        if !(self.handler_routes | self.event.class_handler_routes()).intersects(route_strategy) {
+            return;
+        }
+
         let count = route.len();
         let mut last_target: Option<&Ref<Interactive>> = None;
 
@@ -171,7 +217,7 @@ impl EventRoute {
             // Raise the event handler.
             if let Some(handler) = &entry.handler {
                 if entry.routes.contains(route_strategy) && (!e.handled() || entry.handled_events_too) {
-                    handler(&entry.target, e);
+                    handler.invoke(&entry.target, e);
                     if e.route() != route_strategy {
                         e.set_route(route_strategy);
                     }

@@ -4,11 +4,11 @@
 
 `FerroUI.SkiaSharp` provides a **100.00% API- and binary-compatible** drop-in replacement for **both** official `SkiaSharp 3.119.4` (v3) **and** official `SkiaSharp 4.159.0` (v4 + full Skia Graphite GPU API) on `.NET 11`, powered directly by **FerroUI's own Skia build** (`skia-safe = "=0.153.3"` + patched `external/rust-skia-bindings`) with **zero upstream `libSkiaSharp.so` dependency**.
 
-It brings FerroUI's shared-memory interop architecture to Skia 2D/GPU graphics and integrates directly into `FerroUI.Avalonia`'s live Skia backend for zero-copy `DrawingContext.Custom(ICustomDrawOperation)` + `ISkiaSharpApiLeaseFeature` rendering:
+It brings FerroUI's shared-memory interop architecture to Skia 2D/GPU graphics and integrates directly into `FerroUI.DotNet`'s live Skia backend for zero-copy `DrawingContext.Custom(ICustomDrawOperation)` + `ISkiaSharpApiLeaseFeature` rendering:
 
-1. **Zero Upstream `libSkiaSharp`:** Ships as dual-track `FerroUI.SkiaSharp` (`3.119.4-ferroui.1` and `4.159.0-ferroui.1`) sharing the unified `FerroUI.SkiaSharp.Native.*` (`3.119.4-ferroui.1`, C ABI v3) native package family, and automatically strips transitive upstream `SkiaSharp` / `SkiaSharp.NativeAssets.*` via MSBuild `buildTransitive` targets. `FerroUI.Avalonia.Desktop` depends on `FerroUI.SkiaSharp` directly.
-2. **Single Unified Skia Runtime In-Process:** `ferroui-avalonia-native` (`libferroui_avalonia.so`) links `ferroui-skia-capi` (`rlib`) and exposes `FerroAvaloniaApiTable.skia_api_table` (ABI v4, `FerroSkiaApiTable` **v3**). `Avalonia.Skia`'s `[ModuleInitializer]` binds `FerroSkiaNative.BindApiTable(...)` to that table at startup so Avalonia UI rendering and user `SkiaSharp` code share **one** Skia C++ build, **one** font/image cache, and live `*mut skia_safe::Canvas` pointers without duplicating Skia in memory.
-3. **Zero Modifications to `src/FerroUI.CApi/`:** All Skia C ABI symbols live in `bindings/skia/native` (`ferroui-skia-capi`) and the Avalonia custom-draw bridge lives in `bindings/avalonia/native/src/custom_draw.rs`, keeping `git diff src/FerroUI.CApi/` at `+0 B` with 0 ABI breaks.
+1. **Zero Upstream `libSkiaSharp`:** Ships as dual-track `FerroUI.SkiaSharp` (`3.119.4-ferroui.1` and `4.159.0-ferroui.1`) sharing the unified `FerroUI.SkiaSharp.Native.*` (`3.119.4-ferroui.1`, C ABI v3) native package family, and automatically strips transitive upstream `SkiaSharp` / `SkiaSharp.NativeAssets.*` via MSBuild `buildTransitive` targets. `FerroUI.DotNet.Desktop` depends on `FerroUI.SkiaSharp` directly.
+2. **Single Unified Skia Runtime In-Process:** `ferroui-avalonia-native` (`libferroui_avalonia.so`) links `ferroui-skia-capi` (`rlib`) and exposes `FerroAvaloniaApiTable.skia_api_table` (ABI v4, `FerroSkiaApiTable` **v3**). `Avalonia.Skia`'s `[ModuleInitializer]` binds `FerroSkiaNative.BindApiTable(...)` to that table at startup so the rendering of the UI and user `SkiaSharp` code share **one** Skia C++ build, **one** font/image cache, and live `*mut skia_safe::Canvas` pointers without duplicating Skia in memory.
+3. **Zero Modifications to `src/FerroUI.CApi/`:** All Skia C ABI symbols live in `bindings/skia/native` (`ferroui-skia-capi`) and the custom-draw bridge lives in `bindings/dotnet/native/src/custom_draw.rs`, keeping `git diff src/FerroUI.CApi/` at `+0 B` with 0 ABI breaks.
 4. **Dual-Track 100.00% Binary Compatibility:** Built from a single codebase with `-p:FerroSkiaApiMajor=3|4` (`FERRO_SKIA_V4`), `AssemblyName = SkiaSharp`, and OSS `PublicSign` matching official `PublicKeyToken = 0738eb9f132ed756`:
    - **v3 Track (`3.119.4-ferroui.1`, `SkiaSharp v3.119.0.0`):** `205/205` types (**100.00%**), `3,149/3,149` `lib/` members (**100.00%**), `3,141/3,141` `ref/` members (**100.00%**), **0 issues** (plus additive v4/Graphite APIs available immediately on v3!).
    - **v4 Track (`4.159.0-ferroui.1`, `SkiaSharp v4.159.0.0`):** `253/253` `lib/` types (**100.00%**), `3,657/3,657` `lib/` members (**100.00%**), `251/251` `ref/` types & `3,502/3,502` `ref/` members (**100.00%**), **0 issues**.
@@ -19,7 +19,7 @@ It brings FerroUI's shared-memory interop architecture to Skia 2D/GPU graphics a
 
 ```mermaid
 flowchart LR
-    App["Avalonia / SkiaSharp v3 & v4 App (.NET 11)<br/>SKCanvas / SKPaint / SKPathBuilder / SKMesh / SKGraphite*"]
+    App["FerroUI.DotNet / SkiaSharp v3 & v4 App (.NET 11)<br/>SKCanvas / SKPaint / SKPathBuilder / SKMesh / SKGraphite*"]
     Lease["Avalonia.Skia<br/>Pooled ISkiaSharpApiLeaseFeature<br/>(0 allocs/frame)"]
     RingCS["FerroSkiaRing v2 (.NET TLS, 1 MB)<br/>4B compact headers + constant-folded single-branch encoders<br/>ColorOnly (4B) / ReuseLastPaint (0B) / Peephole Fusion / RawPath"]
     RingRS["ferroui-skia-capi (Rust, C ABI v3)<br/>Hot/Cold L1i replay loop + Zero-FFI direct SkPaint writes<br/>Single-concat T*R matrix + SkPath::polygon & SkPath::raw"]
@@ -112,18 +112,18 @@ Verified via `FerroUI.Avalonia.ApiCompat --prefix SkiaSharp` directly on DLLs ex
 | `Record_TransformScale_10k` (compact `Translate+Scale`) | 3,739.2 / 3,686.9 µs | **3,576.1 / 3,506.9 µs** | **1.05× faster** | Recorded `SKPicture` |
 | `V4_Record_PathBuilder_60x120` (pooled `SKPathBuilder`) | 246.3 / 236.7 µs | **219.3 / 206.5 µs** | **1.12× faster (1.15× P50)** | Recorded `SKPicture` |
 
-### 5.3 Cranpose Skia `ICustomDrawOperation` + `ISkiaSharpApiLeaseFeature` Benchmark (Xvfb 1280×820×24, 120 Completed Rendered Frames)
+### 5.3 Skia `ICustomDrawOperation` + `ISkiaSharpApiLeaseFeature` Benchmark (Xvfb 1280×820×24, 120 Completed Rendered Frames)
 
-Identical C# Avalonia application executed head-to-head on **Original Avalonia 12.2.1 + Official `SkiaSharp 3.119.4`** vs **`FerroUI.Avalonia 12.2.1-ferroui.1` (`all-linux`, Skia) + `FerroUI.SkiaSharp 3.119.4-ferroui.1` (Round 6)** (verified **0 `libSkiaSharp.so`** in output):
+Identical C# application executed head-to-head on **Official packages 12.2.1 + official `SkiaSharp 3.119.4`** vs **`FerroUI.DotNet 12.2.1-ferroui.1` (`all-linux`, Skia) + `FerroUI.SkiaSharp 3.119.4-ferroui.1` (Round 6)** (verified **0 `libSkiaSharp.so`** in output):
 
-| Scene | Metric | Original Avalonia + Official `SkiaSharp` | Round 4 FerroUI | **Round 6 FerroUI (Ring v2 + C ABI v3)** | Improvement |
+| Scene | Metric | Official packages + official `SkiaSharp` | Round 4 FerroUI | **Round 6 FerroUI (Ring v2 + C ABI v3)** | Improvement |
 |---|---|---:|---:|---:|---|
-| **Cranpose Skia Gauntlet** (60 Sparkline Cards, ~9,000 Skia ops/frame) | **Sustained FPS** | 38.51 FPS | 42.99 FPS | **52.89 FPS** | **1.37× vs Official (+37.3%), +23.0% vs R4** |
+| **Skia Gauntlet** (60 Sparkline Cards, ~9,000 Skia ops/frame) | **Sustained FPS** | 38.51 FPS | 42.99 FPS | **52.89 FPS** | **1.37× vs Official (+37.3%), +23.0% vs R4** |
 | | Mean / P50 / P95 / P99 Frame Time | 25.97 / 23.47 / 46.84 / 55.71 ms | 23.26 / 21.49 / 35.26 / 50.98 ms | **18.91 / 18.17 / 23.25 / 34.11 ms** | **-27.2% mean, -50.4% P95 (2.01×), -38.8% P99** |
 | | In-Lease Skia Draw Time (Mean / P50) | 14.03 / 12.77 ms | 14.87 / 13.77 ms | **12.42 / 12.11 ms** | **-11.5% vs Official, -16.5% vs R4** |
 | | Time to First Frame (TTFF) | 450.86 ms | 229.75 ms | **208.92 ms** | **2.16× faster** |
 | | Framebuffer Non-Black Coverage | 98.0% | 98.0% | **98.0%** | **Exact match** |
-| **Cranpose Skia Patchwork** (2,000 Rotating Vector Tiles, 12,000 ops/frame) | **Sustained FPS** | 29.06 FPS | 35.88 FPS | **39.81 FPS** | **1.37× vs Official (+37.0%), +11.0% vs R4** |
+| **Skia Patchwork** (2,000 Rotating Vector Tiles, 12,000 ops/frame) | **Sustained FPS** | 29.06 FPS | 35.88 FPS | **39.81 FPS** | **1.37× vs Official (+37.0%), +11.0% vs R4** |
 | | Mean / P50 / P95 / P99 Frame Time | 34.41 / 32.34 / 44.68 / 68.71 ms | 27.87 / 23.40 / 49.88 / 55.37 ms | **25.12 / 24.12 / 29.68 / 39.56 ms** | **-27.0% mean, -33.6% P95, -42.4% P99** |
 | | In-Lease Skia Draw Time (Mean / P50) | 21.94 / 20.82 ms | 18.09 / 17.71 ms | **18.75 / 18.04 ms** | **-14.6% vs Official** |
 | | Time to First Frame (TTFF) | 440.59 ms | 222.14 ms | **212.85 ms** | **2.07× faster** |

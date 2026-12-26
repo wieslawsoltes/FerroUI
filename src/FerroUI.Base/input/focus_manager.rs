@@ -229,9 +229,19 @@ impl FocusManager {
         }
     }
 
-    /// Clears the focus if `scope` is the current focus root.
+    /// Clears the focus if `scope`, a window that closes, is the current focus root. An element that has the focus in another
+    /// window keeps it (docs/porting/DEVIATIONS.md, Input).
     pub fn remove_focus_root(&self, scope: &StyledElement) {
-        if self.focus_root().is_some_and(|root| std::ptr::eq::<StyledElement>(&*root, scope)) {
+        if self.focus_root().is_none_or(|root| !std::ptr::eq::<StyledElement>(&*root, scope)) {
+            return;
+        }
+        let is_elsewhere = Self::current()
+            .filter(|current| Self::is_visible(current))
+            .and_then(|current| Self::get_focus_root(&*Self::get_focus_scope(&current)?))
+            .is_some_and(|root| !std::ptr::eq::<StyledElement>(&*root, scope));
+        if is_elsewhere {
+            self.set_focus_root(None);
+        } else {
             self.focus(None, NavigationMethod::Unspecified, KeyModifiers::NONE);
         }
     }
@@ -290,7 +300,7 @@ impl FocusManager {
 
     fn get_focus_root(scope: &StyledElement) -> Option<Ref<StyledElement>> {
         let visual = scope.downcast_ref::<Visual>()?;
-        let mut root = visual.get_input_root()?.focus_root();
+        let mut root = Self::own_root(visual).unwrap_or(visual.get_input_root()?.focus_root());
 
         loop {
             let parent_root = root
@@ -306,6 +316,21 @@ impl FocusManager {
         }
 
         Some(root.upcast())
+    }
+
+    /// The root a binding has within a window, where `visual` is in one: what is focused in it is remembered there, as in a window.
+    #[cfg(feature = "language-binding")]
+    fn own_root(visual: &Visual) -> Option<Ref<InputElement>> {
+        let root = visual.attached_logical_root()?.downcast::<InputElement>().ok()?;
+        let of_root: &Visual = &root;
+        std::iter::successors(Some(visual.to_ref()), |above| above.visual_parent())
+            .any(|above| std::ptr::eq(&*above, of_root))
+            .then_some(root.clone())
+    }
+
+    #[cfg(not(feature = "language-binding"))]
+    fn own_root(_visual: &Visual) -> Option<Ref<InputElement>> {
+        None
     }
 
     /// Global handler for pointer pressed and released: moves focus to the
@@ -355,7 +380,7 @@ impl FocusManager {
     /// Panics for directions other than next, previous, up, down, left and
     /// right.
     pub fn try_move_focus(&self, direction: NavigationDirection, options: Option<&FindNextElementOptions>) -> bool {
-        Self::validate_direction(direction);
+        crate::unless_refused!(Self::validate_direction(direction), return false);
 
         let mut focus_options = self.to_focus_options(options, true);
         let start = options.and_then(|o| o.focused_element.clone()).or_else(Self::current);
@@ -411,7 +436,7 @@ impl FocusManager {
         direction: NavigationDirection,
         options: Option<&FindNextElementOptions>,
     ) -> Option<Element> {
-        Self::validate_direction(direction);
+        crate::unless_refused!(Self::validate_direction(direction), return None);
 
         let mut focus_options = self.to_focus_options(options, false);
         let start = options.and_then(|o| o.focused_element.clone()).or_else(Self::current);
@@ -431,7 +456,7 @@ impl FocusManager {
                 | NavigationDirection::Left
                 | NavigationDirection::Right
         ) {
-            panic!(
+            crate::refuse!(Argument, return,
                 "Only Next, Previous, Up, Down, Left and Right directions are supported (got {direction:?})"
             );
         }

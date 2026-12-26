@@ -30,13 +30,13 @@ ferro_class_info!(MaterialTextFieldBorder {
     new: MaterialTextFieldBorder::new
 });
 ferro_impl_classes!(MaterialTextFieldBorder:InteractiveImpl,InputElementImpl,LayoutableImpl,ControlImpl);
-impl StyledElementImpl for MaterialTextFieldBorder {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for MaterialTextFieldBorder {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         // Retain Border#BorderElement selectors in TextBox-derived editor themes
         // and application styles. The cutout properties use explicit owners.
         <Border as StaticType>::TYPE
     }
-}
+} }
 impl FerroObjectImpl for MaterialTextFieldBorder {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -102,6 +102,7 @@ ferro_properties! {impl MaterialTextFieldBorder {
     pub fn notch_open_property()->StyledProperty<f64>{FerroProperty::register::<MaterialTextFieldBorder,_>("NotchOpen",0.0)}
 }}
 impl MaterialTextFieldBorder {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Border::construct(),
@@ -110,7 +111,7 @@ impl MaterialTextFieldBorder {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn notch_start(&self) -> f64 {
         self.get_value(Self::notch_start_property())

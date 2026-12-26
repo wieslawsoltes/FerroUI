@@ -52,6 +52,17 @@ pub unsafe extern "C" fn ferro_animation_factory_create_fade_in(initial_delay: F
     })
 }
 
+/// Calls `ferroui_xaml_behaviors_animations::AnimationFactory::create_fade_in` (generated; see `include/ferroui_xaml_behaviors_animations.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animation_factory_create_fade_in_by_value(initial_delay: ::ferroui_capi_base::FerroBaseSignedDuration, duration: ::ferroui_capi_base::FerroBaseSignedDuration, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_xaml_behaviors_animations::AnimationFactory::create_fade_in(initial_delay.into_rust()?, duration.into_rust()?);
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_behaviors_animations::AnimationFactory::create_fade_in_timeline` (generated; see `include/ferroui_xaml_behaviors_animations.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_animation_factory_create_fade_in_timeline(initial_delay: FerroHandle, fade_completion_time: FerroHandle, total_duration: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -61,6 +72,17 @@ pub unsafe extern "C" fn ferro_animation_factory_create_fade_in_timeline(initial
         let fade_completion_time = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(fade_completion_time)?;
         let total_duration = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(total_duration)?;
         let result = ::ferroui_xaml_behaviors_animations::AnimationFactory::create_fade_in_timeline(initial_delay, fade_completion_time, total_duration);
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_behaviors_animations::AnimationFactory::create_fade_in_timeline` (generated; see `include/ferroui_xaml_behaviors_animations.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_animation_factory_create_fade_in_timeline_by_value(initial_delay: ::ferroui_capi_base::FerroBaseSignedDuration, fade_completion_time: ::ferroui_capi_base::FerroBaseSignedDuration, total_duration: ::ferroui_capi_base::FerroBaseSignedDuration, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_xaml_behaviors_animations::AnimationFactory::create_fade_in_timeline(initial_delay.into_rust()?, fade_completion_time.into_rust()?, total_duration.into_rust()?);
         out.set(shim::handle(&result)?);
         Ok(())
     })
@@ -149,6 +171,17 @@ pub unsafe extern "C" fn ferro_fluid_move_animation_create(offset_x: f64, offset
     })
 }
 
+/// Calls `ferroui_xaml_behaviors_animations::FluidMoveAnimation::create` (generated; see `include/ferroui_xaml_behaviors_animations.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_fluid_move_animation_create_by_value(offset_x: f64, offset_y: f64, duration: ::ferroui_capi_base::FerroBaseSignedDuration, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_xaml_behaviors_animations::FluidMoveAnimation::create(offset_x, offset_y, duration.into_rust()?);
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_behaviors_animations::FluidMoveAnimation::run` (generated; see `include/ferroui_xaml_behaviors_animations.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_fluid_move_animation_run(target_: FerroHandle, offset_x: f64, offset_y: f64, duration: FerroHandle) -> FerroStatus {
@@ -156,6 +189,16 @@ pub extern "C" fn ferro_fluid_move_animation_run(target_: FerroHandle, offset_x:
         let target_ = shim::object::<::ferroui_controls::Control>(target_)?;
         let duration = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(duration)?;
         ::ferroui_xaml_behaviors_animations::FluidMoveAnimation::run(&target_, offset_x, offset_y, duration);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_behaviors_animations::FluidMoveAnimation::run` (generated; see `include/ferroui_xaml_behaviors_animations.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_fluid_move_animation_run_by_value(target_: FerroHandle, offset_x: f64, offset_y: f64, duration: ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let target_ = shim::object::<::ferroui_controls::Control>(target_)?;
+        ::ferroui_xaml_behaviors_animations::FluidMoveAnimation::run(&target_, offset_x, offset_y, duration.into_rust()?);
         Ok(())
     })
 }
@@ -168,6 +211,18 @@ pub unsafe extern "C" fn ferro_fluid_move_animation_try_run(target_: FerroHandle
         let target_ = shim::optional_object::<::ferroui_controls::Control>(target_)?;
         let duration = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(duration)?;
         let result = ::ferroui_xaml_behaviors_animations::FluidMoveAnimation::try_run(target_.as_deref(), offset_x, offset_y, duration);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_behaviors_animations::FluidMoveAnimation::try_run` (generated; see `include/ferroui_xaml_behaviors_animations.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_fluid_move_animation_try_run_by_value(target_: FerroHandle, offset_x: f64, offset_y: f64, duration: ::ferroui_capi_base::FerroBaseSignedDuration, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let target_ = shim::optional_object::<::ferroui_controls::Control>(target_)?;
+        let result = ::ferroui_xaml_behaviors_animations::FluidMoveAnimation::try_run(target_.as_deref(), offset_x, offset_y, duration.into_rust()?);
         out.set(result);
         Ok(())
     })

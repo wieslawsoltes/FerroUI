@@ -16,7 +16,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct WriteableBitmapRef(pub Rc<WriteableBitmap>);
 
-ferroui_base::styled_value!(WriteableBitmapRef);
+ferroui_base::styled_value!(shared WriteableBitmapRef);
 
 impl WriteableBitmapRef {
     /// The handle of `bitmap`.

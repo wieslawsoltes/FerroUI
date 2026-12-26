@@ -7,7 +7,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct AssignedBinding(pub Rc<dyn BindingBase>);
 
-ferroui_base::styled_value!(AssignedBinding);
+ferroui_base::styled_value!(shared AssignedBinding);
 
 impl AssignedBinding {
     /// Wraps a binding.

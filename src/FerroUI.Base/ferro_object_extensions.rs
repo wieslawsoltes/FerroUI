@@ -8,7 +8,8 @@ use crate::{
     AttachedProperty, BoxedValue, DirectProperty, DirectPropertyBase, FerroObject, FerroProperty,
     FerroPropertyChangedEventArgs, ObjectType, PropertyValue, StyledProperty, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 /// Converts an observable to a binding (`source.ToBinding()`).
@@ -428,7 +429,10 @@ impl FerroObjectExtensions for FerroObject {
     }
 
     fn get_base_value_untyped(&self, property: &'static FerroProperty) -> BoxedValue {
-        property.routes().route_get_base_value(self)
+        if property.is_direct() {
+            return self.get_value_untyped(property);
+        }
+        self.values().get_boxed_base_value(property).unwrap_or_else(FerroProperty::unset_value)
     }
 }
 
@@ -451,13 +455,8 @@ impl ObjectPropertyChangedObservable {
     /// [`detach`](Subscription::detach) to keep it for the life of the
     /// object.
     pub fn subscribe(&self, handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static) -> Subscription {
-        let property = self.property;
         Subscription::new(match self.target.upgrade() {
-            Some(target) => target.property_changed(move |e| {
-                if e.property() == property {
-                    handler(e);
-                }
-            }).detach(),
+            Some(target) => target.property_changed_for(self.property.id(), handler).detach(),
             None => Disposable::empty(),
         })
     }
@@ -480,6 +479,11 @@ impl ObjectPropertyChangedObservable {
     }
 }
 
+/// The observable of what `read` gives for a property of an object.
+pub(crate) fn observable_of<T: PropertyValue>(target: &FerroObject, property: &'static FerroProperty, read: fn(&FerroObject) -> T) -> Rc<dyn IObservable<T>> {
+    PropertyObservable::create(target, property, read, |a, b| a == b, true)
+}
+
 /// An observable over the value of a property on an object.
 ///
 /// Listens to the object's change notifications while it has observers, and
@@ -495,7 +499,8 @@ struct PropertyObservable<TResult: Clone + 'static> {
     value: RefCell<Option<TResult>>,
     observers: RefCell<Vec<(u64, Rc<dyn IObserver<TResult>>)>>,
     next_id: Cell<u64>,
-    subscription: RefCell<Option<Subscription>>,
+    /// The subscription to the changes of the property on the object.
+    token: Cell<Option<u64>>,
 }
 
 impl<TResult: Clone + 'static> PropertyObservable<TResult> {
@@ -516,7 +521,7 @@ impl<TResult: Clone + 'static> PropertyObservable<TResult> {
             value: RefCell::new(None),
             observers: RefCell::new(Vec::new()),
             next_id: Cell::new(0),
-            subscription: RefCell::new(None),
+            token: Cell::new(None),
         })
     }
 
@@ -527,13 +532,13 @@ impl<TResult: Clone + 'static> PropertyObservable<TResult> {
         // The handler keeps the observable alive for as long as it has
         // observers, even if the caller dropped its own reference.
         let Some(this) = self.this.upgrade() else { return };
-        *self.subscription.borrow_mut() = Some(target.property_changed(move |e| this.property_changed(e)));
+        // For this property alone: the changes of the others do not reach it.
+        self.token.set(Some(target.add_property_changed_handler_for(self.property.id(), Rc::new(move |e| this.property_changed(e)))));
     }
 
     fn deinitialize(&self) {
-        let subscription = self.subscription.take();
-        if let Some(subscription) = subscription {
-            subscription.dispose();
+        if let (Some(token), Some(target)) = (self.token.take(), self.target.upgrade()) {
+            target.remove_property_changed_handler(token);
         }
         if self.clear_value_on_deinitialize {
             *self.value.borrow_mut() = None;
@@ -541,9 +546,6 @@ impl<TResult: Clone + 'static> PropertyObservable<TResult> {
     }
 
     fn property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if e.property() != self.property {
-            return;
-        }
         let new_value = (self.read)(e.sender());
         let changed = match &*self.value.borrow() {
             Some(current) => !(self.same)(&new_value, current),

@@ -71,6 +71,10 @@ FerroStatus ferro_designer_collaboration_host_presence_ttl_ms(uint64_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_host_error_new(int32_t code, const char* message, int64_t message_length, FerroHandle* out);
 
+// Calls `ferroui_designer_collaboration_host::HostError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_host_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_designer_collaboration_host::Secret::expose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_secret_expose(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);

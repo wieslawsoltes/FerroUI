@@ -1279,8 +1279,14 @@ impl IDrawingContextImpl for DrawingContext {
         #[cfg(feature = "metal")]
         self.begin_layer(1., 0, Some(bounds));
         #[cfg(not(feature = "metal"))]
-        self.bitmap
-            .context(|c| unsafe { ffi::q_begin_layer(c, 1., 0) });
+        if bounds.width > 0. && bounds.height > 0. && self.prepare() {
+            let rect = [bounds.x, bounds.y, bounds.width, bounds.height];
+            self.bitmap
+                .context(|c| unsafe { ffi::q_begin_layer_bounds(c, 1., 0, rect.as_ptr()) });
+        } else {
+            self.bitmap
+                .context(|c| unsafe { ffi::q_begin_layer(c, 1., 0) });
+        }
     }
     fn pop_layer(&mut self) {
         self.bitmap.context(|c| unsafe { ffi::q_end_layer(c) });
@@ -1297,8 +1303,14 @@ impl IDrawingContextImpl for DrawingContext {
             #[cfg(feature = "metal")]
             self.begin_layer(opacity, mode, Some(bounds));
             #[cfg(not(feature = "metal"))]
-            self.bitmap
-                .context(|c| unsafe { ffi::q_begin_layer(c, opacity, mode) });
+            if bounds.width > 0. && bounds.height > 0. && self.prepare() {
+                let rect = [bounds.x, bounds.y, bounds.width, bounds.height];
+                self.bitmap
+                    .context(|c| unsafe { ffi::q_begin_layer_bounds(c, opacity, mode, rect.as_ptr()) });
+            } else {
+                self.bitmap
+                    .context(|c| unsafe { ffi::q_begin_layer(c, opacity, mode) });
+            }
             true
         } else {
             false
@@ -1311,8 +1323,19 @@ impl IDrawingContextImpl for DrawingContext {
         #[cfg(feature = "metal")]
         self.begin_layer(opacity, 0, bounds);
         #[cfg(not(feature = "metal"))]
-        self.bitmap
-            .context(|c| unsafe { ffi::q_begin_layer(c, opacity, 0) });
+        if let Some(bounds) = bounds.filter(|r| r.width > 0. && r.height > 0.) {
+            if self.prepare() {
+                let rect = [bounds.x, bounds.y, bounds.width, bounds.height];
+                self.bitmap
+                    .context(|c| unsafe { ffi::q_begin_layer_bounds(c, opacity, 0, rect.as_ptr()) });
+            } else {
+                self.bitmap
+                    .context(|c| unsafe { ffi::q_begin_layer(c, opacity, 0) });
+            }
+        } else {
+            self.bitmap
+                .context(|c| unsafe { ffi::q_begin_layer(c, opacity, 0) });
+        }
     }
     fn pop_opacity(&mut self) {
         self.pop_layer()
@@ -1384,6 +1407,106 @@ impl IDrawingContextImpl for DrawingContext {
     }
     fn pop_text_options(&mut self) {
         self.text_options.pop();
+    }
+    fn prefers_primitive_batches(&self) -> bool {
+        cfg!(feature = "metal")
+    }
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
+        #[cfg(not(feature = "metal"))]
+        {
+            ferroui_base::rendering::replay_primitive_batches_default(self, batches);
+        }
+        #[cfg(feature = "metal")]
+        {
+            use ferroui_base::rendering::{
+                rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
+            };
+            if batches.is_empty() {
+                return;
+            }
+            let saved_transform = self.transform();
+            let mut current_transform = saved_transform;
+            for batch in batches {
+                match batch {
+                    UiPrimitiveBatch::Quads(quads) => {
+                        for quad in *quads {
+                            let w = quad.bounds[2] as f64;
+                            let h = quad.bounds[3] as f64;
+                            if w <= 0.0 || h <= 0.0 {
+                                continue;
+                            }
+                            let m = quad.matrix();
+                            if m != current_transform {
+                                self.set_transform(m);
+                                current_transform = m;
+                            }
+                            let clip = quad.local_clip();
+                            if let Some(clip_rect) = clip {
+                                self.push_clip(clip_rect);
+                            }
+                            let c = quad.corner_radii;
+                            let is_rounded = (quad.flags & UI_QUAD_IS_ROUNDED) != 0;
+                            let uniform = !is_rounded || (c[0] == c[1] && c[1] == c[2] && c[2] == c[3]);
+                            if uniform && self.prepare() {
+                                let radius = if is_rounded { c[0] as f64 } else { 0.0 };
+                                let rect = [quad.bounds[0] as f64, quad.bounds[1] as f64, w, h, radius, radius];
+                                if (quad.flags & UI_QUAD_HAS_FILL) != 0 {
+                                    let [red, green, blue, alpha] =
+                                        color(rgba_f32_to_color(quad.fill_rgba), quad.opacity as f64);
+                                    self.bitmap.context(|ctx| unsafe {
+                                        ffi::qm_rectangle(ctx, rect.as_ptr(), red, green, blue, alpha)
+                                    });
+                                }
+                                if (quad.flags & UI_QUAD_HAS_BORDER) != 0 && quad.border_width > 0.0 {
+                                    let [red, green, blue, alpha] =
+                                        color(rgba_f32_to_color(quad.border_rgba), quad.opacity as f64);
+                                    self.bitmap.context(|ctx| unsafe {
+                                        ffi::qm_rectangle_stroke(
+                                            ctx,
+                                            rect.as_ptr(),
+                                            quad.border_width as f64,
+                                            red,
+                                            green,
+                                            blue,
+                                            alpha,
+                                        )
+                                    });
+                                }
+                            } else {
+                                let single = [*quad];
+                                ferroui_base::rendering::replay_primitive_batches_default(
+                                    self,
+                                    &[UiPrimitiveBatch::Quads(&single)],
+                                );
+                            }
+                            if clip.is_some() {
+                                self.pop_clip();
+                            }
+                        }
+                    }
+                    other => {
+                        let single = match other {
+                            UiPrimitiveBatch::Shadows(s) => UiPrimitiveBatch::Shadows(s),
+                            UiPrimitiveBatch::GlyphRuns { font_key, items } => {
+                                UiPrimitiveBatch::GlyphRuns { font_key: *font_key, items }
+                            }
+                            UiPrimitiveBatch::Sprites { texture_key, items } => {
+                                UiPrimitiveBatch::Sprites { texture_key: *texture_key, items }
+                            }
+                            UiPrimitiveBatch::Quads(_) => unreachable!(),
+                        };
+                        if current_transform != saved_transform {
+                            self.set_transform(saved_transform);
+                        }
+                        ferroui_base::rendering::replay_primitive_batches_default(self, &[single]);
+                        current_transform = self.transform();
+                    }
+                }
+            }
+            if current_transform != saved_transform {
+                self.set_transform(saved_transform);
+            }
+        }
     }
     #[cfg(feature = "metal")]
     fn as_drawing_context_impl_with_effects(

@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::{DatePickerPresenter, DatePickerSelectedValueChangedEventArgs, PickerPresenterBase};
 use crate::primitives::popup_positioning::{PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment};
 use crate::primitives::{Popup, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
@@ -339,6 +340,7 @@ ferro_properties! {
 
 impl DatePicker {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -362,7 +364,7 @@ impl DatePicker {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The vertical alignment of the content within the control.
@@ -403,7 +405,7 @@ impl DatePicker {
 
     fn coerce_max_year(sender: &FerroObject, value: DateTimeOffset) -> DateTimeOffset {
         if value < sender.get_value(Self::min_year_property()) {
-            panic!("MaxYear cannot be less than MinYear");
+            ferroui_base::refuse!(State, return sender.get_value(Self::max_year_property()), "MaxYear cannot be less than MinYear");
         }
 
         value
@@ -426,7 +428,7 @@ impl DatePicker {
 
     fn coerce_min_year(sender: &FerroObject, value: DateTimeOffset) -> DateTimeOffset {
         if value > sender.get_value(Self::max_year_property()) {
-            panic!("MinYear cannot be greater than MaxYear");
+            ferroui_base::refuse!(State, return sender.get_value(Self::min_year_property()), "MinYear cannot be greater than MaxYear");
         }
 
         value
@@ -548,7 +550,7 @@ impl DatePicker {
             (day_text, if self.day_visible() { index_of_ignore_case(fmt, 'd') } else { -1 }),
         ];
 
-        columns.sort_by_key(|column| column.1);
+        columns.sort_shared_by_key(|column| column.1);
         container.column_definitions().clear();
 
         let mut column_index = 0;
@@ -619,10 +621,10 @@ impl DatePicker {
             return;
         }
         let Some(presenter) = self.presenter.borrow().clone() else {
-            panic!("No DatePickerPresenter found.");
+            ferroui_base::refuse!(State, return, "No DatePickerPresenter found.");
         };
         let Some(popup) = self.popup.borrow().clone() else {
-            panic!("No Popup found.");
+            ferroui_base::refuse!(State, return, "No Popup found.");
         };
 
         let open_visible = self.opened_via_keyboard.get()

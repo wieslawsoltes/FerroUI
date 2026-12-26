@@ -120,13 +120,13 @@ ferro_impl_classes!(
 );
 ferro_class_info!(PropertyValueEditorView { new: PropertyValueEditorView::new });
 
-impl StyledElementImpl for PropertyValueEditorView {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PropertyValueEditorView {
     fn on_data_context_changed(this: &Self) {
         Self::parent_on_data_context_changed(this);
 
         this.refresh();
     }
-}
+} }
 
 impl VisualImpl for PropertyValueEditorView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -199,6 +199,7 @@ fn format_number(value: f64) -> String {
 }
 
 impl PropertyValueEditorView {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: UserControl::construct(),
@@ -270,7 +271,7 @@ impl PropertyValueEditorView {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// `Property => (PropertyViewModel?)DataContext`: the property of the data context, which is

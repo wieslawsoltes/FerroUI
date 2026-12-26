@@ -31,6 +31,8 @@ pub(crate) fn metadata_generation() -> u32 {
 
 /// Makes every kept copy of a property value read its property again: metadata changed.
 pub(crate) fn advance_metadata_generation() {
+    #[cfg(feature = "language-binding")]
+    crate::language_binding::advance_hearing();
     // Never zero: the stamp of a copy that was never read is zero.
     let _ = METADATA_GENERATION
         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |generation| Some(generation.wrapping_add(1).max(1)));

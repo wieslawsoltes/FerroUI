@@ -1,7 +1,7 @@
 //! Port of `MarkupExtensions/DynamicResourceExtension.cs`.
 
 use super::StaticResourceExtension;
-use crate::data::{DynamicResourceAnchor, DynamicResourceExpression, HeldAnchor};
+use crate::data::{DynamicResourceAnchor, DynamicResourceExpression, HeldAnchor, ResourceAdapter};
 use crate::object_casts::resource_key_of;
 use crate::xaml_il::runtime::{IFerroXamlIlParentStackProvider, XamlIlContext};
 use crate::{FromXamlObject, IProvideValueTarget, ServiceProviderExtensions};
@@ -28,6 +28,8 @@ pub struct DynamicResourceExtension {
     /// `resource_key` by the first of them: a text key is one shared string
     /// for all of them, where each made a copy of its own.
     lookup_key: RefCell<Option<ResourceKey>>,
+    /// What makes a resource a value of the property, for a property of a host language.
+    adapter: Option<ResourceAdapter>,
 }
 
 impl DynamicResourceExtension {
@@ -39,6 +41,35 @@ impl DynamicResourceExtension {
             theme_variant: RefCell::new(None),
             resource_key: RefCell::new(None),
             lookup_key: RefCell::new(None),
+            adapter: None,
+        })
+    }
+
+    /// Creates an extension for a host language. `host` or `provider` is where an object that is no element looks, `priority`
+    /// the one of a value that is bound, and `adapter` makes the resource a value of a property whose values only the host
+    /// language knows.
+    #[doc(hidden)]
+    pub fn for_language(
+        key: ResourceKey,
+        host: Option<ResourceHostRef>,
+        provider: Option<Rc<dyn IResourceProvider>>,
+        theme_variant: Option<ThemeVariant>,
+        priority: BindingPriority,
+        adapter: Option<ResourceAdapter>,
+    ) -> Rc<Self> {
+        let anchor = match host {
+            Some(ResourceHostRef::Element(element)) => Some(DynamicResourceAnchor::Element(element)),
+            Some(host) => Some(DynamicResourceAnchor::Host(host)),
+            None => provider.map(DynamicResourceAnchor::Provider),
+        };
+        Rc::new_cyclic(|this| Self {
+            this: this.clone(),
+            anchor: RefCell::new(anchor.map(HeldAnchor::from)),
+            priority: Cell::new(priority),
+            theme_variant: RefCell::new(theme_variant),
+            resource_key: RefCell::new(None),
+            lookup_key: RefCell::new(Some(key)),
+            adapter,
         })
     }
 
@@ -249,6 +280,7 @@ pub(crate) fn bind_dynamic_resource_at(
                 self.place.anchor.clone().flatten(),
                 self.place.theme_variant.clone(),
                 if self.place.in_control_template { BindingPriority::Template } else { BindingPriority::LocalValue },
+                None,
             )
         }
     }
@@ -267,6 +299,22 @@ impl crate::reload_resources::AnchorOwner for DynamicResourceExtension {
 }
 
 impl BindingBase for DynamicResourceExtension {
+    fn is_resource_reference(&self) -> bool {
+        true
+    }
+
+    fn resolve_resource(
+        &self,
+        target: &StyledElement,
+        property: &'static FerroProperty,
+        found: &mut ferroui_base::data::ResourceFound,
+    ) -> Option<Option<BoxedValue>> {
+        // At an element the expression looks up from the element, for its theme variant: the anchor and the theme variant
+        // of the place are for other targets.
+        let key = self.lookup_key()?;
+        Some(crate::data::resolve_for_element(&key, target, property, self.adapter.as_ref(), found))
+    }
+
     /// # Panics
     /// Panics if the resource key is not set.
     fn create_instance(
@@ -275,15 +323,16 @@ impl BindingBase for DynamicResourceExtension {
         target_property: Option<&'static FerroProperty>,
         _anchor: Option<&Ref<FerroObject>>,
     ) -> Rc<dyn BindingExpressionBase> {
-        let Some(resource_key) = self.lookup_key() else {
-            panic!("DynamicResource must have a ResourceKey.");
-        };
+        let resource_key = self
+            .lookup_key()
+            .unwrap_or_else(|| ferroui_base::refuse!(State, ResourceKey::from(""), "DynamicResource must have a ResourceKey."));
         let _ = (target, target_property);
         DynamicResourceExpression::with_held_anchor(
             resource_key,
             self.anchor.borrow().clone(),
             self.theme_variant.borrow().clone(),
             self.priority.get(),
+            self.adapter.clone(),
         )
     }
 

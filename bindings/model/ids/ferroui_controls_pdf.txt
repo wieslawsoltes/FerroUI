@@ -88,3 +88,4 @@
 87	constructor ferroui_controls_pdf::PdfTextSelection::normalized
 88	method ferroui_controls_pdf::PdfTextSelection::len
 89	method ferroui_controls_pdf::PdfTextSelection::is_empty
+90	method ferroui_controls_pdf::PdfError::to_string

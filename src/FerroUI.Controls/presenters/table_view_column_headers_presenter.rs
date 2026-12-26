@@ -36,7 +36,7 @@ ferro_impl_classes!(
     PanelImpl
 );
 
-impl StyledElementImpl for TableViewColumnHeadersPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TableViewColumnHeadersPresenter {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -96,7 +96,7 @@ impl StyledElementImpl for TableViewColumnHeadersPresenter {
 
         Self::parent_on_detached_from_logical_tree(this, e);
     }
-}
+} }
 
 impl LayoutableImpl for TableViewColumnHeadersPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
@@ -146,12 +146,13 @@ impl LayoutableImpl for TableViewColumnHeadersPresenter {
 
 impl TableViewColumnHeadersPresenter {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Panel::construct(), table_view: RefCell::new(None), scroll_subscription: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub(crate) fn table_view(&self) -> Option<Ref<TableView>> {
@@ -181,7 +182,7 @@ impl TableViewColumnHeadersPresenter {
         let child = self.children().get(column_index);
         match child.downcast_ref::<TableViewColumnHeader>() {
             Some(header) => header.refresh(),
-            None => panic!(
+            None => ferroui_base::refuse!(State, return,
                 "Unable to cast object of type '{}' to type '{}'.",
                 child.get_type().name(),
                 <TableViewColumnHeader as ferroui_base::StaticType>::TYPE.name()

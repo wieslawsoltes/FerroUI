@@ -47,6 +47,19 @@ pub extern "C" fn ferro_svg_register_types() -> FerroStatus {
     })
 }
 
+/// Calls `ferroui_svg::AsyncSvgImage::from_uri` (generated; see `include/ferroui_svg.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_async_svg_image_from_uri(uri: FerroHandle, has_base_uri: bool, base_uri: *const c_char, base_uri_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let uri = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::utilities::UriRef>(uri)?;
+        let base_uri = if has_base_uri { Some(shim::parsed(unsafe { shim::text(base_uri, base_uri_length) }?)?) } else { None };
+        let result = ::ferroui_svg::AsyncSvgImage::from_uri(uri, base_uri);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_svg::AsyncSvgImage>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_svg::AsyncSvgImage::from_request` (generated; see `include/ferroui_svg.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_async_svg_image_from_request(request: FerroHandle, limits: crate::svg::FerroSvgSvgLimits, out: *mut FerroHandle) -> FerroStatus {
@@ -119,6 +132,20 @@ pub extern "C" fn ferro_async_svg_image_dispose(this: FerroHandle) -> FerroStatu
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_svg::AsyncSvgImage, _>(this, |receiver| {
             ::ferroui_svg::AsyncSvgImage::dispose(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_svg::SvgError::to_string` (generated; see `include/ferroui_svg.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_svg_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_svg::SvgError, _>(this, |receiver| {
+            let result = ::ferroui_svg::SvgError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -214,7 +241,7 @@ pub unsafe extern "C" fn ferro_svg_image_extension_source(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_svg::SvgImageExtension, _>(this, |receiver| {
             let result = ::ferroui_svg::SvgImageExtension::source(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::utilities::UriRef>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::utilities::UriRef>(result));
             Ok(())
         })?;
         Ok(())

@@ -525,6 +525,15 @@ impl Gpu {
                     cache.upload_scratch.clear();
                     cache.upload_scratch.shrink_to_fit();
                 }
+                drop(cache);
+                {
+                    let mut scenes = self.scenes.borrow_mut();
+                    if scenes.len() > crate::cache_budget::IDLE_KEPT_SCENES {
+                        scenes.truncate(crate::cache_budget::IDLE_KEPT_SCENES);
+                        scenes.shrink_to_fit();
+                    }
+                }
+                crate::font::FontCatalog::trim_cached_glyphs();
             }
             MemoryTrimLevel::Background | MemoryTrimLevel::Critical => {
                 if let Some(Some(engine)) = self.offscreen.get() {
@@ -561,6 +570,7 @@ impl Gpu {
                 }
                 self.textures.borrow_mut().retain(|texture| Rc::strong_count(texture) > 1);
                 self.scenes.borrow_mut().clear();
+                crate::font::FontCatalog::trim_cached_glyphs();
                 if let Some(Some(effects)) = self.effects.get() {
                     effects.trim_images(true);
                 }

@@ -1,0 +1,172 @@
+<Project>
+  <!-- What exists in .NET only is upstream source, compiled unchanged: the files of third_party/Avalonia/src that each project links.
+       Directory.Build.targets adds them to the compilation, and the generator writes nothing for the types they declare
+       (docs/dotnet-architecture.md, section 4.5). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Base'">
+    <Linked Include="Avalonia.Base/AvaloniaPropertyChangedExtensions.cs" />
+    <Linked Include="Avalonia.Base/AvaloniaPropertyMetadata.cs" />
+    <Linked Include="Avalonia.Base/ClassBindingManager.cs" />
+    <Linked Include="Avalonia.Base/Collections/AvaloniaDictionary.cs" />
+    <Linked Include="Avalonia.Base/Collections/AvaloniaDictionaryExtensions.cs" />
+    <Linked Include="Avalonia.Base/Collections/AvaloniaList.cs" />
+    <Linked Include="Avalonia.Base/Collections/AvaloniaListConverter.cs" />
+    <Linked Include="Avalonia.Base/Collections/AvaloniaListExtensions.cs" />
+    <Linked Include="Avalonia.Base/Data/Converters/BoolConverters.cs" />
+    <Linked Include="Avalonia.Base/Data/Converters/MethodToCommandConverter.cs" />
+    <Linked Include="Avalonia.Base/Data/Converters/ObjectConverters.cs" />
+    <Linked Include="Avalonia.Base/Data/Converters/StringConverters.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/CommonPropertyNames.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/ArrayIndexerNode.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/CollectionNodeBase.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/DataContextNodeBase.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/LogicalNotNode.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/MethodCommandNode.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/NamedElementNode.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginPropertyAccessorNode.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/Reflection/DynamicPluginStreamNode.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/Reflection/ReflectionIndexerNode.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/Reflection/ReflectionTypeCastNode.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/ExpressionNodes/SourceNode.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/MultiBindingExpression.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Parsers/BindingExpressionVisitorMembers.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/BindingPlugins.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/DataAnnotationsValidationPlugin.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/DataValidationBase.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/ExceptionValidationPlugin.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/IndeiValidationPlugin.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/MethodAccessorPlugin.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/ObservableStreamPlugin`1.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/Plugins/PropertyAccessorBase.cs" />
+    <Linked Include="Avalonia.Base/Data/Core/TargetTypeConverter.cs" />
+    <Linked Include="Avalonia.Base/DirectPropertyMetadata`1.cs" />
+    <Linked Include="Avalonia.Base/EnumExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/AsyncDataTransferExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/AsyncDataTransferItemExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransfer.cs" />
+    <Linked Include="Avalonia.Base/Input/AsyncToSyncDataTransferItem.cs" />
+    <Linked Include="Avalonia.Base/Input/DataFormat.cs" />
+    <Linked Include="Avalonia.Base/Input/DataTransfer.cs" />
+    <Linked Include="Avalonia.Base/Input/DataTransferExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/DataTransferItem.cs" />
+    <Linked Include="Avalonia.Base/Input/DataTransferItemExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/Platform/ClipboardExtensions.cs" />
+    <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransfer.cs" />
+    <Linked Include="Avalonia.Base/Input/SyncToAsyncDataTransferItem.cs" />
+    <Linked Include="Avalonia.Base/Logging/ParametrizedLogger.cs" />
+    <Linked Include="Avalonia.Base/Media/Fonts/EmbeddedFontCollection.cs" />
+    <Linked Include="Avalonia.Base/Media/TextFormatting/Unicode/CodepointEnumerator.cs" />
+    <Linked Include="Avalonia.Base/Media/TextNoneTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextTrailingTrimming.cs" />
+    <Linked Include="Avalonia.Base/Media/TextTrimming.cs" />
+    <Linked Include="Avalonia.Base/Platform/AssetLoader.cs" />
+    <Linked Include="Avalonia.Base/Platform/IScopedResource.cs" />
+    <Linked Include="Avalonia.Base/Platform/LockedFramebuffer.cs" />
+    <Linked Include="Avalonia.Base/Platform/ManagedDispatcherImpl.cs" />
+    <Linked Include="Avalonia.Base/Platform/PlatformHandle.cs" />
+    <Linked Include="Avalonia.Base/Platform/StandardRuntimePlatform.cs" />
+    <Linked Include="Avalonia.Base/Platform/Storage/OpenFilePickerResult.cs" />
+    <Linked Include="Avalonia.Base/Rendering/DefaultRenderTimer.cs" />
+    <Linked Include="Avalonia.Base/Rendering/SleepLoopRenderTimer.cs" />
+    <Linked Include="Avalonia.Base/Rendering/ThreadProxyRenderTimer.cs" />
+    <Linked Include="Avalonia.Base/Rendering/UiThreadRenderTimer.cs" />
+    <Linked Include="Avalonia.Base/StyledPropertyMetadata`1.cs" />
+    <Linked Include="Avalonia.Base/StyledPropertyNonGenericHelper.cs" />
+    <Linked Include="Avalonia.Base/Threading/AvaloniaSynchronizationContext.cs" />
+    <Linked Include="Avalonia.Base/Threading/CulturePreservingExecutionContext.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.Exceptions.cs" />
+    <Linked Include="Avalonia.Base/Threading/Dispatcher.ThreadStorage.cs" />
+    <Linked Include="Avalonia.Base/Threading/DispatcherFrame.cs" />
+    <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Threading/DispatcherUnhandledExceptionFilterEventArgs.cs" />
+    <Linked Include="Avalonia.Base/Threading/IDispatcherImpl.cs" />
+    <Linked Include="Avalonia.Base/Threading/NonPumpingSyncContext.cs" />
+    <Linked Include="Avalonia.Base/Utilities/BooleanBoxes.cs" />
+    <Linked Include="Avalonia.Base/Utilities/NonPumpingLockHelper.cs" />
+    <Linked Include="Avalonia.Base/Utilities/SynchronousCompletionAsyncResult.cs" />
+    <Linked Include="Avalonia.Base/Utilities/WeakEventHandlerManager.cs" />
+    <Linked Include="Avalonia.Base/Utilities/WeakEvents.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls.ColorPicker'">
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Controls'">
+    <Linked Include="Avalonia.Controls/Converters/PlatformKeyGestureConverter.cs" />
+    <Linked Include="Avalonia.Controls/Converters/StringFormatConverter.cs" />
+    <Linked Include="Avalonia.Controls/DesktopApplicationExtensions.cs" />
+    <Linked Include="Avalonia.Controls/ItemCollection.cs" />
+    <Linked Include="Avalonia.Controls/ItemsSourceView.cs" />
+    <Linked Include="Avalonia.Controls/LoggingExtensions.cs" />
+    <Linked Include="Avalonia.Controls/Page/DefaultPageDataTemplate.cs" />
+    <Linked Include="Avalonia.Controls/Page/PageNavigationExtensions.cs" />
+    <Linked Include="Avalonia.Controls/Primitives/PopupPositioning/ManagedPopupPositionerPopupImplHelper.cs" />
+    <Linked Include="Avalonia.Controls/SystemFontAppBuilderExtension.cs" />
+    <Linked Include="Avalonia.Controls/Templates/DataTemplateExtensions.cs" />
+    <Linked Include="Avalonia.Controls/Utils/BindingEvaluator.cs" />
+    <Linked Include="Avalonia.Controls/Utils/CollectionChangedEventManager.cs" />
+    <Linked Include="Avalonia.Controls/Utils/SelectingItemsControlSelectionAdapter.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Dialogs'">
+    <Linked Include="Avalonia.Dialogs/Internal/ChildFitter.cs" />
+    <Linked Include="Avalonia.Dialogs/Internal/ResourceSelectorConverter.cs" />
+    <Linked Include="Avalonia.Dialogs/ManagedFileChooser.cs" />
+    <Linked Include="Avalonia.Dialogs/ManagedFileChooserOverwritePrompt.cs" />
+    <LinkedResource Include="Avalonia.Dialogs/AboutAvaloniaDialog.xaml" LogicalName="/AboutAvaloniaDialog.xaml" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Fonts.Inter'">
+    <Linked Include="Avalonia.Fonts.Inter/AppBuilderExtension.cs" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Bold.ttf" Address="/Assets/Inter-Bold.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Light.ttf" Address="/Assets/Inter-Light.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Medium.ttf" Address="/Assets/Inter-Medium.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf" Address="/Assets/Inter-Regular.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-SemiBold.ttf" Address="/Assets/Inter-SemiBold.ttf" />
+    <LinkedAsset Include="Avalonia.Fonts.Inter/Assets/Inter-Thin.ttf" Address="/Assets/Inter-Thin.ttf" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Browser'">
+    <Linked Include="Browser/Avalonia.Browser/BrowserSingleViewLifetime.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Headless'">
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.LinuxFramebuffer'">
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup'">
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Markup.Xaml'">
+    <Linked Include="Markup/Avalonia.Markup.Xaml/EagerParentStackEnumerator.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/Extensions.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlParentStackProviderWrapper.cs" />
+    <Linked Include="Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/XamlIlRuntimeHelpers.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.MicroCom'">
+    <Linked Include="Avalonia.MicroCom/CallbackBase.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.OpenGL'">
+    <Linked Include="Avalonia.OpenGL/Egl/EglImage.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglPlatformGraphics.cs" />
+    <Linked Include="Avalonia.OpenGL/Egl/EglSurface.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Remote.Protocol'">
+    <Linked Include="Avalonia.Remote.Protocol/DefaultMessageTypeResolver.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/EventStash.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/TcpTransportBase.cs" />
+    <Linked Include="Avalonia.Remote.Protocol/TransportConnectionWrapper.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Skia'">
+    <Linked Include="Skia/Avalonia.Skia/Helpers/PixelFormatHelper.cs" />
+    <Linked Include="Skia/Avalonia.Skia/SkiaSharpExtensions.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Fluent'">
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Themes.Simple'">
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Vulkan'">
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Wayland'">
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Win32'">
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'FerroUI.Avalonia.SourceGenerators'">
+  </ItemGroup>
+</Project>

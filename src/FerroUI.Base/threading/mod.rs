@@ -24,11 +24,16 @@ mod i_dispatcher;
 mod i_dispatcher_impl;
 mod hosted_dispatcher_impl;
 mod job_priority;
+#[cfg(feature = "language-binding")]
+mod turn_host;
 
 pub use ferroui_system::task::Canceled;
-// The handle of a task of the dispatcher (`Dispatcher::spawn_local`, `spawn`, `start_local`) and how
-// it ends without an output: the types of `ferroui-system`, for the crates that use the dispatcher.
-pub use ferroui_system::task::{AbortHandle, JoinError, JoinHandle};
+// The handle of a task of the dispatcher (`Dispatcher::spawn_local`, `spawn`, `start_local`,
+// `spawn_background`) and executor types of `ferroui-system`.
+pub use ferroui_system::task::{
+    snapshot_channel, AbortHandle, BackgroundExecutor, ForegroundExecutor, JoinError, JoinHandle, Runnable,
+    SnapshotReceiver, SnapshotSender, Task, TryRecvError, TrySendError,
+};
 pub use ferroui_system::threading::{CancellationGuard, CancellationToken, DropGuard, WaitForCancellation};
 pub use dispatcher::{
     Dispatcher, DispatcherUnhandledExceptionEventHandler, DispatcherUnhandledExceptionFilterEventHandler,
@@ -52,6 +57,8 @@ pub use i_dispatcher_impl::{
     DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing,
     IDispatcherImplWithPendingInput, IDispatcherSignal, IHostPumpedDispatcherImpl, IPlatformThreadingSignal,
 };
+#[cfg(feature = "language-binding")]
+pub use turn_host::TurnHost;
 pub use hosted_dispatcher_impl::{HostWakeFn, HostedDispatcherImpl};
 
 #[cfg(test)]

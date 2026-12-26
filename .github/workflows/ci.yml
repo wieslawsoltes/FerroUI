@@ -172,11 +172,8 @@ jobs:
           submodules: true
       - name: Upstream project name stays out of the sources
         run: |
-          if grep -rIli -E "avalonia|axaml|avares|\bavn" \
-              src external tests samples native formal Cargo.toml --exclude=NOTICE.md; then
-            echo "::error::the files above name the upstream project; only docs/, scripts/ and NOTICE.md may"
-            exit 1
-          fi
+          python3 scripts/conventions/upstream-name.py
+          python3 -m unittest scripts/conventions/test_upstream_name.py
       # The bundled grammars, themes and highlighting definitions keep their pinned hashes.
       - name: Pinned editor resources
         run: python3 scripts/edit-port/check_assets.py
@@ -252,11 +249,28 @@ jobs:
           python3 scripts/generate_python_bindings.py --check
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
+          python3 scripts/generate_dotnet_ids.py --check
+          python3 scripts/generate_dotnet_bridge.py --check
+          python3 scripts/dotnet_leaves.py --check
           python3 scripts/generate_lean4_bindings.py --check
+      - name: Elements are made where they stay
+        run: |
+          python3 scripts/check_constructors.py
+          python3 -m unittest scripts/test_check_constructors.py
+      - name: The C# of FerroUI.DotNet that is written by hand only becomes less
+        run: |
+          python3 scripts/dotnet_handwritten.py --check
+          python3 -m unittest scripts/test_dotnet_handwritten.py scripts/test_dotnet_pulled.py scripts/test_dotnet_unanswered.py scripts/test_dotnet_leaves.py scripts/test_check_dotnet_boundary.py scripts/test_skia_answers.py
+          git submodule update --init --checkout --depth 1 third_party/Avalonia
+          python3 bindings/dotnet/tools/hears.py
+          python3 scripts/dotnet_pulled.py --check
+          python3 scripts/check_dotnet_boundary.py --check
+          python3 scripts/dotnet_unanswered.py --check
       - name: The generated C ABI as it should be (on a failure)
         if: failure() && steps.model.outcome == 'failure'
         run: |
           python3 scripts/generate_api_model.py
+          python3 scripts/generate_dotnet_ids.py
           mkdir -p "$RUNNER_TEMP/generated-c-abi"
           git status --porcelain --untracked-files=all -- bindings src/FerroUI.CApi src/FerroUI.CApi.Base src/FerroUI.CApi.Controls src/FerroUI.CApi.Controls.Extra src/FerroUI.CApi.Frameworks src/FerroUI.CApi.Platform \
             | cut -c4- | while read -r path; do
@@ -454,9 +468,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.linux == 'true'
     runs-on: ubuntu-latest
-    # About 70 minutes on a usual runner; a slow one takes half again as long for the tests (two
-    # runs of main were cancelled at 90 minutes in the last step with every test passing).
-    timeout-minutes: 120
+    # 77 to 104 minutes on most runners. The tests alone take 39 to 80 minutes, depending on the
+    # machine, and on a slow one the last step was cancelled at 120 with every test passing.
+    timeout-minutes: 180
     env:
       CARGO_PROFILE_DEV_DEBUG: 0
       CARGO_PROFILE_TEST_DEBUG: 0
@@ -502,7 +516,7 @@ jobs:
         run: |
           # shellcheck disable=SC2086
           xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --workspace --locked --all-targets \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude ferroui-avalonia-native \
             --exclude 'ferroboard*' --exclude 'ferroribbon*' --exclude ferroui-progpu --exclude ferroui-progpu-rust $BENCHMARKS \
             -- --skip the_playground_realizes_what_is_in_view_and_recycles_its_containers \
             --skip text_layout_draws_mixed_direction_ligature_and_emoji_text \
@@ -551,9 +565,10 @@ jobs:
 
       # The same run builds ferroui-base with `hot-reload`, which adds a field to every object of a
       # debug build. The size guards of the object and the elements take that field off, and they
-      # also run here with the two packages on their own, as an application builds them (#1503).
-      - name: The size guards of the object and the elements (ferroui-base and ferroui-controls on their own)
-        run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object
+      # also run here with the two packages on their own, as an application builds them (#1503). So do
+      # the tests of the light expression of a binding to a named element, which that build has not.
+      - name: What a build with hot reload has not (ferroui-base and ferroui-controls on their own)
+        run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object element_property_binding_tests
 
       # The components are members of the workspace (docs/release-components.md, section 3.1) but
       # are left out of the run of the workspace above: FerroBoard is tested here, Ribbon in
@@ -587,6 +602,75 @@ jobs:
         with:
           step: check
           job: ci-linux
+
+  # A job of its own beside the one of the workspace: it compiles the engine twice more, and at the end
+  # of that job the two together took more than its two hours.
+  linux-binding:
+    name: Build and test (Linux, the library of FerroUI.DotNet)
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      RUSTFLAGS: -C link-arg=-fuse-ld=mold
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-on-failure: true
+      # The compiler warnings of this job (docs/ci.md, "Compiler warnings"): from here on, every
+      # compilation of a member of the workspace keeps its diagnostics for the last step.
+      - uses: ./.github/actions/warnings-gate
+        with:
+          step: setup
+          job: ci-linux-binding
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/.ghcup \
+            /usr/share/swift /usr/local/share/boost /usr/local/share/powershell /usr/local/share/chromium \
+            /opt/microsoft /opt/google /opt/hostedtoolcache/PyPy /opt/hostedtoolcache/go /opt/hostedtoolcache/Ruby
+          sudo docker image prune --all --force > /dev/null 2>&1 || true
+          df -h /
+      - name: System packages
+        run: |
+          # The runner image's packages.microsoft.com source is not used by any job and has
+          # failed with 403 and "no longer signed": it is dropped before the update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xauth libx11-dev libxi-dev libxrandr-dev libxcursor-dev libxfixes-dev libxext-dev libxtst-dev \
+            libgl1-mesa-dev libegl1-mesa-dev libfontconfig1-dev libfreetype6-dev libicu-dev pkg-config \
+            fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji \
+            libglib2.0-dev libgtk-3-dev libxkbcommon-dev libwayland-dev libvulkan-dev mold clang \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libpipewire-0.3-dev libgles-dev mesa-vulkan-drivers
+      # The library of the .NET packages builds the engine for another language: `language-binding`,
+      # `original-names` and `compiled-documents` of ferroui-base, which no application in Rust has. Two of
+      # them take something away (the names of Rust types, the constructors of the declarations). Features
+      # unify, so with the library in the run of the workspace every crate would be tested as the library
+      # has it, and none as an application has it. Here the library is tested by itself, and then the crates
+      # that have tests for a language binding, with that feature alone: many of their tests are about the
+      # names of Rust types.
+      - name: Test the library of FerroUI.DotNet, and the engine for a language binding
+        run: |
+          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --locked --lib -p ferroui-avalonia-native
+          xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --locked --lib --test calls_without_a_platform \
+            -p ferroui-base -p ferroui-controls -p ferroui-headless \
+            --features ferroui-base/language-binding,ferroui-controls/language-binding,ferroui-headless/language-binding
+          df -h /
+      # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
+      - name: Compiler warnings
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/warnings-gate
+        with:
+          step: check
+          job: ci-linux-binding
 
   # macOS: on a pull request only what runs on macOS alone: the native platform (AppKit,
   # ferroui-native), Metal, the desktop entry point, Skia with the fonts of the system (CoreText), and
@@ -639,6 +723,8 @@ jobs:
             -p ferroui-native -p ferroui-metal -p ferroui-desktop -p ferroui-skia-core -p ferroui-skia-graphite -p ferroui-skia -p virtualization-demo \
             -p ferroui-hot-reload
           cargo check --locked -p control-catalog-desktop
+          # The C ABI of Skia has code of its own for Graphite on Metal, which no Linux job compiles.
+          cargo check --locked -p ferroui-skia-capi
       - name: Test ProGPU and ProGPU.Rust on macOS Metal
         if: github.event_name == 'pull_request'
         env:
@@ -660,7 +746,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           python3 scripts/ci/parallel_tests.py --jobs 3 --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude ferroui-avalonia-native \
             --exclude 'ferroboard*' --exclude 'ferroribbon*' \
             --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello
       # The executable is the one cargo reports for the selection of the step above (the same
@@ -670,7 +756,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           bin="$(cargo test --no-run --message-format=json --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude ferroui-avalonia-native \
             --exclude 'ferroboard*' --exclude 'ferroribbon*' \
             --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello \
             | python3 -c '
@@ -689,6 +775,15 @@ jobs:
             exit 1
           fi
           "$bin" --nocapture --test-threads=1
+      # As in the Linux job: the library of the .NET packages, with the native platform it ships for macOS.
+      - name: Test the library of FerroUI.DotNet, and the engine for a language binding
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 scripts/ci/parallel_tests.py --jobs 3 --locked --lib \
+            -p ferroui-avalonia-native --features ferroui-avalonia-native/macos-native
+          python3 scripts/ci/parallel_tests.py --jobs 3 --locked --lib --test calls_without_a_platform \
+            -p ferroui-base -p ferroui-controls -p ferroui-headless \
+            --features ferroui-base/language-binding,ferroui-controls/language-binding,ferroui-headless/language-binding
       # No compiler warning beyond the performance-sensitive ones of docs/warnings (#2051).
       - name: Compiler warnings
         if: ${{ !cancelled() }}
@@ -1665,7 +1760,7 @@ jobs:
   result:
     name: CI result
     if: ${{ !cancelled() && !github.event.pull_request.draft }}
-    needs: [changes, conventions, api-gate, linux, macos, windows, browser, x11]
+    needs: [changes, conventions, api-gate, linux, linux-binding, macos, windows, browser, x11]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1685,7 +1780,7 @@ jobs:
         run: |
           shopt -s nullglob
           python3 scripts/conventions/warnings_gate.py stale \
-            --expect ci-linux,ci-macos,ci-windows,ci-browser,ci-x11 "$RUNNER_TEMP"/warnings/*.json
+            --expect ci-linux,ci-linux-binding,ci-macos,ci-windows,ci-browser,ci-x11 "$RUNNER_TEMP"/warnings/*.json
       - name: The results of the jobs
         env:
           RESULTS: ${{ toJSON(needs) }}

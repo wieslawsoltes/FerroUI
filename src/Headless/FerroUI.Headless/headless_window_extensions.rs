@@ -120,6 +120,59 @@ pub trait HeadlessWindowExtensions {
     fn set_render_scaling(&self, scaling: f64);
 }
 
+/// A top-level as a shared object of the trait: what the C ABI makes of its handle, by the conversion that
+/// [`register_conversion`] adds.
+#[cfg(feature = "language-binding")]
+struct SharedTopLevel(Ref<TopLevel>);
+
+#[cfg(feature = "language-binding")]
+macro_rules! forward {
+    ($($name:ident($($argument:ident: $kind:ty),*) $(-> $result:ty)?;)*) => {$(
+        fn $name(&self, $($argument: $kind),*) $(-> $result)? {
+            TopLevel::$name(&self.0, $($argument),*)
+        }
+    )*};
+}
+
+#[cfg(feature = "language-binding")]
+impl HeadlessWindowExtensions for SharedTopLevel {
+    forward! {
+        capture_rendered_frame() -> Option<WriteableBitmap>;
+        get_last_rendered_frame() -> Option<WriteableBitmap>;
+        key_press(key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>);
+        key_press_qwerty(physical_key: PhysicalKey, modifiers: RawInputModifiers);
+        key_release(key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>);
+        key_release_qwerty(physical_key: PhysicalKey, modifiers: RawInputModifiers);
+        key_text_input(text: &str);
+        mouse_down(point: Point, button: MouseButton, modifiers: RawInputModifiers);
+        mouse_move(point: Point, modifiers: RawInputModifiers);
+        mouse_up(point: Point, button: MouseButton, modifiers: RawInputModifiers);
+        mouse_wheel(point: Point, delta: Vector, modifiers: RawInputModifiers);
+        touch_begin(point: Point, modifiers: RawInputModifiers) -> Rc<dyn IHeadlessTouchPointer>;
+        touch_move(touch_pointer: &dyn IHeadlessTouchPointer, point: Point, modifiers: RawInputModifiers);
+        touch_end(touch_pointer: &dyn IHeadlessTouchPointer, point: Point, modifiers: RawInputModifiers);
+        drag_drop(point: Point, type_: RawDragEventType, data: Rc<dyn IDataTransfer>, effects: DragDropEffects, modifiers: RawInputModifiers);
+        set_render_scaling(scaling: f64);
+    }
+}
+
+#[cfg(feature = "language-binding")]
+impl PartialEq for dyn HeadlessWindowExtensions {
+    /// Whether both are the same object.
+    fn eq(&self, other: &Self) -> bool {
+        std::ptr::addr_eq(self, other)
+    }
+}
+
+/// Lets the handle of a window or a popup stand for this trait in the C ABI.
+#[cfg(feature = "language-binding")]
+pub(crate) fn register_conversion() {
+    use ferroui_base::data::core::ValueTypes;
+    ValueTypes::register_interface::<TopLevel, Rc<dyn HeadlessWindowExtensions>>(|top_level| {
+        Rc::new(SharedTopLevel(top_level)) as Rc<dyn HeadlessWindowExtensions>
+    });
+}
+
 impl HeadlessWindowExtensions for TopLevel {
     fn capture_rendered_frame(&self) -> Option<WriteableBitmap> {
         let mut bitmap = None;

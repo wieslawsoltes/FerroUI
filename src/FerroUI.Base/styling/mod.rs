@@ -12,6 +12,7 @@ mod control_theme;
 mod descendent_selector;
 mod direct_property_setter_binding_instance;
 mod direct_property_setter_instance;
+pub(crate) mod engine;
 mod i_global_styles;
 mod i_setter_instance;
 mod i_setter_value;
@@ -46,6 +47,8 @@ mod style_queries;
 mod style_query;
 mod style_query_comparison_operator;
 mod styles;
+#[cfg(feature = "language-binding")]
+pub(crate) mod surroundings;
 mod template_selector;
 mod theme_variant;
 mod type_name_and_class_selector;
@@ -77,7 +80,8 @@ pub(crate) use nth_child_selector::NthChildSelector;
 pub(crate) use nth_last_child_selector::NthLastChildSelector;
 pub(crate) use or_query::OrQuery;
 pub(crate) use or_selector::OrSelector;
-pub(crate) use property_equals_selector::PropertyEqualsSelector;
+pub use property_equals_selector::PropertyTest;
+pub(crate) use property_equals_selector::{ExpectedValue, PropertyEqualsSelector};
 pub(crate) use property_setter_template_instance::PropertySetterTemplateInstance;
 pub(crate) use screen_queries::{HeightQuery, WidthQuery};
 pub use selector::Selector;
@@ -112,10 +116,23 @@ pub(crate) mod test_support;
 pub mod testing;
 
 #[cfg(test)]
+#[path = "bench_tests.rs"]
+mod bench;
+
+#[cfg(test)]
 mod selector_tests;
 
 #[cfg(test)]
 mod style_tests;
+
+#[cfg(test)]
+mod style_host_tests;
+
+#[cfg(test)]
+mod spec_tests;
+
+#[cfg(test)]
+mod differential_tests;
 
 #[cfg(test)]
 mod container_tests;

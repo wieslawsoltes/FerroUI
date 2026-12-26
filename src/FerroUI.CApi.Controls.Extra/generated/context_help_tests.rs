@@ -64,6 +64,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_help_topic_shortcut(0, std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_help_topic_shortcut");
     assert!(unsafe { ferro_help_topic_related(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_help_topic_related");
     assert!(unsafe { ferro_help_topic_primary_anchor(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_help_topic_primary_anchor");
+    assert!(unsafe { ferro_help_catalog_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_help_catalog_error_to_string");
     assert!(unsafe { ferro_help_catalog_new(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_help_catalog_new");
     assert!(unsafe { ferro_help_catalog_topics(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_help_catalog_topics");
     assert!(unsafe { ferro_help_catalog_len(0, std::ptr::null_mut()) } < 0, "ferro_help_catalog_len");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(ferro_help_overlay_set_preferred_placement(0, 0) < 0, "ferro_help_overlay_set_preferred_placement");
     assert!(unsafe { ferro_help_overlay_card_width(0, std::ptr::null_mut()) } < 0, "ferro_help_overlay_card_width");
     assert!(ferro_help_overlay_set_card_width(0, 0.0) < 0, "ferro_help_overlay_set_card_width");
-    assert!(unsafe { ferro_help_overlay_card_height(0, std::ptr::null_mut()) } < 0, "ferro_help_overlay_card_height");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_help_overlay_card_height(0, std::ptr::null_mut()) } < 0, "ferro_help_overlay_card_height");
     assert!(ferro_help_overlay_set_card_height(0, 0.0) < 0, "ferro_help_overlay_set_card_height");
     assert!(unsafe { ferro_help_overlay_min_card_width(0, std::ptr::null_mut()) } < 0, "ferro_help_overlay_min_card_width");
     assert!(ferro_help_overlay_set_min_card_width(0, 0.0) < 0, "ferro_help_overlay_set_min_card_width");
@@ -111,6 +112,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_help_overlay_actual_placement(0, std::ptr::null_mut()) } < 0, "ferro_help_overlay_actual_placement");
     assert!(unsafe { ferro_help_overlay_is_compact(0, std::ptr::null_mut()) } < 0, "ferro_help_overlay_is_compact");
     assert!(unsafe { ferro_help_overlay_callout_layout(0, std::ptr::null_mut()) } < 0, "ferro_help_overlay_callout_layout");
+    assert!(unsafe { ferro_help_session_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_help_session_error_to_string");
     assert!(unsafe { ferro_help_session_is_visible(0, std::ptr::null_mut()) } < 0, "ferro_help_session_is_visible");
     assert!(unsafe { ferro_help_session_mode(0, std::ptr::null_mut()) } < 0, "ferro_help_session_mode");
     assert!(unsafe { ferro_help_session_current_id(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_help_session_current_id");

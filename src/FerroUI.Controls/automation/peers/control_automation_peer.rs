@@ -8,9 +8,10 @@ use ferroui_base::data::core::ValueTypes;
 use ferroui_base::utilities::MathUtilities;
 use ferroui_base::input::InputElement;
 use ferroui_base::{
-    ferro_class, instantiate, AnyValue, BoxedValue, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt,
     FerroPropertyChangedEventArgs, PixelRect, Rect, Ref, Visual, WeakRef,
 };
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::OnceLock;
@@ -155,10 +156,7 @@ impl AutomationPeerImpl for ControlAutomationPeer {
         }
 
         if is_null_or_white_space(&result) {
-            result = crate::tool_tip::tip_if_any(&owner).and_then(|tip| {
-                let tip: &dyn AnyValue = &*tip;
-                tip.downcast_ref::<String>().cloned()
-            });
+            result = crate::tool_tip::tip_if_any(&owner).and_then(|tip| ValueTypes::text_of(&*tip).map(Cow::into_owned));
         }
 
         // Windows uses HelpText for placeholder text; macOS uses a separate property.
@@ -256,7 +254,12 @@ impl AutomationPeerImpl for ControlAutomationPeer {
     }
 
     fn get_class_name_core(this: &Self) -> String {
-        this.owner().get_type().name().to_owned()
+        let owner = this.owner();
+        #[cfg(feature = "language-binding")]
+        let name = crate::language_binding::class_name(&owner);
+        #[cfg(not(feature = "language-binding"))]
+        let name = owner.get_type().name();
+        name.to_owned()
     }
 
     fn get_item_status_core(this: &Self) -> Option<String> {
@@ -377,7 +380,7 @@ impl ControlAutomationPeer {
     /// the life of the tree keeps the control with it, or asks
     /// [`try_owner`](Self::try_owner)).
     pub fn owner(&self) -> Ref<Control> {
-        self.owner.upgrade().expect("The control of the automation peer no longer exists.")
+        ferroui_base::expected!(self.owner.upgrade(), "The control of the automation peer no longer exists.")
     }
 
     /// Gets the owning control, or `None` if it no longer exists.

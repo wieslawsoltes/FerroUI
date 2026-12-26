@@ -22,7 +22,7 @@ macro_rules! collection_type {
         #[derive(Clone, PartialEq)]
         pub struct $name(MediaCollection<$item>);
 
-        ferroui_base::styled_value!($name);
+        ferroui_base::styled_value!(shared $name);
 
         impl Deref for $name {
             type Target = MediaCollection<$item>;

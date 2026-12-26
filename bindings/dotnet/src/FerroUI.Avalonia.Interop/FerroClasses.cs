@@ -1,0 +1,162 @@
+namespace FerroUI.Avalonia.Interop;
+
+/// <summary>The types FerroUI knows the classes of .NET by: those of its own classes, and one for each class of .NET that derives from
+/// them. Selectors, themes and properties go by them.</summary>
+public static unsafe class FerroClasses
+{
+    // Of these the runtime has the code; for others every start would compile it.
+    private static readonly ConcurrentDictionary<Type, object> s_types = new(), s_handles = new();
+    private static readonly ConcurrentDictionary<long, Type> s_classes = new();
+
+    /// <summary>Whether a class is one of this package.</summary>
+    public static Func<Type, bool>? IsOwn { get; set; }
+
+    /// <summary>The type of a class. A class of this package is the one of its name.</summary>
+    public static nint Of(Type type)
+    {
+        if (s_types.TryGetValue(type, out var found)) return (nint)found;
+        nint known = (nint)s_types.GetOrAdd(type, static type => Find(type));
+        // A class without a counterpart is the one above it, which has the name.
+        if (known != 0 && s_classes.GetOrAdd(known, type) is var other && other != type && other.IsSubclassOf(type)) s_classes[known] = type;
+        return known;
+    }
+
+    /// <summary>The type of a class FerroUI has just this one for; 0 for an interface, and for a class of this package it has no counterpart of.</summary>
+    public static nint Exactly(Type type) => type.IsInterface || IsOwn?.Invoke(type) == true && !FerroIds.TryGetType(type.Name, out _) ? 0 : Of(type);
+
+    /// <summary>The class a type stands for, when .NET has used it.</summary>
+    public static Type? ClassOf(nint type) => s_classes.TryGetValue(type, out var known) ? known : null;
+
+    /// <summary>A handle of the type of a class, for the calls that take one.</summary>
+    public static ulong HandleOf(Type? type) => type is null ? 0 : (ulong)s_handles.GetOrAdd(type, static type => FerroImports.TypeHandle((void*)Of(type)));
+
+    /// <summary>The class such a handle is of.</summary>
+    public static Type? TypeOf(ulong handle) => ClassOf((nint)FerroImports.TypeOf(handle));
+
+    private static nint Find(Type type)
+    {
+        bool isOwn = IsOwn?.Invoke(type) == true;
+        if (isOwn && FerroIds.TryGetType(type.Name, out long id) && id != 0)
+        {
+            nint found = (nint)FerroImports.Type(id);
+            // A library without every type has no object of the class to make: it is one there are none of.
+            return found == 0 && type.BaseType is { } above ? Derive(type, Of(above)) : found;
+        }
+        // 0 is the class of all objects.
+        if (type.BaseType is not { } parent || parent == typeof(object)) return (nint)FerroImports.Type(0);
+        if (!isOwn) return Derive(type, Of(parent));
+        // A theme is one of FerroUI where the library has it, and another class of this package without a counterpart its base class.
+        fixed (byte* name = FerroBound.Utf8(type.Name, stackalloc byte[128], out long length)) return (nint)FerroImports.ThemeType(name, (int)length) is not 0 and var theme ? theme : Of(parent);
+    }
+
+    private static nint Derive(Type type, nint parent)
+    {
+        fixed (byte* name = FerroBound.Utf8(type.FullName ?? type.Name, stackalloc byte[256], out long length)) return (nint)FerroImports.Class(name, (int)length, (void*)parent);
+    }
+
+    /// <summary>What the objects of a class override, for those that are made from now on: they need no call of their own.</summary>
+    public static void SetHooks(Type type, FerroHooks hooks) => FerroImports.ClassHooks((void*)s_made.GetOrAdd(type, MadeAs).Type, (uint)hooks);
+
+    /// <summary>Has the objects of a class be styled as another one. A class of an application is styled as itself until then, as one of this
+    /// package is styled as the class of FerroUI of its name.</summary>
+    public static void SetStyleKey(Type type, Type key)
+    {
+        if (Of(type) is not 0 and var one && Of(key) is not 0 and var other) FerroImports.ClassStyleKey((void*)one, (void*)other);
+    }
+
+    /// <summary>A class with objects of FerroUI. One of which many are made has some ready: one call makes them, in the order they are asked for,
+    /// and all that needs a lock is done for them at once.</summary>
+    private sealed class Kind(Type of, nint type, int number)
+    {
+        private FerroMade[] _ready = new FerroMade[0];
+        /// <summary>FerroUI makes one at a time of a class whose objects do something when they are made.</summary>
+        private int _next, _asked, _most = 64;
+
+        public Type Of => of;
+        public nint Type => type;
+        public int Ready => _ready.Length - _next;
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public ref readonly FerroMade Take(object target)
+        {
+            if (_next == _ready.Length) Fill();
+            ref readonly var made = ref _ready[_next++];
+            var record = made.Record;
+            var weak = GCHandle.FromIntPtr((nint)record->Data);
+            weak.Target = target;
+            // The look over the elements leaves one alone until then.
+            Volatile.Write(ref record->Class, checked((ushort)number));
+            return ref made;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void Fill()
+        {
+            // As many as there were, after the first few.
+            int count = _asked >= 8 ? Math.Min(_asked, _most) : 1;
+            _asked += count;
+            if (_ready.Length != count) _ready = new FerroMade[count];
+            _next = 0;
+            int made;
+            fixed (FerroMade* first = _ready)
+            {
+                made = FerroImports.Make((void*)type, count, first);
+                // The first ones have a weak handle, and FerroUI knows of them.
+                int known = made;
+                while (known > 0 && first[known - 1].Record->Data == null) first[--known].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
+                if (known < made) FerroImports.ElementsMade(first + known, made - known);
+            }
+            if (made != count) Array.Resize(ref _ready, Math.Max(made, 0));
+            if (made < 0) FerroNative.Check(made);
+            if (made < count) _most = made;
+        }
+    }
+
+    private static readonly ConcurrentDictionary<Type, Kind> s_made = new();
+    private static readonly ConcurrentQueue<Action> s_declared = new();
+
+    /// <summary>Tells FerroUI what a class declares when it is first used, which may be on any thread: before the next class has an object.</summary>
+    public static void Declare(Action declaration)
+    {
+        if (FerroNative.IsUiThread) declaration();
+        else s_declared.Enqueue(declaration);
+    }
+
+    private static int s_number;
+
+    /// <summary>The objects that are made and not asked for yet.</summary>
+    public static int Ready => s_made.Values.Sum(static kind => kind.Ready);
+
+    /// <summary>The kind for the first object of a class. The compiler ahead of time kept the class for the entry that is read here.</summary>
+    private static Kind MadeOf(Type type, object first)
+    {
+        if (FerroNative.IsLinked && first is IFerroHolder { ClassEntry: { } entry } && !FerroClassMap.Has(entry))
+            throw new InvalidOperationException($"The program does not have the class '{type.FullName}' of FerroUI: it was not in use when the program was compiled.");
+        return MadeAs(type);
+    }
+
+    /// <summary>The type the objects of a class are made as: one of .NET for each class, also of this package, so that FerroUI tells .NET what
+    /// happens to them.</summary>
+    private static Kind MadeAs(Type type)
+    {
+        while (s_declared.TryDequeue(out var declaration)) declaration();
+        nint known = Of(type);
+        if (IsOwn?.Invoke(type) == true) known = Derive(type, known);
+        else FerroImports.ClassStyleKey((void*)known, (void*)known);
+        // Two threads that meet here leave a number unused.
+        return new Kind(type, known, Interlocked.Increment(ref s_number));
+    }
+
+    /// <summary>The classes objects were made of last, each at a place its number finds: most elements are of a few.</summary>
+    private static readonly Kind?[] s_recent = new Kind?[64];
+
+    /// <summary>The object of FerroUI for one of .NET: its record has the weak handle FerroUI knows that by. UI thread only.</summary>
+    public static ref readonly FerroMade Make(object target)
+    {
+        var type = target.GetType();
+        ref var recent = ref s_recent[(int)(type.TypeHandle.Value >> 6) & 63];
+        var kind = recent;
+        if (kind is null || kind.Of != type) recent = kind = s_made.GetOrAdd(type, MadeOf, target);
+        return ref kind.Take(target);
+    }
+}

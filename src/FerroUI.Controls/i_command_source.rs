@@ -45,5 +45,8 @@ pub fn as_command_source(object: &FerroObject) -> Option<Rc<dyn ICommandSource>>
         }
         None
     });
-    adapter.and_then(|adapter| adapter(object))
+    let source = adapter.and_then(|adapter| adapter(object));
+    #[cfg(feature = "language-binding")]
+    let source = source.or_else(|| crate::language_binding::command_source_of(object));
+    source
 }

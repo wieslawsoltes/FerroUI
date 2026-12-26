@@ -148,7 +148,7 @@ pub unsafe extern "C" fn ferro_markdown_text_block_code_font_family(object: Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_markdown::MarkdownTextBlock>(object)?;
         let result = ::ferroui_controls_markdown::MarkdownTextBlock::code_font_family(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_base::media::FontFamily>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_base::media::FontFamily>(result));
         Ok(())
     })
 }

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@TITLE@</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0c0c);--ink:light-dark(#0b0b0b,#f4f4f2);--soft:light-dark(#55554f,#b3b2ab);--line:light-dark(#e4e4e0,#2b2b29);--axis:light-dark(#757570,#8b8a83);--card:light-dark(#fff,#141414);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#008a17,#0aac23);--s7:light-dark(#6a4ce2,#9887ef);--s8:light-dark(#ec4647,#eb6263)}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:1240px;margin:auto;padding:24px 16px 64px;display:grid;gap:28px}
+h1{font-size:32px;line-height:1.1;margin:0}h2{font-size:21px;margin:0}p{margin:0;color:var(--soft);max-width:75ch}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px 18px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}legend{float:left;font-size:14px;color:var(--soft);margin-right:4px}
+button{font:500 14px/1 system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;min-height:36px;padding:0 13px;display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+button i{width:14px;height:3px;border-radius:2px;background:var(--c)}button[aria-pressed=false]{color:var(--axis)}button[aria-pressed=false] i{background:var(--line)}.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,summary:focus-visible,svg:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.case{display:grid;gap:14px;border-top:1px solid var(--line);padding-top:22px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px}
+figure{margin:0;display:grid;gap:6px;align-content:start}.lanes-of{grid-column:2;grid-row:1/4}figcaption{font-size:14px;font-weight:600}figcaption span{font-weight:400;color:var(--soft)}
+svg{display:block;width:100%;overflow:visible}line.grid{stroke:var(--line)}.tick{fill:var(--axis);font:12px system-ui,sans-serif;font-variant-numeric:tabular-nums}.line{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.ref{stroke:var(--soft);stroke-width:1.5;stroke-dasharray:6 4}.reft{fill:var(--soft);font:12px system-ui,sans-serif}.cross{stroke:var(--axis)}.dot{stroke:var(--bg);stroke-width:2}
+.lanes p{font-size:13px;display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:5px}.lanes b{color:var(--ink);font-weight:500}.lanes i{width:14px;height:3px;border-radius:2px}
+.tip{position:fixed;display:none;z-index:9;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13px;min-width:170px}.tiph{color:var(--soft);margin-bottom:4px}.tipr{display:flex;gap:8px;align-items:center}.tipr i{width:12px;height:3px;flex:none}.tipr span{color:var(--soft)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 12px 6px 0;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}th{font-weight:500;color:var(--soft)}th:first-child,td:first-child{text-align:left}summary{cursor:pointer;font-size:14px;color:var(--soft)}
+@media(max-width:700px){.grid{grid-template-columns:minmax(0,1fr)}.lanes-of{grid-column:auto;grid-row:auto}.bar{position:static}}
+</style>
+</head>
+<body>
+<main>
+<h1>@TITLE@</h1>
+<p>Every launch is measured from its start command, so the first seconds are the start of the application. The median launch of each application is shown; pick another one to see how far the launches are apart. A line that ends in a dot is a launch that ended early.</p>
+<div class="bar"><fieldset class="pick" id="runs"><legend>Launch</legend></fieldset><fieldset id="apps"><legend>Applications</legend></fieldset></div>
+<div id="cases" style="display:grid;gap:34px"></div>
+</main>
+<script type="application/json" id="data">@DATA@</script>
+<script>
+// Line charts over time, drawn as SVG at the width they have, with a crosshair that reads every line.
+// Every text that comes from the data files goes in through textContent.
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const html = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+
+const tip = html("div", "tip");
+tip.setAttribute("role", "status");
+document.body.append(tip);
+
+function niceTicks(max, count = 4) {
+  const raw = max / count, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const out = [];
+  for (let v = 0; v <= max + step * 1e-6; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+const LOG_TICKS = [1, 3, 10, 30, 100, 300, 1000, 3000];
+const comma = v => v.toLocaleString("en-US");
+
+/* chart(host, {series:[{name,color,pts:[[x,y]],end}], x:[lo,hi], xTicks, xFmt, yMax, log, yFmt, ref:{v,label}, xName})
+   pts are sorted by x. A null y breaks the line. */
+function chart(host, o) {
+  host._o = o;
+  if (!host._svg) {
+    host._svg = el("svg", { tabindex: 0, role: "img" });
+    host.append(host._svg);
+    const at = x => read(host, x);
+    host._svg.addEventListener("pointermove", e => at(e.clientX - host._svg.getBoundingClientRect().left));
+    host._svg.addEventListener("pointerleave", () => hide(host));
+    host._svg.addEventListener("blur", () => hide(host));
+    host._svg.addEventListener("focus", () => { if (host._svg.matches(":focus-visible")) at((host._at = host._g.l)); });
+    host._svg.addEventListener("keydown", e => {
+      const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      const g = host._g;
+      at((host._at = Math.min(g.w - g.r, Math.max(g.l, (host._at ?? g.l) + (d * (g.w - g.l - g.r)) / 40))));
+    });
+    resize.observe(host);
+  }
+  host._svg.setAttribute("aria-label", o.label);
+  draw(host);
+}
+const resize = new ResizeObserver(list => list.forEach(e => e.target._o && e.target._w !== e.target.clientWidth && draw(e.target)));
+
+function draw(host) {
+  const o = host._o, svg = host._svg, w = (host._w = host.clientWidth), h = o.height || 210;
+  if (!w) return;
+  const g = (host._g = { l: 58, r: 10, t: o.lane ? 4 : 12, b: o.noX ? 4 : 24, w, h });
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.setAttribute("height", h);
+  svg.replaceChildren();
+  const X = x => g.l + ((x - o.x[0]) / (o.x[1] - o.x[0])) * (w - g.l - g.r);
+  let lo, hi, ticks;
+  if (o.log) {
+    lo = o.yMin || 10; hi = o.yMax;
+    ticks = LOG_TICKS.filter(v => v >= lo * 0.99 && v <= hi * 1.01 && (!o.lane || [10, 100, 1000].includes(v)));
+  } else {
+    ticks = o.yTicks || niceTicks(o.yMax, o.lane ? 2 : 4); lo = 0; hi = Math.max(o.yMax, ticks[ticks.length - 1]);
+  }
+  const f = o.log ? Math.log : v => v, a = f(lo || (o.log ? 1 : 0)), b = f(hi);
+  const Y = v => h - g.b - ((f(Math.max(v, o.log ? lo : 0)) - a) / (b - a)) * (h - g.t - g.b);
+  g.X = X; g.Y = Y;
+  for (const v of ticks) {
+    svg.append(el("line", { x1: g.l, x2: w - g.r, y1: Y(v), y2: Y(v), class: "grid" }));
+    svg.append(el("text", { x: g.l - 7, y: Y(v) + 4, class: "tick", "text-anchor": "end" }, o.yFmt ? o.yFmt(v) : comma(v)));
+  }
+  const xt = o.xTicks || niceTicks(o.x[1], w < 420 ? 4 : 5);
+  for (const t of o.noX ? [] : xt) {
+    const v = t.v ?? t;
+    if (v < o.x[0] || v > o.x[1]) continue;
+    svg.append(el("text", { x: X(v), y: h - 6, class: "tick", "text-anchor": t.v !== undefined ? (X(v) > w * 0.8 ? "end" : "start") : v === o.x[1] ? "end" : "middle" }, t.t ?? (o.xFmt ? o.xFmt(v) : v)));
+    if (t.line) svg.append(el("line", { x1: X(v), x2: X(v), y1: g.t, y2: h - g.b, class: "grid" }));
+  }
+  if (o.ref && o.ref.v <= hi) svg.append(el("line", { x1: g.l, x2: w - g.r, y1: Y(o.ref.v), y2: Y(o.ref.v), class: "ref" }));
+  for (const s of o.series) {
+    let d = "", pen = false;
+    for (const [x, y] of s.pts) {
+      if (y === null || y === undefined) { pen = false; continue; }
+      d += `${pen ? "L" : "M"}${X(x).toFixed(1)} ${Y(Math.min(y, hi)).toFixed(1)}`;
+      pen = true;
+    }
+    svg.append(el("path", { d, class: "line", style: `stroke:${s.color};stroke-width:${s.thin ? 1.25 : 2}` }));
+    if (s.end) {
+      const p = s.pts.filter(q => q[1] != null).at(-1);
+      if (p) svg.append(el("circle", { cx: X(p[0]), cy: Y(Math.min(p[1], hi)), r: 4.5, class: "dot", style: `fill:${s.color}` }));
+    }
+  }
+  if (o.ref && o.ref.label && o.ref.v <= hi) svg.append(el("text", { x: w - g.r, y: Y(o.ref.v) - 5, class: "reft", "text-anchor": "end" }, o.ref.label));
+  g.cross = el("line", { y1: g.t, y2: h - g.b, class: "cross", visibility: "hidden" });
+  svg.append(g.cross);
+}
+
+function nearest(pts, x) {
+  let a = 0, b = pts.length - 1;
+  if (b < 0) return null;
+  while (b - a > 1) { const m = (a + b) >> 1; pts[m][0] < x ? (a = m) : (b = m); }
+  const p = Math.abs(pts[a][0] - x) <= Math.abs(pts[b][0] - x) ? pts[a] : pts[b];
+  return p;
+}
+
+function read(host, px) {
+  const o = host._o, g = host._g;
+  if (!g || !g.cross) return;
+  const span = o.x[1] - o.x[0];
+  let x = o.x[0] + ((Math.min(g.w - g.r, Math.max(g.l, px)) - g.l) / (g.w - g.l - g.r)) * span;
+  if (o.snap) { const p = nearest(o.series.reduce((m, s) => (s.pts.length > m.length ? s.pts : m), []), x); if (p) x = p[0]; }
+  g.cross.setAttribute("x1", g.X(x)); g.cross.setAttribute("x2", g.X(x)); g.cross.setAttribute("visibility", "visible");
+  tip.replaceChildren(html("div", "tiph", o.xTip ? o.xTip(x) : `${x.toFixed(1)} s`));
+  for (const s of o.all || o.series) {
+    const p = nearest(s.pts, x), row = html("div", "tipr"), key = html("i");
+    key.style.background = s.color;
+    const gone = !p || Math.abs(p[0] - x) > span * 0.06 || p[1] == null;
+    row.append(key, html("b", "", gone ? "–" : o.tipFmt(p[1])), html("span", "", s.name + (s.end && p === s.pts.at(-1) ? " (ended here)" : "")));
+    tip.append(row);
+  }
+  tip.style.display = "block";
+  const r = host.getBoundingClientRect(), tw = tip.offsetWidth, left = r.left + g.X(x);
+  tip.style.left = Math.max(8, left + 14 + tw > innerWidth - 8 ? left - 14 - tw : left + 14) + "px";
+  tip.style.top = Math.max(8, Math.min(innerHeight - tip.offsetHeight - 8, r.top + 10)) + "px";
+}
+function hide(host) {
+  tip.style.display = "none";
+  host._g?.cross?.setAttribute("visibility", "hidden");
+}
+
+{
+const data = JSON.parse(document.getElementById("data").textContent), $ = id => document.getElementById(id);
+const color = app => `var(--s${data.apps.findIndex(a => a.name === app) + 1})`, label = app => data.apps.find(a => a.name === app).label;
+const fmt = (v, d = 1) => (v == null ? "\u2013" : v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })), ms = v => (v >= 100 ? fmt(v, 0) : fmt(v, 1)) + " ms";
+const median = v => { const s = v.filter(x => x != null).sort((a, b) => a - b); return s.length ? (s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; };
+const fig = (parent, title, note, cls) => { const f = html("figure", cls), c = html("figcaption", "", title + " "), d = html("div"); c.append(html("span", "", note)); f.append(c, d); parent.append(f); return d; };
+const table = (host, head, rows) => { const t = html("table"), h = html("tr"), th = html("thead"), b = html("tbody"); head.forEach(x => h.append(html("th", "", x))); th.append(h); rows.forEach(r => { const tr = html("tr"); r.forEach(c => tr.append(html("td", "", c))); b.append(tr); }); t.append(th, b); host.replaceChildren(t); };
+const frames = l => { let t = l.t0; return l.gaps.map(g => [(t += g) / 1000, g]); };
+const state = { run: 0, on: new Set(data.apps.map(a => a.name)) };
+const of = (c, app) => data.launches.filter(l => l.screen === c.screen && l.start === c.start && l.app === app);
+const middle = list => { const s = list.filter(l => !l.disturbed).sort((a, b) => a.fps - b.fps); return s[s.length >> 1]; };
+const cases = [];
+for (const c of data.cases) {
+  const box = html("section", "case"), sum = html("div", "scroll"), g = html("div", "grid"), d = html("details"), num = html("div", "scroll");
+  box.append(html("h2", "", `${c.title}, ${c.start} start`), sum, g); d.append(html("summary", "", "Show the numbers second by second"), num); box.append(d); $("cases").append(box);
+  const apps = data.apps.filter(a => of(c, a.name).length);
+  table(sum, ["", "FPS", "First frame", "Median frame", "Slowest 1% of frames", "CPU per frame", "Memory"], apps.map(a => { const l = of(c, a.name).filter(x => !x.disturbed), m = k => median(l.map(x => x[k])); return [a.label + (l.some(x => x.stopped) ? " (ended early)" : ""), fmt(m("fps")), fmt(m("first"), 2) + " s", ms(m("p50")), ms(m("p99")), ms(m("cpu")), fmt(m("ram"), 0) + " MB"]; }));
+  cases.push({ ...c, d, num, hosts: [fig(g, "Frames per second", "higher is better"), fig(g, "Frame time", `every frame; dashed line: ${fmt(1000 / data.hz)} ms, the display's ${fmt(data.hz, 0)} Hz`, "lanes-of"), fig(g, "CPU time per frame", "lower is better"), fig(g, "Memory", "lower is better")] });
+  d.addEventListener("toggle", () => render());
+}
+function render() {
+  for (const c of cases) {
+    const shown = data.apps.filter(a => state.on.has(a.name)).map(a => (state.run ? of(c, a.name).find(l => l.run === state.run) : middle(of(c, a.name)))).filter(Boolean);
+    if (!shown.length) continue;
+    const span = Math.max(...shown.map(l => l.fps_s.length)), x = { x: [0, span], xFmt: v => v + " s" }, [fps, gap, cpu, ram] = c.hosts;
+    const line = (l, pts, thin) => ({ name: label(l.app), color: color(l.app), pts, thin, end: l.stopped }), name = `${c.title}, ${c.start} start`;
+    chart(fps, { ...x, label: `${name}: frames per second`, yMax: Math.max(data.hz, ...shown.flatMap(l => l.fps_s)), tipFmt: v => v + " FPS", snap: true, xTip: v => `second ${Math.floor(v) + 1}`, series: shown.map(l => line(l, l.fps_s.map((v, i) => [i + 0.5, v]))) });
+    const all = shown.map(l => line(l, frames(l), true)), log = Math.max(...shown.map(l => l.p99 || 0)) > 90, peak = Math.max(20, ...all.flatMap(s => s.pts.map(p => p[1])));
+    gap.replaceChildren();
+    shown.forEach((l, i) => {
+      const lane = html("div", "lanes"), p = html("p"), k = html("i"), h = html("div"), last = i === shown.length - 1; k.style.background = color(l.app);
+      p.append(k, html("b", "", label(l.app)), document.createTextNode(`median ${ms(l.p50)}, slowest 1% ${ms(l.p99)}`)); lane.append(p, h); gap.append(lane);
+      chart(h, { ...x, height: last ? 92 : 72, lane: true, noX: !last, label: `${name}, ${label(l.app)}: frame time`, log, yMin: 1, yMax: log ? Math.max(300, peak) : Math.min(120, Math.max(50, peak)), yFmt: v => comma(v) + " ms", tipFmt: ms, ref: { v: 1000 / data.hz }, series: [all[i]], all });
+    });
+    const samples = key => shown.map(l => line(l, l.t.map((t, i) => [t / 1000, l[key][i]]))), cost = samples("cpu_t"), mem = samples("ram_t");
+    chart(cpu, { ...x, height: 170, label: `${name}: CPU time per frame`, yMax: Math.max(10, ...cost.flatMap(s => s.pts.filter(p => p[0] > 3).map(p => p[1] || 0))), yFmt: v => comma(v) + " ms", tipFmt: ms, series: cost });
+    chart(ram, { ...x, height: 170, label: `${name}: memory`, yMax: Math.max(100, ...mem.flatMap(s => s.pts.map(p => p[1] || 0))), yFmt: v => comma(v) + " MB", tipFmt: v => comma(v) + " MB", series: mem });
+    if (c.d.open) table(c.num, ["Second", ...shown.map(l => label(l.app) + ", FPS / slowest frame")], Array.from({ length: span }, (_, i) => [String(i + 1), ...shown.map(l => (i < l.fps_s.length ? `${l.fps_s[i]} / ${ms(Math.max(0, ...frames(l).filter(p => p[0] >= i && p[0] < i + 1).map(p => p[1])))}` : "ended"))]));
+  }
+}
+const buttons = (host, items, pressed, act) => { const all = items.map(([id, text, c]) => { const b = html("button"); b.type = "button"; b.id = `${host.id}-${id}`; if (c) { b.style.setProperty("--c", c); b.append(html("i")); } b.append(document.createTextNode(text)); b.onclick = () => { act(id); sync(); render(); }; host.append(b); return [b, id]; }); return () => all.forEach(([b, id]) => b.setAttribute("aria-pressed", pressed(id))); };
+const runs = [...new Set(data.launches.map(l => l.run))].sort((a, b) => a - b);
+const syncs = [buttons($("runs"), [[0, "Median"], ...runs.map(r => [r, String(r)])], id => state.run === id, id => (state.run = id)), buttons($("apps"), data.apps.map(a => [a.name, a.label, color(a.name)]), id => state.on.has(id), id => (state.on.has(id) ? state.on.size > 1 && state.on.delete(id) : state.on.add(id)))];
+const sync = () => syncs.forEach(f => f());
+sync(); render();
+}
+</script>
+</body>
+</html>

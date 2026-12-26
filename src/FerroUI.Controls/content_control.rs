@@ -7,7 +7,6 @@ use crate::templates::{
 };
 use crate::{Control, ControlImpl};
 use ferroui_base::collections::FerroList;
-use ferroui_base::data::TemplateBinding;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
@@ -26,6 +25,13 @@ const PC_EMPTY: &str = ":empty";
 pub struct ContentControl {
     base: TemplatedControl,
     presenter: OptionCell<Ref<ContentPresenter>>,
+}
+
+ferroui_base::ferro_cells!(ContentControl { presenter });
+
+impl ContentControl {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::CONTENT_CONTROL;
 }
 
 ferro_class! {
@@ -49,6 +55,9 @@ ferro_impl_classes!(
 );
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentControl {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Content" | "ContentTemplateSelector").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes();
@@ -180,9 +189,7 @@ impl ContentControl {
             let presenter = ContentPresenter::new();
             presenter.set_name(Some("PART_ContentPresenter".to_string()));
 
-            let bind = |property: &'static FerroProperty| {
-                presenter.bind_binding(property, &TemplateBinding::new(property));
-            };
+            let bind = |property: &'static FerroProperty| presenter.bind_to_templated_parent(property, property);
             bind(TemplatedControl::background_property().as_property());
             bind(TemplatedControl::background_sizing_property().as_property());
             bind(TemplatedControl::border_brush_property().as_property());
@@ -199,13 +206,10 @@ impl ContentControl {
         TemplatedControl::template_property().override_default_value::<ContentControl>(Some(template));
     }
 
-    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self { base: TemplatedControl::construct(), presenter: OptionCell::new() }
-    }
+    ferroui_base::ferro_construct!(ContentControl { base: TemplatedControl::construct(), presenter: OptionCell::new() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The content to display.

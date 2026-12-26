@@ -28,20 +28,10 @@ fn surface_origin_from_i32(v: i32) -> sk::gpu::SurfaceOrigin {
 /// bit 0 = OpenGL, bit 1 = Vulkan, bit 2 = Metal.
 #[no_mangle]
 pub extern "C" fn ferro_skia_ganesh_backends_mask() -> u32 {
-    let mut mask = 0u32;
-    #[cfg(any(target_os = "linux", target_os = "windows", target_os = "android", target_os = "emscripten", all(target_vendor = "apple", ferro_skia_apple_ganesh)))]
-    {
-        mask |= 1 << 0; // GL
-    }
-    #[cfg(target_os = "linux")]
-    {
-        mask |= 1 << 1; // Vulkan
-    }
-    #[cfg(all(target_vendor = "apple", ferro_skia_apple_ganesh))]
-    {
-        mask |= 1 << 2; // Metal Ganesh
-    }
-    mask
+    let gl = cfg!(any(target_os = "linux", target_os = "windows", target_os = "android", target_os = "emscripten", all(target_vendor = "apple", ferro_skia_apple_ganesh)));
+    let vulkan = cfg!(target_os = "linux");
+    let metal = cfg!(all(target_vendor = "apple", ferro_skia_apple_ganesh));
+    u32::from(gl) | u32::from(vulkan) << 1 | u32::from(metal) << 2
 }
 
 // ---- GRGlInterface -----------------------------------------------------------------------------
@@ -326,6 +316,7 @@ pub unsafe extern "C" fn ferro_skia_gr_context_get_cache_usage(
         if !out_bytes.is_null() { *out_bytes = u.resource_bytes; }
         return;
     }
+    let _ = ctx;
     if !out_resources.is_null() { *out_resources = 0; }
     if !out_bytes.is_null() { *out_bytes = 0; }
 }

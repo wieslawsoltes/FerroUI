@@ -40,7 +40,7 @@ impl Application {
     /// Panics when `main_window` is null.
     pub fn run_window(&self, main_window: impl Into<Nullable<Window>>) {
         let Some(main_window) = main_window.into().0 else {
-            panic!("Value cannot be null. (Parameter 'main_window')");
+            ferroui_base::refuse!(Argument, return, "Value cannot be null. (Parameter 'main_window')");
         };
         let cts = CancellationToken::new();
         let source = cts.clone();

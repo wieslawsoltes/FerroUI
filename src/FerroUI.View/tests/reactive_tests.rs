@@ -496,3 +496,106 @@ fn a_memo_of_many_subscribers_and_an_owner_of_many_forget_what_left() {
 fn a_node_of_the_runtime_is_no_larger_than_it_was() {
     assert!(node_size() <= 216, "{}", node_size());
 }
+
+#[test]
+fn diamond_dependency_runs_downstream_effect_once_with_consistent_values() {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let (source, owner) = in_owner(|| {
+        let source = signal(1);
+        let left = memo(move |_| source.get() * 2);
+        let right = memo(move |_| source.get() * 10);
+        let seen = seen.clone();
+        effect(move || {
+            seen.borrow_mut().push((left.get(), right.get()));
+        });
+        source
+    });
+    assert_eq!(*seen.borrow(), vec![(2, 10)]);
+    source.set(3);
+    assert_eq!(*seen.borrow(), vec![(2, 10), (6, 30)], "effect must run once with consistent diamond values");
+    owner.dispose();
+}
+
+#[test]
+fn unchanged_memo_cuts_off_downstream_effect_propagation() {
+    let effect_runs = Rc::new(Cell::new(0));
+    let memo_runs = Rc::new(Cell::new(0));
+    let (source, owner) = in_owner(|| {
+        let source = signal(1);
+        let memo_runs = memo_runs.clone();
+        let is_big = memo(move |_| {
+            memo_runs.set(memo_runs.get() + 1);
+            source.get() > 10
+        });
+        let effect_runs = effect_runs.clone();
+        effect(move || {
+            let _ = is_big.get();
+            effect_runs.set(effect_runs.get() + 1);
+        });
+        source
+    });
+    assert_eq!((memo_runs.get(), effect_runs.get()), (1, 1));
+    // Value changes from 1 -> 2 -> 5, but `is_big` stays `false`: downstream effect must NOT run!
+    source.set(2);
+    source.set(5);
+    assert_eq!(memo_runs.get(), 3);
+    assert_eq!(effect_runs.get(), 1, "unchanged memo must suppress downstream effect");
+    // Crossing the threshold flips `is_big` to `true`: downstream effect runs once.
+    source.set(20);
+    assert_eq!((memo_runs.get(), effect_runs.get()), (4, 2));
+    owner.dispose();
+}
+
+#[test]
+fn topological_depths_increase_strictly_along_memo_chains() {
+    let ((m1, m2, m3), owner) = in_owner(|| {
+        let s = signal(1);
+        let m1 = memo(move |_| s.get() + 1);
+        let m2 = memo(move |_| m1.get() + 1);
+        let m3 = memo(move |_| m2.get() + 1);
+        assert_eq!(m3.get(), 4);
+        (m1, m2, m3)
+    });
+    assert_eq!(crate::reactive::memo_depth(&m1), 1);
+    assert_eq!(crate::reactive::memo_depth(&m2), 2);
+    assert_eq!(crate::reactive::memo_depth(&m3), 3);
+    owner.dispose();
+}
+
+#[test]
+fn frame_batch_defers_and_deduplicates_effects_until_flush() {
+    let runs = Rc::new(Cell::new(0));
+    let seen = Rc::new(Cell::new(0));
+    let ((a, b), owner) = in_owner(|| {
+        let a = signal(1);
+        let b = signal(10);
+        let (runs, seen) = (runs.clone(), seen.clone());
+        effect(move || {
+            runs.set(runs.get() + 1);
+            seen.set(a.get() + b.get());
+        });
+        (a, b)
+    });
+    assert_eq!((runs.get(), seen.get()), (1, 11));
+
+    crate::reactive::frame_batch(|| {
+        a.set(2);
+        a.set(3);
+        b.set(20);
+        b.set(30);
+        // Deferred during frame batch: no synchronous effect cascade yet.
+        assert_eq!(runs.get(), 1);
+    });
+    assert_eq!(runs.get(), 1);
+
+    // Pre-layout render flush drains once with final coalesced values.
+    crate::reactive::flush_pending_effects();
+    assert_eq!((runs.get(), seen.get()), (2, 33));
+
+    // Equal set_if_changed / update_if_changed short-circuit cleanly.
+    a.set_if_changed(3);
+    b.update_if_changed(|_| false);
+    assert_eq!(runs.get(), 2);
+
+    owner.dispose();
+}

@@ -178,7 +178,7 @@ pub unsafe extern "C" fn ferro_help_card_topic(object: FerroHandle, out: *mut Fe
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_context_help::HelpCard>(object)?;
         let result = ::ferroui_controls_context_help::HelpCard::topic(&receiver);
-        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls_context_help::HelpTopic>(result));
+        out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls_context_help::HelpTopic>(result));
         Ok(())
     })
 }
@@ -543,7 +543,7 @@ pub unsafe extern "C" fn ferro_help_section_new(heading: *const c_char, heading_
         let heading = unsafe { shim::text(heading, heading_length) }?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_controls_context_help::HelpSection::new(heading, text);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_context_help::HelpSection>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpSection>(result));
         Ok(())
     })
 }
@@ -556,7 +556,7 @@ pub unsafe extern "C" fn ferro_help_section_paragraph(this: FerroHandle, text: *
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_context_help::HelpSection>(this)?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_controls_context_help::HelpSection::paragraph(receiver, text);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_context_help::HelpSection>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpSection>(result));
         Ok(())
     })
 }
@@ -570,7 +570,7 @@ pub unsafe extern "C" fn ferro_help_topic_new(id: *const c_char, id_length: i64,
         let title = unsafe { shim::text(title, title_length) }?;
         let summary = unsafe { shim::text(summary, summary_length) }?;
         let result = ::ferroui_controls_context_help::HelpTopic::new(id, title, summary);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_context_help::HelpTopic>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpTopic>(result));
         Ok(())
     })
 }
@@ -583,7 +583,7 @@ pub unsafe extern "C" fn ferro_help_topic_category(this: FerroHandle, category: 
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_context_help::HelpTopic>(this)?;
         let category = unsafe { shim::text(category, category_length) }?;
         let result = ::ferroui_controls_context_help::HelpTopic::category(receiver, category);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_context_help::HelpTopic>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpTopic>(result));
         Ok(())
     })
 }
@@ -596,7 +596,7 @@ pub unsafe extern "C" fn ferro_help_topic_anchor(this: FerroHandle, anchor: *con
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_context_help::HelpTopic>(this)?;
         let anchor = unsafe { shim::text(anchor, anchor_length) }?;
         let result = ::ferroui_controls_context_help::HelpTopic::anchor(receiver, anchor);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_context_help::HelpTopic>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpTopic>(result));
         Ok(())
     })
 }
@@ -610,7 +610,7 @@ pub unsafe extern "C" fn ferro_help_topic_section(this: FerroHandle, heading: *c
         let heading = unsafe { shim::text(heading, heading_length) }?;
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_controls_context_help::HelpTopic::section(receiver, heading, text);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_context_help::HelpTopic>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpTopic>(result));
         Ok(())
     })
 }
@@ -624,7 +624,7 @@ pub unsafe extern "C" fn ferro_help_topic_shortcut(this: FerroHandle, keys: *con
         let keys = unsafe { shim::text(keys, keys_length) }?;
         let description = unsafe { shim::text(description, description_length) }?;
         let result = ::ferroui_controls_context_help::HelpTopic::shortcut(receiver, keys, description);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_context_help::HelpTopic>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpTopic>(result));
         Ok(())
     })
 }
@@ -637,7 +637,7 @@ pub unsafe extern "C" fn ferro_help_topic_related(this: FerroHandle, id: *const 
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_context_help::HelpTopic>(this)?;
         let id = unsafe { shim::text(id, id_length) }?;
         let result = ::ferroui_controls_context_help::HelpTopic::related(receiver, id);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_context_help::HelpTopic>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpTopic>(result));
         Ok(())
     })
 }
@@ -651,6 +651,20 @@ pub unsafe extern "C" fn ferro_help_topic_primary_anchor(this: FerroHandle, buff
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpTopic, _>(this, |receiver| {
             let result = ::ferroui_controls_context_help::HelpTopic::primary_anchor(receiver);
             buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_context_help::HelpCatalogError::to_string` (generated; see `include/ferroui_context_help.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_help_catalog_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpCatalogError, _>(this, |receiver| {
+            let result = ::ferroui_controls_context_help::HelpCatalogError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -679,7 +693,7 @@ pub unsafe extern "C" fn ferro_help_catalog_topics(this: FerroHandle, buffer: *m
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpCatalog, _>(this, |receiver| {
             let result = ::ferroui_controls_context_help::HelpCatalog::topics(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpTopic>))?;
             Ok(())
         })?;
         Ok(())
@@ -722,7 +736,7 @@ pub unsafe extern "C" fn ferro_help_catalog_get(this: FerroHandle, id: *const c_
         let id = unsafe { shim::text(id, id_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpCatalog, _>(this, |receiver| {
             let result = ::ferroui_controls_context_help::HelpCatalog::get(receiver, id);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_controls_context_help::HelpTopic>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_controls_context_help::HelpTopic>(result));
             Ok(())
         })?;
         Ok(())
@@ -737,7 +751,7 @@ pub unsafe extern "C" fn ferro_help_catalog_for_anchor(this: FerroHandle, anchor
         let anchor = unsafe { shim::text(anchor, anchor_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpCatalog, _>(this, |receiver| {
             let result = ::ferroui_controls_context_help::HelpCatalog::for_anchor(receiver, anchor);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_controls_context_help::HelpTopic>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_controls_context_help::HelpTopic>(result));
             Ok(())
         })?;
         Ok(())
@@ -752,7 +766,7 @@ pub unsafe extern "C" fn ferro_help_catalog_topic_for_control(this: FerroHandle,
         let control = shim::object::<::ferroui_base::Visual>(control)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpCatalog, _>(this, |receiver| {
             let result = ::ferroui_controls_context_help::HelpCatalog::topic_for_control(receiver, &control);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_controls_context_help::HelpTopic>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_controls_context_help::HelpTopic>(result));
             Ok(())
         })?;
         Ok(())
@@ -1167,6 +1181,20 @@ pub unsafe extern "C" fn ferro_help_overlay_callout_layout(object: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_controls_context_help::HelpSessionError::to_string` (generated; see `include/ferroui_context_help.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_help_session_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpSessionError, _>(this, |receiver| {
+            let result = ::ferroui_controls_context_help::HelpSessionError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_context_help::HelpSession::is_visible` (generated; see `include/ferroui_context_help.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_help_session_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -1378,7 +1406,7 @@ pub unsafe extern "C" fn ferro_help_session_snapshot(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_context_help::HelpSession, _>(this, |receiver| {
             let result = ::ferroui_controls_context_help::HelpSession::snapshot(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_context_help::HelpSessionSnapshot>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_context_help::HelpSessionSnapshot>(result));
             Ok(())
         })?;
         Ok(())

@@ -668,7 +668,7 @@ impl<T: PropertyValue> IItemsList for ferroui_system::collections::object_model:
 #[derive(Clone)]
 pub struct ItemsSource(Rc<dyn IItemsList>);
 
-ferroui_base::styled_value!(ItemsSource);
+ferroui_base::styled_value!(shared ItemsSource);
 
 impl ItemsSource {
     /// Wraps a list.

@@ -473,7 +473,10 @@ impl GraphiteTarget {
     /// A render target of `side` by `side` pixels at `scaling` (its DPI; the
     /// drawing is not scaled to it, a test sets the transform).
     fn with_side(device: &Rc<TestMetalDevice>, side: i32, scaling: f64) -> Self {
-        let gpu = super::SkiaMetalGpu::new(device.clone(), None, None);
+        Self::of(super::SkiaMetalGpu::new(device.clone(), None, None), side, scaling)
+    }
+
+    fn of(gpu: Rc<super::SkiaMetalGpu>, side: i32, scaling: f64) -> Self {
         let gr_context = gpu.gr_context();
         let context = ferroui_skia_core::SkiaContext::new(Some(gpu));
         let layer = context.create_offscreen_render_target(PixelSize::new(side, side), Vector::new(scaling, scaling), true);
@@ -509,6 +512,40 @@ const WHITE: (u8, u8, u8, u8) = (255, 255, 255, 255);
 const RED: (u8, u8, u8, u8) = (255, 0, 0, 255);
 const BLUE: (u8, u8, u8, u8) = (0, 0, 255, 255);
 const LIME: (u8, u8, u8, u8) = (0, 255, 0, 255);
+
+/// A thread that knows nothing but the device makes the context while this one asks for it, with the pipelines of the records; what is drawn with
+/// it here is what one made here draws. Whoever has another device or queue leaves it there.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_context_made_ahead_on_another_thread_draws_the_window_of_its_device() {
+    use super::context_ahead::{take_from, MetalContextAhead};
+    use ferroui_base::utilities::MadeAhead;
+
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let place = &*Box::leak(Box::new(MadeAhead::new()));
+    let ahead = MetalContextAhead::ask_for(place).expect("nobody asked before");
+    assert!(MetalContextAhead::ask_for(place).is_none(), "it is made once");
+    let (at, queue) = (device.device as usize, device.queue as usize);
+    // SAFETY: both live as long as the test, which waits for the thread.
+    let maker = std::thread::spawn(move || unsafe { ahead.make(at as *mut c_void, queue as *mut c_void) });
+    assert!(take_from(place, device.device, std::ptr::null_mut()).is_none(), "the context of another queue");
+    let context = take_from(place, device.device, device.queue).expect("the context made ahead");
+    assert!(take_from(place, device.device, device.queue).is_none(), "it is given once");
+    maker.join().expect("the thread ends");
+
+    let gpu_budget = crate::graphite::default_graphite_gpu_budget(None);
+    let target = GraphiteTarget::of(super::SkiaMetalGpu::with_context(device.clone(), context, gpu_budget), 64, 1.0);
+    let bitmap = two_tone_bitmap();
+    target.draw(|context| {
+        context.clear(Colors::WHITE);
+        context.draw_bitmap(&*bitmap, 1.0, Rect::new(0.0, 0.0, 4.0, 4.0), Rect::new(8.0, 8.0, 16.0, 16.0));
+    });
+    assert_eq!([WHITE, RED, BLUE], [target.pixel(2, 2), target.pixel(12, 16), target.pixel(20, 16)]);
+    target.dispose();
+}
 
 #[test]
 fn graphite_draws_raster_bitmaps() {
@@ -596,6 +633,116 @@ fn graphite_drops_a_released_texture_within_the_sweep_interval_when_nothing_is_u
         flushes += 1;
         assert!(flushes <= interval, "the texture is not released within {interval} flushes");
     }
+    target.dispose();
+}
+
+/// 200 pictures, each of another size, so that hardly one takes the texture of another: the caches stay
+/// under their budget while the pictures come, and give the memory back when they end.
+#[test]
+fn pictures_of_changing_size_stay_under_the_budget_of_the_caches() {
+    const BUDGET: i64 = 8 * 1024 * 1024;
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let target = GraphiteTarget::new(&device);
+    target.gr_context.set_resource_cache_limit(BUDGET);
+    let flush = || {
+        target.gr_context.flush();
+        let context = target.gr_context.shared_context().expect("the context is alive");
+        assert!(context.lock().submit_and_wait());
+    };
+    let mut uploaded = 0;
+    let mut most = 0;
+    for index in 0..200 {
+        let side = 64 + index * 2;
+        let picture = picture_of(side, index as u8);
+        let source = Rect::new(0.0, 0.0, side as f64, side as f64);
+        target.draw(|context| {
+            context.draw_bitmap(&*picture, 1.0, source, Rect::new(0.0, 0.0, 64.0, 64.0));
+            // The upload made room for itself. (What a finished frame gives back is counted at once, and
+            // room for it is made by the next upload: between frames there may be one picture more.)
+            let [context, context_budget, recorder, recorder_budget] = target.gr_context.budgets_for_tests();
+            assert!(context <= context_budget, "{index}: {context} bytes of {context_budget} in the context");
+            assert!(recorder <= recorder_budget, "{index}: {recorder} bytes of {recorder_budget} in the recorder");
+            most = most.max(recorder);
+        });
+        flush();
+        picture.dispose();
+        uploaded += i64::from(side * side * 4);
+    }
+    assert!(uploaded > 7 * BUDGET, "the pictures are many times the budget: {uploaded} bytes");
+
+    (0..12).for_each(|_| flush());
+    let [_, _, recorder, _] = target.gr_context.budgets_for_tests();
+    assert!(recorder * 4 < most, "{recorder} bytes stay of the {most} there were while the pictures came");
+    target.dispose();
+}
+
+const SIDE: i32 = 192;
+/// The pixels of `picture(31)`.
+const BLUE_31: (u8, u8, u8, u8) = (0, 0, 31, 255);
+
+/// A picture of `SIDE` by `SIDE` pixels of one shade of blue: an image of its own, as each picture of a
+/// video is.
+fn picture(shade: u8) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    picture_of(SIDE, shade)
+}
+
+fn picture_of(side: i32, shade: u8) -> std::sync::Arc<ferroui_base::platform::SharedBitmapImpl> {
+    let data = [shade, 0, 0, 255].repeat((side * side) as usize);
+    let size = PixelSize::new(side, side);
+    let dpi = Vector::new(96.0, 96.0);
+    std::sync::Arc::new(
+        ImmutableBitmap::from_pixels(size, dpi, side * 4, PixelFormat::BGRA8888, AlphaFormat::Premul, &data).unwrap(),
+    )
+}
+
+#[test]
+fn an_image_that_replaces_another_takes_the_texture_and_the_buffer_it_had() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let target = GraphiteTarget::new(&device);
+    let source = Rect::new(0.0, 0.0, SIDE as f64, SIDE as f64);
+    // A frame with a picture of its own, drawn by the GPU to its end: what the frame before left is free.
+    let frame = |shade: u8| {
+        let picture = picture(shade);
+        target.draw(|context| context.draw_bitmap(&*picture, 1.0, source, Rect::new(0.0, 0.0, 64.0, 64.0)));
+        target.gr_context.flush();
+        picture.dispose();
+        let context = target.gr_context.shared_context().expect("the context is alive");
+        assert!(context.lock().submit_and_wait());
+    };
+    let pictures = |work: &device_work::Work| {
+        let side = SIDE as usize;
+        let buffers = work.buffers.iter().filter(|bytes| **bytes >= side * side * 4).count();
+        (work.textures.iter().filter(|size| **size == (side, side)).count(), buffers)
+    };
+    let first = device_work::count(&device, || frame(1));
+    let (textures, buffers) = pictures(&first);
+    assert!(textures == 1 && buffers >= 1, "the first picture has a texture and an upload buffer made: {first:?}");
+
+    for shade in 2..12 {
+        frame(shade);
+    }
+    let after = device_work::count(&device, || (12..32).for_each(&frame));
+    // None, as long as the pictures come one after the other; a few where the machine halts the test for
+    // longer than a texture waits for the next picture.
+    let (textures, buffers) = pictures(&after);
+    assert!(textures <= 4 && buffers <= 4, "{textures} textures and {buffers} buffers made for 20 pictures: {after:?}");
+    println!("20 pictures of one size: {textures} textures and {buffers} upload buffers made");
+    assert_eq!(BLUE_31, target.pixel(32, 32), "the last picture is shown");
+
+    // No picture comes any more: the memory of the last ones goes with the flushes after them.
+    for _ in 0..12 {
+        target.gr_context.flush();
+        let context = target.gr_context.shared_context().expect("the context is alive");
+        assert!(context.lock().submit_and_wait());
+    }
+    let anew = device_work::count(&device, || frame(32));
+    assert_eq!(1, pictures(&anew).0, "the texture was freed, so the next picture has one made: {anew:?}");
     target.dispose();
 }
 
@@ -885,6 +1032,79 @@ fn graphite_downscales_with_mipmaps_like_the_raster_backend() {
     assert_eq!(1, target.gr_context.uploaded_image_count());
 
     IBitmapImpl::dispose(&raster);
+    target.dispose();
+}
+
+/// Who draws on a lent canvas gives Skia the images he has, which are no textures: the image itself, a
+/// shader of it, a picture with it. The recorder asks the context for the texture of each, which is
+/// uploaded once, and gone a few flushes after the image.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_raster_image_somebody_else_draws_is_a_texture_of_the_context() {
+    use skia_safe::{Color, ImageInfo, Paint, Picture, PictureRecorder, SamplingOptions, SurfaceProps};
+
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let target = GraphiteTarget::new(&device);
+    let context = &target.gr_context;
+    let info = ImageInfo::new_n32_premul((64, 64), None);
+    let mut surface = context.create_surface(&info, &SurfaceProps::default()).expect("a surface");
+    let of = |color: Color| {
+        let mut pixels = skia_safe::Bitmap::new();
+        pixels.alloc_n32_pixels((8, 8), false);
+        pixels.erase_color(color);
+        pixels.set_immutable();
+        pixels
+    };
+    let read = |surface: &mut skia_safe::Surface, at: [(i32, i32); 4]| {
+        let image = context.snapshot_to_raster(surface).expect("the pixels of the surface");
+        let pixels = image.peek_pixels().expect("a raster image");
+        at.map(|at| pixels.get_color(at))
+    };
+
+    let red = of(Color::RED);
+    let image = red.as_image();
+    assert!(!image.is_texture_backed());
+    let picture: Picture = {
+        let mut recorder = PictureRecorder::new();
+        recorder.begin_recording(skia_safe::Rect::from_wh(64.0, 64.0), false).draw_image(&image, (0.0, 32.0), None);
+        recorder.finish_recording_as_picture(None).expect("a picture")
+    };
+    let canvas = surface.canvas();
+    canvas.clear(Color::WHITE);
+    canvas.draw_image(&image, (0.0, 0.0), None);
+    let mut paint = Paint::default();
+    paint.set_shader(image.to_shader(None, SamplingOptions::default(), None));
+    canvas.draw_rect(skia_safe::Rect::from_xywh(32.0, 0.0, 8.0, 8.0), &paint);
+    canvas.draw_picture(&picture, None, None);
+    let drawn = read(&mut surface, [(4, 4), (36, 4), (4, 36), (20, 20)]);
+    assert_eq!([Color::RED, Color::RED, Color::RED, Color::WHITE], drawn);
+    assert_eq!((1, 1), (context.uploaded_image_count(), context.upload_count()), "one image, one texture");
+
+    // A bitmap is another image with each draw, of the same pixels.
+    drop((image, picture, paint));
+    for _ in 0..3 {
+        surface.canvas().draw_image(red.as_image(), (16.0, 16.0), None);
+        context.flush();
+    }
+    assert_eq!(1, context.upload_count(), "its texture is used again");
+    assert_eq!(Color::RED, read(&mut surface, [(20, 20); 4])[0]);
+    for _ in 0..4 {
+        context.flush();
+    }
+    assert_eq!(0, context.uploaded_image_count(), "nobody has the image, and it was not drawn again");
+
+    // While the context itself is in use there is a texture for the draw alone.
+    let blue = of(Color::BLUE).as_image();
+    context.with_recorder(|_| {
+        surface.canvas().draw_image(&blue, (16.0, 16.0), None);
+    });
+    assert_eq!(Color::BLUE, read(&mut surface, [(20, 20); 4])[0]);
+    assert_eq!(0, context.uploaded_image_count());
+
+    drop(surface);
     target.dispose();
 }
 
@@ -1245,8 +1465,22 @@ mod external_objects {
                 assert_eq!((skia_safe::Color::BLUE, skia_safe::Color::RED), (upper, lower));
             }
 
-            // Metal synchronizes with shared events only.
-            assert!(catch_unwind(AssertUnwindSafe(|| image.snapshot_with_automatic_sync())).is_err());
+            // Metal supports automatic IOSurfaceRef synchronization (#1759) in addition to shared events.
+            let auto_snapshot = image.snapshot_with_automatic_sync();
+            assert_eq!(PixelSize::new(32, 32), auto_snapshot.pixel_size());
+            let auto_bitmap = auto_snapshot
+                .as_any()
+                .downcast_ref::<ImmutableBitmap>()
+                .expect("a bitmap of the backend");
+            let (auto_upper, auto_lower) = halves(&gr_context, auto_bitmap);
+            if top_left_origin {
+                assert_eq!((skia_safe::Color::RED, skia_safe::Color::BLUE), (auto_upper, auto_lower));
+            } else {
+                assert_eq!((skia_safe::Color::BLUE, skia_safe::Color::RED), (auto_upper, auto_lower));
+            }
+            auto_snapshot.dispose();
+
+            // Keyed mutex and binary semaphores are still unsupported on Metal.
             assert!(catch_unwind(AssertUnwindSafe(|| image.snapshot_with_keyed_mutex(0, 1))).is_err());
             assert!(catch_unwind(AssertUnwindSafe(|| image.snapshot_with_semaphores(&wait, &signal))).is_err());
             assert!(take(&log).is_empty());
@@ -2386,7 +2620,13 @@ mod custom_effect_validation {
     }
 }
 
+mod device_work;
 mod pipelined_frames;
+// What `held_scenes` draws text with (`super::GlyphRunImpl`).
+use ferroui_skia_core::GlyphRunImpl;
+/// The random scenes of the core's own tests.
+#[path = "../../FerroUI.Skia.Core/unit_tests/held_scenes.rs"]
+mod held_scenes;
 
 /// Not from the reference: the thread pool of Graphite's pipeline compiles
 /// (desktop-performance.md, section 9.81).

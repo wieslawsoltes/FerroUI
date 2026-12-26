@@ -217,7 +217,7 @@ pub unsafe extern "C" fn ferro_measurement_system_resolver_resolve(this: FerroHa
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_protranslate_core::MeasurementSystemResolver, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::RegionProfile, _>(region, |region| {
                 let result = ::ferroui_protranslate_core::MeasurementSystemResolver::resolve(receiver, region, override_system);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::MeasurementSystemProfile>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::MeasurementSystemProfile>(result));
                 Ok(())
             })?;
             Ok(())
@@ -293,7 +293,7 @@ pub unsafe extern "C" fn ferro_translation_provider_get_string(this: FerroHandle
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::LocalizedString>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::LocalizedString>(result));
                 Ok(())
             })?;
             Ok(())
@@ -343,7 +343,7 @@ pub unsafe extern "C" fn ferro_region_profile_provider_get_profile(this: FerroHa
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                    out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::RegionProfile>(result));
+                    out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::RegionProfile>(result));
                     Ok(())
                 })?;
                 Ok(())
@@ -360,7 +360,7 @@ pub unsafe extern "C" fn ferro_culture_invariant(out: *mut FerroHandle) -> Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_protranslate_core::Culture::invariant();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
         Ok(())
     })
 }
@@ -400,7 +400,7 @@ pub unsafe extern "C" fn ferro_culture_parent(this: FerroHandle, out: *mut Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(this, |receiver| {
             let result = ::ferroui_protranslate_core::Culture::parent(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_protranslate_core::Culture>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_protranslate_core::Culture>(result));
             Ok(())
         })?;
         Ok(())
@@ -436,6 +436,20 @@ pub unsafe extern "C" fn ferro_culture_region_code(this: FerroHandle, buffer: *m
     })
 }
 
+/// Calls `ferroui_protranslate_core::Culture::to_string` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(this, |receiver| {
+            let result = ::ferroui_protranslate_core::Culture::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_protranslate_core::CultureService::new` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_culture_service_new(culture: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -455,7 +469,7 @@ pub unsafe extern "C" fn ferro_culture_service_snapshot(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::CultureService, _>(this, |receiver| {
             let result = ::ferroui_protranslate_core::CultureService::snapshot(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::CultureSnapshot>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::CultureSnapshot>(result));
             Ok(())
         })?;
         Ok(())
@@ -469,7 +483,7 @@ pub unsafe extern "C" fn ferro_culture_service_current_culture(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::CultureService, _>(this, |receiver| {
             let result = ::ferroui_protranslate_core::CultureService::current_culture(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
             Ok(())
         })?;
         Ok(())
@@ -483,7 +497,7 @@ pub unsafe extern "C" fn ferro_culture_service_current_ui_culture(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::CultureService, _>(this, |receiver| {
             let result = ::ferroui_protranslate_core::CultureService::current_ui_culture(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
             Ok(())
         })?;
         Ok(())
@@ -617,6 +631,20 @@ pub unsafe extern "C" fn ferro_localized_naive_date_time_format(this: FerroHandl
     })
 }
 
+/// Calls `ferroui_protranslate_core::TranslationError::to_string` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_translation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::TranslationError, _>(this, |receiver| {
+            let result = ::ferroui_protranslate_core::TranslationError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_protranslate_core::FormatArgument::decimal` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_format_argument_decimal(value: *const c_char, value_length_: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -744,7 +772,7 @@ pub unsafe extern "C" fn ferro_globalization_service_current_culture(this: Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::GlobalizationService, _>(this, |receiver| {
             let result = ::ferroui_protranslate_core::GlobalizationService::current_culture(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
             Ok(())
         })?;
         Ok(())
@@ -790,7 +818,7 @@ pub unsafe extern "C" fn ferro_globalization_service_region_profile(this: FerroH
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::RegionProfile>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::RegionProfile>(result));
             Ok(())
         })?;
         Ok(())
@@ -807,7 +835,7 @@ pub unsafe extern "C" fn ferro_globalization_service_measurement_system_profile(
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::MeasurementSystemProfile>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::MeasurementSystemProfile>(result));
             Ok(())
         })?;
         Ok(())
@@ -911,7 +939,7 @@ pub unsafe extern "C" fn ferro_measurement_system_profile_for_system(system: i32
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_protranslate_core::MeasurementSystemProfile::for_system(crate::protranslate_core::enums::measurement_system_from(system)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::MeasurementSystemProfile>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::MeasurementSystemProfile>(result));
         Ok(())
     })
 }
@@ -926,7 +954,7 @@ pub unsafe extern "C" fn ferro_localized_string_found(key: *const c_char, key_le
         let culture = ::ferroui_capi_base::opaque::clone_value::<::ferroui_protranslate_core::Culture>(culture)?;
         let provider_name = unsafe { shim::text(provider_name, provider_name_length) }?;
         let result = ::ferroui_protranslate_core::LocalizedString::found(key, value, culture, provider_name);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::LocalizedString>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::LocalizedString>(result));
         Ok(())
     })
 }
@@ -940,7 +968,21 @@ pub unsafe extern "C" fn ferro_localized_string_missing(key: *const c_char, key_
         let culture = ::ferroui_capi_base::opaque::clone_value::<::ferroui_protranslate_core::Culture>(culture)?;
         let provider_name = unsafe { shim::text(provider_name, provider_name_length) }?;
         let result = ::ferroui_protranslate_core::LocalizedString::missing(key, culture, provider_name);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::LocalizedString>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::LocalizedString>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_core::LocalizedString::to_string` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_localized_string_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::LocalizedString, _>(this, |receiver| {
+            let result = ::ferroui_protranslate_core::LocalizedString::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -1082,6 +1124,20 @@ pub unsafe extern "C" fn ferro_composite_translation_provider_with_failure_behav
     })
 }
 
+/// Calls `ferroui_protranslate_core::CompositeTranslationProvider::providers` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composite_translation_provider_providers(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::CompositeTranslationProvider, _>(this, |receiver| {
+            let result = ::ferroui_protranslate_core::CompositeTranslationProvider::providers(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_protranslate_core::TranslationProvider>(item.clone())))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_protranslate_core::RegionProfile::for_culture` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_region_profile_for_culture(culture: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1092,7 +1148,7 @@ pub unsafe extern "C" fn ferro_region_profile_for_culture(culture: FerroHandle, 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::RegionProfile>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::RegionProfile>(result));
             Ok(())
         })?;
         Ok(())
@@ -1110,7 +1166,7 @@ pub unsafe extern "C" fn ferro_region_profile_for_region(code: *const c_char, co
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::RegionProfile>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::RegionProfile>(result));
             Ok(())
         })?;
         Ok(())
@@ -1165,7 +1221,7 @@ pub unsafe extern "C" fn ferro_translation_service_current_culture(this: FerroHa
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::TranslationService, _>(this, |receiver| {
             let result = ::ferroui_protranslate_core::TranslationService::current_culture(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
             Ok(())
         })?;
         Ok(())
@@ -1179,7 +1235,7 @@ pub unsafe extern "C" fn ferro_translation_service_current_ui_culture(this: Ferr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::TranslationService, _>(this, |receiver| {
             let result = ::ferroui_protranslate_core::TranslationService::current_ui_culture(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
             Ok(())
         })?;
         Ok(())
@@ -1193,7 +1249,7 @@ pub unsafe extern "C" fn ferro_translation_service_options(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::TranslationService, _>(this, |receiver| {
             let result = ::ferroui_protranslate_core::TranslationService::options(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::TranslationFallbackOptions>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::TranslationFallbackOptions>(result));
             Ok(())
         })?;
         Ok(())
@@ -1316,7 +1372,7 @@ pub unsafe extern "C" fn ferro_translation_service_fallback_cultures(this: Ferro
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::TranslationService, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(culture, |culture| {
                 let result = ::ferroui_protranslate_core::TranslationService::fallback_cultures(receiver, culture);
-                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>))?;
                 Ok(())
             })?;
             Ok(())
@@ -1336,7 +1392,7 @@ pub unsafe extern "C" fn ferro_translation_service_get_string(this: FerroHandle,
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::LocalizedString>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::LocalizedString>(result));
             Ok(())
         })?;
         Ok(())
@@ -1355,7 +1411,7 @@ pub unsafe extern "C" fn ferro_translation_service_get_string_for(this: FerroHan
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::LocalizedString>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::LocalizedString>(result));
                 Ok(())
             })?;
             Ok(())
@@ -1419,7 +1475,7 @@ pub unsafe extern "C" fn ferro_observable_localized_string_localized_string(this
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::LocalizedString>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::LocalizedString>(result));
             Ok(())
         })?;
         Ok(())
@@ -1436,7 +1492,7 @@ pub unsafe extern "C" fn ferro_observable_localized_string_culture(this: FerroHa
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
             Ok(())
         })?;
         Ok(())
@@ -1477,6 +1533,48 @@ pub extern "C" fn ferro_observable_localized_string_refresh(this: FerroHandle) -
             ::ferroui_protranslate_core::ObservableLocalizedString::refresh(receiver);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_core::Culture::value_equals` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_core::Culture::value_hash` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_core::Culture, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_core::Culture::value_default` (generated; see `include/ferroui_protranslate_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_culture_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
         Ok(())
     })
 }

@@ -35,4 +35,4 @@ pub(crate) use or_query_activator_builder::OrQueryActivatorBuilder;
 pub(crate) use property_equals_activator::PropertyEqualsActivator;
 pub(crate) use screen_activator::{HeightActivator, WidthActivator};
 pub(crate) use style_activator_base::{StyleActivator, StyleActivatorBase};
-pub(crate) use style_class_activator::StyleClassActivator;
+pub(crate) use style_class_activator::{ClassMatch, ClassNumbers, StyleClassActivator};

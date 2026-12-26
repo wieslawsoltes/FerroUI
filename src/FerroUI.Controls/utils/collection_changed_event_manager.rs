@@ -112,7 +112,7 @@ impl CollectionChangedEventManager {
         listeners.retain(|l| l.strong_count() > 0);
 
         if listeners.iter().any(|l| listener_id(l) == id) {
-            panic!("Collection listener already added for this collection/listener combination.");
+            ferroui_base::refuse!(State, return, "Collection listener already added for this collection/listener combination.");
         }
 
         listeners.push(listener);
@@ -149,6 +149,6 @@ impl CollectionChangedEventManager {
             }
         }
 
-        panic!("Collection listener not registered for this collection/listener combination.");
+        ferroui_base::refuse!(State, return, "Collection listener not registered for this collection/listener combination.");
     }
 }

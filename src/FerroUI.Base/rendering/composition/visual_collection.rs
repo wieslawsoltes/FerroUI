@@ -39,12 +39,12 @@ impl CompositionVisualCollection {
     }
 
     pub fn insert_above(&self, new_child: Rc<CompositionVisual>, sibling: &Rc<CompositionVisual>) {
-        let Some(idx) = self.props.index_of(sibling) else { panic!("the sibling is not in the collection") };
+        let Some(idx) = self.props.index_of(sibling) else { crate::refuse!(Argument, return, "the sibling is not in the collection") };
         self.insert(idx + 1, new_child);
     }
 
     pub fn insert_below(&self, new_child: Rc<CompositionVisual>, sibling: &Rc<CompositionVisual>) {
-        let Some(idx) = self.props.index_of(sibling) else { panic!("the sibling is not in the collection") };
+        let Some(idx) = self.props.index_of(sibling) else { crate::refuse!(Argument, return, "the sibling is not in the collection") };
         self.insert(idx, new_child);
     }
 
@@ -155,7 +155,7 @@ impl CompositionVisualCollectionHooks<CompositionVisual> for CompositionVisualCo
 
     fn on_before_added(&self, item: &Rc<CompositionVisual>) {
         if item.parent().is_some() {
-            panic!("Visual already has a parent");
+            crate::refuse!(State, return, "Visual already has a parent");
         }
         item.set_parent(self.owner());
     }

@@ -1,6 +1,8 @@
+use rustc_hash::FxHashMap;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeMap, HashMap};
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BinaryHeap};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
@@ -43,11 +45,15 @@ pub(crate) struct DispatcherLocal {
     /// The size at which `tasks` is pruned next.
     pub(crate) tasks_pruned_at: Cell<usize>,
     /// Callbacks of operations queued with the `*_local` methods.
-    pub(crate) jobs: RefCell<HashMap<u64, LocalCallback>>,
+    pub(crate) jobs: RefCell<FxHashMap<u64, LocalCallback>>,
     /// Results of completed local operations that have not been taken yet.
-    pub(crate) results: RefCell<HashMap<u64, Box<dyn Any>>>,
-    pub(crate) timers: RefCell<Vec<Rc<DispatcherTimer>>>,
-    pub(crate) timers_version: Cell<i64>,
+    pub(crate) results: RefCell<FxHashMap<u64, Box<dyn Any>>>,
+    /// Active scheduled timers keyed by raw pointer identity, storing `(generation, timer)`.
+    pub(crate) timers: RefCell<FxHashMap<usize, (u64, Rc<DispatcherTimer>)>>,
+    /// Min-heap of `(due_time_in_ms, generation, timer_ptr)` for O(1) amortized next-due lookup
+    /// and O(log N) insertion/promotion. Stale entries are lazily skipped via `generation`.
+    pub(crate) timer_heap: RefCell<BinaryHeap<Reverse<(i64, u64, usize)>>>,
+    pub(crate) next_timer_gen: Cell<u64>,
     pub(crate) shutdown_started: HandlerList<dyn Fn(&Arc<Dispatcher>)>,
     pub(crate) shutdown_finished: HandlerList<dyn Fn(&Arc<Dispatcher>)>,
     pub(crate) unhandled_exception: HandlerList<DispatcherUnhandledExceptionEventHandler>,
@@ -60,7 +66,7 @@ pub(crate) struct DispatcherLocal {
 }
 
 impl DispatcherLocal {
-    fn new(dispatcher_id: u64) -> Self {
+    pub(crate) fn new(dispatcher_id: u64) -> Self {
         Self {
             dispatcher_id,
             impl_: RefCell::new(Rc::new(DetachedDispatcherImpl::new())),
@@ -71,10 +77,11 @@ impl DispatcherLocal {
             schedules: RefCell::new(Vec::new()),
             tasks: RefCell::new(BTreeMap::new()),
             tasks_pruned_at: Cell::new(0),
-            jobs: RefCell::new(HashMap::new()),
-            results: RefCell::new(HashMap::new()),
-            timers: RefCell::new(Vec::new()),
-            timers_version: Cell::new(0),
+            jobs: RefCell::default(),
+            results: RefCell::default(),
+            timers: RefCell::default(),
+            timer_heap: RefCell::new(BinaryHeap::new()),
+            next_timer_gen: Cell::new(1),
             shutdown_started: HandlerList::new(),
             shutdown_finished: HandlerList::new(),
             unhandled_exception: HandlerList::new(),
@@ -95,6 +102,9 @@ pub(crate) struct DispatcherState {
 
     // Queue
     pub(crate) queue: DispatcherPriorityQueue,
+    /// Whose turns are in the queue.
+    #[cfg(feature = "language-binding")]
+    pub(crate) turn_host: Option<Arc<dyn super::TurnHost>>,
     pub(crate) signaled: bool,
     pub(crate) explicit_background_processing_requested: bool,
     pub(crate) maximum_input_starvation_time: i64,
@@ -174,6 +184,9 @@ pub struct Dispatcher {
     thread: ThreadId,
     pub(crate) weak_self: Weak<Dispatcher>,
     state: Mutex<DispatcherState>,
+    /// Those of the queue.
+    #[cfg(feature = "language-binding")]
+    pub(crate) words: Arc<super::dispatcher_priority_queue::QueueWords>,
     pub(crate) exit_all_frames_requested: AtomicBool,
     pub(crate) has_shutdown_started: AtomicBool,
 }
@@ -185,6 +198,11 @@ impl Dispatcher {
     /// Panics when the thread already has a dispatcher or when `impl_`
     /// belongs to a different thread.
     pub(crate) fn new(impl_: Option<Rc<dyn IDispatcherImpl>>) -> Arc<Dispatcher> {
+        Self::new_for_thread(impl_, true)
+    }
+
+    /// Creates the dispatcher of the current thread, which becomes that of the UI thread by being the first one, unless `can_be_ui_thread` is not set.
+    pub(crate) fn new_for_thread(impl_: Option<Rc<dyn IDispatcherImpl>>, can_be_ui_thread: bool) -> Arc<Dispatcher> {
         #[cfg(debug_assertions)]
         {
             use crate::LocatorExtensions;
@@ -202,8 +220,26 @@ impl Dispatcher {
             }
         }
 
+        let dispatcher = Self::unregistered();
+
+        // The first created dispatcher becomes "UI thread one"
+        Self::register_current_thread_dispatcher(&dispatcher, Rc::new(DispatcherLocal::new(dispatcher.id)), can_be_ui_thread);
+
+        dispatcher.replace_implementation(impl_);
+        // The dispatcher is the schedule of its thread until it shuts down: the wakes from other
+        // threads of the tasks in the queue of the thread, and the callbacks that other threads
+        // send to it, are jobs at the default priority.
+        dispatcher.install_thread_schedule();
+        dispatcher
+    }
+
+    /// A dispatcher of the current thread that nobody finds yet and that has no platform.
+    pub(crate) fn unregistered() -> Arc<Dispatcher> {
         let id = NEXT_DISPATCHER_ID.fetch_add(1, Ordering::Relaxed);
-        let dispatcher = Arc::new_cyclic(|weak_self| Dispatcher {
+        let queue = DispatcherPriorityQueue::new();
+        #[cfg(feature = "language-binding")]
+        let words = queue.words();
+        Arc::new_cyclic(|weak_self| Dispatcher {
             id,
             thread: current_thread_id(),
             weak_self: weak_self.clone(),
@@ -212,7 +248,9 @@ impl Dispatcher {
                 signal: Arc::new(DetachedDispatcherSignal),
                 supports_run_loops: false,
                 initialized: false,
-                queue: DispatcherPriorityQueue::new(),
+                queue,
+                #[cfg(feature = "language-binding")]
+                turn_host: None,
                 signaled: false,
                 explicit_background_processing_requested: false,
                 maximum_input_starvation_time: Self::MAXIMUM_INPUT_STARVATION_TIME_IN_FALLBACK_MODE,
@@ -227,19 +265,11 @@ impl Dispatcher {
                 starting_shutdown: false,
                 frames: Vec::new(),
             }),
+            #[cfg(feature = "language-binding")]
+            words,
             exit_all_frames_requested: AtomicBool::new(false),
             has_shutdown_started: AtomicBool::new(false),
-        });
-
-        // The first created dispatcher becomes "UI thread one"
-        Self::register_current_thread_dispatcher(&dispatcher, Rc::new(DispatcherLocal::new(id)));
-
-        dispatcher.replace_implementation(impl_);
-        // The dispatcher is the schedule of its thread until it shuts down: the wakes from other
-        // threads of the tasks in the queue of the thread, and the callbacks that other threads
-        // send to it, are jobs at the default priority.
-        dispatcher.install_thread_schedule();
-        dispatcher
+        })
     }
 
     /// Whether the platform implementation can run nested event loops. When
@@ -309,7 +339,10 @@ impl Dispatcher {
         if !self.check_access() {
             return None;
         }
-        Self::current_thread_local().filter(|local| local.dispatcher_id == self.id)
+        let local = Self::current_thread_local().filter(|local| local.dispatcher_id == self.id);
+        #[cfg(feature = "language-binding")]
+        let local = local.or_else(|| Self::local_beside(self.id));
+        local
     }
 
     /// Releases the thread-local storage of a local operation that will not
@@ -330,7 +363,7 @@ impl Dispatcher {
     pub(crate) fn replace_implementation(&self, impl_: Option<Rc<dyn IDispatcherImpl>>) {
         if let Some(impl_) = &impl_ {
             if !impl_.current_thread_is_loop_thread() {
-                panic!("IDispatcherImpl belongs to a different thread");
+                crate::refuse!(State, return, "IDispatcherImpl belongs to a different thread");
             }
         }
         self.verify_access();
@@ -426,9 +459,7 @@ impl Dispatcher {
         }
 
         if let Some(shift) = time_shift {
-            for timer in local.timers.borrow().iter() {
-                timer.shift_due_time(shift);
-            }
+            Self::shift_timers_and_rebuild_heap(&local, shift);
         }
     }
 

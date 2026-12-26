@@ -1,0 +1,204 @@
+{
+  "total": {
+    "lines": 7965,
+    "imports": 0,
+    "unsafe": 80
+  },
+  "projects": {
+    "Avalonia.Base": {
+      "lines": 4724,
+      "imports": 0,
+      "unsafe": 48
+    },
+    "Avalonia.Controls": {
+      "lines": 1351,
+      "imports": 0,
+      "unsafe": 10
+    },
+    "Avalonia.DesignerSupport": {
+      "lines": 19,
+      "imports": 0,
+      "unsafe": 0
+    },
+    "Avalonia.Dialogs": {
+      "lines": 26,
+      "imports": 0,
+      "unsafe": 0
+    },
+    "Avalonia.Markup.Xaml": {
+      "lines": 281,
+      "imports": 0,
+      "unsafe": 2
+    },
+    "Avalonia.Remote.Protocol": {
+      "lines": 107,
+      "imports": 0,
+      "unsafe": 0
+    },
+    "Avalonia.Skia": {
+      "lines": 64,
+      "imports": 0,
+      "unsafe": 3
+    },
+    "FerroUI.Avalonia.Backends": {
+      "lines": 36,
+      "imports": 0,
+      "unsafe": 0
+    },
+    "FerroUI.Avalonia.Crates": {
+      "lines": 25,
+      "imports": 0,
+      "unsafe": 0
+    },
+    "FerroUI.Avalonia.Interop": {
+      "lines": 1332,
+      "imports": 0,
+      "unsafe": 17
+    }
+  },
+  "reasons": [
+    {
+      "was": {
+        "lines": 22721,
+        "imports": 34,
+        "unsafe": 121
+      },
+      "is": {
+        "lines": 22240,
+        "imports": 34,
+        "unsafe": 147
+      },
+      "because": "Sizes, places and the values of styles are read where FerroUI keeps them, so each of these reads takes no call; the engine of styles in C# is gone with 600 lines."
+    },
+    {
+      "was": {
+        "lines": 22240,
+        "imports": 34,
+        "unsafe": 147
+      },
+      "is": {
+        "lines": 22424,
+        "imports": 34,
+        "unsafe": 148
+      },
+      "because": "Members that had no body have one: the breaks of a text, the axes, languages and glyphs of a font, the animators and easings of an application; the key frames go to FerroUI at once"
+    },
+    {
+      "was": {
+        "lines": 22383,
+        "imports": 34,
+        "unsafe": 141
+      },
+      "is": {
+        "lines": 22021,
+        "imports": 34,
+        "unsafe": 147
+      },
+      "because": "resources in FerroUI and the animated value read through the store add 6 unsafe blocks (reads of shared forms); the total stays at the 147 of the pull request"
+    },
+    {
+      "was": {
+        "lines": 22021,
+        "imports": 34,
+        "unsafe": 147
+      },
+      "is": {
+        "lines": 22084,
+        "imports": 34,
+        "unsafe": 148
+      },
+      "because": "a binding between two direct properties of .NET (fields only .NET has) without an expression of FerroUI, 6x fewer instructions; a brush written to both sides in one call"
+    },
+    {
+      "was": {
+        "lines": 10138,
+        "imports": 0,
+        "unsafe": 106
+      },
+      "is": {
+        "lines": 10140,
+        "imports": 0,
+        "unsafe": 106
+      },
+      "because": "a change FerroUI refuses leaves the list of .NET as FerroUI has it"
+    },
+    {
+      "was": {
+        "lines": 8687,
+        "imports": 0,
+        "unsafe": 93
+      },
+      "is": {
+        "lines": 9264,
+        "imports": 0,
+        "unsafe": 101
+      },
+      "because": "storage, BSON, the previewer's transport and dialogs are glue for functions of FerroUI instead of linked classes"
+    },
+    {
+      "was": {
+        "lines": 7714,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "is": {
+        "lines": 8241,
+        "imports": 0,
+        "unsafe": 82
+      },
+      "because": "The limit of 7,714 lines was that of one branch before the other branches of the same step came in. The state before the step had 9,264 lines, and 43,000 more lines of the original compiled in."
+    },
+    {
+      "was": {
+        "lines": 8241,
+        "imports": 0,
+        "unsafe": 82
+      },
+      "is": {
+        "lines": 8274,
+        "imports": 0,
+        "unsafe": 82
+      },
+      "because": "What an event of the log of FerroUI is for a sink of .NET, and moved items named by their places"
+    },
+    {
+      "was": {
+        "lines": 8274,
+        "imports": 0,
+        "unsafe": 82
+      },
+      "is": {
+        "lines": 8379,
+        "imports": 0,
+        "unsafe": 83
+      },
+      "because": "What was only wrong in tests nobody could run before: a class of an application hears the properties FerroUI changes, a value and a data context are told with what was shown, and items keep their containers"
+    },
+    {
+      "was": {
+        "lines": 8265,
+        "imports": 0,
+        "unsafe": 83
+      },
+      "is": {
+        "lines": 8267,
+        "imports": 0,
+        "unsafe": 83
+      },
+      "because": "FerroSharedSignals keeps its public shape, a listed requirement of the package (MR-01): 2 lines"
+    },
+    {
+      "was": {
+        "lines": 7953,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "is": {
+        "lines": 7965,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "because": "a collection of fonts that only says where its fonts are is not asked for each typeface: two calls between .NET and FerroUI less for each look"
+    }
+  ]
+}

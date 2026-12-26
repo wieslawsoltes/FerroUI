@@ -30,3 +30,4 @@
 29	method ferroui_media_windows::WindowsFrameProducer::device_generation
 30	method ferroui_media_windows::WindowsFrameProducer::with_budget
 31	method ferroui_media_windows::WindowsFrameProducer::format
+32	struct ferroui_media_windows::NativeGlTextureImporter

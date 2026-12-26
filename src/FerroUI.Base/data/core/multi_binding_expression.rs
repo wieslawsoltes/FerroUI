@@ -150,7 +150,7 @@ impl UntypedBindingExpression for MultiBindingExpression {
         for (i, binding) in self.bindings.iter().enumerate() {
             let expression = binding.create_instance(&target, None, None);
             let Some(untyped) = expression.as_untyped() else {
-                panic!("Unsupported BindingExpressionBase implementation.");
+                crate::refuse!(NotSupported, return, "Unsupported BindingExpressionBase implementation.");
             };
             self.expressions.borrow_mut()[i] = Some(expression.clone());
             untyped.base().attach(SinkRef::Other(sink.clone()), None, &target, None, self.base.priority());

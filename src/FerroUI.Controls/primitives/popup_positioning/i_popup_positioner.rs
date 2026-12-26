@@ -98,7 +98,7 @@ impl PopupPositionerParameters {
     ///
     /// Panics when opposite edges are specified.
     pub fn set_anchor(&mut self, value: PopupAnchor) {
-        value.validate_edge();
+        ferroui_base::unless_refused!(value.validate_edge(), return);
         self.anchor = value;
     }
 
@@ -228,7 +228,7 @@ impl PopupAnchor {
     pub(crate) fn validate_edge(self) {
         if self.contains(PopupAnchor::LEFT | PopupAnchor::RIGHT) || self.contains(PopupAnchor::TOP | PopupAnchor::BOTTOM)
         {
-            panic!("Opposite edges specified");
+            ferroui_base::refuse!(Argument, return, "Opposite edges specified");
         }
     }
 
@@ -273,7 +273,7 @@ impl PopupGravity {
     ///
     /// Panics when opposite directions are specified.
     pub(crate) fn validate_gravity(self) {
-        PopupAnchor::from_bits_retain(self.bits()).validate_edge();
+        ferroui_base::unless_refused!(PopupAnchor::from_bits_retain(self.bits()).validate_edge(), return);
     }
 
     /// Inverts the gravity on the x axis.
@@ -414,16 +414,14 @@ impl dyn IPopupPositioner {
         };
 
         if position_request.placement() == PlacementMode::Pointer {
-            let position = top_level.point_to_client(
-                position_request.pointer_position().or_else(|| top_level.last_pointer_position()).unwrap_or_default(),
-            );
+            let position = position_request.pointer_position().unwrap_or_else(|| top_level.pointer_in_client());
 
             positioner_parameters.anchor_rectangle = Rect::from_position_size(position, Size::new(1.0, 1.0));
             positioner_parameters.set_anchor(PopupAnchor::TOP_LEFT);
             positioner_parameters.set_gravity(PopupGravity::BOTTOM_RIGHT);
         } else if position_request.placement() == PlacementMode::Custom {
             let Some(placement_callback) = position_request.placement_callback() else {
-                panic!("CustomPopupPlacementCallback property must be set, when Placement=PlacementMode.Custom");
+                ferroui_base::refuse!(State, return, "CustomPopupPlacementCallback property must be set, when Placement=PlacementMode.Custom");
             };
 
             positioner_parameters.anchor_rectangle = calculate_anchor_rect(top_level, position_request);
@@ -463,7 +461,7 @@ impl dyn IPopupPositioner {
                 PlacementMode::RightEdgeAlignedBottom => (PopupAnchor::BOTTOM_RIGHT, PopupGravity::TOP_RIGHT),
                 // The pointer and custom placements are handled above.
                 placement @ (PlacementMode::Pointer | PlacementMode::Custom) => {
-                    panic!("Invalid value for Popup.PlacementMode: {placement:?}")
+                    ferroui_base::refuse!(Argument, return, "Invalid value for Popup.PlacementMode: {placement:?}")
                 }
             };
             positioner_parameters.set_anchor(anchor);
@@ -509,9 +507,9 @@ fn calculate_anchor_rect(top_level: &TopLevel, position_request: &PopupPositionR
 
     let Some(matrix) = matrix else {
         if !target.is_attached_to_visual_tree() {
-            panic!("Target control is not attached to the visual tree");
+            ferroui_base::refuse!(State, return Rect::default(), "Target control is not attached to the visual tree");
         }
-        panic!("Target control is not in the same tree as the popup parent");
+        ferroui_base::refuse!(State, return Rect::default(), "Target control is not in the same tree as the popup parent");
     };
 
     let bounds = Rect::from_size(target.bounds().size());

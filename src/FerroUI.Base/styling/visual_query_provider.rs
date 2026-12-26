@@ -16,7 +16,7 @@ struct Inner {
 #[derive(Clone)]
 pub(crate) struct VisualQueryProvider(Rc<Inner>);
 
-crate::styled_value!(VisualQueryProvider);
+crate::styled_value!(shared VisualQueryProvider);
 
 impl PartialEq for VisualQueryProvider {
     fn eq(&self, other: &Self) -> bool {

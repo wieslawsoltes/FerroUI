@@ -70,6 +70,9 @@ mod composition_clip;
 mod composition_custom_visual;
 mod composition_custom_visual_handler;
 mod composition_draw_item;
+mod item_blocks;
+mod item_runs;
+mod item_scopes;
 mod composition_draw_list_visual;
 mod composition_drawing_surface;
 mod composition_external_memory;
@@ -142,6 +145,8 @@ pub use composition_interop::{
     ServerImportedGpuSemaphore,
 };
 pub use composition_draw_list_visual::{CompositionDrawListVisual, ICompositionDrawListVisualExtension};
+#[cfg(feature = "language-binding")]
+pub use brushes::GradientStopSource;
 pub use brushes::{
     CompositionBrush, CompositionConicGradientBrush, CompositionGradientBrush, CompositionLinearGradientBrush,
     CompositionRadialGradientBrush, CompositionSolidColorBrush, CompositionSurfaceBrush,
@@ -189,7 +194,8 @@ pub use composition_surface_visual::CompositionSurfaceVisual;
 pub use composition_target::CompositionTarget;
 pub(crate) use composition_target::{holder_passes, CompositionHitTarget, HitFilters};
 pub use compositing_renderer::CompositingRenderer;
-pub(crate) use composition_draw_item::{CompositionDrawItem, CompositionEntry, DrawItemList};
+pub(crate) use composition_draw_item::{CompositionDrawItem, CompositionEntry, DrawItemList, NotedChanges, ReplacedItems};
+pub(crate) use item_scopes::{ItemClip, ScopedItem};
 pub(crate) use kept_composition_visuals::{release_kept_composition_visuals, KeptComposition, KeptCompositionVisual};
 pub use kept_composition_visuals::KeptCompositionVisuals;
 pub use container_visual::CompositionContainerVisual;

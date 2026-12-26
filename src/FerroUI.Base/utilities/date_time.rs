@@ -765,7 +765,7 @@ impl FromStr for DateTime {
 // --- std::time::SystemTime ---
 
 /// The ticks of 1970-01-01T00:00:00, the epoch of [`SystemTime`].
-const UNIX_EPOCH_TICKS: i64 = DAYS_TO_1970 * TICKS_PER_DAY;
+pub(super) const UNIX_EPOCH_TICKS: i64 = DAYS_TO_1970 * TICKS_PER_DAY;
 
 impl TryFrom<SystemTime> for DateTime {
     type Error = SystemTimeRangeError;

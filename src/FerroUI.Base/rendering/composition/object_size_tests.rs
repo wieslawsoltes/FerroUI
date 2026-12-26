@@ -41,16 +41,18 @@ fn a_visual_of_the_server_fits_a_block_of_640_bytes() {
 /// (desktop-performance.md, section 9.42).
 #[test]
 #[cfg(target_pointer_width = "64")]
-fn a_drawing_item_fits_a_block_of_96_bytes_and_its_server_item_one_of_144() {
+fn a_drawing_item_fits_a_block_of_80_bytes_and_its_server_item_one_of_128() {
     use super::server::ServerDrawItem;
     use super::CompositionDrawItem;
     assert!(
-        size_of::<CompositionDrawItem>() + RC_HEADER <= 96,
+        size_of::<CompositionDrawItem>() + RC_HEADER <= 80,
         "CompositionDrawItem is {} bytes",
         size_of::<CompositionDrawItem>()
     );
+    // The count of the feature is a word more.
+    let counted = if cfg!(feature = "perf-counters") { 8 } else { 0 };
     assert!(
-        size_of::<ServerDrawItem>() + RC_HEADER <= 144,
+        size_of::<ServerDrawItem>() + RC_HEADER <= 128 + counted,
         "ServerDrawItem is {} bytes",
         size_of::<ServerDrawItem>()
     );

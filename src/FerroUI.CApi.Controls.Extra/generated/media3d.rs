@@ -222,6 +222,26 @@ impl FerroMedia3dQuaternion {
     }
 }
 
+/// `ferroui_media3d::RayHitTestParameters` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroMedia3dRayHitTestParameters {
+    pub origin: crate::media3d::FerroMedia3dPoint3D,
+    pub direction: ::ferroui_capi_base::FerroBaseVector3D,
+}
+
+impl FerroMedia3dRayHitTestParameters {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_media3d::RayHitTestParameters> {
+        Ok(::ferroui_media3d::RayHitTestParameters::new(self.origin.into_rust()?, self.direction.into_rust()?))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_media3d::RayHitTestParameters) -> Self {
+        Self { origin: crate::media3d::FerroMedia3dPoint3D::from_rust(&value.origin()), direction: ::ferroui_capi_base::FerroBaseVector3D::from_rust(&value.direction()) }
+    }
+}
+
 /// Calls `ferroui_media3d::HitTestResult::visual_hit` (generated; see `include/ferroui_media3d.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_hit_test_result_visual_hit(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -691,6 +711,30 @@ pub unsafe extern "C" fn ferro_viewport3_d_scene_changed(object: FerroHandle, ha
     })
 }
 
+/// Calls `ferroui_media3d::Matrix3DError::to_string` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_matrix3_d_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::media3d::enums::matrix3_d_error_from(this)?;
+        let result = ::ferroui_media3d::Matrix3DError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::QuaternionError::to_string` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_quaternion_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::media3d::enums::quaternion_error_from(this)?;
+        let result = ::ferroui_media3d::QuaternionError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media3d::Size3DError::message` (generated; see `include/ferroui_media3d.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_size3_d_error_message(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -699,6 +743,18 @@ pub unsafe extern "C" fn ferro_size3_d_error_message(this: i32, buffer: *mut c_c
         let receiver = crate::media3d::enums::size3_d_error_from(this)?;
         let result = ::ferroui_media3d::Size3DError::message(&receiver);
         buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Size3DError::to_string` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_size3_d_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::media3d::enums::size3_d_error_from(this)?;
+        let result = ::ferroui_media3d::Size3DError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -756,6 +812,29 @@ pub unsafe extern "C" fn ferro_mesh_geometry3_d_version(object: FerroHandle, out
     })
 }
 
+/// Calls `ferroui_media3d::MeshGeometry3D::texture_coordinates` (generated; see `include/ferroui_media3d.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mesh_geometry3_d_texture_coordinates(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_media3d::MeshGeometry3D>(object)?;
+        let result = ::ferroui_media3d::MeshGeometry3D::texture_coordinates(&receiver);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::Points>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::MeshGeometry3D::set_texture_coordinates` (generated; see `include/ferroui_media3d.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_mesh_geometry3_d_set_texture_coordinates(object: FerroHandle, value: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_media3d::MeshGeometry3D>(object)?;
+        let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::media::Points>(value)?;
+        ::ferroui_media3d::MeshGeometry3D::set_texture_coordinates(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media3d::MeshGeometry3D::mesh_data` (generated; see `include/ferroui_media3d.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_mesh_geometry3_d_mesh_data(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -774,7 +853,18 @@ pub unsafe extern "C" fn ferro_ray_hit_test_parameters_new(origin: crate::media3
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_media3d::RayHitTestParameters::new(origin.into_rust()?, direction.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media3d::RayHitTestParameters>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media3d::RayHitTestParameters>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::RayHitTestParameters::new` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ray_hit_test_parameters_new_by_value(origin: crate::media3d::FerroMedia3dPoint3D, direction: ::ferroui_capi_base::FerroBaseVector3D, out: *mut crate::media3d::FerroMedia3dRayHitTestParameters) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_media3d::RayHitTestParameters::new(origin.into_rust()?, direction.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dRayHitTestParameters::from_rust(&result));
         Ok(())
     })
 }
@@ -793,6 +883,18 @@ pub unsafe extern "C" fn ferro_ray_hit_test_parameters_origin(this: FerroHandle,
     })
 }
 
+/// Calls `ferroui_media3d::RayHitTestParameters::origin` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ray_hit_test_parameters_origin_by_value(this: *const crate::media3d::FerroMedia3dRayHitTestParameters, out: *mut crate::media3d::FerroMedia3dPoint3D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_media3d::RayHitTestParameters::origin(&receiver);
+        out.set(crate::media3d::FerroMedia3dPoint3D::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media3d::RayHitTestParameters::direction` (generated; see `include/ferroui_media3d.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ray_hit_test_parameters_direction(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseVector3D) -> FerroStatus {
@@ -803,6 +905,18 @@ pub unsafe extern "C" fn ferro_ray_hit_test_parameters_direction(this: FerroHand
             out.set(::ferroui_capi_base::FerroBaseVector3D::from_rust(&result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::RayHitTestParameters::direction` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ray_hit_test_parameters_direction_by_value(this: *const crate::media3d::FerroMedia3dRayHitTestParameters, out: *mut ::ferroui_capi_base::FerroBaseVector3D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_media3d::RayHitTestParameters::direction(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseVector3D::from_rust(&result));
         Ok(())
     })
 }
@@ -1865,6 +1979,30 @@ pub unsafe extern "C" fn ferro_matrix3_d_parse(text: *const c_char, text_length:
     })
 }
 
+/// Calls `ferroui_media3d::Matrix3D::operator_mul` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_matrix3_d_operator_mul(this: *const crate::media3d::FerroMedia3dMatrix3D, rhs: crate::media3d::FerroMedia3dMatrix3D, out: *mut crate::media3d::FerroMedia3dMatrix3D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Mul::mul(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dMatrix3D::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Matrix3D::to_string` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_matrix3_d_to_string(this: *const crate::media3d::FerroMedia3dMatrix3D, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_media3d::Matrix3D::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media3d::Model3D::transform` (generated; see `include/ferroui_media3d.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_model3_d_transform(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2062,6 +2200,66 @@ pub unsafe extern "C" fn ferro_point3_d_parse(text: *const c_char, text_length: 
     })
 }
 
+/// Calls `ferroui_media3d::Point3D::operator_add_vector3_d` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_point3_d_operator_add_vector3_d(this: *const crate::media3d::FerroMedia3dPoint3D, rhs: ::ferroui_capi_base::FerroBaseVector3D, out: *mut crate::media3d::FerroMedia3dPoint3D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Add::add(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dPoint3D::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Point3D::operator_sub_vector3_d` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_point3_d_operator_sub_vector3_d(this: *const crate::media3d::FerroMedia3dPoint3D, rhs: ::ferroui_capi_base::FerroBaseVector3D, out: *mut crate::media3d::FerroMedia3dPoint3D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Sub::sub(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dPoint3D::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Point3D::operator_sub` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_point3_d_operator_sub(this: *const crate::media3d::FerroMedia3dPoint3D, rhs: crate::media3d::FerroMedia3dPoint3D, out: *mut ::ferroui_capi_base::FerroBaseVector3D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Sub::sub(receiver, rhs.into_rust()?);
+        out.set(::ferroui_capi_base::FerroBaseVector3D::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Point3D::operator_mul_matrix3_d` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_point3_d_operator_mul_matrix3_d(this: *const crate::media3d::FerroMedia3dPoint3D, rhs: crate::media3d::FerroMedia3dMatrix3D, out: *mut crate::media3d::FerroMedia3dPoint3D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Mul::mul(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dPoint3D::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Point3D::to_string` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_point3_d_to_string(this: *const crate::media3d::FerroMedia3dPoint3D, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_media3d::Point3D::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media3d::Point4D::new` (generated; see `include/ferroui_media3d.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_point4_d_new(x: f64, y: f64, z: f64, w: f64, out: *mut crate::media3d::FerroMedia3dPoint4D) -> FerroStatus {
@@ -2096,6 +2294,54 @@ pub unsafe extern "C" fn ferro_point4_d_parse(text: *const c_char, text_length: 
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(crate::media3d::FerroMedia3dPoint4D::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Point4D::operator_add` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_point4_d_operator_add(this: *const crate::media3d::FerroMedia3dPoint4D, rhs: crate::media3d::FerroMedia3dPoint4D, out: *mut crate::media3d::FerroMedia3dPoint4D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Add::add(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dPoint4D::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Point4D::operator_sub` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_point4_d_operator_sub(this: *const crate::media3d::FerroMedia3dPoint4D, rhs: crate::media3d::FerroMedia3dPoint4D, out: *mut crate::media3d::FerroMedia3dPoint4D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Sub::sub(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dPoint4D::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Point4D::operator_mul_matrix3_d` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_point4_d_operator_mul_matrix3_d(this: *const crate::media3d::FerroMedia3dPoint4D, rhs: crate::media3d::FerroMedia3dMatrix3D, out: *mut crate::media3d::FerroMedia3dPoint4D) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Mul::mul(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dPoint4D::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Point4D::to_string` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_point4_d_to_string(this: *const crate::media3d::FerroMedia3dPoint4D, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_media3d::Point4D::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -2253,6 +2499,54 @@ pub unsafe extern "C" fn ferro_quaternion_parse(text: *const c_char, text_length
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(crate::media3d::FerroMedia3dQuaternion::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Quaternion::operator_add` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media3d_quaternion_operator_add(this: *const crate::media3d::FerroMedia3dQuaternion, rhs: crate::media3d::FerroMedia3dQuaternion, out: *mut crate::media3d::FerroMedia3dQuaternion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Add::add(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dQuaternion::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Quaternion::operator_sub` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media3d_quaternion_operator_sub(this: *const crate::media3d::FerroMedia3dQuaternion, rhs: crate::media3d::FerroMedia3dQuaternion, out: *mut crate::media3d::FerroMedia3dQuaternion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Sub::sub(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dQuaternion::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Quaternion::operator_mul` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media3d_quaternion_operator_mul(this: *const crate::media3d::FerroMedia3dQuaternion, rhs: crate::media3d::FerroMedia3dQuaternion, out: *mut crate::media3d::FerroMedia3dQuaternion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Mul::mul(receiver, rhs.into_rust()?);
+        out.set(crate::media3d::FerroMedia3dQuaternion::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Quaternion::to_string` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media3d_quaternion_to_string(this: *const crate::media3d::FerroMedia3dQuaternion, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_media3d::Quaternion::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -2725,6 +3019,20 @@ pub unsafe extern "C" fn ferro_rect3_d_parse(text: *const c_char, text_length: i
     })
 }
 
+/// Calls `ferroui_media3d::Rect3D::to_string` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_rect3_d_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media3d::Rect3D, _>(this, |receiver| {
+            let result = ::ferroui_media3d::Rect3D::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media3d::Rotation3D::identity` (generated; see `include/ferroui_media3d.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_rotation3_d_identity(out: *mut FerroHandle) -> FerroStatus {
@@ -3002,6 +3310,20 @@ pub unsafe extern "C" fn ferro_size3_d_parse(text: *const c_char, text_length: i
             Err(error) => return Err(shim::failed_display(&error)),
         };
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media3d::Size3D>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media3d::Size3D::to_string` (generated; see `include/ferroui_media3d.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_size3_d_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media3d::Size3D, _>(this, |receiver| {
+            let result = ::ferroui_media3d::Size3D::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

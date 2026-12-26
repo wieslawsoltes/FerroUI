@@ -74,7 +74,7 @@ impl Screens {
     /// Panics when the window platform implementation was already disposed.
     pub fn screen_from_window(&self, window: &WindowBase) -> Option<Rc<Screen>> {
         let Some(platform_impl) = window.platform_impl() else {
-            panic!("Window platform implementation was already disposed.");
+            ferroui_base::refuse!(State, return None, "Window platform implementation was already disposed.");
         };
         let window_impl = platform_impl
             .as_window_base_impl()
@@ -88,7 +88,7 @@ impl Screens {
     /// Panics when the platform implementation was already disposed.
     pub fn screen_from_top_level(&self, top_level: &TopLevel) -> Option<Rc<Screen>> {
         let Some(platform_impl) = top_level.platform_impl() else {
-            panic!("Window platform implementation was already disposed.");
+            ferroui_base::refuse!(State, return None, "Window platform implementation was already disposed.");
         };
         self.i_screen_impl.screen_from_top_level(&*platform_impl)
     }
@@ -104,7 +104,7 @@ impl Screens {
     /// Panics when the visual does not belong to a visual tree.
     pub fn screen_from_visual(&self, visual: &Visual) -> Option<Rc<Screen>> {
         let Some(top_level) = TopLevel::get_top_level(Some(visual)) else {
-            panic!("Control does not belong to a visual tree.");
+            ferroui_base::refuse!(Argument, return None, "Control does not belong to a visual tree.");
         };
 
         if top_level.is::<WindowBase>() {

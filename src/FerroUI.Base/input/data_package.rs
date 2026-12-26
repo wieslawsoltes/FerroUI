@@ -210,7 +210,7 @@ impl DataPackage {
     /// the format.
     pub fn set_data<T: 'static>(&self, format: &DataFormatOf<T>, value: Option<T>) {
         if **format == *DataFormat::file() {
-            panic!("Storage items are set with set_storage_items");
+            crate::refuse!(State, return, "Storage items are set with set_storage_items");
         }
         self.item.set(format, value);
         if **format == *DataFormat::bitmap() {

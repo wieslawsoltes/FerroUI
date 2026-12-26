@@ -9,14 +9,20 @@
 //! `Win32Theory` (skipped unless the tests run on Windows) are
 //! `#[cfg_attr(not(windows), ignore = "...")]` with upstream's message.
 
+mod changed_list_tests;
 mod combined_geometry_impl_tests;
 mod drawing_context_helper_tests;
 mod drawing_context_impl_tests;
 mod drawing_context_transform_tests;
+mod held_drawing_tests;
+mod held_scenes;
 mod hit_testing;
 mod media;
+mod moved_pixels_tests;
+mod moved_scenes;
 mod paint_state_tests;
 mod path_geometry_tests;
+mod path_segments_tests;
 mod render_bounds_tests;
 mod rounded_fast_path_tests;
 mod skia_options_tests;
@@ -24,6 +30,9 @@ mod test_font_manager;
 mod two_level_cache_tests;
 
 pub(crate) use test_font_manager::TestFontManager;
+
+// What `held_scenes` draws text with (`super::GlyphRunImpl`), and what `moved_scenes` draws on.
+use crate::{GlyphRunImpl, ImmutableBitmap, SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 
 use ferroui_base::platform::{register_manifest_resources, IPlatformRenderInterface, ITextShaperImpl, StandardAssetLoader};
 use ferroui_base::rendering::testing::{DrawingLog, MockPlatformRenderInterface};

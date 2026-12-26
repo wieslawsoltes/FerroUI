@@ -656,7 +656,10 @@ fn label() = ferro_create(typeId: 196)
 // support for transformations as if applied by a layout transform.
 fn layoutTransformControl() = ferro_create(typeId: 201)
 // layoutable() -> int: creates a Layoutable. Implements layout-related functionality for a
-// control.
+// control. Hot layout fields (`desired_size`, `hot_sizes`, `previous_measure`, `measure_hold`,
+// `previous_arrange`, and 1-byte packed `layout_flags`) sit inline for zero-indirection reads
+// during layout passes, while per-window sparse viewport listeners are tracked in
+// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
 fn layoutable() = ferro_create(typeId: 202)
 // lightDismissOverlayLayer() -> int: creates a LightDismissOverlayLayer. A layer that is used
 // to dismiss a popup when the user clicks outside (internal upstream).
@@ -686,9 +689,10 @@ fn linearPointKeyFrame() = ferro_create(typeId: 211)
 fn listBox() = ferro_create(typeId: 212)
 // listBoxItem() -> int: creates a ListBoxItem. A selectable item in a `ListBox`.
 fn listBoxItem() = ferro_create(typeId: 214)
-// listView() -> int: creates a ListView. A vertical list of items (WinUI's `ListView`): a
-// [`ListViewBase`] whose items panel is an [`ItemsStackPanel`] and whose containers are
-// [`ListViewItem`]s.
+// listView() -> int: creates a ListView. Where the items of a list are now, for a language
+// binding that reads them there: the first of them, how many there are, and a number that is
+// another one after every change, by which who goes through the list finds that it is no more
+// the one it began with.
 fn listView() = ferro_create(typeId: 216)
 // listViewHeaderItem() -> int: creates a ListViewHeaderItem. The header of a group of a
 // [`ListView`] (WinUI's `ListViewHeaderItem`). It is not an item: it has no index and cannot

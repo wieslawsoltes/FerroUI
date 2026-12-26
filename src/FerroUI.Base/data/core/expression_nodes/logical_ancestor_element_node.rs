@@ -48,7 +48,7 @@ impl SourceNode for LogicalAncestorElementNode {
         anchor: Option<&Ref<FerroObject>>,
     ) -> Option<BoxedValue> {
         if source.is_some() {
-            panic!("LogicalAncestorNode is invalid in conjunction with a binding source.");
+            crate::refuse!(NotSupported, return None, "LogicalAncestorNode is invalid in conjunction with a binding source.");
         }
         if target.is::<StyledElement>() {
             return Some(Rc::new(target.clone()));
@@ -58,7 +58,7 @@ impl SourceNode for LogicalAncestorElementNode {
                 return Some(Rc::new(anchor.clone()));
             }
         }
-        panic!("Cannot find an ILogical to get a logical ancestor.");
+        crate::refuse!(State, return None, "Cannot find an ILogical to get a logical ancestor.");
     }
 
     fn should_log_errors(&self, _state: &NodeState, target: &FerroObject) -> bool {

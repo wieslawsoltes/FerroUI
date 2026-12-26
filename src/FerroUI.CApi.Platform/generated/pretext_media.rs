@@ -58,6 +58,19 @@ pub unsafe extern "C" fn ferro_ferro_text_measurer_factory_try_current(out: *mut
     })
 }
 
+/// Calls `ferroui_pretext_media::FerroTextMeasurerFactory::with_culture` (generated; see `include/ferroui_pretext_media.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_text_measurer_factory_with_culture(this: FerroHandle, culture: *const c_char, culture_length: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_pretext_media::FerroTextMeasurerFactory>(this)?;
+        let culture = shim::parsed(shim::tag(unsafe { shim::text(culture, culture_length) }?))?;
+        let result = ::ferroui_pretext_media::FerroTextMeasurerFactory::with_culture(receiver, culture);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_pretext_media::FerroTextMeasurerFactory>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_pretext_media::FerroTextMeasurerFactory::create_layout` (generated; see `include/ferroui_pretext_media.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ferro_text_measurer_factory_create_layout(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

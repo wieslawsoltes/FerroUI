@@ -18,15 +18,18 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, Layoutable, LayoutableImpl, LayoutableImplExt, Orientation};
 use ferroui_base::media::FlowDirection;
 use ferroui_base::reactive::{CompositeDisposable, IDisposable, ObservableExt, Subscription};
+use ferroui_base::property_store::FollowRow;
 use ferroui_base::utilities::MathUtilities;
+use ferroui_base::visual_tree::TransformsTo;
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, BoxedValue, DirectProperty,
-    FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Matrix,
+    ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, BoxedValue, DirectProperty, FerroObject,
+    FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Matrix, Point,
     Rect, Ref, Size, StyledElementImpl, StyledProperty, StyledPropertyMetadata, Thickness, Vector, Visual, VisualImpl,
     VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::cmp::Ordering;
 use rustc_hash::FxHashMap;
 use std::collections::HashMap;
@@ -49,6 +52,8 @@ pub struct ScrollContentPresenter {
     zoom: Cell<f64>,
 }
 
+ferroui_base::ferro_cells!(ScrollContentPresenter { extent, viewport });
+
 /// What a scroll content presenter keeps beside its extent, viewport and zoom: the logical
 /// scrolling, the gestures, the scroll anchor, the snap points and the owner
 /// (`ScrollContentPresenter::state`).
@@ -69,7 +74,7 @@ pub(super) struct ScrollPresenterState {
     vertical_snap_point: Cell<f64>,
     vertical_snap_point_offset: Cell<f64>,
     horizontal_snap_point_offset: Cell<f64>,
-    owner_subscriptions: RefCell<Option<Rc<CompositeDisposable>>>,
+    owner_subscriptions: RefCell<Option<Rc<dyn IDisposable>>>,
     owner: RefCell<Option<WeakRef<ScrollViewer>>>,
     scroll_snap_points_info: RefCell<Option<Ref<Control>>>,
     /// The snap points changed subscriptions on `scroll_snap_points_info`
@@ -85,7 +90,17 @@ ferro_class!(ScrollContentPresenter: ContentPresenter);
 ferroui_base::ferro_class_info!(ScrollContentPresenter { new: ScrollContentPresenter::new });
 ferro_impl_classes!(ScrollContentPresenter: StyledElementImpl, InteractiveImpl, ControlImpl);
 
-impl FerroObjectImpl for ScrollContentPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollContentPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Offset" | "Child" | "HorizontalSnapPointsAlignment" | "VerticalSnapPointsAlignment" | "Extent"
+                | "Viewport"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -136,12 +151,16 @@ impl FerroObjectImpl for ScrollContentPresenter {
         let property = change.property();
 
         if property == Self::offset_property().as_property() {
+            let new_offset = change.get_new_value::<Vector>();
             if !this.arranging.get() {
-                this.invalidate_arrange();
+                let old_offset = change.get_old_value::<Vector>().unwrap_or_default();
+                if !this.try_apply_compositor_scroll_offset(old_offset, new_offset) {
+                    this.invalidate_arrange();
+                }
             }
 
             if let Some(owner) = this.owner() {
-                owner.set_current_value(ScrollViewer::offset_property(), change.get_new_value::<Vector>());
+                owner.set_current_value(ScrollViewer::offset_property(), new_offset);
             }
         } else if property == ContentPresenter::child_property().as_property() {
             this.child_changed(change);
@@ -163,7 +182,7 @@ impl FerroObjectImpl for ScrollContentPresenter {
 
         Self::parent_on_property_changed(this, change);
     }
-}
+} }
 
 impl VisualImpl for ScrollContentPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -419,7 +438,7 @@ impl IScrollAnchorProvider for ScrollContentPresenter {
 
     fn register_anchor_candidate(&self, element: &Ref<Control>) {
         if !self.is_visual_ancestor_of(element) {
-            panic!("An anchor control must be a visual descendent of the ScrollContentPresenter.");
+            ferroui_base::refuse!(State, return, "An anchor control must be a visual descendent of the ScrollContentPresenter.");
         }
 
         self.state.anchor_candidates.borrow_mut().get_or_insert_with(AnchorCandidates::default).add(element);
@@ -527,6 +546,7 @@ impl ScrollContentPresenter {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentPresenter::construct(),
@@ -563,7 +583,7 @@ impl ScrollContentPresenter {
 
     /// Initializes a new instance of the class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets a value indicating whether the content can be scrolled
@@ -841,65 +861,41 @@ impl ScrollContentPresenter {
         }
         *self.state.owner.borrow_mut() = Some(owner.downgrade());
 
-        fn not_disabled(v: ScrollBarVisibility) -> bool {
-            v != ScrollBarVisibility::Disabled
+        /// Whether a visibility of a scroll bar lets the content scroll.
+        fn scrolls(viewer: &FerroObject, visibility: &'static StyledProperty<ScrollBarVisibility>) -> BoxedValue {
+            Rc::new(viewer.get_value(visibility) != ScrollBarVisibility::Disabled)
         }
-
-        let mut subscription_disposables: Vec<Rc<dyn IDisposable>> = Vec::new();
-
-        if !self.is_set(Self::can_horizontally_scroll_property().as_property()) {
-            subscription_disposables.push(self.bind(
-                Self::can_horizontally_scroll_property(),
-                FerroObjectExtensions::get_observable_with(
-                    fo(&owner),
-                    ScrollViewer::horizontal_scroll_bar_visibility_property(),
-                    not_disabled,
-                ),
-                BindingPriority::Template,
-            ));
-        }
-
-        if !self.is_set(Self::can_vertically_scroll_property().as_property()) {
-            subscription_disposables.push(self.bind(
-                Self::can_vertically_scroll_property(),
-                FerroObjectExtensions::get_observable_with(
-                    fo(&owner),
-                    ScrollViewer::vertical_scroll_bar_visibility_property(),
-                    not_disabled,
-                ),
-                BindingPriority::Template,
-            ));
-        }
-
-        if !self.is_set(Self::offset_property().as_property()) {
-            subscription_disposables.push(self.bind_value(
-                Self::offset_property(),
-                FerroObjectExtensions::get_binding_observable(fo(&owner), ScrollViewer::offset_property()),
-                BindingPriority::Template,
-            ));
-        }
-
-        if !self.is_set(Self::is_scroll_chaining_enabled_property().as_property()) {
-            subscription_disposables.push(self.bind_value(
-                Self::is_scroll_chaining_enabled_property(),
-                FerroObjectExtensions::get_binding_observable(
-                    fo(&owner),
-                    ScrollViewer::is_scroll_chaining_enabled_property(),
-                ),
-                BindingPriority::Template,
-            ));
-        }
-
-        if !self.is_set(ContentPresenter::content_property().as_property()) {
-            subscription_disposables.push(self.bind_value(
-                ContentPresenter::content_property(),
-                FerroObjectExtensions::get_binding_observable(fo(&owner), ContentPresenter::content_property()),
-                BindingPriority::Template,
-            ));
-        }
-
-        *self.state.owner_subscriptions.borrow_mut() =
-            Some(Rc::new(CompositeDisposable::from_disposables(subscription_disposables)));
+        let same = |property: &'static FerroProperty, source: &'static FerroProperty| FollowRow { property, source, read: None };
+        let rows = [
+            FollowRow {
+                property: Self::can_horizontally_scroll_property().as_property(),
+                source: ScrollViewer::horizontal_scroll_bar_visibility_property().as_property(),
+                read: Some(|_, viewer| scrolls(viewer, ScrollViewer::horizontal_scroll_bar_visibility_property())),
+            },
+            FollowRow {
+                property: Self::can_vertically_scroll_property().as_property(),
+                source: ScrollViewer::vertical_scroll_bar_visibility_property().as_property(),
+                read: Some(|_, viewer| scrolls(viewer, ScrollViewer::vertical_scroll_bar_visibility_property())),
+            },
+            same(Self::offset_property().as_property(), ScrollViewer::offset_property().as_property()),
+            same(
+                Self::is_scroll_chaining_enabled_property().as_property(),
+                ScrollViewer::is_scroll_chaining_enabled_property().as_property(),
+            ),
+            same(ContentPresenter::content_property().as_property(), ContentPresenter::content_property().as_property()),
+        ];
+        #[cfg(feature = "language-binding")]
+        let shows_content = !self.is_set(ContentPresenter::content_property().as_property());
+        let followed = self.follow_unset(fo(&owner), BindingPriority::Template, &rows);
+        #[cfg(feature = "language-binding")]
+        let followed: Rc<dyn IDisposable> = {
+            let content = ContentPresenter::content_property().as_property();
+            match shows_content.then(|| crate::language_binding::bind_beside(fo(self), content, fo(&owner))).flatten() {
+                Some(beside) => Rc::new(CompositeDisposable::from_disposables([followed, beside])),
+                None => followed,
+            }
+        };
+        *self.state.owner_subscriptions.borrow_mut() = Some(followed);
     }
 
     /// Clears the owning [`ScrollViewer`] and disposes the bindings to it.
@@ -999,9 +995,90 @@ impl ScrollContentPresenter {
 
         self.set_viewport(final_size);
         self.set_extent(self.compute_extent(child, final_size, padding));
-        self.state.is_anchor_element_dirty.set(true);
+        if self.state.anchor_candidates.borrow().as_ref().is_some_and(|c| !c.items.is_empty()) {
+            self.state.is_anchor_element_dirty.set(true);
+        }
 
         final_size
+    }
+
+    /// O(1) composition-visual translation fast path for physical scrolling (#757).
+    ///
+    /// When no virtualized logical scroller, scroll anchoring, zoom, overscroll, or window-wide
+    /// `EffectiveViewportChanged` listeners are active, translates the content host's dedicated
+    /// pixel-snapped `CompositionVisual` and bounds directly without queuing a `LayoutManager`
+    /// arrange pass or walking descendant rows.
+    fn try_apply_compositor_scroll_offset(&self, old_offset: Vector, new_offset: Vector) -> bool {
+        use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
+        use ferroui_base::Point;
+
+        if old_offset == new_offset {
+            return true;
+        }
+        if !self.is_attached_to_visual_tree()
+            || !self.is_measure_valid()
+            || !self.is_arrange_valid()
+            || self.zoom.get() != 1.0
+            || self.state.logical_scroll_subscription.borrow().is_some()
+            || self.state.overscroll.borrow().is_some()
+            || self.state.anchor_candidates.borrow().as_ref().is_some_and(|c| !c.items.is_empty())
+            || self.use_winui_measure_rounding()
+        {
+            return false;
+        }
+        let Some(manager) = self.get_layout_manager() else {
+            return false;
+        };
+        if manager.has_effective_viewport_listeners() {
+            return false;
+        }
+        let Some(child) = self.child() else {
+            return false;
+        };
+        if !child.is_measure_valid()
+            || !child.is_arrange_valid()
+            || child.use_winui_measure_rounding()
+            || child.margin() != Thickness::default()
+        {
+            return false;
+        }
+        let h_content = self.horizontal_content_alignment();
+        let v_content = self.vertical_content_alignment();
+        if !matches!(h_content, HorizontalAlignment::Stretch | HorizontalAlignment::Left)
+            || !matches!(v_content, VerticalAlignment::Stretch | VerticalAlignment::Top)
+        {
+            return false;
+        }
+        let h_child = child.horizontal_alignment();
+        let v_child = child.vertical_alignment();
+        if !matches!(h_child, HorizontalAlignment::Stretch | HorizontalAlignment::Left)
+            || !matches!(v_child, VerticalAlignment::Stretch | VerticalAlignment::Top)
+        {
+            return false;
+        }
+        let Some(prev_arrange) = child.previous_arrange() else {
+            return false;
+        };
+
+        let use_rounding = self.use_layout_rounding();
+        let scale = if use_rounding { LayoutHelper::get_layout_scale(self) } else { 1.0 };
+        let mut old_origin = Point::new(-old_offset.x, -old_offset.y);
+        let mut new_origin = Point::new(-new_offset.x, -new_offset.y);
+        if use_rounding {
+            old_origin = LayoutHelper::round_layout_point(old_origin, scale);
+            new_origin = LayoutHelper::round_layout_point(new_origin, scale);
+        }
+        let dx = new_origin.x - old_origin.x;
+        let dy = new_origin.y - old_origin.y;
+
+        let cur_bounds = child.bounds();
+        let next_bounds = Rect::new(cur_bounds.x + dx, cur_bounds.y + dy, cur_bounds.width, cur_bounds.height);
+        if !child.apply_scroll_offset_fast_path(next_bounds) {
+            return false;
+        }
+        let next_arrange = Rect::new(prev_arrange.x + dx, prev_arrange.y + dy, prev_arrange.width, prev_arrange.height);
+        child.set_previous_arrange_for_scroll(next_arrange);
+        true
     }
 
     fn get_child_padding(&self) -> Thickness {
@@ -1486,8 +1563,12 @@ impl ScrollContentPresenter {
             panic!("The scroll content presenter has anchor candidates but no child.");
         };
 
-        let mut best_candidate: Option<Ref<Control>> = None;
+        let mut best_candidate: Option<&Ref<Control>> = None;
         let mut best_candidate_distance = f64::MAX;
+        let this_bounds = Rect::from_size(self.bounds().size());
+        let offset = self.offset();
+        // Most candidates are children of one panel.
+        let mut transforms = TransformsTo::new(&child);
 
         // Find the anchor candidate that is scrolled closest to the top-left
         // of this ScrollContentPresenter.
@@ -1496,12 +1577,20 @@ impl ScrollContentPresenter {
                 continue;
             }
 
-            if let Some(bounds) = self.get_viewport_bounds(element, &child) {
-                let distance: Vector = bounds.position().into();
+            // We want the bounds relative to the new offset, regardless of
+            // whether the child control has actually been arranged to this
+            // offset yet, so translate first to the child control and then apply
+            // the offset rather than translating directly to this control.
+            let Some(transform) = transforms.of(element) else { continue };
+            let position = Point::default().transform(transform) - offset;
+
+            // The candidates that are in the viewport.
+            if Rect::from_position_size(position, element.bounds().size()).intersects(this_bounds) {
+                let distance: Vector = position.into();
                 let candidate_distance = distance.length().abs();
 
                 if candidate_distance < best_candidate_distance {
-                    best_candidate = Some(element.clone());
+                    best_candidate = Some(element);
                     best_candidate_distance = candidate_distance;
                 }
             }
@@ -1512,30 +1601,16 @@ impl ScrollContentPresenter {
             // child. Because these bounds aren't relative to the
             // ScrollContentPresenter itself, if they change then we know it
             // wasn't just due to scrolling.
-            let unscrolled_bounds = Self::translate_bounds(&best_candidate, &child);
-            *self.state.anchor_element.borrow_mut() = Some(best_candidate);
+            let unscrolled_bounds = Self::translate_bounds(best_candidate, &child);
+            *self.state.anchor_element.borrow_mut() = Some(best_candidate.clone());
             self.state.anchor_element_bounds.set(unscrolled_bounds);
         }
-    }
-
-    /// The bounds of `element` relative to the viewport, when they intersect
-    /// it.
-    fn get_viewport_bounds(&self, element: &Ref<Control>, child: &Ref<Control>) -> Option<Rect> {
-        let child_bounds = Self::try_translate_bounds(element, child)?;
-
-        // We want the bounds relative to the new offset, regardless of
-        // whether the child control has actually been arranged to this
-        // offset yet, so translate first to the child control and then apply
-        // the offset rather than translating directly to this control.
-        let this_bounds = Rect::from_size(self.bounds().size());
-        let bounds = Rect::from_position_size(child_bounds.position() - self.offset(), child_bounds.size());
-        bounds.intersects(this_bounds).then_some(bounds)
     }
 
     fn translate_bounds(control: &Ref<Control>, to: &Ref<Control>) -> Rect {
         match Self::try_translate_bounds(control, to) {
             Some(bounds) => bounds,
-            None => panic!("The control's bounds could not be translated to the requested control."),
+            None => ferroui_base::refuse!(State, Rect::default(), "The control's bounds could not be translated to the requested control."),
         }
     }
 

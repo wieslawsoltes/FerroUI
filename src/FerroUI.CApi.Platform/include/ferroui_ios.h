@@ -217,6 +217,10 @@ FerroStatus ferro_ios_pointer_event_type(int32_t device, int64_t phase, bool is_
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_pressure(double force, double maximum_possible_force, float* out);
 
+// Calls `ferroui_ios::input_handler::convert_modifier_keys`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_convert_modifier_keys(bool has_ui_modifier, int64_t ui_modifier, int32_t* out);
+
 // Calls `ferroui_ios::input_handler::ts`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_ts(bool has_event_timestamp, double event_timestamp, uint64_t* out);
@@ -479,6 +483,14 @@ FerroStatus ferro_ios_feedback_to_haptic(FerroHandle feedback, FerroHandle* out)
 // Calls `ferroui_ios::ios_platform_menu::key_input`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_key_input(int32_t key, FerroHandle* out);
+
+// Calls `ferroui_ios::ios_platform_menu::modifier_flags`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_modifier_flags(int32_t modifiers, int64_t* out);
+
+// Calls `ferroui_ios::ios_platform_menu::is_reserved_shortcut`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_is_reserved_shortcut(FerroHandle input, int32_t modifiers, bool* out);
 
 // Calls `ferroui_ios::ios_platform_menu::menu_title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -988,6 +1000,13 @@ FerroStatus ferro_ios_overlay_surface_provider_pooled_slot_count(FerroHandle thi
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ios_overlay_surface_provider_hit_test_points(FerroHandle this, double x_pts, double y_pts, bool* out);
 
+// Every style, in the order of its value: the index of the generator
+// of a style. Any thread.
+//
+// Calls `ferroui_ios::ios_platform_feedback::ImpactStyle::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_impact_style_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_ios::ios_platform_menu::MenuState::presentation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_menu_state_presentation(FerroHandle this, int32_t* out);
@@ -1027,6 +1046,10 @@ FerroStatus ferro_menu_state_await_elapsed(FerroHandle this, uint64_t generation
 // Calls `ferroui_ios::ios_platform_menu::MenuState::hide`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_menu_state_hide(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_ios::IosRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_ios::platform_settings::TextScaleCurve::is_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

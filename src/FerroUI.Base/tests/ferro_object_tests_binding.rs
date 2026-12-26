@@ -157,7 +157,7 @@ fn only_an_object_with_a_local_value_binding_keeps_the_lists_of_them() {
     target.set_value(property, s("set"));
     target.bind_value(property, style.observable(), BindingPriority::Style);
     assert!(!target.values().has_local_value_binding(property));
-    let _ = target.values().get_expression(property);
+    let _ = target.values().get_expression(&target, property);
     target.clear_value(property);
     assert_eq!("style", target.get_value(property));
     assert!(!target.values().has_local_bindings());

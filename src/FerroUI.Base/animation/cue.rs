@@ -9,11 +9,13 @@ pub struct Cue {
 }
 
 impl Cue {
+    pub(crate) const OUT_OF_RANGE: &'static str = "This cue object's value should be within or equal to 0.0 and 1.0";
+
     /// Creates a cue. Panics when the value is outside `[0, 1]`.
     pub fn new(value: f64) -> Self {
         match Self::try_new(value) {
             Some(cue) => cue,
-            None => panic!("This cue object's value should be within or equal to 0.0 and 1.0"),
+            None => crate::refuse!(Argument, Self { cue_value: 0.0 }, "{}", Self::OUT_OF_RANGE),
         }
     }
 

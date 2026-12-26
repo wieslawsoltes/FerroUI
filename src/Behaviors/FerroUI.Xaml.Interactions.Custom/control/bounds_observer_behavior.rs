@@ -72,13 +72,14 @@ ferroui_base::ferro_overrides! {
 
 impl BoundsObserverBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: DisposingBehavior::construct(<Control as StaticType>::TYPE) }
     }
 
     /// Creates a behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the observed bounds. This is a property of the object model.

@@ -9,6 +9,8 @@ mod i_value_frame_diagnostic;
 mod local_value_frame_diagnostic;
 pub(crate) mod memory_diagnostics;
 pub mod perf_counters;
+#[doc(hidden)]
+pub mod start_times;
 pub mod ui_profile;
 mod property_value_trace;
 mod rsx_source_info;
@@ -29,7 +31,7 @@ pub use rsx_source_info::{RsxSourceInfo, RsxSourceLocation};
 pub use value_store_diagnostic::ValueStoreDiagnostic;
 
 pub(crate) use local_value_frame_diagnostic::LocalValueFrameDiagnostic;
-pub(crate) use style_value_frame_diagnostic::StyleValueFrameDiagnostic;
+pub(crate) use style_value_frame_diagnostic::{StyleRuleDiagnostic, StyleValueFrameDiagnostic};
 pub(crate) use value_frame_diagnostic::ValueFrameDiagnostic;
 
 #[cfg(test)]

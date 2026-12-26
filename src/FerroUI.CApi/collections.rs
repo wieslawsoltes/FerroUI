@@ -388,7 +388,7 @@ impl ForeignTemplate {
             None => (0, false),
             Some(control) => {
                 let object: &FerroObject = (**control).upcast();
-                match handles::find(handles::address(object)) {
+                match handles::find(object) {
                     Some(handle) => (handle, false),
                     None => (handles::insert(object.to_ref()).ok()?, true),
                 }

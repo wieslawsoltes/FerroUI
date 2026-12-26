@@ -51,7 +51,7 @@ impl ThemeVariant {
     /// is not supported.
     pub fn new(key: impl Into<ResourceKey>, inherit_variant: Option<ThemeVariant>) -> Self {
         if inherit_variant.as_ref().is_some_and(|v| *v == Self::default()) {
-            panic!("Inheriting default theme variant is not supported.");
+            crate::refuse!(Argument, (), "Inheriting default theme variant is not supported.");
         }
         ThemeVariant(Rc::new(Inner { key: key.into(), inherit_variant }))
     }

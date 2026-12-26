@@ -275,6 +275,10 @@ FerroStatus ferro_data_path_shift(FerroHandle this, int64_t offset, FerroHandle*
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_path_parse(const char* text, int64_t text_length, FerroHandle* out);
 
+// Calls `ferroui_nodegraph::DataPath::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_path_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_nodegraph::Value::is_null`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_nodegraph_value_is_null(FerroHandle this, bool* out);
@@ -378,6 +382,12 @@ FerroStatus ferro_data_tree_apply_modifier(FerroHandle this, FerroNodegraphParam
 // Calls `ferroui_nodegraph::DataTree::format_panel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_data_tree_format_panel(FerroHandle this, int64_t max_lines, char* buffer, int64_t capacity, int64_t* length);
+
+// Returns the constant `ferroui_nodegraph::GraphExampleKind::ALL` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+//
+// Calls `ferroui_nodegraph::GraphExampleKind::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_graph_example_kind_all(int32_t* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_nodegraph::GraphExampleKind::key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -611,6 +621,10 @@ FerroStatus ferro_node_registry_all_inputs_are_item_access(FerroHandle this, con
 // ferro_last_error(). Any thread.
 FerroStatus ferro_graph_port_new(FerroNodegraphNodeId node, int64_t port, FerroNodegraphGraphPort* out);
 
+// Calls `ferroui_nodegraph::GraphRuntimeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_graph_runtime_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_nodegraph::GraphRuntime::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_graph_runtime_new(FerroHandle graph, FerroHandle registry, FerroHandle* out);
@@ -675,6 +689,10 @@ FerroStatus ferro_graph_runtime_output(FerroHandle this, const char* name, int64
 // ferro_last_error(). Any thread.
 FerroStatus ferro_graph_runtime_replace_graph(FerroHandle this, FerroHandle graph);
 
+// Calls `ferroui_nodegraph::NodeId::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_node_id_to_string(const FerroNodegraphNodeId* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Returns the constant `ferroui_nodegraph::ParamModifier::NONE` (generated; see `include/ferroui_nodegraph.h`). Any thread.
 //
 // Calls `ferroui_nodegraph::ParamModifier::NONE`. Returns FERRO_OK, or a negative status with the message in
@@ -721,6 +739,12 @@ FerroStatus ferro_node_category_label(FerroHandle this, char* buffer, int64_t ca
 // ferro_last_error(). Any thread.
 FerroStatus ferro_node_category_accent_argb(FerroHandle this, uint32_t* out);
 
+// Returns the constant `ferroui_nodegraph::GraphCurveKind::ALL` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+//
+// Calls `ferroui_nodegraph::GraphCurveKind::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_graph_curve_kind_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_nodegraph::GraphCurveKind::label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_graph_curve_kind_label(int32_t this, char* buffer, int64_t capacity, int64_t* length);
@@ -744,6 +768,18 @@ FerroStatus ferro_graph_validation_report_len(FerroHandle this, int64_t* out);
 // Calls `ferroui_nodegraph::GraphValidationReport::is_empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_graph_validation_report_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_nodegraph::GraphValidationReport::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_graph_validation_report_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_nodegraph::DataPath::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_path_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_nodegraph::DataPath::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_data_path_value_hash(FerroHandle this, int32_t* out);
 
 #ifdef __cplusplus
 }

@@ -7,6 +7,7 @@ mod app;
 mod bitmap;
 #[cfg(any(target_os = "emscripten", test))]
 mod browser_external_objects;
+mod cache_budget;
 mod color_glyph;
 mod context;
 #[cfg(windows)]
@@ -46,7 +47,9 @@ mod typeface;
 #[cfg(any(target_os = "linux", windows, target_os = "android"))]
 mod window_surface;
 
-pub use app::{initialize, initialize_direct_ot_text_shaping, initialize_text_shaping, ProGpuApplicationExtensions};
+pub use app::{create_standalone, initialize, initialize_direct_ot_text_shaping, initialize_text_shaping};
+#[cfg(feature = "app-builder")]
+pub use app::ProGpuApplicationExtensions;
 pub use bitmap::ProGpuBitmap;
 pub use context::ProGpuContext;
 pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};
@@ -57,6 +60,8 @@ pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
 pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
+/// Zero-locator alias for [`ProGpuPlatformRenderInterface`].
+pub type ProGpuRenderInterface = ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
 pub use targets::IBrowserWebGpuPlatformSurface;
 pub use geometry::{path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGpuStreamGeometryBuilder, ProGpuTransformedGeometry};

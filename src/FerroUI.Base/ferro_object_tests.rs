@@ -461,9 +461,11 @@ fn instance_data_adds_nothing_to_an_object() {
 }
 
 /// The bytes of a `FerroObject` on a 64-bit target: 248 before the slots, 216 since its
-/// inheritance children are made with the first one (section 9.107).
+/// inheritance children are made with the first one (section 9.107), and 208 since
+/// `CompactValueStore` stores 8 inline property slots with a lazy rare overflow box, whose
+/// word is the state of the styles of an element that has no such box.
 #[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
-const FERRO_OBJECT_SIZE: usize = 216;
+const FERRO_OBJECT_SIZE: usize = 208;
 
 #[test]
 fn dropping_the_property_changed_guard_unsubscribes_and_detach_keeps_it() {

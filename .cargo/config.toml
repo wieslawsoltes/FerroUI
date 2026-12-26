@@ -18,6 +18,10 @@ rustflags = [
   # The module runs in the main thread of a web page; the script leaves out Node.js and worker support.
   "-Clink-arg=-sENVIRONMENT=web",
   "-Clink-arg=-sALLOW_MEMORY_GROWTH=1",
+  # Reserve 64 MiB upfront (56 MiB heap above the 8 MiB stack) with geometric growth steps
+  # to eliminate cold-start memory.grow traps while staying within mobile browser limits (#760).
+  "-Clink-arg=-sINITIAL_MEMORY=64MB",
+  "-Clink-arg=-sMEMORY_GROWTH_GEOMETRIC_STEP=0.5",
   # The default stack of 64 KB is far too small for layout and markup loading.
   "-Clink-arg=-sSTACK_SIZE=8MB",
   "-Clink-arg=-sMAX_WEBGL_VERSION=2",

@@ -78,7 +78,7 @@ impl IPropertyInfo for FerroProperty {
     fn get(&self, target: &dyn AnyValue) -> Option<BoxedValue> {
         match self.try_get(target) {
             Ok(value) => value,
-            Err(error) => panic!("{error}"),
+            Err(error) => crate::refuse!(State, return None, "{error}"),
         }
     }
 

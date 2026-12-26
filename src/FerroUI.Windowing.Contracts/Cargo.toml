@@ -1,0 +1,25 @@
+[package]
+name = "ferroui-windowing-contracts"
+description = "Cross-platform OS windowing, popup, screen, tray, and native host contracts for FerroUI with raw-window-handle 0.6"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-accessibility-contracts.workspace = true
+ferroui-controls.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-platform-core.workspace = true
+raw-window-handle.workspace = true
+
+[package.metadata.release]
+group = "platforms"

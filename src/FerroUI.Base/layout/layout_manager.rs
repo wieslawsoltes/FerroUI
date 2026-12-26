@@ -1,5 +1,6 @@
 use rustc_hash::FxHashMap;
-use super::layout_queue::LayoutQueue;
+use super::layout_queue::{ElementPlaces, LayoutQueue};
+use super::window_layout_arena::{self, FLAG_ARRANGE_VALID, FLAG_MEASURE_VALID};
 use super::{
     BringIntoViewRequest, EffectiveViewportChangedEventArgs, IBringIntoViewLayoutManager, ILayoutManager, ILayoutRoot,
     Layoutable,
@@ -13,29 +14,42 @@ use crate::utilities::HandlerList;
 use crate::{Matrix, Rect, Ref, Size, Visual};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
+use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
-const MAX_PASSES: i32 = 10;
+pub(super) const MAX_PASSES: i32 = 10;
 
 struct EffectiveViewportChangedListener {
     listener: Ref<Layoutable>,
     viewport: Cell<Option<Rect>>,
+    arena_id: u16,
+    layout_node: Cell<window_layout_arena::LayoutNodeId>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ArrangeResult {
-    Arranged,
-    NotVisible,
-    AncestorMeasureInvalid,
+impl Drop for EffectiveViewportChangedListener {
+    fn drop(&mut self) {
+        let node_id = self.layout_node.replace(window_layout_arena::LayoutNodeId::NONE);
+        if node_id.is_some() {
+            window_layout_arena::unregister_viewport_listener(self.arena_id, node_id);
+            window_layout_arena::free_node(node_id);
+        }
+    }
 }
 
 /// Manages measuring and arranging of controls.
 pub struct LayoutManager {
     this: Weak<LayoutManager>,
     owner: Weak<dyn ILayoutRoot>,
-    to_measure: RefCell<LayoutQueue<Ref<Layoutable>>>,
-    to_arrange: RefCell<LayoutQueue<Ref<Layoutable>>>,
+    /// Dedicated per-window SoA `WindowLayoutArena` identifier (`0` after disposal).
+    arena_id: Cell<u16>,
+    /// Inline fast-path flag mirroring `!effective_viewport_changed_listeners.is_empty()` to avoid
+    /// TLS or `RefCell` lookups on every layout pass.
+    has_viewport_listeners: Cell<bool>,
+    /// Last `visual::geometry_version()` at which every viewport listener was evaluated cleanly.
+    last_viewport_geometry_version: Cell<Option<u64>>,
+    to_measure: RefCell<LayoutQueue<Ref<Layoutable>, ElementPlaces<0>>>,
+    to_arrange: RefCell<LayoutQueue<Ref<Layoutable>, ElementPlaces<1>>>,
     to_arrange_after_measure: RefCell<Vec<Ref<Layoutable>>>,
     effective_viewport_changed_listeners: RefCell<Vec<Rc<EffectiveViewportChangedListener>>>,
     /// Not upstream: the copy of the listeners and the viewports of their ancestors that
@@ -53,14 +67,32 @@ pub struct LayoutManager {
     layout_pass_timed: RefCell<Option<Rc<dyn Fn(LayoutPassTiming)>>>,
     /// Whether the manager is registered to have its queues released once a burst is over (#836).
     resting: Cell<bool>,
+    /// The way to the root of the elements of a queue, as far as it is known that nothing is to be done on it: elements above one another, the root
+    /// first, all of them visible, in the tree of this manager and valid as `way_flags` says. Each has `FLAG_ON_WAY`: there the way of the next
+    /// element ends, and with it an element that is to be laid out again is taken off, and those below it. It goes down as far as the way of another
+    /// element can come to it. Empty between passes.
+    way: RefCell<Vec<Ref<Layoutable>>>,
+    /// `FLAG_MEASURE_VALID`, and `FLAG_ARRANGE_VALID` for an arrangement: what the elements of the way have. Zero before the first of a pass.
+    way_flags: Cell<u8>,
+    /// Whether an element was shown or hidden or left the tree since the way of the last element of a queue began.
+    ways_changed: Cell<bool>,
+    /// An element of a queue and those above it up to the way: while the way is looked for, when nothing runs that could free one of them. Kept for its
+    /// memory.
+    way_up: RefCell<Vec<NonNull<Layoutable>>>,
+    /// Those above an element of a queue that are laid out with it or left on the way, the lowest first; empty then, and kept for its memory.
+    above: RefCell<Vec<Ref<Layoutable>>>,
 }
 
 impl LayoutManager {
     /// Creates a layout manager for a layout root.
     pub fn new(owner: Weak<dyn ILayoutRoot>) -> Rc<Self> {
+        let arena_id = window_layout_arena::alloc_window_arena();
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             owner,
+            arena_id: Cell::new(arena_id),
+            has_viewport_listeners: Cell::new(false),
+            last_viewport_geometry_version: Cell::new(None),
             to_measure: RefCell::new(LayoutQueue::new(|v| !v.is_measure_valid())),
             to_arrange: RefCell::new(LayoutQueue::new(|v| !v.is_arrange_valid())),
             to_arrange_after_measure: RefCell::new(Vec::new()),
@@ -76,7 +108,82 @@ impl LayoutManager {
             layout_updated: HandlerList::new(),
             layout_pass_timed: RefCell::new(None),
             resting: Cell::new(false),
+            way: RefCell::default(),
+            way_flags: Cell::new(0),
+            ways_changed: Cell::new(false),
+            way_up: RefCell::default(),
+            above: RefCell::default(),
         })
+    }
+
+    /// An element was shown or hidden, or left the tree: it may be on the way, or have been above one that is. One that comes into the tree is on no
+    /// way.
+    pub(crate) fn ways_changed(&self) {
+        self.ways_changed.set(true);
+        self.cut_way(0);
+    }
+
+    /// Takes the elements of the way off beyond the first `count`.
+    fn cut_way(&self, count: usize) {
+        loop {
+            let mut way = self.way.borrow_mut();
+            if way.len() <= count {
+                return;
+            }
+            let last = way.pop();
+            // The last handle to an element may be this one.
+            drop(way);
+            if let Some(last) = last {
+                last.set_is_on_way(false);
+            }
+        }
+    }
+
+    /// The place of an element on the way, where it is on it.
+    #[inline]
+    fn place_on_way(&self, control: &Layoutable) -> Option<usize> {
+        if !control.is_on_way() {
+            return None;
+        }
+        // Of the way of another manager, where an element of the queue came into its window.
+        self.way.borrow().iter().rposition(|element| std::ptr::eq(&**element, control))
+    }
+
+    /// The elements of the queues are laid out: the next pass knows of no way.
+    fn end_way(&self) {
+        self.cut_way(0);
+        self.way_flags.set(0);
+    }
+
+    /// An element is to be laid out: it is off the way, and those below it.
+    #[inline]
+    fn leave_way(&self, control: &Layoutable) {
+        if let Some(place) = self.place_on_way(control) {
+            self.cut_way(place);
+        }
+    }
+
+    /// An element of the tree of this manager is to be measured.
+    pub(crate) fn queue_measure(&self, control: &Layoutable) {
+        if self.disposed.get() {
+            return;
+        }
+        self.leave_way(control);
+        if self.running.get() {
+            crate::perf_count!(LayoutMeasureInvalidatedInPass);
+        }
+        self.to_measure.borrow_mut().enqueue(control.to_ref());
+        self.queue_layout_pass();
+    }
+
+    /// An element of the tree of this manager is to be arranged.
+    pub(crate) fn queue_arrange(&self, control: &Layoutable) {
+        if self.disposed.get() {
+            return;
+        }
+        self.leave_way(control);
+        self.to_arrange.borrow_mut().enqueue(control.to_ref());
+        self.queue_layout_pass();
     }
 
     /// After a pass over a large tree: the queues are released once the burst is over (#836,
@@ -226,8 +333,14 @@ impl LayoutManager {
             crate::perf_count!(LayoutPassRounds);
             self.execute_measure_pass();
             self.execute_arrange_pass();
+            // What the handlers of the pass wrote.
+            #[cfg(feature = "language-binding")]
+            crate::language_binding::look();
 
-            if self.to_measure.borrow().count() == 0 {
+            // Those may be about an arrangement alone, and nobody asks for another pass while this one runs.
+            if self.to_measure.borrow().count() == 0
+                && (cfg!(not(feature = "language-binding")) || self.to_arrange.borrow().count() == 0)
+            {
                 break;
             }
         }
@@ -238,7 +351,8 @@ impl LayoutManager {
             let control = self.to_measure.borrow_mut().dequeue();
 
             if !control.is_measure_valid() {
-                Self::measure(&control);
+                let is_last = self.to_measure.borrow().count() == 0;
+                self.lay_out(&control, FLAG_MEASURE_VALID, is_last);
             }
             self.to_arrange.borrow_mut().enqueue(control);
         }
@@ -248,8 +362,11 @@ impl LayoutManager {
         while self.to_arrange.borrow().count() > 0 {
             let control = self.to_arrange.borrow_mut().dequeue();
 
-            if !control.is_arrange_valid() && Self::arrange(&control) == ArrangeResult::AncestorMeasureInvalid {
-                self.to_arrange_after_measure.borrow_mut().push(control);
+            if !control.is_arrange_valid() {
+                let is_last = self.to_arrange.borrow().count() == 0;
+                if self.lay_out(&control, FLAG_MEASURE_VALID | FLAG_ARRANGE_VALID, is_last) {
+                    self.to_arrange_after_measure.borrow_mut().push(control);
+                }
             }
         }
 
@@ -262,65 +379,115 @@ impl LayoutManager {
         }
     }
 
-    fn measure(control: &Layoutable) -> bool {
-        if !control.is_visible() || !control.is_attached_to_visual_tree() {
-            return false;
+    /// Measures an element and those above it that are invalid, those first, or arranges them, where `flags` have `FLAG_ARRANGE_VALID`: nothing, where
+    /// one of them is hidden or not in the tree. Returns whether it, or one above it, is to be measured before it can be arranged.
+    ///
+    /// Not upstream, where each element goes to the root. Here the way ends at the first element that was on the way of the one before, as long as
+    /// that one is as it was: all above it is, too. So the elements beside each other go to the root once, and so do an element and those above it
+    /// that are laid out again because its size is another one. `is_last`: no other element of the queue comes after this one.
+    fn lay_out(&self, control: &Ref<Layoutable>, flags: u8, is_last: bool) -> bool {
+        if self.way_flags.replace(flags) != flags {
+            self.cut_way(0);
         }
 
-        // Controls closest to the visual root need to be arranged first. We
-        // don't try to store ordered invalidation lists, instead we traverse
-        // the tree upwards, measuring the controls closest to the root first.
-        // This has been shown by benchmarks to be the fastest and most
-        // memory-efficient algorithm.
-        if let Some(parent) = control.visual_parent() {
-            if let Some(parent) = parent.downcast_ref::<Layoutable>() {
-                if !Self::measure(parent) {
-                    return false;
+        // We don't try to store ordered invalidation lists, instead we traverse the tree upwards, and lay the controls closest to the root out
+        // first. This has been shown by benchmarks to be the fastest and most memory-efficient algorithm.
+        let mut way_up = std::mem::take(&mut *self.way_up.borrow_mut());
+        let mut known = 0;
+        // The highest element that is not laid out, and the lowest above the first one with more than one child, which nobody asks for at the last one.
+        let (mut highest, mut shared) = (0, None);
+        let mut next = NonNull::from(&**control);
+        let is_shown = loop {
+            // SAFETY: the queue holds the first, and the tree those above it: nothing runs before the handles are taken below.
+            let at = unsafe { next.as_ref() };
+            if !at.is_visible() || !at.is_attached_to_visual_tree() {
+                break false;
+            }
+            let place = way_up.len();
+            if !at.has_flags(flags) {
+                highest = place;
+            }
+            if !is_last && place > 0 && shared.is_none() && at.visual_children_count() > 1 {
+                shared = Some(place);
+            }
+            #[cfg(test)]
+            WAY_STEPS.set(WAY_STEPS.get() + 1);
+            way_up.push(next);
+            // SAFETY: as above.
+            let Some(element) = unsafe { at.visual_parent_unheld() }.and_then(|parent| parent.downcast_ref::<Layoutable>()) else { break true };
+            #[cfg(test)]
+            let place = shares_ways(|| self.place_on_way(element));
+            #[cfg(not(test))]
+            let place = self.place_on_way(element);
+            if let Some(place) = place {
+                known = place + 1;
+                break true;
+            }
+            next = NonNull::from(element);
+        };
+
+        let mut measure_first = false;
+        if is_shown {
+            self.ways_changed.set(false);
+            // The way of a later element comes to this one at an element with more than one child, so what is below the lowest of these is not left
+            // behind. The last element leaves no way, unless its new size makes the one above it invalid: then that one comes next, and those above
+            // it one after the other.
+            let end = if is_last { 1 } else { shared.unwrap_or(way_up.len()) };
+            // SAFETY: as above, for all that is read of `way_up` here.
+            let leaves_way = end < way_up.len() && self.has_in_tree(unsafe { way_up[1].as_ref() });
+            // Nothing has run since the way up, so those above the highest are as they were.
+            let mut above = std::mem::take(&mut *self.above.borrow_mut());
+            let held = if leaves_way { way_up.len() - 1 } else { highest };
+            above.extend(way_up[1..=held].iter().map(|element| unsafe { element.as_ref() }.to_ref()));
+            for place in (0..=highest).rev() {
+                let element = if place == 0 { control } else { &above[place - 1] };
+                if flags & FLAG_ARRANGE_VALID == 0 {
+                    // If the control being measured has a valid measure here then its measure was handled by an ancestor and can be ignored. The
+                    // measure may have also caused the control to be removed.
+                    if !element.is_measure_valid() {
+                        if Self::is_root_visual(element) {
+                            element.measure(Size::INFINITY);
+                        } else if let Some(previous) = element.previous_measure() {
+                            element.measure(previous);
+                        }
+                    }
+                } else if !element.is_measure_valid() {
+                    measure_first = true;
+                    break;
+                } else if !element.is_arrange_valid() {
+                    if Self::is_root_visual(element) {
+                        element.arrange(Rect::from_size(element.desired_size()));
+                    } else if let Some(previous) = element.previous_arrange() {
+                        element.arrange(previous);
+                    }
                 }
             }
-        }
-
-        // If the control being measured has a valid measure here then its
-        // measure was handled by an ancestor and can be ignored. The measure
-        // may have also caused the control to be removed.
-        if !control.is_measure_valid() {
-            if Self::is_root_visual(control) {
-                control.measure(Size::INFINITY);
-            } else if let Some(previous) = control.previous_measure() {
-                control.measure(previous);
+            if leaves_way && !(is_last && above[0].is_laid_out(flags)) {
+                self.cut_way(known);
+                // Not where an element of it was taken off since.
+                if self.way.borrow().len() == known && !self.ways_changed.get() {
+                    while above.len() >= end {
+                        let Some(element) = above.pop().filter(|element| element.is_laid_out(flags)) else { break };
+                        #[cfg(test)]
+                        WAY_MARKS.set(WAY_MARKS.get() + 1);
+                        element.set_is_on_way(true);
+                        self.way.borrow_mut().push(element);
+                    }
+                }
             }
+            above.clear();
+            *self.above.borrow_mut() = above;
         }
-
-        true
+        way_up.clear();
+        *self.way_up.borrow_mut() = way_up;
+        measure_first
     }
 
-    fn arrange(control: &Layoutable) -> ArrangeResult {
-        if !control.is_visible() || !control.is_attached_to_visual_tree() {
-            return ArrangeResult::NotVisible;
-        }
-
-        if let Some(parent) = control.visual_parent() {
-            if let Some(parent) = parent.downcast_ref::<Layoutable>() {
-                let parent_result = Self::arrange(parent);
-                if parent_result != ArrangeResult::Arranged {
-                    return parent_result;
-                }
-            }
-        }
-
-        if !control.is_measure_valid() {
-            return ArrangeResult::AncestorMeasureInvalid;
-        }
-
-        if !control.is_arrange_valid() {
-            if Self::is_root_visual(control) {
-                control.arrange(Rect::from_size(control.desired_size()));
-            } else if let Some(previous) = control.previous_arrange() {
-                control.arrange(previous);
-            }
-        }
-
-        ArrangeResult::Arranged
+    /// Whether this manager lays out the tree an element is in, up to its root. One of the queue can have come into another window, whose manager hears
+    /// what changes there, and the tree of a manager of its own is within one of a window (`own_layout`).
+    fn has_in_tree(&self, control: &Layoutable) -> bool {
+        let source = control.presentation_source();
+        source.as_ref().and_then(|source| source.layout_and_renderer()).is_some_and(|(manager, _)| std::ptr::eq(manager, self))
     }
 
     fn queue_layout_pass(&self) {
@@ -336,13 +503,20 @@ impl LayoutManager {
     }
 
     fn raise_effective_viewport_changed(&self) -> bool {
+        if !self.has_effective_viewport_listeners() {
+            return false;
+        }
+        let initial_version = crate::visual::geometry_version();
+        if self.last_viewport_geometry_version.get() == Some(initial_version) {
+            return false;
+        }
         let start_count = self.to_measure.borrow().count() + self.to_arrange.borrow().count();
 
         // The viewports of the ancestors the listeners share are computed once in the pass while
         // nothing they are computed from changes (a handler of the event may change it, so the
         // version of the geometry is checked before each listener).
         let (mut listeners, mut ancestors) = std::mem::take(&mut *self.effective_viewport_scratch.borrow_mut());
-        let mut version = crate::visual::geometry_version();
+        let mut version = initial_version;
 
         listeners.extend(self.effective_viewport_changed_listeners.borrow().iter().cloned());
         for l in &listeners {
@@ -363,8 +537,16 @@ impl LayoutManager {
         listeners.clear();
         ancestors.clear();
         *self.effective_viewport_scratch.borrow_mut() = (listeners, ancestors);
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::look();
 
-        start_count != self.to_measure.borrow().count() + self.to_arrange.borrow().count()
+        let dirty = start_count != self.to_measure.borrow().count() + self.to_arrange.borrow().count();
+        if !dirty && crate::visual::geometry_version() == initial_version {
+            self.last_viewport_geometry_version.set(Some(initial_version));
+        } else {
+            self.last_viewport_geometry_version.set(None);
+        }
+        dirty
     }
 
     /// `CalculateEffectiveViewport` with the viewports of the ancestors in `ancestors` (by
@@ -427,7 +609,7 @@ impl ILayoutManager for LayoutManager {
     }
 
     fn invalidate_measure(&self, control: &Layoutable) {
-        Dispatcher::ui_thread().verify_access();
+        Dispatcher::verify_ui_access();
 
         if self.disposed.get() {
             return;
@@ -439,18 +621,15 @@ impl ILayoutManager for LayoutManager {
             );
             return;
         }
-        assert!(self.is_owned_root(control), "Attempt to call InvalidateMeasure on wrong LayoutManager.");
-
-        if self.running.get() {
-            crate::perf_count!(LayoutMeasureInvalidatedInPass);
+        if !self.is_owned_root(control) {
+            crate::refuse!(Argument, return, "Attempt to call InvalidateMeasure on wrong LayoutManager.");
         }
 
-        self.to_measure.borrow_mut().enqueue(control.to_ref());
-        self.queue_layout_pass();
+        self.queue_measure(control);
     }
 
     fn invalidate_arrange(&self, control: &Layoutable) {
-        Dispatcher::ui_thread().verify_access();
+        Dispatcher::verify_ui_access();
 
         if self.disposed.get() {
             return;
@@ -462,20 +641,24 @@ impl ILayoutManager for LayoutManager {
             );
             return;
         }
-        assert!(self.is_owned_root(control), "Attempt to call InvalidateArrange on wrong LayoutManager.");
+        if !self.is_owned_root(control) {
+            crate::refuse!(Argument, return, "Attempt to call InvalidateArrange on wrong LayoutManager.");
+        }
 
-        self.to_arrange.borrow_mut().enqueue(control.to_ref());
-        self.queue_layout_pass();
+        self.queue_arrange(control);
     }
 
     fn execute_layout_pass(&self) {
         Dispatcher::ui_thread().verify_access();
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::look();
 
         if self.disposed.get() {
             return;
         }
 
         if !self.running.get() {
+            crate::start_time!(Layout);
             const TIMING_LOG_LEVEL: LogEventLevel = LogEventLevel::Information;
             let capture_timing =
                 self.layout_pass_timed.borrow().is_some() || Logger::is_enabled(TIMING_LOG_LEVEL, LogArea::LAYOUT);
@@ -510,7 +693,10 @@ impl ILayoutManager for LayoutManager {
                     // The layout is now stable: bring-into-view requests can
                     // execute against final bounds. Executing them typically
                     // changes scroll offsets, which invalidates layout again.
-                    if !self.process_bring_into_view_requests()
+                    let has_processed = self.process_bring_into_view_requests();
+                    #[cfg(feature = "language-binding")]
+                    crate::language_binding::look();
+                    if !has_processed
                         || (self.to_measure.borrow().count() == 0 && self.to_arrange.borrow().count() == 0)
                     {
                         break;
@@ -518,6 +704,7 @@ impl ILayoutManager for LayoutManager {
                 }
             }
 
+            self.end_way();
             let measure_burst = self.to_measure.borrow_mut().end_loop();
             if self.to_arrange.borrow_mut().end_loop() | measure_burst {
                 self.rest_after_burst();
@@ -571,15 +758,18 @@ impl ILayoutManager for LayoutManager {
         if self.disposed.get() {
             return;
         }
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::look();
 
         let Some(owner) = self.owner.upgrade() else { return };
         let root = owner.root_visual();
 
+        crate::start_time!(Layout);
         self.running.set(true);
         {
             let _guard = RunningGuard::new(&self.running);
-            Self::measure(&root);
-            Self::arrange(&root);
+            self.lay_out(&root, FLAG_MEASURE_VALID, true);
+            self.lay_out(&root, FLAG_MEASURE_VALID | FLAG_ARRANGE_VALID, true);
         }
 
         // Running the initial layout pass may have caused some control to be
@@ -591,15 +781,24 @@ impl ILayoutManager for LayoutManager {
     }
 
     fn register_effective_viewport_listener(&self, control: &Layoutable) {
-        self.effective_viewport_changed_listeners
-            .borrow_mut()
-            .push(Rc::new(EffectiveViewportChangedListener { listener: control.to_ref(), viewport: Cell::new(None) }));
+        let arena_id = self.arena_id.get();
+        let node_id = window_layout_arena::ensure_node_in_arena(window_layout_arena::LayoutNodeId::NONE, arena_id);
+        window_layout_arena::register_viewport_listener(arena_id, node_id);
+        self.effective_viewport_changed_listeners.borrow_mut().push(Rc::new(EffectiveViewportChangedListener {
+            listener: control.to_ref(),
+            viewport: Cell::new(None),
+            arena_id,
+            layout_node: Cell::new(node_id),
+        }));
+        self.has_viewport_listeners.set(true);
+        self.last_viewport_geometry_version.set(None);
     }
 
     fn unregister_effective_viewport_listener(&self, control: &Layoutable) {
-        self.effective_viewport_changed_listeners
-            .borrow_mut()
-            .retain(|l| !std::ptr::eq(&*l.listener as *const Layoutable, control as *const Layoutable));
+        let mut listeners = self.effective_viewport_changed_listeners.borrow_mut();
+        listeners.retain(|l| !std::ptr::eq(&*l.listener as *const Layoutable, control as *const Layoutable));
+        self.has_viewport_listeners.set(!listeners.is_empty());
+        self.last_viewport_geometry_version.set(None);
     }
 
     fn dispose(&self) {
@@ -607,10 +806,54 @@ impl ILayoutManager for LayoutManager {
         self.to_measure.borrow_mut().dispose();
         self.to_arrange.borrow_mut().dispose();
         *self.bring_into_view_requests.borrow_mut() = None;
+        self.effective_viewport_changed_listeners.borrow_mut().clear();
+        self.has_viewport_listeners.set(false);
+        self.last_viewport_geometry_version.set(None);
+        let arena_id = self.arena_id.replace(0);
+        if arena_id != 0 {
+            window_layout_arena::drop_window_arena(arena_id);
+        }
     }
 
     fn as_bring_into_view_layout_manager(&self) -> Option<&dyn IBringIntoViewLayoutManager> {
         Some(self)
+    }
+
+    fn layout_arena_id(&self) -> u16 {
+        self.arena_id.get()
+    }
+
+    #[inline(always)]
+    fn has_effective_viewport_listeners(&self) -> bool {
+        self.has_viewport_listeners.get()
+    }
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many elements of a queue took the way of the one before; `None` has each of them go to the root itself, for the tests that compare.
+    pub(super) static SHARED_WAYS: Cell<Option<u32>> = const { Cell::new(Some(0)) };
+    /// How many elements were looked at on the ways of those of the queues, each of these one of them.
+    pub(super) static WAY_STEPS: Cell<u32> = const { Cell::new(0) };
+    /// How many elements were left on the way for the next one of a queue.
+    pub(super) static WAY_MARKS: Cell<u32> = const { Cell::new(0) };
+}
+
+/// The place `place` finds, unless each element is to go to the root itself.
+#[cfg(test)]
+fn shares_ways(place: impl FnOnce() -> Option<usize>) -> Option<usize> {
+    let shared = SHARED_WAYS.get()?;
+    let place = place();
+    SHARED_WAYS.set(Some(shared + u32::from(place.is_some())));
+    place
+}
+
+impl Drop for LayoutManager {
+    fn drop(&mut self) {
+        let arena_id = self.arena_id.replace(0);
+        if arena_id != 0 {
+            window_layout_arena::drop_window_arena(arena_id);
+        }
     }
 }
 

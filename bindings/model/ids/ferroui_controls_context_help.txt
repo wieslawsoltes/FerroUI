@@ -135,3 +135,5 @@
 134	constructor ferroui_controls_context_help::ContextHelpWinUITheme::new
 135	constructor ferroui_controls_context_help::ContextHelpWinUITheme::with_service_provider
 136	method ferroui_controls_context_help::ContextHelpWinUITheme::as_style
+137	method ferroui_controls_context_help::HelpCatalogError::to_string
+138	method ferroui_controls_context_help::HelpSessionError::to_string

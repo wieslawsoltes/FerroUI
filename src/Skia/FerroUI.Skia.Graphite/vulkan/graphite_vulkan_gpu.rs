@@ -79,7 +79,7 @@ impl GraphiteVulkanSkiaGpu {
         let gr_context = super::graphite_vulkan::make_context_with_budget(&*vulkan, gpu_budget)
             .and_then(|context| GraphiteGrContext::on_vulkan_with_budget(context, gpu_budget));
         current.dispose();
-        let gr_context = Rc::new(gr_context?);
+        let gr_context = gr_context?.into_shared();
         let completions = Rc::new(ferroui_vulkan::VulkanFrameCompletionQueue::new(vulkan.clone()));
         {
             let queue = completions.clone();

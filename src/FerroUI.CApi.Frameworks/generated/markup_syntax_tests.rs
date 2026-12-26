@@ -26,6 +26,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_markup_syntax_expression_parse_error_new(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_markup_syntax_expression_parse_error_new");
     assert!(unsafe { ferro_expression_parse_error_column(0, std::ptr::null_mut()) } < 0, "ferro_expression_parse_error_column");
     assert!(unsafe { ferro_markup_syntax_expression_parse_error_message(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_markup_syntax_expression_parse_error_message");
+    assert!(unsafe { ferro_markup_syntax_expression_parse_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_markup_syntax_expression_parse_error_to_string");
     assert!(unsafe { ferro_selector_grammar_parse(std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_selector_grammar_parse");
     assert!(unsafe { ferro_selector_grammar_name_ranges(std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_selector_grammar_name_ranges");
     assert!(unsafe { ferro_selector_grammar_operand_ranges(std::ptr::null(), 1, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_selector_grammar_operand_ranges");

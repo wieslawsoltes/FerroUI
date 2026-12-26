@@ -8,7 +8,10 @@ use ferroui_base::media::{FillRule, GeometryCombineMode, IPen, IntersectionResul
 use ferroui_base::platform::{IGeometryImpl, ITransformedGeometryImpl};
 use ferroui_base::{Matrix, Point, Rect};
 use kurbo::{BezPath, PathEl, Shape};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
+
+static NEXT_VELLO_PATH_ID: AtomicU64 = AtomicU64::new(1);
 
 /// A path of a geometry with the rule it is filled by.
 ///
@@ -17,6 +20,7 @@ use std::sync::{Arc, Mutex, Weak};
 /// of the value is a counted reference.
 #[derive(Clone, Debug)]
 pub struct VelloPath {
+    id: u64,
     elements: Arc<BezPath>,
     fill_rule: FillRule,
 }
@@ -24,7 +28,14 @@ pub struct VelloPath {
 impl VelloPath {
     /// Wraps a path that is filled by `fill_rule`.
     pub fn new(path: BezPath, fill_rule: FillRule) -> Self {
-        Self { elements: Arc::new(path), fill_rule }
+        let id = NEXT_VELLO_PATH_ID.fetch_add(1, Ordering::Relaxed);
+        Self { id, elements: Arc::new(path), fill_rule }
+    }
+
+    /// Unique monotonic identifier of the underlying immutable [`BezPath`] elements.
+    #[inline]
+    pub fn id(&self) -> u64 {
+        self.id
     }
 
     /// An empty path with the fill rule of a new stream geometry.
@@ -44,7 +55,7 @@ impl VelloPath {
 
     /// The same elements with another fill rule.
     pub fn with_fill_rule(&self, fill_rule: FillRule) -> Self {
-        Self { elements: self.elements.clone(), fill_rule }
+        Self { id: self.id, elements: self.elements.clone(), fill_rule }
     }
 
     /// The path with a transform applied.
@@ -149,28 +160,6 @@ pub struct GeometryImplBase {
     path_cache: Mutex<PathCache>,
     cached_path_measure: Mutex<Option<PathMeasure>>,
     weak_self: Mutex<Option<Weak<dyn GeometryImpl>>>,
-}
-
-/// A value of a geometry that the UI thread and the render thread both read:
-/// readers take a copy under a lock; a copy of a path shares its elements.
-#[derive(Default)]
-pub struct Shared<T>(Mutex<T>);
-
-impl<T: Clone> Shared<T> {
-    /// Wraps `value`.
-    pub fn new(value: T) -> Self {
-        Self(Mutex::new(value))
-    }
-
-    /// A copy of the value.
-    pub fn get(&self) -> T {
-        self.0.lock().unwrap().clone()
-    }
-
-    /// Replaces the value.
-    pub fn set(&self, value: T) {
-        *self.0.lock().unwrap() = value;
-    }
 }
 
 impl GeometryImplBase {

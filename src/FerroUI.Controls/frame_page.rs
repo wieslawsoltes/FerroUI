@@ -52,11 +52,11 @@ ferro_class_info!(FramePage {
 });
 ferro_impl_classes!(FramePage: VisualImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl, TemplatedControlImpl, ContentControlImpl);
 
-impl StyledElementImpl for FramePage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for FramePage {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         UserControl::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for FramePage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -95,13 +95,14 @@ ferro_properties! {
 
 impl FramePage {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: UserControl::construct(), frame: RefCell::new(None), cache_key: Cell::new(None) }
     }
 
     /// Creates a page.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets whether the frame keeps the page to show it again.

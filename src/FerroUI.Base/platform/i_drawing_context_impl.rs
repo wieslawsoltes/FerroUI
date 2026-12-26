@@ -1,6 +1,6 @@
 use super::{
     IBitmapImpl, IDrawingContextImplWithEffects, IDrawingContextImplWithFragments, IDrawingContextImplWithLayerEffects, IDrawingContextImplWithScene3D, IDrawingContextWithAcrylicLikeSupport, IGeometryImpl, IGlyphRunImpl,
-    IPlatformRenderInterfaceRegion,
+    IPlatformRenderInterfaceRegion, LtrbPixelRect,
 };
 use crate::media::{BoxShadows, Color, IBrush, IPen, RenderOptions};
 use crate::media::imaging::BitmapBlendingMode;
@@ -132,7 +132,7 @@ pub trait IDrawingContextImpl {
 
     /// Pops a successful try_push_compositing_layer and restores its state.
     fn pop_compositing_layer(&mut self) {
-        panic!("This rendering backend does not support isolated compositing layers");
+        crate::refuse!(NotSupported, return, "This rendering backend does not support isolated compositing layers");
     }
 
     /// Pushes an opacity value.
@@ -212,12 +212,61 @@ pub trait IDrawingContextImpl {
         None
     }
 
+    /// Draws coalesced, draw-order-sorted UI primitive batches produced by the compositor's
+    /// spatial `BoundsOrderIndex` pass (Modernization Track 4).
+    ///
+    /// Backends that support instanced UI pipelines override this to submit contiguous batches
+    /// directly without per-item virtual dispatch; the default replays every primitive through
+    /// the standard `IDrawingContextImpl` methods with pixel-identical output.
+    fn draw_primitive_batches(&mut self, batches: &[crate::rendering::UiPrimitiveBatch<'_>]) {
+        crate::rendering::replay_primitive_batches_default(self, batches);
+    }
+
+    /// Whether this drawing context opts into compositor-side [`UiPrimitiveBatch`] coalescing
+    /// via [`draw_primitive_batches`](Self::draw_primitive_batches).
+    fn prefers_primitive_batches(&self) -> bool {
+        false
+    }
+
+    /// Horizontal Y-strip pixel row ranges `[top, bottom)` when the drawing context records into
+    /// per-band partitioned streams (e.g., Skia Graphite pipelined layers, #1364).
+    /// Returns `None` for non-banded contexts.
+    fn band_y_bounds(&self) -> Option<&[(i32, i32)]> {
+        None
+    }
+
+    /// Sets the active 8-bit band visibility bitmask (bit `k` set if the current visual's
+    /// screen-space Y-bounds intersect band `k`) so banded recorders skip out-of-band draws (#1364).
+    fn set_active_band_mask(&mut self, _mask: u8) {}
+
     /// Lets the backend recover its concrete type.
     fn as_any_mut(&mut self) -> &mut dyn Any;
 
     /// Finishes drawing and releases the context (presenting the frame where
     /// the context was created by a render target).
     fn dispose(&mut self);
+}
+
+/// A rectangle of a layer in which the pixels move ([`IDrawingContextLayerImpl::move_pixels`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MovedPixels {
+    pub area: LtrbPixelRect,
+    /// How far they move, to the right and down.
+    pub by: (i32, i32),
+}
+
+impl MovedPixels {
+    /// The part of the rectangle that has its pixels from inside of the rectangle.
+    pub fn kept(&self) -> Option<LtrbPixelRect> {
+        let (area, (x, y)) = (self.area, self.by);
+        let kept = LtrbPixelRect::new(
+            area.left.max(area.left.saturating_add(x)),
+            area.top.max(area.top.saturating_add(y)),
+            area.right.min(area.right.saturating_add(x)),
+            area.bottom.min(area.bottom.saturating_add(y)),
+        );
+        (kept.left < kept.right && kept.top < kept.bottom).then_some(kept)
+    }
 }
 
 /// An offscreen surface that can be drawn into and blitted onto a compatible
@@ -265,6 +314,20 @@ pub trait IDrawingContextLayerImpl: IBitmapImpl {
         draw_band: &mut dyn FnMut(crate::platform::LtrbRect, &mut dyn IDrawingContextImpl),
     ) -> bool {
         let _ = (dirty_rows, draw_band);
+        false
+    }
+
+    /// Moves pixels of the layer to another place in it, before the next frame is drawn into it.
+    /// The rectangles of `moves` do not overlap. What of a rectangle has no pixels from inside of
+    /// it afterwards is up to the layer: the frame draws it. Returns `false`, having moved nothing,
+    /// when the layer cannot; `move_pixels(&[])` asks whether it can.
+    ///
+    /// The pixels stay on the GPU where the layer is there: a layer that would have to read them
+    /// back says `false`. By default a layer moves none (desktop-performance.md, section 9.152).
+    ///
+    /// Not from upstream, which draws what moved again.
+    fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
+        let _ = moves;
         false
     }
 

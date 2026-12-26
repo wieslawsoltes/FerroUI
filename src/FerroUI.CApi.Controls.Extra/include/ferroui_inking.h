@@ -13,6 +13,12 @@
 #include "ferroui_base.h"
 #include "ferroui_controls.h"
 
+/* The members of `ferroui_controls_inking::CoreInputDeviceTypes`. */
+#define FERRO_INKING_CORE_INPUT_DEVICE_TYPES_NONE 0
+#define FERRO_INKING_CORE_INPUT_DEVICE_TYPES_TOUCH 1
+#define FERRO_INKING_CORE_INPUT_DEVICE_TYPES_PEN 2
+#define FERRO_INKING_CORE_INPUT_DEVICE_TYPES_MOUSE 4
+
 /* The members of `ferroui_controls_inking::InkDrawingAttributesKind`. */
 #define FERRO_INKING_INK_DRAWING_ATTRIBUTES_KIND_DEFAULT 0
 #define FERRO_INKING_INK_DRAWING_ATTRIBUTES_KIND_PENCIL 1
@@ -186,6 +192,10 @@ FerroStatus ferro_i_ink_presenter_stencil_set_foreground_color(FerroHandle this,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ink_clipboard_new(FerroHandle clipboard, FerroHandle* out);
 
+// Calls `ferroui_controls_inking::InkError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ink_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_inking::InkPoint::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ink_point_new(FerroBasePoint position, float pressure, FerroInkingInkPoint* out);
@@ -288,6 +298,14 @@ FerroStatus ferro_ink_stroke_builder_set_default_drawing_attributes(FerroHandle 
 // Calls `ferroui_controls_inking::InkStrokeBuilder::default_drawing_attributes`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ink_stroke_builder_default_drawing_attributes(FerroHandle this, FerroInkingInkDrawingAttributes* out);
+
+// Calls `ferroui_controls_inking::InkStrokeBuilder::create_stroke`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ink_stroke_builder_create_stroke(FerroHandle this, const FerroBasePoint* points, int64_t points_count, FerroHandle* out);
+
+// Calls `ferroui_controls_inking::InkStrokeBuilder::create_stroke_from_ink_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ink_stroke_builder_create_stroke_from_ink_points(FerroHandle this, const FerroInkingInkPoint* points, int64_t points_count, FerroBaseMatrix transform, FerroHandle* out);
 
 // Calls `ferroui_controls_inking::InkStrokeBuilder::begin_stroke`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -492,6 +510,14 @@ FerroStatus ferro_ink_presenter_max_active_pointers(int64_t* out);
 // Calls `ferroui_controls_inking::InkPresenter::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ink_presenter_new(FerroHandle* out);
+
+// Calls `ferroui_controls_inking::InkPresenter::input_device_types`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ink_presenter_input_device_types(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_controls_inking::InkPresenter::set_input_device_types`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ink_presenter_set_input_device_types(FerroHandle this, int32_t value);
 
 // Calls `ferroui_controls_inking::InkPresenter::is_input_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

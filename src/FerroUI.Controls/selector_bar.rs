@@ -65,12 +65,12 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
-impl StyledElementImpl for SelectorBarItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for SelectorBarItem {
     // The themes of the tab strip item are the themes of the selector bar item.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TabStripItem as StaticType>::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for SelectorBarItem {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -100,12 +100,13 @@ ferro_properties! {
 
 impl SelectorBarItem {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TabStripItem::construct(), parts: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The text of the item.
@@ -189,12 +190,12 @@ ferro_impl_classes!(
     SelectingItemsControlImpl
 );
 
-impl StyledElementImpl for SelectorBar {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for SelectorBar {
     // The themes of the tab strip are the themes of the selector bar.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TabStrip as StaticType>::TYPE
     }
-}
+} }
 
 impl ItemsControlImpl for SelectorBar {
     fn create_container_for_item_override(
@@ -237,12 +238,13 @@ impl SelectorBar {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TabStrip::construct() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// `SelectFirstFocusableItem`.

@@ -19,3 +19,4 @@
 18	method ferroui_media::TextureRendererHost::set_schedule
 19	method ferroui_media::TextureRendererHost::invalidate
 20	method ferroui_media::TextureRendererHost::resize
+21	method ferroui_media::MediaError::to_string

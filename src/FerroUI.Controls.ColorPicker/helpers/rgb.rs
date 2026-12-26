@@ -46,10 +46,10 @@ impl Rgb {
     /// default is 1.0).
     pub fn to_color(&self, alpha: f64) -> Color {
         Color::from_argb(
-            MathUtilities::clamp(alpha * 255.0, 0x00 as f64, 0xFF as f64) as u8,
-            MathUtilities::clamp(self.r * 255.0, 0x00 as f64, 0xFF as f64) as u8,
-            MathUtilities::clamp(self.g * 255.0, 0x00 as f64, 0xFF as f64) as u8,
-            MathUtilities::clamp(self.b * 255.0, 0x00 as f64, 0xFF as f64) as u8,
+            MathUtilities::clamp((alpha * 255.0).round_ties_even(), 0x00 as f64, 0xFF as f64) as u8,
+            MathUtilities::clamp((self.r * 255.0).round_ties_even(), 0x00 as f64, 0xFF as f64) as u8,
+            MathUtilities::clamp((self.g * 255.0).round_ties_even(), 0x00 as f64, 0xFF as f64) as u8,
+            MathUtilities::clamp((self.b * 255.0).round_ties_even(), 0x00 as f64, 0xFF as f64) as u8,
         )
     }
 

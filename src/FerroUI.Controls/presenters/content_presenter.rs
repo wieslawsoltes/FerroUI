@@ -46,6 +46,11 @@ pub struct ContentPresenter {
     border_renderer: LazyBorderRenderHelper,
 }
 
+impl ContentPresenter {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::CONTENT_PRESENTER;
+}
+
 ferro_class!(ContentPresenter: Control);
 ferroui_base::ferro_class_info!(ContentPresenter { new: ContentPresenter::new });
 ferro_impl_classes!(ContentPresenter: InteractiveImpl, InputElementImpl, ControlImpl);
@@ -55,17 +60,12 @@ impl VisualImpl for ContentPresenter {
         Some(this.corner_radius())
     }
 
-    // Only a presenter that clips with a corner radius pays for a composition visual of its own;
-    // the others, nearly all of them, stay as they are.
-    fn requires_composition_visual(this: &Self) -> bool {
-        this.clip_to_bounds() && this.corner_radius() != CornerRadius::default()
-    }
-
     fn create_composition_visual(
         this: &Self,
         compositor: &Rc<ferroui_base::rendering::composition::Compositor>,
     ) -> ferroui_base::rendering::composition::CompositionDrawListVisual {
-        if !Self::requires_composition_visual(this) {
+        // Only a presenter that clips with a corner radius has the visual that does so.
+        if !this.clip_to_bounds() || this.corner_radius() == CornerRadius::default() {
             return ferroui_base::rendering::composition::CompositionDrawListVisual::new(compositor, this);
         }
         let border_visual = crate::border_visual::CompositionBorderVisual::new(compositor, this);
@@ -97,6 +97,16 @@ impl VisualImpl for ContentPresenter {
 }
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Content" | "ContentTemplate" | "ContentTemplateSelector" | "TemplatedParent" | "UseLayoutRounding"
+                | "BorderThickness" | "CornerRadius"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes();
@@ -118,7 +128,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
     }
 } }
 
-impl StyledElementImpl for ContentPresenter {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ContentPresenter {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
         if !Self::is_reattaching_recycled_container() {
@@ -127,7 +137,7 @@ impl StyledElementImpl for ContentPresenter {
         this.created_child.set(false);
         this.invalidate_measure();
     }
-}
+} }
 
 impl LayoutableImpl for ContentPresenter {
     fn apply_template(this: &Self) {
@@ -388,6 +398,7 @@ impl ContentPresenter {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -403,7 +414,7 @@ impl ContentPresenter {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// A brush with which to paint the background.
@@ -721,6 +732,8 @@ impl ContentPresenter {
         let content_template = self.content_template().or_else(|| self.selected_content_template(content.as_ref()));
         let old_child = self.child();
         let new_child = self.create_child(content.as_ref(), old_child.as_ref(), content_template.as_ref());
+        #[cfg(feature = "language-binding")]
+        let (made, is_other) = (crate::language_binding::content::take_made(), new_child != old_child);
 
         // Remove the old child if we're not recycling it.
         if new_child != old_child {
@@ -742,6 +755,18 @@ impl ContentPresenter {
         // otherwise set to content when a template is present or content
         // isn't a control, or clear for template-less control content.
         let content_is_control = content.as_ref().is_some_and(|content| Control::from_boxed(content).is_some());
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::content::data_context(
+            self,
+            made.as_ref(),
+            if override_data_context.is_some() {
+                crate::language_binding::content::DataOf::Given
+            } else if content_template.is_some() || !content_is_control {
+                crate::language_binding::content::DataOf::Content(content.as_ref())
+            } else {
+                crate::language_binding::content::DataOf::Nothing
+            },
+        );
         if let Some(data_context) = override_data_context {
             self.set_data_context(data_context);
         } else if content_template.is_some() || !content_is_control {
@@ -755,6 +780,8 @@ impl ContentPresenter {
             None => self.set_child(None),
             Some(new_child) => {
                 if Some(&new_child) != old_child.as_ref() {
+                    #[cfg(feature = "language-binding")]
+                    Self::take_from_former_presenter(&new_child);
                     new_child.set_inheritance_parent(self.to_ref().upcast::<FerroObject>());
                     self.set_child(Some(new_child.clone()));
 
@@ -770,7 +797,46 @@ impl ContentPresenter {
             }
         }
 
+        #[cfg(feature = "language-binding")]
+        if made.is_some() || is_other && !self.has_recycled_child() {
+            crate::language_binding::content::child(self, made);
+        }
         self.created_child.set(true);
+    }
+
+    /// Takes the child from a presenter in no tree. Its template is gone, but what a template of another
+    /// language bound to the control itself, and not to the templated parent, still gives it the content.
+    // Deviation (DEVIATIONS.md, FerroUI.DotNet): upstream refuses the child.
+    #[cfg(feature = "language-binding")]
+    fn take_from_former_presenter(child: &Ref<Control>) {
+        let Some(former) = child.visual_parent().and_then(|parent| parent.cast::<ContentPresenter>()) else {
+            return;
+        };
+        if former.is_attached_to_visual_tree() || former.is_attached_to_logical_tree() {
+            return;
+        }
+        former.release_child();
+        former.created_child.set(false);
+        former.recycling_data_template.set(None);
+        crate::language_binding::content::child(&former, None);
+    }
+
+    /// Removes the child, which is returned.
+    fn release_child(&self) -> Option<Ref<Control>> {
+        let child = self.child()?;
+        self.visual_children().remove(&child.clone().upcast());
+        self.with_effective_logical_children(|logical_children| {
+            logical_children.remove(&child.clone().upcast());
+        });
+        child.set_inheritance_parent(child.parent().map(Ref::upcast::<FerroObject>));
+        self.set_child(None);
+        Some(child)
+    }
+
+    /// Whether the child of before waits for the next content.
+    #[cfg(feature = "language-binding")]
+    fn has_recycled_child(&self) -> bool {
+        self.recycling_data_template.with(|template| template.is_some_and(|template| template.1.is_some()))
     }
 
     /// Runs `f` with the logical children of the host, or with the
@@ -887,7 +953,19 @@ impl ContentPresenter {
         if (new_child.is_none() && (content.is_some() || template.is_some()))
             || (new_child.is_some() && template.is_some())
         {
+            #[cfg(not(feature = "language-binding"))]
             let matched = self.find_data_template(content, template);
+            #[cfg(feature = "language-binding")]
+            let matched = crate::language_binding::content::search(
+                || crate::language_binding::content::Search {
+                    presenter: self.to_ref(),
+                    before: self.recycling_data_template.with(|template| {
+                        let (template, stashed) = &**template?;
+                        Some((template.clone(), old_child.or(stashed.as_ref())?.clone()))
+                    }),
+                },
+                || self.find_data_template(content, template),
+            );
             if content.is_none() && matched.is_none() {
                 // No template explicitly matches `None` (e.g. a recycled container whose
                 // `Content` was cleared while `ContentTemplate` is still set): stash the
@@ -1005,17 +1083,15 @@ impl ContentPresenter {
             } else {
                 self.update_child();
             }
-        } else if let Some(child) = self.child() {
-            self.visual_children().remove(&child.clone().upcast());
-            self.with_effective_logical_children(|logical_children| {
-                logical_children.remove(&child.clone().upcast());
-            });
-            child.set_inheritance_parent(child.parent().map(Ref::upcast::<FerroObject>));
-            self.set_child(None);
+        } else if let Some(child) = self.release_child() {
             if self.content().is_none() {
                 self.stash_recycled_child(Some(child));
             } else {
                 self.recycling_data_template.set(None);
+            }
+            #[cfg(feature = "language-binding")]
+            if !self.has_recycled_child() {
+                crate::language_binding::content::child(self, None);
             }
         }
 
@@ -1030,6 +1106,10 @@ impl ContentPresenter {
     fn templated_parent_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let new_value = e.get_new_value::<Option<Ref<FerroObject>>>();
         let registered = new_value.as_ref().is_some_and(|parent| {
+            #[cfg(feature = "language-binding")]
+            if let Some(registered) = crate::language_binding::content::register(parent, self) {
+                return registered;
+            }
             as_content_presenter_host(parent).is_some_and(|host| host.register_content_presenter(self))
         });
         self.host.set(if registered { new_value.as_ref().map(Ref::downgrade) } else { None });

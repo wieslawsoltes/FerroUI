@@ -32,31 +32,38 @@ pub fn apply_transition<C: Transition<T>, T: crate::StyledValue>(
 ) -> Rc<dyn IDisposable> {
     let base: &TransitionBase = this.upcast();
     let Some(property) = base.property() else {
-        panic!("Transition has no property specified.");
+        crate::refuse!(State, return crate::reactive::Disposable::empty(), "Transition has no property specified.");
     };
-    let typed = |value: &BoxedValue| -> T {
+    let typed = |value: &BoxedValue| -> Option<T> {
         let value: &dyn AnyValue = &**value;
         match value.downcast_ref::<T>() {
-            Some(value) => value.clone(),
-            None => panic!(
+            Some(value) => Some(value.clone()),
+            None => crate::refuse!(
+                State,
+                None,
                 "Unable to cast object of type '{}' to type '{}'.",
                 value.type_name(),
-                std::any::type_name::<T>()
+                crate::type_names::type_name::<T>()
             ),
         }
     };
     let Some(styled) = property.as_styled::<T>() else {
-        panic!(
+        crate::refuse!(
+            State,
+            return crate::reactive::Disposable::empty(),
             "Unable to cast property '{}' of type '{}' to a property of type '{}'.",
             property,
             property.property_type_name(),
-            std::any::type_name::<T>()
+            crate::type_names::type_name::<T>()
         );
+    };
+    let (Some(old_value), Some(new_value)) = (typed(old_value), typed(new_value)) else {
+        return crate::reactive::Disposable::empty();
     };
     let instance = TransitionInstance::new(clock, base.delay(), base.duration());
     control.report_transition_instance(&instance);
     let progress: Rc<dyn IObservable<f64>> = instance;
-    let transition = C::do_transition(this, progress, typed(old_value), typed(new_value));
+    let transition = C::do_transition(this, progress, old_value, new_value);
     control.bind(styled, transition, BindingPriority::Animation)
 }
 
@@ -99,7 +106,7 @@ macro_rules! ferro_transition_class {
             }
 
             fn value_type(_this: &Self) -> (::std::any::TypeId, &'static str) {
-                (::std::any::TypeId::of::<$value>(), ::std::any::type_name::<$value>())
+                (::std::any::TypeId::of::<$value>(), $crate::type_names::stored_name::<$value>())
             }
         }
 

@@ -1127,7 +1127,7 @@ impl PopupFlyoutBase {
 
         if control.context_menu().is_some() {
             if let Some(logger) = Logger::try_get(LogEventLevel::Verbose, "FlyoutBase") {
-                let source: &dyn std::any::Any = control;
+                let source: &ferroui_base::FerroObject = control;
                 logger.log(Some(source), "ContextMenu and ContextFlyout are both set, defaulting to ContextMenu");
             }
             return;
@@ -1209,15 +1209,16 @@ impl PopupFlyoutBase {
 
         // Remove any classes no longer in use, ignoring pseudo classes
         let presenter_classes = presenter.classes();
-        for i in (0..presenter_classes.count()).rev() {
-            let name = presenter_classes.get(i);
-            if !classes.contains(&name) && !name.contains(':') {
-                presenter_classes.remove_at(i);
+        for name in presenter_classes.snapshot().iter().rev() {
+            if !classes.contains(name) && !name.contains(':') {
+                presenter_classes.remove(name);
             }
         }
 
         // Add new classes
-        presenter_classes.add_range(classes.snapshot().iter());
+        for name in classes.snapshot().iter() {
+            presenter_classes.add(name);
+        }
     }
 }
 

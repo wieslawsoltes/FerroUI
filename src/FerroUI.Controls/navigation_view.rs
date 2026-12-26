@@ -43,7 +43,8 @@ use ferroui_base::{
     Size, StyledElement, StyledElementImpl, StyledProperty, StyledPropertyOptions, Thickness, VisualImpl,
     VisualImplExt, VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The size of the back button (`c_backButtonWidth`, `c_backButtonHeight`).
@@ -514,6 +515,7 @@ ferro_properties! { impl NavigationView {
 
 impl NavigationView {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         // CreateAndHookEventsToSettings: the settings item with the Setting symbol (WinUI's animated
         // icon falls back to it) and the localized name.
@@ -579,7 +581,7 @@ impl NavigationView {
 
     /// Creates a navigation view.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the menu items (writable, also while `MenuItemsSource` is set).

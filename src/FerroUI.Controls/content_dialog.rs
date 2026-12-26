@@ -539,6 +539,7 @@ impl TemplatedControlImpl for ContentDialog {
 
 impl ContentDialog {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -561,7 +562,7 @@ impl ContentDialog {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The title of the dialog.

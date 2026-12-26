@@ -8,3 +8,5 @@
 7	struct ferroui_direct2d::D3D11Texture
 8	struct ferroui_direct2d::Direct2DFontManager
 9	struct ferroui_direct2d::DirectWriteTextShaper
+10	constructor ferroui_direct2d::Direct2DRenderInterface::new
+11	static_method ferroui_direct2d::Direct2DRenderInterface::create_standalone

@@ -1,7 +1,7 @@
 use crate::remote::html_transport::simple_web_socket_http_server::{
     SimpleWebSocket, SimpleWebSocketHttpRequest, SimpleWebSocketHttpServer,
 };
-use crate::remote::remote_designer_entry_point::{host_and_port_or, new_guid};
+use crate::remote::{host_and_port_or, new_guid};
 use ferroui_remote_protocol::input::{
     InputModifiers, MouseButton, PointerEventMessageBase, PointerMovedEventMessage, PointerPressedEventMessage,
     PointerReleasedEventMessage, ScrollEventMessage,
@@ -638,7 +638,7 @@ impl IFerroRemoteTransportConnection for HtmlWebSocketTransport {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "previewer"))]
 mod tests {
     // Not from upstream: the upstream project tests the transport only in
     // the tests of the page (`webapp/tests`, whose messages

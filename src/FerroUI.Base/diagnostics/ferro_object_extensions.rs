@@ -34,8 +34,8 @@ impl FerroObjectDiagnosticExtensions for FerroObject {
         // `ValueStore.GetDiagnostic`: the effective value of the object, else
         // the value it inherits, else the default value of the property.
         let values = self.values();
-        let (value, priority, overridden) = match values.get_effective_value(property) {
-            Some(effective) => (effective.boxed_value(), effective.priority(), effective.is_overriden_current_value()),
+        let (value, priority, overridden) = match values.get_diagnostic_value(property) {
+            Some(diag) => diag,
             None => {
                 let inherited =
                     if property.inherits() { values.try_get_inherited_value(property) } else { None };
@@ -50,6 +50,7 @@ impl FerroObjectDiagnosticExtensions for FerroObject {
     }
 
     fn get_value_store_diagnostic(&self) -> ValueStoreDiagnostic {
+        self.values().write_out_template(self);
         self.values().get_store_diagnostic()
     }
 }

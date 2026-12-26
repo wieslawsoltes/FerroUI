@@ -218,6 +218,20 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_filter_view_model_is_match(t
     })
 }
 
+/// Calls `ferroui_dialogs::internal::ManagedFileChooserFilterViewModel::to_string` (generated; see `include/ferroui_dialogs.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_file_chooser_filter_view_model_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel, _>(this, |receiver| {
+            let result = ::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dialogs::internal::ManagedFileChooserItemViewModel::new` (generated; see `include/ferroui_dialogs.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_managed_file_chooser_item_view_model_new(out: *mut FerroHandle) -> FerroStatus {
@@ -411,7 +425,7 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_sources_get_all_items(this: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedFileChooserSources, _>(this, |receiver| {
             let result = ::ferroui_dialogs::internal::ManagedFileChooserSources::get_all_items(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_dialogs::internal::ManagedFileChooserNavigationItem>))?;
             Ok(())
         })?;
         Ok(())
@@ -425,7 +439,7 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_sources_default_get_all_item
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedFileChooserSources, _>(sources, |sources| {
             let result = ::ferroui_dialogs::internal::ManagedFileChooserSources::default_get_all_items(sources);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_dialogs::internal::ManagedFileChooserNavigationItem>))?;
             Ok(())
         })?;
         Ok(())
@@ -438,7 +452,7 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_sources_default_get_user_dir
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_dialogs::internal::ManagedFileChooserSources::default_get_user_directories();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_dialogs::internal::ManagedFileChooserNavigationItem>))?;
         Ok(())
     })
 }
@@ -449,7 +463,7 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_sources_default_get_file_sys
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_dialogs::internal::ManagedFileChooserSources::default_get_file_system_roots();
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_dialogs::internal::ManagedFileChooserNavigationItem>))?;
         Ok(())
     })
 }
@@ -641,6 +655,20 @@ pub unsafe extern "C" fn ferro_managed_file_chooser_view_model_show_filters(this
         ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedFileChooserViewModel, _>(this, |receiver| {
             let result = ::ferroui_dialogs::internal::ManagedFileChooserViewModel::show_filters(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dialogs::internal::ManagedFileChooserViewModel::selection_mode` (generated; see `include/ferroui_dialogs.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_file_chooser_view_model_selection_mode(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedFileChooserViewModel, _>(this, |receiver| {
+            let result = ::ferroui_dialogs::internal::ManagedFileChooserViewModel::selection_mode(receiver);
+            out.set(::ferroui_capi_controls::enums::selection_mode_to(result));
             Ok(())
         })?;
         Ok(())
@@ -1075,6 +1103,23 @@ pub extern "C" fn ferro_managed_file_dialog_options_set_custom_volume_info_provi
         let value = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_controls::platform::IMountedVolumeInfoProvider>(value)?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_dialogs::ManagedFileDialogOptions, _>(this, |receiver| {
             ::ferroui_dialogs::ManagedFileDialogOptions::set_custom_volume_info_provider(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dialogs::internal::ManagedStorageFallback::value_equals` (generated; see `include/ferroui_dialogs.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_storage_fallback_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedStorageFallback, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dialogs::internal::ManagedStorageFallback, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
             Ok(())
         })?;
         Ok(())

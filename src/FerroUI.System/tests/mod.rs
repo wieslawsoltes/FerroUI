@@ -14,3 +14,4 @@ mod observable_collection_tests;
 mod subscription_tests;
 
 mod observable_collection_untyped_tests;
+mod shared_sort_tests;

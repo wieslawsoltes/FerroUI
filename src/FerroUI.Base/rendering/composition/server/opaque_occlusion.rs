@@ -549,6 +549,52 @@ mod tests {
         assert!(rendered_culled >= 2);
     }
 
+    /// One walk that draws into several places leaves out what is covered in all of them, although it is seen
+    /// between them, where nothing is drawn.
+    #[test]
+    fn what_is_covered_in_every_place_of_a_walk_is_not_drawn() {
+        use crate::media::Colors;
+        use crate::rendering::composition::server::dirty_rects::test_mocks::MockDrawingContext;
+        use crate::rendering::composition::server::dirty_rects::{InPlaces, Places};
+        use crate::rendering::composition::server::IDirtyRectTracker;
+        use crate::rendering::composition::test_compositor::TestCompositor;
+        use crate::{Vector, Vector3D};
+
+        let tc = TestCompositor::new();
+        let root = tc.compositor.create_container_visual();
+        root.set_size(Vector::new(200.0, 200.0));
+        let behind = tc.compositor.create_solid_color_visual();
+        behind.set_color(Colors::RED);
+        behind.set_size(Vector::new(200.0, 200.0));
+        let cover = tc.compositor.create_solid_color_visual();
+        cover.set_color(Colors::BLUE);
+        cover.set_offset(Vector3D::new(20.0, 20.0, 0.0));
+        cover.set_size(Vector::new(120.0, 120.0));
+        root.children().add((*behind).clone());
+        root.children().add((*cover).clone());
+        tc.run_jobs();
+
+        let server_root = tc.server::<ServerCompositionVisual>(root.server());
+        let bounds = LtrbRect::new(0.0, 0.0, 200.0, 200.0);
+        let tracker = Rc::new(super::super::SingleDirtyRectTracker::new());
+        tracker.initialize(bounds);
+        server_root.update_root(tracker.clone(), Matrix::IDENTITY, bounds);
+        tracker.finalize_frame(bounds);
+
+        let draws_behind = |rects: &[LtrbRect]| {
+            let mut places = Places::default();
+            places.set(rects);
+            let mut context = MockDrawingContext::default();
+            let in_places = InPlaces { places: &places, part: bounds, transform: Matrix::IDENTITY };
+            server_root.render_in_places(&mut context, bounds, in_places);
+            assert!(context.log.iter().any(|entry| entry.contains("ff0000ff")), "{:?}", context.log);
+            context.log.iter().any(|entry| entry.contains("ffff0000"))
+        };
+        let (one, other) = (LtrbRect::new(30.0, 30.0, 60.0, 60.0), LtrbRect::new(100.0, 100.0, 120.0, 120.0));
+        assert!(!draws_behind(&[one, other]));
+        assert!(draws_behind(&[one, other, LtrbRect::new(150.0, 150.0, 160.0, 160.0)]));
+    }
+
     #[test]
     fn ancestor_clip_mask_backdrop_brush_and_nan_opacity_never_falsely_cull() {
         use crate::media::immutable::ImmutableSolidColorBrush;

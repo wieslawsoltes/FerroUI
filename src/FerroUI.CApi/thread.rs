@@ -4,14 +4,15 @@
 //!
 //! **The check costs one comparison.** The UI thread is remembered as a number that tells live
 //! threads apart and that the calling thread reads without a call where the platform allows
-//! ([`thread_token`]: the thread register on Apple arm64, `pthread_self` on other Unix systems,
+//! ([`thread_token`], of `ferroui_system::memory`: the thread register on Apple arm64, `pthread_self` on other Unix systems,
 //! `GetCurrentThreadId` on Windows), so the check reads no thread-local variable (a call into the
 //! dynamic loader on macOS, a table lookup on Android). The state of the ABI that belongs to the
 //! UI thread (the handle table, the resolved IDs) lives in statics behind [`UiCell`], which checks
 //! the thread on every access: one comparison in place of a thread-local lookup and a borrow.
 
-use crate::error::{guard, status, Error, Result};
+use crate::error::{guard, status, Error, Failure, Result};
 use crate::{FerroPostDataFn, FerroPostFn, FerroStatus, FERRO_NOT_INITIALIZED, FERRO_NULL_POINTER, FERRO_WRONG_THREAD};
+pub(crate) use ferroui_base::memory::thread_token;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use std::cell::{Cell, UnsafeCell};
 use std::ffi::c_void;
@@ -30,43 +31,10 @@ static UI_THREAD: OnceLock<UiThread> = OnceLock::new();
 /// The [`thread_token`] of the UI thread, `0` before there is one.
 static UI_TOKEN: AtomicUsize = AtomicUsize::new(0);
 
-/// A number that tells the calling thread apart from every other live thread, never `0`.
+/// Whether the calling thread is the UI thread: one comparison, for a Rust host of the ABI also where nothing may be called.
+#[doc(hidden)]
 #[inline(always)]
-pub(crate) fn thread_token() -> usize {
-    #[cfg(all(target_arch = "aarch64", target_vendor = "apple"))]
-    {
-        // The base of the thread-specific data of the thread: one register read.
-        let token: usize;
-        // SAFETY: reads a register that user code may read; no memory, no flags.
-        unsafe { std::arch::asm!("mrs {}, tpidrro_el0", out(reg) token, options(nomem, nostack, preserves_flags)) };
-        token
-    }
-    #[cfg(all(unix, not(all(target_arch = "aarch64", target_vendor = "apple"))))]
-    {
-        extern "C" {
-            fn pthread_self() -> usize;
-        }
-        // SAFETY: `pthread_self` has no preconditions.
-        unsafe { pthread_self() }
-    }
-    #[cfg(windows)]
-    {
-        extern "system" {
-            fn GetCurrentThreadId() -> u32;
-        }
-        // SAFETY: `GetCurrentThreadId` has no preconditions.
-        unsafe { GetCurrentThreadId() as usize }
-    }
-    #[cfg(not(any(unix, windows)))]
-    {
-        // A target without threads of its own (WebAssembly without threads): one thread.
-        1
-    }
-}
-
-/// Whether the calling thread is the UI thread: one comparison.
-#[inline(always)]
-pub(crate) fn on_ui_thread() -> bool {
+pub fn on_ui_thread() -> bool {
     let token = UI_TOKEN.load(Ordering::Relaxed);
     token != 0 && token == thread_token()
 }
@@ -88,11 +56,11 @@ pub(crate) fn check() -> Result<()> {
 }
 
 #[cold]
+#[inline(never)]
 fn check_slow() -> Error {
-    match UI_THREAD.get() {
-        None => Error::new(FERRO_NOT_INITIALIZED, "no thread is the UI thread yet: call ferro_init or ferro_app_run"),
-        Some(_) => Error::new(FERRO_WRONG_THREAD, "UI objects belong to the UI thread: post the work with ferro_post"),
-    }
+    const NONE: &Failure = &Failure::known(FERRO_NOT_INITIALIZED, "no thread is the UI thread yet: call ferro_init or ferro_app_run");
+    const OTHER: &Failure = &Failure::known(FERRO_WRONG_THREAD, "UI objects belong to the UI thread: post the work with ferro_post");
+    Error::known(if UI_THREAD.get().is_none() { NONE } else { OTHER })
 }
 
 /// State of the UI thread in a static: every access checks that the calling thread is the UI
@@ -191,6 +159,7 @@ pub(crate) fn init() -> Result<()> {
         return Err(Error::new(FERRO_WRONG_THREAD, "another thread is the UI thread"));
     }
     remember_ui_thread();
+    ferroui_base::refusal::hear();
     Ok(())
 }
 
@@ -280,7 +249,8 @@ pub extern "C" fn ferro_post_data(function: FerroPostDataFn, user_data: *mut c_v
 pub extern "C" fn ferro_run_jobs() -> FerroStatus {
     status(|| {
         check()?;
-        ui_dispatcher()?.run_jobs(None);
+        let dispatcher = ui_dispatcher()?;
+        ferroui_base::refusal::for_caller(None, || dispatcher.run_jobs(None));
         Ok(())
     })
 }

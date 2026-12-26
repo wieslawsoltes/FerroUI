@@ -55,12 +55,12 @@ ferro_impl_classes!(
 
 impl IEnableLogger for RoutedViewHost {}
 
-impl StyledElementImpl for RoutedViewHost {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for RoutedViewHost {
     /// `StyleKeyOverride`: the host is styled as a `TransitioningContentControl`.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <TransitioningContentControl as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for RoutedViewHost {
     /// `OnAttachedToVisualTree`: creates the navigation subscriptions once (`??=`); the base
@@ -102,6 +102,7 @@ ferro_properties! {
 
 impl RoutedViewHost {
     /// Field initialisation.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TransitioningContentControl::construct(),
@@ -112,7 +113,7 @@ impl RoutedViewHost {
 
     /// Creates the host.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The current routing state (`Router`).

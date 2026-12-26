@@ -118,7 +118,7 @@ impl HostAssetLoader {
         if let Some(kept) = ASSETS.with_borrow(|assets| assets.kept.get(uri).cloned()) {
             return Ok(kept);
         }
-        let request = start(uri, None, false).map_err(|error| IoError::other(error.message.into_owned()))?;
+        let request = start(uri, None, false).map_err(|error| IoError::other(error.message.clone().into_owned()))?;
         match finish_now(request) {
             Some(Ok(content)) => Ok(content),
             Some(Err(code)) if code == FERRO_NOT_FOUND => Err(not_found(uri)),

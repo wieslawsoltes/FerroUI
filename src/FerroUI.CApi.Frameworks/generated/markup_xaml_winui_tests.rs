@@ -19,6 +19,7 @@ fn zeroed<T: Copy>() -> T {
 fn generated_functions_0() {
     assert!(unsafe { ferro_markup_xaml_winui_migrate_winui_xaml(std::ptr::null(), 1, 0, std::ptr::null_mut()) } < 0, "ferro_markup_xaml_winui_migrate_winui_xaml");
     assert!(unsafe { ferro_markup_xaml_winui_winui_presentation_namespace(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_markup_xaml_winui_winui_presentation_namespace");
+    assert!(unsafe { ferro_markup_xaml_winui_load_winui(std::ptr::null(), 1, 0, 0, false, std::ptr::null(), 0, false, 0, std::ptr::null_mut()) } < 0, "ferro_markup_xaml_winui_load_winui");
     assert!(unsafe { ferro_markup_xaml_winui_parse_winui(std::ptr::null(), 1, 0, 0, std::ptr::null_mut()) } < 0, "ferro_markup_xaml_winui_parse_winui");
     assert!(ferro_markup_xaml_winui_register_types() < 0, "ferro_markup_xaml_winui_register_types");
     assert!(unsafe { ferro_win_ui_xaml_namespace_mapping_new(std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_win_ui_xaml_namespace_mapping_new");
@@ -28,5 +29,6 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_win_ui_xaml_options_for_winui_theme(std::ptr::null_mut()) } < 0, "ferro_win_ui_xaml_options_for_winui_theme");
     assert!(unsafe { ferro_win_ui_xaml_migration_has_errors(0, std::ptr::null_mut()) } < 0, "ferro_win_ui_xaml_migration_has_errors");
     assert!(unsafe { ferro_win_ui_xaml_migration_into_xaml(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_win_ui_xaml_migration_into_xaml");
+    assert!(unsafe { ferro_win_ui_xaml_migration_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_win_ui_xaml_migration_error_to_string");
 }
 

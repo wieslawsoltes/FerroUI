@@ -404,6 +404,10 @@ FerroStatus ferro_wizard_action_ticket_step_id(FerroHandle this, char* buffer, i
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wizard_action_ticket_scope(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_controls_wizard::WizardError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wizard_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_wizard::WizardSession::start`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wizard_session_start(FerroHandle definition, const char* scope, int64_t scope_length, FerroHandle* out);

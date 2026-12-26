@@ -380,7 +380,7 @@ impl FerroXamlIlCompiler {
         self.add_source_info_transformer.set_create_source_info(value);
     }
 
-    #[cfg(any(feature = "runtime", feature = "compiler"))]
+    #[cfg(any(feature = "loader", feature = "compiler"))]
     pub(crate) fn transform_source(
         &self,
         document: &mut XamlDocument,

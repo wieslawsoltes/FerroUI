@@ -367,7 +367,10 @@ ferroui_base::ferro_properties! { impl ListViewBase {
     );
 } }
 
-impl FerroObjectImpl for ListViewBase {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ListViewBase {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "SelectionMode" | "IsMultiSelectCheckBoxEnabled").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.apply_selection_mode(this.selection_mode());
@@ -387,7 +390,7 @@ impl FerroObjectImpl for ListViewBase {
             this.update_check_boxes();
         }
     }
-}
+} }
 
 impl ControlImpl for ListViewBase {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
@@ -504,6 +507,7 @@ impl ListViewBase {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: SelectingItemsControl::construct(),
@@ -527,7 +531,7 @@ impl ListViewBase {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the items show the check boxes of `Multiple` (WinUI's `MultiSelectEnabled` state of

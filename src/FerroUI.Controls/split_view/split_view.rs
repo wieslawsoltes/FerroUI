@@ -76,7 +76,17 @@ ferro_class_info!(SplitView {
 
 ferro_impl_classes!(SplitView: StyledElementImpl, LayoutableImpl, InteractiveImpl, ControlImpl);
 
-impl FerroObjectImpl for SplitView {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for SplitView {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "CompactPaneLength" | "DisplayMode" | "IsPaneOpen" | "Pane" | "PanePlacement"
+                | "UseLightDismissOverlayMode"
+        )
+        .into()
+    };
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -109,7 +119,7 @@ impl FerroObjectImpl for SplitView {
             this.pseudo_classes().set(PC_LIGHT_DISMISS, mode);
         }
     }
-}
+} }
 
 impl VisualImpl for SplitView {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -291,6 +301,7 @@ impl SplitView {
     );
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -303,7 +314,7 @@ impl SplitView {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The length of the pane when in the compact overlay or the compact

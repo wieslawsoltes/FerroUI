@@ -58,13 +58,11 @@ impl IPlatformRenderInterfaceImportedSemaphore for ImportedSemaphore {
     }
 }
 
+/// The imported semaphore behind the contract (the cast of the original), none where another backend imported it.
 fn imported_semaphore(
     semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
-) -> &ImportedSemaphore {
-    semaphore
-        .as_any()
-        .downcast_ref::<ImportedSemaphore>()
-        .unwrap_or_else(|| panic!("The semaphore was not imported by the Metal Skia GPU."))
+) -> Option<&ImportedSemaphore> {
+    semaphore.as_any().downcast_ref::<ImportedSemaphore>()
 }
 
 /// An image of another device or process, imported as a texture of the Metal device.
@@ -184,7 +182,11 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
         _acquire_index: u32,
         _release_index: u32,
     ) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_semaphores(
@@ -192,7 +194,11 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
         _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_timeline_semaphores(
@@ -202,13 +208,18 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
         signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
+        let (Some(wait), Some(signal)) = (imported_semaphore(wait_for_semaphore), imported_semaphore(signal_semaphore))
+        else {
+            ferroui_base::refuse!(
+                Argument,
+                return ferroui_base::platform::refused_bitmap(),
+                "The semaphore was not imported by the Metal Skia GPU."
+            )
+        };
         let gr_context = self.gr_context();
 
         gr_context.flush();
-        self.feature.submit_wait(
-            &**imported_semaphore(wait_for_semaphore).event(),
-            wait_for_value,
-        );
+        self.feature.submit_wait(&**wait.event(), wait_for_value);
 
         let backend_texture = unsafe {
             backend_textures::make_metal(
@@ -233,20 +244,63 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
             }
         });
         let Some(image) = image else {
-            panic!("Unable to create a Skia surface for the Metal texture.");
+            ferroui_base::refuse!(
+                State,
+                return ferroui_base::platform::refused_bitmap(),
+                "Unable to create a Skia surface for the Metal texture."
+            )
         };
 
         let rv = ImmutableBitmap::from_image(image, None);
         gr_context.flush();
-        self.feature.submit_signal(
-            &**imported_semaphore(signal_semaphore).event(),
-            signal_value,
-        );
+        self.feature.submit_signal(&**signal.event(), signal_value);
         Arc::new(rv)
     }
 
+    /// Snapshots an automatically-synchronized external Metal texture (such as an `IOSurfaceRef`
+    /// imported from WebView or system media without an explicit `MTLSharedEvent` pair, `#1759`).
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        let gr_context = self.gr_context();
+        let backend_texture = unsafe {
+            backend_textures::make_metal(
+                (self.texture.width(), self.texture.height()),
+                self.texture.handle(),
+            )
+        };
+        let image = gr_context.with_recorder(|recorder| {
+            let wrapped = skia_safe::gpu::graphite::images::wrap_texture(
+                recorder,
+                &backend_texture,
+                self.color_type,
+                skia_safe::AlphaType::Premul,
+                None,
+            )?;
+            let mut surface =
+                surfaces::render_target(recorder, wrapped.image_info(), Mipmapped::No, None, None)?;
+            let mut paint = Paint::default();
+            paint.set_blend_mode(BlendMode::Src);
+            let canvas = surface.canvas();
+            if !self.top_left_origin {
+                canvas.translate((0.0, wrapped.height() as f32));
+                canvas.scale((1.0, -1.0));
+            }
+            canvas.draw_image_with_sampling_options(
+                &wrapped,
+                (0.0, 0.0),
+                SamplingOptions::default(),
+                Some(&paint),
+            );
+            surfaces::as_image_copy(&surface, None, Mipmapped::No)
+        });
+        let Some(image) = image else {
+            ferroui_base::refuse!(
+                State,
+                return ferroui_base::platform::refused_bitmap(),
+                "Unable to snapshot the automatically-synchronized Metal texture in Graphite."
+            )
+        };
+        gr_context.flush();
+        Arc::new(ImmutableBitmap::from_image(image, None))
     }
 }
 
@@ -291,7 +345,11 @@ impl IExternalObjectsRenderInterfaceContextFeature for SkiaMetalExternalObjectsF
         &self,
         _image: Arc<dyn ICompositionImportableSharedGpuContextImage>,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_image(),
+            "Specified method is not supported."
+        )
     }
 
     fn import_semaphore(

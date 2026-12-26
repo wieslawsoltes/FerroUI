@@ -10,12 +10,11 @@ use crate::notes;
 use crate::scene::SceneBuilder;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState,
+    IDrawingContextImpl, INativePlatformHandleSurface, IRenderTarget, PlatformRenderTargetState,
     RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties,
     RenderTargetSceneInfo,
 };
 use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
-use ferroui_controls::platform::INativePlatformHandleSurface;
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 #[cfg(any(windows, target_os = "android"))]

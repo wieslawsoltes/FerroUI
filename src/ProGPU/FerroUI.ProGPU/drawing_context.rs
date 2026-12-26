@@ -4738,6 +4738,206 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         Some(self)
     }
 
+    fn prefers_primitive_batches(&self) -> bool {
+        // ProGPU performs its own scene-wide analytic, glyph, and retained-group coalescing
+        // (`pending_bg`, `deferred_fg_analytic`, `pending_glyphs`, `pending_rrect4`). Going through
+        // `BoundsOrderIndex` per-primitive `push_clip`/`pop_clip` invalidates ProGPU's shared state
+        // cache and multiplies analytic clips under rotated transforms (e.g. Browser WebGPU gauntlet).
+        false
+    }
+
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
+        use ferroui_base::rendering::{
+            rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
+        };
+
+        if batches.is_empty() {
+            return;
+        }
+        let saved_transform = self.transform();
+        let mut current_transform = saved_transform;
+
+        for batch in batches {
+            match batch {
+                UiPrimitiveBatch::Quads(quads) => {
+                    for quad in *quads {
+                        let w = quad.bounds[2] as f64;
+                        let h = quad.bounds[3] as f64;
+                        if w <= 0.0 || h <= 0.0 {
+                            continue;
+                        }
+                        let m = quad.matrix();
+                        if m != current_transform {
+                            self.set_transform(m);
+                            current_transform = m;
+                        }
+                        let clip = quad.local_clip();
+                        if let Some(clip_rect) = clip {
+                            self.push_clip(clip_rect);
+                        }
+                        let local = Rect::new(quad.bounds[0] as f64, quad.bounds[1] as f64, w, h);
+                        let is_rounded = (quad.flags & UI_QUAD_IS_ROUNDED) != 0;
+                        let c = quad.corner_radii;
+                        let uniform = !is_rounded || (c[0] == c[1] && c[1] == c[2] && c[2] == c[3]);
+                        let radius = if is_rounded { (c[0] as f64).min(w * 0.5).min(h * 0.5) } else { 0.0 };
+                        let kind = if radius > 0.0 {
+                            PROGPU_NATIVE_PRIMITIVE_ROUNDED_RECTANGLE
+                        } else {
+                            PROGPU_NATIVE_PRIMITIVE_RECTANGLE
+                        };
+                        let bounds = transform_bounds(local, &self.current.transform);
+                        let rrect = if !uniform { Some(Self::clamp_rounded_rect(quad.rounded_rect())) } else { None };
+
+                        if (quad.flags & UI_QUAD_HAS_FILL) != 0 {
+                            let color = native_color(rgba_f32_to_color(quad.fill_rgba), 1.0);
+                            let opacity = quad.opacity;
+                            let key = (
+                                [color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()],
+                                opacity.to_bits(),
+                            );
+                            let index = match self.solid_brushes.get(&key) {
+                                Some(index) => Some(index),
+                                None => {
+                                    let res = self.scene_raw().add_solid_brush(color, opacity);
+                                    self.record(res).inspect(|&index| {
+                                        self.solid_brushes.insert(key, index);
+                                    })
+                                }
+                            };
+                            if let Some(index) = index {
+                                if let Some(ref rr) = rrect {
+                                    self.rrect4_solid(rr, 0.0, index, bounds);
+                                } else {
+                                    let family = if kind == PROGPU_NATIVE_PRIMITIVE_RECTANGLE
+                                        && quad.fill_rgba[3] >= 1.0
+                                        && opacity >= 1.0
+                                    {
+                                        0
+                                    } else {
+                                        1
+                                    };
+                                    self.analytic_with_family(Self::primitive(kind, local, radius, 0.0), index, bounds, family);
+                                }
+                            }
+                        }
+
+                        if (quad.flags & UI_QUAD_HAS_BORDER) != 0 && quad.border_width > 0.0 {
+                            let color = native_color(rgba_f32_to_color(quad.border_rgba), 1.0);
+                            let opacity = quad.opacity;
+                            let key = (
+                                [color.r.to_bits(), color.g.to_bits(), color.b.to_bits(), color.a.to_bits()],
+                                opacity.to_bits(),
+                            );
+                            let index = match self.solid_brushes.get(&key) {
+                                Some(index) => Some(index),
+                                None => {
+                                    let res = self.scene_raw().add_solid_brush(color, opacity);
+                                    self.record(res).inspect(|&index| {
+                                        self.solid_brushes.insert(key, index);
+                                    })
+                                }
+                            };
+                            if let Some(index) = index {
+                                let bw = quad.border_width as f64;
+                                let half = bw * 0.5;
+                                let outer = transform_bounds(
+                                    Rect::new(local.x - half, local.y - half, local.width + bw, local.height + bw),
+                                    &self.current.transform,
+                                );
+                                if let Some(ref rr) = rrect {
+                                    self.rrect4_solid(rr, bw, index, outer);
+                                } else {
+                                    self.analytic_with_family(Self::primitive(kind, local, radius, bw), index, outer, 1);
+                                }
+                            }
+                        }
+
+                        if clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+                UiPrimitiveBatch::Shadows(shadows) => {
+                    for shadow in *shadows {
+                        let m = shadow.matrix();
+                        if m != current_transform {
+                            self.set_transform(m);
+                            current_transform = m;
+                        }
+                        let clip = shadow.local_clip();
+                        if let Some(clip_rect) = clip {
+                            self.push_clip(clip_rect);
+                        }
+                        let rect = Rect::new(
+                            shadow.bounds[0] as f64,
+                            shadow.bounds[1] as f64,
+                            shadow.bounds[2] as f64,
+                            shadow.bounds[3] as f64,
+                        );
+                        let rrect = if shadow.corner_radii.iter().any(|&r| r > 0.0) {
+                            RoundedRect::new(
+                                rect,
+                                Vector::new(shadow.corner_radii[0] as f64, shadow.corner_radii[0] as f64),
+                                Vector::new(shadow.corner_radii[1] as f64, shadow.corner_radii[1] as f64),
+                                Vector::new(shadow.corner_radii[2] as f64, shadow.corner_radii[2] as f64),
+                                Vector::new(shadow.corner_radii[3] as f64, shadow.corner_radii[3] as f64),
+                            )
+                        } else {
+                            RoundedRect::from_rect(rect)
+                        };
+                        let box_shadow = ferroui_base::media::BoxShadow {
+                            offset_x: shadow.offset[0] as f64,
+                            offset_y: shadow.offset[1] as f64,
+                            blur: shadow.blur_radius as f64,
+                            spread: shadow.spread as f64,
+                            color: rgba_f32_to_color(shadow.color_rgba),
+                            is_inset: shadow.is_inset.as_bool(),
+                        };
+                        let box_shadows = BoxShadows::new(box_shadow);
+                        self.draw_rectangle(None, None, rrect, &box_shadows);
+                        if clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+                UiPrimitiveBatch::GlyphRuns { items, .. } => {
+                    for item in *items {
+                        if item.transform != current_transform {
+                            self.set_transform(item.transform);
+                            current_transform = item.transform;
+                        }
+                        if let Some(clip_rect) = item.local_clip {
+                            self.push_clip(clip_rect);
+                        }
+                        self.draw_glyph_run(item.foreground, item.glyph_run);
+                        if item.local_clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+                UiPrimitiveBatch::Sprites { items, .. } => {
+                    for item in *items {
+                        if item.transform != current_transform {
+                            self.set_transform(item.transform);
+                            current_transform = item.transform;
+                        }
+                        if let Some(clip_rect) = item.local_clip {
+                            self.push_clip(clip_rect);
+                        }
+                        self.draw_bitmap(item.bitmap, item.opacity, item.source_rect, item.dest_rect);
+                        if item.local_clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+            }
+        }
+
+        if current_transform != saved_transform {
+            self.set_transform(saved_transform);
+        }
+    }
+
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }

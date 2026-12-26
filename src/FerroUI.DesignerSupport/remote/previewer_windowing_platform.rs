@@ -28,8 +28,9 @@ ferroui_base::ferro_thread_local! {
 /// The windowing platform of the previewer: the embeddable window is the
 /// window of the previewed document, which renders into frames sent over
 /// the connection of the session; every other window is a stub.
-pub(crate) struct PreviewerWindowingPlatform;
+pub struct PreviewerWindowingPlatform;
 
+#[cfg(feature = "previewer")]
 pub(crate) struct PreviewUpdate {
     window: Option<Rc<PreviewerWindowImpl>>,
     transport: Option<Arc<DetachableTransportConnection>>,
@@ -37,10 +38,12 @@ pub(crate) struct PreviewUpdate {
     accepted: bool,
 }
 
+#[cfg(feature = "previewer")]
 impl PreviewUpdate {
     pub(crate) fn accept(mut self) { self.accepted = true; }
 }
 
+#[cfg(feature = "previewer")]
 impl Drop for PreviewUpdate {
     fn drop(&mut self) {
         SOURCE_REVISION.set(self.prior_revision);
@@ -62,6 +65,7 @@ fn close_window(window: Option<Rc<PreviewerWindowImpl>>, transport: Option<Arc<D
 }
 
 impl PreviewerWindowingPlatform {
+    #[cfg(feature = "previewer")]
     pub(crate) fn begin_update(revision: Option<i64>) -> PreviewUpdate {
         PreviewUpdate {
             window: LAST_WINDOW.with(|slot| slot.borrow_mut().take()),
@@ -78,22 +82,35 @@ impl PreviewerWindowingPlatform {
     }
 
     /// `PreFlightMessages = value`.
+    #[cfg(any(test, feature = "previewer"))]
     pub(crate) fn set_pre_flight_messages(value: Vec<Message>) {
         PRE_FLIGHT_MESSAGES.with(|messages| *messages.borrow_mut() = value);
     }
 
+    /// Gives every new window this message as well, in the place of the one
+    /// of its class.
+    pub fn set_pre_flight_message(value: Message) {
+        PRE_FLIGHT_MESSAGES.with(|messages| {
+            let mut messages = messages.borrow_mut();
+            messages.retain(|message| message.get_type().id() != value.get_type().id());
+            messages.push(value);
+        });
+    }
+
     /// The window of the previewed document, if one was created
     /// (`s_lastWindow`).
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg(feature = "previewer")]
     pub(crate) fn last_window() -> Option<Rc<PreviewerWindowImpl>> {
         LAST_WINDOW.with(|window| window.borrow().clone())
     }
 
+    #[cfg(feature = "previewer")]
     pub(crate) fn announced_frame() -> Option<(i64, i64)> {
         LAST_WINDOW_TRANSPORT.with(|slot| slot.borrow().as_ref()?.announced_frame())
     }
 
-    pub(crate) fn initialize(transport: Arc<dyn IFerroRemoteTransportConnection>) {
+    /// Registers the platform for this thread, with the connection its frames go over.
+    pub fn initialize(transport: Arc<dyn IFerroRemoteTransportConnection>) {
         TRANSPORT.with(|slot| *slot.borrow_mut() = Some(transport));
         let instance: Rc<dyn IWindowingPlatform> = Rc::new(PreviewerWindowingPlatform);
         let keyboard: Rc<dyn IKeyboardDevice> = KEYBOARD.with(|keyboard| keyboard.clone());

@@ -1,0 +1,7 @@
+<Project>
+  <!-- Before the SDK: it takes the folders of its output from here. -->
+  <Import Project="../Published.props" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="../Published.targets" />
+</Project>

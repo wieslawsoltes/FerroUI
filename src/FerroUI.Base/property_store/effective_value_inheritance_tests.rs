@@ -162,8 +162,8 @@ fn run(original: bool, present: (bool, bool), equal: bool, injection: Option<Inj
         observed.record(Operation::Notify, format!("{}={} -> {}={}; {:?}; {}",
             old.serial, old.number, new.serial, new.number, e.priority(), e.is_inherited_value_change()));
     }).detach();
-    let old = present.0.then(|| old_parent.values().get_effective_value(property).unwrap());
-    let new = present.1.then(|| new_parent.values().get_effective_value(property).unwrap());
+    let old = present.0.then(|| old_parent.values().get_or_promote_effective_value(&old_parent, property).unwrap());
+    let new = present.1.then(|| new_parent.values().get_or_promote_effective_value(&new_parent, property).unwrap());
     let source = old.as_deref().or(new.as_deref()).unwrap();
     trace.active.set(true);
     let panicked = catch_unwind(AssertUnwindSafe(|| {

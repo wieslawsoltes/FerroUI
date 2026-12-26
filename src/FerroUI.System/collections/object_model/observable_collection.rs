@@ -270,15 +270,15 @@ impl<T: Clone + PartialEq + 'static> ObservableCollection<T> {
             old_starting_index,
             old_count: old_items.len(),
         };
-        let (mut t, mut u) = (0, 0);
-        while t < typed.len() || u < untyped.len() {
-            if u == untyped.len() || (t < typed.len() && typed[t].0 < untyped[u].0) {
-                typed[t].1(&args);
-                t += 1;
-            } else {
-                untyped[u].1(&change);
-                u += 1;
+        let mut untyped = untyped.iter().peekable();
+        for (token, handler) in typed.iter() {
+            while let Some((_, earlier)) = untyped.next_if(|(other, _)| *other < token) {
+                earlier(&change);
             }
+            handler(&args);
+        }
+        for (_, handler) in untyped {
+            handler(&change);
         }
     }
 }

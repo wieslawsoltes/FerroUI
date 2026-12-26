@@ -30,6 +30,8 @@ pub use fb_dev_output_options::FbDevOutputOptions;
 pub use fb_device::LinuxFbDevice;
 pub use fb_device::{FbMapping, FileFbDevice, IFbDevice};
 pub use fbdev_output::FbdevOutput;
+#[doc(hidden)]
+pub use fbdev_output::FbdevFrames;
 pub use i_gl_output_backend::IGlOutputBackend;
 pub use i_output_backend::IOutputBackend;
 pub use output_backend_selection::{

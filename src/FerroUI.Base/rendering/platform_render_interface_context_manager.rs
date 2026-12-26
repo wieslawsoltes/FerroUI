@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use ferroui_system::cell::RefCell;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
@@ -158,7 +158,7 @@ impl PlatformRenderInterfaceContextManager {
     /// Panics when the platform graphics are not ready yet.
     pub fn ensure_valid_backend_context(&self) {
         if !self.is_ready() {
-            panic!("Platform graphics isn't ready yet");
+            crate::refuse!(State, return, "Platform graphics isn't ready yet");
         }
 
         let gpu_context_is_lost = self.gpu_context().is_some_and(|context| context.is_lost());

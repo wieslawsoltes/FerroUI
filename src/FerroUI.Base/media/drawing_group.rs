@@ -320,7 +320,7 @@ impl DrawingGroup {
             let Some(this) = weak.upgrade() else { return };
 
             if e.action == NotifyCollectionChangedAction::Reset {
-                panic!("Collection reset is not supported.");
+                crate::refuse!(NotSupported, return, "Collection reset is not supported.");
             }
 
             for child in e.old_items {
@@ -396,7 +396,7 @@ impl DrawingGroupDrawingContext {
     fn pop(&mut self) {
         // Verify that pop hasn't been called too many times.
         let Some(previous) = self.previous_drawing_group_stack.as_mut().and_then(Vec::pop) else {
-            panic!("DrawingGroupStack count missmatch.");
+            crate::refuse!(State, return, "DrawingGroupStack count missmatch.");
         };
 
         // Restore the previous value of the current drawing group.
@@ -449,7 +449,7 @@ impl DrawingGroupDrawingContext {
     fn add_drawing(&mut self, new_drawing: Ref<Drawing>) {
         match (&self.root_drawing, &self.current_drawing_group) {
             (None, Some(_)) => {
-                panic!("When a DrawingGroup is set, it should be made the root if a root drawing didnt exist.");
+                crate::refuse!(NotSupported, return, "When a DrawingGroup is set, it should be made the root if a root drawing didnt exist.");
             }
             (None, None) => {
                 // If this is the first drawing being added, avoid creating
@@ -530,11 +530,11 @@ impl IDrawingContextCore for DrawingGroupDrawingContext {
     }
 
     fn draw_bitmap(&mut self, _source: &crate::utilities::RefCounted<crate::platform::SharedBitmapImpl>, _opacity: f64, _source_rect: Rect, _dest_rect: Rect) {
-        panic!("Drawing a bitmap into a DrawingGroup is not implemented.");
+        crate::refuse!(NotSupported, return, "Drawing a bitmap into a DrawingGroup is not implemented.");
     }
 
     fn custom(&mut self, _custom: &std::sync::Arc<dyn ICustomDrawOperation>) {
-        panic!("Custom draw operations are not supported when drawing into a DrawingGroup.");
+        crate::refuse!(NotSupported, return, "Custom draw operations are not supported when drawing into a DrawingGroup.");
     }
 
     fn draw_glyph_run(&mut self, foreground: Option<&Rc<dyn IBrush>>, glyph_run: &Rc<GlyphRun>) {
@@ -557,7 +557,7 @@ impl IDrawingContextCore for DrawingGroupDrawingContext {
     }
 
     fn push_rounded_clip_core(&mut self, _rect: RoundedRect) {
-        panic!("Pushing a rounded clip into a DrawingGroup is not implemented.");
+        crate::refuse!(NotSupported, return, "Pushing a rounded clip into a DrawingGroup is not implemented.");
     }
 
     fn push_geometry_clip_core(&mut self, clip: &Ref<Geometry>) {

@@ -79,11 +79,11 @@ impl FerroObjectImpl for PageNavigationHost {
     }
 }
 
-impl StyledElementImpl for PageNavigationHost {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PageNavigationHost {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <ContentControl as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for PageNavigationHost {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -166,6 +166,7 @@ impl PageNavigationHost {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -177,7 +178,7 @@ impl PageNavigationHost {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The page hosted by the control.

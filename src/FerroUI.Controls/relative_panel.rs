@@ -150,12 +150,13 @@ impl RelativePanel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Panel::construct(), child_graph: RefCell::new(Graph::default()) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The child of the panel that a relative-positioning property of `child`
@@ -184,7 +185,7 @@ impl RelativePanel {
             return Some(layoutable);
         }
 
-        panic!("RelativePanel error: Element does not exist in the current context: {}", property.name());
+        ferroui_base::refuse!(Argument, return None, "RelativePanel error: Element does not exist in the current context: {}", property.name());
     }
 
     ferro_property!(for RelativePanel;
@@ -639,7 +640,7 @@ impl Graph {
             }
 
             if !set.insert(node) {
-                panic!("RelativePanel error: Circular dependency detected. Layout could not complete.");
+                ferroui_base::refuse!(State, return, "RelativePanel error: Circular dependency detected. Layout could not complete.");
             }
 
             self.measure_nodes(NodeSet::OutgoingOf(node), set);

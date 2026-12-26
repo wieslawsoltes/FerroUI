@@ -1,6 +1,6 @@
 use crate::data::core::ValueTypes;
 use crate::data::{BindingError, BindingOperations, BindingValueType};
-use crate::ferro_property::PayloadSlot;
+use crate::ferro_property::BoxedPayloadSlot;
 use crate::{BoxedValue, DoNothingType, FerroProperty, UnsetValueType};
 use std::cell::{Cell, RefCell};
 use std::fmt;
@@ -205,15 +205,15 @@ impl BindingNotification {
     ///
     /// The notification's value must hold exactly the type of the slot; a
     /// value that cannot be copied produces a binding error, aggregated with
-    /// the notification's own error if it has one. `target_type` names the
-    /// type in that error.
+    /// the notification's own error if it has one, which names the
+    /// type of `target`.
     // Only copying the payload needs the destination Rust type. Keep the
     // error policy, including aggregation for an invalid fallback, shared
     // across all property types. The callback runs outside any RefCell borrow.
     pub(crate) fn resolve_binding_value(
         &self,
-        target_type: &str,
-        copy_value: &mut dyn PayloadSlot,
+        target: &FerroProperty,
+        copy_value: &mut BoxedPayloadSlot,
     ) -> (BindingValueType, Option<BindingError>) {
         let error = self.error();
         let error_type = self.error_type();
@@ -232,7 +232,7 @@ impl BindingNotification {
             }
             (BindingValueType::VALUE, None)
         } else {
-            let error = Self::conversion_error(error, value.is_some(), target_type);
+            let error = Self::conversion_error(error, value.is_some(), target.property_type_name());
             (BindingValueType::BINDING_ERROR, Some(error))
         }
     }
@@ -254,7 +254,9 @@ impl BindingNotification {
     ///
     /// Panics if `error_type` is [`BindingErrorType::None`].
     pub fn add_error(&self, e: BindingError, error_type: BindingErrorType) {
-        assert!(error_type != BindingErrorType::None, "BindingErrorType may not be None");
+        if error_type == BindingErrorType::None {
+            crate::refuse!(Argument, return, "BindingErrorType may not be None");
+        }
 
         let current = self.error.borrow_mut().take();
         let error = match current {

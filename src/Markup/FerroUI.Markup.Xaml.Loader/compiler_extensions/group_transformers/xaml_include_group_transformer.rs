@@ -27,7 +27,7 @@ use xamlx::ast::{
     IXamlAstManipulationNode, IXamlAstNode, IXamlAstNodeNeedsParentStack, IXamlAstTypeReference,
     IXamlAstValueNode, IXamlLineInfo, XamlAstClrTypeReference, XamlAstExtensions,
     XamlAstNewClrObjectNode, XamlAstNode, XamlAstNodeExtensions, XamlAstObjectNode,
-    XamlConstantNode, XamlManipulationGroupNode, XamlObjectInitializationNode,
+    XamlConstantNode, XamlManipulationGroupNode, XamlNullExtensionNode, XamlObjectInitializationNode,
     XamlPropertyAssignmentNode, XamlStaticOrTargetedReturnMethodCallNode,
     XamlValueWithManipulationNode,
 };
@@ -59,7 +59,8 @@ pub const COMPILED_RESOURCES_TYPE_NAME: &str = "CompiledFerroXaml.!FerroResource
 /// loaded at run time (the asset exists); for such a document
 ///
 /// * [`FerroXamlIncludeTransformer`] leaves a `StyleInclude` / `ResourceInclude` as the
-///   object with its `Source`, whose `Loaded` loads the document on first use;
+///   object with its `Source`, whose `Loaded` loads the document on first use, or replaces
+///   it with a call that loads the document where the host has one ([`Self::set_loader`]);
 /// * [`XamlMergeResourceGroupTransformer`](super::XamlMergeResourceGroupTransformer) leaves a
 ///   `MergeResourceInclude` in the merged dictionaries (the class is a `ResourceInclude`
 ///   and loads at run time as one).
@@ -75,9 +76,32 @@ pub const COMPILED_RESOURCES_TYPE_NAME: &str = "CompiledFerroXaml.!FerroResource
 pub struct XamlRuntimeIncludeFallback {
     can_load: std::cell::RefCell<Option<Rc<dyn Fn(&str) -> bool>>>,
     public_compiled: std::cell::RefCell<Option<Rc<dyn Fn(&str) -> bool>>>,
+    scheme: std::cell::Cell<Option<&'static str>>,
+    loader: std::cell::Cell<Option<(&'static str, &'static str)>>,
 }
 
 impl XamlRuntimeIncludeFallback {
+    /// Sets the scheme of the URIs of assets, where a host has another one than the framework.
+    pub fn set_scheme(&self, scheme: &'static str) {
+        self.scheme.set(Some(scheme));
+    }
+
+    /// The scheme of the URIs of assets.
+    pub(super) fn scheme(context: &AstGroupTransformationContext) -> &'static str {
+        context.configuration().get_extra::<Self>().ok().and_then(|fallback| fallback.scheme.get()).unwrap_or("ferres")
+    }
+
+    /// Sets the static method of a host that gives the object of a document that is loaded at run time, by the full name of
+    /// its type and its own: `Load(IServiceProvider, Uri source, Uri baseUri)`. An include of such a document is then replaced
+    /// with a call of it, as one of a document of the compilation is with a call of its build method.
+    pub fn set_loader(&self, loader: (&'static str, &'static str)) {
+        self.loader.set(Some(loader));
+    }
+
+    fn loader(context: &AstGroupTransformationContext) -> Option<(&'static str, &'static str)> {
+        context.configuration().get_extra::<Self>().ok().and_then(|fallback| fallback.loader.get())
+    }
+
     /// Exact public compiled-document lookup, separate from source-asset fallback.
     /// A missing public build method must not turn an embedded private source asset
     /// into permission to bypass its compiled visibility.
@@ -302,7 +326,7 @@ impl IXamlAstGroupTransformer for FerroXamlIncludeTransformer {
         };
         let source_uri_node: Rc<dyn IXamlAstNode> = source_uri_node.unwrap_or_else(|| node.clone());
 
-        let asset_path = asset_path_uri.replace("ferres://", "");
+        let asset_path = asset_path_uri.replace(&format!("{}://", XamlRuntimeIncludeFallback::scheme(context)), "");
         let assembly_name_separator = asset_path.find('/').ok_or_else(|| {
             XamlError::internal(
                 "ArgumentOutOfRangeException",
@@ -310,9 +334,6 @@ impl IXamlAstGroupTransformer for FerroXamlIncludeTransformer {
             )
         })?;
         let assembly = asset_path[..assembly_name_separator].to_string();
-        let dotted_path = asset_path.replace('/', ".");
-        let full_type_name = get_file_name_without_extension(&dotted_path);
-
         // Search file in the current assembly among other XAML resources. The URI of a document
         // is the text of its URL, escaped where the URL standard escapes it (a path or a host
         // that is not ASCII), and the source of the include is unescaped: the two are compared
@@ -365,7 +386,7 @@ impl IXamlAstGroupTransformer for FerroXamlIncludeTransformer {
         let Some(asset_assembly) = context.configuration().type_system.find_assembly(&assembly)
         else {
             if XamlRuntimeIncludeFallback::applies(context, &asset_path_uri) {
-                return Ok(node);
+                return Self::at_run_time(context, &source_property, node, additional_properties);
             }
             if XamlRuntimeIncludeFallback::is_enabled_for(context) {
                 return Self::missing_run_time_document(context, &asset_path_uri, &assembly, source_uri_node, node);
@@ -379,12 +400,31 @@ impl IXamlAstGroupTransformer for FerroXamlIncludeTransformer {
             return Ok(node);
         };
 
+        // The class of the document, by its path. The host of a URI is lower-cased, so the assembly says its name.
+        let class_of_document = || {
+            let dotted_path = asset_path[assembly_name_separator..].replace('/', ".");
+            asset_assembly.find_type(&format!("{}{}", asset_assembly.name(), get_file_name_without_extension(&dotted_path)))
+        };
+
         let Some(ava_res_type) = asset_assembly.find_type(COMPILED_RESOURCES_TYPE_NAME) else {
             // The assembly has no compiled markup: its documents are loaded at run time.
             if XamlRuntimeIncludeFallback::applies(context, &asset_path_uri) {
-                return Ok(node);
+                return Self::at_run_time(context, &source_property, node, additional_properties);
             }
             if XamlRuntimeIncludeFallback::is_enabled_for(context) {
+                // Without its text here either, the class sets itself up.
+                if let Some(type_) = class_of_document() {
+                    return Self::from_type(
+                        context,
+                        type_,
+                        &source_uri_node,
+                        &expected_loaded_type,
+                        node,
+                        &asset_path_uri,
+                        &assembly,
+                        additional_properties,
+                    );
+                }
                 return Self::missing_run_time_document(context, &asset_path_uri, &assembly, source_uri_node, node);
             }
             context.report_transform_error_node(
@@ -408,7 +448,7 @@ impl IXamlAstGroupTransformer for FerroXamlIncludeTransformer {
                 &assembly,
                 additional_properties,
             );
-        } else if let Some(type_) = asset_assembly.find_type(full_type_name) {
+        } else if let Some(type_) = class_of_document() {
             return Self::from_type(
                 context,
                 type_,
@@ -457,6 +497,48 @@ impl FerroXamlIncludeTransformer {
             source_uri_node,
         )?;
         Ok(node)
+    }
+
+    /// An include of a document that is loaded at run time: the include itself, which loads the document when it is asked, or,
+    /// where the host has a method for it ([`XamlRuntimeIncludeFallback::set_loader`]), a call that gives the object of it.
+    fn at_run_time(
+        context: &AstGroupTransformationContext,
+        source_property: &Rc<XamlPropertyAssignmentNode>,
+        node: Rc<dyn IXamlAstNode>,
+        manipulation_nodes: Vec<Rc<dyn IXamlAstManipulationNode>>,
+    ) -> XamlResult<Rc<dyn IXamlAstNode>> {
+        let Some((type_name, method_name)) = XamlRuntimeIncludeFallback::loader(context) else {
+            return Ok(node);
+        };
+        let source = source_property.values.borrow()[0].clone();
+        let li: &dyn IXamlLineInfo = &*source;
+        let configuration = context.configuration();
+        let types = context.try_get_ferro_types()?;
+        let method = configuration
+            .type_system
+            .get_type(type_name)?
+            .get_method(|m| m.name() == method_name && m.parameters().len() == 3)?;
+        let base: Rc<dyn IXamlAstValueNode> = match context.current_document().and_then(|document| document.uri()) {
+            Some(uri) => {
+                let text = configuration.well_known_types().string.clone();
+                let arguments: Vec<Rc<dyn IXamlAstValueNode>> = vec![
+                    XamlConstantNode::new(li, text, XamlValue::String(uri))?,
+                    // `UriKind.Absolute`.
+                    XamlConstantNode::new(li, types.uri_kind.clone(), XamlValue::Int32(1))?,
+                ];
+                let uri_type = XamlAstClrTypeReference::new(li, types.uri.clone(), false);
+                XamlAstNewClrObjectNode::new(li, uri_type, types.uri_constructor.clone(), arguments)
+            }
+            None => XamlNullExtensionNode::new(li),
+        };
+        let services: Rc<dyn IXamlAstValueNode> =
+            NewServiceProviderNode::new(configuration.type_mappings.service_provider()?, li);
+        let arguments: Vec<Rc<dyn IXamlAstValueNode>> = vec![services, source.clone(), base];
+        Ok(XamlValueWithManipulationNode::new(
+            li,
+            XamlStaticOrTargetedReturnMethodCallNode::new(li, method, Some(arguments)),
+            Some(XamlManipulationGroupNode::new(li, Some(manipulation_nodes))),
+        ))
     }
 
     fn from_type(
@@ -552,7 +634,8 @@ impl FerroXamlIncludeTransformer {
                     XamlDiagnosticSeverity::Warning
                 },
                 &format!(
-                    "\"{node_type_name}.Source\" supports only \"ferres://\" absolute or relative uri. This {node_type_name} will be resolved in runtime instead."
+                    "\"{node_type_name}.Source\" supports only \"{}://\" absolute or relative uri. This {node_type_name} will be resolved in runtime instead.",
+                    XamlRuntimeIncludeFallback::scheme(context)
                 ),
                 line_info(node),
                 XamlDiagnosticSeverity::None,
@@ -620,7 +703,7 @@ impl FerroXamlIncludeTransformer {
         let uri_path = Uri::new(&original_asset_path, uri_kind).map_err(uri_format_exception)?;
         let reference = UriRef::try_from(&uri_path).map_err(uri_format_exception)?;
         let resolved = match reference.as_url() {
-            Some(url) if !url.scheme().eq_ignore_ascii_case("ferres") => {
+            Some(url) if !url.scheme().eq_ignore_ascii_case(XamlRuntimeIncludeFallback::scheme(context)) => {
                 let source_uri_node: Option<Rc<dyn IXamlAstNode>> = Some(source_uri_node);
                 on_invalid_source(&source_uri_node)?;
                 return Ok((None, source_uri_node));

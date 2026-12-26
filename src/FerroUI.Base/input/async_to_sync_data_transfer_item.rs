@@ -65,7 +65,7 @@ impl IDataTransferItem for AsyncToSyncDataTransferItem {
     fn try_get_raw(&self, format: &DataFormat) -> Option<Rc<dyn Any>> {
         match wait_for(self.async_data_transfer_item.try_get_raw_async(format)) {
             Ok(value) => value,
-            Err(error) => panic!("{error}"),
+            Err(error) => crate::refuse!(State, return None, "{error}"),
         }
     }
 }

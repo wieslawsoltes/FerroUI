@@ -18,7 +18,7 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct Transform {
     base: Animatable,
-    changed: HandlerList<dyn Fn()>,
+    pub(crate) changed: HandlerList<dyn Fn()>,
     resource: CompositorResourceHolder,
 }
 

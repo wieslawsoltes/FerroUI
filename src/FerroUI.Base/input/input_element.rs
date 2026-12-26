@@ -47,6 +47,11 @@ pub struct InputElement {
     pub(super) effect_input: OptionCell<Box<super::input_element_effects::EffectInputAttachment>>,
 }
 
+impl InputElement {
+    #[doc(hidden)]
+    pub const __KIND: u16 = crate::type_kinds::INPUT_ELEMENT;
+}
+
 ferro_class! {
     InputElement: Interactive, virtuals InputElementImpl: InteractiveImpl {
         /// Whether the control is enabled, as far as the control itself is
@@ -162,12 +167,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for InputElement {
     // The handler leaves where the property is not one it named (`reacts_to`).
     inherited_reactions: crate::InheritedReactions::to(|property| {
         property.has_change_handler(PropertyChangeHandler::InputElement).into()
-    });
-
-    fn constructed(this: &Self) {
-        Self::parent_constructed(this);
-        this.update_pseudo_classes(Some(this.is_focused()), Some(this.is_pointer_over()));
-    }
+    })
+    .for_every_property();
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
@@ -445,6 +446,16 @@ crate::ferro_properties! { impl InputElement, also [InputElement::register_gestu
 } }
 
 impl InputElement {
+    /// Where an element has the trees, and what holds for it and those above it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) const TREE_PLACES: crate::language_binding::TreePlaces = crate::language_binding::TreePlaces {
+        is_effectively_enabled: std::mem::offset_of!(InputElement, is_effectively_enabled) as u32,
+        is_focused: std::mem::offset_of!(InputElement, is_focused) as u32,
+        is_keyboard_focus_within: std::mem::offset_of!(InputElement, is_keyboard_focus_within) as u32,
+        is_pointer_over: std::mem::offset_of!(InputElement, is_pointer_over) as u32,
+        ..Visual::TREE_PLACES
+    };
+
     // --- routed events ------------------------------------------------------
 
     ferro_routed_event!(
@@ -632,12 +643,51 @@ impl InputElement {
         Self::text_input_event().add_class_handler::<InputElement>(|x, e| x.on_text_input(e)).detach();
         Self::pointer_entered_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_entered_core(e)).detach();
         Self::pointer_exited_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_exited_core(e)).detach();
-        Self::pointer_moved_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_moved(e)).detach();
-        Self::pointer_pressed_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_pressed(e)).detach();
-        Self::pointer_released_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_released(e)).detach();
+        // The gesture recognizers of an element follow its own member and hear handled events as well. The two are one class handler
+        // (upstream: two), so that an event asks every element of its route once and not twice: a pointer sends up to a thousand
+        // moves a second, and few elements have either.
+        Self::pointer_moved_event().add_class_handler_with::<InputElement>(
+            |x, e| {
+                if !e.handled() {
+                    x.on_pointer_moved(e);
+                }
+                x.on_gesture_pointer_moved(e);
+            },
+            Interactive::DEFAULT_ROUTES,
+            true,
+        ).detach();
+        Self::pointer_pressed_event().add_class_handler_with::<InputElement>(
+            |x, e| {
+                if !e.handled() {
+                    x.on_pointer_pressed(e);
+                }
+                x.on_gesture_pointer_pressed(e);
+            },
+            Interactive::DEFAULT_ROUTES,
+            true,
+        ).detach();
+        Self::pointer_released_event().add_class_handler_with::<InputElement>(
+            |x, e| {
+                if !e.handled() {
+                    x.on_pointer_released(e);
+                }
+                x.on_gesture_pointer_released(e);
+            },
+            Interactive::DEFAULT_ROUTES,
+            true,
+        ).detach();
         Self::pointer_capture_changing_event()
             .add_class_handler::<InputElement>(|x, e| x.on_pointer_capture_changing(e)).detach();
-        Self::pointer_capture_lost_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_capture_lost(e)).detach();
+        Self::pointer_capture_lost_event().add_class_handler_with::<InputElement>(
+            |x, e| {
+                if !e.handled() {
+                    x.on_pointer_capture_lost(e);
+                }
+                x.on_gesture_pointer_capture_lost(e);
+            },
+            Interactive::DEFAULT_ROUTES,
+            true,
+        ).detach();
         Self::pointer_wheel_changed_event().add_class_handler::<InputElement>(|x, e| x.on_pointer_wheel_changed(e)).detach();
         Self::tapped_event().add_class_handler::<InputElement>(|x, e| x.on_tapped(e)).detach();
         Self::right_tapped_event().add_class_handler::<InputElement>(|x, e| x.on_right_tapped(e)).detach();
@@ -664,48 +714,23 @@ impl InputElement {
 
         // Access Key Handling
         AccessKeyHandler::access_key_event().add_class_handler::<InputElement>(|x, e| x.on_access_key(e)).detach();
-
-        // Gesture only handlers
-        Self::pointer_moved_event().add_class_handler_with::<InputElement>(
-            |x, e| x.on_gesture_pointer_moved(e),
-            Interactive::DEFAULT_ROUTES,
-            true,
-        ).detach();
-        Self::pointer_pressed_event().add_class_handler_with::<InputElement>(
-            |x, e| x.on_gesture_pointer_pressed(e),
-            Interactive::DEFAULT_ROUTES,
-            true,
-        ).detach();
-        Self::pointer_released_event().add_class_handler_with::<InputElement>(
-            |x, e| x.on_gesture_pointer_released(e),
-            Interactive::DEFAULT_ROUTES,
-            true,
-        ).detach();
-        Self::pointer_capture_lost_event().add_class_handler_with::<InputElement>(
-            |x, e| x.on_gesture_pointer_capture_lost(e),
-            Interactive::DEFAULT_ROUTES,
-            true,
-        ).detach();
     }
 
-    /// Creates the class data; see [`crate::FerroObject::construct`].
-    pub fn construct() -> Self {
-        Self {
-            base: Interactive::construct(),
-            is_effectively_enabled: Cell::new(true),
-            is_focused: Cell::new(false),
-            is_keyboard_focus_within: Cell::new(false),
-            is_focus_visible: Cell::new(false),
-            is_pointer_over: Cell::new(false),
-            is_context_menu_on_holding: Cell::new(false),
-            key_bindings: OnceCell::new(),
-            gesture_recognizers: OnceCell::new(),
-            effect_input: OptionCell::new(),
-        }
-    }
+    crate::ferro_construct!(InputElement {
+        base: Interactive::construct(),
+        is_effectively_enabled: Cell::new(true),
+        is_focused: Cell::new(false),
+        is_keyboard_focus_within: Cell::new(false),
+        is_focus_visible: Cell::new(false),
+        is_pointer_over: Cell::new(false),
+        is_context_menu_on_holding: Cell::new(false),
+        key_bindings: OnceCell::new(),
+        gesture_recognizers: OnceCell::new(),
+        effect_input: OptionCell::new(),
+    });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Captures a pointer to this element and returns whether capture succeeded.
@@ -966,6 +991,13 @@ impl InputElement {
     /// The list is returned by handle: clones refer to the same list.
     pub fn key_bindings(&self) -> FerroList<Ref<KeyBinding>> {
         self.key_bindings.get_or_init(FerroList::new).clone()
+    }
+
+    /// The key bindings of the element, if it ever had a list of them: a key passes every ancestor of the focused element, and
+    /// makes none a list.
+    #[inline]
+    pub(crate) fn existing_key_bindings(&self) -> Option<&FerroList<Ref<KeyBinding>>> {
+        self.key_bindings.get()
     }
 
     /// The gesture recognizers attached to this input element.

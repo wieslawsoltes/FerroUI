@@ -79,7 +79,7 @@ pub unsafe extern "C" fn ferro_themes_macos_excluded_documents(buffer: *mut Ferr
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_themes_macos::excluded_documents();
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_themes_macos::ExcludedDocument>))?;
         Ok(())
     })
 }

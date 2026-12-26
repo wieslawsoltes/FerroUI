@@ -33,6 +33,16 @@ pub mod enums {
         }
     }
 
+    /// The flags of `ferroui_controls_repeater::ElementRealizationOptions` with the bits `value`.
+    pub fn element_realization_options_from(value: i32) -> Outcome<::ferroui_controls_repeater::ElementRealizationOptions> {
+        Ok(::ferroui_controls_repeater::ElementRealizationOptions::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_controls_repeater::ElementRealizationOptions`.
+    pub fn element_realization_options_to(value: ::ferroui_controls_repeater::ElementRealizationOptions) -> i32 {
+        value.bits() as i32
+    }
+
     /// The member of `ferroui_controls_repeater::FlowLayoutLineAlignment` with the value `value`.
     pub fn flow_layout_line_alignment_from(value: i32) -> Outcome<::ferroui_controls_repeater::FlowLayoutLineAlignment> {
         match value {
@@ -94,6 +104,16 @@ pub mod enums {
             ::ferroui_controls_repeater::ItemCollectionTransitionOperation::Remove => 1,
             ::ferroui_controls_repeater::ItemCollectionTransitionOperation::Move => 2,
         }
+    }
+
+    /// The flags of `ferroui_controls_repeater::ItemCollectionTransitionTriggers` with the bits `value`.
+    pub fn item_collection_transition_triggers_from(value: i32) -> Outcome<::ferroui_controls_repeater::ItemCollectionTransitionTriggers> {
+        Ok(::ferroui_controls_repeater::ItemCollectionTransitionTriggers::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_controls_repeater::ItemCollectionTransitionTriggers`.
+    pub fn item_collection_transition_triggers_to(value: ::ferroui_controls_repeater::ItemCollectionTransitionTriggers) -> i32 {
+        value.bits() as i32
     }
 
     /// The member of `ferroui_controls_repeater::LinedFlowLayoutError` with the value `value`.
@@ -620,6 +640,21 @@ pub unsafe extern "C" fn ferro_layout_context_host_get_item_at(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_controls_repeater::LayoutContextHost::get_or_create_element_at` (generated; see `include/ferroui_repeater.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_layout_context_host_get_or_create_element_at(this: FerroHandle, index: i32, options: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_repeater::LayoutContextHost, _>(this, |receiver| {
+            let result = ::ferroui_controls_repeater::LayoutContextHost::get_or_create_element_at(receiver, index, crate::repeater::enums::element_realization_options_from(options)?);
+            out.set(shim::handle(&result)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_repeater::LayoutContextHost::recycle_element` (generated; see `include/ferroui_repeater.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_layout_context_host_recycle_element(this: FerroHandle, element: FerroHandle) -> FerroStatus {
@@ -844,6 +879,20 @@ pub extern "C" fn ferro_build_tree_scheduler_set_budget_milliseconds(value: f64)
     })
 }
 
+/// Calls `ferroui_controls_repeater::ElementFactoryError::to_string` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_element_factory_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_repeater::ElementFactoryError, _>(this, |receiver| {
+            let result = ::ferroui_controls_repeater::ElementFactoryError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_repeater::ElementFactoryGetArgs::new` (generated; see `include/ferroui_repeater.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_element_factory_get_args_new(data: FerroHandle, parent: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1035,6 +1084,32 @@ pub unsafe extern "C" fn ferro_element_factory_as_element_factory(object: FerroH
     })
 }
 
+/// Calls `ferroui_controls_repeater::ItemCollectionTransition::new` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_item_collection_transition_new(provider: FerroHandle, element: FerroHandle, operation: i32, triggers: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let provider = shim::object::<::ferroui_controls_repeater::ItemCollectionTransitionProvider>(provider)?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls_repeater::ItemCollectionTransition::new(provider, element, crate::repeater::enums::item_collection_transition_operation_from(operation)?, crate::repeater::enums::item_collection_transition_triggers_from(triggers)?);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_controls_repeater::ItemCollectionTransition>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_repeater::ItemCollectionTransition::with_bounds` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_item_collection_transition_with_bounds(provider: FerroHandle, element: FerroHandle, triggers: i32, old_bounds: ::ferroui_capi_base::FerroBaseRect, new_bounds: ::ferroui_capi_base::FerroBaseRect, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let provider = shim::object::<::ferroui_controls_repeater::ItemCollectionTransitionProvider>(provider)?;
+        let element = shim::object::<::ferroui_controls::Control>(element)?;
+        let result = ::ferroui_controls_repeater::ItemCollectionTransition::with_bounds(provider, element, crate::repeater::enums::item_collection_transition_triggers_from(triggers)?, old_bounds.into_rust()?, new_bounds.into_rust()?);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_controls_repeater::ItemCollectionTransition>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_repeater::ItemCollectionTransition::owning_provider` (generated; see `include/ferroui_repeater.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_item_collection_transition_owning_provider(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1071,6 +1146,20 @@ pub unsafe extern "C" fn ferro_item_collection_transition_operation(this: FerroH
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_repeater::ItemCollectionTransition, _>(this, |receiver| {
             let result = ::ferroui_controls_repeater::ItemCollectionTransition::operation(receiver);
             out.set(crate::repeater::enums::item_collection_transition_operation_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_repeater::ItemCollectionTransition::triggers` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_item_collection_transition_triggers(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_repeater::ItemCollectionTransition, _>(this, |receiver| {
+            let result = ::ferroui_controls_repeater::ItemCollectionTransition::triggers(receiver);
+            out.set(crate::repeater::enums::item_collection_transition_triggers_to(result));
             Ok(())
         })?;
         Ok(())
@@ -2952,6 +3041,18 @@ pub unsafe extern "C" fn ferro_virtualizing_layout_context_get_or_create_element
     })
 }
 
+/// Calls `ferroui_controls_repeater::VirtualizingLayoutContext::get_or_create_element_at_with_options` (generated; see `include/ferroui_repeater.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtualizing_layout_context_get_or_create_element_at_with_options(object: FerroHandle, index: i32, options: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_controls_repeater::VirtualizingLayoutContext>(object)?;
+        let result = ::ferroui_controls_repeater::VirtualizingLayoutContext::get_or_create_element_at_with_options(&receiver, index, crate::repeater::enums::element_realization_options_from(options)?);
+        out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_repeater::VirtualizingLayoutContext::recycle_element` (generated; see `include/ferroui_repeater.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_virtualizing_layout_context_recycle_element(object: FerroHandle, element: FerroHandle) -> FerroStatus {
@@ -3480,6 +3581,18 @@ pub extern "C" fn ferro_lined_flow_layout_item_aspect_ratios_resize(this: FerroH
             ::ferroui_controls_repeater::LinedFlowLayoutItemAspectRatios::resize(receiver, shim::index(size)?, reference_index);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_repeater::LinedFlowLayoutError::to_string` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_lined_flow_layout_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::repeater::enums::lined_flow_layout_error_from(this)?;
+        let result = ::ferroui_controls_repeater::LinedFlowLayoutError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -4657,6 +4770,18 @@ pub unsafe extern "C" fn ferro_repeater_automation_peer_owner(object: FerroHandl
     })
 }
 
+/// Calls `ferroui_controls_repeater::selection::SelectionError::to_string` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_selection_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::repeater::enums::selection_error_from(this)?;
+        let result = ::ferroui_controls_repeater::selection::SelectionError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_repeater::selection::IndexPath::create_from` (generated; see `include/ferroui_repeater.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_index_path_create_from(index: i32, out: *mut FerroHandle) -> FerroStatus {
@@ -4674,6 +4799,18 @@ pub unsafe extern "C" fn ferro_index_path_create_from_group_and_item_index(group
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_repeater::selection::IndexPath::create_from_group_and_item_index(group_index, item_index);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_repeater::selection::IndexPath>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_repeater::selection::IndexPath::create_from_indices` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_index_path_create_from_indices(indices: *const i32, indices_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let indices = unsafe { shim::slice(indices, indices_count) }?;
+        let result = ::ferroui_controls_repeater::selection::IndexPath::create_from_indices(indices.to_vec());
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_repeater::selection::IndexPath>(result));
         Ok(())
     })
@@ -4791,6 +4928,20 @@ pub unsafe extern "C" fn ferro_index_path_clone_with_child_index(this: FerroHand
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_repeater::selection::IndexPath, _>(this, |receiver| {
             let result = ::ferroui_controls_repeater::selection::IndexPath::clone_with_child_index(receiver, child_index);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_repeater::selection::IndexPath>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_repeater::selection::IndexPath::to_string` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_repeater_index_path_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_repeater::selection::IndexPath, _>(this, |receiver| {
+            let result = ::ferroui_controls_repeater::selection::IndexPath::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -5305,6 +5456,20 @@ pub unsafe extern "C" fn ferro_selection_model_source_from_item(data: FerroHandl
         let data = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::AnyValue>(data)?;
         let result = ::ferroui_controls_repeater::selection::SelectionModel::source_from_item(&data);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls::ItemsSource>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_repeater::selection::SelectionModel::to_string` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_selection_model_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_repeater::selection::SelectionModel, _>(this, |receiver| {
+            let result = ::ferroui_controls_repeater::selection::SelectionModel::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -5911,6 +6076,48 @@ pub extern "C" fn ferro_virtualization_info_update_index(this: FerroHandle, inde
             ::ferroui_controls_repeater::VirtualizationInfo::update_index(receiver, index);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_repeater::selection::IndexPath::value_equals` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_repeater_index_path_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_repeater::selection::IndexPath, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_controls_repeater::selection::IndexPath, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_repeater::selection::IndexPath::value_hash` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_repeater_index_path_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_repeater::selection::IndexPath, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_repeater::selection::IndexPath::value_default` (generated; see `include/ferroui_repeater.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_repeater_index_path_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_repeater::selection::IndexPath>(result));
         Ok(())
     })
 }

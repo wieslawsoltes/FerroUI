@@ -77,10 +77,10 @@ mod tests {
     }
 
     /// A crate the tests of this crate do not depend on.
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     const NOT_LINKED: &str = "<Chart xmlns='https://github.com/ferroui'/>";
 
-    #[cfg(all(feature = "runtime", not(feature = "built-in-type-hints")))]
+    #[cfg(all(feature = "loader", not(feature = "built-in-type-hints")))]
     #[test]
     fn the_run_time_loader_keeps_its_plain_error() {
         let error = crate::FerroRuntimeXamlLoader::parse(NOT_LINKED, None).err().expect("an unknown type");
@@ -102,7 +102,7 @@ mod tests {
         assert!(!error.message().contains("add it to your dependencies"), "{}", error.message());
     }
 
-    #[cfg(feature = "runtime")]
+    #[cfg(feature = "loader")]
     #[test]
     fn the_compiler_names_the_crate() {
         let configuration = ferroui_markup_xaml::RuntimeXamlLoaderConfiguration::default();

@@ -8,3 +8,4 @@
 7	method ferroui_pretext_media::FerroTextMeasurerFactory::create_layout
 8	method ferroui_pretext_media::FerroTextMeasurerFactory::create_text_service
 9	method ferroui_pretext_media::FerroTextService::try_measure_text
+10	method ferroui_pretext_media::FerroTextMeasurerFactory::with_culture

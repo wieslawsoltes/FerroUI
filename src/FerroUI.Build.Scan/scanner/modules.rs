@@ -561,14 +561,14 @@ impl Modules {
                         }
                     }
                     Target::Item { rest, .. } if !rest.is_empty() => {}
-                    item @ Target::Item { .. } => {
+                    item @ (Target::Item { .. } | Target::External(_)) => {
                         let Some(declared) = self.absolute(&item) else { continue };
                         let shorter = best.get(&declared).is_none_or(|known| (named.len(), &named) < (known.len(), known));
                         if shorter {
                             best.insert(declared, named);
                         }
                     }
-                    Target::External(_) | Target::Builtin => {}
+                    Target::Builtin => {}
                 }
             }
         }

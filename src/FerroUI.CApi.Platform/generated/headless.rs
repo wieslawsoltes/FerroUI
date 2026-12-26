@@ -29,6 +29,25 @@ pub mod enums {
 
 }
 
+/// `ferroui_headless::FerroTestIsolationAttribute` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroHeadlessFerroTestIsolationAttribute {
+    pub isolation_level: i32,
+}
+
+impl FerroHeadlessFerroTestIsolationAttribute {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_headless::FerroTestIsolationAttribute> {
+        Ok(::ferroui_headless::FerroTestIsolationAttribute::new(crate::headless::enums::ferro_test_isolation_level_from(self.isolation_level)?))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_headless::FerroTestIsolationAttribute) -> Self {
+        Self { isolation_level: crate::headless::enums::ferro_test_isolation_level_to(value.isolation_level()) }
+    }
+}
+
 /// Calls `ferroui_headless::FerroHeadlessPlatformExtensions::use_headless` (generated; see `include/ferroui_headless.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_ferro_headless_platform_extensions_use_headless(this: FerroHandle, opts: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -75,6 +94,60 @@ pub unsafe extern "C" fn ferro_headless_window_extensions_get_last_rendered_fram
     })
 }
 
+/// Calls `ferroui_headless::HeadlessWindowExtensions::key_press` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_window_extensions_key_press(this: FerroHandle, key: i32, modifiers: i32, physical_key: i32, has_key_symbol: bool, key_symbol: *const c_char, key_symbol_length: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let key_symbol = if has_key_symbol { Some(unsafe { shim::text(key_symbol, key_symbol_length) }?) } else { None };
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_headless::HeadlessWindowExtensions::key_press(receiver, ::ferroui_capi_base::enums::key_from(key)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, ::ferroui_capi_base::enums::physical_key_from(physical_key)?, key_symbol);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::key_press_qwerty` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_headless_window_extensions_key_press_qwerty(this: FerroHandle, physical_key: i32, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_headless::HeadlessWindowExtensions::key_press_qwerty(receiver, ::ferroui_capi_base::enums::physical_key_from(physical_key)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::key_release` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_window_extensions_key_release(this: FerroHandle, key: i32, modifiers: i32, physical_key: i32, has_key_symbol: bool, key_symbol: *const c_char, key_symbol_length: i64) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let key_symbol = if has_key_symbol { Some(unsafe { shim::text(key_symbol, key_symbol_length) }?) } else { None };
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_headless::HeadlessWindowExtensions::key_release(receiver, ::ferroui_capi_base::enums::key_from(key)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, ::ferroui_capi_base::enums::physical_key_from(physical_key)?, key_symbol);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::key_release_qwerty` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_headless_window_extensions_key_release_qwerty(this: FerroHandle, physical_key: i32, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_headless::HeadlessWindowExtensions::key_release_qwerty(receiver, ::ferroui_capi_base::enums::physical_key_from(physical_key)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_headless::HeadlessWindowExtensions::key_text_input` (generated; see `include/ferroui_headless.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_headless_window_extensions_key_text_input(this: FerroHandle, text: *const c_char, text_length: i64) -> FerroStatus {
@@ -83,6 +156,119 @@ pub unsafe extern "C" fn ferro_headless_window_extensions_key_text_input(this: F
         let text = unsafe { shim::text(text, text_length) }?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
             ::ferroui_headless::HeadlessWindowExtensions::key_text_input(receiver, text);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::mouse_down` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_headless_window_extensions_mouse_down(this: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, button: i32, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_headless::HeadlessWindowExtensions::mouse_down(receiver, point.into_rust()?, ::ferroui_capi_base::enums::mouse_button_from(button)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::mouse_move` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_headless_window_extensions_mouse_move(this: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_headless::HeadlessWindowExtensions::mouse_move(receiver, point.into_rust()?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::mouse_up` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_headless_window_extensions_mouse_up(this: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, button: i32, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_headless::HeadlessWindowExtensions::mouse_up(receiver, point.into_rust()?, ::ferroui_capi_base::enums::mouse_button_from(button)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::mouse_wheel` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_headless_window_extensions_mouse_wheel(this: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, delta: ::ferroui_capi_base::FerroBaseVector, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_headless::HeadlessWindowExtensions::mouse_wheel(receiver, point.into_rust()?, delta.into_rust()?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::touch_begin` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_window_extensions_touch_begin(this: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, modifiers: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            let result = ::ferroui_headless::HeadlessWindowExtensions::touch_begin(receiver, point.into_rust()?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_headless::IHeadlessTouchPointer>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::touch_move` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_headless_window_extensions_touch_move(this: FerroHandle, touch_pointer: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::IHeadlessTouchPointer, _>(touch_pointer, |touch_pointer| {
+                ::ferroui_headless::HeadlessWindowExtensions::touch_move(receiver, touch_pointer, point.into_rust()?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::touch_end` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_headless_window_extensions_touch_end(this: FerroHandle, touch_pointer: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::IHeadlessTouchPointer, _>(touch_pointer, |touch_pointer| {
+                ::ferroui_headless::HeadlessWindowExtensions::touch_end(receiver, touch_pointer, point.into_rust()?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessWindowExtensions::drag_drop` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_headless_window_extensions_drag_drop(this: FerroHandle, point: ::ferroui_capi_base::FerroBasePoint, type_: i32, data: FerroHandle, effects: i32, modifiers: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let data = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::input::IDataTransfer>(data)?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_headless::HeadlessWindowExtensions, _>(this, |receiver| {
+            ::ferroui_headless::HeadlessWindowExtensions::drag_drop(receiver, point.into_rust()?, ::ferroui_capi_base::enums::raw_drag_event_type_from(type_)?, data, ::ferroui_capi_base::enums::drag_drop_effects_from(effects)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?);
             Ok(())
         })?;
         Ok(())
@@ -124,6 +310,18 @@ pub unsafe extern "C" fn ferro_headless_last_frame(top_level: FerroHandle, out: 
         let top_level = shim::object::<::ferroui_controls::TopLevel>(top_level)?;
         let result = ::ferroui_headless::last_frame(&top_level);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_headless::HeadlessFrame>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::key_event` (generated; see `include/ferroui_headless.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_key_event(top_level: FerroHandle, down: bool, key: i32, modifiers: i32, physical_key: i32, has_key_symbol: bool, key_symbol: *const c_char, key_symbol_length: i64, device: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let top_level = shim::object::<::ferroui_controls::TopLevel>(top_level)?;
+        let key_symbol = if has_key_symbol { Some(unsafe { shim::text(key_symbol, key_symbol_length) }?) } else { None };
+        ::ferroui_headless::key_event(&top_level, down, ::ferroui_capi_base::enums::key_from(key)?, ::ferroui_capi_base::enums::raw_input_modifiers_from(modifiers)?, ::ferroui_capi_base::enums::physical_key_from(physical_key)?, key_symbol, ::ferroui_capi_base::enums::key_device_type_from(device)?);
         Ok(())
     })
 }
@@ -173,7 +371,18 @@ pub unsafe extern "C" fn ferro_ferro_test_isolation_attribute_new(isolation_leve
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_headless::FerroTestIsolationAttribute::new(crate::headless::enums::ferro_test_isolation_level_from(isolation_level)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_headless::FerroTestIsolationAttribute>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_headless::FerroTestIsolationAttribute>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::FerroTestIsolationAttribute::new` (generated; see `include/ferroui_headless.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_test_isolation_attribute_new_by_value(isolation_level: i32, out: *mut crate::headless::FerroHeadlessFerroTestIsolationAttribute) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_headless::FerroTestIsolationAttribute::new(crate::headless::enums::ferro_test_isolation_level_from(isolation_level)?);
+        out.set(crate::headless::FerroHeadlessFerroTestIsolationAttribute::from_rust(&result));
         Ok(())
     })
 }
@@ -188,6 +397,18 @@ pub unsafe extern "C" fn ferro_ferro_test_isolation_attribute_isolation_level(th
             out.set(crate::headless::enums::ferro_test_isolation_level_to(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::FerroTestIsolationAttribute::isolation_level` (generated; see `include/ferroui_headless.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_test_isolation_attribute_isolation_level_by_value(this: *const crate::headless::FerroHeadlessFerroTestIsolationAttribute, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_headless::FerroTestIsolationAttribute::isolation_level(&receiver);
+        out.set(crate::headless::enums::ferro_test_isolation_level_to(result));
         Ok(())
     })
 }
@@ -281,7 +502,21 @@ pub unsafe extern "C" fn ferro_headless_frame_format(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_headless::HeadlessFrame, _>(this, |receiver| {
             let result = ::ferroui_headless::HeadlessFrame::format(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::PixelFormat>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::PixelFormat>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_headless::HeadlessFrame::format` (generated; see `include/ferroui_headless.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_frame_format_by_value(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBasePixelFormat) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless::HeadlessFrame, _>(this, |receiver| {
+            let result = ::ferroui_headless::HeadlessFrame::format(receiver);
+            out.set(::ferroui_capi_base::FerroBasePixelFormat::from_rust(&result));
             Ok(())
         })?;
         Ok(())

@@ -113,13 +113,18 @@ impl ServerCompositionVisual {
     }
 
     pub fn recompute_own_properties(&self) {
-        let mut set_dirty_bounds = self.content_changed.get() || self.delay_propagate_needs_bounds_update.get();
-        let mut set_dirty_for_render = self.content_changed.get() || self.delay_propagate_is_dirty_for_render.get();
-        let set_has_extra_dirty_rect = self.delay_propagate_has_extra_dirty_rects.get();
+        let delay_flags = self.delay_propagate_flags.get();
+        let mut set_dirty_bounds =
+            self.content_changed.get() || (delay_flags & super::DELAY_PROPAGATE_NEEDS_BOUNDS_UPDATE != 0);
+        let mut set_dirty_for_render =
+            self.content_changed.get() || (delay_flags & super::DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER != 0);
+        let set_has_extra_dirty_rect = delay_flags & super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS != 0;
 
         // As upstream: the bounds-update flag is not part of this reset.
-        self.delay_propagate_is_dirty_for_render.set(false);
-        self.delay_propagate_has_extra_dirty_rects.set(false);
+        self.delay_propagate_flags.set(
+            delay_flags
+                & !(super::DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER | super::DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS),
+        );
 
         self.enqueued_for_own_properties_recompute.set(false);
         if self.own_bounds_dirty.get() {
@@ -167,18 +172,27 @@ impl ServerCompositionVisual {
             }
         }
 
+        let mut has_moved = false;
         if self.combined_transform_dirty.get() {
             // With the WinUI members (the relative adjustments, the rotation
             // axis, pixel snapping) applied; a visual with a
             // `ParentForTransform` is completed by the adorner pass.
-            self.set_own_transform(self.compute_own_transform_from_properties(self.transform_matrix()));
+            let transform = self.compute_own_transform_from_properties(self.transform_matrix());
+            let before = self.own_transform.get();
+            let is_same = self.transform_dirty_by_size.replace(false) && before == transform;
+            self.set_own_transform(transform);
             if self.parent_for_transform().is_some() {
                 self.adorner_helper_enqueue_for_adorner_update();
             }
 
-            set_dirty_for_render = true;
-            set_dirty_bounds = true;
+            if !is_same {
+                // Not upstream: what it shows may be moved in the layer (section 9.152).
+                has_moved = self.transform_changed(before, set_dirty_for_render || self.composition_fields_dirty.get());
+                set_dirty_for_render |= !has_moved;
+                set_dirty_bounds = true;
+            }
 
+            // Told for a new size, too: an adorner is clipped to that of the visual it is for.
             self.att_helper_combined_transform_changed();
         }
 
@@ -188,6 +202,9 @@ impl ServerCompositionVisual {
         self.clip_size_dirty.set(false);
         self.combined_transform_dirty.set(false);
         self.composition_fields_dirty.set(false);
+        if has_moved {
+            return self.propagate_move(set_has_extra_dirty_rect);
+        }
         self.propagate_flags(set_dirty_bounds, set_dirty_for_render, set_has_extra_dirty_rect);
     }
 }

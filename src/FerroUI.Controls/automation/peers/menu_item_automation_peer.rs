@@ -12,9 +12,9 @@ use crate::automation::{
 use crate::i_menu_element::as_menu_element;
 use crate::primitives::AccessText;
 use crate::{MenuItem, MenuItemToggleType};
-use ferroui_base::data::core::ValueType;
+use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::{
-    ferro_class, instantiate, AnyValue, BoxedValue, FerroObjectImpl, FerroObjectImplExt,
+    ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt,
     FerroPropertyChangedEventArgs, Ref,
 };
 use std::rc::Rc;
@@ -86,12 +86,8 @@ impl AutomationPeerImpl for MenuItemAutomationPeer {
 
         if result.is_none() {
             let header = this.owner().header();
-            let header = header.as_ref().and_then(|header| {
-                let header: &dyn AnyValue = &**header;
-                header.downcast_ref::<String>()
-            });
-            if let Some(header) = header {
-                result = AccessText::remove_access_key_marker(Some(header));
+            if let Some(header) = header.as_ref().and_then(|header| ValueTypes::text_of(&**header)) {
+                result = AccessText::remove_access_key_marker(Some(&header));
             }
         }
 

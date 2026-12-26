@@ -1,0 +1,29 @@
+<Project>
+  <!-- An application whose published size is measured (scripts/dotnet_published.py). `Official` builds the same source with the official packages. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <OfficialVersion Condition="'$(OfficialVersion)' == ''">12.2.2</OfficialVersion>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <!-- Not the options themselves: those would go to the libraries of this repository, too. -->
+    <PublishAot Condition="'$(Aot)' == 'true'">true</PublishAot>
+    <PublishTrimmed Condition="'$(Trim)' == 'true'">true</PublishTrimmed>
+    <SelfContained Condition="'$(Trim)' == 'true'">true</SelfContained>
+    <BaseIntermediateOutputPath Condition="'$(Official)' == 'true'">obj/official/</BaseIntermediateOutputPath>
+    <BaseOutputPath Condition="'$(Official)' == 'true'">bin/official/</BaseOutputPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Official)' == 'true'">
+    <PackageReference Include="Avalonia" Version="$(OfficialVersion)" />
+    <PackageReference Include="Avalonia.Desktop" Version="$(OfficialVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(OfficialVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Official)' != 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Avalonia.Desktop/Avalonia.Desktop.csproj" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../src/Avalonia.Themes.Fluent/Avalonia.Themes.Fluent.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Published.cs" Link="Published.cs" />
+  </ItemGroup>
+</Project>

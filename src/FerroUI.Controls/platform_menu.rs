@@ -453,10 +453,7 @@ fn address(object: &FerroObject) -> usize {
     object as *const FerroObject as usize
 }
 
-fn has_local<T>(object: &FerroObject, property: &'static ferroui_base::StyledProperty<Option<T>>) -> bool
-where
-    Option<T>: ferroui_base::StyledValue,
-{
+fn has_local<T: ferroui_base::StyledValue>(object: &FerroObject, property: &'static ferroui_base::StyledProperty<Option<T>>) -> bool {
     object.get_local_value(property).flatten().is_some()
 }
 
@@ -525,7 +522,7 @@ impl ItemTable {
             }
             let header = match item.header() {
                 None => String::new(),
-                Some(header) => header.downcast_ref::<String>()?.clone(),
+                Some(header) => ferroui_base::data::core::ValueTypes::text_of(&*header)?.into_owned(),
             };
             let access_key = AccessText::find_access_key_marker(&header).and_then(|index| header[index + 1..].chars().next());
             let text = AccessText::remove_access_key_marker(Some(&header)).unwrap_or_default();

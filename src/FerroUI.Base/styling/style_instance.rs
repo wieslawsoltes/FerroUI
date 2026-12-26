@@ -2,7 +2,7 @@ use super::activators::{IStyleActivator, IStyleActivatorSink};
 use super::{ISetterInstance, IStyleInstance, SetterInstance, SetterInstanceKind, StyleBase};
 use crate::animation::IAnimation;
 use crate::data::BindingPriority;
-use crate::property_store::{FrameType, ValueFrame, ValueFrameBase};
+use crate::property_store::{FrameType, SharedEntries, ValueFrame, ValueFrameBase};
 use crate::reactive::{IObservable, IObserver, LightweightSubject, Subscription};
 use crate::utilities::OptionCell;
 use crate::{Ref, StyledElement, WeakRef};
@@ -34,7 +34,8 @@ impl std::error::Error for DuplicateSetterError {}
 /// responsible for tracking the setter instances of the style and its
 /// activator, and is the value frame that holds the style's values in the
 /// control's value store. A style without an activator whose setters are all
-/// plain values has a single instance, shared by every control it applies to.
+/// plain values has a single instance, shared by every control it applies to. Of any other style a control has
+/// an instance of its own, with its activator and whether it is active; the plain values are shared there too.
 pub struct StyleInstance {
     base: ValueFrameBase,
     this: Weak<StyleInstance>,
@@ -61,10 +62,11 @@ impl StyleInstance {
         style: WeakRef<StyleBase>,
         activator: Option<Rc<dyn IStyleActivator>>,
         type_: FrameType,
+        entries: SharedEntries,
     ) -> Rc<Self> {
         let priority = Self::get_priority(activator.is_some());
         Rc::new_cyclic(|this| Self {
-            base: ValueFrameBase::new(priority, type_),
+            base: ValueFrameBase::with_entries(priority, type_, entries),
             this: this.clone(),
             activator,
             is_active: Cell::new(false),
@@ -119,7 +121,7 @@ impl StyleInstance {
     #[allow(dead_code)]
     pub(crate) fn add(&self, instance: SetterInstance) {
         if let Err(error) = self.try_add(instance) {
-            panic!("{error}");
+            crate::refuse!(State, return, "{error}");
         }
     }
 
@@ -153,6 +155,15 @@ impl StyleInstance {
         if let Some(trigger) = trigger {
             trigger.on_next(value);
         }
+    }
+
+    /// Whether a look at the values of some element came to the instance: it is on from then.
+    pub(crate) fn is_met(&self) -> bool {
+        self.is_active.get()
+    }
+
+    pub(crate) fn set_met(&self) {
+        self.is_active.set(true);
     }
 
     pub(crate) fn make_shared(&self) {
@@ -193,8 +204,12 @@ impl IStyleInstance for StyleInstance {
         self.activator.is_some()
     }
 
+    /// Deviation (DEVIATIONS.md, Styling): asked of the activator, as no look comes to a frame whose properties all have stronger values.
     fn is_active(&self) -> bool {
-        self.is_active.get()
+        match &self.activator {
+            Some(activator) if activator.is_subscribed() => activator.get_is_active(),
+            _ => self.is_active.get(),
+        }
     }
 }
 
@@ -225,7 +240,8 @@ impl ValueFrame for StyleInstance {
                     activator.subscribe(sink);
                     self.trigger_animations(activator.get_is_active());
                 }
-                activator.get_is_active()
+                // Deviation (DEVIATIONS.md, Styling): the activator tells when that is not what is seen here any more.
+                activator.look()
             }
             None => true,
         };

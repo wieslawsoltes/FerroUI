@@ -5,7 +5,7 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TreeDataGridSelectionMode(pub u32);
 
-ferroui_base::styled_value!(TreeDataGridSelectionMode);
+ferroui_base::styled_value!(shared TreeDataGridSelectionMode);
 
 impl TreeDataGridSelectionMode {
     /// Rows are selected.

@@ -20,6 +20,7 @@ links = "ferroui_controls_xaml"
 path = "lib.rs"
 
 [dependencies]
+smallvec = { workspace = true }
 # The hasher of identity-keyed maps on hot paths (the anchor candidates of a scroll presenter).
 rustc-hash = { workspace = true }
 ferroui-base.workspace = true
@@ -50,6 +51,10 @@ text-menu = []
 # Opt-in on desktop and browser (forwarded by `ferroui-desktop/autofill` and
 # `ferroui-browser/autofill`) and enabled by default on Android and iOS.
 autofill = []
+# What a binding of another language hears of the selections, and what a content presenter leaves to it, which has the
+# content and the templates (`language_binding`), as in the base crate: off by default, so that an application written in
+# Rust has nothing of it. The library of that binding turns it on.
+language-binding = ["ferroui-base/language-binding"]
 # The performance counters of the base crate, which the counting sites of this crate (container
 # recycling, the child of a content presenter) count into.
 perf-counters = ["ferroui-base/perf-counters"]

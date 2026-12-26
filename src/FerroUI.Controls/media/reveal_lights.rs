@@ -19,7 +19,8 @@ use ferroui_base::{
     FerroObjectImplExt, FerroProperty, Ref, StyledProperty, Visual, WeakRef,
 };
 use ferroui_base::rendering::composition::animations::ExpressionAnimation;
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 

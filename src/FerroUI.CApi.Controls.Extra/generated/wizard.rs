@@ -294,7 +294,7 @@ pub unsafe extern "C" fn ferro_wizard_requirement_new(key: *const c_char, key_le
         let key = unsafe { shim::text(key, key_length) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_controls_wizard::WizardRequirement::new(key, message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardRequirement>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardRequirement>(result));
         Ok(())
     })
 }
@@ -309,7 +309,7 @@ pub unsafe extern "C" fn ferro_wizard_step_definition_new(id: *const c_char, id_
         let instruction = unsafe { shim::text(instruction, instruction_length) }?;
         let completion = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_wizard::WizardCompletionRule>(completion)?;
         let result = ::ferroui_controls_wizard::WizardStepDefinition::new(id, title, instruction, completion);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardStepDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardStepDefinition>(result));
         Ok(())
     })
 }
@@ -323,7 +323,7 @@ pub unsafe extern "C" fn ferro_wizard_step_definition_acknowledge(id: *const c_c
         let title = unsafe { shim::text(title, title_length) }?;
         let instruction = unsafe { shim::text(instruction, instruction_length) }?;
         let result = ::ferroui_controls_wizard::WizardStepDefinition::acknowledge(id, title, instruction);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardStepDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardStepDefinition>(result));
         Ok(())
     })
 }
@@ -338,7 +338,7 @@ pub unsafe extern "C" fn ferro_wizard_step_definition_condition(id: *const c_cha
         let instruction = unsafe { shim::text(instruction, instruction_length) }?;
         let key = unsafe { shim::text(key, key_length) }?;
         let result = ::ferroui_controls_wizard::WizardStepDefinition::condition(id, title, instruction, key);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardStepDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardStepDefinition>(result));
         Ok(())
     })
 }
@@ -353,7 +353,7 @@ pub unsafe extern "C" fn ferro_wizard_step_definition_action(id: *const c_char, 
         let instruction = unsafe { shim::text(instruction, instruction_length) }?;
         let key = unsafe { shim::text(key, key_length) }?;
         let result = ::ferroui_controls_wizard::WizardStepDefinition::action(id, title, instruction, key);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardStepDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardStepDefinition>(result));
         Ok(())
     })
 }
@@ -366,7 +366,7 @@ pub unsafe extern "C" fn ferro_wizard_step_definition_with_target(this: FerroHan
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_wizard::WizardStepDefinition>(this)?;
         let target_ = unsafe { shim::text(target_, target_length) }?;
         let result = ::ferroui_controls_wizard::WizardStepDefinition::with_target(receiver, target_);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardStepDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardStepDefinition>(result));
         Ok(())
     })
 }
@@ -380,7 +380,7 @@ pub unsafe extern "C" fn ferro_wizard_step_definition_requires(this: FerroHandle
         let key = unsafe { shim::text(key, key_length) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_controls_wizard::WizardStepDefinition::requires(receiver, key, message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardStepDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardStepDefinition>(result));
         Ok(())
     })
 }
@@ -393,7 +393,7 @@ pub unsafe extern "C" fn ferro_wizard_definition_with_summary(this: FerroHandle,
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_wizard::WizardDefinition>(this)?;
         let summary = unsafe { shim::text(summary, summary_length) }?;
         let result = ::ferroui_controls_wizard::WizardDefinition::with_summary(receiver, summary);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardDefinition>(result));
         Ok(())
     })
 }
@@ -405,7 +405,7 @@ pub unsafe extern "C" fn ferro_wizard_definition_with_revision(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_wizard::WizardDefinition>(this)?;
         let result = ::ferroui_controls_wizard::WizardDefinition::with_revision(receiver, revision);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardDefinition>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardDefinition>(result));
         Ok(())
     })
 }
@@ -1154,6 +1154,20 @@ pub unsafe extern "C" fn ferro_wizard_action_ticket_scope(this: FerroHandle, buf
     })
 }
 
+/// Calls `ferroui_controls_wizard::WizardError::to_string` (generated; see `include/ferroui_wizard.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wizard_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_wizard::WizardError, _>(this, |receiver| {
+            let result = ::ferroui_controls_wizard::WizardError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_wizard::WizardSession::start` (generated; see `include/ferroui_wizard.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_wizard_session_start(definition: FerroHandle, scope: *const c_char, scope_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -1177,7 +1191,7 @@ pub unsafe extern "C" fn ferro_wizard_session_definition(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_wizard::WizardSession, _>(this, |receiver| {
             let result = ::ferroui_controls_wizard::WizardSession::definition(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_controls_wizard::WizardDefinition>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_controls_wizard::WizardDefinition>(result));
             Ok(())
         })?;
         Ok(())
@@ -1191,7 +1205,7 @@ pub unsafe extern "C" fn ferro_wizard_session_current_step(this: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_wizard::WizardSession, _>(this, |receiver| {
             let result = ::ferroui_controls_wizard::WizardSession::current_step(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_controls_wizard::WizardStepDefinition>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_controls_wizard::WizardStepDefinition>(result));
             Ok(())
         })?;
         Ok(())
@@ -1335,7 +1349,7 @@ pub unsafe extern "C" fn ferro_wizard_session_pending_action(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_wizard::WizardSession, _>(this, |receiver| {
             let result = ::ferroui_controls_wizard::WizardSession::pending_action(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_controls_wizard::WizardActionTicket>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_controls_wizard::WizardActionTicket>(result));
             Ok(())
         })?;
         Ok(())
@@ -1364,7 +1378,7 @@ pub unsafe extern "C" fn ferro_wizard_session_readiness(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_wizard::WizardSession, _>(this, |receiver| {
             let result = ::ferroui_controls_wizard::WizardSession::readiness(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardStepReadiness>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardStepReadiness>(result));
             Ok(())
         })?;
         Ok(())
@@ -1409,7 +1423,7 @@ pub unsafe extern "C" fn ferro_wizard_session_next(this: FerroHandle, out: *mut 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardAdvance>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardAdvance>(result));
             Ok(())
         })?;
         Ok(())
@@ -1462,7 +1476,7 @@ pub unsafe extern "C" fn ferro_wizard_session_begin_action(this: FerroHandle, ke
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardActionTicket>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardActionTicket>(result));
             Ok(())
         })?;
         Ok(())
@@ -1546,7 +1560,7 @@ pub unsafe extern "C" fn ferro_wizard_session_checkpoint(this: FerroHandle, out:
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_wizard::WizardSession, _>(this, |receiver| {
             let result = ::ferroui_controls_wizard::WizardSession::checkpoint(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_wizard::WizardCheckpoint>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_wizard::WizardCheckpoint>(result));
             Ok(())
         })?;
         Ok(())

@@ -27,3 +27,12 @@
 26	method ferroui_designer_support::remote::html_transport::SimpleWebSocket::send_message
 27	method ferroui_designer_support::remote::html_transport::SimpleWebSocket::receive_message
 28	method ferroui_designer_support::remote::html_transport::SimpleWebSocketMessage::as_string
+29	static_method ferroui_designer_support::remote::html_transport::HtmlWebSocketTransport::new
+30	function ferroui_designer_support::set_render_scaling
+31	function ferroui_designer_support::size_to_content
+32	enum ferroui_designer_support::remote::TransportError
+33	function ferroui_designer_support::remote::usage
+34	struct ferroui_designer_support::remote::PreviewerWindowingPlatform
+35	method ferroui_designer_support::remote::CommandLineArgs::connect
+36	method ferroui_designer_support::remote::CommandLineArgs::html_transport
+37	static_method ferroui_designer_support::remote::PreviewerWindowingPlatform::initialize

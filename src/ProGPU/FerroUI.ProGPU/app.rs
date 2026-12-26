@@ -6,8 +6,26 @@ use crate::platform::ProGpuPlatformRenderInterface;
 use crate::text_shaper::ProGpuTextShaper;
 use ferroui_base::platform::{IFontManagerImpl, IPlatformRenderInterface, ITextShaperImpl};
 use ferroui_base::FerroLocator;
+#[cfg(feature = "app-builder")]
 use ferroui_controls::AppBuilder;
 use std::rc::Rc;
+
+/// Constructs standalone ProGPU render interface, font manager, and text shaper without touching [`FerroLocator`].
+pub fn create_standalone() -> (Rc<dyn IPlatformRenderInterface>, Rc<dyn IFontManagerImpl>, Rc<dyn ITextShaperImpl>) {
+    let use_direct_ot = std::env::var("FERROUI_TEXT_SHAPER")
+        .ok()
+        .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "direct-ot" | "direct_ot" | "directot"));
+    let text_shaper: Rc<dyn ITextShaperImpl> = if use_direct_ot {
+        Rc::new(DirectOpenTypeTextShaper::new())
+    } else {
+        Rc::new(ProGpuTextShaper::new())
+    };
+    (
+        Rc::new(ProGpuPlatformRenderInterface::new()),
+        Rc::new(ProGpuFontManager::new()),
+        text_shaper,
+    )
+}
 
 /// Registers the render interface and the font manager of the backend in the service locator.
 pub fn initialize() {
@@ -42,6 +60,7 @@ pub fn initialize_direct_ot_text_shaping() {
 }
 
 /// The ProGPU backend in the application builder.
+#[cfg(feature = "app-builder")]
 pub trait ProGpuApplicationExtensions {
     /// Draws the application with the ProGPU backend and lays its text out with the text stack
     /// of the engine: the catalog of the system fonts, the faces and the OpenType shaper. An
@@ -55,6 +74,7 @@ pub trait ProGpuApplicationExtensions {
     fn use_progpu_direct_ot(&self) -> AppBuilder;
 }
 
+#[cfg(feature = "app-builder")]
 impl ProGpuApplicationExtensions for AppBuilder {
     fn use_progpu(&self) -> AppBuilder {
         self.use_rendering_subsystem(initialize, "ProGPU").use_text_shaping_subsystem(initialize_text_shaping, "ProGPU")

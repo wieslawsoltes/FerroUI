@@ -16,6 +16,7 @@ use crate::templates::{
 };
 use crate::test_support::{string_of, test_scope, TestRoot, TestScope};
 use crate::testing::{create_split_view_list_box_theme, TestServices, UnitTestApplication, UnitTestApplicationScope};
+use crate::items_source::{box_item, IItemsList};
 use crate::{
     unbox_item, Border, Control, Grid, ItemsControl, ItemsSource, ListBox, ListBoxItem, Panel, RowDefinitions,
     ScrollViewer, SelectionMode, SplitView, SplitViewDisplayMode, TextBlock, VirtualizingStackPanel, Window,
@@ -682,4 +683,140 @@ fn ghost_item_test_scroll_to_management() {
     // ghost.
     let visible = visible_children(&panel);
     assert_eq!(target.get_realized_containers().len(), visible.len());
+}
+
+// ---------------------------------------------------------------------------
+// The selected item is out of view when the items change
+// ---------------------------------------------------------------------------
+
+/// A list box of a hundred items that has scrolled to the selected one, number 20, and back.
+fn auto_scroll_target_with_out_of_view_selection() -> (Ref<ListBox>, Rc<FerroList<String>>, Ref<TestRoot>) {
+    let items = numbered_list(100);
+    let target = ListBox::new();
+    target.set_template(Some(list_box_template()));
+    target.set_items_source(Some(items.clone().into()));
+    target.set_item_template(Some(FuncDataTemplate::for_type::<String>(
+        |_, _| {
+            let border = Border::new();
+            border.set_height(10.0);
+            Some(border.upcast())
+        },
+        false,
+    )));
+    target.set_auto_scroll_to_selected_item(true);
+    let root = prepare(&target);
+
+    target.set_selected_index(20);
+    root.layout_manager().execute_layout_pass();
+    assert_realized_items(&target, (11..=20).map(|x| format!("Item {x}")));
+
+    target.scroll().and_then(|x| x.cast::<ScrollViewer>()).expect("no scroll viewer").set_offset(Vector::default());
+    root.layout_manager().execute_layout_pass();
+    assert_realized_items(&target, (0..10).map(|x| format!("Item {x}")));
+
+    (target, items, root)
+}
+
+fn assert_realized_items(target: &ListBox, expected: impl Iterator<Item = String>) {
+    let realized = realized_list_box_items(target);
+    let shown: Vec<_> = realized.iter().map(|x| content_string(x).unwrap()).collect();
+    assert_eq!(expected.collect::<Vec<_>>(), shown);
+    for container in &realized {
+        let item = target.items().get_at(target.index_from_container(&container.clone().upcast()) as usize);
+        assert_eq!(item.as_ref().and_then(string_of), content_string(container));
+    }
+}
+
+#[test]
+fn removing_item_before_out_of_view_selection_with_auto_scroll_to_selected_item_keeps_containers_in_sync() {
+    let _app = start();
+    let (target, items, root) = auto_scroll_target_with_out_of_view_selection();
+
+    items.remove_at(0);
+    root.layout_manager().execute_layout_pass();
+
+    assert_eq!(19, target.selected_index());
+    assert_realized_items(&target, (11..=20).map(|x| format!("Item {x}")));
+}
+
+#[test]
+fn inserting_item_at_out_of_view_selection_with_auto_scroll_to_selected_item_keeps_containers_in_sync() {
+    let _app = start();
+    let (target, items, root) = auto_scroll_target_with_out_of_view_selection();
+
+    items.insert(20, "Inserted".to_string());
+    root.layout_manager().execute_layout_pass();
+
+    assert_eq!(21, target.selected_index());
+    assert_realized_items(&target, (12..20).map(|x| format!("Item {x}")).chain(["Inserted".to_string(), "Item 20".to_string()]));
+}
+
+/// The numbers from zero as items, which counts how often one is read.
+struct ReadNumbers {
+    count: usize,
+    reads: Cell<usize>,
+}
+
+impl IItemsList for ReadNumbers {
+    fn count(&self) -> usize {
+        self.count
+    }
+
+    fn get_at(&self, index: usize) -> Option<BoxedValue> {
+        self.reads.set(self.reads.get() + 1);
+        box_item(&(index as i32))
+    }
+
+    fn index_of(&self, item: &Option<BoxedValue>) -> i32 {
+        unbox_item::<i32>(item).unwrap_or(-1)
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+
+// Not from the reference tests.
+#[test]
+fn a_change_of_the_selection_reads_the_items_it_selects_and_not_all_that_are_selected() {
+    let _app = start();
+    let reads_beside_the_selected_ones = |count: usize, is_list_asked_for: bool| {
+        let items = Rc::new(ReadNumbers { count, reads: Cell::new(0) });
+        let target = ListBox::new();
+        target.set_template(Some(list_box_template()));
+        target.set_items_panel(virtualizing_items_panel(None));
+        target.set_item_template(text_block_template::<i32>());
+        target.set_items_source(Some(ItemsSource::new(items.clone())));
+        target.set_selection_mode(SelectionMode::MULTIPLE);
+        let _root = prepare(&target);
+        if is_list_asked_for {
+            target.selected_items();
+        }
+        let selected_containers = || {
+            let containers = realized_list_box_items(&target);
+            assert!(containers.len() > 1 && containers.len() < 10);
+            containers.iter().filter(|container| container.is_selected()).count()
+        };
+        let reads = |change: &dyn Fn()| {
+            items.reads.set(0);
+            change();
+            items.reads.get()
+        };
+
+        let everything = reads(&|| target.select_all());
+        assert_eq!(selected_containers(), target.get_realized_containers().len());
+        let one = reads(&|| target.set_selected_index(1));
+        assert_eq!((selected_containers(), target.selected_index()), (1, 1));
+        target.select_all();
+        let all_but_a_few = reads(&|| target.selection().deselect_range(0, 5));
+        assert_eq!(selected_containers(), 0);
+        let nothing = reads(&|| target.unselect_all());
+        (everything - count, one, all_but_a_few, nothing)
+    };
+
+    for is_list_asked_for in [false, true] {
+        let of_few = reads_beside_the_selected_ones(100, is_list_asked_for);
+        assert_eq!(of_few, reads_beside_the_selected_ones(10_000, is_list_asked_for));
+        assert!(of_few.0 + of_few.1 + of_few.2 + of_few.3 < 40, "{of_few:?}");
+    }
 }

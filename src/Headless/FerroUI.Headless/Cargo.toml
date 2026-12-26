@@ -21,6 +21,9 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 # the benchmarks render shapes into them, as upstream's benchmark project does through its access to the
 # internals of the platform.
 testing = []
+# What a binding of another language needs beside the Rust API: options its applications hold and change (`SharedHeadlessOptions`), and
+# what a call goes on with that is refused because there is no platform (`stand_in`).
+language-binding = ["ferroui-base/language-binding", "ferroui-controls/language-binding"]
 # Opt-in offscreen Vulkan GPU surface (`OffscreenVulkanGraphics` / `VK_EXT_headless_surface`, #2412).
 # Off by default so standard headless builds carry zero Vulkan dependency.
 vulkan = ["dep:ferroui-vulkan"]
@@ -40,6 +43,11 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 # headless platform (`unit_tests/headless_probe_tests.rs`) have the theme. Neither crate is built on this one.
 ferroui-themes-simple = { workspace = true }
 ferroui-skia = { workspace = true }
+
+# A program of its own for what a binding of another language switches for its process.
+[[test]]
+name = "calls_without_a_platform"
+required-features = ["language-binding"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

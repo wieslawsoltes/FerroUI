@@ -1822,6 +1822,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-accessibility-contracts"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-controls",
+]
+
+[[package]]
 name = "ferroui-android"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -1884,20 +1891,29 @@ dependencies = [
  "ferroui-base",
  "ferroui-browser",
  "ferroui-capi",
+ "ferroui-capi-base",
+ "ferroui-capi-controls",
+ "ferroui-capi-controls-extra",
+ "ferroui-capi-frameworks",
+ "ferroui-capi-platform",
  "ferroui-controls",
  "ferroui-controls-color-picker",
+ "ferroui-designer-support",
+ "ferroui-dialogs",
  "ferroui-direct2d",
- "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-headless",
  "ferroui-ios",
  "ferroui-linuxframebuffer",
+ "ferroui-markup",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",
+ "ferroui-opengl",
  "ferroui-progpu",
  "ferroui-progpu-rust",
  "ferroui-quartz",
+ "ferroui-remote-protocol",
  "ferroui-skia",
  "ferroui-skia-capi",
  "ferroui-themes-fluent",
@@ -1906,12 +1922,13 @@ dependencies = [
  "ferroui-themes-simple",
  "ferroui-themes-winui",
  "ferroui-vello",
+ "ferroui-vulkan",
  "ferroui-wayland",
  "ferroui-win32",
  "ferroui-x11",
- "png",
  "skia-safe",
  "url",
+ "xamlx",
 ]
 
 [[package]]
@@ -1920,12 +1937,14 @@ version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
  "ferroui-build-scan",
+ "ferroui-geometry",
  "ferroui-ident-macros",
  "ferroui-markup-syntax",
  "ferroui-system",
  "icu_locale_core",
  "libc",
  "percent-encoding",
+ "raw-window-handle",
  "rust_decimal",
  "rustc-hash 2.1.3",
  "serde_json",
@@ -2306,6 +2325,7 @@ dependencies = [
  "icu_calendar",
  "icu_datetime",
  "rustc-hash 2.1.3",
+ "smallvec",
  "url",
 ]
 
@@ -3120,6 +3140,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-geometry"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-system",
+]
+
+[[package]]
+name = "ferroui-graphics-contracts"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-geometry",
+]
+
+[[package]]
 name = "ferroui-harfbuzz"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3283,6 +3318,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-linux-common"
+version = "0.7.0-preview.1"
+dependencies = [
+ "bitflags 2.13.2",
+ "ferroui-base",
+ "ferroui-system",
+ "libc",
+ "url",
+]
+
+[[package]]
 name = "ferroui-linuxframebuffer"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -3352,6 +3398,7 @@ dependencies = [
  "ferroui-build-scan",
  "ferroui-controls",
  "ferroui-markup",
+ "smallvec",
  "url",
 ]
 
@@ -3825,6 +3872,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-platform-core"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-geometry",
+ "ferroui-system",
+ "raw-window-handle",
+]
+
+[[package]]
 name = "ferroui-pretext"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -4091,6 +4148,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-render"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-direct2d",
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
+ "ferroui-harfbuzz",
+ "ferroui-quartz",
+ "ferroui-rendering-contracts",
+ "ferroui-skia",
+ "ferroui-vello",
+]
+
+[[package]]
 name = "ferroui-render-backends-comparison"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -4148,6 +4219,15 @@ dependencies = [
  "ferroui-skia",
  "ferroui-vello",
  "serde_json",
+]
+
+[[package]]
+name = "ferroui-rendering-contracts"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-geometry",
+ "ferroui-graphics-contracts",
 ]
 
 [[package]]
@@ -4342,6 +4422,18 @@ dependencies = [
  "ferroui-reactiveui-controls",
  "ferroui-static-view-locator",
  "ferroui-static-view-locator-build",
+]
+
+[[package]]
+name = "ferroui-style-benchmarks"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-themes-fluent",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
 ]
 
 [[package]]
@@ -4603,6 +4695,7 @@ dependencies = [
  "ash",
  "ferroui-base",
  "ferroui-render3d",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -4616,12 +4709,12 @@ dependencies = [
  "ferroui-dialogs",
  "ferroui-freedesktop",
  "ferroui-harfbuzz",
+ "ferroui-linux-common",
  "ferroui-opengl",
  "ferroui-printing",
  "ferroui-skia",
  "ferroui-themes-simple",
  "ferroui-vulkan",
- "ferroui-x11",
  "libc",
  "wayland-backend",
  "wayland-client",
@@ -4673,6 +4766,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-window"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-native",
+ "ferroui-platform-core",
+ "ferroui-wayland",
+ "ferroui-win32",
+ "ferroui-windowing-contracts",
+ "ferroui-x11",
+ "raw-window-handle",
+]
+
+[[package]]
+name = "ferroui-windowing-contracts"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-accessibility-contracts",
+ "ferroui-controls",
+ "ferroui-graphics-contracts",
+ "ferroui-platform-core",
+ "raw-window-handle",
+]
+
+[[package]]
 name = "ferroui-winui"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -4697,6 +4814,7 @@ dependencies = [
  "ferroui-dialogs",
  "ferroui-freedesktop",
  "ferroui-harfbuzz",
+ "ferroui-linux-common",
  "ferroui-opengl",
  "ferroui-printing",
  "ferroui-skia",

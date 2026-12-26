@@ -83,7 +83,7 @@ ferro_properties! {
 #[derive(Clone)]
 struct AttachedSubscription(Rc<SourceObservation>);
 
-ferroui_base::styled_value!(AttachedSubscription);
+ferroui_base::styled_value!(shared AttachedSubscription);
 impl PartialEq for AttachedSubscription {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)
@@ -93,7 +93,7 @@ impl PartialEq for AttachedSubscription {
 #[derive(Clone)]
 struct FlowOverride(Rc<FlowOverrideInner>);
 
-ferroui_base::styled_value!(FlowOverride);
+ferroui_base::styled_value!(shared FlowOverride);
 struct FlowOverrideInner {
     value: FlowDirection,
     entry: Rc<dyn IDisposable>,

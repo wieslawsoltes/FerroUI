@@ -16,7 +16,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct AnimationBuilderRef(pub Rc<dyn IAnimationBuilder>);
 
-ferroui_base::styled_value!(AnimationBuilderRef);
+ferroui_base::styled_value!(shared AnimationBuilderRef);
 
 impl AnimationBuilderRef {
     /// The handle of `builder`.

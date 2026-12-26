@@ -283,5 +283,7 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_motion_keyframe_new(0.0, 0, std::ptr::null_mut()) } < 0, "ferro_motion_keyframe_new");
     assert!(unsafe { ferro_motion_keyframe_with_ease(0, 0, std::ptr::null_mut()) } < 0, "ferro_motion_keyframe_with_ease");
     assert!(unsafe { ferro_property_value_spec_resolve_keyframes(0, 0, 0, 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_property_value_spec_resolve_keyframes");
+    assert!(unsafe { ferro_motion_object_ref_value_equals(0, 0, std::ptr::null_mut()) } < 0, "ferro_motion_object_ref_value_equals");
+    assert!(unsafe { ferro_motion_object_ref_value_hash(0, std::ptr::null_mut()) } < 0, "ferro_motion_object_ref_value_hash");
 }
 

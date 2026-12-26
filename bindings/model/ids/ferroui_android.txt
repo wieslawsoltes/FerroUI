@@ -81,3 +81,5 @@
 80	method ferroui_android::platform::AndroidOverlaySurfaceProvider::backend
 81	method ferroui_android::platform::AndroidOverlaySurfaceProvider::active_tile_count
 82	method ferroui_android::platform::AndroidOverlaySurfaceProvider::should_intercept_touch
+83	method ferroui_android::automation::NodeActionError::to_string
+84	method ferroui_android::AndroidRenderingMode::to_string

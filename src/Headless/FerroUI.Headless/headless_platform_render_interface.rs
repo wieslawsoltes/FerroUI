@@ -35,7 +35,7 @@ pub(crate) struct HeadlessPlatformRenderInterface {
 }
 
 impl HeadlessPlatformRenderInterface {
-    fn new() -> Rc<HeadlessPlatformRenderInterface> {
+    pub(crate) fn new() -> Rc<HeadlessPlatformRenderInterface> {
         Rc::new_cyclic(|this| HeadlessPlatformRenderInterface { this: this.clone() })
     }
 
@@ -77,6 +77,12 @@ impl HeadlessPlatformRenderInterface {
     fn rc(&self) -> Rc<HeadlessPlatformRenderInterface> {
         self.this.upgrade().expect("the render interface is alive while it is used")
     }
+}
+
+/// The render interface that draws nothing, for a thread beside the one of the application that makes bitmaps: each has services of its own.
+#[cfg(feature = "language-binding")]
+pub fn headless_render_interface() -> Rc<dyn IPlatformRenderInterface> {
+    HeadlessPlatformRenderInterface::create()
 }
 
 /// A bitmap of one device-independent pixel at 96 DPI: what the interface

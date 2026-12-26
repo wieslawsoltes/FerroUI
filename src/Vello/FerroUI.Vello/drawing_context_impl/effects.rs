@@ -1048,18 +1048,12 @@ impl DrawingContextImpl {
         self.draw_image_at_pixels(image, position.x, position.y);
     }
 
-    /// Ends the source of a pixel operation that is being recorded.
-    pub(super) fn end_pixel_source(&mut self) {
-        #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
-        self.end_gpu_pixel_source();
-    }
-
     /// Ends the source of a pixel operation that is recorded: its scene is
     /// rendered into a texture of the pool, which is the result of the
     /// operation when it is the first source, and is combined into the
     /// result by the pass of the operation otherwise.
     #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
-    fn end_gpu_pixel_source(&mut self) {
+    pub(super) fn end_pixel_source(&mut self) {
         let Some(mut frame) = self.pixel_operation_stack.pop() else {
             panic!("The pixel operation stack is empty");
         };

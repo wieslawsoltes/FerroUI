@@ -20,20 +20,18 @@ impl BitmapMemory {
     ///
     /// Panics when the size is negative or too large.
     pub fn new(format: PixelFormat, alpha_format: AlphaFormat, size: PixelSize) -> Self {
-        assert!(size.width >= 0 && size.height >= 0, "invalid bitmap size {}x{}", size.width, size.height);
-
         let bytes_per_pixel = (format.bits_per_pixel() as i32 + 7) / 8;
-
-        let row_bytes = size
-            .width
-            .checked_mul(bytes_per_pixel)
-            .and_then(|bytes| bytes.checked_add(3))
-            .map(|bytes| 4 * (bytes / 4))
-            .unwrap_or_else(|| panic!("bitmap too wide: {} pixels of {format}", size.width));
-
-        let memory_size = row_bytes
-            .checked_mul(size.height)
-            .unwrap_or_else(|| panic!("bitmap too large: {}x{} pixels of {format}", size.width, size.height));
+        let row = size.width.checked_mul(bytes_per_pixel).and_then(|bytes| bytes.checked_add(3)).map(|bytes| 4 * (bytes / 4));
+        let rows = row.filter(|_| size.width >= 0 && size.height >= 0).and_then(|row| Some((row, row.checked_mul(size.height)?)));
+        let Some((row_bytes, memory_size)) = rows else {
+            crate::refuse!(
+                Argument,
+                return Self { data: Vec::new(), size: PixelSize::default(), row_bytes: 0, format, alpha_format },
+                "a bitmap of {format} cannot have the size {}x{}",
+                size.width,
+                size.height
+            );
+        };
 
         Self { data: vec![0; memory_size as usize], size, row_bytes, format, alpha_format }
     }

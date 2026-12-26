@@ -10,6 +10,7 @@ pub use progpu::ray_tracing;
 mod aat_morx;
 mod app;
 mod bitmap;
+mod cache_budget;
 mod color_glyph;
 mod context;
 mod device;
@@ -41,10 +42,9 @@ mod typeface;
 #[cfg(any(target_os = "linux", windows, target_os = "android"))]
 mod window_surface;
 
-pub use app::{
-    initialize, initialize_direct_ot_text_shaping, initialize_text_shaping,
-    ProGpuRustApplicationExtensions,
-};
+pub use app::{create_standalone, initialize, initialize_direct_ot_text_shaping, initialize_text_shaping};
+#[cfg(feature = "app-builder")]
+pub use app::ProGpuRustApplicationExtensions;
 pub use bitmap::ProGpuBitmap;
 pub use context::ProGpuContext;
 pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};
@@ -59,6 +59,8 @@ pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
 pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
+/// Zero-locator alias for [`ProGpuPlatformRenderInterface`].
+pub type ProGpuRustRenderInterface = ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
 pub use scene::{SceneBuildError, SceneBuilder};
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};

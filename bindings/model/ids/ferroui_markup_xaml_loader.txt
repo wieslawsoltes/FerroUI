@@ -333,3 +333,6 @@
 332	method ferroui_markup_xaml_loader::compiler_extensions::XamlIlPropertyInfoAccessorFactoryEmitter::emit_load_ferro_property_accessor_factory
 333	constructor ferroui_markup_xaml_loader::compiler_extensions::XamlIlTrampolineBuilder::new
 334	method ferroui_markup_xaml_loader::core_table::CoreType::full_name
+335	method ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext::documents
+336	method ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::to_string
+337	method ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument::to_string

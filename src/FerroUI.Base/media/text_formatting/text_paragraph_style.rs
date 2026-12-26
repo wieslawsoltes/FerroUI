@@ -1,3 +1,4 @@
+use ferroui_system::collections::SharedSort;
 use std::rc::Rc;
 
 use crate::media::{FlowDirection, TextAlignment, TextDecorationCollection, TextLineBounds, TextWrapping};
@@ -42,7 +43,7 @@ impl TextParagraphStyle {
             return Some(styles);
         }
         let mut values: Vec<_> = styles.iter().filter(|span| span.start() >= 0 && span.length() >= 0).cloned().collect();
-        values.sort_by_key(ValueSpan::start);
+        values.sort_shared_by_key(ValueSpan::start);
         (!values.is_empty()).then(|| Rc::from(values))
     }
 

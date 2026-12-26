@@ -133,6 +133,7 @@ fn built_control(built: BoxedValue) -> Option<Ref<Control>> {
 
 impl ListReorderDragBehavior {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ItemDragBehavior::construct(),
@@ -152,7 +153,7 @@ impl ListReorderDragBehavior {
 
     /// Creates the behavior.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets template used to build placeholder shown while reordering.

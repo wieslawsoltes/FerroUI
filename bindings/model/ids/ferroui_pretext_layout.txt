@@ -20,3 +20,5 @@
 19	static_method ferroui_pretext_layout::PreparedTextMetrics::collect_wrap_metrics
 20	static_method ferroui_pretext_layout::PreparedTextMetrics::find_tight_wrap_metrics
 21	static_method ferroui_pretext_layout::PreparedTextMetrics::is_end
+22	method ferroui_pretext_layout::LayoutError::to_string
+23	static_method ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots

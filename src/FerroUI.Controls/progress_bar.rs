@@ -36,6 +36,17 @@ pub struct ProgressBarTemplateSettings {
     indeterminate_ending_offset: Cell<f64>,
 }
 
+ferroui_base::ferro_cells!(ProgressBarTemplateSettings {
+    container2_animation_end_position,
+    container2_animation_start_position,
+    container2_width,
+    container_animation_end_position,
+    container_animation_start_position,
+    container_width,
+    indeterminate_ending_offset,
+    indeterminate_starting_offset,
+});
+
 ferro_class!(ProgressBarTemplateSettings: FerroObject);
 ferroui_base::ferro_class_info!(ProgressBarTemplateSettings {
     new: ProgressBarTemplateSettings::new,
@@ -270,6 +281,8 @@ pub struct ProgressBar {
     template_settings: Ref<ProgressBarTemplateSettings>,
 }
 
+ferroui_base::ferro_cells!(ProgressBar { percentage });
+
 ferro_class!(ProgressBar: RangeBase);
 // The `markup:` part is declared here and not generated: `TemplateSettings` is a plain property
 // (a property of the class that is not a registered one), which the bindings of the control
@@ -294,7 +307,16 @@ impl ControlImpl for ProgressBar {
     }
 }
 
-impl FerroObjectImpl for ProgressBar {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ProgressBar {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Value" | "Minimum" | "Maximum" | "IsIndeterminate" | "Orientation" | "ShowPaused" | "ShowError"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes(Some(this.is_indeterminate()), Some(this.orientation()));
@@ -325,7 +347,7 @@ impl FerroObjectImpl for ProgressBar {
             this.update_state_classes();
         }
     }
-}
+} }
 
 impl LayoutableImpl for ProgressBar {
     fn arrange_override(this: &Self, final_size: Size) -> Size {
@@ -431,6 +453,7 @@ impl ProgressBar {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RangeBase::construct(),
@@ -442,7 +465,7 @@ impl ProgressBar {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The overall percentage complete of the progress.

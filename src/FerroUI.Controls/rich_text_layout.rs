@@ -1,6 +1,7 @@
 //! Block layout and reusable page continuations over the framework text formatter.
 //! Source/dependency mapping and validation: docs/porting/winui-rich-text.
 
+use ferroui_base::utilities::SharedSort;
 use crate::documents::{
     Block, EmbeddedControlRun, Inline, LineSpacingRule, LineStackingStrategy, ListNumbering,
     MarkerAlignment, MarkerType, Paragraph, RichTextDocument, TextHighlightRegion, Typography,
@@ -1561,7 +1562,7 @@ impl RichTextLayout {
             .iter()
             .flat_map(RichTextLine::visible_ranges)
             .collect();
-        ranges.sort_by_key(|range| range.start);
+        ranges.sort_shared_by_key(|range| range.start);
         let mut merged: Vec<Range<usize>> = Vec::new();
         for range in ranges {
             if let Some(last) = merged.last_mut() {
@@ -1612,7 +1613,7 @@ pub(crate) struct SelectionOverlay {
 
 /// Sorts spans and merges those that overlap or touch.
 fn merge_spans(spans: &mut Vec<Range<f64>>) {
-    spans.sort_by(|a, b| a.start.total_cmp(&b.start));
+    spans.sort_shared_by(|a, b| a.start.total_cmp(&b.start));
     let mut merged: Vec<Range<f64>> = Vec::with_capacity(spans.len());
     for span in spans.drain(..) {
         match merged.last_mut() {

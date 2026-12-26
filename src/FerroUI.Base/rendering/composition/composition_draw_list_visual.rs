@@ -1,4 +1,4 @@
-use super::composition_draw_item::{CompositionDrawItem, DrawItemList};
+use super::composition_draw_item::{CompositionDrawItem, DrawItemList, ReplacedItems};
 use super::drawing::CompositionRenderData;
 use super::generated::{
     CompositionContainerVisualProps, CompositionExperimentalAcrylicVisualHooks,
@@ -319,10 +319,32 @@ impl CompositionDrawListVisual {
             }
             positions.clear();
         }
-        let list = data.items.get_or_init(Default::default);
+        let list = self.draw_items_or_empty();
         if list.set(&self.0, items, positions) {
             self.0.register_for_serialization();
         }
+    }
+
+    /// The items the visual shows: a list without any where it never had one.
+    pub(crate) fn draw_items_or_empty(&self) -> &DrawItemList {
+        self.data().items.get_or_init(Default::default)
+    }
+
+    /// Has other drawings in ranges of the list of [`set_draw_items`](Self::set_draw_items), and the rest of it as it is.
+    pub(crate) fn set_draw_item_ranges(&self, edits: Vec<ReplacedItems>) {
+        if self.draw_items().is_some_and(|list| list.set_ranges(&self.0, edits, self.0.children().count())) {
+            self.0.register_for_serialization();
+        }
+    }
+
+    /// Has the drawings the visual shows for some neighbours of the visual tree in the order of `items`, which are all of theirs. `false` where
+    /// they are not together in the list, or are shown with child visuals between them: it is made anew then.
+    pub(crate) fn reorder_draw_items(&self, items: &[Rc<CompositionDrawItem>]) -> bool {
+        let is_done = items.is_empty() || self.draw_items().is_some_and(|list| list.reorder(&self.0, items));
+        if is_done && !items.is_empty() {
+            self.0.register_for_serialization();
+        }
+        is_done
     }
 
     /// The visual shows no drawing but its own.

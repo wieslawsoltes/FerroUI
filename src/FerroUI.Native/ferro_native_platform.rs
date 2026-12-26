@@ -197,8 +197,22 @@ impl FerroNativePlatform {
     /// [`setup_application_name`](Self::setup_application_name) for a host
     /// without an application object.
     pub fn setup_application_name_with(&self, name: Option<&str>) {
+        Self::show_application_name(&self.factory(), name);
+    }
+
+    /// Shows the name the current application has now, for a host that gives
+    /// it one after the platform was set up. Does nothing without a platform
+    /// or an application.
+    pub fn update_application_name() {
+        let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>();
+        if let Some((factory, application)) = factory.zip(Application::current()) {
+            Self::show_application_name(&factory, application.name().as_deref());
+        }
+    }
+
+    fn show_application_name(factory: &IFerroNativeFactory, name: Option<&str>) {
         if let Some(name) = name.filter(|name| !name.trim().is_empty()) {
-            if let Some(mac_options) = self.factory().get_mac_options() {
+            if let Some(mac_options) = factory.get_mac_options() {
                 mac_options.set_application_title(Some(&to_c_string(name))).check();
             }
         }
@@ -381,7 +395,13 @@ impl FerroNativePlatform {
         // records of pipelines makes them while the application builds its first screen
         // (desktop-performance.md, section 9.83).
         use ferroui_base::rendering::FirstFramePipelines;
-        if FirstFramePipelines::current() == FirstFramePipelines::Prewarm {
+        // Where a thread has been at that since the first call into the library, this one does not
+        // wait for it here, but with the first window.
+        #[cfg(feature = "language-binding")]
+        let is_made_ahead = crate::metal::ahead::goes_on();
+        #[cfg(not(feature = "language-binding"))]
+        let is_made_ahead = false;
+        if FirstFramePipelines::current() == FirstFramePipelines::Prewarm && !is_made_ahead {
             compositor.prepare_render_interface();
         }
         COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor.clone()));

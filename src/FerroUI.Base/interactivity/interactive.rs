@@ -1,3 +1,4 @@
+use super::event_route::StoredRouteHandler;
 use super::{EventRoute, IRoutedEventArgs, RouteHandler, RoutedEvent, RoutingStrategies};
 use crate::metadata::MarkupDelegate;
 use crate::BoxedValue;
@@ -15,7 +16,7 @@ pub struct RoutedEventHandlerToken(u64);
 
 struct EventSubscription {
     token: RoutedEventHandlerToken,
-    handler: RouteHandler,
+    handler: StoredRouteHandler,
     routes: RoutingStrategies,
     handled_events_too: bool,
 }
@@ -47,6 +48,11 @@ pub struct Interactive {
     event_handlers: OnceCell<Box<RefCell<Vec<EventSubscriptions>>>>,
 }
 
+impl Interactive {
+    #[doc(hidden)]
+    pub const __KIND: u16 = crate::type_kinds::INTERACTIVE;
+}
+
 ferro_class! {
     Interactive: Layoutable, virtuals InteractiveImpl: LayoutableImpl {
         /// The interactive parent of the object for bubbling and tunneling
@@ -70,18 +76,14 @@ impl Interactive {
     /// direct and bubble routes.
     pub const DEFAULT_ROUTES: RoutingStrategies = RoutingStrategies::DIRECT.union(RoutingStrategies::BUBBLE);
 
-    /// Creates the class data; see [`crate::FerroObject::construct`].
     // Kept out of line, with `Layoutable::construct` inlined into it: the code layout every
     // element construction ran with before #567 added handler methods to this file, which made
     // the compiler inline this into its callers instead (+2.3 % instructions mounting list
     // controls in the gate).
-    #[inline(never)]
-    pub fn construct() -> Self {
-        Self { base: Layoutable::construct(), event_handlers: OnceCell::new() }
-    }
+    crate::ferro_construct!(#[inline(never)] Interactive { base: Layoutable::construct(), event_handlers: OnceCell::new() });
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The number of handlers currently attached to all interactives of the
@@ -177,36 +179,12 @@ impl Interactive {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
-        // Erase the closure and event-arg marker immediately so validation, downcasting,
-        // and route registration are compiled once per `THandlerArgs` instead of per call site.
-        self.add_typed_handler::<THandlerArgs>(
-            routed_event.as_routed_event(),
-            Rc::new(handler),
-            routes,
-            handled_events_too,
-        )
-    }
-
-    #[inline(never)]
-    fn add_typed_handler<THandlerArgs: IRoutedEventArgs>(
-        &self,
-        routed_event: RoutedEvent,
-        handler: Rc<dyn Fn(&Interactive, &THandlerArgs)>,
-        routes: RoutingStrategies,
-        handled_events_too: bool,
-    ) -> RoutedEventHandlerToken {
-        if !routed_event.event_args_is::<THandlerArgs>() {
-            handler_cannot_be_attached(std::any::type_name::<THandlerArgs>(), routed_event);
+        let untyped = routed_event.as_routed_event();
+        if !untyped.event_args_is::<THandlerArgs>() {
+            handler_cannot_be_attached(crate::type_names::type_name::<THandlerArgs>(), untyped);
         }
-
-        let adapter: RouteHandler = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
-            match args.downcast_ref::<THandlerArgs>() {
-                Some(typed_args) => handler(sender, typed_args),
-                None => wrong_args_raised(std::any::type_name::<THandlerArgs>()),
-            }
-        });
-
-        self.add_erased_handler(routed_event, adapter, routes, handled_events_too)
+        let stored = make_stored_route_handler::<THandlerArgs, _>(handler);
+        self.add_erased_handler(untyped, stored, routes, handled_events_too)
     }
 
     /// Adds an untyped handler for a routed event: what markup attaches for
@@ -235,13 +213,13 @@ impl Interactive {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
-        let adapter: RouteHandler = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
+        let adapter = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
             let sender: BoxedValue = Rc::new(sender.to_ref());
             let args: BoxedValue = Rc::new(args.share());
             handler.invoke(&[Some(sender), Some(args)]);
         });
 
-        self.add_erased_handler(routed_event, adapter, routes, handled_events_too)
+        self.add_erased_handler(routed_event, StoredRouteHandler::Typed(adapter), routes, handled_events_too)
     }
 
     /// Adds an already adapted handler for a routed event.
@@ -253,13 +231,13 @@ impl Interactive {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
-        self.add_erased_handler(routed_event.as_routed_event(), handler, routes, handled_events_too)
+        self.add_erased_handler(routed_event.as_routed_event(), StoredRouteHandler::Shared(handler), routes, handled_events_too)
     }
 
     fn add_erased_handler(
         &self,
         routed_event: RoutedEvent,
-        handler: RouteHandler,
+        handler: StoredRouteHandler,
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) -> RoutedEventHandlerToken {
@@ -306,7 +284,7 @@ impl Interactive {
     /// Panics if the args have no routed event.
     pub fn raise_event(&self, e: &dyn IRoutedEventArgs) {
         let Some(routed_event) = e.routed_event() else {
-            panic!("Cannot raise an event whose RoutedEvent is null.");
+            crate::refuse!(Argument, return, "Cannot raise an event whose RoutedEvent is null.");
         };
 
         let route = self.build_event_route(&routed_event);
@@ -399,6 +377,16 @@ impl Interactive {
         TOTAL_HANDLERS_COUNT.set(TOTAL_HANDLERS_COUNT.get() + 1);
     }
 
+    /// Whether a handler of the event is attached to this object itself: who raises an event of the direct strategy, which no
+    /// other object hears, makes no arguments for it where there is none (and no class handler).
+    pub fn has_handler_for<TEventArgs: ?Sized>(&self, routed_event: &RoutedEvent<TEventArgs>) -> bool {
+        let routed_event = routed_event.as_routed_event();
+        routed_event.has_instance_handlers()
+            && self.event_handlers.get().is_some_and(|handlers| {
+                handlers.borrow().iter().any(|entry| entry.routed_event == routed_event && !entry.subscriptions.is_empty())
+            })
+    }
+
     fn add_to_event_route(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) {
         // The route takes its own references to the handlers, so handlers
         // may add or remove handlers while the event is being raised; no
@@ -408,9 +396,44 @@ impl Interactive {
 
         if let Some(entry) = event_handlers.iter().find(|entry| entry.routed_event == routed_event) {
             for sub in &entry.subscriptions {
-                route.add(this, sub.handler.clone(), sub.routes, sub.handled_events_too);
+                route.add_stored(this, sub.handler.clone(), sub.routes, sub.handled_events_too);
             }
         }
+    }
+}
+
+#[inline]
+fn make_stored_route_handler<THandlerArgs, F>(handler: F) -> StoredRouteHandler
+where
+    THandlerArgs: IRoutedEventArgs,
+    F: Fn(&Interactive, &THandlerArgs) + 'static,
+{
+    if std::mem::size_of::<F>() == 0 && !std::mem::needs_drop::<F>() {
+        // Zero-capture closure or `fn` item: store bare function pointer with zero heap allocation.
+        std::mem::forget(handler);
+        fn invoke_zst<THandlerArgs: IRoutedEventArgs, F: Fn(&Interactive, &THandlerArgs)>(
+            sender: &Interactive,
+            args: &dyn IRoutedEventArgs,
+        ) {
+            match args.downcast_ref::<THandlerArgs>() {
+                Some(typed_args) => {
+                    // SAFETY: `F` is a zero-sized `!needs_drop` type witnessed by `handler`.
+                    let f: F = unsafe { std::mem::zeroed() };
+                    f(sender, typed_args);
+                }
+                None => wrong_args_raised(crate::type_names::type_name::<THandlerArgs>()),
+            }
+        }
+        StoredRouteHandler::FnPtr(invoke_zst::<THandlerArgs, F>)
+    } else {
+        // Capturing closure: single Rc allocation instead of nested Rc(adapter(Rc(handler))).
+        let adapter = Rc::new(move |sender: &Interactive, args: &dyn IRoutedEventArgs| {
+            match args.downcast_ref::<THandlerArgs>() {
+                Some(typed_args) => handler(sender, typed_args),
+                None => wrong_args_raised(crate::type_names::type_name::<THandlerArgs>()),
+            }
+        });
+        StoredRouteHandler::Typed(adapter)
     }
 }
 
@@ -430,6 +453,6 @@ fn handler_cannot_be_attached(handler_args: &'static str, routed_event: RoutedEv
 /// The panic of args of another type on a route, compiled once for every handler type.
 #[cold]
 #[inline(never)]
-fn wrong_args_raised(expected: &'static str) -> ! {
-    panic!("Event args of the wrong type were raised: expected {expected}.")
+fn wrong_args_raised(expected: &'static str) {
+    crate::refuse!(Argument, (), "Event args of the wrong type were raised: expected {expected}.")
 }

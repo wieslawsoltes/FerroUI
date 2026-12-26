@@ -677,10 +677,7 @@ pub fn into_markup_value<T: PartialEq + 'static>(value: T) -> MarkupValue {
 /// The untyped form of a boxed typed value (the part of
 /// [`into_markup_value`] that does not depend on the type of the value).
 fn untyped_markup_value(boxed: BoxedValue) -> MarkupValue {
-    match ValueTypes::try_cast(&boxed, ValueType::of::<Option<BoxedValue>>()) {
-        Some(untyped) => untyped.downcast_ref::<Option<BoxedValue>>().cloned().flatten(),
-        None => Some(boxed),
-    }
+    ValueTypes::untyped_contents(&boxed)
 }
 
 /// Converts an untyped value to the Rust type `T` with the assignability
@@ -736,21 +733,25 @@ impl<'a> MarkupArguments<'a> {
         Ok(Self { arguments, next: 0 })
     }
 
-    /// The next argument, as a `T`.
-    pub fn next<T: Clone + 'static>(&mut self) -> Result<T, MarkupInvokeError> {
+    /// The next argument and its place.
+    #[inline(never)]
+    fn take(&mut self) -> (usize, &'a MarkupValue) {
         let index = self.next;
         self.next += 1;
-        let value = &self.arguments[index];
-        from_markup_value::<T>(value).ok_or_else(|| Self::argument_error(index, std::any::type_name::<T>(), value))
+        (index, &self.arguments[index])
+    }
+
+    /// The next argument, as a `T`.
+    pub fn next<T: Clone + 'static>(&mut self) -> Result<T, MarkupInvokeError> {
+        let (index, value) = self.take();
+        from_markup_value::<T>(value).ok_or_else(|| Self::argument_error(index, crate::type_names::type_name::<T>(), value))
     }
 
     /// Borrows an exact shared handle, or converts it with the same casts
     /// and diagnostics as an owned argument. The declaration-time receiver
     /// probe limits this to carriers whose clone only shares ownership.
     pub(super) fn shared_receiver<T: Clone + 'static>(&mut self) -> Result<std::borrow::Cow<'a, T>, MarkupInvokeError> {
-        let index = self.next;
-        self.next += 1;
-        let value = &self.arguments[index];
+        let (index, value) = self.take();
         if let Some(exact) = value.as_ref().and_then(|value| value.downcast_ref::<T>()) {
             return Ok(std::borrow::Cow::Borrowed(exact));
         }
@@ -766,7 +767,7 @@ impl<'a> MarkupArguments<'a> {
         };
         converted
             .map(std::borrow::Cow::Owned)
-            .ok_or_else(|| Self::argument_error(index, std::any::type_name::<T>(), value))
+            .ok_or_else(|| Self::argument_error(index, crate::type_names::type_name::<T>(), value))
     }
 
     /// The error of an argument that is not assignable to the type asked for.
@@ -922,6 +923,20 @@ impl MarkupConstructor {
     }
 }
 
+/// The members of a declaration that only a document or a binding of FerroUI finds by name
+/// (constructors with arguments, methods, static properties), as the declaration records them:
+/// none in the library of a language that compiles its documents itself (the feature
+/// `compiled-documents` of this crate without `named-members`). The value of a table is made at
+/// compile time, so what is not recorded is not referred to, and is not linked.
+#[doc(hidden)]
+pub const fn __named_members<T>(members: &'static [T]) -> &'static [T] {
+    if cfg!(all(feature = "compiled-documents", not(feature = "named-members"), not(test))) {
+        &[]
+    } else {
+        members
+    }
+}
+
 /// A constructor with arguments. (The parameterless constructor of a class
 /// is its [`TypeInfo::default_constructor`]; other types list it here with
 /// no parameters.)
@@ -963,7 +978,9 @@ pub struct MarkupProperty {
     /// property, for a property with a fallible setter and for a declaration
     /// whose instance type cannot be such a handle (a class of the object
     /// model, a `struct` or a contract without `this:`). See
-    /// [`typed_path`](super::typed_path).
+    /// [`typed_path`](super::typed_path). Without the feature `typed-path-metadata` of this
+    /// crate, which the run-time XAML loader enables, `None` for every property whose getter
+    /// cannot fail: generated code names the typed functions of such a property itself.
     pub typed_path_element: Option<super::typed_path::TypedPathElement>,
     /// The typed accessor functions the declaration generated for the
     /// getter and the setter (see [`MarkupEmit`]); `None` for an accessor
@@ -1655,18 +1672,20 @@ impl MarkupType {
         registry().write().unwrap_or_else(|e| e.into_inner()).insert(type_);
     }
 
-    /// [`Self::register_used`] for the metadata of `T`, which is asked of the crate that
+    /// The metadata of `T` for [`Self::register_used`], which is asked of the crate that
     /// declares `T` ([`MarkupTyped::__markup`]). With the tables of types every type is
     /// registered already and nothing is asked.
     #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test))]
     #[inline(always)]
-    pub fn register_used_of<T: MarkupTyped + ?Sized>() {}
+    pub(crate) fn used<T: MarkupTyped + ?Sized>() -> Option<fn() -> &'static MarkupType> {
+        None
+    }
 
     /// Trimmed (without `full-reflection`): see the other definition.
     #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test)))]
-    #[inline]
-    pub fn register_used_of<T: MarkupTyped + ?Sized>() {
-        Self::register_used(T::__markup());
+    #[inline(always)]
+    pub(crate) fn used<T: MarkupTyped + ?Sized>() -> Option<fn() -> &'static MarkupType> {
+        Some(T::__markup)
     }
 
     /// Registers the Rust type `H` as one more handle of the registered type `type_`: a

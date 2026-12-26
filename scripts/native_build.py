@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cross-platform native C ABI build, staging, and binary verification engine
-for FerroUI.Avalonia.Native.* and FerroUI.SkiaSharp.Native.* NuGet packages.
+for FerroUI.DotNet.Native.* and FerroUI.SkiaSharp.Native.* NuGet packages.
 
 Reads the single-source-of-truth platform matrix in `bindings/native-platforms.json`
 and builds, links, strips, hashes, and verifies native payloads across all 12
@@ -10,7 +10,7 @@ iOS device/simulator arm64, and Browser WebAssembly) plus slim renderer flavors.
 Usage:
     python3 scripts/native_build.py list
     python3 scripts/native_build.py build --rid host --crate both --out <stage>
-    python3 scripts/native_build.py build --rid linux-x64 --crate avalonia --flavor headless --out <stage>
+    python3 scripts/native_build.py build --rid linux-x64 --crate dotnet --flavor headless --out <stage>
     python3 scripts/native_build.py verify --stage <stage> [--require-rids desktop|all|linux-x64,...]
 """
 
@@ -26,9 +26,12 @@ import shutil
 import struct
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# The flavors of the library that have Skia, with its texts and its features.
+SKIA_FLAVORS = ("full", "standard")
 MATRIX_PATH = REPO_ROOT / "bindings" / "native-platforms.json"
 NOTICES_DIR = REPO_ROOT / "scripts" / "release" / "capi-notices"
 
@@ -85,9 +88,56 @@ def profile_dir_name(profile: str) -> str:
     return "debug" if profile == "dev" else profile
 
 
+def profile_setting(profile: str, key: str, profiles: dict | None = None):
+    """A setting of a profile of the workspace, its own or the one of the profile it inherits from; None where only Cargo has one."""
+    if profiles is None:
+        profiles = tomllib.loads((REPO_ROOT / "Cargo.toml").read_text(encoding="utf-8"))["profile"]
+    settings = profiles.get(profile, {})
+    if key in settings or "inherits" not in settings:
+        return settings.get(key)
+    return profile_setting(settings["inherits"], key, profiles)
+
+
 def cargo_target_dir() -> Path:
     env_dir = os.environ.get("CARGO_TARGET_DIR")
     return Path(env_dir) if env_dir else REPO_ROOT / "target"
+
+
+def paths_of_this_machine() -> list[tuple[Path, str]]:
+    """The folders a compiled crate names in the texts of its panics, and what stands for each: of two that fit, the later."""
+    cargo_home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo").absolute()
+    return [(Path.home(), "~"), (REPO_ROOT, ""), (cargo_home / "registry" / "src", ""), (cargo_home / "git" / "checkouts", ""),
+            (cargo_target_dir().absolute(), "target")]
+
+
+def without_paths(rust_target: str, env: dict[str, str]) -> list[str]:
+    """The options of Cargo with which no crate has a path of this machine in it. A flag for all crates (RUSTFLAGS) has the build script of
+    skia-bindings run again, which builds Skia, so rustc gets it from a wrapper (`rustc_without_paths.sh`). Windows starts no script in the place
+    of rustc: there the flag is given in CI, where every build is a new one."""
+    given = [f"{folder}={name}" for folder, name in paths_of_this_machine()]
+    if os.name != "nt":
+        env["FERROUI_PATHS"] = "\n".join(given)
+        return ["--config", f"build.rustc-wrapper={json.dumps(str(REPO_ROOT / 'scripts' / 'rustc_without_paths.sh'))}"]
+    if not env.get("CI"):
+        return []
+    return ["--config", f"target.{rust_target}.rustflags={json.dumps([f'--remap-path-prefix={one}' for one in given])}"]
+
+
+def count_paths(data: bytes, folders: list[Path], ending: str = "") -> int:
+    """How often a library names one of the folders, or a file there with this ending. The root of a disk is none."""
+    names = {str(folder) + os.sep for folder in folders if len(folder.parts) > 1}
+    # One in another is found with it.
+    outer = [name for name in names if not any(name != other and name.startswith(other) for other in names)]
+    return sum(len(re.findall(re.escape(name.encode()) + (rb"[^\0-\x1f]*?" + re.escape(ending.encode()) if ending else b""), data)) for name in outer)
+
+
+def paths_of_the_build(library: Path, is_static: bool) -> int:
+    """How often a built library names a folder of this machine. An archive has the objects of C++ as well, which the build scripts compile and
+    rustc does not: only the sources of Rust count there."""
+    paths = count_paths(library.read_bytes(), [folder for folder, _ in paths_of_this_machine()], ".rs" if is_static else "")
+    if paths:
+        print(f"  ! {library.name} names folders of this machine {paths} times, and verify refuses it. A crate compiled before keeps its paths: build in a new target folder.", file=sys.stderr)
+    return paths
 
 
 def dynamic_link_args(plat: dict, lib_stem: str) -> tuple[list[str], list[str]]:
@@ -173,10 +223,10 @@ def build_third_party_notices(crate_key: str, flavor: str) -> str:
     ]
     skia_license = NOTICES_DIR / "skia-LICENSE"
     hb_license = NOTICES_DIR / "harfbuzz-COPYING"
-    if crate_key == "skia" or flavor == "full":
+    if crate_key == "skia" or flavor in SKIA_FLAVORS:
         if skia_license.is_file():
             parts.extend(["--- Skia ---", skia_license.read_text(encoding="utf-8").strip(), ""])
-    if crate_key == "avalonia" and hb_license.is_file():
+    if crate_key == "dotnet" and hb_license.is_file():
         parts.extend(["--- HarfBuzz ---", hb_license.read_text(encoding="utf-8").strip(), ""])
     return "\n".join(parts) + "\n"
 
@@ -317,16 +367,16 @@ def build_one(
     profile = plat["profile"] if profile_arg == "auto" else profile_arg
     rust_target = plat["rust_target"]
 
-    effective_flavor = flavor if crate_key == "avalonia" else "full"
+    effective_flavor = flavor if crate_key == "dotnet" else "full"
     no_default = False
     features: str | None = None
-    if crate_key == "avalonia":
+    if crate_key == "dotnet":
         no_default, features = resolve_avalonia_features(matrix, plat, effective_flavor)
 
     host_triple = detect_host_triple()
     explicit_target = rust_target != host_triple
 
-    if check_skia and (crate_key == "skia" or effective_flavor == "full") and not dry_run:
+    if check_skia and (crate_key == "skia" or effective_flavor in SKIA_FLAVORS) and not dry_run:
         check_skia_features(
             cargo_pkg,
             features,
@@ -337,7 +387,7 @@ def build_one(
 
     cargo = os.environ.get("CARGO", "cargo")
     primary_is_static = plat["primary_artifact"] == "static"
-    crate_types = ["staticlib"] if primary_is_static else (["cdylib", "staticlib"] if include_static else ["cdylib"])
+    crate_type = "staticlib" if primary_is_static else "cdylib"
 
     cmd = [cargo, "rustc", "--locked", "-p", cargo_pkg, "--manifest-path", str(REPO_ROOT / "Cargo.toml"), "--lib"]
     if profile == "release":
@@ -350,24 +400,52 @@ def build_one(
         cmd.append("--no-default-features")
     if features:
         cmd += ["--features", features]
+    # An option of Cargo, not of rustc after the `--`: Cargo optimizes the whole program only when it knows that no rlib is made, which the
+    # manifest of the crate names too.
+    cmd += ["--crate-type", crate_type]
 
     link_args, rustc_args = ([], []) if primary_is_static else dynamic_link_args(plat, lib_stem)
-    cmd += ["--", "--crate-type", ",".join(crate_types), *rustc_args]
+    cmd += ["--", *rustc_args]
     for arg in link_args:
         cmd += ["-C", f"link-arg={arg}"]
 
     env = os.environ.copy()
+    cmd[2:2] = without_paths(rust_target, env)
+    archive_cmd, archive_features = None, features
+    if include_static and not primary_is_static:
+        # The archive a program compiled ahead of time is linked with: it enters the classes it uses itself (docs/binary-size.md, 4.43), so its themes
+        # and tables do not name all of them, as those of a library that is loaded do.
+        archive_cmd = [*cmd[: cmd.index("--crate-type")], "--crate-type", "staticlib"]
+        if crate_key == "dotnet" and (linked := matrix["flavors"][effective_flavor].get("linked_features", {}).get(plat["os_group"])):
+            archive_cmd[archive_cmd.index("--features") + 1] = archive_features = linked
     if plat["os"] == "android" and not dry_run:
         env = configure_android_env(plat, env)
+    if crate_key == "dotnet":
+        # Of the generated functions of the C ABI, the library compiles those its sources name.
+        env["FERROUI_CAPI_FUNCTIONS"] = str(REPO_ROOT / "bindings" / "dotnet" / "native" / "src")
+    if crate_key == "dotnet" and not primary_is_static and plat["os"] in ("macos", "linux", "android", "windows"):
+        # The library exports what the C# of the packages calls; the linker drops what nobody reaches.
+        platform_linker = env.get(f"CARGO_TARGET_{rust_target.upper().replace('-', '_')}_LINKER")
+        if platform_linker:
+            env["FERROUI_LINKER"] = platform_linker
+        # rustc starts a batch file on Windows, but no Python file.
+        env["FERROUI_PYTHON"] = sys.executable
+        if profile_setting(profile, "lto"):
+            env["FERROUI_WHOLE_PROGRAM"] = "1"
+        cmd += ["-C", f"linker={REPO_ROOT / 'scripts' / ('dotnet_linker.bat' if os.name == 'nt' else 'dotnet_linker.py')}"]
 
     print(f"[native_build] {crate_key} ({effective_flavor}) -> {plat['rid']} [{rust_target}] profile={profile}")
     print("  + " + " ".join(cmd), flush=True)
+    if archive_cmd:
+        print("  + " + " ".join(archive_cmd), flush=True)
 
     stage_dir = out_stage / crate_key / effective_flavor / plat["rid"]
     if dry_run:
         return stage_dir
 
     subprocess.run(cmd, cwd=REPO_ROOT, env=env, check=True)
+    if archive_cmd:
+        subprocess.run(archive_cmd, cwd=REPO_ROOT, env=env, check=True)
 
     tdir = cargo_target_dir()
     out_dir = (tdir / rust_target / profile_dir_name(profile)) if explicit_target else (tdir / profile_dir_name(profile))
@@ -414,6 +492,7 @@ def build_one(
                 "sha256": digest,
                 "format": fmt_info,
                 "abi_symbol_verified": sym_ok,
+                "paths_of_the_build": paths_of_the_build(dst_shared, is_static=False),
             }
         )
 
@@ -451,6 +530,8 @@ def build_one(
                 "size_bytes": dst_static.stat().st_size,
                 "sha256": digest,
                 "format": fmt_info,
+                "features": archive_features or "default",
+                "paths_of_the_build": paths_of_the_build(dst_static, is_static=True),
             }
         )
 
@@ -489,7 +570,7 @@ def build_one(
 
 def verify_stage(matrix: dict, stage_root: Path, require_rids_spec: str | None, crate_filter: str) -> dict:
     plats = platform_by_rid(matrix)
-    crates = ["avalonia", "skia"] if crate_filter == "both" else [crate_filter]
+    crates = ["dotnet", "skia"] if crate_filter == "both" else [crate_filter]
 
     required_rids: list[str] = []
     if require_rids_spec:
@@ -541,6 +622,8 @@ def verify_stage(matrix: dict, stage_root: Path, require_rids_spec: str | None, 
                     actual_sha = sha256_file(fpath)
                     if actual_sha != fentry["sha256"]:
                         errors.append(f"SHA-256 mismatch for {fpath}: expected {fentry['sha256']}, got {actual_sha}")
+                    if paths := fentry.get("paths_of_the_build"):
+                        errors.append(f"{fpath} names folders of the machine it was built on {paths} times: build it in a new target folder")
                     if fentry["role"] in ("shared", "static"):
                         try:
                             inspect_binary_format(fpath, plat, is_static=(fentry["role"] == "static"))
@@ -580,10 +663,10 @@ def main() -> None:
 
     b = sub.add_parser("build", help="Build and stage native binary(ies) for a RID")
     b.add_argument("--rid", default="host", help="Target RID (or 'host' to auto-detect)")
-    b.add_argument("--crate", choices=["avalonia", "skia", "both"], default="both")
-    b.add_argument("--flavor", default="full", help="Avalonia native flavor (full, vello, headless, direct2d, quartz, progpu)")
-    b.add_argument("--profile", default="auto", help="Cargo profile ('auto', 'release-unwind', 'release', 'dist', 'browser-unwind', 'debug')")
-    b.add_argument("--out", default=str(REPO_ROOT / "bindings" / "avalonia" / "artifacts" / "native-stage"))
+    b.add_argument("--crate", choices=["dotnet", "skia", "both"], default="both")
+    b.add_argument("--flavor", default="full", help="Native flavor of FerroUI.DotNet (full, standard, vello, headless, direct2d, quartz, progpu)")
+    b.add_argument("--profile", default="auto", help="Cargo profile ('auto': the one of bindings/native-platforms.json; 'dist-unwind', 'release-unwind', 'browser-unwind', 'debug')")
+    b.add_argument("--out", default=str(REPO_ROOT / "bindings" / "dotnet" / "artifacts" / "native-stage"))
     b.add_argument("--include-static", action="store_true", help="Also build & stage static archive (.a/.lib) for NativeAOT")
     b.add_argument("--check-skia-features", action="store_true", help="Assert cargo tree Skia features match prebuilt Skia archives")
     b.add_argument("--dry-run", action="store_true", help="Print build commands without executing cargo")
@@ -591,7 +674,7 @@ def main() -> None:
     v = sub.add_parser("verify", help="Verify staged native binaries, checksums, and binary headers")
     v.add_argument("--stage", required=True, help="Native stage directory")
     v.add_argument("--require-rids", default=None, help="'desktop', 'all', or comma-separated RID list")
-    v.add_argument("--crate", choices=["avalonia", "skia", "both"], default="both")
+    v.add_argument("--crate", choices=["dotnet", "skia", "both"], default="both")
 
     args = ap.parse_args()
     matrix = load_matrix()
@@ -607,7 +690,7 @@ def main() -> None:
             raise SystemExit(f"Unknown RID '{rid}'. Supported: {', '.join(plats)}")
         plat = plats[rid]
         out_stage = Path(args.out).resolve()
-        crates = ["avalonia", "skia"] if args.crate == "both" else [args.crate]
+        crates = ["dotnet", "skia"] if args.crate == "both" else [args.crate]
         for ck in crates:
             build_one(
                 matrix=matrix,

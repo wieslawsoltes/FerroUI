@@ -93,7 +93,21 @@ pub unsafe extern "C" fn ferro_container_query_grammar_parse(s: *const c_char, s
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup::markup::parsers::ContainerQuerySyntax>))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup::markup::parsers::ContainerQueryParserError::to_string` (generated; see `include/ferroui_markup.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_container_query_parser_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup::markup::parsers::ContainerQueryParserError, _>(this, |receiver| {
+            let result = ::ferroui_markup::markup::parsers::ContainerQueryParserError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -104,7 +118,7 @@ pub unsafe extern "C" fn ferro_container_query_parser_new(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_markup::markup::parsers::ContainerQueryParser::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_markup::markup::parsers::ContainerQueryParser>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup::markup::parsers::ContainerQueryParser>(result));
         Ok(())
     })
 }
@@ -137,7 +151,21 @@ pub unsafe extern "C" fn ferro_property_path_grammar_parse(s: *const c_char, s_l
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_markup::markup::parsers::PropertyPathSyntax>))?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_markup::markup::parsers::SelectorParserError::to_string` (generated; see `include/ferroui_markup.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_selector_parser_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_markup::markup::parsers::SelectorParserError, _>(this, |receiver| {
+            let result = ::ferroui_markup::markup::parsers::SelectorParserError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }

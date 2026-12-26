@@ -24,7 +24,7 @@ pub unsafe extern "C" fn ferro_media_qr_apple_recognize_on_worker(analysis: Ferr
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_media_qr::QrCandidate>))?;
             Ok(())
         })?;
         Ok(())

@@ -44,11 +44,11 @@ pub struct DocumentTabStripItem {
 ferro_class!(DocumentTabStripItem:TabStripItem);
 ferro_class_info!(DocumentTabStripItem {new:DocumentTabStripItem::new ,markup:{attributes:[PseudoClasses(":active",":ultracompact")]}});
 ferro_impl_classes!(DocumentTabStripItem:LayoutableImpl,InteractiveImpl,InputElementImpl,TemplatedControlImpl,ContentControlImpl);
-impl StyledElementImpl for DocumentTabStripItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for DocumentTabStripItem {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl FerroObjectImpl for DocumentTabStripItem {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
@@ -149,6 +149,7 @@ ferro_properties! {impl DocumentTabStripItem {
 }}
 impl DocumentTabStripItem {
     /// Constructs the native source class state for inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TabStripItem::construct(),
@@ -159,7 +160,7 @@ impl DocumentTabStripItem {
     }
     /// Creates an original source tab item.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets IsActive.
     pub fn is_active(&self) -> bool {

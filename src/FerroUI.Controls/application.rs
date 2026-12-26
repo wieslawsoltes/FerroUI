@@ -350,7 +350,7 @@ impl Application {
     /// Panics when the application has already been initialized.
     pub fn set_application_lifetime(&self, value: Option<Rc<dyn IApplicationLifetime>>) {
         if self.setup_completed.get() {
-            panic!("It's not possible to change ApplicationLifetime after Application was initialized.");
+            ferroui_base::refuse!(State, return, "It's not possible to change ApplicationLifetime after Application was initialized.");
         }
 
         *self.application_lifetime.borrow_mut() = value;
@@ -648,7 +648,7 @@ impl ApplicationHost {
         if ferroui_base::controls::resource_preview::is_active() {
             let (raw_value, inv) = self.find_resource_with_variance(key, theme)?;
             let value = convert_color_to_brush(raw_value);
-            return Some((convert_cached_target_value(value, target_type), inv));
+            return Some((ferroui_base::controls::convert_for_target(value, target_type), inv));
         }
         let name = key.as_str()?;
         let target_id = target_type.id();
@@ -665,7 +665,7 @@ impl ApplicationHost {
 
         let (raw_value, inv) = self.try_get_string_with_variance(key, theme)?;
         let value = convert_color_to_brush(raw_value);
-        let converted = convert_cached_target_value(value, target_type);
+        let converted = ferroui_base::controls::convert_for_target(value, target_type);
         self.string_lookups
             .borrow_mut()
             .entry(name.to_owned())
@@ -779,25 +779,6 @@ impl IResourceNode for ApplicationHost {
         convert_color_to_brush: fn(Option<BoxedValue>) -> Option<BoxedValue>,
     ) -> Option<(Option<BoxedValue>, bool)> {
         ApplicationHost::try_get_cached_resource_for_target(self, key, theme, target_type, convert_color_to_brush)
-    }
-}
-
-fn convert_cached_target_value(
-    value: Option<BoxedValue>,
-    target_type: ferroui_base::data::core::ValueType,
-) -> Option<BoxedValue> {
-    if value.as_ref().is_some_and(|v| v.is::<ferroui_base::UnsetValueType>() || v.is::<ferroui_base::DoNothingType>()) {
-        return value;
-    }
-    if let Some(cast) = value.as_ref().and_then(|v| ferroui_base::data::core::ValueTypes::try_cast(v, target_type)) {
-        return Some(cast);
-    }
-    if target_type.is::<String>() || target_type.is::<Option<String>>() {
-        return value;
-    }
-    match ferroui_base::data::core::ValueTypes::try_convert(value.as_ref(), target_type) {
-        Some(converted) => converted,
-        None => value,
     }
 }
 

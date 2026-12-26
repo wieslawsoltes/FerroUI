@@ -25,6 +25,7 @@ use std::rc::Rc;
 // FerroUI
 
 ferro_markup_type!(struct Thickness {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [Thickness],
     parse: Thickness::parse,
@@ -44,6 +45,7 @@ ferro_markup_type!(struct Thickness {
 });
 
 ferro_markup_type!(struct Point {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [Point],
     parse: Point::parse,
@@ -55,6 +57,7 @@ ferro_markup_type!(struct Point {
 });
 
 ferro_markup_type!(struct Vector {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [Vector],
     parse: Vector::parse,
@@ -68,6 +71,7 @@ ferro_markup_type!(struct Vector {
 });
 
 ferro_markup_type!(struct Size {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [Size],
     parse: Size::parse,
@@ -80,6 +84,7 @@ ferro_markup_type!(struct Size {
 });
 
 ferro_markup_type!(struct Rect {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [Rect],
     parse: Rect::parse,
@@ -110,6 +115,7 @@ ferro_markup_type!(struct Rect {
 });
 
 ferro_markup_type!(struct Matrix {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [Matrix],
     parse: Matrix::parse,
@@ -134,6 +140,7 @@ ferro_markup_type!(struct Matrix {
 });
 
 ferro_markup_type!(struct CornerRadius {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [CornerRadius],
     parse: CornerRadius::parse,
@@ -153,6 +160,7 @@ ferro_markup_type!(struct CornerRadius {
 });
 
 ferro_markup_type!(struct RelativePoint {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [RelativePoint],
     parse: RelativePoint::parse,
@@ -168,6 +176,7 @@ ferro_markup_type!(struct RelativePoint {
 });
 
 ferro_markup_type!(struct RelativeRect {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [RelativeRect],
     parse: RelativeRect::parse,
@@ -186,6 +195,7 @@ ferro_markup_type!(struct RelativeRect {
 });
 
 ferro_markup_type!(struct RelativeScalar {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [RelativeScalar],
     parse: RelativeScalar::parse,
@@ -197,6 +207,7 @@ ferro_markup_type!(struct RelativeScalar {
 });
 
 ferro_markup_type!(struct PixelPoint {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [PixelPoint],
     parse: PixelPoint::parse,
@@ -208,6 +219,7 @@ ferro_markup_type!(struct PixelPoint {
 });
 
 ferro_markup_type!(struct PixelSize {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [PixelSize],
     parse: PixelSize::parse,
@@ -220,6 +232,7 @@ ferro_markup_type!(struct PixelSize {
 });
 
 ferro_markup_type!(struct PixelRect {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [PixelRect],
     parse: PixelRect::parse,
@@ -248,6 +261,7 @@ ferro_markup_type!(struct PixelRect {
 });
 
 ferro_markup_type!(struct PixelVector {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [PixelVector],
     constructors: [() => PixelVector::default, (i32, i32) => PixelVector::new],
@@ -259,6 +273,7 @@ ferro_markup_type!(struct PixelVector {
 });
 
 ferro_markup_type!(struct Vector3D {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [Vector3D],
     parse: Vector3D::parse,
@@ -272,6 +287,7 @@ ferro_markup_type!(struct Vector3D {
 });
 
 ferro_markup_type!(struct RoundedRect {
+    external_fns: true,
     namespace: "FerroUI",
     handles: [RoundedRect],
     constructors: [

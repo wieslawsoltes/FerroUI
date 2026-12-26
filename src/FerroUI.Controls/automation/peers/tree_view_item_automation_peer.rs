@@ -5,7 +5,7 @@ use super::{
 use crate::automation::provider::{
     IExpandCollapseProvider, ISelectionItemProvider, ISelectionProvider, ProviderAdapter,
 };
-use crate::automation::{AutomationError, ExpandCollapsePatternIdentifiers, ExpandCollapseState};
+use crate::automation::{AutomationError, ExpandCollapsePatternIdentifiers, ExpandCollapseState, SelectionItemPatternIdentifiers};
 use crate::{ItemsControl, TreeViewItem};
 use ferroui_base::{
     ferro_class, instantiate, BoxedValue, FerroObjectImpl, FerroObjectImplExt, FerroPropertyChangedEventArgs, Ref,
@@ -126,6 +126,15 @@ impl TreeViewItemAutomationPeer {
     }
 
     fn owner_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        if e.property() == TreeViewItem::is_selected_property().as_property() {
+            self.raise_property_changed_event(
+                SelectionItemPatternIdentifiers::is_selected_property(),
+                e.get_old_value::<bool>().map(|value| Rc::new(value) as BoxedValue),
+                Some(Rc::new(e.get_new_value::<bool>()) as BoxedValue),
+            );
+            return;
+        }
+
         if e.property() != TreeViewItem::is_expanded_property().as_property()
             && e.property() != ItemsControl::item_count_property().as_property()
         {

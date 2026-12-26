@@ -6,8 +6,8 @@
 
 use crate::types::{entry, entry_static, Units};
 
-/// Static units of the Fluent theme, by name; none without the desktop platform.
-#[cfg(feature = "desktop")]
+/// Static units of the Fluent theme, by name; none without the feature `theme-units`.
+#[cfg(feature = "theme-units")]
 macro_rules! units {
     ($($unit:ident),*) => {{
         static UNITS: Units = &[$(&::ferroui_themes_fluent::compiled_xaml::$unit),*];
@@ -15,8 +15,8 @@ macro_rules! units {
     }};
 }
 
-/// Static units of the Fluent theme, by name; none without the desktop platform.
-#[cfg(not(feature = "desktop"))]
+/// Static units of the Fluent theme, by name; none without the feature `theme-units`.
+#[cfg(not(feature = "theme-units"))]
 macro_rules! units {
     ($($unit:ident),*) => {
         &[]

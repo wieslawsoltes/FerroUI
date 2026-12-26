@@ -9,6 +9,14 @@ use std::any::Any;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
+/// Where an entry gets its values from.
+#[cfg(not(feature = "language-binding"))]
+pub(crate) type BoxedSource = Rc<dyn IObservable<BoxedValue>>;
+/// Where an entry gets its values from; `None`: a binding of another language gives it each value with a call
+/// ([`BoxedBindingEntry::give`]).
+#[cfg(feature = "language-binding")]
+pub(crate) type BoxedSource = Option<Rc<dyn IObservable<BoxedValue>>>;
+
 /// A value entry in a value frame whose value is produced by an observable of
 /// untyped values: a binding of a style setter or of markup.
 ///
@@ -24,7 +32,7 @@ pub(crate) struct BoxedBindingEntry {
     state: BindingEntryState,
     this: Weak<BoxedBindingEntry>,
     property: &'static FerroProperty,
-    source: Rc<dyn IObservable<BoxedValue>>,
+    source: BoxedSource,
     value: RefCell<Option<BoxedValue>>,
     default_value: RefCell<Option<BoxedValue>>,
 }
@@ -36,7 +44,7 @@ impl BoxedBindingEntry {
         target: &FerroObject,
         frame: Weak<dyn ValueFrame>,
         property: &'static FerroProperty,
-        source: Rc<dyn IObservable<BoxedValue>>,
+        source: impl Into<BoxedSource>,
     ) -> Rc<Self> {
         assert!(!property.is_direct(), "direct properties have no value entries");
         let has_data_validation = property.routes().route_enable_data_validation(target) == Some(true);
@@ -44,7 +52,7 @@ impl BoxedBindingEntry {
             this: this.clone(),
             state: BindingEntryState::new(frame, has_data_validation),
             property,
-            source,
+            source: source.into(),
             value: RefCell::new(None),
             default_value: RefCell::new(None),
         })
@@ -66,10 +74,15 @@ impl BoxedBindingEntry {
     // Active entries only read the phase when the store asks for a value.
     #[inline(never)]
     fn subscribe(&self) {
+        #[cfg(not(feature = "language-binding"))]
+        let source = &self.source;
+        // The value it was given last is there already.
+        #[cfg(feature = "language-binding")]
+        let Some(source) = &self.source else { return self.state.go_on() };
         // The observer holds the entry weakly (DEVIATIONS.md, Property
         // system): the entry holds its source, and the source its observers.
         let observer = Rc::new(BoxedBindingObserver(self.this.clone()));
-        let subscription = self.source.subscribe(observer);
+        let subscription = source.subscribe(observer);
         self.state.finish(subscription);
     }
 
@@ -94,10 +107,39 @@ impl BoxedBindingEntry {
         } else {
             value
         };
-        self.set_value(value);
+        self.set_value(value, drop);
     }
 
-    fn set_value(self: &Rc<Self>, mut value: BindingValue<BoxedValue>) {
+    /// Gives an entry without a source its next value, in a box nobody else has: `None` for the default value of the property. The box
+    /// that is not used any more comes back, with the value before or with the new one, which is the same.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn give(self: &Rc<Self>, value: Option<BoxedValue>) -> Option<BoxedValue> {
+        let value = match value {
+            Some(value) if self.property.is_valid_value(value.as_any()) => BindingValue::new(value),
+            Some(_) => BindingValue::binding_error(invalid_value_error(self.property)),
+            None => BindingValue::unset(),
+        };
+        let mut unused = None;
+        self.set_value(value, |value| unused = value);
+        unused
+    }
+
+    /// Takes the entry and its value away: there are no more.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn end(&self) {
+        self.dispose();
+        // Whoever has the entry a while longer does not keep the value.
+        self.value.take();
+    }
+
+    /// The object the entry has values for, as long as its store has the entry.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn owner(&self) -> Option<crate::Ref<FerroObject>> {
+        Some(self.state.bound_frame()?.owner)
+    }
+
+    /// `unused` has the value the entry does not keep: the one before, or the new one where they are the same.
+    fn set_value(self: &Rc<Self>, mut value: BindingValue<BoxedValue>, unused: impl FnOnce(Option<BoxedValue>)) {
         if value.value_type() == BindingValueType::DO_NOTHING {
             return;
         }
@@ -115,10 +157,18 @@ impl BoxedBindingEntry {
             if changed {
                 // `replace` releases the borrow before the previous value is
                 // dropped: dropping a value may run code that reads the property.
-                self.value.replace(value.into_option());
+                unused(self.value.replace(value.into_option()));
                 if self.state.publishes() {
                     bound.publish(self.clone());
+                } else {
+                    // One without a source is given its values also while nobody asked for the first of them.
+                    #[cfg(feature = "language-binding")]
+                    if self.source.is_none() {
+                        bound.publish_unasked(self.property);
+                    }
                 }
+            } else {
+                unused(value.into_option());
             }
         }
     }

@@ -25,7 +25,7 @@ use crate::{
     FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
-use ferroui_base::media::imaging::{Bitmap, BitmapInterpolationMode, IBitmap, WriteableBitmap};
+use ferroui_base::media::imaging::{Bitmap, BitmapInterpolationMode, IBitmap, RenderTargetBitmap, WriteableBitmap};
 use ferroui_base::media::{DrawingContext, IAffectsRender, IImage, IImageBrushSource, RenderOptions};
 use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, IPlatformRenderInterface, SharedBitmapImpl};
 use ferroui_base::reactive::{Disposable, IDisposable};
@@ -61,6 +61,8 @@ enum Pixels {
     Fixed(Bitmap),
     /// Pixels locked and written in place.
     Writeable(WriteableBitmap),
+    /// Pixels a Rust host of the ABI draws into ([`issue_target`]).
+    Target(Rc<RenderTargetBitmap>),
 }
 
 /// A bitmap made through the ABI: an object, so that it has a handle and goes into properties.
@@ -94,6 +96,7 @@ impl BitmapSource {
         match &self.pixels {
             Pixels::Fixed(bitmap) => bitmap,
             Pixels::Writeable(bitmap) => bitmap,
+            Pixels::Target(bitmap) => bitmap,
         }
     }
 
@@ -186,12 +189,12 @@ impl BufferProvider for BitmapBuffer {
     fn lock(&self, access: i32) -> Result<Rc<dyn ILockedFramebuffer>> {
         match &self.0.pixels {
             Pixels::Writeable(bitmap) => Ok(bitmap.lock()),
-            Pixels::Fixed(_) if access & FERRO_BUFFER_WRITE != 0 => Err(Error::new(
+            Pixels::Fixed(_) | Pixels::Target(_) if access & FERRO_BUFFER_WRITE != 0 => Err(Error::new(
                 FERRO_NOT_SUPPORTED,
                 "the bitmap is not writeable: make it with ferro_bitmap_create or FERRO_BITMAP_WRITEABLE",
             )),
-            Pixels::Fixed(bitmap) => {
-                let platform = bitmap.platform_impl().item();
+            _ => {
+                let platform = self.0.bitmap().platform_impl().item();
                 let readable = platform
                     .as_readable_bitmap()
                     .ok_or_else(|| Error::new(FERRO_NOT_SUPPORTED, "the renderer does not give the pixels of the bitmap"))?;
@@ -273,6 +276,41 @@ const DPI: Vector = Vector::new(96.0, 96.0);
 pub(crate) fn insert_fixed(bitmap: Bitmap) -> Result<FerroHandle> {
     register()?;
     handles::insert(BitmapSource::new(Pixels::Fixed(bitmap)).upcast())
+}
+
+/// The handle of a bitmap of a Rust host of the ABI, with one reference counted, or `0`. UI thread only.
+pub fn issue_bitmap(bitmap: Bitmap) -> FerroHandle {
+    issue(|| Ok(Pixels::Fixed(bitmap)))
+}
+
+/// [`issue_bitmap`] for a bitmap that is written in place through the shared-buffer pattern.
+pub fn issue_writeable(bitmap: WriteableBitmap) -> FerroHandle {
+    issue(|| Ok(Pixels::Writeable(bitmap)))
+}
+
+/// [`issue_bitmap`] for a bitmap that is drawn into. The handle keeps it, and [`target_of_handle`] finds it.
+pub fn issue_target(bitmap: RenderTargetBitmap) -> FerroHandle {
+    issue(|| Ok(Pixels::Target(Rc::new(bitmap))))
+}
+
+/// The bitmap to draw into of a handle of [`issue_target`]. UI thread only.
+pub fn target_of_handle(bitmap: FerroHandle) -> Option<Rc<RenderTargetBitmap>> {
+    match &bitmap_of(bitmap).ok()?.pixels {
+        Pixels::Target(target) => Some(target.clone()),
+        _ => None,
+    }
+}
+
+/// The bitmap of a handle, for a Rust host of the ABI. UI thread only.
+pub fn bitmap_of_handle(bitmap: FerroHandle) -> Option<Bitmap> {
+    Some(Bitmap::from_ref(bitmap_of(bitmap).ok()?.bitmap().platform_impl()))
+}
+
+/// Tells what shows the bitmap of a handle that a Rust host drew into it. UI thread only.
+pub fn invalidate_bitmap(bitmap: FerroHandle) {
+    if let Ok(bitmap) = bitmap_of(bitmap) {
+        bitmap.changed();
+    }
 }
 
 /// Extracts the underlying [`Bitmap`] from a bitmap handle (`BitmapSource`), for frame comparison

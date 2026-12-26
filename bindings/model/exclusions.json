@@ -47,6 +47,14 @@
       "reason": "Viewport-gated async virtual image loader crate added in #2352 after the initial C ABI coverage waves; tracked for its own pay-for-use C ABI area in a follow-up."
     },
     {
+      "crate": "ferroui_linux_common",
+      "reason": "Internal shared Linux windowing helper crate (GLib dispatcher, raw event grouping, icon loader, URI-list helper, scan-code map) extracted from ferroui-x11 for ferroui-x11 and ferroui-wayland (#1775); not a cross-platform C ABI surface."
+    },
+    {
+      "crate": "ferroui_render",
+      "reason": "Standalone Rust renderer facade selecting Skia, Vello, Quartz, or Direct2D backends via feature-gated constructors without FerroLocator (#1775); C hosts select rendering backends through ferroui.h."
+    },
+    {
       "crate": "ferrodock",
       "reason": "Docking layout control crate consolidated into the five-crate Dock workspace in #2024; tracked for its own pay-for-use C ABI area in a follow-up."
     },
@@ -114,12 +122,38 @@
       "reason": "Deprecated Rust API retained only for source compatibility; new C ABI bindings expose the replacement API instead."
     },
     {
+      "id": "language-binding-interface",
+      "status": "exportable",
+      "match": {
+        "path_prefix": [
+          "ferroui_base::language_binding::",
+          "ferroui_controls::language_binding::",
+          "ferroui_base::controls::element_answers_",
+          "ferroui_base::controls::resource_answers_version"
+        ]
+      },
+      "max_items": 40,
+      "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
+    },
+    {
+      "id": "language-binding-interface-types",
+      "status": "pending",
+      "match": {
+        "path_prefix": [
+          "ferroui_base::language_binding::",
+          "ferroui_controls::language_binding::"
+        ]
+      },
+      "max_items": 20,
+      "reason": "The interface of the `language-binding` feature between FerroUI and the native library of a language binding, both in Rust. A program in another language reaches it through the functions of that library, not through the C header."
+    },
+    {
       "id": "cfg-gated-item",
       "status": "exportable",
       "match": {
         "has_cfg": true
       },
-      "max_items": 2126,
+      "max_items": 2223,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {
@@ -129,7 +163,7 @@
         "kind": "trait_method",
         "reason_prefix": "not generated yet: the receiver self"
       },
-      "max_items": 2098,
+      "max_items": 2100,
       "reason": "Trait method taking `self` or `Rc<Self>` by value cannot be dispatched through a trait-object (`dyn Trait`) callback table across the C boundary."
     },
     {
@@ -139,7 +173,7 @@
         "kind": "trait_method",
         "reason_prefix": "not generated yet: static trait method"
       },
-      "max_items": 46,
+      "max_items": 52,
       "reason": "Associated trait function without a receiver cannot be dispatched dynamically through a `dyn Trait` vtable."
     },
     {
@@ -149,7 +183,7 @@
         "kind": "trait",
         "reason_exact": "a callback table"
       },
-      "max_items": 374,
+      "max_items": 378,
       "reason": "Rust trait that is not dyn-compatible (generic methods, `Self: Sized`, `impl Trait` arguments, or marker/operator traits) and therefore cannot be represented as a C callback table."
     },
     {
@@ -158,7 +192,7 @@
       "match": {
         "reason_contains": "is not available for opaque handles"
       },
-      "max_items": 686,
+      "max_items": 698,
       "reason": "Member takes or returns a non-dyn-compatible or cross-crate trait interface without a generated opaque-handle adapter yet."
     },
     {
@@ -176,7 +210,7 @@
       "match": {
         "reason_prefix": "not generated yet: a closure"
       },
-      "max_items": 681,
+      "max_items": 696,
       "reason": "Closure parameter requires `Send + Sync`, mutable borrowed arguments, or complex captured signatures beyond the single-threaded C callback trampoline."
     },
     {
@@ -197,7 +231,7 @@
           "has no conversion yet"
         ]
       },
-      "max_items": 447,
+      "max_items": 451,
       "reason": "Member references a type or non-i32-convertible enum without a generated C mirror struct or opaque handle table entry."
     },
     {
@@ -224,7 +258,7 @@
         ],
         "reason_prefix": "not generated yet:"
       },
-      "max_items": 1351,
+      "max_items": 1378,
       "reason": "Exportable item using a parameter, optional, sequence, error, or view shape not yet emitted by the code generator."
     },
     {
@@ -234,7 +268,7 @@
         "kind": "enum",
         "reason_exact": "integer constants"
       },
-      "max_items": 6,
+      "max_items": 7,
       "reason": "Unit enumeration whose discriminants exceed `int32_t` or have duplicate/alias values that cannot round-trip through a plain C `int32_t` enum."
     },
     {
@@ -243,7 +277,7 @@
       "match": {
         "reason_contains": "is an opaque struct: it needs a handle of its own"
       },
-      "max_items": 1348,
+      "max_items": 1355,
       "reason": "Member uses a generic, lifetime-parameterized, or `#[cfg]`-gated opaque struct that cannot be placed in the concrete `'static` handle table."
     },
     {
@@ -261,7 +295,7 @@
       "match": {
         "reason_contains": "an enumeration with data"
       },
-      "max_items": 162,
+      "max_items": 165,
       "reason": "Tagged-union Rust enum with generic parameters, lifetimes, or `#[cfg]` gates that cannot be represented as a concrete `'static` opaque handle or C union."
     },
     {
@@ -321,6 +355,26 @@
     }
   ],
   "items": [
+    {
+      "path": "ferroui_base::media::IDrawingContextCore::draw_glyph_run_at",
+      "kind": "trait_method",
+      "reason": "Draws a glyph run at a place that is not that of the run, without a run of its own for each place; a C program draws a run at its place with `ferro_i_drawing_context_core_draw_glyph_run`."
+    },
+    {
+      "path": "ferroui_base::media::text_formatting::ITextDrawingSink::draw_glyph_run_at",
+      "kind": "trait_method",
+      "reason": "The same step between a text line and what draws it, both in Rust; the default draws a run at its place, so a sink of a C program needs no answer."
+    },
+    {
+      "path": "ferroui_base::platform::ITextShaperImpl::shape_ascii",
+      "kind": "trait_method",
+      "reason": "A shorter way of the shaper for texts of single-byte characters into a buffer the caller keeps; the default answers that there is none, and `shape_text` stays the interface for a shaper of a C program."
+    },
+    {
+      "path": "ferroui_base::rendering::IPresentationSource::layout_and_renderer",
+      "kind": "trait_method",
+      "reason": "The layout root and the renderer in one question, for the engine itself; C programs ask `layout_root` and `renderer`."
+    },
     {
       "path": "ferroui_base::rendering::IRenderLoop::compositor_clock",
       "kind": "trait_method",
@@ -432,6 +486,56 @@
       "reason": "Low-level wgpu GPU texture-to-texture DMA copy helper taking raw `wgpu::Texture`/`wgpu::TextureView` handles (#2355); internal to the Vello wgpu backend and not part of the cross-platform C ABI."
     },
     {
+      "path": "ferroui_system::task::Runnable::new",
+      "kind": "constructor",
+      "reason": "Rust-internal type-erased `FnOnce() + Send + 'static` runnable wrapper powering `Dispatcher::spawn_local`/`spawn_background` (Track 6); foreign hosts post callbacks through `ferro_dispatcher_post`."
+    },
+    {
+      "path": "ferroui_base::platform::IPlatformRenderInterfaceImportedImage::try_snapshot_with_timeline_semaphores",
+      "kind": "trait_method",
+      "reason": "Low-level GPU interop trait method returning `Result<Arc<SharedBitmapImpl>, String>` for fallible semaphore-synchronized external texture snapshots (#640/#1759); internal to backend interop."
+    },
+    {
+      "path": "ferroui_base::platform::IPlatformRenderInterfaceImportedImage::snapshot_with_automatic_sync",
+      "kind": "trait_method",
+      "reason": "Low-level GPU interop trait method returning `Arc<SharedBitmapImpl>` for automatically-synchronized IOSurface/external GPU textures (#1759); internal to backend interop."
+    },
+    {
+      "path": "ferroui_base::platform::IDrawingContextImpl::draw_primitive_batches",
+      "kind": "trait_method",
+      "reason": "Low-level backend-internal fast path accepting borrowed `&[UiPrimitiveBatch<'_>]` slices coalesced by `ServerCompositor` (Track 4); not exposed directly across the C ABI."
+    },
+    {
+      "path": "ferroui_base::rendering::UiPrimitiveBatch",
+      "kind": "enum",
+      "reason": "Lifetime-parameterized borrowed slice enum (`UiPrimitiveBatch<'a>`) passed internally from `ServerCompositor` to backend `IDrawingContextImpl::draw_primitive_batches` (Track 4)."
+    },
+    {
+      "path": "ferroui_base::platform::IPlatformHandle::raw_window_handle",
+      "kind": "trait_method",
+      "reason": "Rust `raw-window-handle` 0.6 interoperability trait method returning `Option<RawWindowHandle>` (#1775); C hosts retrieve raw platform pointers via `ferro_i_platform_handle_handle`."
+    },
+    {
+      "path": "ferroui_base::platform::IPlatformHandle::raw_display_handle",
+      "kind": "trait_method",
+      "reason": "Rust `raw-window-handle` 0.6 interoperability trait method returning `Option<RawDisplayHandle>` (#1775); C hosts retrieve raw display pointers through platform-specific handles."
+    },
+    {
+      "path": "ferroui_base::platform::default_raw_window_handle",
+      "kind": "function",
+      "reason": "Rust `raw-window-handle` 0.6 adapter helper converting an `IPlatformHandle` into `Option<RawWindowHandle>` (#1775); Rust-ecosystem-only interop."
+    },
+    {
+      "path": "ferroui_base::platform::default_raw_display_handle",
+      "kind": "function",
+      "reason": "Rust `raw-window-handle` 0.6 adapter helper converting an `IPlatformHandle` into `Option<RawDisplayHandle>` (#1775); Rust-ecosystem-only interop."
+    },
+    {
+      "path": "ferroui_base::rendering::composition::server::ServerCompositor::subtree_cache",
+      "kind": "method",
+      "reason": "Render-thread-internal accessor returning `&RefCell<SubtreeSurfaceCache>` for selective GPU subtree surface caching (#821); internal to `ServerCompositor`."
+    },
+    {
       "path": "ferroui_markup_xaml_loader::back_end::merge_include_sources",
       "kind": "function",
       "reason": "Build-time XAML include-source collector returning `Vec<String>` (#2339); internal to the Rust XAML loader compiler pipeline and not part of the runtime C ABI."
@@ -537,11 +641,6 @@
       "reason": "Generic Rust `impl std::io::Read` cancellable stream-capping helper (#2361) used by Rust resource providers; not part of the C ABI."
     },
     {
-      "path": "ferroui_base::platform::AssetLoader::can_load_async",
-      "kind": "static_method",
-      "reason": "Rust convenience helper taking `Option<&url::Url>` (#2361); C callers query `ferro_web_resource_loader_can_load` with a `WebResourceRequest` handle."
-    },
-    {
       "path": "ferroui_base::platform::AssetLoader::load_bytes_async",
       "kind": "static_method",
       "reason": "Async Rust helper taking `Option<&url::Url>` and returning `WebResourceFuture` (#2361); awaits model-format-2 async operation lowering."
@@ -565,26 +664,6 @@
       "path": "ferroui_base::platform::WebResourceLoader::load_bytes",
       "kind": "static_method",
       "reason": "Async Rust static facade returning `WebResourceFuture<Result<Vec<u8>, WebResourceError>>` (#2361); awaits model-format-2 async operation lowering."
-    },
-    {
-      "path": "ferroui_base::platform::WebResourceRequest::with_base_uri",
-      "kind": "method",
-      "reason": "Rust builder taking `Option<url::Url>` (#2361); C callers build requests with string URIs via `ferro_web_resource_request_parse`."
-    },
-    {
-      "path": "ferroui_base::platform::WebResourceRequest::resolved_url",
-      "kind": "method",
-      "reason": "Returns external `url::Url` (#2361); C callers read the resolved URI string via `ferro_web_resource_request_resolved_uri_string`."
-    },
-    {
-      "path": "ferroui_base::media::imaging::AsyncBitmapImage::from_uri",
-      "kind": "constructor",
-      "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncBitmapImage` via `ferro_async_bitmap_image_from_request`."
-    },
-    {
-      "path": "ferroui_base::media::imaging::AsyncBitmapImage::from_uri_with_options",
-      "kind": "constructor",
-      "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncBitmapImage` via `ferro_async_bitmap_image_from_request`."
     },
     {
       "path": "ferroui_base::media::imaging::AsyncBitmapImage::wait",
@@ -615,11 +694,6 @@
       "path": "ferroui_svg::SvgDocument::load_async",
       "kind": "static_method",
       "reason": "Async Rust helper returning `WebResourceFuture<Result<SvgDocument, WebResourceError>>` (#2361); C callers use `ferro_async_svg_image_from_request` or `ferro_svg_document_parse`."
-    },
-    {
-      "path": "ferroui_svg::AsyncSvgImage::from_uri",
-      "kind": "constructor",
-      "reason": "Rust convenience constructor taking `Option<url::Url>` (#2361); C callers construct `AsyncSvgImage` via `ferro_async_svg_image_from_request`."
     },
     {
       "path": "ferroui_base::diagnostics::MemoryDiagnostics::register_source",
@@ -777,59 +851,14 @@
       "reason": "iOS-only `#[cfg(target_os = \"ios\")]` UIFeedbackGenerator pre-warm hook (#1837); not part of the cross-platform C header."
     },
     {
-      "path": "ferroui_ios::ios_platform_feedback::ImpactStyle::ALL",
-      "kind": "assoc_const",
-      "reason": "Rust fixed-array enumeration table `[ImpactStyle; 5]` for iterating iOS impact generator styles (#1837); individual `ImpactStyle` enum constants are exposed in the C header."
-    },
-    {
       "path": "ferroui_base::platform::IShareImpl::show_share_ui",
       "kind": "trait_method",
       "reason": "Platform share trait method returning a Rust `LocalBoxFuture` (#1914); internal platform bridge not exported directly in the C header."
     },
     {
-      "path": "ferroui_base::input::DataPackagePropertySet::content_source_web_link",
-      "kind": "method",
-      "reason": "Returns external `url::Url` for share package metadata (#1914); string link accessors are exposed where plain UTF-8 applies."
-    },
-    {
-      "path": "ferroui_base::input::DataPackagePropertySet::set_content_source_web_link",
-      "kind": "method",
-      "reason": "Takes external `url::Url` for share package metadata (#1914); external `Url` type has no direct C shape."
-    },
-    {
       "path": "ferroui_base::input::DataPackage::properties",
       "kind": "method",
       "reason": "Returns borrowed `&DataPackagePropertySet` tied to the Rust `DataPackage` lifetime (#1914); non-Clone borrow cannot escape across C ABI."
-    },
-    {
-      "path": "ferroui_base::input::DataPackage::requested_operation",
-      "kind": "method",
-      "reason": "Returns `DataPackageOperation` bitflags alias (#1914) without a direct syn-expanded C shape."
-    },
-    {
-      "path": "ferroui_base::input::DataPackage::set_requested_operation",
-      "kind": "method",
-      "reason": "Takes `DataPackageOperation` bitflags alias (#1914) without a direct syn-expanded C shape."
-    },
-    {
-      "path": "ferroui_base::input::DataPackage::set_web_link",
-      "kind": "method",
-      "reason": "Takes external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
-    },
-    {
-      "path": "ferroui_base::input::DataPackage::web_link",
-      "kind": "method",
-      "reason": "Returns external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
-    },
-    {
-      "path": "ferroui_base::input::DataPackage::set_application_link",
-      "kind": "method",
-      "reason": "Takes external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
-    },
-    {
-      "path": "ferroui_base::input::DataPackage::application_link",
-      "kind": "method",
-      "reason": "Returns external `url::Url` for share payloads (#1914); external `Url` type has no direct C shape."
     },
     {
       "path": "ferroui_base::input::DataPackage::encoded_bitmap",
@@ -840,11 +869,6 @@
       "path": "ferroui_base::input::DataPackage::set_storage_items",
       "kind": "method",
       "reason": "Takes an iterator of `Rc<dyn IStorageItem>` (#1914); generic trait-object iterator has no direct flat C representation."
-    },
-    {
-      "path": "ferroui_base::input::DataPackage::storage_items",
-      "kind": "method",
-      "reason": "Returns a vector of `Rc<dyn IStorageItem>` (#1914); sequence of trait objects has no flat C buffer representation."
     },
     {
       "path": "ferroui_controls::DataTransferManager::data_requested",
@@ -1057,11 +1081,6 @@
       "reason": "Rust `Ref<ShowAppNotificationAction>` constructor (#1903); C callers use `ferro_show_app_notification_action_new`."
     },
     {
-      "path": "ferroui_base::media::imaging::IImageFetcher::fetch",
-      "kind": "trait_method",
-      "reason": "Platform image fetcher trait taking external `url::Url` (#1943); C callers load images via `BitmapImage` URI properties."
-    },
-    {
       "path": "ferroui_base::media::imaging::set_platform_image_fetcher",
       "kind": "function",
       "reason": "Registers a Rust factory closure (`PlatformImageFetcherFactory`) for the platform image fetcher (#1943); internal platform wiring."
@@ -1085,26 +1104,6 @@
       "path": "ferroui_base::media::imaging::BitmapImage::construct",
       "kind": "constructor",
       "reason": "Internal Rust class constructor returning `Rc<BitmapImage>` (#1943); C callers use `ferro_bitmap_image_new`."
-    },
-    {
-      "path": "ferroui_base::media::imaging::BitmapImage::create_options",
-      "kind": "method",
-      "reason": "Returns `BitmapCreateOptions` bitflags alias (#1943) without a direct syn-expanded C shape."
-    },
-    {
-      "path": "ferroui_base::media::imaging::BitmapImage::set_create_options",
-      "kind": "method",
-      "reason": "Takes `BitmapCreateOptions` bitflags alias (#1943) without a direct syn-expanded C shape."
-    },
-    {
-      "path": "ferroui_base::media::imaging::BitmapImage::base_uri",
-      "kind": "method",
-      "reason": "Returns external `url::Url` (#1943); C callers inspect `ferro_bitmap_image_uri_source`."
-    },
-    {
-      "path": "ferroui_base::media::imaging::BitmapImage::set_base_uri",
-      "kind": "method",
-      "reason": "Takes external `url::Url` (#1943); C callers configure URIs via `ferro_bitmap_image_set_uri_source`."
     },
     {
       "path": "ferroui_base::media::imaging::BitmapImage::error",
@@ -1230,16 +1229,6 @@
       "path": "ferroui_view::prelude::AttachedProps::platform_menu_use_system_menu",
       "kind": "trait_method",
       "reason": "Rust consuming `self` fluent attached-property builder helper for PlatformMenu.UseSystemMenu (#1857); C ABI callers use ferro_platform_menu_set_use_system_menu."
-    },
-    {
-      "path": "ferroui_ios::ios_platform_menu::modifier_flags",
-      "kind": "function",
-      "reason": "iOS UIKeyModifierFlags helper taking Rust KeyModifiers (#1859); internal to iOS platform menu backend."
-    },
-    {
-      "path": "ferroui_ios::ios_platform_menu::is_reserved_shortcut",
-      "kind": "function",
-      "reason": "iOS reserved shortcut filter taking Rust KeyModifiers (#1859); internal to iOS platform menu backend."
     },
     {
       "path": "ferroui_ios::ios_platform_menu::groups",
@@ -1542,21 +1531,6 @@
       "reason": "Build-time MicroCom code generator option type; not a runtime C ABI API."
     },
     {
-      "path": "ferroui_base::input::KeyEventArgs::unconsumed_modifiers",
-      "kind": "method",
-      "reason": "Rust-only upstream 12.2.0 helper (result: no form for KeyModifiers yet); C callers use the generated property/class C ABI."
-    },
-    {
-      "path": "ferroui_base::input::raw::RawKeyEventArgs::consumed_modifiers",
-      "kind": "method",
-      "reason": "Rust-only upstream 12.2.0 helper (result: no form for RawInputModifiers yet); C callers use the generated property/class C ABI."
-    },
-    {
-      "path": "ferroui_base::input::raw::RawKeyEventArgs::set_consumed_modifiers",
-      "kind": "method",
-      "reason": "Rust-only upstream 12.2.0 helper (parameter `value`: no form for RawInputModifiers yet); C callers use the generated property/class C ABI."
-    },
-    {
       "path": "ferroui_controls::AppBuilder::log_to_delegate_with_verbosity",
       "kind": "method",
       "reason": "Rust-only upstream 12.2.0 helper (not generated yet: a closure written as `impl Fn(&str) + Send + Sync + 'static`); C callers use the generated property/class C ABI."
@@ -1580,16 +1554,6 @@
       "path": "ferroui_opengl::egl::EglPartialPresentation::begin_draw",
       "kind": "method",
       "reason": "Platform-internal upstream 12.2.0 backend helper (the receiver `self: &Rc<Self>`); not part of the cross-platform C ABI."
-    },
-    {
-      "path": "ferroui_skia::SkiaTypeface::platform_simulations",
-      "kind": "method",
-      "reason": "Platform-internal upstream 12.2.0 backend helper (result: no form for FontSimulations yet); not part of the cross-platform C ABI."
-    },
-    {
-      "path": "ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_held_key_changed",
-      "kind": "method",
-      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `modifiers`: no form for RawInputModifiers yet); not part of the cross-platform C ABI."
     },
     {
       "path": "ferroui_wayland::server::persistent::w_surface::WSurface::on_buffer_attach_aborted",
@@ -1765,11 +1729,6 @@
       "path": "ferroui_view::prelude::VisualProps::backdrop_effect_cache",
       "kind": "trait_method",
       "reason": "Rust-only declarative View builder trait/method for upstream 12.2.0 properties; C callers use generated property setters."
-    },
-    {
-      "path": "ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_held_key_changed",
-      "kind": "trait_method",
-      "reason": "Platform-internal upstream 12.2.0 backend helper (parameter `modifiers`: no form for RawInputModifiers yet); not part of the cross-platform C ABI."
     },
     {
       "path": "ferroui_wayland::server::transient::rendering::i_wayland_framebuffer_surface::IWaylandFramebufferSurface::on_buffer_attach_aborted",
@@ -3347,6 +3306,31 @@
       "reason": "Opt-in WinUI SwapChainPanel Dawn (WebGPU) surface item (#2417, behind feature = \"dawn\"); raw Dawn handles stay behind the Rust/Skia Graphite Dawn interop layer."
     },
     {
+      "kind": "struct",
+      "path": "ferroui_headless::SharedHeadlessOptions",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_headless::SharedHeadlessOptions::new",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_headless::SharedHeadlessOptions::read",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_headless::SharedHeadlessOptions::write",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_headless::SharedHeadlessOptions::used_by",
+      "reason": "The options of the platform without a screen, one copy shared by the binding library and the platform (behind feature = \"language-binding\"); the C ABI reads and writes them through the handle of the binding library's own functions."
+    },
+    {
       "kind": "trait_method",
       "path": "ferroui_skia::gpu::open_gl::IGlSkiaSpecificOptionsFeature::use_native_skia_gr_gl_interface",
       "reason": "Re-exported Skia OpenGL backend trait method from ferroui-skia-core (#2423); raw Skia GL interface selection stays behind the Rust Skia interop layer."
@@ -4482,11 +4466,6 @@
       "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for IndexMap<DataPath, Vec<Value>> yet."
     },
     {
-      "kind": "assoc_const",
-      "path": "ferroui_nodegraph::GraphExampleKind::ALL",
-      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: view form only for plain and C-struct sequences."
-    },
-    {
       "kind": "method",
       "path": "ferroui_nodegraph::NodeGraph::incoming_wires",
       "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (non-plain-sequence, #1488): result: a sequence of values that are not plain."
@@ -4545,11 +4524,6 @@
       "kind": "method",
       "path": "ferroui_nodegraph::GraphRuntime::output_bindings",
       "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: a result of the shape iter<(&str, struct:ferroui_nodegraph::GraphPort)> is not in this wave."
-    },
-    {
-      "kind": "assoc_const",
-      "path": "ferroui_nodegraph::GraphCurveKind::ALL",
-      "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (unlowered-method-or-function-shape, #1488): not generated yet: view form only for plain and C-struct sequences."
     },
     {
       "kind": "method",
@@ -4902,11 +4876,6 @@
       "reason": "Rust-side `ferroui-nodegraph` API not lowered directly to C ABI (cfg-gated-item, #1488): not generated yet: behind #[cfg(feature = \"ferroui\")]."
     },
     {
-      "kind": "trait_method",
-      "path": "ferroui_base::media::IPlatformTypeface::font_simulations",
-      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for FontSimulations yet."
-    },
-    {
       "kind": "struct",
       "path": "ferroui_base::rendering::composition::CompositionSimulationContext",
       "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (opaque-struct-definition, #1488): an opaque struct: it needs a handle of its own."
@@ -4915,11 +4884,6 @@
       "kind": "trait_method",
       "path": "ferroui_base::rendering::composition::ICompositionSimulation::step",
       "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (generic-or-cfg-opaque-struct, #1488): parameter `ctx`: ferroui_base::rendering::composition::CompositionSimulationContext is an opaque struct: it needs a handle of its own."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_base::media::GlyphTypeface::font_simulations",
-      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for FontSimulations yet."
     },
     {
       "kind": "method",
@@ -4984,11 +4948,6 @@
     {
       "kind": "method",
       "path": "ferroui_skia_core::SkiaTypeface::platform_simulations",
-      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for FontSimulations yet."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_vello::VelloFontFace::font_simulations",
       "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (unresolved-external-or-generic-alias-type, #1488): result: no form for FontSimulations yet."
     },
     {

@@ -81,7 +81,7 @@ impl KeyFrame {
     /// set: only one of them can be.
     pub fn set_key_time(&self, value: SignedDuration) {
         if self.timing_mode.get() == KeyFrameTimingMode::Cue {
-            panic!("You can only set either KeyTime or Cue.");
+            crate::refuse!(State, return, "You can only set either KeyTime or Cue.");
         }
         self.timing_mode.set(KeyFrameTimingMode::TimeSpan);
         self.k_time_span.set(value);
@@ -96,7 +96,7 @@ impl KeyFrame {
     /// set: only one of them can be.
     pub fn set_cue(&self, value: Cue) {
         if self.timing_mode.get() == KeyFrameTimingMode::TimeSpan {
-            panic!("You can only set either KeyTime or Cue.");
+            crate::refuse!(State, return, "You can only set either KeyTime or Cue.");
         }
         self.timing_mode.set(KeyFrameTimingMode::Cue);
         self.k_cue.set(value);
@@ -113,7 +113,7 @@ impl KeyFrame {
         let valid = value.as_ref().is_none_or(|value| value.is_valid());
         *self.k_key_spline.borrow_mut() = value;
         if !valid {
-            panic!("KeySpline must have X coordinates >= 0.0 and <= 1.0.");
+            crate::refuse!(Argument, return, "KeySpline must have X coordinates >= 0.0 and <= 1.0.");
         }
     }
 }

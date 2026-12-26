@@ -46,6 +46,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_design_fixtures_parse(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_design_fixtures_parse");
     assert!(unsafe { ferro_design_fixtures_from_document(0, std::ptr::null_mut()) } < 0, "ferro_design_fixtures_from_document");
     assert!(unsafe { ferro_design_fixtures_get(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_design_fixtures_get");
+    assert!(unsafe { ferro_designer_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_designer_error_to_string");
     assert!(unsafe { ferro_transaction_at_revision(0, 0, std::ptr::null_mut()) } < 0, "ferro_transaction_at_revision");
     assert!(unsafe { ferro_text_patch_between(std::ptr::null(), 1, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_text_patch_between");
     assert!(unsafe { ferro_text_patch_apply_all(std::ptr::null(), 1, std::ptr::null(), 0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_text_patch_apply_all");
@@ -80,6 +81,10 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_source_anchor_capture(0, 0, std::ptr::null_mut()) } < 0, "ferro_source_anchor_capture");
     assert!(unsafe { ferro_source_anchor_resolve(0, 0, std::ptr::null_mut()) } < 0, "ferro_source_anchor_resolve");
     assert!(ferro_source_anchor_validate(0) < 0, "ferro_source_anchor_validate");
+}
+
+#[test]
+fn generated_functions_1() {
     assert!(unsafe { ferro_source_anchor_text_size(0, std::ptr::null_mut()) } < 0, "ferro_source_anchor_text_size");
 }
 

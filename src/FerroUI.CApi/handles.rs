@@ -3,14 +3,15 @@
 //! to its object and a count of the references the caller holds; when the count reaches zero the
 //! slot is freed and its generation moves on, so the old handle no longer matches it. One object
 //! has one handle at a time: asking for the handle of an object that has one counts one more
-//! reference to that handle.
+//! reference to that handle. The object itself holds the number of its slot, in four bytes it has to spare
+//! (`FerroObject::record_number`), so that none is looked up.
 
 use crate::error::{guard, status, Error, Result};
 use crate::thread::{self, UiCell};
 use crate::{FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_NOT_FOUND, FERRO_NOT_SUPPORTED};
 use ferroui_base::{FerroObject, Ref};
-use std::collections::HashMap;
-use std::hash::{BuildHasherDefault, Hasher};
+#[cfg(feature = "shim")]
+use ferroui_base::TypeIdentity;
 
 struct Slot {
     generation: u32,
@@ -21,28 +22,44 @@ struct Slot {
 struct Table {
     slots: Vec<Slot>,
     free: Vec<u32>,
-    /// The handle of each object of the table, by the address of the object.
-    by_object: HashMap<usize, FerroHandle, BuildHasherDefault<AddressHasher>>,
 }
 
-/// A hasher for addresses: they are distinct and aligned, so a multiplication spreads them well
-/// enough, and costs far less than the default hasher.
-#[derive(Default)]
-struct AddressHasher(u64);
-
-impl Hasher for AddressHasher {
-    fn finish(&self) -> u64 {
-        self.0
+impl Table {
+    /// The object of a handle that is valid.
+    #[inline]
+    fn object(&self, handle: FerroHandle) -> Option<&Ref<FerroObject>> {
+        let (index, generation) = split(handle)?;
+        self.slots.get(index).filter(|slot| slot.generation == generation)?.object.as_ref()
     }
 
-    fn write(&mut self, bytes: &[u8]) {
-        for byte in bytes {
-            self.0 = (self.0 ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3);
+    /// The place of the slot of an object that has a handle.
+    #[inline]
+    fn place(&self, object: &FerroObject) -> Option<usize> {
+        let index = object.record_number().checked_sub(1)? as usize;
+        // An object of another thread has the number of a slot there.
+        self.slots.get(index)?.object.as_ref().is_some_and(|held| std::ptr::eq::<FerroObject>(&**held, object)).then_some(index)
+    }
+
+    /// The handle of an object with one more reference counted, which it has already or gets now. `None` where that are too many.
+    #[inline]
+    fn give(&mut self, object: Ref<FerroObject>) -> Option<FerroHandle> {
+        if let Some(index) = self.place(&object) {
+            let slot = &mut self.slots[index];
+            slot.count = slot.count.checked_add(1)?;
+            return Some(join(index, slot.generation));
         }
-    }
-
-    fn write_usize(&mut self, value: usize) {
-        self.0 = (value as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
+        let index = match self.free.pop() {
+            Some(index) => index as usize,
+            None => {
+                self.slots.push(Slot { generation: 1, count: 0, object: None });
+                self.slots.len() - 1
+            }
+        };
+        let slot = &mut self.slots[index];
+        object.set_record_number(index as u32 + 1);
+        slot.count = 1;
+        slot.object = Some(object);
+        Some(join(index, slot.generation))
     }
 }
 
@@ -62,7 +79,7 @@ impl Drop for Table {
 /// The table of the UI thread: a static, so that a lookup is a check of the thread and an index,
 /// with no thread-local lookup.
 static TABLE: UiCell<Table> =
-    UiCell::new(Table { slots: Vec::new(), free: Vec::new(), by_object: HashMap::with_hasher(BuildHasherDefault::new()) });
+    UiCell::new(Table { slots: Vec::new(), free: Vec::new() });
 
 /// The address that identifies an object in the table.
 #[inline]
@@ -76,6 +93,11 @@ fn split(handle: FerroHandle) -> Option<(usize, u32)> {
     (index != 0).then(|| (index - 1, (handle >> 32) as u32))
 }
 
+#[inline]
+fn join(index: usize, generation: u32) -> FerroHandle {
+    (u64::from(generation) << 32) | (index as u64 + 1)
+}
+
 #[cold]
 fn bad_handle(handle: FerroHandle) -> Error {
     if handle == 0 {
@@ -85,18 +107,18 @@ fn bad_handle(handle: FerroHandle) -> Error {
     }
 }
 
-/// The object of `handle`; an error off the UI thread.
-#[inline]
+/// The object of `handle`; an error off the UI thread. Nearly every exported function asks for one, so it is not compiled into each.
+#[inline(never)]
 pub(crate) fn get(handle: FerroHandle) -> Result<Ref<FerroObject>> {
+    TABLE.with(|table| table.object(handle).cloned())?.ok_or_else(|| bad_handle(handle))
+}
+
+/// The object of `handle` where it is of the class `class`: `None` for one of another class. Its reference is counted only then.
+#[cfg(feature = "shim")]
+#[inline(always)]
+pub(crate) fn get_of(handle: FerroHandle, class: &'static TypeIdentity) -> Result<Option<Ref<FerroObject>>> {
     TABLE
-        .with(|table| {
-            let (index, generation) = split(handle)?;
-            let slot = table.slots.get(index)?;
-            if slot.generation != generation {
-                return None;
-            }
-            slot.object.clone()
-        })?
+        .with(|table| table.object(handle).map(|object| (**object).get_type().derives_from(class).then(|| object.clone())))?
         .ok_or_else(|| bad_handle(handle))
 }
 
@@ -114,39 +136,42 @@ pub(crate) fn is_handle_of(handle: FerroHandle, address: usize) -> bool {
         .unwrap_or(false)
 }
 
-/// The handle the object at `address` has, if it has one; no reference is counted.
-pub(crate) fn find(address: usize) -> Option<FerroHandle> {
-    TABLE.with(|table| table.by_object.get(&address).copied()).ok().flatten()
+/// The handle an object has, if it has one; no reference is counted.
+pub(crate) fn find(object: &FerroObject) -> Option<FerroHandle> {
+    TABLE.with(|table| table.place(object).map(|index| join(index, table.slots[index].generation))).ok().flatten()
 }
 
 /// A handle for `object` with one more reference counted: its handle if it has one, else a new
 /// one. An error off the UI thread.
 pub(crate) fn insert(object: Ref<FerroObject>) -> Result<FerroHandle> {
-    TABLE
-        .with(|table| {
-            let key = address(&object);
-            if let Some(&handle) = table.by_object.get(&key) {
-                if let Some((index, _)) = split(handle) {
-                    let next = table.slots[index].count.checked_add(1)?;
-                    table.slots[index].count = next;
-                }
-                return Some(handle);
+    TABLE.with(|table| table.give(object))?.ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "handle reference count overflow"))
+}
+
+/// As [`handle_of`] for all of `objects` that are there, with one look at the thread and at the table for them: `given` hears the place of each and its
+/// handle, and uses no handle itself. Whether this is the UI thread.
+#[doc(hidden)]
+pub fn handles_of(objects: &mut [Option<Ref<FerroObject>>], mut given: impl FnMut(usize, FerroHandle)) -> bool {
+    let given = TABLE.with(|table| {
+        for (place, object) in objects.iter_mut().enumerate() {
+            if let Some(handle) = object.take().and_then(|object| table.give(object)) {
+                given(place, handle);
             }
-            let index = match table.free.pop() {
-                Some(index) => index as usize,
-                None => {
-                    table.slots.push(Slot { generation: 1, count: 0, object: None });
-                    table.slots.len() - 1
-                }
-            };
-            let slot = &mut table.slots[index];
-            slot.count = 1;
-            slot.object = Some(object);
-            let handle = (u64::from(slot.generation) << 32) | (index as u64 + 1);
-            table.by_object.insert(key, handle);
-            Some(handle)
-        })?
-        .ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "handle reference count overflow"))
+        }
+    });
+    given.is_ok()
+}
+
+/// As [`insert`] for an object the caller keeps: where it has a handle already, no reference to the object is counted for a moment.
+#[cfg(feature = "shim")]
+#[inline(never)]
+pub(crate) fn insert_shared(object: &Ref<FerroObject>) -> Result<FerroHandle> {
+    let counted = TABLE.with(|table| {
+        let index = table.place(object)?;
+        let slot = &mut table.slots[index];
+        slot.count = slot.count.checked_add(1)?;
+        Some(join(index, slot.generation))
+    })?;
+    counted.map_or_else(|| insert(object.clone()), Ok)
 }
 
 /// Counts one more reference to `handle`.
@@ -162,32 +187,113 @@ pub(crate) fn retain(handle: FerroHandle) -> Result<()> {
         .ok_or_else(|| bad_handle(handle))
 }
 
-/// Counts one reference less to `handle`; the last one frees the slot. The object is dropped
-/// after the table is released (dropping it may run code that uses the table).
-pub(crate) fn release(handle: FerroHandle) -> Result<()> {
-    let freed = TABLE.with(|table| {
+/// What a binding has by the number of an object (`FerroObject::record_number`) goes here, before another object gets the number.
+static LAST_RELEASE: std::sync::OnceLock<fn(&FerroObject)> = std::sync::OnceLock::new();
+
+/// Has `hook` called with an object whose last handle is released, while it still has its number. It calls nothing that uses handles.
+#[doc(hidden)]
+pub fn on_last_release(hook: fn(&FerroObject)) {
+    let _ = LAST_RELEASE.set(hook);
+}
+
+impl Table {
+    /// Counts one reference less to a handle: the object where it was the last, whose slot is free then. `None` for a handle that is not
+    /// valid.
+    fn give_back(&mut self, handle: FerroHandle) -> Option<Option<Ref<FerroObject>>> {
         let (index, generation) = split(handle)?;
-        let slot = table.slots.get_mut(index).filter(|slot| slot.generation == generation && slot.object.is_some())?;
+        let slot = self.slots.get_mut(index).filter(|slot| slot.generation == generation && slot.object.is_some())?;
         slot.count -= 1;
         if slot.count > 0 {
             return Some(None);
         }
         let object = slot.object.take();
-        let next_gen = slot.generation.wrapping_add(1);
-        slot.generation = if next_gen == 0 { 1 } else { next_gen };
-        table.free.push(index as u32);
+        // The highest bit marks the opaque handles of the generated areas.
+        slot.generation = ((slot.generation + 1) & 0x7FFF_FFFF).max(1);
+        self.free.push(index as u32);
         if let Some(object) = &object {
-            table.by_object.remove(&address(object));
+            if let Some(hook) = LAST_RELEASE.get() {
+                hook(object);
+            }
+            object.set_record_number(0);
         }
         Some(object)
-    })?;
-    match freed {
+    }
+}
+
+/// Counts one reference less to `handle`; the last one frees the slot. The object is dropped
+/// after the table is released (dropping it may run code that uses the table).
+pub(crate) fn release(handle: FerroHandle) -> Result<()> {
+    match TABLE.with(|table| table.give_back(handle))? {
         Some(object) => {
             drop(object);
             Ok(())
         }
         None => Err(bad_handle(handle)),
     }
+}
+
+/// Has the processor fetch the memory of an object that is dropped soon, all of its lines at once: what is dropped was made long ago, and each line
+/// would be waited for on its own.
+#[inline]
+fn fetch(object: &Ref<FerroObject>) {
+    for line in object.memory().step_by(64) {
+        // SAFETY: a hint about memory that is there, which reads and writes nothing.
+        #[cfg(target_arch = "aarch64")]
+        unsafe {
+            std::arch::asm!("prfm pstl1keep, [{}]", in(reg) line, options(nostack, preserves_flags, readonly));
+        }
+        // SAFETY: as above.
+        #[cfg(target_arch = "x86_64")]
+        unsafe {
+            std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(line as *const i8);
+        }
+        #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+        let _ = line;
+    }
+}
+
+/// How many objects [`release_all`] drops together: as much memory as is near the processor at once.
+#[doc(hidden)]
+pub const RELEASED_AT_ONCE: usize = 32;
+
+/// Has the memory of the objects of some handles fetched, which are looked at soon. UI thread only.
+#[doc(hidden)]
+pub fn fetch_all(handles: &[FerroHandle]) {
+    let _ = TABLE.with(|table| {
+        let object = |handle: &FerroHandle| table.slots.get(split(*handle)?.0)?.object.as_ref();
+        handles.iter().filter_map(object).for_each(fetch);
+    });
+}
+
+/// Counts one reference less to each of the handles, with one look at the thread and at the table for each few: how many were valid, for a Rust
+/// host of the ABI. The objects are dropped in this order. `next` are handles that go after these: the memory of one of them is fetched with each
+/// object that is dropped, so that it is there when they go. Fetched all together, nobody could do anything else until most of it was there.
+/// UI thread only.
+#[doc(hidden)]
+pub fn release_all(handles: &[FerroHandle], next: &[FerroHandle]) -> usize {
+    let mut released = 0;
+    for (at, some) in handles.chunks(RELEASED_AT_ONCE).enumerate() {
+        let rest = &handles[handles.len().min((at + 1) * RELEASED_AT_ONCE)..];
+        let mut next = if rest.is_empty() { next.chunks(1) } else { rest.chunks(1) };
+        // Dropped after the table is released, as in `release`.
+        let mut freed = [const { None }; RELEASED_AT_ONCE];
+        let _ = TABLE.with(|table| {
+            for (handle, place) in some.iter().zip(&mut freed) {
+                if let Some(object) = table.give_back(*handle) {
+                    *place = object;
+                    released += 1;
+                }
+            }
+        });
+        for object in freed {
+            next.next().into_iter().for_each(fetch_all);
+            // A panic of one keeps none of the others.
+            if object.is_some() {
+                crate::error::call(|| drop(object));
+            }
+        }
+    }
+    released
 }
 
 /// The classes of the objects of the live handles, one per handle (the leak counts of
@@ -208,6 +314,10 @@ pub extern "C" fn ferro_create(type_id: i64) -> FerroHandle {
         let created = (|| -> Result<FerroHandle> {
             thread::check()?;
             let type_ = crate::ids::type_info(type_id)?;
+            if !ferroui_controls::platform::PlatformManager::can_make(type_) {
+                // What it was refused for is what the caller reads.
+                return Ok(0);
+            }
             let object = type_.create_instance().ok_or_else(|| {
                 Error::new(FERRO_NOT_SUPPORTED, format!("the type {} has no default constructor", type_.name()))
             })?;
@@ -258,6 +368,12 @@ pub extern "C" fn ferro_type_of(object: FerroHandle) -> i64 {
 pub fn object_of(handle: FerroHandle) -> Option<Ref<FerroObject>> {
     thread::check().ok()?;
     get(handle).ok()
+}
+
+/// The handle an object has, without counting a reference: none where nobody outside holds it. UI thread
+/// only.
+pub fn known_handle(object: &FerroObject) -> Option<FerroHandle> {
+    find(object)
 }
 
 /// The handle of `object` with one more reference counted, for a Rust host of the ABI: what

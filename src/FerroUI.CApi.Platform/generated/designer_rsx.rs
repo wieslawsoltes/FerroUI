@@ -113,7 +113,7 @@ pub unsafe extern "C" fn ferro_designer_rsx_apply_rsx(document: FerroHandle, dra
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::TextPatch>))?;
             Ok(())
         })?;
         Ok(())
@@ -151,8 +151,8 @@ pub unsafe extern "C" fn ferro_rsx_animation_author_keyframes(this: FerroHandle,
             Err(error) => return Err(shim::failed_display(&error)),
         };
                     let tuple_result = result;
-                    { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
-                    { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+                    { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::TextPatch>))?; }
+                    { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::KeyframeLocation>))?; }
                     Ok(())
                 })?;
                 Ok(())
@@ -179,8 +179,8 @@ pub unsafe extern "C" fn ferro_rsx_animation_paste_keyframes(this: FerroHandle, 
             Err(error) => return Err(shim::failed_display(&error)),
         };
                         let tuple_result = result;
-                        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
-                        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+                        { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::TextPatch>))?; }
+                        { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::KeyframeLocation>))?; }
                         Ok(())
                     })?;
                     Ok(())
@@ -209,8 +209,8 @@ pub unsafe extern "C" fn ferro_rsx_animation_mirror_keyframes(this: FerroHandle,
             Err(error) => return Err(shim::failed_display(&error)),
         };
                     let tuple_result = result;
-                    { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
-                    { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?; }
+                    { let result = tuple_result.0; buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::TextPatch>))?; }
+                    { let result = tuple_result.1; buffer_.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_designer_animation::KeyframeLocation>))?; }
                     Ok(())
                 })?;
                 Ok(())
@@ -622,7 +622,7 @@ pub unsafe extern "C" fn ferro_rsx_state_group_patch_model(this: FerroHandle, mo
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::TextPatch>))?;
                 Ok(())
             })?;
             Ok(())
@@ -823,7 +823,7 @@ pub unsafe extern "C" fn ferro_rsx_catalog_apply_rsx(this: FerroHandle, document
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_core::TextPatch>))?;
                 Ok(())
             })?;
             Ok(())

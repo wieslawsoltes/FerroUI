@@ -7,12 +7,13 @@ use crate::immutable_bitmap::ImmutableBitmap;
 use crate::text_rendering_settings::TextRenderingSettings;
 use ferroui_base::media::imaging::BitmapEncoderOptions;
 use ferroui_base::platform::{
-    IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, PixelFormat, RenderTargetProperties,
+    IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, LtrbPixelRect, MovedPixels, PixelFormat, RenderTargetProperties,
 };
 use ferroui_base::{PixelSize, Vector};
 use skia_safe::canvas::SrcRectConstraint;
 use skia_safe::{
-    images, surfaces, AlphaType, Canvas, Data, Image, ImageInfo, Paint, Rect, SamplingOptions, Surface, SurfaceProps,
+    images, surfaces, AlphaType, Canvas, ClipOp, Data, IRect, Image, ImageInfo, Paint, Rect, SamplingOptions, Surface,
+    SurfaceProps,
 };
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -37,9 +38,76 @@ impl ISkiaSurface for SkiaSurfaceWrapper {
         panic!("Blitting is not supported by this surface");
     }
 
+    fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
+        moves.is_empty() || move_pixels_by_copy(&mut self.surface(), moves)
+    }
+
     fn dispose(&self) {
         self.surface.borrow_mut().take();
     }
+}
+
+/// So many rows of a surface in memory are copied at a time: the copy stays in the caches of the processor.
+const ROWS_IN_MEMORY: i32 = 32;
+
+/// Moves pixels of `surface` to another place in it (`ISkiaSurface::move_pixels`), where the surface is: Skia
+/// copies the rectangles, on the GPU for a surface of a GPU context, and draws the copies back without a filter
+/// and without blending. `false`, having moved nothing, when Skia cannot copy one of them.
+///
+/// On the GPU the copy is of the whole rectangle and not of the part that is kept, which has another size in every
+/// frame of a scroll that slows down: the textures of one size are the same one, taken out of the cache of the
+/// context and given back. In memory it is of a few rows at a time, those first whose place is not read any more.
+#[doc(hidden)]
+pub fn move_pixels_by_copy(surface: &mut Surface, moves: &[MovedPixels]) -> bool {
+    let (width, height) = (surface.width(), surface.height());
+    let is_inside = |area: &LtrbPixelRect| area.left >= 0 && area.top >= 0 && area.right <= width && area.bottom <= height;
+    // Skia trims what is asked for to the surface, and the copy would then begin at another pixel.
+    if !moves.iter().all(|moved| moved.kept().is_none() || is_inside(&moved.area)) {
+        return false;
+    }
+    if surface.peek_pixels().is_some() {
+        moves.iter().filter_map(|moved| Some((moved.kept()?, moved.by))).for_each(|(kept, by)| move_rows(surface, kept, by));
+        return true;
+    }
+    let mut copies = Vec::with_capacity(moves.len());
+    for moved in moves {
+        let Some(kept) = moved.kept() else { continue };
+        let Some(copy) = surface.image_snapshot_with_bounds(rect_of(&moved.area)) else { return false };
+        copies.push((copy, kept, (moved.area.left + moved.by.0, moved.area.top + moved.by.1)));
+    }
+    for (copy, kept, to) in &copies {
+        draw_moved(surface.canvas(), copy, kept, *to);
+    }
+    true
+}
+
+/// Moves the pixels of a surface in memory that are at `kept` afterwards. The rows that move up go from the top to the bottom, and those that move down
+/// from the bottom to the top: none is written before it was read.
+fn move_rows(surface: &mut Surface, kept: LtrbPixelRect, by: (i32, i32)) {
+    let count = (kept.height() + ROWS_IN_MEMORY - 1) / ROWS_IN_MEMORY;
+    for at in 0..count {
+        let at = if by.1 > 0 { count - 1 - at } else { at };
+        let top = kept.top + at * ROWS_IN_MEMORY;
+        let rows = LtrbPixelRect::new(kept.left, top, kept.right, kept.bottom.min(top + ROWS_IN_MEMORY));
+        let from = LtrbPixelRect::new(rows.left - by.0, rows.top - by.1, rows.right - by.0, rows.bottom - by.1);
+        let copy = surface.image_snapshot_with_bounds(rect_of(&from)).expect("the rows are in the surface");
+        draw_moved(surface.canvas(), &copy, &rows, (rows.left, rows.top));
+    }
+}
+
+/// Draws a copy at `to`, where it is in `kept`: its pixels as they are.
+fn draw_moved(canvas: &Canvas, copy: &Image, kept: &LtrbPixelRect, to: (i32, i32)) {
+    let mut replace = Paint::default();
+    replace.set_blend_mode(skia_safe::BlendMode::Src);
+    let saved = canvas.save();
+    canvas.reset_matrix();
+    canvas.clip_irect(rect_of(kept), ClipOp::Intersect);
+    canvas.draw_image_with_sampling_options(copy, (to.0 as f32, to.1 as f32), SamplingOptions::default(), Some(&replace));
+    canvas.restore_to_count(saved);
+}
+
+fn rect_of(rect: &LtrbPixelRect) -> IRect {
+    IRect::new(rect.left, rect.top, rect.right, rect.bottom)
 }
 
 /// Whether a layer of `size` pixels covers all of `canvas`: the canvas is no larger, has no
@@ -215,6 +283,22 @@ impl SurfaceRenderTarget {
         self.gr_context.is_some()
     }
 
+    /// The surface as an image for a blit onto `context`. Where that draws on a surface of the same context as this one is of,
+    /// nothing is copied for it. A picture that is recorded is drawn later, and gets a snapshot.
+    fn image_for_blit(&self, context: &DrawingContextImpl) -> Image {
+        let own = self.gr_context.as_ref();
+        match context.gr_context() {
+            Some(gr_context)
+                if context.surface().is_some() && own.is_some_and(|own| std::ptr::addr_eq(Rc::as_ptr(own), Rc::as_ptr(gr_context))) =>
+            {
+                gr_context.image_of_surface(&mut self.surface.surface())
+            }
+            // The snapshot of an in-memory layer is a raster image, which the canvas of a GPU
+            // context may draw in another form only.
+            gr_context => drawable_image(gr_context.map(|gr_context| &**gr_context), self.snapshot_image(), false),
+        }
+    }
+
     fn create_raster_snapshot(&self) -> Option<Image> {
         let gr_context = self.gr_context.as_ref()?;
         gr_context.snapshot_to_raster(&mut self.surface.surface())
@@ -303,16 +387,11 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
             .as_any_mut()
             .downcast_mut::<DrawingContextImpl>()
             .unwrap_or_else(|| panic!("The layer can only be blitted onto a drawing context of the Skia backend"));
-        let gr_context = context.gr_context().cloned();
-        let canvas = context.canvas();
-
         if self.surface.can_blit() {
-            self.surface.blit(canvas);
+            self.surface.blit(context.canvas());
         } else {
-            // Drawing a surface draws its snapshot. The snapshot of an
-            // in-memory layer is a raster image, which the canvas of a GPU
-            // context may draw in another form only.
-            let image = drawable_image(gr_context.as_deref(), self.snapshot_image(), false);
+            let image = self.image_for_blit(context);
+            let canvas = context.canvas();
             let old_matrix = canvas.local_to_device();
             canvas.reset_matrix();
             canvas.draw_image_with_sampling_options(image, (0.0, 0.0), SamplingOptions::default(), None);
@@ -330,16 +409,15 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
         let Some(context) = context.as_any_mut().downcast_mut::<DrawingContextImpl>() else {
             return false;
         };
-        let gr_context = context.gr_context().cloned();
-        let canvas = context.canvas();
         let size = self.pixel_size();
-        if !covers(canvas, (size.width, size.height)) {
+        if !covers(context.canvas(), (size.width, size.height)) {
             return false;
         }
         if self.surface.can_blit() {
-            return self.surface.blit_replacing(canvas);
+            return self.surface.blit_replacing(context.canvas());
         }
-        let image = drawable_image(gr_context.as_deref(), self.snapshot_image(), false);
+        let image = self.image_for_blit(context);
+        let canvas = context.canvas();
         let mut paint = Paint::default();
         paint.set_blend_mode(skia_safe::BlendMode::Src);
         let old_matrix = canvas.local_to_device();
@@ -347,6 +425,10 @@ impl IDrawingContextLayerImpl for SurfaceRenderTarget {
         canvas.draw_image_with_sampling_options(image, (0.0, 0.0), SamplingOptions::default(), Some(&paint));
         canvas.set_matrix(&old_matrix);
         true
+    }
+
+    fn move_pixels(&self, moves: &[MovedPixels]) -> bool {
+        self.surface.move_pixels(moves)
     }
 
     fn set_frame_dirty_rows(&self, rows: Option<(i32, i32)>) {

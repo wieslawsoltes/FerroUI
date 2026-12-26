@@ -132,12 +132,10 @@ impl ScrollViewerIRefreshInfoProviderAdapter {
         drop(self.refresh_info_provider.replace(None));
         drop(self.scroll_viewer.replace(Some(adaptee.clone())));
 
-        let Some(content) = adaptee.content() else {
-            panic!("Adaptee's content property cannot be null.");
-        };
-
-        let Some(content) = Control::from_boxed(&content) else {
-            panic!("Adaptee's content property must be a Visual");
+        let content = match adaptee.content().map(|content| Control::from_boxed(&content)) {
+            Some(Some(content)) => content,
+            Some(None) => ferroui_base::refuse!(State, adaptee.clone().upcast(), "Adaptee's content property must be a Visual"),
+            None => ferroui_base::refuse!(State, adaptee.clone().upcast(), "Adaptee's content property cannot be null."),
         };
 
         if content.get_visual_parent().is_none() {
@@ -152,7 +150,7 @@ impl ScrollViewerIRefreshInfoProviderAdapter {
             self.scroll_viewer_loaded();
 
             if content.parent().and_then(|parent| parent.cast::<InputElement>()).is_none() {
-                panic!("Adaptee's content's parent must be a InputElement");
+                ferroui_base::refuse!(State, (), "Adaptee's content's parent must be a InputElement");
             }
         }
 
@@ -283,11 +281,11 @@ impl ScrollViewerIRefreshInfoProviderAdapter {
             .and_then(|scroll_viewer| scroll_viewer.content())
             .and_then(|content| Control::from_boxed(&content));
         let Some(content) = content else {
-            panic!("Adaptee's content property must be a Visual");
+            ferroui_base::refuse!(Argument, return, "Adaptee's content property must be a Visual");
         };
 
         let Some(parent) = content.parent().and_then(|parent| parent.cast::<InputElement>()) else {
-            panic!("Adaptee's content parent must be an InputElement");
+            ferroui_base::refuse!(Argument, return, "Adaptee's content parent must be an InputElement");
         };
 
         self.make_interaction_source(Some(parent));

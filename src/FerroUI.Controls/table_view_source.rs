@@ -296,7 +296,9 @@ impl TableViewSource {
                 Some(identity) => identity(&items[index]),
                 None => builtin_identity(&key),
             };
-            assert!(!identity.is_empty(), "The identity of the group of an item of a TableViewSource is empty.");
+            if identity.is_empty() {
+                ferroui_base::refuse!(State, continue, "The identity of the group of an item of a TableViewSource is empty.");
+            }
             let group = *by_identity.entry(identity.clone()).or_insert_with(|| {
                 identities.push(identity);
                 keys.push(key);
@@ -340,7 +342,7 @@ impl TableViewSource {
 /// Boolean or an enumeration value. Panics for a null key, an empty string or an object.
 fn builtin_identity(key: &Option<BoxedValue>) -> String {
     let Some(key) = key else {
-        panic!("The group key of an item of a TableViewSource is null; GroupBy needs a key for every item.");
+        ferroui_base::refuse!(State, return String::new(), "The group key of an item of a TableViewSource is null; GroupBy needs a key for every item.");
     };
     let value: &dyn ferroui_base::AnyValue = &**key;
     let text = if let Some(text) = value.downcast_ref::<String>() {
@@ -356,8 +358,10 @@ fn builtin_identity(key: &Option<BoxedValue>) -> String {
     };
     match text {
         Some(text) if !text.is_empty() => text,
-        Some(_) => panic!("The group key of an item of a TableViewSource is empty; GroupBy needs a key for every item."),
-        None => panic!(
+        Some(_) => ferroui_base::refuse!(State, String::new(), "The group key of an item of a TableViewSource is empty; GroupBy needs a key for every item."),
+        None => ferroui_base::refuse!(
+            State,
+            String::new(),
             "The group key of an item of a TableViewSource ({}) has no built-in identity; use group_by_with_identity.",
             value.type_name()
         ),

@@ -3,7 +3,7 @@ use super::{
     OrSelector, PropertyEqualsSelector, Selector, TemplateSelector, TypeNameAndClassSelector,
 };
 use crate::{
-    BoxedValue, FerroProperty, ObjectType, PropertyValue, StyledElement, StyledProperty, TypeIdentity, TypeInfo, Upcast,
+    BoxedValue, FerroProperty, ObjectType, StyledElement, StyledProperty, StyledValue, TypeIdentity, TypeInfo, Upcast,
 };
 use std::rc::Rc;
 
@@ -28,7 +28,7 @@ impl Selectors {
     /// Returns a selector which matches a control's style class.
     pub fn class(previous: Option<Selector>, name: &str) -> Selector {
         if name.trim().is_empty() {
-            panic!("Name may not be empty");
+            crate::refuse!(Argument, return previous.unwrap_or_else(|| crate::styling::Selector::new(crate::styling::nesting_selector::NestingSelector)), "Name may not be empty");
         }
 
         if let Some(previous) = &previous {
@@ -74,7 +74,7 @@ impl Selectors {
     /// Returns a selector which matches a control's name.
     pub fn name(previous: Option<Selector>, name: &str) -> Selector {
         if name.trim().is_empty() {
-            panic!("Name may not be empty");
+            crate::refuse!(Argument, return previous.unwrap_or_else(|| crate::styling::Selector::new(crate::styling::nesting_selector::NestingSelector)), "Name may not be empty");
         }
 
         if let Some(previous) = &previous {
@@ -147,7 +147,7 @@ impl Selectors {
 
     /// Returns a selector which matches a control with the specified property
     /// value.
-    pub fn property_equals<T: PropertyValue>(
+    pub fn property_equals<T: StyledValue>(
         previous: Option<Selector>,
         property: &'static StyledProperty<T>,
         value: T,
@@ -163,6 +163,16 @@ impl Selectors {
         value: BoxedValue,
     ) -> Selector {
         Selector::new(PropertyEqualsSelector::new(previous, property, value))
+    }
+
+    /// Returns a selector which matches a control whose property passes `test`, which runs again when the property
+    /// changes.
+    pub fn property_test(
+        previous: Option<Selector>,
+        property: &'static FerroProperty,
+        test: Rc<dyn super::PropertyTest>,
+    ) -> Selector {
+        Selector::new(PropertyEqualsSelector::with_test(previous, property, test))
     }
 
     /// Returns a selector which enters a lookless control's template.
@@ -192,7 +202,7 @@ impl Selector {
         if Rc::strong_count(&self.0) > 1 {
             if let Some(node) = self.node::<TypeNameAndClassSelector>() {
                 if name.trim().is_empty() {
-                    panic!("Name may not be empty");
+                    crate::refuse!(Argument, return self.clone(), "Name may not be empty");
                 }
                 let copy = node.duplicate();
                 copy.add_class(name);
@@ -265,7 +275,7 @@ impl Selector {
 
     /// Returns a selector which additionally matches a control with the
     /// specified property value.
-    pub fn property_equals<T: PropertyValue>(self, property: &'static StyledProperty<T>, value: T) -> Selector {
+    pub fn property_equals<T: StyledValue>(self, property: &'static StyledProperty<T>, value: T) -> Selector {
         Selectors::property_equals(Some(self), property, value)
     }
 

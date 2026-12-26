@@ -377,6 +377,9 @@ impl IInputDevice for KeyboardDevice {
             ev.set_source(&element);
 
             if key_input.type_() == RawKeyEventType::KeyDown {
+                #[cfg(feature = "language-binding")]
+                crate::language_binding::run_key_bindings(&element, &ev);
+
                 let mut current_handler: Option<Ref<crate::Visual>> = Some(element.clone().upcast());
 
                 while let Some(current) = current_handler {
@@ -384,13 +387,13 @@ impl IInputDevice for KeyboardDevice {
                         break;
                     }
 
-                    if let Some(input_element) = current.downcast_ref::<InputElement>() {
+                    if let Some(bindings) = current.downcast_ref::<InputElement>().and_then(InputElement::existing_key_bindings) {
                         // Work on a copy of the key bindings if there's a
                         // binding which matches the event: handling a
                         // binding may change the list (e.g. when a new view
                         // is loaded which adds its own key bindings).
                         let bindings_copy = {
-                            let bindings = input_element.key_bindings().snapshot();
+                            let bindings = bindings.snapshot();
                             if bindings.iter().any(|b| b.gesture().is_some_and(|g| g.matches(Some(&ev)))) {
                                 Some(bindings)
                             } else {

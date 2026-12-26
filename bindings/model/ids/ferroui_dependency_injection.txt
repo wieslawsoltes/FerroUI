@@ -55,3 +55,11 @@
 54	method ferroui_dependency_injection::ServiceType::name
 55	assoc_const ferroui_dependency_injection::ServiceKey::ANY
 56	method ferroui_dependency_injection::ServiceKey::is_any
+57	method ferroui_dependency_injection::ServiceDescriptor::to_string
+58	method ferroui_dependency_injection::ServiceError::to_string
+59	method ferroui_dependency_injection::ServiceType::value_equals
+60	method ferroui_dependency_injection::ServiceType::value_hash
+61	method ferroui_dependency_injection::ServiceKey::value_equals
+62	method ferroui_dependency_injection::ServiceKey::value_hash
+63	method ferroui_dependency_injection::ServiceIdentifier::value_equals
+64	method ferroui_dependency_injection::ServiceIdentifier::value_hash

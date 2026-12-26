@@ -27,3 +27,4 @@
 26	constructor ferroui_media_linux::LinuxFrameSource::from_interop
 27	method ferroui_media_linux::LinuxFrameSource::budget
 28	method ferroui_media_linux::LinuxFrameSource::with_budget
+29	struct ferroui_media_linux::NativeGlTextureImporter

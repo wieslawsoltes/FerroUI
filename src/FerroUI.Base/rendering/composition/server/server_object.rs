@@ -125,20 +125,18 @@ pub trait IAnimatedServerObject: IServerObject + IServerAnimatedPropertyHost {
     fn as_server_object_dyn(&self) -> &dyn IServerObject;
 
     /// Reads a property of the object as a variant. The default reads the field through
-    /// [`CompositionProperty::get_variant`]; an object with dynamic properties (a property set)
+    /// `CompositionProperty::read`; an object with dynamic properties (a property set)
     /// reads its own storage.
     fn read_property_variant(&self, property: &'static CompositionProperty) -> ExpressionVariant {
-        property.get_variant().map(|get| get(self.as_server_object_dyn())).unwrap_or_default()
+        property.read(self.as_server_object_dyn()).unwrap_or_default()
     }
 
     /// Writes a variant into a property of the object without notification (what an animation
     /// does with the value it evaluated). The default writes the field through
-    /// [`CompositionProperty::set_variant`]; an object with dynamic properties writes its own
+    /// `CompositionProperty::write`; an object with dynamic properties writes its own
     /// storage.
     fn write_property_variant(&self, property: &'static CompositionProperty, value: ExpressionVariant) {
-        if let Some(set) = property.set_variant() {
-            set(self.as_server_object_dyn(), value);
-        }
+        property.write(self.as_server_object_dyn(), value);
     }
 }
 

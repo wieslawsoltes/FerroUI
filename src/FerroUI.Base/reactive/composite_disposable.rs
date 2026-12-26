@@ -71,7 +71,7 @@ impl CompositeDisposable {
     /// not enough room after it.
     pub fn copy_to(&self, array: &mut [Rc<dyn IDisposable>], array_index: usize) {
         if array_index >= array.len() {
-            panic!("Specified argument was out of the range of valid values. (Parameter 'arrayIndex')");
+            crate::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'arrayIndex')");
         }
 
         // disposed composites are always empty
@@ -83,7 +83,7 @@ impl CompositeDisposable {
         if array_index + disposables.len() > array.len() {
             // there is not enough space beyond array_index
             // to accommodate all disposables in this composite
-            panic!("Specified argument was out of the range of valid values. (Parameter 'arrayIndex')");
+            crate::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'arrayIndex')");
         }
 
         for (i, d) in disposables.iter().enumerate() {

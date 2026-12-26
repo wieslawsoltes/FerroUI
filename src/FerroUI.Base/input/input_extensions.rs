@@ -15,7 +15,7 @@ fn is_hit_test_visible_enabled_only(visual: &Visual) -> bool {
         && visual.downcast_ref::<InputElement>().is_some_and(InputElement::is_effectively_enabled)
 }
 
-fn hit_test_filter(enabled_elements_only: bool) -> fn(&Visual) -> bool {
+pub(crate) fn hit_test_filter(enabled_elements_only: bool) -> fn(&Visual) -> bool {
     if enabled_elements_only {
         is_hit_test_visible_enabled_only
     } else {

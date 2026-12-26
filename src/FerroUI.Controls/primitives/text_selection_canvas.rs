@@ -188,6 +188,7 @@ impl LayoutableImpl for TextSelectionHandleCanvas {
 
 impl TextSelectionHandleCanvas {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Canvas::construct(),
@@ -211,7 +212,7 @@ impl TextSelectionHandleCanvas {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn presenter(&self) -> Option<Ref<TextPresenter>> {
@@ -997,7 +998,7 @@ impl PresenterVisualListener {
 
     fn attach(&self, presenter: &Ref<TextPresenter>) {
         if self.presenter.borrow().is_some() {
-            panic!("Listener is already attached to a TextPresenter");
+            ferroui_base::refuse!(State, return, "Listener is already attached to a TextPresenter");
         }
 
         self.dispose_all();

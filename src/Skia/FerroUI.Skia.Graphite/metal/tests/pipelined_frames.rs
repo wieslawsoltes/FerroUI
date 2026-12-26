@@ -16,6 +16,7 @@
 //! coverage of an antialiased edge that crosses the boundary may differ in
 //! the pixel at the crossing. The last test of the file measures it.
 
+use super::device_work::{count, Load};
 use super::*;
 use crate::graphite::{band_clips, band_count, GraphiteGrContext, PipelinedLayerSurface};
 use ferroui_skia_core::gpu::{ISkiaGpu, ISkiaGrContext, ISkiaSurface};
@@ -25,6 +26,9 @@ use ferroui_skia_core::{
 };
 use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::{Matrix, Point};
+
+mod moved_pixels;
+mod shadows;
 
 const WIDTH: i32 = 320;
 const HEIGHT: i32 = 256;
@@ -703,6 +707,83 @@ fn a_frame_in_any_number_of_bands_shows_what_the_layer_draws_band_by_band() {
     }
 }
 
+/// Draws a frame on the processor: what the frame shows, whatever a GPU makes of it.
+fn raster_bytes(draw: impl Fn(&mut dyn IDrawingContextImpl)) -> Vec<u8> {
+    let layer = SurfaceRenderTarget::new(SurfaceRenderTargetCreateInfo {
+        width: WIDTH,
+        height: HEIGHT,
+        dpi: Vector::new(96.0, 96.0),
+        format: None,
+        disable_text_lcd_rendering: false,
+        text_rendering: TextRenderingSettings::default(),
+        gr_context: None,
+        gpu: None,
+        frame_text_rendering: None,
+        disable_manual_fbo: true,
+        session: None,
+        use_scaled_drawing: false,
+    });
+    let mut drawing_context = layer.create_drawing_context();
+    draw(&mut *drawing_context);
+    drawing_context.dispose();
+
+    let info =
+        skia_safe::ImageInfo::new((WIDTH, HEIGHT), ColorType::RGBA8888, skia_safe::AlphaType::Premul, None);
+    let mut pixels = vec![0u8; (WIDTH * HEIGHT * 4) as usize];
+    let caching = skia_safe::image::CachingHint::Allow;
+    assert!(layer.snapshot_image().read_pixels(&info, &mut pixels, (WIDTH * 4) as usize, (0, 0), caching));
+    layer.dispose();
+    pixels
+}
+
+/// The pixels with nothing but their own color around them in `picture`: no edge of a shape is there, so what a
+/// backend makes of an edge does not matter.
+fn pixels_without_an_edge(picture: &[u8]) -> Vec<usize> {
+    let at = |x: i32, y: i32| &picture[((y * WIDTH + x) * 4) as usize..][..4];
+    let is_plain = |x: i32, y: i32| {
+        let around = (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (x + dx, y + dy)));
+        around.into_iter().all(|(x1, y1)| at(x1, y1).iter().zip(at(x, y)).all(|(a, b)| a.abs_diff(*b) <= 6))
+    };
+    let inner = (1..HEIGHT - 1).flat_map(|y| (1..WIDTH - 1).map(move |x| (x, y)));
+    inner.filter(|(x, y)| is_plain(*x, *y)).map(|(x, y)| (y * WIDTH + x) as usize).collect()
+}
+
+/// The clips a recorded frame holds back and the glyph runs it merges show what the same random scenes show when the
+/// canvas is given everything at once, as the ordinary layer is, whose drawing context leases the Skia API.
+///
+/// Not every byte is the same: Graphite draws an antialiased edge with other means when it has fewer clips to apply.
+/// And where many clips lie inside each other it lets a draw reach a few pixels outside of them, in 14 of 400 scenes
+/// on the ordinary layer and in 11 of them here. So a third picture says what is right, that of the raster backend:
+/// away from its edges no pixel is wrong that the ordinary layer has right.
+#[test]
+fn a_pipelined_frame_that_holds_back_clips_and_merges_text_shows_what_is_drawn_at_once() {
+    use super::held_scenes::{draw_scene, runs};
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    const STEP: u8 = 40;
+    let runs = runs();
+    for bands in [1, 3] {
+        let layers = Layers::with_bands(&device, SkiaFramePipelining::On, bands);
+        for seed in 1..=100 {
+            layers.draw(|context| draw_scene(context, seed, &runs));
+            let raster = raster_bytes(|context| draw_scene(context, seed, &runs));
+            let (ordinary, pipelined) = (bytes(&layers.ordinary), bytes(&layers.pipelined));
+            let is_right = |picture: &[u8], at: usize| {
+                let pixel = at * 4..at * 4 + 4;
+                picture[pixel.clone()].iter().zip(&raster[pixel]).all(|(a, b)| a.abs_diff(*b) <= STEP)
+            };
+            let plain = pixels_without_an_edge(&raster);
+            assert!(plain.len() > 1000, "scene {seed}: most of a scene is no edge");
+            let wrong = plain.into_iter().find(|at| is_right(&ordinary, *at) && !is_right(&pipelined, *at));
+            let wrong = wrong.map(|at| (at % WIDTH as usize, at / WIDTH as usize));
+            assert_eq!(wrong, None, "scene {seed} in {bands} bands: the first pixel that only the pipelined frame has wrong");
+        }
+        layers.dispose();
+    }
+}
+
 /// How many pixels of the scene a band that is a pass of its own may draw
 /// otherwise than a frame that is one pass, and by how much in a channel:
 /// the antialiased edges of the shapes Graphite draws with coverage it
@@ -1042,6 +1123,384 @@ fn a_layer_that_covers_its_target_replaces_its_pixels_as_a_clear_and_a_blit_do()
     layers.dispose();
 }
 
+/// A window that held opaque pixels after the layer was drawn onto it under `transform`: with the
+/// blit that replaces them, or with a clear and the blit over it.
+fn window_with_the_layer(layers: &Layers, transform: Matrix, replacing: bool) -> Vec<u8> {
+    let target = window(layers, WIDTH, HEIGHT);
+    let mut context = target.create_drawing_context();
+    context.set_transform(transform);
+    if replacing {
+        assert!(layers.pipelined.blit_replacing(&mut *context), "the layer covers the target");
+    } else {
+        context.clear(Colors::TRANSPARENT);
+        layers.pipelined.blit(&mut *context);
+    }
+    // What is drawn after the layer (an overlay) is under the transform there was.
+    let overlay = RoundedRect::from(Rect::new(10.0, 10.0, 20.0, 20.0));
+    context.draw_rectangle(Some(&solid(0xff2563eb)), None, overlay, &BoxShadows::default());
+    context.dispose();
+    let shown = bytes(&target);
+    target.dispose();
+    shown
+}
+
+/// A frame with a transparent ground and shapes that are half transparent, at `scale`.
+fn draw_translucent(scale: f64) -> impl Fn(&mut dyn IDrawingContextImpl) {
+    move |context: &mut dyn IDrawingContextImpl| {
+        context.set_transform(Matrix::create_scale(scale, scale));
+        context.clear(Colors::TRANSPARENT);
+        let shape = |x: f64, y: f64| RoundedRect::from_radius(Rect::new(x, y, 90.5, 60.5), 9.0);
+        context.draw_rectangle(Some(&solid(0x80dc2626)), None, shape(12.0, 14.0), &BoxShadows::default());
+        context.draw_rectangle(Some(&solid(0x4016a34a)), None, shape(60.0, 40.0), &BoxShadows::default());
+        context.draw_ellipse(Some(&solid(0x01ffffff)), None, Rect::new(100.0, 80.0, 70.0, 50.0));
+        context.set_transform(Matrix::IDENTITY);
+    }
+}
+
+/// What the window shows is what a clear and the layer over it show, to the byte: under a layer that is
+/// transparent and half transparent in places, at a scale that is not whole, and after a frame that
+/// changed a part of the layer only.
+#[test]
+fn a_replaced_window_shows_the_layer_to_the_byte() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    let same = |what: &str, transform: Matrix| {
+        layers.pipelined.complete_pending_frame();
+        let replaced = window_with_the_layer(&layers, transform, true);
+        let blended = window_with_the_layer(&layers, transform, false);
+        let different = replaced.chunks_exact(4).zip(blended.chunks_exact(4)).filter(|(a, b)| a != b).count();
+        assert_eq!(0, different, "{what}: pixels that differ");
+        let count = |alpha: std::ops::RangeInclusive<u8>| {
+            replaced.chunks_exact(4).filter(|pixel| alpha.contains(&pixel[3])).count()
+        };
+        assert!(count(0..=0) > 0 && count(1..=254) > 0, "{what}: the window is transparent and half transparent");
+        replaced
+    };
+
+    layers.draw(draw_translucent(1.0));
+    let whole = same("a transparent window", Matrix::IDENTITY);
+
+    // A frame of some rows: the others are those of the frame before.
+    layers.draw(draw_rows(150.0, 200.0, 0x80dc2626));
+    let part = same("a frame of a part", Matrix::IDENTITY);
+    let row = (WIDTH * 4) as usize;
+    assert!(whole[..150 * row] == part[..150 * row], "the rows the frame did not change");
+    assert!(whole[150 * row..200 * row] != part[150 * row..200 * row], "the rows it changed");
+
+    layers.draw(draw_translucent(1.5));
+    same("a window at a scale of 1.5", Matrix::create_scale(1.5, 1.5));
+    layers.dispose();
+}
+
+/// While a window is resized its layer is of another size for a frame. The layer then replaces nothing
+/// and draws nothing, and the clear and the blit that follow show it with nothing of the frame before.
+#[test]
+fn a_layer_of_another_size_than_the_window_leaves_it_to_the_clear() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    layers.draw(draw_translucent(1.0));
+    layers.pipelined.complete_pending_frame();
+    for (width, height) in [(WIDTH + 40, HEIGHT + 24), (WIDTH - 40, HEIGHT - 24), (WIDTH, HEIGHT + 1)] {
+        let target = window(&layers, width, height);
+        let mut context = target.create_drawing_context();
+        assert!(!layers.pipelined.blit_replacing(&mut *context), "{width} by {height}");
+        context.dispose();
+        assert_eq!((255, 0, 255, 255), window_pixel(&target, width - 1, height - 1), "nothing is drawn");
+
+        let mut context = target.create_drawing_context();
+        context.clear(Colors::TRANSPARENT);
+        layers.pipelined.blit(&mut *context);
+        context.dispose();
+        assert_eq!((0, 0, 0, 0), window_pixel(&target, width - 1, height - 1), "nothing of the frame before");
+        assert_eq!(window_pixel(&layers.pipelined, 30, 30), window_pixel(&target, 30, 30), "the layer is shown");
+        target.dispose();
+    }
+    layers.dispose();
+}
+
+fn window_pixel(target: &SurfaceRenderTarget, x: i32, y: i32) -> (u8, u8, u8, u8) {
+    let snapshot = target.create_non_affined_snapshot();
+    pixel(snapshot.as_any().downcast_ref::<ImmutableBitmap>().unwrap(), x, y)
+}
+
+/// The canvas of a window has no colour space today. Should one get it, the layer is converted by the
+/// fill as it is by the image: the same bytes with the colour space of the layer, with another transfer
+/// function and with other primaries.
+#[test]
+fn a_replaced_window_with_a_colour_space_shows_the_layer_as_the_blit_does() {
+    use skia_safe::{AlphaType, ColorSpace, ImageInfo};
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    layers.draw(draw_translucent(1.0));
+    layers.pipelined.complete_pending_frame();
+    let shown = |space: Option<ColorSpace>, replacing: bool| {
+        let info = ImageInfo::new((WIDTH, HEIGHT), ColorType::BGRA8888, AlphaType::Premul, space);
+        let mut target = layers
+            .gr_context
+            .with_recorder(|recorder| surfaces::render_target(recorder, &info, skia_safe::gpu::Mipmapped::No, None, None))
+            .expect("a target with the colour space");
+        let canvas = target.canvas();
+        canvas.clear(skia_safe::Color::MAGENTA);
+        if replacing {
+            assert!(layers.surface.blit_replacing(canvas));
+        } else {
+            canvas.clear(skia_safe::Color::TRANSPARENT);
+            layers.surface.blit(canvas);
+        }
+        let image = layers.gr_context.snapshot_to_raster(&mut target).expect("the target can be read back");
+        image.peek_pixels().and_then(|pixels| pixels.bytes().map(<[u8]>::to_vec)).expect("its pixels")
+    };
+    let spaces = [
+        ("none", None),
+        ("sRGB", Some(ColorSpace::new_srgb())),
+        ("linear", Some(ColorSpace::new_srgb_linear())),
+        ("other primaries", Some(ColorSpace::new_srgb().with_color_spin())),
+    ];
+    let untagged = shown(None, true);
+    for (name, space) in spaces {
+        let converts = space.as_ref().is_some_and(|space| !space.is_srgb());
+        let replaced = shown(space.clone(), true);
+        assert!(replaced == shown(space, false), "{name}: the fill and the blit");
+        assert_eq!(converts, replaced != untagged, "{name}: the layer is converted");
+    }
+    layers.dispose();
+}
+
+/// How long the GPU works on a frame of a window of 2560 by 1640 pixels, with the layer drawn onto the
+/// window as an image that replaces it (which reads the window) and as the fill (which does not), in
+/// turns. For a report; run it alone:
+/// `cargo test -p ferroui-skia-graphite --features metal --release -- --ignored --nocapture gpu_time_of`.
+#[test]
+#[ignore = "prints times of the GPU"]
+fn gpu_time_of_a_window_frame() {
+    use skia_safe::{BlendMode, Paint, SamplingOptions, TileMode};
+    const WINDOW: (i32, i32) = (2560, 1640);
+    const VIDEO: (i32, i32) = (1920, 1080);
+    const FRAMES: usize = 120;
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let gpu = crate::metal::SkiaMetalGpu::new(device.clone(), None, None);
+    let gr_context = gpu.gr_context();
+    let info = skia_safe::ImageInfo::new(WINDOW, ColorType::BGRA8888, skia_safe::AlphaType::Premul, None);
+    let surface = || {
+        gr_context
+            .with_recorder(|recorder| surfaces::render_target(recorder, &info, skia_safe::gpu::Mipmapped::No, None, None))
+            .expect("a surface")
+    };
+    let (mut layer, mut window) = (surface(), surface());
+    let pixels = vec![0x7f_u8; (VIDEO.0 * VIDEO.1 * 4) as usize];
+    let picture = || {
+        let info = skia_safe::ImageInfo::new(VIDEO, ColorType::BGRA8888, skia_safe::AlphaType::Opaque, None);
+        skia_safe::images::raster_from_data(&info, skia_safe::Data::new_copy(&pixels), (VIDEO.0 * 4) as usize)
+            .expect("a picture")
+    };
+    let mut frame = |index: usize, video: bool, fill: bool| {
+        let picture = video.then(&picture);
+        count(&device, || {
+            let canvas = layer.canvas();
+            if let Some(picture) = picture {
+                let picture = gr_context.drawable_image(&picture, false);
+                canvas.draw_image(&picture, (320.0, 280.0), None);
+            } else {
+                let mut paint = Paint::default();
+                paint.set_color(skia_safe::Color::from_rgb(index as u8, 90, 200));
+                canvas.draw_rect(skia_safe::Rect::from_xywh(100.0, 100.0, 200.0, 24.0), &paint);
+            }
+            let image = surfaces::as_image(&layer).expect("the image of the layer");
+            let canvas = window.canvas();
+            let mut paint = Paint::default();
+            paint.set_blend_mode(BlendMode::Src);
+            if fill {
+                paint.set_shader(image.to_shader((TileMode::Clamp, TileMode::Clamp), SamplingOptions::default(), None));
+                canvas.draw_paint(&paint);
+            } else {
+                canvas.draw_image(&image, (0.0, 0.0), Some(&paint));
+            }
+            drop(image);
+            gr_context.flush();
+        })
+        .gpu_seconds
+    };
+    for video in [false, true] {
+        (0..40).for_each(|index| {
+            frame(index, video, index % 2 == 0);
+        });
+        let (mut images, mut fills) = (Vec::new(), Vec::new());
+        for index in 0..FRAMES {
+            images.push(frame(index, video, false));
+            fills.push(frame(index, video, true));
+        }
+        let median = |times: &mut Vec<f64>| {
+            times.sort_by(f64::total_cmp);
+            (times[FRAMES / 2] * 1e6, times[FRAMES / 10] * 1e6, times[FRAMES * 9 / 10] * 1e6)
+        };
+        let what = if video { "a video of 1920 by 1080" } else { "a small change" };
+        println!("GPU time of a frame with {what}, in microseconds (median, tenth and ninetieth of {FRAMES}):");
+        println!("  the layer as an image: {:?}", median(&mut images));
+        println!("  the layer as a fill:   {:?}", median(&mut fills));
+    }
+}
+
+/// What a window's target held is not read when the layer replaces all of it: a tile-based GPU reads
+/// the whole target into its tiles for a pass that begins with its pixels.
+#[test]
+fn a_target_the_layer_replaces_is_not_read() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    layers.draw(draw_scene);
+    layers.pipelined.complete_pending_frame();
+    let target = window(&layers, WIDTH, HEIGHT);
+    layers.gr_context.flush();
+
+    let frame = |replacing: bool| {
+        let work = count(&device, || {
+            let mut context = target.create_drawing_context();
+            if replacing {
+                assert!(layers.pipelined.blit_replacing(&mut *context), "the layer covers the target");
+            } else {
+                layers.pipelined.blit(&mut *context);
+            }
+            context.dispose();
+            layers.gr_context.flush();
+        });
+        assert_eq!(1, work.passes.len(), "the draw of the layer is one pass: {work:?}");
+        assert_eq!((WIDTH as usize, HEIGHT as usize), (work.passes[0].width, work.passes[0].height));
+        work.passes[0]
+    };
+    assert_eq!(Load::Load, frame(false).load, "a layer that is blended needs the pixels under it");
+    let replacing = frame(true);
+    assert_eq!(Load::DontCare, replacing.load, "a layer that replaces every pixel needs none of them");
+    assert_eq!(1, replacing.samples);
+
+    target.dispose();
+    layers.dispose();
+}
+
+/// An ordinary layer that is drawn in every frame goes onto the window as the texture it is: the frame is one pass onto the layer and one onto the
+/// window, in either form of the blit, and the layer is not copied for it. What is drawn on the layer afterwards is not in the window.
+#[test]
+fn an_ordinary_layer_is_drawn_onto_the_window_without_a_copy_of_it() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::Adaptive);
+    let layer = &layers.ordinary;
+    let target = window(&layers, WIDTH, HEIGHT);
+    let submit = || {
+        layers.gr_context.flush();
+        assert!(layers.gr_context.shared_context().expect("the context is alive").lock().submit_and_wait());
+    };
+    let fill = |color: u32| {
+        let mut context = layer.create_drawing_context();
+        context.clear(Color::from_uint32(color));
+        context.dispose();
+    };
+    for replacing in [false, true] {
+        let frame = |color: u32| {
+            fill(color);
+            let mut context = target.create_drawing_context();
+            if replacing {
+                assert!(layer.blit_replacing(&mut *context), "the layer covers the target");
+            } else {
+                layer.blit(&mut *context);
+            }
+            context.dispose();
+        };
+        (0..4).for_each(|_| {
+            frame(0xff2060c0);
+            submit();
+        });
+        let work = count(&device, || {
+            frame(0xff2060c0);
+            submit();
+        });
+        assert_eq!(0, work.copies, "the layer is copied, replacing: {replacing}: {work:?}");
+        assert_eq!(2, work.passes.len(), "replacing: {replacing}: {work:?}");
+        assert!(work.textures.is_empty(), "replacing: {replacing}: {work:?}");
+        fill(0xffc02010);
+        submit();
+        assert_eq!((0x20, 0x60, 0xc0, 0xff), window_pixel(&target, 100, 100), "replacing: {replacing}");
+        // The layer is drawn on again before the GPU has the frame.
+        frame(0xffc02010);
+        fill(0xff108030);
+        submit();
+        assert_eq!((0xc0, 0x20, 0x10, 0xff), window_pixel(&target, 100, 100), "replacing: {replacing}");
+    }
+    target.dispose();
+    layers.dispose();
+}
+
+/// A frame of a window as the compositor draws it: the layer the target's context makes, the rows that
+/// change on it, the layer onto the target. Drawn directly it is two passes, one onto the layer, which
+/// reads what the layer holds, and one onto the window, which reads nothing of it; one command buffer;
+/// and it makes neither a texture nor a buffer once the frames before it have made them.
+#[test]
+fn a_direct_frame_of_a_window_is_two_passes_and_makes_nothing_new() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let size = PixelSize::new(WIDTH, HEIGHT);
+    // SAFETY: the device is valid; the texture is released below, when nothing draws onto it any more.
+    let texture = unsafe { create_texture(device.device, WIDTH as usize, HEIGHT as usize) };
+    let surface: std::sync::Arc<dyn IPlatformRenderSurface> =
+        std::sync::Arc::new(TextureSurface { texture: texture as usize, size, presented: Default::default() });
+    let gpu = crate::metal::SkiaMetalGpu::new(device.clone(), None, None);
+    let gr_context = gpu.gr_context();
+    let context = ferroui_skia_core::SkiaContext::new(Some(gpu));
+    let render_target = context.create_render_target(std::slice::from_ref(&surface));
+    let scene_info = RenderTargetSceneInfo::new(size, 1.0, CompositionTransparencyLevel::None);
+    let layer: RefCell<Option<Rc<dyn IDrawingContextLayerImpl>>> = RefCell::new(None);
+
+    let frame = |row: f64| {
+        let (mut target, _) = render_target.create_drawing_context(&scene_info);
+        let layer = layer.borrow_mut().get_or_insert_with(|| target.create_layer(size)).clone();
+        let mut frame = layer.create_drawing_context();
+        frame.push_clip(Rect::new(0.0, row, WIDTH as f64, 24.0));
+        frame.clear(Colors::TRANSPARENT);
+        let bar = RoundedRect::from_radius(Rect::new(8.5, row + 4.0, 200.0, 16.0), 4.0);
+        frame.draw_rectangle(Some(&gradient()), None, bar, &BoxShadows::default());
+        frame.pop_clip();
+        frame.dispose();
+        assert!(layer.blit_replacing(&mut *target), "the layer covers the window");
+        target.dispose();
+        let context = gr_context.shared_context().expect("the context is alive");
+        assert!(context.lock().submit_and_wait());
+    };
+    (0..24).for_each(|index| frame(f64::from(index) * 4.0));
+
+    let work = count(&device, || frame(16.0));
+    let passes: Vec<_> = work.passes.iter().map(|pass| (pass.texture == texture as usize, pass.load)).collect();
+    assert_eq!(vec![(false, Load::Load), (true, Load::DontCare)], passes, "{work:?}");
+    // The wait of the test submits as well, with nothing to run.
+    assert!(work.commits <= 2, "{work:?}");
+    assert!(work.textures.is_empty() && work.buffers.is_empty(), "{work:?}");
+
+    if let Some(layer) = layer.take() {
+        layer.dispose();
+    }
+    render_target.dispose();
+    context.dispose();
+    drop(gr_context);
+    // SAFETY: balances the +1 of `newTextureWithDescriptor:`; Skia no longer references the texture.
+    unsafe { send(texture, sel(b"release\0")) };
+}
+
 #[test]
 fn a_layer_that_does_not_cover_its_target_is_cleared_and_blitted_as_before() {
     let Some(device) = TestMetalDevice::try_new() else {
@@ -1107,6 +1566,83 @@ fn a_frame_that_changes_one_band_plays_that_band_and_keeps_the_others() {
     layers.dispose();
 }
 
+
+/// Frames that change rows of one band only and are late are played in bands of their own inside those rows
+/// (section 9.146): each draws the shapes in its rows, and together they show what the ordinary layer shows,
+/// recorded as one picture and recorded band by band.
+#[test]
+fn the_rows_of_late_frames_are_drawn_in_bands_of_their_own_and_show_the_same() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let layers = Layers::new(&device, SkiaFramePipelining::On);
+    layers.draw(draw_scene);
+    let whole = layers.surface.band_clips();
+    assert_eq!(whole.len(), 2);
+
+    // The rows of the upper band without its first and its last two.
+    let rows = (2, HEIGHT / 2 - 2);
+    let micros = std::time::Duration::from_micros;
+    let clips = layers.surface.band_clips_after_late_frames(rows, micros(14_200), micros(14_400));
+    assert_eq!(clips.len(), 2, "{clips:?}");
+    assert_eq!((clips[0].1.top(), clips[1].1.bottom()), (0, HEIGHT / 2), "inside the upper band");
+    assert_eq!(clips[0].1.bottom(), clips[1].1.top());
+
+    // Lines of small boxes over a gradient, all inside the rows; a line crosses the row the bands meet at.
+    let lines: Vec<Rect> = (0..12 * 20)
+        .map(|index| Rect::new(8.0 + f64::from(index % 20) * 15.0, 3.0 + f64::from(index / 20) * 10.0, 12.0, 8.0))
+        .collect();
+    let draw_lines = |context: &mut dyn IDrawingContextImpl, strip: Option<ferroui_base::platform::LtrbRect>| -> usize {
+        let area = Rect::new(0.0, f64::from(rows.0), f64::from(WIDTH), f64::from(rows.1 - rows.0));
+        context.push_clip(area);
+        context.clear(Colors::TRANSPARENT);
+        let none = BoxShadows::default();
+        context.draw_rectangle(Some(&gradient()), None, RoundedRect::from(area), &none);
+        let brush = solid(0xFF0F766E);
+        let mut drawn = 0;
+        for line in &lines {
+            if strip.is_none_or(|strip| line.y < strip.bottom && line.y + line.height > strip.top) {
+                context.draw_rectangle(Some(&brush), None, RoundedRect::from_radius(*line, 2.0), &none);
+                drawn += 1;
+            }
+        }
+        context.pop_clip();
+        drawn
+    };
+
+    // One picture for the bands.
+    layers.draw_ordinary_in_clips(&clips, true, &|context| {
+        draw_lines(context, None);
+    });
+    layers.pipelined.set_frame_dirty_rows(Some(rows));
+    let mut drawing_context = layers.pipelined.create_drawing_context();
+    draw_lines(&mut *drawing_context, None);
+    drawing_context.dispose();
+    layers.assert_same_pixels("a picture of the rows, in bands of their own");
+
+    // A picture for each band, over the scene again.
+    layers.draw(draw_scene);
+    layers.draw_ordinary_in_clips(&clips, true, &|context| {
+        draw_lines(context, None);
+    });
+    let mut drawn = Vec::new();
+    let handled = layers.pipelined.record_in_bands(Some(rows), &mut |bounds, context| {
+        drawn.push(draw_lines(context, Some(bounds)));
+    });
+    assert!(handled);
+    assert_eq!(drawn.len(), 2, "a picture for each band");
+    let most = drawn.iter().copied().max().unwrap_or_default();
+    assert!(most * 10 <= lines.len() * 6, "{drawn:?} of {} boxes: about half in each band", lines.len());
+    assert!(drawn.iter().sum::<usize>() <= lines.len() + 20, "{drawn:?}: one line in both at most");
+    layers.assert_same_pixels("a picture for each band of the rows");
+
+    // The bands of whole frames are where they were.
+    assert_eq!(layers.surface.band_clips(), whole);
+    layers.draw(draw_scene);
+    layers.assert_same_pixels("a whole frame after them");
+    layers.dispose();
+}
 
 #[test]
 fn bands_inserted_from_deferred_canvases_in_completion_order_show_the_frames() {

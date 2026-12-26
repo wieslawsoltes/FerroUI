@@ -1,6 +1,6 @@
 use super::i_dirty_rect_tracker::{
     pixel_rect_from_rect_unscaled, pixel_rect_to_ltrb_rect_unscaled, separate_dirty_rects,
-    separate_pixel_region_rects, VisualizeRandom, SEPARATE_RECTS,
+    separate_rects_of_frame, VisualizeRandom, SEPARATE_RECTS,
 };
 use super::{IDirtyRectCollector, IDirtyRectTracker};
 use crate::media::immutable::ImmutableSolidColorBrush;
@@ -90,11 +90,12 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
         if px_reg.rect_count() > SEPARATE_RECTS {
             // Budgeted PixelRegion mode (#2496): when a high-rect-count frame
             // exceeds `SEPARATE_RECTS` (e.g. scattered TreeDataGrid cells),
-            // merge lowest-area-waste adjacent bands down to `SEPARATE_RECTS`
-            // so `draws_rects_apart` backends avoid both diagonal fullscreen
-            // AABB collapse AND unbounded N-pass tree walks.
-            separate_pixel_region_rects(&px_reg, SEPARATE_RECTS, rects);
-            return;
+            // merge what is close, and then lowest-area-waste adjacent bands down to
+            // `SEPARATE_RECTS`, so `draws_rects_apart` backends avoid both diagonal
+            // fullscreen AABB collapse AND unbounded N-pass tree walks.
+            rects.clear();
+            rects.extend(px_reg.ltrb_rects().map(pixel_rect_to_ltrb_rect_unscaled));
+            return separate_rects_of_frame(rects);
         }
         drop(px_reg);
         rects.clear();

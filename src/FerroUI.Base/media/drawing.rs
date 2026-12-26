@@ -45,7 +45,7 @@ impl FerroObjectImpl for Drawing {
 
 impl DrawingImpl for Drawing {
     fn draw_core(_this: &Self, _context: &mut DrawingContext) {
-        panic!("Drawing is abstract: 'draw_core' must be implemented by the deriving class")
+        crate::refuse!(NotSupported, return, "Drawing is abstract: 'draw_core' must be implemented by the deriving class")
     }
 
     fn get_bounds(_this: &Self) -> Rect {

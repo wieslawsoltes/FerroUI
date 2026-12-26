@@ -74,17 +74,18 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_web_dialog_closed(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_web_dialog_closed");
     assert!(unsafe { ferro_web_authentication_broker_is_system_session_available(std::ptr::null_mut()) } < 0, "ferro_web_authentication_broker_is_system_session_available");
     assert!(ferro_web_authentication_broker_cancel(0) < 0, "ferro_web_authentication_broker_cancel");
+    assert!(unsafe { ferro_web_view_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_web_view_error_to_string");
     assert!(unsafe { ferro_navigation_starting_event_args_cancel(0, std::ptr::null_mut()) } < 0, "ferro_navigation_starting_event_args_cancel");
     assert!(ferro_navigation_starting_event_args_set_cancel(0, false) < 0, "ferro_navigation_starting_event_args_set_cancel");
     assert!(unsafe { ferro_web_message_received_event_args_try_get_web_message_as_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_web_message_received_event_args_try_get_web_message_as_string");
     assert!(unsafe { ferro_new_window_requested_event_args_handled(0, std::ptr::null_mut()) } < 0, "ferro_new_window_requested_event_args_handled");
     assert!(ferro_new_window_requested_event_args_set_handled(0, false) < 0, "ferro_new_window_requested_event_args_set_handled");
     assert!(unsafe { ferro_web_view2_new(std::ptr::null_mut()) } < 0, "ferro_web_view2_new");
-    assert!(unsafe { ferro_web_view2_source(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_web_view2_source");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_web_view2_source(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_web_view2_source");
     assert!(unsafe { ferro_web_view2_set_source(0, false, std::ptr::null(), 0) } < 0, "ferro_web_view2_set_source");
     assert!(unsafe { ferro_web_view2_can_go_back(0, std::ptr::null_mut()) } < 0, "ferro_web_view2_can_go_back");
     assert!(unsafe { ferro_web_view2_can_go_forward(0, std::ptr::null_mut()) } < 0, "ferro_web_view2_can_go_forward");

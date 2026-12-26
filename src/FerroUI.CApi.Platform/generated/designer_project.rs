@@ -302,6 +302,20 @@ pub unsafe extern "C" fn ferro_designer_project_rust_source_offset(source: *cons
     })
 }
 
+/// Calls `ferroui_designer_project::ProjectError::to_string` (generated; see `include/ferroui_designer_project.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_project_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::ProjectError, _>(this, |receiver| {
+            let result = ::ferroui_designer_project::ProjectError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_project::MarkupCatalog::packaged_assets` (generated; see `include/ferroui_designer_project.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_markup_catalog_packaged_assets(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -620,7 +634,7 @@ pub unsafe extern "C" fn ferro_task_handle_cargo_configuration(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::TaskHandle, _>(this, |receiver| {
             let result = ::ferroui_designer_project::TaskHandle::cargo_configuration(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_designer_project::CargoBuildConfiguration>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_designer_project::CargoBuildConfiguration>(result));
             Ok(())
         })?;
         Ok(())
@@ -634,7 +648,7 @@ pub unsafe extern "C" fn ferro_task_handle_poll(this: FerroHandle, out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_project::TaskHandle, _>(this, |receiver| {
             let result = ::ferroui_designer_project::TaskHandle::poll(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_designer_project::TaskStatus>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_project::TaskStatus>(result));
             Ok(())
         })?;
         Ok(())
@@ -648,7 +662,7 @@ pub unsafe extern "C" fn ferro_task_handle_take_output(this: FerroHandle, buffer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_designer_project::TaskHandle, _>(this, |receiver| {
             let result = ::ferroui_designer_project::TaskHandle::take_output(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_designer_project::TaskOutput>))?;
             Ok(())
         })?;
         Ok(())
@@ -839,6 +853,17 @@ pub unsafe extern "C" fn ferro_repository_ancestor(this: FerroHandle, buffer: *m
     })
 }
 
+/// Calls `ferroui_designer_project::project_templates::Template::ALL` (generated; see `include/ferroui_designer_project.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_template_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_designer_project::project_templates::Template::ALL;
+        buffer.set(result.iter().copied().map(crate::designer_project::enums::template_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_designer_project::project_templates::Template::label` (generated; see `include/ferroui_designer_project.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_template_label(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -938,7 +963,7 @@ pub unsafe extern "C" fn ferro_rust_module_sources_target(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::RustModuleSources, _>(this, |receiver| {
             let result = ::ferroui_designer_project::RustModuleSources::target(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_designer_project::RustModuleSource>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_designer_project::RustModuleSource>(result));
             Ok(())
         })?;
         Ok(())
@@ -952,7 +977,7 @@ pub unsafe extern "C" fn ferro_rust_module_sources_active(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::RustModuleSources, _>(this, |receiver| {
             let result = ::ferroui_designer_project::RustModuleSources::active(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_designer_project::RustModuleSource>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_designer_project::RustModuleSource>(result));
             Ok(())
         })?;
         Ok(())
@@ -967,7 +992,7 @@ pub unsafe extern "C" fn ferro_rust_module_sources_source(this: FerroHandle, uri
         let uri = unsafe { shim::text(uri, uri_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::RustModuleSources, _>(this, |receiver| {
             let result = ::ferroui_designer_project::RustModuleSources::source(receiver, uri);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_designer_project::RustModuleSource>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_designer_project::RustModuleSource>(result));
             Ok(())
         })?;
         Ok(())
@@ -999,6 +1024,37 @@ pub unsafe extern "C" fn ferro_rust_module_sources_with_file_text(this: FerroHan
         ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::RustModuleSources, _>(this, |receiver| {
             let result = ::ferroui_designer_project::RustModuleSources::with_file_text(receiver, uri, source);
             out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_designer_project::RustModuleSources>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_project::PublishedAssetMove::value_equals` (generated; see `include/ferroui_designer_project.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_published_asset_move_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::PublishedAssetMove, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::PublishedAssetMove, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_designer_project::PublishedAssetMove::value_hash` (generated; see `include/ferroui_designer_project.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_published_asset_move_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_designer_project::PublishedAssetMove, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

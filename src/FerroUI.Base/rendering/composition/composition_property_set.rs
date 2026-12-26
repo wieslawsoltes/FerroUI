@@ -226,7 +226,7 @@ impl CompositionPropertySet {
             let server = value.as_composition_object().server();
             if let Some(ps) = value.clone().as_property_set().filter(|ps| copy_live_sets || !ps.is_live()) {
                 if allowed_nesting_level <= 0 {
-                    panic!("PropertySet depth limit reached");
+                    crate::refuse!(State, continue, "PropertySet depth limit reached");
                 }
                 dic.insert(
                     key,
@@ -235,7 +235,7 @@ impl CompositionPropertySet {
             } else if let Some(server) = server {
                 dic.insert(key, PropertySetSnapshotSourceValue::Server(server));
             } else {
-                panic!("Object of type {type_name} is not allowed");
+                crate::refuse!(Argument, (), "Object of type {type_name} is not allowed");
             }
         }
 

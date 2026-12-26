@@ -6,6 +6,17 @@ use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::pin::Pin;
 use std::task::{Context, Poll};
 
+#[cfg(feature = "language-binding")]
+static RAISES: std::sync::OnceLock<fn(&ClipboardError) -> bool> = std::sync::OnceLock::new();
+
+/// Has the host of a language binding raise the failures no control handles:
+/// `raises` says whether it did, which is so for an exception of a clipboard
+/// or of data of its own. Any other one is raised on the dispatcher.
+#[cfg(feature = "language-binding")]
+pub fn set_clipboard_error_raiser(raises: fn(&ClipboardError) -> bool) {
+    let _ = RAISES.set(raises);
+}
+
 /// What the clipboard operations of the text controls share.
 pub(crate) struct ClipboardHelper;
 
@@ -44,6 +55,9 @@ impl ClipboardHelper {
             async move {
                 match CatchUnwind::new(operation).await {
                     Ok(Ok(())) => {}
+                    // The host of a language binding raises an exception of its own clipboard.
+                    #[cfg(feature = "language-binding")]
+                    Ok(Err(error)) if RAISES.get().is_some_and(|raises| raises(&error)) => {}
                     Ok(Err(error)) => target.post(move || Self::throw(error), priority),
                     // Boundary (#567): the panic of the operation leaves on the dispatcher, as the
                     // exception of an async void method of the reference does.
@@ -56,8 +70,8 @@ impl ClipboardHelper {
 
     /// Raises a clipboard failure nothing handles: a panic whose message
     /// names the kind of the failure and its message.
-    pub(crate) fn throw(error: ClipboardError) -> ! {
-        panic!("{}", Self::unhandled_message(&error))
+    pub(crate) fn throw(error: ClipboardError) {
+        ferroui_base::refuse!(State, (), "{}", Self::unhandled_message(&error))
     }
 
     /// The message of the panic [`throw`](Self::throw) raises for `error`.

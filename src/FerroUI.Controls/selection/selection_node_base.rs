@@ -3,7 +3,8 @@ use crate::items_source::{unbox_item, ItemsChangedEventArgs, ItemsChangedHandler
 use crate::items_source_view::{ItemsSourceView, ItemsSourceViewOf};
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::{BoxedValue, PropertyValue};
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 /// The overridable members of [`SelectionNodeBase`].
@@ -66,7 +67,7 @@ pub(crate) fn cast_item<T: PropertyValue>(item: &Option<BoxedValue>) -> Option<T
 
     match unbox_item::<T>(item) {
         Some(value) => Some(value),
-        None => panic!("Unable to cast the item to type '{}'.", std::any::type_name::<T>()),
+        None => ferroui_base::refuse!(State, return None, "Unable to cast the item to type '{}'.", ferroui_base::type_names::type_name::<T>()),
     }
 }
 
@@ -180,7 +181,7 @@ impl<T: PropertyValue> SelectionNodeBase<T> {
     /// selection do not affect.
     pub(crate) fn ranges(&self) -> Rc<Vec<IndexRange>> {
         if !self.ranges_enabled() {
-            panic!("Ranges not enabled.");
+            ferroui_base::refuse!(State, return Rc::default(), "Ranges not enabled.");
         }
 
         self.ranges.borrow_mut().get_or_insert_with(Default::default).clone()

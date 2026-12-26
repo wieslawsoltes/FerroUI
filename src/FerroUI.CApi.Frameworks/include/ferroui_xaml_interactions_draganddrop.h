@@ -478,6 +478,10 @@ FerroStatus ferro_managed_drag_drop_service_payload(FerroHandle this, FerroHandl
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_drag_drop_service_data_format(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
 
+// Calls `ferroui_xaml_interactions_draganddrop::ManagedDragDropService::effects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_managed_drag_drop_service_effects(FerroHandle this, int32_t* out);
+
 // Calls `ferroui_xaml_interactions_draganddrop::ManagedDragDropService::origin_top_level`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_drag_drop_service_origin_top_level(FerroHandle this, FerroHandle* out);
@@ -501,6 +505,10 @@ FerroStatus ferro_managed_drag_drop_service_drag_ended(FerroHandle this, void (*
 // Calls `ferroui_xaml_interactions_draganddrop::ManagedDragDropService::drag_moved`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_drag_drop_service_drag_moved(FerroHandle this, void (*handler)(void*), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_xaml_interactions_draganddrop::ManagedDragDropService::begin`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_managed_drag_drop_service_begin(FerroHandle this, FerroHandle origin, FerroHandle payload, bool has_data_format, const char* data_format, int64_t data_format_length, int32_t effects, FerroBasePoint start_client);
 
 // Calls `ferroui_xaml_interactions_draganddrop::ManagedDragDropService::move_`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

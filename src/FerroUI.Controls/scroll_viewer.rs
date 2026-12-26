@@ -44,6 +44,8 @@ pub struct ScrollViewer {
     zoom_factor: Cell<f32>,
 }
 
+ferroui_base::ferro_cells!(ScrollViewer { extent, large_change, small_change, viewport } state: ScrollViewerState { is_expanded });
+
 /// What a scroll viewer keeps beside the values its scroll bars and its presenter read in every
 /// pass: the values its change notifications compare with, the scroll bars, the logically
 /// scrolling child and the subscriptions (`ScrollViewer::state`).
@@ -154,7 +156,10 @@ impl ControlImpl for ScrollViewer {
     }
 }
 
-impl FerroObjectImpl for ScrollViewer {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollViewer {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Offset" | "Extent" | "Viewport").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -179,7 +184,7 @@ impl FerroObjectImpl for ScrollViewer {
             this.coerce_value(Self::offset_property().as_property());
         }
     }
-}
+} }
 
 impl InputElementImpl for ScrollViewer {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
@@ -556,6 +561,7 @@ impl ScrollViewer {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ContentControl::construct(),
@@ -581,7 +587,7 @@ impl ScrollViewer {
 
     /// Initializes a new instance of the class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets the horizontal scroll bar from the applied template, if any.

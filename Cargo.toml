@@ -11,6 +11,7 @@ members = [
     "src/Windows/FerroUI.Direct2D",
     "src/Skia/FerroUI.Skia.Svg",
     "tests/FerroUI.ResourceBenchmarks",
+    "tests/FerroUI.StyleBenchmarks",
     "src/FerroUI.Media.Camera.Windows",
     "src/FerroUI.Media.Video.Windows",
     "src/FerroUI.Media.Windows",
@@ -84,6 +85,14 @@ members = [
     "src/FerroUI.ReloadProtocol",
     "src/FerroUI.HotPatch",
     "src/FerroUI.System",
+    "src/FerroUI.Geometry",
+    "src/FerroUI.Platform.Core",
+    "src/FerroUI.Graphics.Contracts",
+    "src/FerroUI.Rendering.Contracts",
+    "src/FerroUI.Accessibility.Contracts",
+    "src/FerroUI.Windowing.Contracts",
+    "src/FerroUI.Render",
+    "src/FerroUI.Window",
     "src/ProTranslate/FerroUI.ProTranslate.Core",
     "src/ProTranslate/FerroUI.ProTranslate.Formats",
     "src/ProTranslate/FerroUI.ProTranslate.Build",
@@ -152,6 +161,7 @@ members = [
     "src/FerroUI.Native",
     "src/Windows/FerroUI.Win32",
     "src/FerroUI.Desktop",
+    "src/FerroUI.Linux.Common",
     "src/FerroUI.X11",
     "src/FerroUI.Wayland",
     "src/iOS/FerroUI.iOS",
@@ -434,6 +444,7 @@ ferroui-devtools = { version = "=0.7.0-preview.1", path = "src/FerroUI.DevTools"
 ferroui-mcp = { version = "=0.7.0-preview.1", path = "src/FerroUI.Mcp" }
 ferroui-automation = { version = "=0.7.0-preview.1", path = "src/FerroUI.Automation", default-features = false }
 ferroui-system = { version = "=0.7.0-preview.1", path = "src/FerroUI.System" }
+ferroui-geometry = { version = "=0.7.0-preview.1", path = "src/FerroUI.Geometry" }
 ferroui-protranslate-core = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Core" }
 ferroui-protranslate-formats = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Formats" }
 ferroui-protranslate-build = { version = "=0.7.0-preview.1", path = "src/ProTranslate/FerroUI.ProTranslate.Build" }
@@ -448,6 +459,11 @@ ferroui-reactiveui-testing = { version = "=0.7.0-preview.1", path = "src/FerroUI
 ferroui-reactiveui-controls = { version = "=0.7.0-preview.1", path = "src/FerroUI.ReactiveUI.Controls" }
 ferroui-ident-macros = { version = "=0.7.0-preview.1", path = "src/FerroUI.Ident.Macros" }
 ferroui-base = { version = "=0.7.0-preview.1", path = "src/FerroUI.Base" }
+ferroui-platform-core = { version = "=0.7.0-preview.1", path = "src/FerroUI.Platform.Core" }
+ferroui-graphics-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Graphics.Contracts" }
+ferroui-rendering-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Rendering.Contracts" }
+ferroui-accessibility-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Accessibility.Contracts" }
+ferroui-windowing-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Windowing.Contracts" }
 ferroui-controls = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls" }
 ferroui-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.View" }
 ferroui-view-syntax = { version = "=0.7.0-preview.1", path = "src/FerroUI.View.Syntax" }
@@ -503,6 +519,7 @@ ferroui-native = { version = "=0.7.0-preview.1", path = "src/FerroUI.Native" }
 # checked for a Windows target on any host.
 ferroui-win32 = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.Win32", default-features = false }
 ferroui-desktop = { version = "=0.7.0-preview.1", path = "src/FerroUI.Desktop" }
+ferroui-linux-common = { version = "=0.7.0-preview.1", path = "src/FerroUI.Linux.Common" }
 ferroui-x11 = { version = "=0.7.0-preview.1", path = "src/FerroUI.X11" }
 ferroui-wayland = { version = "=0.7.0-preview.1", path = "src/FerroUI.Wayland" }
 ferroui-ios = { version = "=0.7.0-preview.1", path = "src/iOS/FerroUI.iOS", default-features = false }
@@ -543,7 +560,7 @@ ferroui-themes-fluent = { version = "=0.7.0-preview.1", path = "src/FerroUI.Them
 ferroui-themes-winui = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.WinUI" }
 ferroui-themes-macos = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.MacOS" }
 ferroui-themes-material = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Material" }
-ferroui-opengl = { version = "=0.7.0-preview.1", path = "src/FerroUI.OpenGL" }
+ferroui-opengl = { version = "=0.7.0-preview.1", path = "src/FerroUI.OpenGL", default-features = false }
 ferroui-metal = { version = "=0.7.0-preview.1", path = "src/FerroUI.Metal" }
 ferroui-remote-protocol = { version = "=0.7.0-preview.1", path = "src/FerroUI.Remote.Protocol" }
 ferroui-designer-support = { version = "=0.7.0-preview.1", path = "src/FerroUI.DesignerSupport" }
@@ -552,7 +569,7 @@ ferroui-direct2d = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.D
 ferroui-skia = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia" }
 ferroui-skia-core = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Core", default-features = false }
 ferroui-skia-graphite = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Graphite", default-features = false }
-ferroui-skia-dawn = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Dawn" }
+ferroui-skia-dawn = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Dawn", default-features = false }
 ferroui-skia-ganesh = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Ganesh", default-features = false }
 ferroui-skia-svg = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia.Svg" }
 ferroui-vello = { version = "=0.7.0-preview.1", path = "src/Vello/FerroUI.Vello" }
@@ -587,6 +604,7 @@ indexmap = "2.14"
 # A fast hasher for maps keyed by identities and short keys (the TreeDataGrid's recycle pools).
 rustc-hash = "2.1"
 smallvec = "1.16"
+raw-window-handle = "0.6"
 # GUIDs and UUIDs, one type for the workspace (docs/idiomatic-rust.md, section 2.2): the identifiers
 # of Splat, the remote protocol and MicroCom are built on it. Without the random generator here; a
 # crate that makes random identifiers adds the feature `v4`.
@@ -797,6 +815,11 @@ opt-level = "z"
 [profile.dist.package.ferroui-themes-material]
 opt-level = "z"
 
+# The colour picker: its pixels do little for each pixel, and the conversion of the colours is the engine's
+# (docs/binary-size.md, section 4.39).
+[profile.dist.package.ferroui-controls-color-picker]
+opt-level = "z"
+
 # Cold framework code: file and message dialogs, the remote protocol of the designer and of remote
 # viewing, the headless platform and its VNC server, and DevTools run on demand, never on the path of
 # a frame of an ordinary application (#581, docs/binary-size.md).
@@ -845,6 +868,11 @@ opt-level = "z"
 opt-level = "z"
 
 [profile.dist-pgo.package.ferroui-themes-material]
+opt-level = "z"
+
+# The colour picker: its pixels do little for each pixel, and the conversion of the colours is the engine's
+# (docs/binary-size.md, section 4.39).
+[profile.dist-pgo.package.ferroui-controls-color-picker]
 opt-level = "z"
 
 # Cold on-demand framework crates (dialogs, remote protocol, headless/VNC, diagnostics) are never on
@@ -899,6 +927,9 @@ opt-level = "s"
 opt-level = "s"
 
 [profile.browser.package.ferroui-system]
+opt-level = "s"
+
+[profile.browser.package.ferroui-geometry]
 opt-level = "s"
 
 [profile.browser.package.ferroui-browser]

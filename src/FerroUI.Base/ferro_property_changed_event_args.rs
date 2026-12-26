@@ -1,4 +1,4 @@
-use crate::data::core::{ValueType, ValueTypes};
+use crate::data::core::ValueTypes;
 use crate::data::BindingPriority;
 use crate::{BoxedValue, FerroObject, FerroProperty, PropertyChangeHandler, Ref};
 use std::any::Any;
@@ -15,6 +15,18 @@ pub struct FerroPropertyChangedEventArgs<'a> {
     priority: BindingPriority,
     is_effective_value_change: bool,
     is_inherited_value_change: bool,
+    /// The handlers of the classes of the sender that do something with the change, and how many of them were called, where only those are
+    /// (`language_binding::settle`).
+    #[cfg(feature = "language-binding")]
+    layers: std::cell::Cell<Option<LayersLeft>>,
+}
+
+/// The handlers that were not called yet, the next one first. They live as long as the change is told.
+#[cfg(feature = "language-binding")]
+#[derive(Clone, Copy)]
+struct LayersLeft {
+    next: *const crate::language_binding::Handler,
+    count: usize,
 }
 
 impl<'a> FerroPropertyChangedEventArgs<'a> {
@@ -26,7 +38,49 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
         priority: BindingPriority,
         is_effective_value_change: bool,
     ) -> Self {
-        Self { sender, property, old_value, new_value, priority, is_effective_value_change, is_inherited_value_change: false }
+        Self {
+            sender,
+            property,
+            old_value,
+            new_value,
+            priority,
+            is_effective_value_change,
+            is_inherited_value_change: false,
+            #[cfg(feature = "language-binding")]
+            layers: std::cell::Cell::new(None),
+        }
+    }
+
+    /// Calls the change handlers of the classes of `object`, the sender, that are in `layers`: the first one, and each next one where the one before
+    /// calls that of its base class ([`next_layer`](Self::next_layer)).
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn tell_layers(&self, object: &FerroObject, layers: &[crate::language_binding::Handler]) {
+        /// Nothing is left of the layers when they were called, also where a handler panics.
+        struct Called<'c>(&'c std::cell::Cell<Option<LayersLeft>>);
+        impl Drop for Called<'_> {
+            fn drop(&mut self) {
+                self.0.set(None);
+            }
+        }
+        self.layers.set(Some(LayersLeft { next: layers.as_ptr(), count: layers.len() }));
+        let _called = Called(&self.layers);
+        self.next_layer(object);
+    }
+
+    /// Calls the next handler of [`tell_layers`](Self::tell_layers), if one is left. `false` where all handlers are called, each of which calls that
+    /// of its base class, and for an object that is not the sender, to which a handler gave the change.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn next_layer(&self, object: &FerroObject) -> bool {
+        let Some(left) = self.layers.get().filter(|_| std::ptr::eq(object, self.sender)) else { return false };
+        if left.count != 0 {
+            // SAFETY: `count` handlers are there from `next` on, for as long as `tell_layers` runs, and the cell is empty after that.
+            let handler = unsafe { *left.next };
+            // SAFETY: the end of the handlers at most.
+            self.layers.set(Some(LayersLeft { next: unsafe { left.next.add(1) }, count: left.count - 1 }));
+            handler(object, self);
+        }
+        true
     }
 
     /// The object that the property changed on.
@@ -123,7 +177,7 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
     /// Gets the old and new values of the property. Panics if `T` is not the
     /// type of the property or if there is no old value.
     pub fn get_old_and_new_value<T: Clone + 'static>(&self) -> (T, T) {
-        (self.get_old_value::<T>().expect("change has no old value"), self.get_new_value::<T>())
+        (ferroui_system::expected!(self.get_old_value::<T>(), "change has no old value"), self.get_new_value::<T>())
     }
 
     /// The change held by value: the form a handler receives that cannot
@@ -141,39 +195,24 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
         }
     }
 
-    /// Returns the same change retargeted at another sender, used when an
-    /// inherited value change propagates down the tree.
-    pub(crate) fn with_sender<'b>(&'b self, sender: &'b FerroObject) -> FerroPropertyChangedEventArgs<'b> {
-        FerroPropertyChangedEventArgs {
-            sender,
-            property: self.property,
-            old_value: self.old_value,
-            new_value: self.new_value,
-            priority: self.priority,
-            is_effective_value_change: self.is_effective_value_change,
-            is_inherited_value_change: self.is_inherited_value_change,
+    fn cast<'v, T: 'static>(property: &FerroProperty, value: &'v dyn Any) -> &'v T {
+        match value.downcast_ref::<T>() {
+            Some(value) => value,
+            None => not_of_type(property, crate::type_names::type_name::<T>()),
         }
     }
+}
 
-    fn cast<'v, T: 'static>(property: &FerroProperty, value: &'v dyn Any) -> &'v T {
-        value.downcast_ref::<T>().unwrap_or_else(|| {
-            panic!(
-                "property '{}' is of type {}, not {}",
-                property.name(),
-                property.property_type_name(),
-                std::any::type_name::<T>()
-            )
-        })
-    }
+#[cold]
+#[inline(never)]
+fn not_of_type(property: &FerroProperty, asked: &str) -> ! {
+    panic!("property '{}' is of type {}, not {asked}", property.name(), property.property_type_name())
 }
 
 /// The untyped form of a boxed property value: null or the contents of a
 /// nullable, the value itself otherwise.
 fn untyped(value: BoxedValue) -> Option<BoxedValue> {
-    match ValueTypes::try_cast(&value, ValueType::of::<Option<BoxedValue>>()) {
-        Some(untyped) => untyped.downcast_ref::<Option<BoxedValue>>().cloned().flatten(),
-        None => Some(value),
-    }
+    ValueTypes::untyped_contents(&value)
 }
 
 /// A property change held by value

@@ -48,7 +48,7 @@ fn set_component_value(hsv: &mut Hsv, component: HsvComponent, value: f64) {
         HsvComponent::Hue => hsv.h = value,
         HsvComponent::Saturation => hsv.s = value,
         HsvComponent::Value => hsv.v = value,
-        HsvComponent::Alpha => panic!("Invalid HsvComponent."),
+        HsvComponent::Alpha => ferroui_base::refuse!(Argument, return, "Invalid HsvComponent."),
     }
 }
 
@@ -129,14 +129,7 @@ impl ColorPickerHelpers {
         is_alpha_visible: bool,
         is_perceptive: bool,
     ) {
-        let mut pixel_data_index: usize = 0;
-        let component_step: f64;
         let mut base_rgb_color = Colors::WHITE;
-        let mut rgb_color: Color;
-
-        // BGRA formatted color components 1 byte each (4 bytes in a pixel)
-        let _bgra_pixel_data_height = (height * 4) as usize;
-        let bgra_pixel_data_width = (width * 4) as usize;
 
         // Maximize alpha component value
         if !is_alpha_visible && component != ColorComponent::Alpha {
@@ -268,73 +261,42 @@ impl ColorPickerHelpers {
             }
         };
 
-        // Premultiplies a color into the pixel at `index`.
-        let write_pixel = |data: &mut [u8], index: usize, color: Color| {
-            data[index] = (color.b as u32 * color.a as u32 / 255) as u8;
-            data[index + 1] = (color.g as u32 * color.a as u32 / 255) as u8;
-            data[index + 2] = (color.r as u32 * color.a as u32 / 255) as u8;
-            data[index + 3] = color.a;
+        // Premultiplies a color.
+        let pixel_of = |color: Color| -> [u8; 4] {
+            let premultiplied = |value: u8| (value as u32 * color.a as u32 / 255) as u8;
+            [premultiplied(color.b), premultiplied(color.g), premultiplied(color.r), color.a]
         };
 
         // Create the color component gradient
+        // Determine the numerical increment of the color steps within the component
+        let steps = if orientation == Orientation::Horizontal { width } else { height };
+        let component_step = match (color_model, component) {
+            (ColorModel::Hsva, ColorComponent::Component1) => 360.0 / steps as f64,
+            (ColorModel::Hsva, _) => 1.0 / steps as f64,
+            (ColorModel::Rgba, _) => 255.0 / steps as f64,
+        };
+
+        // Whole rows are copied: what is done for each pixel is little, as the crate is built for size.
+        let row_size = (width * 4) as usize;
+        let bgra_pixel_data = &mut bgra_pixel_data[..row_size * height as usize];
+
         if orientation == Orientation::Horizontal {
-            // Determine the numerical increment of the color steps within the component
-            if color_model == ColorModel::Hsva {
-                if component == ColorComponent::Component1 {
-                    component_step = 360.0 / width as f64;
-                } else {
-                    component_step = 1.0 / width as f64;
-                }
-            } else {
-                component_step = 255.0 / width as f64;
+            let (first_row, other_rows) = bgra_pixel_data.split_at_mut(row_size);
+
+            for (x, pixel) in first_row.chunks_exact_mut(4).enumerate() {
+                pixel.copy_from_slice(&pixel_of(get_color(x as f64 * component_step)));
             }
 
-            for y in 0..height {
-                for x in 0..width {
-                    if y == 0 {
-                        rgb_color = get_color(x as f64 * component_step);
-
-                        // Get a new color
-                        write_pixel(bgra_pixel_data, pixel_data_index, rgb_color);
-                    } else {
-                        // Use the color in the row above
-                        // Remember the pixel data is 1 dimensional instead of 2
-                        bgra_pixel_data.copy_within(
-                            pixel_data_index - bgra_pixel_data_width..pixel_data_index - bgra_pixel_data_width + 4,
-                            pixel_data_index,
-                        );
-                    }
-
-                    pixel_data_index += 4;
-                }
+            for row in other_rows.chunks_exact_mut(row_size) {
+                row.copy_from_slice(first_row);
             }
         } else {
-            // Determine the numerical increment of the color steps within the component
-            if color_model == ColorModel::Hsva {
-                if component == ColorComponent::Component1 {
-                    component_step = 360.0 / height as f64;
-                } else {
-                    component_step = 1.0 / height as f64;
-                }
-            } else {
-                component_step = 255.0 / height as f64;
-            }
+            for (y, row) in bgra_pixel_data.chunks_exact_mut(row_size).enumerate() {
+                // The lowest component value should be at the 'bottom' of the bitmap
+                let bgra = pixel_of(get_color((height as usize - 1 - y) as f64 * component_step));
 
-            for y in 0..height {
-                for x in 0..width {
-                    if x == 0 {
-                        // The lowest component value should be at the 'bottom' of the bitmap
-                        rgb_color = get_color((height - 1 - y) as f64 * component_step);
-
-                        // Get a new color
-                        write_pixel(bgra_pixel_data, pixel_data_index, rgb_color);
-                    } else {
-                        // Use the color in the column to the left
-                        // Remember the pixel data is 1 dimensional instead of 2
-                        bgra_pixel_data.copy_within(pixel_data_index - 4..pixel_data_index, pixel_data_index);
-                    }
-
-                    pixel_data_index += 4;
+                for pixel in row.chunks_exact_mut(4) {
+                    pixel.copy_from_slice(&bgra);
                 }
             }
         }

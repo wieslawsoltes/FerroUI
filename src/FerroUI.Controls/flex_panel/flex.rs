@@ -1,4 +1,5 @@
 use super::{FlexAlignItems, FlexBasis};
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::layout::Layoutable;
 use ferroui_base::{AttachedProperty, FerroProperty, StyledPropertyOptions};
 
@@ -25,6 +26,8 @@ ferroui_base::ferro_properties! {
         /// Defines an attached property to control the initial main-axis
         /// size of a specific child in a flex layout.
         pub fn basis_property() -> AttachedProperty<FlexBasis> {
+            // For a value given as text at run time, as markup and a language binding do.
+            ValueTypes::register_parse::<FlexBasis>(|text| FlexBasis::parse(text).ok());
             FerroProperty::register_attached::<Flex, Layoutable, _>("Basis", FlexBasis::AUTO)
         }
 

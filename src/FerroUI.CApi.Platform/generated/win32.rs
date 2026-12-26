@@ -109,6 +109,226 @@ pub mod enums {
         }
     }
 
+    /// The flags of `ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS` with the bits `value`.
+    pub fn advanced_feature_flags_from(value: i32) -> Outcome<::ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS> {
+        Ok(::ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS::from_bits_retain(value as u16))
+    }
+
+    /// The bits of the flags of `ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS`.
+    pub fn advanced_feature_flags_to(value: ::ferroui_win32::automation::marshalling::ADVANCED_FEATURE_FLAGS) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::ClassStyles` with the bits `value`.
+    pub fn class_styles_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::ClassStyles> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::ClassStyles::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::ClassStyles`.
+    pub fn class_styles_to(value: ::ferroui_win32::interop::unmanaged_methods::ClassStyles) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::DVASPECT` with the bits `value`.
+    pub fn dvaspect_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::DVASPECT> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::DVASPECT::from_bits_retain(value as i32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::DVASPECT`.
+    pub fn dvaspect_to(value: ::ferroui_win32::interop::unmanaged_methods::DVASPECT) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::DWM_BB` with the bits `value`.
+    pub fn dwm_bb_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::DWM_BB> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::DWM_BB::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::DWM_BB`.
+    pub fn dwm_bb_to(value: ::ferroui_win32::interop::unmanaged_methods::DWM_BB) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags` with the bits `value`.
+    pub fn global_alloc_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags`.
+    pub fn global_alloc_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::GlobalAllocFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags` with the bits `value`.
+    pub fn layered_window_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags`.
+    pub fn layered_window_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::LayeredWindowFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::ModifierKeys` with the bits `value`.
+    pub fn modifier_keys_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::ModifierKeys> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::ModifierKeys::from_bits_retain(value as i32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::ModifierKeys`.
+    pub fn modifier_keys_to(value: ::ferroui_win32::interop::unmanaged_methods::ModifierKeys) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags` with the bits `value`.
+    pub fn msg_wait_for_multiple_objects_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags`.
+    pub fn msg_wait_for_multiple_objects_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::MsgWaitForMultipleObjectsFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::NIF` with the bits `value`.
+    pub fn nif_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::NIF> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::NIF::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::NIF`.
+    pub fn nif_to(value: ::ferroui_win32::interop::unmanaged_methods::NIF) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags` with the bits `value`.
+    pub fn open_file_name_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags`.
+    pub fn open_file_name_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::OpenFileNameFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::PenFlags` with the bits `value`.
+    pub fn pen_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::PenFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::PenFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::PenFlags`.
+    pub fn pen_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::PenFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::PenMask` with the bits `value`.
+    pub fn pen_mask_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::PenMask> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::PenMask::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::PenMask`.
+    pub fn pen_mask_to(value: ::ferroui_win32::interop::unmanaged_methods::PenMask) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags` with the bits `value`.
+    pub fn pointer_device_change_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags`.
+    pub fn pointer_device_change_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::PointerDeviceChangeFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::PointerFlags` with the bits `value`.
+    pub fn pointer_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::PointerFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::PointerFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::PointerFlags`.
+    pub fn pointer_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::PointerFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::QueueStatusFlags` with the bits `value`.
+    pub fn queue_status_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::QueueStatusFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::QueueStatusFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::QueueStatusFlags`.
+    pub fn queue_status_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::QueueStatusFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags` with the bits `value`.
+    pub fn set_window_pos_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags`.
+    pub fn set_window_pos_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::SetWindowPosFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TYMED` with the bits `value`.
+    pub fn tymed_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TYMED> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TYMED::from_bits_retain(value as i32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TYMED`.
+    pub fn tymed_to(value: ::ferroui_win32::interop::unmanaged_methods::TYMED) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TouchFlags` with the bits `value`.
+    pub fn touch_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TouchFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TouchFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TouchFlags`.
+    pub fn touch_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::TouchFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TouchInputFlags` with the bits `value`.
+    pub fn touch_input_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TouchInputFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TouchInputFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TouchInputFlags`.
+    pub fn touch_input_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::TouchInputFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TouchMask` with the bits `value`.
+    pub fn touch_mask_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TouchMask> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TouchMask::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TouchMask`.
+    pub fn touch_mask_to(value: ::ferroui_win32::interop::unmanaged_methods::TouchMask) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags` with the bits `value`.
+    pub fn track_popup_menu_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags`.
+    pub fn track_popup_menu_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::TrackPopupMenuFlags) -> i32 {
+        value.bits() as i32
+    }
+
+    /// The flags of `ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags` with the bits `value`.
+    pub fn window_placement_flags_from(value: i32) -> Outcome<::ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags::from_bits_retain(value as u32))
+    }
+
+    /// The bits of the flags of `ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags`.
+    pub fn window_placement_flags_to(value: ::ferroui_win32::interop::unmanaged_methods::WindowPlacementFlags) -> i32 {
+        value.bits() as i32
+    }
+
 }
 
 /// `ferroui_win32::Version` as a C struct.
@@ -1290,6 +1510,50 @@ impl FerroWin32Vector3 {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_win32::win_rt::numerics::Vector3) -> Self {
         Self { x: value.x, y: value.y, z: value.z }
+    }
+}
+
+/// `ferroui_win32::interop::unmanaged_methods::FORMATETC` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32FORMATETC {
+    pub cf_format: u16,
+    pub ptd: i64,
+    pub dw_aspect: i32,
+    pub lindex: i32,
+    pub tymed: i32,
+}
+
+impl FerroWin32FORMATETC {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::interop::unmanaged_methods::FORMATETC> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::FORMATETC { cf_format: self.cf_format, ptd: shim::signed_index(self.ptd)?, dw_aspect: crate::win32::enums::dvaspect_from(self.dw_aspect)?, lindex: self.lindex, tymed: crate::win32::enums::tymed_from(self.tymed)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::interop::unmanaged_methods::FORMATETC) -> Self {
+        Self { cf_format: value.cf_format, ptd: value.ptd as i64, dw_aspect: crate::win32::enums::dvaspect_to(value.dw_aspect), lindex: value.lindex, tymed: crate::win32::enums::tymed_to(value.tymed) }
+    }
+}
+
+/// `ferroui_win32::interop::unmanaged_methods::STGMEDIUM` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32STGMEDIUM {
+    pub tymed: i32,
+    pub unionmember: i64,
+    pub p_unk_for_release: i64,
+}
+
+impl FerroWin32STGMEDIUM {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::interop::unmanaged_methods::STGMEDIUM> {
+        Ok(::ferroui_win32::interop::unmanaged_methods::STGMEDIUM { tymed: crate::win32::enums::tymed_from(self.tymed)?, unionmember: shim::signed_index(self.unionmember)?, p_unk_for_release: shim::signed_index(self.p_unk_for_release)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::interop::unmanaged_methods::STGMEDIUM) -> Self {
+        Self { tymed: crate::win32::enums::tymed_to(value.tymed), unionmember: value.unionmember as i64, p_unk_for_release: value.p_unk_for_release as i64 }
     }
 }
 
@@ -2626,6 +2890,20 @@ pub unsafe extern "C" fn ferro_variant_value_from_any(value: FerroHandle, out: *
     })
 }
 
+/// Calls `ferroui_win32::automation::marshalling::VariantError::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_variant_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::automation::marshalling::VariantError, _>(this, |receiver| {
+            let result = ::ferroui_win32::automation::marshalling::VariantError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_win32::automation::marshalling::ComVariant::create` (generated; see `include/ferroui_win32.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_com_variant_create(value: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -2681,6 +2959,18 @@ pub unsafe extern "C" fn ferro_com_variant_marshaller_convert_to_unmanaged(manag
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_win32::automation::marshalling::ComVariant>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::automation::marshalling::SafeArrayLockError::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_safe_array_lock_error_to_string(this: *const crate::win32::FerroWin32SafeArrayLockError, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::automation::marshalling::SafeArrayLockError::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -3964,6 +4254,18 @@ pub unsafe extern "C" fn ferro_handle_null(out: *mut crate::win32::FerroWin32HAN
     })
 }
 
+/// Calls `ferroui_win32::direct_x::HANDLE::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_handle_to_string(this: *const crate::win32::FerroWin32HANDLE, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::direct_x::HANDLE::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_win32::input::KeyInterop::virtual_key_from_key` (generated; see `include/ferroui_win32.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_key_interop_virtual_key_from_key(key: i32, out: *mut i32) -> FerroStatus {
@@ -4018,6 +4320,18 @@ pub unsafe extern "C" fn ferro_key_interop_native_scan_code(key_data: i32, out: 
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_win32::input::KeyInterop::native_scan_code(key_data);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::input::WindowsKeyboardDevice::modifiers_from_key_states` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_windows_keyboard_device_modifiers_from_key_states(key_states: *const u8, key_states_count: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let key_states: [u8; 256] = unsafe { shim::slice(key_states, key_states_count) }?.try_into().map_err(|_| shim::fault(shim::FERRO_INVALID_ARGUMENT, "the array length does not match"))?;
+        let result = ::ferroui_win32::input::WindowsKeyboardDevice::modifiers_from_key_states(&key_states);
+        out.set(::ferroui_capi_base::enums::raw_input_modifiers_to(result));
         Ok(())
     })
 }
@@ -13699,7 +14013,21 @@ pub unsafe extern "C" fn ferro_wgl_platform_open_gl_interface_primary_version(th
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_win32::open_gl::WglPlatformOpenGlInterface, _>(this, |receiver| {
             let result = ::ferroui_win32::open_gl::WglPlatformOpenGlInterface::primary_version(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_opengl::GlVersion>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::open_gl::WglPlatformOpenGlInterface::primary_version` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wgl_platform_open_gl_interface_primary_version_by_value(this: FerroHandle, out: *mut crate::opengl::FerroOpenglGlVersion) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::open_gl::WglPlatformOpenGlInterface, _>(this, |receiver| {
+            let result = ::ferroui_win32::open_gl::WglPlatformOpenGlInterface::primary_version(receiver);
+            out.set(crate::opengl::FerroOpenglGlVersion::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -13747,7 +14075,21 @@ pub unsafe extern "C" fn ferro_angle_options_open_gl_es_profiles(this: FerroHand
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_win32::AngleOptions, _>(this, |receiver| {
             let result = ::ferroui_win32::AngleOptions::open_gl_es_profiles(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_opengl::GlVersion>))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::AngleOptions::open_gl_es_profiles` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_angle_options_open_gl_es_profiles_by_value(this: FerroHandle, buffer: *mut crate::opengl::FerroOpenglGlVersion, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::AngleOptions, _>(this, |receiver| {
+            let result = ::ferroui_win32::AngleOptions::open_gl_es_profiles(receiver);
+            buffer.set(result.iter().map(crate::opengl::FerroOpenglGlVersion::from_rust))?;
             Ok(())
         })?;
         Ok(())
@@ -13849,6 +14191,18 @@ pub unsafe extern "C" fn ferro_version_with_build(major: u32, minor: u32, build:
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_win32::Version::with_build(major, minor, build);
         out.set(crate::win32::FerroWin32Version::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Version::to_string` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_version_to_string(this: *const crate::win32::FerroWin32Version, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_win32::Version::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

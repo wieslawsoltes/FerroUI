@@ -32,6 +32,8 @@ pub struct NotificationCard {
     is_closing: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(NotificationCard { is_closing });
+
 ferro_class!(NotificationCard: ContentControl);
 
 ferro_class_info!(NotificationCard {
@@ -122,12 +124,13 @@ impl NotificationCard {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: ContentControl::construct(), is_closing: Cell::new(false) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Determines if the notification is already closing.

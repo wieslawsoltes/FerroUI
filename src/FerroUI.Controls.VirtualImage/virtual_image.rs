@@ -110,14 +110,14 @@ impl FerroObjectImpl for VirtualImage {
     }
 }
 
-impl StyledElementImpl for VirtualImage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for VirtualImage {
     fn on_detached_from_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         if !this.disposed.get() {
             this.release_offscreen();
         }
         Self::parent_on_detached_from_logical_tree(this, e);
     }
-}
+} }
 
 impl VisualImpl for VirtualImage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -415,6 +415,7 @@ impl VirtualImage {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -435,7 +436,7 @@ impl VirtualImage {
 
     /// Creates a new [`VirtualImage`] control.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Image source URL, local path, FerroUI asset path, or `data:` URI.

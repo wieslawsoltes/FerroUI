@@ -126,7 +126,7 @@ impl StorageBookmarkHelper {
         }
 
         if platform.len() > HEADER_LENGTH {
-            panic!("Platform name should not be longer than {HEADER_LENGTH} bytes");
+            crate::refuse!(Argument, return None, "Platform name should not be longer than {HEADER_LENGTH} bytes");
         }
 
         let array_length = HEADER_LENGTH + native_bookmark_bytes.len();
@@ -136,7 +136,7 @@ impl StorageBookmarkHelper {
         array[..HEADER_PREFIX.len()].copy_from_slice(HEADER_PREFIX);
         let platform_end = HEADER_PREFIX.len() + platform.len();
         if platform_end > array_length {
-            panic!("Destination is too short.");
+            crate::refuse!(Argument, return None, "Destination is too short.");
         }
         array[HEADER_PREFIX.len()..platform_end].copy_from_slice(platform);
 

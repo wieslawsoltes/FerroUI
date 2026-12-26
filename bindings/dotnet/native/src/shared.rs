@@ -1,0 +1,411 @@
+//! What .NET does itself in the memory it shares with FerroUI. Each function is written once, here: the bridge writes the same one for .NET from this text
+//! (`scripts/dotnet_shared_code.py`: a module is a class, a method of a struct one of its struct), and the tests of this package run these ones on what FerroUI
+//! has. So nobody can change the one side without the other. The other functions they call are those .NET imports.
+//!
+//! The bridge knows the words that are used here. At one it does not know it ends, and says where.
+//!
+//! The objects are those of the thread of the interface, which alone calls these functions where they say nothing else.
+
+use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
+use crate::managed_jobs::JobPlaces;
+use crate::managed_object::{Form, PLACE_BITS};
+use crate::managed_resources::ResourceAnswers;
+use crate::records::Record;
+use crate::slots::{ferro_avalonia_inherited_version, ferro_avalonia_slot_over, ferro_avalonia_slot_read, SlotProperty};
+use ferroui_base::property_store::StoreLayout;
+use ferroui_base::FerroObject;
+use ferroui_capi::{FerroSignalTable, FerroStatus, FERRO_OK};
+use std::cell::Cell;
+use std::ffi::c_void;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+
+/// What `FerroNative.Check` is in .NET, which throws the error.
+fn check(status: FerroStatus) {
+    assert_eq!(status, FERRO_OK);
+}
+
+impl Record {
+    /// Whether FerroUI may hear a property at once: a mark for the lower part of the ID and one for the upper part are both set
+    /// (`ferroui_base::language_binding::Marks`).
+    #[inline]
+    pub fn is_watched(&self, id: u32) -> bool {
+        self.watch.load(Ordering::Relaxed) >> (id & 63) & u64::from(self.watch_high.load(Ordering::Relaxed) >> (id >> 6 & 31)) & 1 != 0
+    }
+
+    /// Whether FerroUI tells .NET what happens to the object.
+    #[inline]
+    pub fn is_known(&self) -> bool {
+        self.marks.get() & 1 != 0
+    }
+
+    /// Whether somebody in .NET may listen to the property with a number on this object.
+    #[inline]
+    pub fn is_heard(&self, id: u32) -> bool {
+        self.heard.load(Ordering::Relaxed) >> (id & 63) & u64::from(self.heard_high.load(Ordering::Relaxed) >> (id >> 6 & 31)) & 1 != 0
+    }
+}
+
+impl Form {
+    /// The form of the object at a place of the list of a holder, whose weak handle this is.
+    #[inline]
+    pub fn of(holder: isize, place: i32, serial: u64) -> Form {
+        Form { number: (holder as u64) << PLACE_BITS | u64::from(place as u32), serial }
+    }
+
+    /// The weak handle of the holder.
+    #[inline]
+    pub fn holder(&self) -> isize {
+        (self.number >> PLACE_BITS) as isize
+    }
+
+    /// The place in the list of the holder, from 1 on.
+    #[inline]
+    pub fn place(&self) -> i32 {
+        (self.number & 0xffff) as i32
+    }
+}
+
+/// What the bridge writes for .NET from the places (`places` in `bridge.json`).
+mod layout {
+    use super::*;
+
+    pub unsafe fn valid(target: *const FerroObject) -> u8 {
+        target.byte_add(ferroui_base::layout::Layoutable::PLACES.flags as usize).cast::<u8>().read()
+    }
+}
+
+/// As [`layout`].
+mod trees {
+    use super::*;
+
+    pub unsafe fn is_in_visual_tree(target: *const FerroObject) -> bool {
+        target.byte_add(ferroui_base::language_binding::TreePlaces::ALL.presentation_source as usize).cast::<usize>().read() != 0
+    }
+}
+
+/// The values of properties where FerroUI keeps them (`slots.rs`): an object has eight slots, each with the number of its property. Reading one takes no
+/// call and no copy, nor does writing one nobody in FerroUI has to hear of at once.
+pub mod slots {
+    use super::*;
+
+    /// The kind of the values that are objects of .NET: FerroUI has the place of one (`FerroHeld`).
+    pub const OBJECT: u32 = crate::slots::OBJECT;
+
+    const LAYOUT: StoreLayout = FerroObject::store_layout();
+    const _: () = assert!(LAYOUT.slots == 8);
+
+    /// How many times the initialization of an element has begun and not ended, where FerroUI counts it.
+    pub unsafe fn init_count(target: *const FerroObject) -> *mut i32 {
+        target.byte_add(LAYOUT.init_count as usize).cast::<i32>().cast_mut()
+    }
+
+    /// Whether an object may have a value of its own for a property: where not, nothing has to be asked.
+    #[inline]
+    pub unsafe fn may_have(target: *const FerroObject, id: u32) -> bool {
+        target.byte_add(LAYOUT.presence as usize).cast::<u64>().read() >> (id & 63) & 1 != 0
+    }
+
+    /// The slot an object has for a property; -1 for none.
+    #[inline]
+    pub unsafe fn slot_of(target: *const FerroObject, id: u32) -> i32 {
+        if may_have(target, id) { among_eight(target.byte_add(LAYOUT.ids as usize).cast::<u16>(), id as u16) } else { -1 }
+    }
+
+    /// The place of a number among eight, -1 where it is none of them.
+    #[inline]
+    unsafe fn among_eight(numbers: *const u16, number: u16) -> i32 {
+        std::slice::from_raw_parts(numbers, 8).iter().position(|one| *one == number).map_or(-1, |place| place as i32)
+    }
+
+    /// What FerroUI knows of the value in a slot.
+    #[inline]
+    unsafe fn meta(target: *const FerroObject, slot: i32) -> u32 {
+        u32::from(target.byte_add(LAYOUT.meta as usize + slot as usize * 2).cast::<u16>().read())
+    }
+
+    /// Where the value of a slot is.
+    #[inline]
+    pub unsafe fn at(target: *const FerroObject, slot: i32) -> *mut u8 {
+        let payload = target.byte_add(LAYOUT.payloads as usize + slot as usize * 8).cast::<u8>().cast_mut();
+        if meta(target, slot) & LAYOUT.arena_bit != 0 { payload.cast::<*mut u8>().read() } else { payload }
+    }
+
+    /// Whether FerroUI reads the value of a slot now: the upper bits of the meta word count who does.
+    #[inline]
+    pub unsafe fn is_lent(target: *const FerroObject, slot: i32) -> bool {
+        meta(target, slot) >= 0x2000
+    }
+
+    /// Whether an object without a slot for a property may have a value for it elsewhere.
+    #[inline]
+    pub unsafe fn has_elsewhere(target: *const FerroObject, id: u32) -> bool {
+        may_have(target, id) && target.byte_add(LAYOUT.rare as usize).cast::<usize>().read() != 0
+    }
+
+    #[inline]
+    unsafe fn holder(target: *const FerroObject) -> u64 {
+        target.byte_add(LAYOUT.holder as usize).cast::<u64>().read()
+    }
+
+    #[inline]
+    unsafe fn inherited_version() -> u64 {
+        (*ferro_avalonia_inherited_version()).load(Ordering::Relaxed)
+    }
+
+    /// The value of an inherited property an object has none of its own for, null for the default. All below the same holder have the same, so that only the
+    /// first asks, until an inherited value changes: the property has the holder, the version, whether there is a value (2 for one FerroUI has in the property
+    /// beside), and it.
+    #[inline]
+    pub unsafe fn inherited(target: *const FerroObject, property: &SlotProperty) -> *mut u64 {
+        let seen = property.seen;
+        if seen.read() != holder(target) || seen.add(1).read() != inherited_version() {
+            inherit(target, property);
+        }
+        if seen.add(2).read() == 1 { seen.add(4) } else { std::ptr::null_mut() }
+    }
+
+    unsafe fn inherit(target: *const FerroObject, property: &SlotProperty) {
+        let seen = property.seen;
+        let status = ferro_avalonia_slot_read(target, property.address, property.kind, seen.add(4).cast::<c_void>());
+        seen.add(2).write(if status == 0 { 1_u64 } else if status == 2 { 2_u64 } else { 0_u64 });
+        // Reading may look something up; what it changes is another version.
+        seen.write(holder(target));
+        seen.add(1).write(inherited_version());
+    }
+
+    /// Writes a value into a slot of its own where the object has none for the property and `answer` (`ferro_avalonia_quiet`) has the meta word of one: false
+    /// where FerroUI has to find a place for it.
+    #[inline]
+    unsafe fn add(target: *const FerroObject, id: u32, answer: i64, value: *const c_void, size: i32) -> bool {
+        let count = target.byte_add(LAYOUT.state as usize).cast::<u64>().cast_mut();
+        let slot = (count.read() & 15) as i32;
+        if may_have(target, id) || answer & 1_i64 << 32 == 0 || slot == 8 || count.read() >> LAYOUT.higher_bit & 1 != 0 {
+            return false;
+        }
+        let at = target.byte_add(LAYOUT.payloads as usize + slot as usize * 8).cast::<u8>().cast_mut();
+        at.cast::<u64>().write(0);
+        std::ptr::copy_nonoverlapping(value.cast::<u8>(), at, size as usize);
+        target.byte_add(LAYOUT.ids as usize + slot as usize * 2).cast::<u16>().cast_mut().write(id as u16);
+        target.byte_add(LAYOUT.meta as usize + slot as usize * 2).cast::<u16>().cast_mut().write((answer >> 16) as u16);
+        count.write(count.read() + 1);
+        let presence = target.byte_add(LAYOUT.presence as usize).cast::<u64>().cast_mut();
+        presence.write(presence.read() | 1_u64 << (id & 63));
+        true
+    }
+
+    /// FerroUI has to take the value.
+    pub const LEFT: i32 = 0;
+    /// It is written, and is the one the object had.
+    pub const SAME: i32 = 1;
+    /// It is written over the one of the slot.
+    pub const OVER: i32 = 2;
+    /// It is written, and the object had the default before.
+    pub const FIRST: i32 = 3;
+    /// It is written, and the one before, which a style gave, is where the new one was.
+    pub const GIVEN: i32 = 4;
+
+    /// Writes the local value of a property that is no object, where nobody in FerroUI has to hear it at once (`ferro_avalonia_quiet`): over the one of its slot,
+    /// into a new slot, or over the one of a style, which FerroUI does.
+    #[inline]
+    pub unsafe fn put(target: *const FerroObject, property: &SlotProperty, value: *mut u64, size: i32, slot: i32, answer: i64) -> i32 {
+        if slot >= 0 {
+            if is_lent(target, slot) {
+                return LEFT;
+            }
+            std::ptr::copy_nonoverlapping(value.cast::<u8>(), at(target, slot), size as usize);
+            return OVER;
+        }
+        if add(target, property.id, answer, value.cast::<c_void>(), size) {
+            return FIRST;
+        }
+        if answer & 1_i64 << 32 == 0 {
+            return LEFT;
+        }
+        let over = ferro_avalonia_slot_over(target, property.address, property.kind, value.cast::<c_void>());
+        if over == 2 { GIVEN } else { over }
+    }
+
+    /// The values of an object are others than before: what FerroUI has a copy of, it reads again, and it hears of the effects (`FerroChanges.Note`) that are
+    /// any: a measure or an arrangement that is not valid does not become it again, and what is in no window is not drawn. So an element nobody has laid out
+    /// yet has none. The lowest four bits of `noted` are the effects, the first two of which are those of the byte of the layout.
+    #[inline]
+    pub unsafe fn changed(target: *const FerroObject, record: *const Record, noted: u32) {
+        let laid_out = if noted & 3 != 0 { noted & (u32::from(layout::valid(target)) | !3_u32) } else { noted };
+        let shown = if laid_out & 12 != 0 && !trees::is_in_visual_tree(target) { laid_out & !12_u32 } else { laid_out };
+        // Never zero: that is a copy that was not read yet.
+        let generation = target.byte_add(LAYOUT.generation as usize).cast::<u32>().cast_mut();
+        generation.write(generation.read().wrapping_add(1).max(1_u32));
+        changes::note(record, shown);
+    }
+
+    /// The place of the object a slot has, where another one may take it: nobody else has a copy, and nothing came with the object (`Place` in
+    /// `managed_object.rs`). Null where not.
+    pub unsafe fn place_at(target: *const FerroObject, slot: i32) -> *mut Form {
+        let place = at(target, slot).cast::<*mut Form>().read();
+        if !is_lent(target, slot) && !place.is_null() && place.add(1).cast::<u64>().read() == 1 { place } else { std::ptr::null_mut() }
+    }
+}
+
+/// Notes what the values .NET writes have an effect on: FerroUI takes the notes in bulk before anything looks at a layout or a drawing (`changes.rs`).
+pub mod changes {
+    use super::*;
+
+    ferroui_base::ferro_thread_local! {
+        static LIST: Cell<*const Changes> = const { Cell::new(std::ptr::null()) };
+    }
+
+    /// Where the records of a list begin.
+    const RECORDS: usize = 32;
+    const _: () = assert!(RECORDS == Changes::RECORDS);
+
+    /// Changes with every answer of `ferro_avalonia_quiet`.
+    #[inline]
+    pub unsafe fn version() -> u32 {
+        (*ferro_avalonia_hearing_version()).load(Ordering::Relaxed)
+    }
+
+    /// The objects whose changes FerroUI has not taken yet.
+    pub unsafe fn waiting() -> i32 {
+        if LIST.get().is_null() { 0 } else { (*LIST.get()).count.get() as i32 }
+    }
+
+    unsafe fn list() -> *const Changes {
+        if LIST.get().is_null() {
+            LIST.set(ferro_avalonia_changes());
+        }
+        LIST.get()
+    }
+
+    /// Notes the effects of a write, and the number of a property of FerroUI above them (`Record::dirty`).
+    #[inline]
+    pub unsafe fn note(record: *const Record, effects: u32) {
+        if (*record).dirty.get() == 0 && effects != 0 {
+            add(record, effects);
+        } else {
+            (*record).dirty.set((*record).dirty.get() | effects);
+        }
+    }
+
+    unsafe fn add(record: *const Record, effects: u32) {
+        let changes = list();
+        // Room first: a record that is marked is in the list. Who hears of the changes taken here may note this one too.
+        if (*changes).count.get() == (*changes).capacity {
+            check(ferro_avalonia_changes_take());
+        }
+        let before = (*record).dirty.get();
+        (*record).dirty.set(before | effects);
+        if before != 0 {
+            return;
+        }
+        changes.byte_add(RECORDS).cast::<*const Record>().cast_mut().add((*changes).count.get() as usize).write(record);
+        (*changes).count.set((*changes).count.get() + 1);
+        if (*changes).is_awaited.get() == 0 {
+            check(ferro_avalonia_changes_wait());
+        }
+    }
+
+    /// Whether a text has room among those that wait; where not, FerroUI takes them, and this one goes with a call.
+    pub unsafe fn has_room(length: i32) -> bool {
+        let changes = list();
+        if length as u32 <= (*changes).text_room - (*changes).text_count.get() {
+            return true;
+        }
+        check(ferro_avalonia_changes_take());
+        false
+    }
+
+    /// Lets a text wait for the property of FerroUI beside the one it is the value of: what goes beside the object (`Place` in `managed_object.rs`). There is room
+    /// for it (`has_room`).
+    pub unsafe fn text(text: &[u16]) -> u64 {
+        let changes = list();
+        let at = (*changes).text_count.get();
+        std::ptr::copy_nonoverlapping(text.as_ptr(), (*changes).texts.add(at as usize), text.len());
+        (*changes).text_count.set(at + text.len() as u32);
+        u64::from((*changes).text_time.get()) << 34 | 1_u64 << 33 | u64::from(text.len() as u32) << 16 | u64::from(at)
+    }
+
+    /// Has FerroUI take the notes: before every call that may look at what they are about.
+    #[inline]
+    pub unsafe fn take_if_pending() {
+        if !LIST.get().is_null() && (*LIST.get()).count.get() != 0 {
+            check(ferro_avalonia_changes_take());
+        }
+    }
+}
+
+/// What .NET knows of who hears the changes of a property ([`Answers`]).
+pub mod answers {
+    use super::*;
+
+    /// The answer for the objects of the class with a number, 0 where FerroUI has to be asked.
+    #[inline]
+    pub unsafe fn of(answers: *const Answers, number: u32) -> i64 {
+        if !answers.is_null() && number < (*answers).count.get() && (*answers).version.load(Ordering::Relaxed) == changes::version() { (*answers).all.get().add(number as usize).read() } else { 0 }
+    }
+}
+
+/// The turns the jobs of .NET have among those of a dispatcher of FerroUI (`managed_jobs.rs`).
+pub mod turns {
+    use super::*;
+
+    /// The highest priority a job waits with.
+    #[inline]
+    pub unsafe fn highest(places: &JobPlaces) -> i32 {
+        places.first + 31 - (*places.waiting).load(Ordering::Acquire).max(1_u32).leading_zeros() as i32
+    }
+
+    /// Gives a job its turn where the last thing FerroUI has to do is a turn of this priority: it is one more of those then. Any thread.
+    pub unsafe fn add(places: &JobPlaces, priority: i32) -> bool {
+        let last: &AtomicU32 = &*places.last_turns;
+        let mut seen = last.load(Ordering::Acquire);
+        while seen >> 24 & 0x7f == (priority - places.first + 1) as u32 && seen & 0xff_ffff != 0xff_ffff {
+            if last.compare_exchange(seen, seen + 1, Ordering::AcqRel, Ordering::Acquire).is_ok() {
+                return true;
+            }
+            seen = last.load(Ordering::Acquire);
+        }
+        false
+    }
+
+    /// The turns of this priority after the one that runs, where the next of them is the next thing FerroUI has to do, and else 0.
+    pub unsafe fn following(places: &JobPlaces, priority: i32) -> u32 {
+        let first = 1_u32 << 31 | ((priority - places.first + 1) as u32) << 24;
+        let seen = (*places.last_turns).load(Ordering::Acquire);
+        if seen >= first + 2 && seen <= first + 0xff_ffff && (*places.goes_on).load(Ordering::Relaxed) != 0 && highest(places) == priority { seen } else { 0 }
+    }
+
+    /// Takes one of the turns `following` found, where they are the same yet.
+    pub unsafe fn take(places: &JobPlaces, seen: u32) -> bool {
+        (*places.last_turns).compare_exchange(seen, seen - 1, Ordering::AcqRel, Ordering::Acquire).is_ok()
+    }
+}
+
+/// What elements answered to questions for resources (`managed_resources.rs`).
+pub mod resources {
+    use super::*;
+
+    /// The place of an answer among those both sides read, of which there are 4096.
+    #[inline]
+    pub fn place_of(target: u64, question: u64) -> u64 {
+        target.wrapping_add(question.wrapping_mul(0x9E37_79B9_7F4A_7C15_u64)).wrapping_mul(0xD6E8_FEB8_6659_FD93_u64) >> 52
+    }
+
+    /// What an element answered to a question, 0 where that is not known or may be another answer now.
+    #[inline]
+    pub unsafe fn answered(answers: *const ResourceAnswers, target: *const FerroObject, question: u64) -> u64 {
+        let known = (*answers).answers.add(place_of(target as u64, question) as usize);
+        if (*known).question == question && (*known).object == target as u64 && (*known).version == (*answers).version.read() { (*known).answer } else { 0 }
+    }
+}
+
+/// The signals in shared memory (`signals.rs`).
+pub mod signals {
+    use super::*;
+
+    /// Writes the value of a slot, and then the mark that it is another one. Any thread.
+    #[inline]
+    pub unsafe fn write(table: *const FerroSignalTable, slot: i64, bits: u64) {
+        AtomicU64::from_ptr((*table).values.add(slot as usize)).store(bits, Ordering::Release);
+        AtomicU64::from_ptr((*table).dirty.add((slot >> 6) as usize)).fetch_or(1_u64 << (slot & 63), Ordering::AcqRel);
+    }
+}

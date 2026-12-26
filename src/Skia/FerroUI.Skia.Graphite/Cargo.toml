@@ -17,7 +17,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 ferroui-skia-core.workspace = true
 skia-safe = { workspace = true, features = ["graphite"] }
 # Direct native Graphite options & backend texture helpers (matching FerroUI's patched binding).
@@ -41,7 +41,10 @@ path = "vulkan/graphite_vulkan_test.rs"
 required-features = ["vulkan"]
 
 [features]
-default = []
+default = ["app-builder"]
+# Enables the `AppBuilder` extension (`ferroui-controls`). Disable with `default-features = false`
+# to use the driver standalone, without `ferroui-controls`.
+app-builder = ["dep:ferroui-controls"]
 # Apple Metal Graphite GPU driver (`GraphiteMetalSkiaGpu`, precompiled `.fmz` shader libraries,
 # `.fpr` pipeline records, pipelined band layers).
 metal = ["dep:ferroui-metal", "skia-safe/metal"]
@@ -51,6 +54,9 @@ vulkan = ["dep:ferroui-vulkan", "skia-safe/vulkan"]
 media3d = ["ferroui-skia-core/media3d", "dep:ferroui-render3d", "ferroui-metal?/scene3d", "ferroui-vulkan?/scene3d"]
 # Development-only independent native GPU fixtures.
 native-frame-tests = []
+# What only the binding of another language asks for: the context of the first Metal window can be made
+# by a thread while the application starts (`metal/context_ahead.rs`).
+language-binding = []
 
 [package.metadata.release]
 group = "rendering"

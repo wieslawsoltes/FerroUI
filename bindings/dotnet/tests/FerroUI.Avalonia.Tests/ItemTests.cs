@@ -1,0 +1,229 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+
+namespace FerroUI.Avalonia.Tests;
+
+/// <summary>What FerroUI does itself for the items of a control, and what .NET hears of it.</summary>
+internal static partial class Program
+{
+    /// <summary>A list that notes what FerroUI does with its containers.</summary>
+    private sealed class NotingList : ListBox
+    {
+        public readonly List<string> Noted = [];
+        protected override Type StyleKeyOverride => typeof(ListBox);
+        protected override void PrepareContainerForItemOverride(Control container, object? item, int index)
+        {
+            Noted.Add($"prepare {index}");
+            base.PrepareContainerForItemOverride(container, item, index);
+        }
+
+        protected override void ContainerForItemPreparedOverride(Control container, object? item, int index)
+        {
+            base.ContainerForItemPreparedOverride(container, item, index);
+            Noted.Add($"prepared {index} {ReferenceEquals(container.DataContext, item)} {ReferenceEquals((container as ListBoxItem)?.Content, item)}");
+        }
+
+        protected override void ClearContainerForItemOverride(Control container)
+        {
+            Noted.Add($"clear {IndexFromContainer(container)}");
+            base.ClearContainerForItemOverride(container);
+        }
+    }
+
+    private sealed record Row(string Name)
+    {
+        public override string ToString() => Name;
+    }
+
+    /// <summary>The containers of a list show their items, whatever the list says of the type of its items, also when they show another one.</summary>
+    private static void TestContainersOfItems()
+    {
+        var rows = Enumerable.Range(0, 200).Select(static i => new Row($"row {i}")).ToArray();
+        foreach (IEnumerable items in new IEnumerable[] { rows.Select(static row => row.Name).ToList(), rows.ToList(), new ArrayList(rows), new ObservableCollection<object>(rows) })
+        {
+            var all = items.Cast<object>().ToArray();
+            var list = new ListBox { ItemsSource = items, Width = 200, Height = 120 };
+            var window = new Window { Width = 300, Height = 300, Content = list };
+            window.Show();
+            var scroll = list.GetVisualDescendants().OfType<ScrollViewer>().First();
+            void Look(string when)
+            {
+                window.UpdateLayout();
+                var shown = list.GetRealizedContainers().Cast<ListBoxItem>().ToArray();
+                Assert(shown.Length > 2, $"{shown.Length} containers {when}");
+                foreach (var one in shown)
+                {
+                    int index = list.IndexFromContainer(one);
+                    Assert(index >= 0 && Equals(one.Content, all[index]) && Equals(one.DataContext, all[index]), $"{when}: the container at {index} has {one.Content} and {one.DataContext}");
+                    Assert(one.IsVisible && one.IsEffectivelyVisible, $"{when}: the container at {index} is not visible");
+                    Assert(one.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == all[index].ToString()), $"{when}: the container at {index} does not show its text");
+                }
+            }
+
+            Look("at first");
+            foreach (int page in new[] { 1, 7, 3, 0 }) { scroll.Offset = new Vector(0, 120 * page); Look($"at page {page}"); }
+
+            // Handlers that come late hear what happens from then on.
+            var heard = new List<string>();
+            list.ContainerPrepared += (_, e) => heard.Add($"+{e.Index} {Equals(e.Container.DataContext, all[e.Index])}");
+            list.ContainerClearing += (_, _) => heard.Add("-");
+            scroll.Offset = new Vector(0, 120 * 5);
+            Look("with handlers");
+            Assert(heard.Count(static one => one.EndsWith("True")) > 2 && heard.Contains("-") && !heard.Any(static one => one.EndsWith("False")), $"The handlers heard {string.Join(", ", heard)}");
+            window.Close();
+        }
+
+        // A class of an application is asked for each container, in the same order: what it is given, what it shows, that it is ready.
+        var noting = new NotingList { ItemsSource = rows, Width = 200, Height = 120 };
+        var other = new Window { Width = 300, Height = 300, Content = noting };
+        other.Show();
+        int prepared = noting.Noted.Count(static one => one.StartsWith("prepared"));
+        Assert(prepared > 2 && noting.Noted.Count(static one => one.StartsWith("prepare ")) == prepared && noting.Noted.All(static one => !one.EndsWith("False")), $"The class noted {string.Join(", ", noting.Noted)}");
+        for (int i = 0; i < prepared; i++) Assert(noting.Noted.IndexOf($"prepare {i}") < noting.Noted.FindIndex(one => one.StartsWith($"prepared {i} ")), $"The container {i} was ready before it was prepared");
+        noting.Noted.Clear();
+        noting.ScrollIntoView(100);
+        other.UpdateLayout();
+        Assert(noting.Noted.Any(static one => one.StartsWith("clear")) && noting.Noted.Any(static one => one.StartsWith("prepared 100 True True")), $"The class noted {string.Join(", ", noting.Noted)}");
+        other.Close();
+
+        // Items that are elements are their own containers.
+        var own = new ListBox { Items = { "a text", new ListBoxItem { Content = "a container" }, new TextBlock { Text = "an element" } } };
+        var last = new Window { Width = 300, Height = 300, Content = own };
+        last.Show();
+        Assert(ReferenceEquals(own.ContainerFromIndex(1), own.Items[1]) && own.ContainerFromIndex(0) is ListBoxItem { Content: "a text" } && own.ContainerFromIndex(2) is ListBoxItem { Content: TextBlock }, "The items that are containers are their own");
+        last.Close();
+
+        // One that is not seen stays in its panel, hidden, and is marked as the others are. One that leaves the items is shown by the control that gets it.
+        var kept = Enumerable.Range(0, 40).Select(static row => new ListBoxItem { Content = $"row {row}", Height = 30 }).ToArray();
+        var (many, few) = (new ListBox { Width = 200, Height = 120 }, new ListBox { Width = 200, Height = 120 });
+        foreach (var row in kept) many.Items.Add(row);
+        var both = new Window { Width = 300, Height = 300, Content = new StackPanel { Children = { many, few } } };
+        both.Show();
+        foreach (int index in new[] { 39, 1, 39, 1 })
+        {
+            many.SelectedIndex = index;
+            both.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Assert(many.SelectedIndex == index && kept.All(row => row.IsSelected == (row == kept[index])), $"The row {index} is selected, not {many.SelectedIndex}");
+            Assert(kept[index].IsVisible && !kept[40 - index].IsVisible && kept[40 - index].GetVisualParent() is VirtualizingStackPanel, $"The panel shows the row {index}, and has the row {40 - index}");
+        }
+        many.Items.RemoveAt(39);
+        few.Items.Add(kept[39]);
+        both.UpdateLayout();
+        Assert(kept[39].IsEffectivelyVisible && kept[39].Bounds.Height == 30 && few.IsVisualAncestorOf(kept[39]), "The other control shows the row it gets");
+        both.Close();
+    }
+
+    /// <summary>Items and the one that is selected, of one data context.</summary>
+    private sealed class Choice(params string[] items) : INotifyPropertyChanged
+    {
+        private string? _selected;
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public ObservableCollection<string> Items { get; } = new(items);
+        public int Written;
+        public string? Selected
+        {
+            get => _selected;
+            set { _selected = value; Written++; PropertyChanged?.Invoke(this, new(nameof(Selected))); }
+        }
+    }
+
+    private sealed class ContextList : ListBox
+    {
+        public readonly List<string> Noted = [];
+        protected override Type StyleKeyOverride => typeof(ListBox);
+        protected override void OnDataContextBeginUpdate() { base.OnDataContextBeginUpdate(); Noted.Add($"begin {SelectedItem}"); }
+        protected override void OnDataContextEndUpdate() { base.OnDataContextEndUpdate(); Noted.Add($"end {SelectedItem}"); }
+        protected override void OnInitialized() { base.OnInitialized(); Noted.Add($"initialized {SelectedIndex}"); }
+    }
+
+    /// <summary>Another data context changes the items and the selected one at once: neither the old context nor the new one is written a selection that is none.</summary>
+    private static void TestSelectionAcrossDataContexts()
+    {
+        foreach (var list in new SelectingItemsControl[] { new ListBox(), new ComboBox(), new ContextList(), new TabStrip() })
+        {
+            list.Bind(ItemsControl.ItemsSourceProperty, new Binding(nameof(Choice.Items)));
+            list.Bind(SelectingItemsControl.SelectedItemProperty, new Binding(nameof(Choice.Selected)) { Mode = BindingMode.TwoWay });
+            var (first, second) = (new Choice("a", "b", "c") { Selected = "b" }, new Choice("c", "d") { Selected = "d" });
+            string name = list.GetType().Name;
+            var window = new Window { Width = 300, Height = 300, Content = list, DataContext = first };
+            window.Show();
+            Assert(list.SelectedIndex == 1 && Equals(list.SelectedItem, "b"), $"{name} has selected {list.SelectedIndex} {list.SelectedItem}");
+            var (before, after) = (first.Written, second.Written);
+            var heard = new List<string>();
+            list.SelectionChanged += (_, e) => heard.Add($"{string.Join("", e.RemovedItems.Cast<object>())}>{string.Join("", e.AddedItems.Cast<object>())} {list.SelectedIndex}");
+            window.DataContext = second;
+            Assert(list.SelectedIndex == 1 && Equals(list.SelectedItem, "d") && first.Selected == "b" && second.Selected == "d", $"{name} has selected {list.SelectedIndex} {list.SelectedItem} of the second, the first has {first.Selected}, the second {second.Selected}");
+            Assert(first.Written == before, $"{name} wrote the old context {first.Written - before} times");
+            Assert(heard.Count > 0 && heard[^1].EndsWith(" 1"), $"{name} heard {string.Join(", ", heard)}");
+            window.DataContext = first;
+            Assert(list.SelectedIndex == 1 && first.Selected == "b" && second.Selected == "d", $"{name} went back to {list.SelectedIndex}, the second has {second.Selected}");
+            first.Selected = "a";
+            list.SelectedIndex = 2;
+            Assert(first.Selected == "c", $"{name} writes what is selected later, not {first.Selected}");
+            if (list is ContextList noting) Assert(noting.Noted.Count(static one => one.StartsWith("begin")) == noting.Noted.Count(static one => one.StartsWith("end")) && noting.Noted.Contains("end d"), $"The class noted {string.Join(", ", noting.Noted)}");
+            window.Close();
+        }
+
+        // An update around the change of the context, and one that ends in it.
+        var updated = new ListBox { ItemsSource = new[] { "x", "y", "z" } };
+        updated.BeginInit();
+        updated.SelectedIndex = 2;
+        updated.DataContext = new Choice();
+        updated.DataContext = null;
+        Assert(updated.SelectedIndex == 2, $"What waits is what is read, not {updated.SelectedIndex}");
+        updated.EndInit();
+        Assert(updated.SelectedIndex == 2 && Equals(updated.SelectedItem, "z"), $"The end selects {updated.SelectedIndex}");
+    }
+
+    /// <summary>What an application marks as selected among the items it puts into a control is selected when the control is initialized.</summary>
+    private static void TestMarkedItems()
+    {
+        static T Shown<T>(T control) where T : Control { new Window { Width = 300, Height = 300, Content = control }.Show(); return control; }
+        static void Close(Control control) => (TopLevel.GetTopLevel(control) as Window)?.Close();
+
+        var box = Shown(new ComboBox { Items = { "a", new ComboBoxItem { Content = "b" }, new ComboBoxItem { Content = "c", IsSelected = true }, new ComboBoxItem { Content = "d", IsSelected = true } } });
+        Assert(box.SelectedIndex == 2, $"The first one that is marked is selected, not {box.SelectedIndex}");
+        Close(box);
+        var many = Shown(new ListBox { SelectionMode = SelectionMode.Multiple, Items = { new ListBoxItem { IsSelected = true }, "b", new ListBoxItem { IsSelected = true } } });
+        Assert(string.Join(",", many.Selection.SelectedIndexes) == "0,2", $"All that are marked are selected, not {string.Join(",", many.Selection.SelectedIndexes)}");
+        Close(many);
+        var chosen = Shown(new ComboBox { Items = { new ComboBoxItem(), new ComboBoxItem { IsSelected = true }, new ComboBoxItem() }, SelectedIndex = 2 });
+        Assert(chosen.SelectedIndex == 2, $"What is selected already stays, not {chosen.SelectedIndex}");
+        Close(chosen);
+        // A list shows its items at once, and an item that is shown says itself whether it is selected.
+        var listed = Shown(new ListBox { Items = { new ListBoxItem(), new ListBoxItem { IsSelected = true }, new ListBoxItem() }, SelectedIndex = 2 });
+        Assert(listed.SelectedIndex == 1, $"The marked item that is shown is selected, not {listed.SelectedIndex}");
+        Close(listed);
+        var tabs = Shown(new TabControl { Items = { new TabItem { Header = "a" }, new TabItem { Header = "b", IsSelected = true } } });
+        Assert(tabs.SelectedIndex == 1 && ReferenceEquals(tabs.SelectedItem, tabs.Items[1]), $"The tab that is marked is selected, not {tabs.SelectedIndex}");
+        Close(tabs);
+        var first = Shown(new TabControl { Items = { new TabItem { Header = "a" }, new TabItem { Header = "b" } } });
+        Assert(first.SelectedIndex == 0, $"The first tab is selected, not {first.SelectedIndex}");
+        Close(first);
+
+        // A class that hears of the initialization, a handler, and a value that is set before its item is there.
+        var hearing = new ContextList { Items = { new ListBoxItem(), new ListBoxItem { IsSelected = true } } };
+        int seen = -2;
+        hearing.Initialized += (_, _) => seen = hearing.SelectedIndex;
+        Close(Shown(hearing));
+        Assert(hearing.Noted.Contains("initialized 1") && seen == -1, $"The class noted {string.Join(", ", hearing.Noted)}, the handler saw {seen}");
+        var valued = new ListBox();
+        Assert(valued.SelectedIndex == -1, "Nothing is selected of no items");
+        valued.SelectedValue = "b";
+        valued.Items.Add("a");
+        valued.Items.Add("b");
+        Close(Shown(valued));
+        Assert(valued.SelectedIndex == 1, $"The item with the value is selected, not {valued.SelectedIndex}");
+    }
+}

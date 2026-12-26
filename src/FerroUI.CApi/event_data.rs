@@ -34,7 +34,7 @@ impl Drop for Restore {
 
 /// Runs `body` (a handler) with `args` as the current event; an event raised inside the handler
 /// is the current one while its own handlers run.
-pub(crate) fn handling<R>(args: &dyn IRoutedEventArgs, body: impl FnOnce() -> R) -> R {
+pub fn handling<R>(args: &dyn IRoutedEventArgs, body: impl FnOnce() -> R) -> R {
     let _restore = Restore(CURRENT.replace(Some(args as *const dyn IRoutedEventArgs)));
     body()
 }

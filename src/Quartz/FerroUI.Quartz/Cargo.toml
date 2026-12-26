@@ -15,6 +15,8 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
+default = ["app-builder"]
+app-builder = ["dep:ferroui-controls"]
 metal = ["dep:ferroui-metal"]
 # WPF-style 3D scenes (`Viewport3D`, #608, #2327): Metal GPU executor (`ferroui-metal/scene3d`)
 # when `metal` is enabled, with CPU reference fallback (`ferroui-render3d`) for CoreGraphics or
@@ -31,7 +33,7 @@ ferroui-media-apple = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-render3d = { workspace = true, optional = true }
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 kurbo.workspace = true
 
 [build-dependencies]

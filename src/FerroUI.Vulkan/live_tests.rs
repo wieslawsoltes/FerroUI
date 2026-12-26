@@ -32,6 +32,8 @@ use std::time::Duration;
 /// Serializes live Vulkan tests against software implementations (such as
 /// Mesa lavapipe on Linux CI) whose loader/ICD initialisation and LLVM JIT
 /// state are not safe under concurrent instance/device bring-up and teardown.
+/// Every test of the crate that creates an instance or a device holds it, in
+/// whichever file it is, until all it created is released.
 static LIVE_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 /// Keeps one process-wide handle to the system Vulkan loader so tests never
@@ -39,7 +41,7 @@ static LIVE_TEST_LOCK: Mutex<()> = Mutex::new(());
 /// instances or driver worker threads remain active.
 static VULKAN_ENTRY: OnceLock<Result<Arc<ash::Entry>, String>> = OnceLock::new();
 
-fn lock_live_tests() -> MutexGuard<'static, ()> {
+pub(crate) fn lock_live_tests() -> MutexGuard<'static, ()> {
     LIVE_TEST_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
@@ -55,7 +57,7 @@ fn skip(test: &str, reason: &str) {
 }
 
 /// The lookup of the loader of the system, when there is one.
-fn loader() -> Result<VkGetInstanceProcAddressDelegate, String> {
+pub(crate) fn loader() -> Result<VkGetInstanceProcAddressDelegate, String> {
     let entry = VULKAN_ENTRY
         .get_or_init(|| {
             // SAFETY: the library that is opened is the Vulkan loader, whose
@@ -502,18 +504,21 @@ fn the_external_objects_feature_names_what_it_imports() {
     let _guard = lock_live_tests();
     const TEST: &str = "external objects";
     let Some((context, vulkan, feature)) = external_objects(TEST) else { return };
+    use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities as Capabilities;
     if cfg!(windows) {
-        assert_eq!(feature.supported_image_handle_types(), ["VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle"]);
+        assert_eq!(
+            feature.supported_image_handle_types(),
+            ["D3D11TextureNtHandle", "VulkanOpaqueNtHandle", "VulkanOpaqueKmtHandle", "D3D11TextureGlobalSharedHandle"]
+        );
     } else {
         assert_eq!(feature.supported_image_handle_types(), ["VulkanOpaquePosixFileDescriptor"]);
         assert_eq!(feature.supported_semaphore_types(), ["VulkanOpaquePosixFileDescriptor"]);
     }
-    let kind = feature.supported_image_handle_types()[0].clone();
-    let capabilities = feature.get_synchronization_capabilities(&kind);
-    assert_eq!(
-        capabilities,
-        ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities::SEMAPHORES
-    );
+    for kind in feature.supported_image_handle_types() {
+        let is_automatic = kind == "D3D11TextureNtHandle";
+        let expected = if is_automatic { Capabilities::AUTOMATIC | Capabilities::SEMAPHORES } else { Capabilities::SEMAPHORES };
+        assert_eq!(expected, feature.get_synchronization_capabilities(&kind), "{kind}");
+    }
     assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         feature.get_synchronization_capabilities("IOSurfaceRef")
     }))
@@ -725,6 +730,205 @@ fn the_memory_of_an_image_exported_as_a_file_descriptor_is_imported() {
     unsafe {
         device.destroy_image(image, None);
         device.free_memory(memory, None);
+    }
+    lock.dispose();
+    drop(feature);
+    context.dispose();
+    vulkan.device().dispose();
+}
+
+/// A texture of Direct3D 11 is seen by the device through both kinds of handles it can be shared by:
+/// what was drawn into it before is read from the imported image.
+#[cfg(windows)]
+#[test]
+fn a_texture_of_direct3d_11_is_imported_by_both_kinds_of_shared_handles() {
+    use windows::core::{Interface, BOOL, PCWSTR};
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_UNKNOWN;
+    use windows::Win32::Graphics::Direct3D11::*;
+    use windows::Win32::Graphics::Dxgi::Common::{DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_SAMPLE_DESC};
+    use windows::Win32::Graphics::Dxgi::*;
+
+    const WIDTH: u32 = 32;
+    const HEIGHT: u32 = 16;
+    const PIXEL: [u8; 4] = [200, 100, 50, 255];
+
+    let _guard = lock_live_tests();
+    const TEST: &str = "texture of Direct3D 11";
+    let Some((context, vulkan, feature)) = external_objects(TEST) else { return };
+    let luid = feature.device_luid().map(|luid| luid.to_vec());
+    // SAFETY: the interfaces are alive as long as they are used, and the structures are complete.
+    let made = unsafe {
+        let factory: IDXGIFactory1 = CreateDXGIFactory1().unwrap();
+        let adapter = (0..).map_while(|index| factory.EnumAdapters1(index).ok()).find(|adapter| {
+            let id = adapter.GetDesc1().unwrap().AdapterLuid;
+            luid.as_deref() == Some(&[id.LowPart.to_le_bytes(), id.HighPart.to_le_bytes()].concat()[..])
+        });
+        adapter.map(|adapter| {
+            let (mut device, mut immediate) = (None, None);
+            D3D11CreateDevice(
+                &adapter,
+                D3D_DRIVER_TYPE_UNKNOWN,
+                Default::default(),
+                D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+                None,
+                D3D11_SDK_VERSION,
+                Some(&mut device),
+                None,
+                Some(&mut immediate),
+            )
+            .unwrap();
+            (device.unwrap(), immediate.unwrap())
+        })
+    };
+    let Some((d3d, immediate)) = made else {
+        eprintln!("{TEST}: passed over: Direct3D 11 has no adapter with the identifier of the device");
+        drop(feature);
+        context.dispose();
+        vulkan.device().dispose();
+        return;
+    };
+
+    let instance = ash_instance(&vulkan);
+    let device = ash_device(&vulkan);
+    let lock = context.ensure_current();
+    let pixels = PIXEL.repeat((WIDTH * HEIGHT) as usize);
+    for is_nt in [true, false] {
+        let kind = if is_nt {
+            KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_NT_HANDLE
+        } else {
+            KnownPlatformGraphicsExternalImageHandleTypes::D3D11_TEXTURE_GLOBAL_SHARED_HANDLE
+        };
+        let shared = if is_nt {
+            D3D11_RESOURCE_MISC_SHARED.0 | D3D11_RESOURCE_MISC_SHARED_NTHANDLE.0
+        } else {
+            D3D11_RESOURCE_MISC_SHARED.0
+        };
+        // SAFETY: as above; the initial data is read by the call.
+        let (texture, handle) = unsafe {
+            let description = D3D11_TEXTURE2D_DESC {
+                Width: WIDTH,
+                Height: HEIGHT,
+                MipLevels: 1,
+                ArraySize: 1,
+                Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+                SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+                Usage: D3D11_USAGE_DEFAULT,
+                BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
+                CPUAccessFlags: 0,
+                MiscFlags: shared as u32,
+            };
+            let data =
+                D3D11_SUBRESOURCE_DATA { pSysMem: pixels.as_ptr().cast(), SysMemPitch: WIDTH * 4, SysMemSlicePitch: 0 };
+            let (mut texture, mut query) = (None, None);
+            d3d.CreateTexture2D(&description, Some(&data), Some(&mut texture)).unwrap();
+            let texture: ID3D11Texture2D = texture.unwrap();
+            // The pixels are there before another device looks at them.
+            d3d.CreateQuery(&D3D11_QUERY_DESC { Query: D3D11_QUERY_EVENT, MiscFlags: 0 }, Some(&mut query)).unwrap();
+            let query = query.unwrap();
+            immediate.End(&query);
+            immediate.Flush();
+            let mut is_done = BOOL(0);
+            while !is_done.as_bool() {
+                immediate.GetData(&query, Some((&raw mut is_done).cast()), size_of::<BOOL>() as u32, 0).unwrap();
+                std::thread::yield_now();
+            }
+            let handle: HANDLE = if is_nt {
+                let access = DXGI_SHARED_RESOURCE_READ.0 | DXGI_SHARED_RESOURCE_WRITE.0;
+                texture.cast::<IDXGIResource1>().unwrap().CreateSharedHandle(None, access, PCWSTR::null()).unwrap()
+            } else {
+                texture.cast::<IDXGIResource>().unwrap().GetSharedHandle().unwrap()
+            };
+            (texture, handle)
+        };
+
+        let imported = feature.import_image(
+            Rc::new(PlatformHandle::new(handle.0 as isize, Some(kind))),
+            PlatformGraphicsExternalImageProperties {
+                width: WIDTH as i32,
+                height: HEIGHT as i32,
+                format: PlatformGraphicsExternalImageFormat::B8G8R8A8UNorm,
+                top_left_origin: true,
+                ..Default::default()
+            },
+        );
+        let info = imported.info();
+        assert_ne!((0, 0), (info.handle, info.memory_handle), "{kind}");
+        assert_eq!(vk::Format::B8G8R8A8_UNORM.as_raw() as u32, info.format, "{kind}");
+        // SAFETY: the device is that of the context, locked by this thread, and it is idle when what was made here ends.
+        let read = unsafe {
+            let size = u64::from(WIDTH * HEIGHT * 4);
+            let info_of_buffer = vk::BufferCreateInfo::default().size(size).usage(vk::BufferUsageFlags::TRANSFER_DST);
+            let buffer = device.create_buffer(&info_of_buffer, None).unwrap();
+            let needs = device.get_buffer_memory_requirements(buffer);
+            let memory_type = crate::interop::VulkanMemoryHelper::find_suitable_memory_type_index_in(
+                &instance.get_physical_device_memory_properties(vulkan.physical_device_handle()),
+                needs.memory_type_bits,
+                vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT,
+            );
+            let allocation = vk::MemoryAllocateInfo::default().allocation_size(needs.size).memory_type_index(memory_type as u32);
+            let memory = device.allocate_memory(&allocation, None).unwrap();
+            device.bind_buffer_memory(buffer, memory, 0).unwrap();
+            let family = vulkan.graphics_queue_family_index();
+            let pool = device.create_command_pool(&vk::CommandPoolCreateInfo::default().queue_family_index(family), None).unwrap();
+            let commands = device
+                .allocate_command_buffers(&vk::CommandBufferAllocateInfo::default().command_pool(pool).command_buffer_count(1))
+                .unwrap()[0];
+            device
+                .begin_command_buffer(
+                    commands,
+                    &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT),
+                )
+                .unwrap();
+            let layers = vk::ImageSubresourceLayers::default().aspect_mask(vk::ImageAspectFlags::COLOR).layer_count(1);
+            let range = vk::ImageSubresourceRange::default().aspect_mask(vk::ImageAspectFlags::COLOR).level_count(1).layer_count(1);
+            let image = vk::Handle::from_raw(info.handle);
+            let to_be_read = vk::ImageMemoryBarrier::default()
+                .dst_access_mask(vk::AccessFlags::TRANSFER_READ)
+                .old_layout(vk::ImageLayout::from_raw(info.layout as i32))
+                .new_layout(vk::ImageLayout::TRANSFER_SRC_OPTIMAL)
+                .src_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .dst_queue_family_index(vk::QUEUE_FAMILY_IGNORED)
+                .image(image)
+                .subresource_range(range);
+            device.cmd_pipeline_barrier(
+                commands,
+                vk::PipelineStageFlags::TOP_OF_PIPE,
+                vk::PipelineStageFlags::TRANSFER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                &[to_be_read],
+            );
+            let copy = vk::BufferImageCopy::default()
+                .image_subresource(layers)
+                .image_extent(vk::Extent3D { width: WIDTH, height: HEIGHT, depth: 1 });
+            device.cmd_copy_image_to_buffer(commands, image, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, buffer, &[copy]);
+            device.end_command_buffer(commands).unwrap();
+            let submitted = [commands];
+            device
+                .queue_submit(
+                    vulkan.main_queue_handle(),
+                    &[vk::SubmitInfo::default().command_buffers(&submitted)],
+                    vk::Fence::null(),
+                )
+                .unwrap();
+            device.device_wait_idle().unwrap();
+            let bytes = device.map_memory(memory, 0, size, vk::MemoryMapFlags::empty()).unwrap();
+            let read = std::slice::from_raw_parts(bytes.cast::<u8>(), size as usize).to_vec();
+            device.unmap_memory(memory);
+            device.destroy_command_pool(pool, None);
+            device.destroy_buffer(buffer, None);
+            device.free_memory(memory, None);
+            read
+        };
+        assert!(read == pixels, "{kind}: the first pixel is {:?}", &read[..4]);
+        imported.dispose();
+        if is_nt {
+            // SAFETY: the handle was made for this test, which is its only owner. The other kind is not one to close.
+            unsafe { CloseHandle(handle) }.unwrap();
+        }
+        drop(texture);
     }
     lock.dispose();
     drop(feature);

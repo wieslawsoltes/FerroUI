@@ -32,7 +32,7 @@ pub enum TickBarPlacement {
 #[derive(Clone, Default)]
 pub struct TickList(Rc<FerroList<f64>>);
 
-ferroui_base::styled_value!(TickList);
+ferroui_base::styled_value!(shared TickList);
 
 impl TickList {
     /// Creates an empty list.
@@ -352,12 +352,13 @@ impl TickBar {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Control::construct() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The brush used to fill the ticks of the tick bar.

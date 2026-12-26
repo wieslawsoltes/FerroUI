@@ -152,6 +152,7 @@ fn a_plan_is_built_once_for_a_key() {
 
 /// What a control with the theme of the scenario and a part of its template end with.
 fn applied(enable: bool) -> (String, i32, f64, i32, f64, usize, usize) {
+    super::testing::use_new_engine(false);
     let s = scenario(enable);
     let control = Class1::new();
     for class in ["a", "b", "d"] {
@@ -172,8 +173,8 @@ fn applied(enable: bool) -> (String, i32, f64, i32, f64, usize, usize) {
         part.opacity(),
         part.z_index(),
         part.height(),
-        control.values().frames().len(),
-        part.values().frames().len(),
+        control.values().applied_styles(),
+        part.values().applied_styles(),
     )
 }
 
@@ -283,7 +284,7 @@ fn a_change_during_the_traversal_is_followed_as_the_traversal_of_every_style_fol
     assert_eq!(target.opacity(), 0.5);
     assert_eq!(target.foo(), "third");
     // Each of the four styles once.
-    assert_eq!(target.values().frames().len(), 4);
+    assert_eq!(target.values().applied_styles(), 4);
 }
 
 /// A style of another implementation, which runs code when it is applied.
@@ -354,7 +355,7 @@ fn a_change_made_by_a_nested_entry_reaches_the_styles_after_it_at_every_level() 
     target.set_theme(theme.clone());
     let _root = TestRoot::with_child(&target);
     assert_eq!((target.foo(), target.z_index(), target.opacity()), ("outer".to_string(), 4, 0.5));
-    assert_eq!(target.values().frames().len(), 3);
+    assert_eq!(target.values().applied_styles(), 3);
 
     // The next element has a plan with the styles as they are now.
     let next = Class1::new();
@@ -364,7 +365,7 @@ fn a_change_made_by_a_nested_entry_reaches_the_styles_after_it_at_every_level() 
     next.set_theme(theme.clone());
     let _next_root = TestRoot::with_child(&next);
     assert_eq!((next.foo(), next.z_index(), next.opacity()), ("outer".to_string(), 4, 0.5));
-    assert_eq!(next.values().frames().len(), 3);
+    assert_eq!(next.values().applied_styles(), 3);
 }
 
 crate::ferro_thread_local! {
@@ -438,7 +439,7 @@ fn styles_nested_deeper_than_a_plan_follows_are_applied_by_the_traversal() {
     target.set_theme(theme.clone());
     let _root = TestRoot::with_child(&target);
     assert_eq!(target.foo(), "19");
-    assert_eq!(target.values().frames().len(), 20);
+    assert_eq!(target.values().applied_styles(), 20);
 
     // A change far below the theme still reaches it.
     styles[10].children().clear();

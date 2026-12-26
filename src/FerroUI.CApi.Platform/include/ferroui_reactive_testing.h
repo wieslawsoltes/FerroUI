@@ -65,6 +65,10 @@ FerroStatus ferro_reactive_testing_subscription_new(int64_t subscribe, int64_t u
 // ferro_last_error(). Any thread.
 FerroStatus ferro_subscription_starting(int64_t subscribe, FerroReactiveTestingSubscription* out);
 
+// Calls `ferroui_reactive_testing::TestError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_test_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // The default time the sequence is created at (`Created`). Any thread.
 //
 // Calls `ferroui_reactive_testing::ReactiveTest::CREATED`. Returns FERRO_OK, or a negative status with the message in

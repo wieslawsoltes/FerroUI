@@ -39,6 +39,9 @@ The CI runners are limited, so a pull request uses them once, when its code is f
 
 1. Build and test the change locally (the commands of the jobs are in the workflows and in
    [docs/ci.md](docs/ci.md)); `scripts/ci/changed_areas.py` says which jobs CI would run for it.
+   What a macOS, Linux, Windows or WSL machine needs for that, including the GPU in WSL, and the
+   checks to run before pushing, are in
+   [docs/development-environment.md](docs/development-environment.md).
 2. Open the pull request as a draft (`gh pr create --draft`), or split the work into a stack of
    drafts. A draft runs no workflow. A stack is one line, never a tree: the parts of one area
    (a core and its platform parts, say) follow each other, each based on the one before it, so
@@ -101,6 +104,11 @@ in the conventions job.
 
 ## C ABI: pay only for what you use
 
+The comprehensive C ABI and language binding guidelines — covering full API surface coverage
+(`ferroui.h` + model format 2), 4-layer pay-for-use binary size optimization, zero-copy
+shared-memory performance optimization, and verification gates — are in
+[docs/c-abi-guidelines.md](docs/c-abi-guidelines.md).
+
 A C application links the part of the ABI it uses, and nothing else may grow its library. The
 gate is docs/c-abi.md, section 17.2; the design is #2118.
 
@@ -125,10 +133,24 @@ gate is docs/c-abi.md, section 17.2; the design is #2118.
    (checked by `python3 scripts/capi/coverage_gate.py --check-stale`, docs/c-abi.md, section 20.4).
    Stale exclusions that no longer match any uncovered item must be removed.
 
+## FerroUI.DotNet: the C ABI only
+
+Changes under `bindings/dotnet` follow the mandatory rules of
+[docs/dotnet-architecture.md, section 2.1](docs/dotnet-architecture.md#21-mandatory-rules-for-every-change):
+no hacks in C# to pass tests, nothing that bypasses the C ABI, memory is shared and not copied, and
+performance is part of the work. What the ABI lacks is added to its generator.
+
+C# written by hand only becomes less: `python3 scripts/dotnet_handwritten.py --check` fails in a pull request that adds lines,
+functions of the library declared by hand, or places with `unsafe` outside of generated code. Record less with `--write`.
+
+[docs/dotnet-boundary-map.md](docs/dotnet-boundary-map.md) shows every place where .NET and FerroUI meet. It is written
+from the model in `formal/FerroLean/Bindings/DotNet`: a change of a boundary changes the model, the code and the page in one
+commit (`cd formal && lake exe export_conformance --dotnet ..`), and `python3 formal/tools/verify.py` checks all three.
+
 ## Performance benchmark gates: frame-time-over-time rule
 
 Average FPS and mean frame time hide periodic frame drops, cache/atlas eviction storms, and
-progressive slowdowns over time (especially on the Cranpose `patchwork` benchmark). Every
+progressive slowdowns over time (especially on the `patchwork` benchmark). Every
 rendering, compositor, layout, text, or backend performance gate and PR report **must** evaluate
 and include **frame-time-over-time graphs** rather than relying on averages alone:
 
@@ -145,6 +167,17 @@ and include **frame-time-over-time graphs** rather than relying on averages alon
    (which emits the 24-bucket sequential timeline sparklines and Mermaid `xychart-beta` charts)
    and optionally `--graph <path.svg>` for standalone visual inspection. Use
    `GATE_SAMPLES_JSON=<path>` when diagnosing exact frame indices of hitches or drift.
+
+## Styles and the style engine
+
+How the style engine works, what each of its optimizations measured and where its time goes is in
+[docs/style-engine.md](docs/style-engine.md); how to write styles, themes and controls it runs fastest,
+how to measure it, and the steps every change of the engine takes (both engines side by side, the
+specification vectors, a Lean law, a deviation row, the benchmark, the documentation) are in
+[docs/style-performance.md](docs/style-performance.md).
+
+Where the whole path from .NET to the screen loses time, and the order in which it is changed, is in
+[docs/performance-review.md](docs/performance-review.md).
 
 ## Theme-switching performance rules
 

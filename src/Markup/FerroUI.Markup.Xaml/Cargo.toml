@@ -37,6 +37,7 @@ runtime-populate = []
 perf-counters = ["ferroui-base/perf-counters", "ferroui-controls/perf-counters"]
 
 [dependencies]
+smallvec = { workspace = true }
 # The runtime helpers of compiled XAML call the typed functions of the declared members, as
 # generated code does (`xaml_il::runtime::compiled::add_setter`).
 ferroui-base = { workspace = true, features = ["markup-functions"] }

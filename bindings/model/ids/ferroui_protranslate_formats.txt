@@ -21,3 +21,4 @@
 20	constructor ferroui_protranslate_formats::TranslationFormatDiagnostic::new
 21	method ferroui_protranslate_formats::TranslationFormatResult::has_errors
 22	method ferroui_protranslate_formats::TranslationExportResult::has_errors
+23	assoc_const ferroui_protranslate_formats::TranslationFileFormat::ALL

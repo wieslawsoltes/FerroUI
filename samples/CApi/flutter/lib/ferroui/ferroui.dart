@@ -1816,7 +1816,11 @@ extension type Visual._(int handle) implements StyledElement {
   set zIndex(int value) => _setI64(handle, 1151, value);
 }
 
-/// Implements layout-related functionality for a control.
+/// Implements layout-related functionality for a control. Hot layout fields (`desired_size`,
+/// `hot_sizes`, `previous_measure`, `measure_hold`, `previous_arrange`, and 1-byte packed
+/// `layout_flags`) sit inline for zero-indirection reads during layout passes, while per-window
+/// sparse viewport listeners are tracked in
+/// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
 extension type Layoutable._(int handle) implements Visual {
   static const int typeId = 202;
   factory Layoutable() => Layoutable._(_create(typeId));

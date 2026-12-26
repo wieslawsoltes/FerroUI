@@ -56,7 +56,7 @@ pub unsafe extern "C" fn ferro_themes_winui_excluded_documents(buffer: *mut Ferr
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_themes_winui::excluded_documents();
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_themes_winui::ExcludedDocument>))?;
         Ok(())
     })
 }
@@ -286,7 +286,7 @@ pub unsafe extern "C" fn ferro_system_colors_high_contrast_colors_of(color_value
         shim::ui()?;
         ::ferroui_capi_base::opaque::optional_with::<::ferroui_base::platform::PlatformColorValues, _>(color_values, |color_values| {
             let result = ::ferroui_themes_winui::accents::SystemColors::high_contrast_colors_of(color_values);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::platform::SystemColors>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::platform::SystemColors>(result));
             Ok(())
         })?;
         Ok(())

@@ -95,9 +95,6 @@ fn name(value: &dyn Any) -> String {
     }
 }
 impl AnyValue for Payload {
-    fn any_value_as_any(&self) -> &dyn Any {
-        self
-    }
     fn any_value_type_name(&self) -> &'static str {
         std::any::type_name::<Self>()
     }
@@ -124,9 +121,6 @@ impl AnyValue for Payload {
     }
 }
 impl AnyValue for Other {
-    fn any_value_as_any(&self) -> &dyn Any {
-        self
-    }
     fn any_value_type_name(&self) -> &'static str {
         std::any::type_name::<Self>()
     }

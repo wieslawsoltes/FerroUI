@@ -34,7 +34,7 @@ use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::rendering::IRenderLoop;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::PixelSize;
-use ferroui_x11::raw_event_grouping::{AutomaticRawEventGrouperDispatchQueue, IRawEventGrouperDispatchQueue};
+use ferroui_linux_common::raw_event_grouping::{AutomaticRawEventGrouperDispatchQueue, IRawEventGrouperDispatchQueue};
 use std::rc::Rc;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;

@@ -6,8 +6,7 @@ use crate::transformed_geometry_impl::TransformedGeometryImpl;
 use ferroui_base::media::{GeometryCombineMode, IPen, IntersectionResult, PenLineCap, PenLineJoin};
 use ferroui_base::platform::{IGeometryImpl, ITransformedGeometryImpl};
 use ferroui_base::{Matrix, Point, Rect};
-use skia_safe::path::Verb;
-use skia_safe::{Path, PathBuilder, PathMeasure, PathSegmentMask, Region, RoundOut};
+use skia_safe::{Path, PathBuilder, PathMeasure, PathSegmentMask, PathVerb, Region, RoundOut};
 use std::sync::{Arc, Mutex, Weak};
 
 /// Reads the bounds of `path`, which Skia caches lazily, even for read-only calls such as
@@ -90,11 +89,6 @@ impl<T: Clone> Shared<T> {
     /// A copy of the value.
     pub fn get(&self) -> T {
         self.0.lock().unwrap().clone()
-    }
-
-    /// Replaces the value.
-    pub fn set(&self, value: T) {
-        *self.0.lock().unwrap() = value;
     }
 }
 
@@ -284,15 +278,13 @@ fn geometry_path(path: &Path) -> ferroui_base::media::GeometryPath {
         _ => FillRule::NonZero,
     };
     let mut segments = Vec::new();
-    // Conic weights are stored in verb order.
-    let mut weights = path.conic_weights().iter();
-    for (verb, points) in skia_safe::path::Iter::new(path, false) {
+    sk_path_helper::for_each_segment(path, false, |verb, points, weight| {
         match verb {
-            Verb::Move => segments.push(GeometryPathSegment::MoveTo(point(points[0]))),
-            Verb::Line => segments.push(GeometryPathSegment::LineTo(point(points[1]))),
-            Verb::Quad => segments.push(GeometryPathSegment::QuadraticTo { control: point(points[1]), point: point(points[2]) }),
-            Verb::Conic => {
-                let weight = f64::from(weights.next().copied().unwrap_or(1.0));
+            PathVerb::Move => segments.push(GeometryPathSegment::MoveTo(point(points[0]))),
+            PathVerb::Line => segments.push(GeometryPathSegment::LineTo(point(points[1]))),
+            PathVerb::Quad => segments.push(GeometryPathSegment::QuadraticTo { control: point(points[1]), point: point(points[2]) }),
+            PathVerb::Conic => {
+                let weight = f64::from(weight);
                 let (p0, p1, p2) = (point(points[0]), point(points[1]), point(points[2]));
                 // The cubic through the ends whose handles point at the control point: exact for a
                 // weight of 1 (a quadratic), within a fraction of a pixel for the arcs of
@@ -304,15 +296,14 @@ fn geometry_path(path: &Path) -> ferroui_base::media::GeometryPath {
                     point: p2,
                 });
             }
-            Verb::Cubic => segments.push(GeometryPathSegment::CubicTo {
+            PathVerb::Cubic => segments.push(GeometryPathSegment::CubicTo {
                 control1: point(points[1]),
                 control2: point(points[2]),
                 point: point(points[3]),
             }),
-            Verb::Close => segments.push(GeometryPathSegment::Close),
-            _ => {}
+            PathVerb::Close => segments.push(GeometryPathSegment::Close),
         }
-    }
+    });
     ferroui_base::media::GeometryPath { fill_rule, segments }
 }
 
@@ -522,29 +513,42 @@ fn fast_skia_line_stroke_bounds(path: &Path, pen: &dyn IPen) -> Option<Rect> {
         }
     };
 
-    let iter = skia_safe::path::Iter::new(path, false);
-    for (verb, pts) in iter {
+    // A path of lines has one point for each move and each line, in their order, and they are read where they are: this is asked for every line that
+    // changed in a frame, and `skia_safe::path::Iter` makes a list of the points of each segment.
+    let verbs = match path.verbs() {
+        // A move that nothing follows is not a part of the stroke.
+        [verbs @ .., PathVerb::Move] => verbs,
+        verbs => verbs,
+    };
+    let mut points = path.points().iter().map(|point| (f64::from(point.x), f64::from(point.y)));
+    let (mut contour_start, mut last) = ((0.0, 0.0), (0.0, 0.0));
+    for verb in verbs {
         match verb {
-            Verb::Move => {
+            PathVerb::Move => {
                 if contour_open && !finish_open(&mut acc, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt) {
                     return None;
                 }
                 contour_open = true;
+                contour_start = points.next()?;
+                last = contour_start;
             }
-            Verb::Line => {
-                let (ax, ay) = (f64::from(pts[0].x), f64::from(pts[0].y));
-                let (bx, by) = (f64::from(pts[1].x), f64::from(pts[1].y));
+            PathVerb::Line => {
+                let ((ax, ay), (bx, by)) = (last, points.next()?);
+                last = (bx, by);
                 if !push_segment(&mut acc, ax, ay, bx, by, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt) {
                     return None;
                 }
             }
-            Verb::Close => {
-                if let (Some((sx, sy)), Some((ex, ey))) = (start_pt, end_pt) {
-                    if (ex - sx).abs() > 1e-4 || (ey - sy).abs() > 1e-4 {
-                        if !push_segment(&mut acc, ex, ey, sx, sy, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt) {
-                            return None;
-                        }
-                    }
+            PathVerb::Close => {
+                // A contour that does not end where it began has a line to there.
+                let ((ex, ey), (sx, sy)) = (last, contour_start);
+                if last != contour_start
+                    && !push_segment(&mut acc, ex, ey, sx, sy, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt)
+                {
+                    return None;
+                }
+                last = contour_start;
+                if let Some((sx, sy)) = start_pt {
                     if let (Some((ftx, fty, _, _)), Some((ltx, lty, _, _))) = (first_tangent.take(), prev_tangent.take()) {
                         include_join(&mut acc, sx, sy, (ltx, lty), (ftx, fty));
                     }
@@ -555,8 +559,7 @@ fn fast_skia_line_stroke_bounds(path: &Path, pen: &dyn IPen) -> Option<Rect> {
                 end_pt = None;
                 contour_open = false;
             }
-            Verb::Done => break,
-            _ => return None,
+            PathVerb::Quad | PathVerb::Conic | PathVerb::Cubic => return None,
         }
     }
     if contour_open && !finish_open(&mut acc, &mut first_tangent, &mut prev_tangent, &mut start_pt, &mut end_pt) {

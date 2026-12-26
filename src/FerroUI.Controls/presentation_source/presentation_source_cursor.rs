@@ -9,6 +9,11 @@ use std::rc::Rc;
 impl PresentationSource {
     fn update_cursor(&self) {
         let cursor = self.cursor_override.borrow().clone().or_else(|| self.cursor.borrow().clone());
+        #[cfg(feature = "language-binding")]
+        if let Some(root) = self.focus_root.upgrade() {
+            let element = self.cursor_element.borrow().clone();
+            crate::language_binding::show_cursor(&root, cursor.as_deref(), element.as_ref());
+        }
         if let Some(platform_impl) = self.platform_impl() {
             platform_impl.set_cursor(cursor.map(|cursor| cursor.platform_impl().clone()));
         }
@@ -78,6 +83,10 @@ impl IInputRoot for PresentationSource {
     }
 
     fn input_method(&self) -> Option<Rc<dyn ITextInputMethodImpl>> {
+        #[cfg(feature = "language-binding")]
+        if let Some(given) = self.focus_root.upgrade().and_then(|root| crate::language_binding::given_input_method(&root)) {
+            return Some(given);
+        }
         let platform_impl = self.platform_impl()?;
         let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
         provider.try_get::<dyn ITextInputMethodImpl>()

@@ -1,0 +1,1459 @@
+{
+  "about": "Sources of the original that are written as partial classes without the members Runtime/ has (tools/FerroUI.Avalonia.Generator/OriginalSource.cs). A source that needs no change is in links.props.",
+  "Avalonia.Base": {
+    "Avalonia.Base/Animation/Animation.AnimatorRegistry.cs": {
+      "without": [
+        "Animation.static",
+        "Animation.RegisterAnimator"
+      ],
+      "replace": {
+        "(prop => typeof(T).IsAssignableFrom(prop.PropertyType),\n            typeof(InterpolatingAnimator<T>.AnimatorWrapper)": "(static prop => prop is StyledProperty<T>,\n            typeof(InterpolatingAnimator<T>.AnimatorWrapper)"
+      }
+    },
+    "Avalonia.Base/Animation/Animation.cs": {
+      "only": {
+        "Animation": "s_animators GetAnimator IAnimation.Apply IAnimation.RunAsync RunAsync"
+      }
+    },
+    "Avalonia.Base/Animation/Easings/Easing.cs": {
+      "without": [
+        "Easing.TryCreateEasingInstance"
+      ]
+    },
+    "Avalonia.Base/AvaloniaLocator.cs": {
+      "without": [
+        "ResolverDisposable",
+        "AvaloniaLocator.EnterScope",
+        "LocatorExtensions.GetRequiredService"
+      ],
+      "replace": {
+        "_locator = locator;": "_locator = locator;\n                Platform.DefaultPlatformSettings.Bound(typeof(TService));",
+        "return _registry.TryGetValue(t, out var rv) ? rv() : _parentScope?.GetService(t);": "if (_registry.TryGetValue(t, out var rv))\n                return rv();\n            if (t == typeof(Platform.IAssetLoader))\n            {\n                if (_hasAssets)\n                    return ToLoader();\n            }\n\n            return _parentScope?.GetService(t);"
+      }
+    },
+    "Avalonia.Base/AvaloniaObject.cs": {
+      "without": [
+        "AvaloniaObject._values",
+        "AvaloniaObject._inheritanceParent",
+        "AvaloniaObject._inpcChanged",
+        "AvaloniaObject._inheritanceChildren",
+        "AvaloniaObject.AddInheritanceChild",
+        "AvaloniaObject.RemoveInheritanceChild",
+        "AvaloniaObject.GetInheritanceChildren"
+      ],
+      "replace": {
+        "public void VerifyAccess() => Dispatcher.VerifyAccess();": "public void VerifyAccess() { if (!FerroNative.IsUiThread) Dispatcher.VerifyAccess(); }",
+        "private void LogPropertySet<T>(": "[MethodImpl(MethodImplOptions.AggressiveInlining)]\n        private void LogPropertySet<T>(",
+        "Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(\n                this,\n                \"Set {Property}": "if (Logger.Sink is not null) LogSet(property, value, priority);\n        }\n\n        private void LogSet(AvaloniaProperty property, object? value, BindingPriority priority)\n        {\n            Logger.TryGet(LogEventLevel.Verbose, LogArea.Property)?.Log(\n                this,\n                \"Set {Property}",
+        "            OnPropertyChanged(change);": "            OnOwnPropertyChanged(change);\n                OnPropertyChanged(change);",
+        "_propertyChanged?.Invoke(this, args);": "_rare?.Hearers.Of(args.Property.Id)?.Invoke(this, args);\n                _propertyChanged?.Invoke(this, args);",
+        "_inpcChanged?.Invoke(this, inpcArgs);": "_rare?.Listeners?.Invoke(this, inpcArgs);",
+        "_propertyChanged?.Invoke(this, e);…_inpcChanged?.Invoke(this, new PropertyChangedEventArgs(property.Name));\n            }\n        }": "TellHearers(property, e);\n            }\n        }\n\n        private void TellHearers(AvaloniaProperty property, AvaloniaPropertyChangedEventArgs e)\n        {\n            _rare?.Hearers.Of(property.Id)?.Invoke(this, e);\n            _propertyChanged?.Invoke(this, e);\n            _rare?.Listeners?.Invoke(this, new PropertyChangedEventArgs(property.Name));\n        }",
+        "RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);": "property.TellSelectors(_address);\n            if (IsHeard(property)) RaisePropertyChanged(property, oldValue, newValue, BindingPriority.LocalValue, true);",
+        "RaisePropertyChanged(property, old, value, BindingPriority.LocalValue, true);": "SyncPropertyToFerro(property, old, value);\n            RaisePropertyChanged(property, old, value);",
+        "add { _propertyChanged += value; }": "add { HearAll(); _propertyChanged += value; }",
+        "remove { _propertyChanged -= value; }": "remove { _propertyChanged -= value; LetGo(value); }",
+        "add { _inpcChanged += value; }": "add { HearAll(); (_rare ??= new()).Listeners += value; }",
+        "remove { _inpcChanged -= value; }": "remove { if (_rare is { } rare) rare.Listeners -= value; }"
+      }
+    },
+    "Avalonia.Base/AvaloniaProperty.cs": {
+      "without": [
+        "AvaloniaProperty.CreateEffectiveValue",
+        "AvaloniaProperty.RouteCoerceDefaultValue"
+      ],
+      "replace": {
+        "private readonly AvaloniaPropertyMetadata _defaultMetadata;": "private AvaloniaPropertyMetadata? _known;\n        private AvaloniaPropertyMetadata _defaultMetadata { get => _known ?? MakeMetadata(); init => _known = value; }",
+        "private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadata = new(ReferenceEqualityComparer.Instance);": "private Dictionary<Type, AvaloniaPropertyMetadata> _metadata { get { if (_says != 0 && _known is null) MakeMetadata(); return field; } set; } = new(ReferenceEqualityComparer.Instance);",
+        "private readonly Dictionary<Type, AvaloniaPropertyMetadata> _metadataCache = new(ReferenceEqualityComparer.Instance);": "private Dictionary<Type, AvaloniaPropertyMetadata> _metadataCache => field ??= new(ReferenceEqualityComparer.Instance);",
+        "public string Name { get; }": "public string Name { get; private set; }",
+        "public Type PropertyType { get; }": "public Type PropertyType { get => field ??= ValueType; private set; }",
+        "public Type OwnerType { get; }": "public Type OwnerType { get; private set; }",
+        "internal int Id { get; }": "internal int Id { get; private set; }",
+        "Id = s_nextId++;": "Id = Number = TakeNumber();",
+        "Id = source.Id;": "(Id, Number) = (source.Id, TakeNumber());",
+        "_singleHostType = null;": "_singleHostType = null;\n            Overridden(type, baseMetadata);"
+      }
+    },
+    "Avalonia.Base/AvaloniaPropertyChangedEventArgs.cs": {
+      "replace": {
+        "Priority { get; private set; }": "Priority { get; internal set; }",
+        "internal bool IsEffectiveValueChange { get; private set; }": "internal bool IsEffectiveValueChange { get; private set; }\n\n        /// <summary>The values FerroUI has, whose objects are made when somebody reads them: 1 for the old one, 2 for the new one.</summary>\n        private protected byte _unmade;\n        private protected virtual void Make(int side) { }"
+      }
+    },
+    "Avalonia.Base/AvaloniaPropertyChangedEventArgs`1.cs": {
+      "replace": {
+        "OldValue { get; private set; }": "OldValue\n        {\n            get\n            {\n                if ((_unmade & 1) != 0) Make(1);\n                return field;\n            }\n            internal set;\n        }",
+        "NewValue { get; private set; }": "NewValue\n        {\n            get\n            {\n                if ((_unmade & 2) != 0) Make(2);\n                return field;\n            }\n            internal set;\n        }"
+      }
+    },
+    "Avalonia.Base/AvaloniaProperty`1.cs": {
+      "replace": {
+        "private readonly LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>> _changed;": "/// <summary>The property this one was added from, whose observers hear this one too.</summary>\n        private readonly AvaloniaProperty<TValue>? _source;\n        private event Action<AvaloniaPropertyChangedEventArgs<TValue>>? _changed;",
+        "_changed = new LightweightSubject<AvaloniaPropertyChangedEventArgs<TValue>>();": "",
+        "_changed = source._changed;": "_source = source._source ?? source;",
+        "> Changed => _changed;": "> Changed\n            => Observable.Of<AvaloniaPropertyChangedEventArgs<TValue>>(one => { Heard(); (_source ?? this)._changed += one; }, one => (_source ?? this)._changed -= one);",
+        "_changed.OnNext(e);": "(_source ?? this)._changed?.Invoke(e);"
+      }
+    },
+    "Avalonia.Base/Controls/ChildNameScope.cs": {
+      "replace": {
+        "private readonly NameScope _inner": "internal readonly NameScope _inner"
+      }
+    },
+    "Avalonia.Base/Controls/Classes.cs": {
+      "without": [
+        "Classes._listeners",
+        "Classes.ListenerCount",
+        "Classes.AddListener",
+        "Classes.RemoveListener"
+      ]
+    },
+    "Avalonia.Base/Controls/NameScope.cs": {
+      "without": [
+        "NameScope.NameScopeProperty"
+      ],
+      "replace": {
+        "private readonly Dictionary<string, object> _inner": "internal readonly Dictionary<string, object> _inner"
+      }
+    },
+    "Avalonia.Base/Controls/ResourceDictionary.cs": {
+      "only": {
+        "ResourceDictionary": "new() new(IResourceHost) Values AddDeferred AddNotSharedDeferred GetEnumerator() ICollection<KeyValuePair<object,object?>>.CopyTo(KeyValuePair<object,object?>[],int) IEnumerable.GetEnumerator() ICollection<KeyValuePair<object,object?>>.IsReadOnly ICollection<KeyValuePair<object,object?>>.Add(KeyValuePair<object,object?>) IThemeVariantProvider.Key DeferredItem NotSharedDeferredItem"
+      }
+    },
+    "Avalonia.Base/Data/Core/BindingExpression.cs": {
+      "replace": {
+        "target.PropertyChanged += OnTargetPropertyChanged;": "target.AddPropertyListener(OnTargetPropertyChanged, TargetProperty);",
+        "_source = new(source);": "_source = WeakObject.To(source);"
+      }
+    },
+    "Avalonia.Base/Data/Core/ExpressionNodes/AvaloniaPropertyAccessorNode.cs": {
+      "replace": {
+        "WeakEvents.AvaloniaPropertyChanged.Subscribe(newObject, this);": "newObject.AddPropertyListener(this, Property);",
+        "WeakEvents.AvaloniaPropertyChanged.Unsubscribe(oldObject, this);": "oldObject.RemovePropertyListener(this);",
+        "o.SetValue(Property, value);": "if (nodes[0] is ElementNode { IsTemplateBinding: true }) o.SetCurrentValue(Property, value); else o.SetValue(Property, value);"
+      }
+    },
+    "Avalonia.Base/Data/Core/ExpressionNodes/DataContextNode.cs": {
+      "replace": {
+        "ao.PropertyChanged += OnPropertyChanged;": "ao.AddPropertyListener(OnPropertyChanged, StyledElement.DataContextProperty);"
+      }
+    },
+    "Avalonia.Base/Data/Core/ExpressionNodes/ExpressionNode.cs": {
+      "replace": {
+        "_source = new(source);": "_source = WeakObject.To(source);"
+      }
+    },
+    "Avalonia.Base/Data/Core/ExpressionNodes/ParentDataContextNode.cs": {
+      "replace": {
+        "newElement.PropertyChanged += OnPropertyChanged;": "newElement.AddPropertyListener(OnPropertyChanged, Visual.VisualParentProperty);",
+        "_parent.PropertyChanged += OnParentPropertyChanged;": "_parent.AddPropertyListener(OnParentPropertyChanged, StyledElement.DataContextProperty);"
+      }
+    },
+    "Avalonia.Base/Data/Core/ExpressionNodes/PropertyAccessorNode.cs": {
+      "replace": {
+        "var reference = new WeakReference<object?>(source);": "var reference = WeakObject.To(source);"
+      }
+    },
+    "Avalonia.Base/Data/Core/IndexerBindingExpression.cs": {
+      "replace": {
+        "_target.PropertyChanged += OnTargetPropertyChanged;": "_target.AddPropertyListener(OnTargetPropertyChanged, _targetProperty);",
+        "_source.PropertyChanged += OnSourcePropertyChanged;": "_source.AddPropertyListener(OnSourcePropertyChanged, _sourceProperty);"
+      }
+    },
+    "Avalonia.Base/Data/Core/Parsers/BindingExpressionVisitor.cs": {
+      "without": [
+        "AvaloniaPropertyAccessor",
+        "InpcPropertyAccessor",
+        "IndexerAccessor"
+      ]
+    },
+    "Avalonia.Base/Data/Core/Parsers/ExpressionNodeFactory.cs": {
+      "only": {
+        "ExpressionNodeFactory": "CreateRelativeSource CreateDataContext LookupType"
+      },
+      "replace": {
+        "new TemplatedParentNode()": "new ElementNode(FerroTree.TemplatedParent)",
+        "new LogicalAncestorElementNode(source.AncestorType": "new ElementNode(FerroTree.Parent, source.AncestorType",
+        "new VisualAncestorElementNode(source.AncestorType": "new ElementNode(FerroTree.VisualParent, source.AncestorType",
+        "private static Type LookupType(": "internal static Type LookupType("
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/AvaloniaPropertyAccessorPlugin.cs": {
+      "replace": {
+        "WeakEvents.AvaloniaPropertyChanged.Subscribe(instance, this);": "instance.AddPropertyListener(this, _property);",
+        "WeakEvents.AvaloniaPropertyChanged.Unsubscribe(instance, this);": "instance.RemovePropertyListener(this);"
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/InpcPropertyAccessorPlugin.cs": {
+      "replace": {
+        "private readonly PropertyInfo _property;": "private readonly PropertyInfo _property;\n            private readonly MethodInvoker? _getter;",
+        "_property = property;": "_property = property;\n                _getter = SourceGetters.Of(property);",
+        "_property.GetValue(o)": "(_getter is null ? _property.GetValue(o) : _getter.Invoke(o))"
+      }
+    },
+    "Avalonia.Base/Data/Core/TypedBindingExpression.cs": {
+      "replace": {
+        "target.PropertyChanged += OnTargetPropertyChanged;": "target.AddPropertyListener(OnTargetPropertyChanged, StyledElement.DataContextProperty);\n            if (_mode is BindingMode.TwoWay or BindingMode.OneWayToSource) target.AddPropertyListener(OnTargetPropertyChanged, TargetProperty);",
+        "private ImmediateValueFrame? _frame;": "private object? _frame;",
+        "internal override void Attach(\n        IBindingExpressionSink sink,\n        ImmediateValueFrame? frame,": "internal override void Attach(\n        IBindingExpressionSink sink,\n        object? frame,",
+        "private void AttachCore(\n        IBindingExpressionSink sink,\n        ImmediateValueFrame? frame,": "private void AttachCore(\n        IBindingExpressionSink sink,\n        object? frame,",
+        "frame?.OnEntryDisposed(this);": ""
+      }
+    },
+    "Avalonia.Base/Data/Core/UntypedBindingExpressionBase.cs": {
+      "replace": {
+        "private WeakReference<AvaloniaObject?>? _target;": "private WeakObject? _target;",
+        "return _target.TryGetTarget(out target);": "return _target.Value.TryGetTarget(out target);",
+        "() => NotifySink(sink, vc, ec)": "static state => { var (self, to, value, error) = ((UntypedBindingExpressionBase, IBindingExpressionSink, bool, bool))state!; self.NotifySink(to, value, error); }, (this, sink, vc, ec)",
+        "private ImmediateValueFrame? _frame;": "private object? _frame;",
+        "ImmediateValueFrame? frame,": "object? frame,",
+        "frame?.OnEntryDisposed(this);": ""
+      }
+    },
+    "Avalonia.Base/Data/ReflectionBinding.cs": {
+      "only": {
+        "ReflectionBinding": "CreateInstance GetNameScope CreateSourceNode ResolveDefaultsFromMetadata"
+      },
+      "replace": {
+        "var reader = new CharacterReader(Path.AsSpan());\n                var (astPool, sourceMode) = BindingExpressionGrammar.ParseToPooledList(ref reader);\n                nodes = ExpressionNodeFactory.CreateFromAst(\n                    astPool,": "nodes = BindingPaths.NodesOf(\n                    Path,"
+      }
+    },
+    "Avalonia.Base/Diagnostics/AvaloniaObjectExtensions.cs": {
+      "without": [
+        "AvaloniaObjectExtensions.GetValueStoreDiagnostic"
+      ]
+    },
+    "Avalonia.Base/DirectProperty.cs": {
+      "replace": {
+        "public Func<TOwner, TValue> Getter { get; }": "public Func<TOwner, TValue> Getter { get => System.Runtime.CompilerServices.Unsafe.As<Func<TOwner, TValue>>(_first!); private init => _first = value; }",
+        "public Action<TOwner, TValue>? Setter { get; }": "public Action<TOwner, TValue>? Setter { get => System.Runtime.CompilerServices.Unsafe.As<Action<TOwner, TValue>?>(_second); private init => _second = value; }"
+      }
+    },
+    "Avalonia.Base/DirectPropertyBase.cs": {
+      "without": [
+        "DirectPropertyBase.CreateEffectiveValue",
+        "DirectPropertyBase.RouteCoerceDefaultValue"
+      ],
+      "replace": {
+        "public Type Owner { get; }": "public Type Owner { get => OwnerType; private init { } }"
+      }
+    },
+    "Avalonia.Base/Input/ContextRequestedEventArgs.cs": {
+      "replace": {
+        "private readonly PointerEventArgs? _pointerEventArgs;": "internal readonly PointerEventArgs? _pointerEventArgs;"
+      }
+    },
+    "Avalonia.Base/Input/Cursor.cs": {
+      "only": {
+        "Cursor": "Default"
+      }
+    },
+    "Avalonia.Base/Input/FocusManager.cs": {
+      "only": {
+        "FocusManager": "GetIsFocusScope(IInputElement)"
+      }
+    },
+    "Avalonia.Base/Input/GestureRecognizers/GestureRecognizer.cs": {
+      "only": {
+        "GestureRecognizer": "PointerCaptureLost(IPointer) PointerMoved(PointerEventArgs) PointerPressed(PointerPressedEventArgs) PointerReleased(PointerReleasedEventArgs)"
+      }
+    },
+    "Avalonia.Base/Input/GestureRecognizers/GestureRecognizerCollection.cs": {
+      "only": {
+        "GestureRecognizerCollection": "IEnumerable.GetEnumerator()"
+      }
+    },
+    "Avalonia.Base/Input/KeyBinding.cs": {
+      "only": {
+        "KeyBinding": "TryHandle(KeyEventArgs)"
+      }
+    },
+    "Avalonia.Base/Input/PointerEventArgs.cs": {
+      "without": [
+        "PointerCaptureChangingEventArgs",
+        "PointerPressedEventArgs",
+        "PointerReleasedEventArgs",
+        "PointerCaptureLostEventArgs"
+      ],
+      "replace": {
+        "private readonly IPresentationSource? _eventPresentationSource;": "internal readonly IPresentationSource? _eventPresentationSource;",
+        "            var previousPoints = _previousPoints?.Value;": "            if (Sequence > 0)\n            {\n                FerroChanges.TakeIfPending();\n                return Array.ConvertAll(FerroImports.PointerPoints<FerroPointerPoint>(Sequence, relativeTo?.FerroHandle ?? 0), point => new PointerPoint(Pointer, new Point(point.X, point.Y), Unsafe.BitCast<FerroBasePointerPointProperties, PointerPointProperties>(point.Properties)));\n            }\n            var previousPoints = _previousPoints?.Value;"
+      }
+    },
+    "Avalonia.Base/Input/TappedEventArgs.cs": {
+      "replace": {
+        "private readonly PointerEventArgs lastPointerEventArgs;": "internal readonly PointerEventArgs lastPointerEventArgs;"
+      }
+    },
+    "Avalonia.Base/Interactivity/Interactive.cs": {
+      "without": [
+        "Interactive.TotalHandlersCount",
+        "Interactive.BuildEventRoute",
+        "Interactive.AddToEventRoute"
+      ],
+      "replace": {
+        "TotalHandlersCount++;": "",
+        "TotalHandlersCount--;": "",
+        "subscriptions.Add(subscription);": "subscriptions.Add(subscription);\n            if (subscriptions.Count == 1) routedEvent.HearOn(this, true);",
+        "subscriptions.RemoveAt(i);": "if (subscriptions.Count > 1) _eventHandlers[routedEvent] = subscriptions = [.. subscriptions];\n                        subscriptions.RemoveAt(i);\n                        if (subscriptions.Count == 0) routedEvent.HearOn(this, false);",
+        "using var route = BuildEventRoute(e.RoutedEvent);\n            route.RaiseEvent(this, e);": "e.Source = this;\n            if (e.RoutedEvent.ReachesAnybody) Input.InputElement.Raise(FerroHandle, e);"
+      }
+    },
+    "Avalonia.Base/Interactivity/RoutedEvent.cs": {
+      "without": [
+        "RoutedEvent.AddClassHandler"
+      ],
+      "replace": {
+        "private readonly LightweightSubject<(object, RoutedEventArgs)> _raised = new();": "private event Action<(object, RoutedEventArgs)>? _raised;",
+        "private readonly LightweightSubject<RoutedEventArgs> _routeFinished = new();": "private event Action<RoutedEventArgs>? _routeFinished;",
+        "_raised.HasObservers": "_raised != null",
+        "Raised => _raised;": "Raised => Observable.Of<(object, RoutedEventArgs)>(one => Listen(2)._raised += one, one => _raised -= one);",
+        "RouteFinished => _routeFinished;": "RouteFinished => Observable.Of<RoutedEventArgs>(one => Listen(4)._routeFinished += one, one => _routeFinished -= one);",
+        "_raised.OnNext((sender, e));": "_raised?.Invoke((sender, e));",
+        "_routeFinished.OnNext(e);": "_routeFinished?.Invoke(e);"
+      }
+    },
+    "Avalonia.Base/Media/DashStyle.cs": {
+      "only": {
+        "DashStyle": "new(IEnumerable<double>?,double) s_dash s_dot s_dashDot s_dashDotDot Dash Dot DashDot DashDotDot"
+      }
+    },
+    "Avalonia.Base/Media/TextFormatting/TextCharacters.cs": {
+      "only": {
+        "TextCharacters": "new(ReadOnlyMemory<char>,TextRunProperties) Length"
+      }
+    },
+    "Avalonia.Base/Media/TextFormatting/TextFormatter.cs": {
+      "only": {
+        "TextFormatter": "Current FormatLine(ITextSource,int,double,TextParagraphProperties,TextLineBreak?,TextRunCache?)"
+      }
+    },
+    "Avalonia.Base/Media/TextFormatting/TextLayout.cs": {
+      "only": {
+        "TextLayout": "_textSource _paragraphProperties _textTrimming _textRunCache new MaxWidth MaxHeight MaxLines CreateTextParagraphProperties(Typeface,double,IBrush?,TextAlignment,TextWrapping,TextDecorationCollection?,FlowDirection,double,double,FontFeatureCollection?)"
+      },
+      "replace": {
+        "textStyleOverrides);\n\n            _textTrimming = textTrimming ?? TextTrimming.None;\n\n            MaxWidth = maxWidth;\n\n            MaxHeight = maxHeight;\n\n            MaxLines = maxLines;\n\n            _textRunCache = textRunCache;\n\n            _textLines = CreateTextLines();": "textStyleOverrides);\n\n            _textTrimming = textTrimming ?? TextTrimming.None;\n\n            MaxWidth = maxWidth;\n\n            MaxHeight = maxHeight;\n\n            MaxLines = maxLines;\n\n            _textRunCache = textRunCache;\n\n            CreateLayout();",
+        "_textLines = CreateTextLines();": "CreateLayout();"
+      }
+    },
+    "Avalonia.Base/Platform/DefaultPlatformSettings.cs": {
+      "only": {
+        "DefaultPlatformSettings": "ColorValuesChanged PreferredApplicationLanguageChanged OnColorValuesChanged(PlatformColorValues) OnPreferredApplicationLanguageChanged()"
+      }
+    },
+    "Avalonia.Base/StyledElement.cs": {
+      "only": {
+        "StyledElement": "_classes StyleKey StyleKeyOverride IStyleHost.IsStylesInitialized ISetInheritanceParent.SetParent(AvaloniaObject?)"
+      },
+      "replace": {
+        "=> _styles != null": "=> _extra?.Styles != null"
+      }
+    },
+    "Avalonia.Base/StyledProperty.cs": {
+      "without": [
+        "StyledProperty.CreateEffectiveValue",
+        "StyledProperty.RouteCoerceDefaultValue"
+      ],
+      "replace": {
+        "public Func<TValue, bool>? ValidateValue { get; }": "public Func<TValue, bool>? ValidateValue { get => Unsafe.As<Func<TValue, bool>?>(_first); private init => _first = value; }",
+        "GetMetadata(type).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(type).DefaultValue;",
+        "GetMetadata(owner).DefaultValue;": "HasOneDefault ? TakeDefault() : GetMetadata(owner).DefaultValue;",
+        "if (value != BindingOperations.DoNothing)…ThrowInvalidValue(Name, value, nameof(value));\n                }\n            }": "if (ShouldSet(target, value, out var v))\n            {\n                converted = (TValue)v!;\n                return true;\n            }"
+      }
+    },
+    "Avalonia.Base/Styling/Style.cs": {
+      "only": {
+        "Style": "new() new(Func<Selector?,Selector>) ToString()"
+      }
+    },
+    "Avalonia.Base/Styling/Styles.cs": {
+      "only": {
+        "Styles": "_styles _resources new() new(IResourceHost) CollectionChanged Count ICollection<IStyle>.IsReadOnly IReadOnlyList<IStyle>.this IStyle.Children this AddRange InsertRange Move MoveRange RemoveAll RemoveRange IndexOf Insert RemoveAt Add Clear Contains CopyTo Remove GetEnumerator IEnumerable<IStyle>.GetEnumerator IEnumerable.GetEnumerator IAvaloniaListItemValidator<IStyle>.Validate"
+      },
+      "replace": {
+        ": this()\n        {\n            Owner = owner;": ": this()\n        {\n            if (owner is not null) NativeResources.SetOwner(this, owner, isAdded: true);"
+      }
+    },
+    "Avalonia.Base/Styling/ThemeVariant.cs": {
+      "only": {
+        "ThemeVariant": "Default Light Dark new(object,ThemeVariant?) new(object) Key InheritVariant Equals(ThemeVariant?) GetHashCode() ToString()"
+      }
+    },
+    "Avalonia.Base/Utilities/TypeUtilities.cs": {
+      "without": [
+        "TypeUtilities.AcceptsNull",
+        "TypeUtilities.CanCast",
+        "TypeUtilities.ConvertOrDefault",
+        "TypeUtilities.ConvertImplicitOrDefault",
+        "TypeUtilities.ConvertImplicit",
+        "TypeUtilities.IsNullableType"
+      ],
+      "replace": {
+        "{\n            const string implicitName…return null;\n        }": "=> Array.Find(fromType.GetMethods(), method => method.IsSpecialName && method.ReturnType == toType\n                && (operatorType.HasAllFlags(OperatorType.Implicit) && method.Name == \"op_Implicit\" || operatorType.HasAllFlags(OperatorType.Explicit) && method.Name == \"op_Explicit\"));",
+        "{\n            if (type.IsValueType || type == typeof(string))…return ReferenceEquals(a, b);\n        }": "=> type.IsValueType || type == typeof(string) ? Equals(a, b) : ReferenceEquals(a, b);",
+        "public static bool AcceptsNull(Type type)": "/// <summary>A number as one of another type. Convert.ChangeType has dates and texts with it, and all that reads and writes them.</summary>\n        internal static object Number(IConvertible value, TypeCode to) => to switch\n        {\n            TypeCode.Boolean => value.ToBoolean(CultureInfo.InvariantCulture),\n            TypeCode.Char => value.ToChar(CultureInfo.InvariantCulture),\n            TypeCode.SByte => value.ToSByte(CultureInfo.InvariantCulture),\n            TypeCode.Byte => value.ToByte(CultureInfo.InvariantCulture),\n            TypeCode.Int16 => value.ToInt16(CultureInfo.InvariantCulture),\n            TypeCode.UInt16 => value.ToUInt16(CultureInfo.InvariantCulture),\n            TypeCode.Int32 => value.ToInt32(CultureInfo.InvariantCulture),\n            TypeCode.UInt32 => value.ToUInt32(CultureInfo.InvariantCulture),\n            TypeCode.Int64 => value.ToInt64(CultureInfo.InvariantCulture),\n            TypeCode.UInt64 => value.ToUInt64(CultureInfo.InvariantCulture),\n            TypeCode.Single => value.ToSingle(CultureInfo.InvariantCulture),\n            TypeCode.Double => value.ToDouble(CultureInfo.InvariantCulture),\n            TypeCode.Decimal => value.ToDecimal(CultureInfo.InvariantCulture),\n            _ => throw new InvalidCastException(),\n        };\n\n        public static bool AcceptsNull(Type type)",
+        "result = Convert.ChangeType(value, to, CultureInfo.InvariantCulture);": "result = Number((IConvertible)value, Type.GetTypeCode(to));",
+        "private static readonly int[] Conversions =…};": "private static bool CanConvert(int from, int to)\n            => from == to || from == 14 || to == 14 || from != 13 && to != 13 && (from != 1 || to is > 1 and < 10) && (to != 1 || from is > 1 and < 10);",
+        "private static readonly Type[] InbuiltTypes =…};": "/// <summary>The place of a type in the tables, which have the order of its code, or -1.</summary>\n        private static int PlaceOf(Type type)\n            => type.IsEnum ? -1 : Type.GetTypeCode(type) switch { TypeCode.String => 14, >= TypeCode.Boolean and <= TypeCode.DateTime and var code => (int)code - 3, _ => -1 };",
+        "private static readonly Type[] NumericTypes =…};\n\n": "",
+        "var convertableFrom = Array.IndexOf(InbuiltTypes, from);\n            var convertableTo = Array.IndexOf(InbuiltTypes, toUnderl);": "int convertableFrom = PlaceOf(from), convertableTo = PlaceOf(toUnderl);",
+        "var convertableFrom = Array.IndexOf(InbuiltTypes, from);\n            var convertableTo = Array.IndexOf(InbuiltTypes, to);": "int convertableFrom = PlaceOf(from), convertableTo = PlaceOf(to);",
+        "(Conversions[convertableFrom] & 1 << convertableTo) != 0": "CanConvert(convertableFrom, convertableTo)",
+        "bool IsNumeric(Type type)\n        {…NumericTypes.Contains(type);\n            }\n        }": "bool IsNumeric(Type type) => PlaceOf(Nullable.GetUnderlyingType(type) ?? type) is > 1 and < 13;"
+      }
+    },
+    "Avalonia.Base/Utilities/WeakEvent.cs": {
+      "without": [
+        "Subscription"
+      ]
+    },
+    "Avalonia.Base/Visual.cs": {
+      "only": {
+        "Visual": "Render(DrawingContext) IsAttachedToVisualTree"
+      }
+    },
+    "Avalonia.Base/Threading/Dispatcher.cs": {
+      "without": [
+        "Dispatcher._controlledImpl",
+        "Dispatcher._pendingInputImpl",
+        "Dispatcher._backgroundProcessingImpl"
+      ]
+    },
+    "Avalonia.Base/Threading/Dispatcher.Invoke.cs": {
+      "replace": {
+        "succeeded = RequestProcessing();…_queue.RemoveItem(operation);\n                }": "succeeded = true;"
+      }
+    },
+    "Avalonia.Base/Threading/Dispatcher.MainLoop.cs": {
+      "replace": {
+        "        _impl.Timer -= OnOSTimer;\n        _impl.Signaled -= Signaled;\n": ""
+      }
+    },
+    "Avalonia.Base/Threading/Dispatcher.Queue.cs": {
+      "only": {
+        "Dispatcher": "RunJobs ResetBeforeUnitTests Abort SetPriority HasJobsWithPriority"
+      },
+      "omit": [
+        "_queue.RemoveItem"
+      ]
+    },
+    "Avalonia.Base/Threading/DispatcherOperation.cs": {
+      "without": [
+        "DispatcherOperation.SequentialPrev",
+        "DispatcherOperation.SequentialNext",
+        "DispatcherOperation.PriorityPrev",
+        "DispatcherOperation.PriorityNext",
+        "DispatcherOperation.Chain"
+      ]
+    },
+    "Avalonia.Base/Threading/DispatcherTimer.cs": {
+      "without": [
+        "DispatcherTimer.Restart",
+        "DispatcherTimer.Promote",
+        "DispatcherTimer.DueTimeInMs"
+      ],
+      "replace": {
+        "DueTimeInMs = _dispatcher.Now + (long)_interval.TotalMilliseconds;\n                    updateOSTimer": "updateOSTimer",
+        "_dispatcher.RescheduleTimers();": "Arm();",
+        "ActiveTimersCount++;\n\n                Restart();": "ActiveTimersCount++;\n                _operation ??= new(_dispatcher, _priority, FireTick, false);\n                Arm();",
+        "_dispatcher.RemoveTimer(this);": "Arm();",
+        "        if (_isEnabled)\n        {\n            Restart();": "        if (_isEnabled)\n        {\n            _operation ??= new(_dispatcher, _priority, FireTick, false);"
+      }
+    },
+    "Avalonia.Base/Controls/ResourceNodeExtensions.cs": {
+      "without": [
+        "ResourceObservable",
+        "FloatingResourceObservable",
+        "ResourceNodeExtensions.FindResource",
+        "ResourceNodeExtensions.GetResourceObservable"
+      ],
+      "replace": {
+        "current.TryGetResource(key, theme, out value)": "NativeResources.FindFrom(ref current, key, theme, out value)",
+        "using var activity = Diagnostic.FindingResource()?\n                .AddTag(Diagnostic.Tags.Key, key)\n                .AddTag(Diagnostic.Tags.ThemeVariant, theme);\n": "\n",
+        "activity?.AddTag(Diagnostic.Tags.Result, true);\n": "\n"
+      }
+    },
+    "Avalonia.Base/Styling/ContainerQuery.cs": {
+      "only": {
+        "ContainerQuery": "new() new(Func<StyleQuery?,StyleQuery>,string?) ToString()"
+      },
+      "replace": {
+        "_name = containerName;": "Name = containerName;"
+      }
+    },
+    "Avalonia.Base/Styling/ControlTheme.cs": {
+      "only": {
+        "ControlTheme": "new() new(Type) ToString()"
+      }
+    },
+    "Avalonia.Base/Styling/Setter.cs": {
+      "only": {
+        "Setter": "_value new() new(AvaloniaProperty,object?) Property Value ToString()"
+      },
+      "replace": {
+        "public AvaloniaProperty? Property { get; set; }": "public AvaloniaProperty? Property { get; set { field = value; Changed?.Invoke(); } }",
+        "_value = value;": "_value = value;\n                Changed?.Invoke();"
+      }
+    },
+    "Avalonia.Base/Styling/StyleBase.cs": {
+      "only": {
+        "StyleBase": "_children _resources _setters _animations Children Setters Animations IStyle.Children Add(SetterBase) Add(IStyle) IAddChild.AddChild(object)"
+      },
+      "replace": {
+        "private StyleChildren? _children;": "private AvaloniaList<IStyle>? _children;",
+        "_children ??= new(this);": "_children ??= NativeResources.ListOf<IStyle>(this);",
+        "private List<SetterBase>? _setters;": "private AvaloniaList<SetterBase>? _setters;",
+        "_setters ??= new();": "_setters ??= Watched<SetterBase>();",
+        "private List<IAnimation>? _animations;": "private AvaloniaList<IAnimation>? _animations;",
+        "_animations ??= new List<IAnimation>();": "_animations ??= WatchedAnimations();"
+      }
+    },
+    "Avalonia.Base/Input/DragEventArgs.cs": {
+      "only": {
+        "DragEventArgs": "_target _targetLocation GetPosition new(RoutedEvent<DragEventArgs>?,IDataTransfer,Interactive,Point,KeyModifiers)"
+      }
+    },
+    "Avalonia.Base/Input/FocusChangingEventArgs.cs": {
+      "only": {
+        "FocusChangingEventArgs": "NewFocusedElement Canceled CanCancelOrRedirectFocus TryCancel TrySetNewFocusedElement"
+      }
+    },
+    "Avalonia.Base/Input/SwipeGestureEventArgs.cs": {
+      "only": {
+        "SwipeGestureEventArgs": "new(int,Vector,Vector) s_nextId GetNextFreeId"
+      }
+    },
+    "Avalonia.Base/Input/Raw/RawPointerEventArgs.cs": {
+      "only": {
+        "RawPointerEventArgs": "_point Point Position new(IInputDevice,ulong,IInputRoot,RawPointerEventType,Point,RawInputModifiers)",
+        "RawPointerPoint": "ContactRect _contactRect new()"
+      }
+    },
+    "Avalonia.Base/Reactive/Disposable.cs": {
+      "without": [
+        "EmptyDisposable"
+      ],
+      "replace": {
+        "public static IDisposable Empty => EmptyDisposable.Instance;": "public static IDisposable Empty { get; } = new AnonymousDisposable(static () => { });"
+      }
+    },
+    "Avalonia.Base/Reactive/Observable.cs": {
+      "only": {
+        "Observable": "Create Subscribe Select SingleValue Return Empty CreateWithDisposableObservable"
+      },
+      "replace": {
+        "return new ReturnImpl<T>(value);": "return Create<T>(observer => { observer.OnNext(value); observer.OnCompleted(); return Disposable.Empty; });",
+        "return EmptyImpl<T>.Instance;": "return Create<T>(static observer => { observer.OnCompleted(); return Disposable.Empty; });",
+        "return new SingleValueImpl<T>(value);": "return Create<T>(observer => { observer.OnNext(value); return Disposable.Empty; });"
+      }
+    },
+    "Avalonia.Base/Utilities/MathUtilities.cs": {
+      "only": {
+        "MathUtilities": "DoubleEpsilon AreClose(double,double) AreClose(double,double,double) IsZero(double) Clamp(double,double,double) Clamp(int,int,int) ThrowCannotBeGreaterThanException"
+      }
+    },
+    "Avalonia.Base/Utilities/AvaloniaResourcesIndex.cs": {
+      "without": [
+        "AvaloniaResourcesIndexEntry",
+        "AvaloniaResourcesEntry"
+      ]
+    },
+    "Avalonia.Base/Controls/NameScopeExtensions.cs": {
+      "only": {
+        "NameScopeExtensions": "Find(INameScope,string) Find(ILogical,string) Get(INameScope,string) Get(ILogical,string) FindNameScope"
+      }
+    },
+    "Avalonia.Base/Data/BindingChainException.cs": {
+      "only": {
+        "BindingChainException": "_message new() new(string) new(string,string,string) Expression ExpressionErrorPoint Message"
+      }
+    },
+    "Avalonia.Base/Data/BindingExpressionBase.cs": {
+      "only": {
+        "BindingExpressionBase": "new Priority TargetProperty DefaultPriority IsDataValidationEnabled IValueEntry.Property IValueEntry.HasValue IValueEntry.GetValue IValueEntry.GetDataValidationState IValueEntry.Unsubscribe Attach Start HasValue GetUntypedValue GetDataValidationState Unsubscribe"
+      },
+      "replace": {
+        "ImmediateValueFrame? frame,": "object? frame,"
+      }
+    },
+    "Avalonia.Base/Data/BindingNotification.cs": {
+      "only": {
+        "BindingNotification": "_value new(object?) new(Exception,BindingErrorType) new(Exception,BindingErrorType,object?) Value HasValue ExtractValue UpdateValue ExtractError AddError ClearValue SetValue ToString ExceptionEquals Null UnsetValue operator== operator!= Equals(object?) Equals(BindingNotification?) GetHashCode",
+        "BindingErrorTypeExtensions": "ToBindingValueType"
+      }
+    },
+    "Avalonia.Base/Data/BindingOperations.cs": {
+      "only": {
+        "BindingOperations": "GetBindingExpressionBase DoNothing",
+        "DoNothingType": "new"
+      }
+    },
+    "Avalonia.Base/Data/CompiledBinding.cs": {
+      "only": {
+        "CompiledBinding": "Create CreateInstance CanUseTypedBindingExpression CreateTypedExpression CreateUntypedExpression ResolveDefaultsFromMetadata"
+      }
+    },
+    "Avalonia.Base/Data/CompiledBindingPath.cs": {
+      "without": [
+        "ICompiledBindingPathElement",
+        "IControlSourceBindingPathElement",
+        "IStronglyTypedStreamElement",
+        "ITypeCastElement",
+        "VisualAncestorPathElement",
+        "AncestorPathElement.new",
+        "AncestorPathElement.AncestorType",
+        "AncestorPathElement.Level",
+        "ElementNameElement.new",
+        "ElementNameElement.NameScope",
+        "ElementNameElement.Name",
+        "ArrayElementPathElement.new",
+        "ArrayElementPathElement.Indices",
+        "ArrayElementPathElement.ElementType"
+      ],
+      "replace": {
+        "new VisualAncestorElementNode(": "new ElementNode(FerroTree.VisualParent, ",
+        "new LogicalAncestorElementNode(": "new ElementNode(FerroTree.Parent, ",
+        "new TemplatedParentNode()": "new ElementNode(FerroTree.TemplatedParent)"
+      }
+    },
+    "Avalonia.Base/Data/Converters/DefaultValueConverter.cs": {
+      "only": {
+        "DefaultValueConverter": "Convert"
+      }
+    },
+    "Avalonia.Base/Data/Converters/FuncMultiValueConverter.cs": {
+      "only": {
+        "FuncMultiValueConverter": "_convert new(Func<IReadOnlyList<TIn?>,TOut>) new(Func<IEnumerable<TIn?>,TOut>) Convert"
+      }
+    },
+    "Avalonia.Base/Data/Converters/FuncValueConverter.cs": {
+      "only": {
+        "FuncValueConverter": "_convert _convertBack new(Func<TIn?,TOut>) new(Func<TIn?,TOut>,Func<TOut?,TIn>?) Convert ConvertBack new(Func<TIn?,TParam?,TOut>) new(Func<TIn?,TParam?,TOut>,Func<TOut?,TParam?,TIn>?)"
+      }
+    },
+    "Avalonia.Base/Data/Converters/StringFormatMultiValueConverter.cs": {
+      "only": {
+        "StringFormatMultiValueConverter": "new Convert"
+      }
+    },
+    "Avalonia.Base/Data/Converters/StringFormatValueConverter.cs": {
+      "only": {
+        "StringFormatValueConverter": "new Convert ConvertBack"
+      }
+    },
+    "Avalonia.Base/Data/Core/ClrPropertyInfo.cs": {
+      "only": {
+        "ClrPropertyInfo": "_getter _setter new Get Set CanSet CanGet",
+        "ReflectionClrPropertyInfo": "CreateSetter CreateGetter new"
+      }
+    },
+    "Avalonia.Base/Data/Core/ClrPropertyInfo`2.cs": {
+      "only": {
+        "ClrPropertyInfo": "_getter _setter new CanSet CanGet Get Set IPropertyInfo.Get IPropertyInfo.Set"
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/ReflectionMethodAccessorPlugin.cs": {
+      "without": [
+        "Accessor"
+      ],
+      "replace": {
+        "return new Accessor(reference, method);": "return new MethodAccessorPlugin(method, Expression.GetDelegateType([.. method.GetParameters().Select(static one => one.ParameterType), method.ReturnType])).Start(reference, methodName);"
+      }
+    },
+    "Avalonia.Base/Data/Core/StreamBindingExtensions.cs": {
+      "only": {
+        "StreamBindingExtensions": "StreamBindingName StreamBinding(Task<T>) StreamBinding(Task) StreamBinding(IObservable<T>)"
+      }
+    },
+    "Avalonia.Base/Data/CultureInfoIetfLanguageTagConverter.cs": {
+      "only": {
+        "CultureInfoIetfLanguageTagConverter": "CanConvertFrom ConvertFrom"
+      }
+    },
+    "Avalonia.Base/Data/DataValidationException.cs": {
+      "only": {
+        "DataValidationException": "new"
+      }
+    },
+    "Avalonia.Base/Data/IndexerDescriptor.cs": {
+      "only": {
+        "IndexerDescriptor": "Description Subscribe"
+      }
+    },
+    "Avalonia.Base/Data/MultiBinding.cs": {
+      "only": {
+        "MultiBinding": "new CreateInstance InstanceCore"
+      }
+    },
+    "Avalonia.Base/Data/Optional.cs": {
+      "only": {
+        "Optional": "_value new Value Equals(object?) Equals(Optional<T>) ToObject ToString GetValueOrDefault() GetValueOrDefault(T) GetValueOrDefault(TResult) Empty GetHashCode operator operator!= operator==",
+        "OptionalExtensions": "Cast"
+      }
+    },
+    "Avalonia.Base/Data/RelativeSource.cs": {
+      "only": {
+        "RelativeSource": "_ancestorLevel new() new(RelativeSourceMode) AncestorLevel"
+      }
+    },
+    "Avalonia.Base/Data/TemplateBinding.cs": {
+      "only": {
+        "TemplateBinding": "CreateInstance"
+      },
+      "replace": {
+        "return new TemplateBindingExpression(\n                Property,\n                Converter,\n                ConverterCulture,\n                ConverterParameter,\n                Mode);": "return new Core.BindingExpression(\n                target,\n                Nodes,\n                AvaloniaProperty.UnsetValue,\n                converter: Converter,\n                converterCulture: ConverterCulture,\n                converterParameter: ConverterParameter,\n                mode: Mode == BindingMode.TwoWay ? Mode : BindingMode.OneWay,\n                priority: BindingPriority.Template,\n                targetProperty: targetProperty,\n                targetTypeConverter: Core.TargetTypeConverter.GetDefaultConverter());"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/CompiledBindings/PropertyInfoAccessorFactory.cs": {
+      "without": [
+        "PropertyInfoAccessorFactory"
+      ],
+      "replace": {
+        "WeakEvents.AvaloniaPropertyChanged.Subscribe(reference, this);": "reference.AddPropertyListener(this, _property);",
+        "WeakEvents.AvaloniaPropertyChanged.Unsubscribe(reference, this);": "reference.RemovePropertyListener(this);",
+        "namespace Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings": "namespace Avalonia.Data.Core.Plugins"
+      }
+    },
+    "Avalonia.Base/Platform/Storage/FilePickerFileType.cs": {
+      "only": {
+        "FilePickerFileType": "Name"
+      }
+    },
+    "Avalonia.Base/Platform/Storage/ILauncher.cs": {
+      "only": {
+        "LauncherExtensions": "LaunchFileInfoAsync LaunchDirectoryInfoAsync"
+      },
+      "replace": {
+        "new BclStorageFile(fileInfo)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.File, fileInfo.FullName)!",
+        "new BclStorageFolder(directoryInfo)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.Folder, directoryInfo.FullName)!"
+      }
+    },
+    "Avalonia.Base/Platform/Storage/FileIO/StorageProviderHelpers.cs": {
+      "only": {
+        "StorageProviderHelpers": "TryGetPathFromFileUri"
+      }
+    },
+    "Avalonia.Base/Platform/Storage/StorageProviderExtensions.cs": {
+      "replace": {
+        "StorageProviderHelpers.TryCreateBclStorageItem(filePath)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.There, filePath)",
+        "StorageProviderHelpers.TryCreateBclStorageItem(folderPath)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.There, folderPath)",
+        "StorageProviderHelpers.TryGetUriFromFilePath(filePath, false)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.File, filePath)?.Path",
+        "StorageProviderHelpers.TryGetUriFromFilePath(folderPath, true)": "FerroFiles.Find(global::FerroUI.Avalonia.Interop.FerroStorage.Folder, folderPath)?.Path",
+        "item is IStorageItemWithFileSystemInfo storageItem": "item is global::FerroUI.Avalonia.Interop.IFerroOwned storageItem",
+        "storageItem.FileSystemInfo.FullName": "FerroFiles.PathOf(storageItem)",
+        "return StorageProviderHelpers.": "return FileIO.StorageProviderHelpers."
+      }
+    },
+    "Avalonia.Base/Animation/Transitions.cs": {},
+    "Avalonia.Base/AvaloniaObjectExtensions.cs": {
+      "without": [
+        "AvaloniaObjectExtensions.GetPropertyChangedObservable"
+      ]
+    },
+    "Avalonia.Base/Platform/PathGeometryContext.cs": {},
+    "Avalonia.Base/Reactive/AnonymousObserver.cs": {
+      "only": {
+        "AnonymousObserver": "_onNext _onError _onCompleted"
+      },
+      "replace": {
+        "Action<Exception> _onError;": "Action<Exception>? _onError;",
+        "Action _onCompleted;": "Action? _onCompleted;"
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/PropertyError.cs": {},
+    "Avalonia.Base/Data/Core/Plugins/PropertyInfoAccessorPlugin.cs": {},
+    "Avalonia.Base/Data/Core/ExpressionNodes/StreamNode.cs": {
+      "replace": {
+        "WeakObserverSubscription<object?>.Subscribe(accessor, this)": "accessor.Follow(this)"
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/TaskStreamPlugin.cs": {
+      "replace": {
+        "var subject = …return subject;": "return Observable.Create<object?>(observer =>\n                {\n                    var over = new System.Threading.CancellationTokenSource();\n                    task.ContinueWith(_ => HandleCompleted(task).Subscribe(observer), over.Token, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());\n                    return Disposable.Create(over.Cancel);\n                });"
+      }
+    },
+    "Avalonia.Base/Data/Core/Plugins/TaskStreamPlugin`1.cs": {
+      "replace": {
+        "var subject = …return subject;": "return Observable.Create<object?>(observer =>\n                {\n                    var over = new System.Threading.CancellationTokenSource();\n                    task.ContinueWith(_ => HandleCompleted(task).Subscribe(observer), over.Token, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());\n                    return Disposable.Create(over.Cancel);\n                });"
+      }
+    },
+    "Avalonia.Base/Data/Core/UntypedObservableBindingExpression.cs": {
+      "replace": {
+        "WeakObserverSubscription<object?>.Subscribe(_observable, this)": "_observable.Follow(this)"
+      }
+    },
+    "Avalonia.Base/Data/Core/ExpressionNodes/FuncTransformNode.cs": {},
+    "Avalonia.Base/Data/BindingValue.cs": {},
+    "Avalonia.Base/Data/IndexerBinding.cs": {},
+    "Avalonia.Base/AttachedProperty.cs": {},
+    "Avalonia.Base/PropertyStore/IValueEntry.cs": {},
+    "Avalonia.Base/Platform/Surfaces/IFramebufferPlatformSurface.cs": {},
+    "Avalonia.Base/Platform/StandardRuntimePlatformServices.cs": {
+      "replace": {
+        "AssetLoader.RegisterResUriParsers();": "AssetUris.Register();",
+        "\n            .Bind<IAssetLoader>().ToConstant(new StandardAssetLoader(assembly));": ".HaveAssets(assembly);"
+      }
+    },
+    "Avalonia.Base/Utilities/IWeakEventSubscriber.cs": {},
+    "Avalonia.Base/Media/TextLeadingPrefixTrimming.cs": {},
+    "Avalonia.Base/Media/TextPathSegmentTrimming.cs": {},
+    "Avalonia.Base/Media/FontFeatureCollection.cs": {
+      "replace": {
+        "        var features = new List<FontFeature>();\n\n        using (var tokenizer = new SpanStringTokenizer(s, ',', \"Invalid font feature specification.\"))\n        {\n            while (tokenizer.TryReadSpan(out var token))\n            {\n                FontFeature feature = FontFeature.Parse(token.ToString());\n                features.Add(feature);\n            }\n        }\n\n        return new FontFeatureCollection(features);": "        FerroSlice features;\n        FerroBound.ThrowFormat(FerroImports.FontFeatures(s, &features));\n        return new FontFeatureCollection(features.Take<FontFeatureForm>().Select(static one => new FontFeature { Tag = new string((char*)&one.Tag, 0, 4).TrimEnd('\\0'), Value = one.Value, Start = one.Start, End = one.End }));",
+        "public static FontFeatureCollection Parse": "public static unsafe FontFeatureCollection Parse"
+      }
+    },
+    "Avalonia.Base/Animation/ICustomAnimator.cs": {},
+    "Avalonia.Base/Logging/Logger.cs": {
+      "replace": {
+        "public static ILogSink? Sink { get; set; }": "public static ILogSink? Sink\n        {\n            get;\n            set { field = value; NativeLog.Follow(value); }\n        }"
+      }
+    },
+    "Avalonia.Base/Logging/StringLogSink.cs": {
+      "without": [
+        "StringLogSink.Format(string, string, object?, object?[]?)",
+        "StringLogSink.FormatSource"
+      ],
+      "replace": {
+        "private readonly LogEventLevel _level;": "internal readonly LogEventLevel _level;",
+        "_logger(Format<object, object, object>(area, messageTemplate, source, null));": "_logger(Format(area, \" \" + messageTemplate, source, []));",
+        "object?[] v)…GetStringAndRelease(result);\n        }": "object?[] v)\n            => Encoding.UTF8.GetString(FerroImports.LogText<byte>(area, template, string.Join('\\0', v), source?.GetType().Name, source is StyledElement { Name: { } name } ? name : source?.GetHashCode().ToString()));"
+      }
+    }
+  },
+  "Avalonia.Controls": {
+    "Avalonia.Controls/Templates/FuncDataTemplate.cs": {
+      "only": {
+        "FuncDataTemplate": "Default Access"
+      }
+    },
+    "Avalonia.Controls/ApplicationLifetimes/ClassicDesktopStyleApplicationLifetime.cs": {
+      "only": {
+        "ClassicDesktopStyleApplicationLifetimeExtensions": "CreateLifetime SetupWithClassicDesktopLifetime StartWithClassicDesktopLifetime"
+      }
+    },
+    "Avalonia.Controls/SizeChangedEventArgs.cs": {
+      "only": {
+        "SizeChangedEventArgs": "HeightChanged WidthChanged"
+      }
+    },
+    "Avalonia.Controls/AppBuilder.cs": {
+      "without": [
+        "AppBuilder.Setup",
+        "AppBuilder.ResetSetupForUnitTests",
+        "AppBuilder.s_setupWasAlreadyCalled"
+      ],
+      "replace": {
+        "private AppBuilder()\n        {\n        }": "private AppBuilder() => FerroNative.LoadAhead(Platform.AssetUris.Register);",
+        "ToConstant(options);": "ToConstant(options);\n                (options as IFerroOptions)?.Give();",
+        "ToFunc(options);": "ToFunc(options);\n                if (typeof(T).IsAssignableTo(typeof(IFerroOptions))) (options() as IFerroOptions)?.Give();"
+      }
+    },
+    "Avalonia.Controls/Application.cs": {
+      "replace": {
+        "_dataTemplates ?? (_dataTemplates = new DataTemplates())": "_dataTemplates ??= NativeContent.Tie(this, new DataTemplates())",
+        "return AvaloniaLocator.Current.GetService<IPlatformSettings>();": "return DefaultPlatformSettings.Current;"
+      },
+      "only": {
+        "Application": "_resources _styles _dataTemplates PlatformSettings TryGetFeature(Type) Current DataTemplates IDataTemplateHost.IsDataTemplatesInitialized IStyleHost.IsStylesInitialized IStyleHost.StylingParent _stylesAdded _stylesRemoved IGlobalStyles.GlobalStylesAdded IGlobalStyles.GlobalStylesRemoved IStyleHost.StylesAdded(IReadOnlyList<IStyle>) IStyleHost.StylesRemoved(IReadOnlyList<IStyle>) RequestedThemeVariant"
+      }
+    },
+    "Avalonia.Controls/AutoCompleteBox/AutoCompleteBox.cs": {
+      "only": {
+        "AutoCompleteBox": "_adapter HasFocus OnSelectionChanged(SelectionChangedEventArgs) SelectionAdapter GetSelectionAdapterPart ElementSelector ElementSelectionAdapter OnItemTemplatePropertyChanged OnValueMemberBindingChanged _itemTemplateIsFromValueMemberBinding _settingItemTemplateFromValueMemberBinding _valueMemberBindingEvaluator FormatValue _populationCancellationTokenSource TryPopulateAsync PopulateAsync"
+      },
+      "replace": {
+        "                    _adapter.Cancel -= OnAdapterSelectionComplete;\n": "",
+        "                    _adapter.Cancel += OnAdapterSelectionComplete;\n": "",
+        "                _adapter = value;\n": "                _adapter = value;\n                FerroCalls.SearchList(FerroHandle, value != null);\n",
+        "                _populationCancellationTokenSource?.Dispose();\n                _populationCancellationTokenSource = null;\n": "                if (!cancellationToken.IsCancellationRequested)\n                    Dispatcher.UIThread.Post(() => FerroImports.SearchPopulated(FerroHandle));\n"
+      }
+    },
+    "Avalonia.Controls/ComboBox.cs": {
+      "only": {
+        "ComboBox": "SelectionBoxItemTemplateProperty CoerceSelectionBoxItemTemplate OnPropertyChanged(AvaloniaPropertyChangedEventArgs)"
+      },
+      "branches": {
+        "ComboBox.OnPropertyChanged": "ItemTemplateProperty DisplayMemberBindingProperty"
+      },
+      "replace": {
+        "                HandleTextValueBindingValueChanged(null, change);\n": ""
+      }
+    },
+    "Avalonia.Controls/ControlExtensions.cs": {
+      "only": {
+        "ControlExtensions": "FindControl(Control,string) GetControl(Control,string)"
+      }
+    },
+    "Avalonia.Controls/DataValidationErrors.cs": {
+      "only": {
+        "DataValidationErrors": "ClearErrors(Control) static OriginalErrorsProperty OverridingErrorsInternallyProperty OnErrorConverterChanged(AvaloniaPropertyChangedEventArgs) ErrorsChanged(AvaloniaPropertyChangedEventArgs) SetErrors(Control,IEnumerable<object>?) SetError(Control,Exception?) OnErrorsOrConverterChanged(Control) UnpackException(Exception?) UnpackDataValidationException(Exception) OnTemplatedParentChange(AvaloniaPropertyChangedEventArgs)"
+      },
+      "replace": {
+        "            HasErrorsProperty.Changed.Subscribe(HasErrorsChanged);\n": "",
+        "UnpackException(error)?\n                .Select(UnpackDataValidationException)\n                .Where(e => e is not null)\n                .ToArray()!": "Among.Made(UnpackException(error), UnpackDataValidationException)!",
+        "(converter is null ?\n                originalErrors :\n                originalErrors?.Select(converter)\n                    .Where(e => e is not null))?\n                .ToArray()": "converter is null && originalErrors != null ? new List<object>(originalErrors).ToArray() : Among.Made(originalErrors, converter!)",
+        "newErrors?.Any() == true": "newErrors is { Length: > 0 }",
+        "exceptions.Where(x => !(x is BindingChainException)).ToArray()": "Array.FindAll(new List<Exception>(exceptions).ToArray(), static x => !(x is BindingChainException))"
+      }
+    },
+    "Avalonia.Controls/Documents/InlineCollection.cs": {
+      "only": {
+        "InlineCollection": "new() Add(Inline) Add(string) Invalidate OnAdd OnRemove"
+      },
+      "replace": {
+        "InlineHost?.Invalidate();": "if (InlineHost is { } host) FerroUI.Abi.Avalonia_Controls.FerroAbi.Check(FerroUI.Abi.Avalonia_Controls.FerroAbi.ferro_text_block_invalidate_text_layout(host.FerroHandle));",
+        "            inline.InlineHost = InlineHost;\n\n            LogicalChildren?.Add(inline);\n\n            Invalidate();": "            Invalidated?.Invoke(this, EventArgs.Empty);",
+        "            LogicalChildren?.Remove(inline);\n\n            inline.InlineHost = null;\n\n            Invalidate();": "            Invalidated?.Invoke(this, EventArgs.Empty);",
+        "!textBlock.HasComplexContent": "Count == 0",
+        "                base.Add(new Run(textBlock.Text));\n\n                textBlock.ClearTextInternal();\n": "                var text = textBlock.Text;\n                textBlock.SetCurrentValue(TextBlock.TextProperty, null!);\n                base.Add(new Run(text));\n"
+      }
+    },
+    "Avalonia.Controls/Documents/Inline.cs": {
+      "only": {
+        "Inline": "CreateTextRunProperties"
+      }
+    },
+    "Avalonia.Controls/Embedding/Offscreen/OffscreenTopLevelImpl.cs": {
+      "only": {
+        "OffscreenTopLevelImplBase": "new() InputRoot IsDisposed Dispose _scaling _clientSize Compositor DesktopScaling ClientSize RenderScaling AcrylicCompensationLevels SetInputRoot"
+      }
+    },
+    "Avalonia.Controls/ItemsControl.cs": {
+      "only": {
+        "ItemsControl": "_items Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate new()"
+      },
+      "replace": {
+        "private readonly ItemCollection _items": "private protected readonly ItemCollection _items",
+        "            UpdatePseudoClasses();\n            _items.": "            _items.SourceChanged += (_, _) => { _isSourceNew = true; OnItemsViewSourceChanged(); };\n            _items.",
+        "add => _childIndexChanged += value;": "add { RequestHooks(FerroHooks.Prepared); _childIndexChanged += value; }",
+        "ContainerPrepared?.Invoke": "_containerPrepared?.Invoke",
+        "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"
+      }
+    },
+    "Avalonia.Controls/Page/Page.cs": {
+      "only": {
+        "Page": "SendNavigatingAsync(NavigatingFromEventArgs)"
+      }
+    },
+    "Avalonia.Controls/Primitives/SelectingItemsControl.cs": {
+      "only": {
+        "SelectingItemsControl": "_selection UpdateState _isSelectionChangeActive _selectedValueBindingEvaluator _oldSelectedIndex _selectedItemsBeforeReset SelectedIndex SelectedItem SelectedItems Selection TryGetExistingSelection GetOrCreateSelectionModel CreateDefaultSelectionModel BeginInit EndInit OnDataContextBeginUpdate OnDataContextEndUpdate OnInitialized OnPropertyChanged OnItemsViewPreCollectionChanged OnSelectionModelPropertyChanged OnSelectionModelSelectionChanged OnSelectionModelLostSelection RaiseSelectionChanged SelectItemWithValue FindItemWithValue UpdateSelectedValueFromItem TryInitializeSelectionSource BeginUpdating EndUpdating GetSelectedValueBindingEvaluator ItemsControlFromItemContainer(Control)"
+      },
+      "replace": {
+        "            var route = BuildEventRoute(SelectionChangedEvent);\n\n            if (route.HasHandlers)\n": "            if (SelectionChangedEvent.ReachesAnybody)\n",
+        "            if (change.Property == AutoScrollToSelectedItemProperty)\n            {\n                AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n            }\n            else if (change.Property == IsVisibleProperty)\n            {\n                if (change.GetNewValue<bool>())\n                {\n                    AutoScrollToSelectedItemIfNecessary(GetAnchorIndex());\n                }\n            }\n            else if (change.Property == SelectionModeProperty && _selection is object)\n            {\n                var newValue = change.GetNewValue<SelectionMode>();\n                _selection.SingleSelect = !newValue.HasAllFlags(SelectionMode.Multiple);\n            }\n            else if (change.Property == WrapSelectionProperty)\n            {\n                WrapFocus = WrapSelection;\n            }\n            else ": "            ",
+        "            if (e.PropertyName == nameof(ISelectionModel.AnchorIndex))\n            {\n                _hasScrolledToSelectedItem = false;\n\n                var anchorIndex = GetAnchorIndex();\n                KeyboardNavigation.SetTabOnceActiveElement(this, ContainerFromIndex(anchorIndex));\n                AutoScrollToSelectedItemIfNecessary(anchorIndex);\n            }\n            else ": "            ",
+        "private void OnSelectionModelPropertyChanged(": "internal void OnSelectionModelPropertyChanged(",
+        "            void Mark(int index, bool selected)\n            {\n                var container = ContainerFromIndex(index);\n\n                if (container != null)\n                {\n                    MarkContainerSelected(container, selected);\n                }\n            }\n\n            foreach (var i in e.SelectedIndexes)\n            {\n                Mark(i, true);\n            }\n\n            foreach (var i in e.DeselectedIndexes)\n            {\n                Mark(i, false);\n            }\n\n": "            if (_isGiven) TellGiven(FerroSelected.Changed, [.. e.SelectedIndexes, .. e.DeselectedIndexes], e.SelectedIndexes.Count);\n",
+        "            _selectedItemsSnapshot.Clear();\n            _selectedItemsSnapshot.AddRange(Selection.SelectedItems);\n": "            if (_isGiven) _selectedItemsSnapshot = [.. Selection.SelectedItems];\n",
+        "private void OnSelectionModelSelectionChanged(": "internal void OnSelectionModelSelectionChanged(",
+        "private void OnSelectionModelLostSelection(": "internal void OnSelectionModelLostSelection(",
+        "            RaiseSelectionChanged(e.DeselectedItems, e.SelectedItems);": "            if (e != null) RaiseSelectionChanged(e.DeselectedItems, e.SelectedItems);",
+        "            VerifySelectedIndex();\n": "",
+        "            if (AlwaysSelected && ItemsView.Count > 0)\n            {\n                SelectedIndex = ChooseFirstVisibleAndEnabledIndex();\n            }\n": "            if (_isGiven) TellGiven(FerroSelected.Lost, [], 0);\n",
+        "            return new InternalSelectionModel\n            {\n                SingleSelect = !SelectionMode.HasAllFlags(SelectionMode.Multiple),\n            };": "            return new InternalSelectionModel(this);",
+        "            _updateState.UpdateCount++;": "            if (++_updateState.UpdateCount == 1) Do(FerroSelect.BeginUpdate);",
+        "                _updateState = null;\n": "                _updateState = null;\n                Do(FerroSelect.EndUpdate);\n",
+        "                if (AlwaysSelected && SelectedIndex == -1 && ItemCount > 0)\n                {\n                    SelectedIndex = ChooseFirstVisibleAndEnabledIndex();\n                }\n": "                if (AlwaysSelected) Do(FerroSelect.SelectFirst);\n",
+        "            SelectInlineItemsMarkedAsSelected();": "            Do(FerroSelect.SelectMarked);",
+        "if (ItemCount == 0 || value is null)": "if (ItemsView.Count == 0 || value is null)",
+        "                SelectItemWithValue(change.NewValue);": "                if (change.NewValue != null) GetOrCreateSelectionModel();\n                if (_selection != null) HearValue();\n                SelectItemWithValue(change.NewValue);",
+        "_oldSelectedItems.SetTarget(result);": "_oldSelectedItems = result;",
+        "                    _oldSelectedItems.TryGetTarget(out var oldSelectedItems);\n": "                    var oldSelectedItems = _oldSelectedItems;\n",
+        "                        _oldSelectedItems.SetTarget(selectedItems);": "                        _oldSelectedItems = selectedItems;",
+        "var oldSelectedItem = _oldSelectedItem.Target;": "var oldSelectedItem = _oldSelectedItem;",
+        "_oldSelectedItem.Target = selectedItem;": "_oldSelectedItem = selectedItem;",
+        "{\n                _oldSelectedItems.TryGetTarget(out var oldSelectedItems);\n": "{\n                var oldSelectedItems = _oldSelectedItems;\n",
+        "                    RaisePropertyChanged(SelectedItemsProperty, oldSelectedItems, selectedItems);\n                    _oldSelectedItems.SetTarget(selectedItems);": "                    RaisePropertyChanged(SelectedItemsProperty, oldSelectedItems, selectedItems);\n                    _oldSelectedItems = selectedItems;"
+      }
+    },
+    "Avalonia.Controls/Screens.cs": {
+      "only": {
+        "Screens": "_changedHandlers Changed ImplChanged Primary ScreenFromWindow ScreenFromTopLevel"
+      },
+      "replace": {
+        "            if (window.PlatformImpl is null)": "            if (_iScreenImpl is FerroScreens own)\n                return own.ScreenOf(window);\n            if (window.PlatformImpl is null)",
+        "            if (topLevel.PlatformImpl is null)": "            if (_iScreenImpl is FerroScreens own)\n                return own.ScreenOf(topLevel);\n            if (topLevel.PlatformImpl is null)"
+      }
+    },
+    "Avalonia.Controls/TextBlock.cs": {
+      "only": {
+        "TextBlock": "SimpleTextSource InlinesTextSource"
+      },
+      "replace": {
+        "var textStyleRun = FormattedTextSource.CreateTextStyleRun(textRun.Text.Slice(skip).Span, textSourceIndex, textCharacters.Properties, _textModifier);\n\n                        return new TextCharacters(textRun.Text.Slice(skip, textStyleRun.Length), textStyleRun.Value);": "return _textModifier is null ? new TextCharacters(textRun.Text.Slice(skip), textCharacters.Properties)\n                            : new FormattedTextSource(textRun.Text.Slice(skip).ToString(), textCharacters.Properties, System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(_textModifier, look => new ValueSpan<TextRunProperties>(look.Start - textSourceIndex, look.Length, look.Value)))).GetTextRun(0);"
+      }
+    },
+    "Avalonia.Controls/TopLevel.cs": {
+      "only": {
+        "TopLevel": "_storageProvider _screens _clipboards Clipboard TryGetClipboard(ClipboardType) OfPlatform(ClipboardType) OfFerro(ClipboardType) StorageProvider InsetsManager InputPane Launcher RequestPlatformInhibition(PlatformInhibitionType,string)"
+      },
+      "replace": {
+        "private Screens? _screens;": "private Screens? _screens;\n        private readonly IClipboard?[] _clipboards = new IClipboard?[2];",
+        "public IClipboard? TryGetClipboard(ClipboardType type)": "public IClipboard? TryGetClipboard(ClipboardType type) => OfPlatform(type) ?? OfFerro(type);\n\n        private IClipboard? OfFerro(ClipboardType type) => !FerroImports.HasClipboard(FerroHandle, (int)type) ? null : _clipboards[(int)type] ??= new FerroClipboard(() => FerroHandle) { Among = type == ClipboardType.Default ? 0 : (int)FerroAsks.OfPrimarySelection };\n\n        internal IClipboard? OfPlatform(ClipboardType type)",
+        "new NoopStorageProvider()": "new BclStorageProvider(() => FerroHandle)",
+        "new NoopLauncher()": "new FerroLauncher(() => FerroHandle)"
+      }
+    },
+    "Avalonia.Controls/TreeView.cs": {
+      "only": {
+        "TreeView": "TreeContainerFromItem(object)"
+      }
+    },
+    "Avalonia.Controls/Selection/InternalSelectionModel.cs": {
+      "only": {
+        "InternalSelectionModel": "_writableSelectedItems _ignoreSelectedItemsChanges _skipSyncFromSelectedItems WritableSelectedItems Update SetSource SyncToSelectedItems SubscribeToSelectedItems UnsubscribeFromSelectedItems OnSelectionChanged"
+      },
+      "replace": {
+        "_writableSelectedItems = new AvaloniaList<object?>();": "_writableSelectedItems = new AvaloniaList<object?>(SelectedItems);",
+        "            var previousSource = Source;\n": "            if (source == Source && !selectedItems.HasValue) return;\n            var previousSource = Source;\n",
+        "            if (previousWritableSelectedItems != _writableSelectedItems)": "            if (selectedItems.HasValue && previousWritableSelectedItems != _writableSelectedItems)",
+        "                ++_ignoreModelChanges;\n                base.SetSource(value);": "                base.SetSource(value);",
+        "                --_ignoreModelChanges;\n                _ignoreSelectedItemsChanges = false;": "                _ignoreSelectedItemsChanges = false;",
+        "!SequenceEqual(_writableSelectedItems, base.SelectedItems)": "!_writableSelectedItems.Cast<object?>().SequenceEqual(SelectedItems)",
+        "            if (_ignoreModelChanges > 0)\n            {\n                return;\n            }\n\n": ""
+      }
+    },
+    "Avalonia.Controls/Templates/FuncTemplateNameScopeExtensions.cs": {
+      "only": {
+        "FuncTemplateNameScopeExtensions": "RegisterInNameScope"
+      }
+    },
+    "Avalonia.Controls/Design.cs": {
+      "only": {
+        "Design": "ApplyDesignModeProperties"
+      }
+    },
+    "Avalonia.Controls/Platform/IScreenImpl.cs": {
+      "without": [
+        "IScreenImpl"
+      ]
+    },
+    "Avalonia.Controls/Platform/Screen.cs": {
+      "only": {
+        "Screen": "Scaling Equals(object?) ToString() OnRemoved()"
+      },
+      "replace": {
+        "var sb = StringBuilderCache.Acquire();…return StringBuilderCache.GetStringAndRelease(sb);": "return $\"Screen {{ DisplayName = {DisplayName}{(TryGetPlatformHandle() is { } handle ? $\", {handle.HandleDescriptor}: {handle.Handle}\" : null)} }} \";"
+      }
+    },
+    "Avalonia.Controls/Controls.cs": {},
+    "Avalonia.Controls/Primitives/TextSearch.cs": {
+      "only": {
+        "TextSearch": "GetEffectiveText"
+      }
+    },
+    "Avalonia.Controls/Selection/SelectionModel.cs": {
+      "only": {
+        "SelectionModel": "SelectedItem ISelectionModel.SelectedItem SetInitSelectedItems"
+      },
+      "replace": {
+        "GetItemAt(_selectedIndex)": "GetItemAt(SelectedIndex)"
+      }
+    },
+    "Avalonia.Controls/Platform/PlatformManager.cs": {
+      "replace": {
+        "static bool s_designerMode;": "static bool s_designerMode { get => FerroUI.Avalonia.Interop.FerroImports.IsDesignerMode(); set => FerroUI.Avalonia.Interop.FerroImports.SetIsDesignerMode(value); }"
+      }
+    }
+  },
+  "Avalonia.Skia": {
+    "Skia/Avalonia.Skia/Helpers/ImageSavingHelper.cs": {
+      "without": [
+        "ImageSavingHelper.SavePicture"
+      ]
+    },
+    "Skia/Avalonia.Skia/Helpers/DrawingContextHelper.cs": {
+      "only": {
+        "DrawingContextHelper": "TryCreateDashEffect(IPen?,SKPathEffect?)"
+      }
+    },
+    "Skia/Avalonia.Skia/SkiaPlatform.cs": {
+      "only": {
+        "SkiaPlatform": "DefaultDpi"
+      }
+    }
+  },
+  "Avalonia.Markup.Xaml": {
+    "Markup/Avalonia.Markup.Xaml/AvaloniaXamlLoader.cs": {
+      "only": {
+        "AvaloniaXamlLoader": "IRuntimeXamlLoader Load(object) Load(IServiceProvider?,object) Load(IServiceProvider?,Uri,Uri?)"
+      },
+      "replace": {
+        "public static void Load(object obj)\n        {": "public static void Load(object obj)\n        {\n            if (OwnMarkup.LoadsMarkup && OwnMarkup.Load(null, obj))\n                return;",
+        "public static void Load(IServiceProvider? sp, object obj)\n        {": "public static void Load(IServiceProvider? sp, object obj)\n        {\n            if (OwnMarkup.LoadsMarkup && OwnMarkup.Load(sp, obj))\n                return;",
+        "public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)": "public static unsafe object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)",
+        "if (runtimeLoader != null)": "if (runtimeLoader != null || OwnMarkup.LoadsMarkup && assetLocator.Exists(uri, baseUri))",
+        "return runtimeLoader.Load(document, configuration);": "return runtimeLoader != null ? runtimeLoader.Load(document, configuration) : OwnMarkup.LoadsMarkup ? AvaloniaRuntimeXamlLoader.Load(document, configuration) : null!;",
+        "            var compiledLoader = assetLocator": "            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Converters/AvaloniaPropertyTypeConverter.cs": {
+      "only": {
+        "AvaloniaPropertyTypeConverter": "CanConvertFrom ConvertFrom TryResolveOwnerByName"
+      },
+      "replace": {
+        "PropertyParser.Parse(new CharacterReader(((string)value).AsSpan()))": "BindingPaths.PropertyOf((string)value)"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Converters/AvaloniaUriTypeConverter.cs": {
+      "only": {
+        "AvaloniaUriTypeConverter": "CanConvertFrom ConvertFrom"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Converters/BitmapTypeConverter.cs": {
+      "only": {
+        "BitmapTypeConverter": "CanConvertFrom ConvertFrom"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Converters/ColorToBrushConverter.cs": {
+      "only": {
+        "ColorToBrushConverter": "Convert(object?,Type?) ConvertBack(object?,Type?)"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Converters/FontFamilyTypeConverter.cs": {
+      "only": {
+        "FontFamilyTypeConverter": "ConvertFrom"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Converters/IconTypeConverter.cs": {
+      "only": {
+        "IconTypeConverter": "CanConvertFrom ConvertFrom CreateIconFromPath"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Converters/PointsListTypeConverter.cs": {
+      "only": {
+        "PointsListTypeConverter": "CanConvertFrom ConvertFrom"
+      },
+      "replace": {
+        "            var points = new List<Point>();\n\n            using (var tokenizer = new SpanStringTokenizer((string)value, CultureInfo.InvariantCulture, exceptionMessage: \"Invalid PointsList.\"))\n            {\n                while (tokenizer.TryReadDouble(out double x))\n                {\n                    points.Add(new Point(x, tokenizer.ReadDouble()));\n                }\n            }\n\n": "            global::FerroUI.Avalonia.Interop.FerroSlice points;\n            global::FerroUI.Avalonia.Interop.FerroBound.ThrowFormat(global::FerroUI.Avalonia.Interop.FerroImports.Points((string)value, &points));\n",
+        "return points;": "return new List<Point>(points.Take<Point>());",
+        "public override object ConvertFrom": "public override unsafe object ConvertFrom"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Converters/TimeSpanTypeConverter.cs": {
+      "only": {
+        "TimeSpanTypeConverter": "ConvertFrom"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Diagnostics/XamlSourceInfo.cs": {
+      "only": {
+        "XamlSourceInfo": "s_xamlSourceInfo s_sourceInfo s_keyedSourceInfo new SetXamlSourceInfo GetXamlSourceInfo ToString"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/CompiledBindingExtension.cs": {
+      "only": {
+        "CompiledBindingExtension": "ProvideValue"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/CompiledBindings/PropertyInfoAccessorFactory.cs": {
+      "only": {
+        "PropertyInfoAccessorFactory": "CreateInpcPropertyAccessor CreateAvaloniaPropertyAccessor CreateIndexerPropertyAccessor"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/DynamicResourceExtension.cs": {
+      "replace": {
+        "return new DynamicResourceExpression(ResourceKey, _anchor, _themeVariant, _priority);": "return new UntypedObservableBindingExpression(ValuesFor(target, targetProperty), _priority);"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/On.cs": {
+      "only": {
+        "On": "Options"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/OnFormFactorExtension.cs": {
+      "only": {
+        "OnFormFactorExtension": "new() new(object) ShouldProvideOption new(TReturn)",
+        "OnFormFactorExtensionBase": "ProvideValue IAddChild<TOn>.AddChild"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/OnPlatformExtension.cs": {
+      "only": {
+        "OnPlatformExtension": "new() new(object) ShouldProvideOption new(TReturn)",
+        "OnPlatformExtensionBase": "ProvideValue IAddChild<TOn>.AddChild ShouldProvideOptionInternal"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/ReflectionBindingExtension.cs": {
+      "only": {
+        "ReflectionBindingExtension": "ProvideValue"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/ResolveByNameExtension.cs": {
+      "only": {
+        "ResolveByNameExtension": "ProvideValue(IServiceProvider) ProvideValue(IServiceProvider,string)"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/MarkupExtensions/StaticResourceExtension.cs": {
+      "only": {
+        "StaticResourceExtension": "ProvideValue(IServiceProvider) ProvideValue(IServiceProvider,object?) GetDictionaryVariant"
+      },
+      "replace": {
+        "DelayedBinding.Add(target, property, x => \n                    ColorToBrushConverter.Convert(x.FindResource(localKeyInstance), localTargetType));": "GiveLater(target, property, localKeyInstance, localTargetType);",
+        "using var activity = Diagnostic.FindingResource()?\n                    .AddTag(Diagnostic.Tags.Key, resourceKey)\n                    .AddTag(Diagnostic.Tags.ThemeVariant, themeVariant);\n": "\n"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/RuntimeXamlLoaderConfiguration.cs": {
+      "only": {
+        "RuntimeXamlLoaderConfiguration": "_createSourceInfo CreateSourceInfo"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/XamlIl/Runtime/FunctionPointerPropertyInfo.cs": {
+      "replace": {
+        "public Type PropertyType { get; }\n    public bool CanGet => _getter != null;\n    public bool CanSet => _setter != null;": "public Type PropertyType { get; }\n    public bool CanGet => _getter != null || _get != null;\n    public bool CanSet => _setter != null || _set != null;",
+        "public object? Get(object target)\n    {\n        if (_getter == null)\n            throw": "public object? Get(object target)\n    {\n        if (_getter == null)\n            return _get != null ? _get.Get(target) : throw",
+        "public void Set(object target, object? value)\n    {\n": "public void Set(object target, object? value)\n    {\n        if (_setter == null && _set != null)\n        {\n            _set.Set(target, value);\n            return;\n        }\n"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Styling/ResourceInclude.cs": {
+      "only": {
+        "ResourceInclude": "_serviceProvider _baseUri _loaded _isLoading new(Uri?) new(IServiceProvider) Loaded IThemeVariantProvider.Key IResourceNode.HasResources TryGetResource IResourceProvider.AddOwner IResourceProvider.RemoveOwner OwnerChanged"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Styling/StyleInclude.cs": {
+      "only": {
+        "StyleInclude": "_serviceProvider _baseUri _loaded _isLoading new(Uri?) new(IServiceProvider) Owner Loaded IResourceNode.HasResources IStyle.Children TryGetResource IResourceProvider.AddOwner IResourceProvider.RemoveOwner OwnerChanged"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Templates/DataTemplate.cs": {
+      "only": {
+        "DataTemplate": "Match Build(object?,Control?)"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Templates/ItemsPanelTemplate.cs": {
+      "only": {
+        "ItemsPanelTemplate": "Build ITemplate.Build"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Templates/Template.cs": {
+      "only": {
+        "Template": "Build ITemplate.Build"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Templates/TemplateContent.cs": {
+      "only": {
+        "TemplateContent": "Load"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Templates/TreeDataTemplate.cs": {
+      "only": {
+        "TreeDataTemplate": "Match BindChildren Build"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml/Templates/WindowDrawnDecorationsTemplate.cs": {
+      "only": {
+        "WindowDrawnDecorationsTemplate": "Build"
+      }
+    },
+    "Markup/Avalonia.Markup.Xaml.Loader/AvaloniaRuntimeXamlLoader.cs": {
+      "replace": {
+        "using Avalonia.Markup.Xaml.XamlIl.CompilerExtensions;": "using AvaloniaXamlIlRuntimeCompiler = Avalonia.Markup.Xaml.OwnMarkup;\nusing XamlX = Avalonia.Markup.Xaml.XamlIl.Runtime.MarkupHost;"
+      }
+    }
+  },
+  "Avalonia.Dialogs": {
+    "Avalonia.Dialogs/ManagedFileDialogExtensions.cs": {
+      "without": [
+        "ManagedFileDialogExtensions.ManagedStorageProviderFactory"
+      ],
+      "replace": {
+        "AvaloniaLocator.CurrentMutable.Bind<IStorageProviderFactory>()\n                    .ToConstant(new ManagedStorageProviderFactory(options));": "Use(options);"
+      }
+    },
+    "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {
+      "replace": {
+        "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(null, this);"
+      }
+    }
+  },
+  "Avalonia.Headless": {
+    "Headless/Avalonia.Headless/HeadlessUnitTestSession.cs": {
+      "replace": {
+        "                ((ToolTipService?)AvaloniaLocator.Current.GetService<IToolTipService>())?.Dispose();\n": ""
+      }
+    }
+  },
+  "Avalonia.Remote.Protocol": {
+    "Avalonia.Remote.Protocol/BsonStreamTransport.cs": {
+      "replace": {
+        "Deserializer.Deserialize(new BinaryReader(new MemoryStream(buffer)),": "Deserializer.Deserialize(buffer,"
+      }
+    },
+    "Avalonia.Remote.Protocol/DesignMessages.cs": {
+      "only": {
+        "ExceptionDetails": "new(Exception)"
+      }
+    },
+    "Avalonia.Remote.Protocol/MetsysBson.cs": {
+      "only": {
+        "Helper": "Epoch",
+        "ExpressionHelper": "GetName GetMemberExpression ExpressionNameVisitor"
+      },
+      "without": [
+        "Types"
+      ]
+    },
+    "Avalonia.Remote.Protocol/BsonTcpTransport.cs": {
+      "only": {
+        "BsonTcpTransport": "CreateTransport"
+      }
+    }
+  },
+  "Avalonia.OpenGL": {
+    "Avalonia.OpenGL/Egl/EglContext.cs": {
+      "replace": {
+        "&& EglExternalObjectsFeature.TryCreate(this)": "&& Features.ExternalObjectsOpenGlExtensionFeature.TryCreate(this)",
+        "private class RestoreContext : IDisposable…Monitor.Exit(_l);\n            }\n\n        }": "private sealed unsafe class RestoreContext(EglContext context, global::FerroUI.Avalonia.Interop.EglCurrent before) : IDisposable\n        {\n            public void Dispose()\n            {\n                var old = before;\n                global::FerroUI.Avalonia.Interop.FerroImports.EglRestore(context._disp.State.Handle, &old);\n                Monitor.Exit(context._lock);\n            }\n        }",
+        "public IDisposable MakeCurrent(EglSurface? surface)": "public unsafe IDisposable MakeCurrent(EglSurface? surface)",
+        "Monitor.Enter(_lock);\n            var success = false;…if(!success)\n                    Monitor.Exit(_lock);\n            }": "var (on, context) = ((surface ?? OffscreenSurface)?.DangerousGetHandle() ?? 0, Context);\n            global::FerroUI.Avalonia.Interop.EglCurrent before;\n            Monitor.Enter(_lock);\n            int error = global::FerroUI.Avalonia.Interop.FerroImports.EglMakeCurrent(_disp.State.Handle, on, context, &before);\n            if (error == 0)\n                return new RestoreContext(this, before);\n            Monitor.Exit(_lock);\n            if (error != EGL_CONTEXT_LOST)\n                throw OpenGlException.GetFormattedEglException(\"eglMakeCurrent\", error);\n            NotifyContextLost();\n            throw new PlatformGraphicsContextLostException();"
+      }
+    },
+    "Avalonia.OpenGL/Egl/EglDisplay.cs": {
+      "without": [
+        "EglDisplay.SupportsBufferAge",
+        "EglDisplay.SupportsPartialUpdate",
+        "EglDisplay.SupportsSwapBuffersWithDamageKhr",
+        "EglDisplay.SupportsSwapBuffersWithDamageExt"
+      ],
+      "replace": {
+        "private EglConfigInfo _config;": "private readonly global::FerroUI.Avalonia.Interop.EglConfigured _config;\n        internal readonly global::FerroUI.Avalonia.Interop.FerroOwned State;\n        static EglDisplay() => Features.ExternalObjectsOpenGlExtensionFeature.Start();",
+        "public EglDisplay(EglDisplayCreationOptions options) : this(EglDisplayUtils.CreateDisplay(options), options)\n        {\n            \n        }": "public EglDisplay(EglDisplayCreationOptions options) : this(Created(options), options)\n        {\n        }\n\n        private static unsafe IntPtr Created(EglDisplayCreationOptions options)\n        {\n            IntPtr display;\n            fixed (int* attributes = options.PlatformDisplayAttrs)\n                global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglDisplay(global::FerroUI.Avalonia.Interop.FerroKnown.Keep(options.Egl ?? new EglInterface()), options.PlatformType ?? -1, options.PlatformDisplay, attributes, options.PlatformDisplayAttrs?.Length ?? 0, &display));\n            return display;\n        }",
+        "public EglDisplay(IntPtr display, EglDisplayOptions options)": "public unsafe EglDisplay(IntPtr display, EglDisplayOptions options)",
+        "_config = EglDisplayUtils.InitializeAndGetConfig(…_egl.IsSwapBuffersWithDamageExtAvailable;": "var versions = options.GlVersions?.SelectMany(static one => (int[])[(int)one.Type, one.Major, one.Minor, one.IsCompatibilityProfile ? 1 : 0]).ToArray();\n            global::FerroUI.Avalonia.Interop.EglConfigured configured;\n            fixed (int* numbers = versions)\n                global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglConfigured(global::FerroUI.Avalonia.Interop.FerroKnown.Keep(_egl), global::FerroUI.Avalonia.Interop.FerroKnown.Keep(options.ProbeConfig), display, numbers, versions?.Length ?? -1, options.AllowPbufferOnlyConfigs, &configured));\n            _config = configured;\n            State = new(configured.State);",
+        "public EglContext CreateContext(EglContextOptions? options)": "public unsafe EglContext CreateContext(EglContextOptions? options)",
+        "if (offscreenSurface == null)\n                {…offscreenSurface?.Dispose();\n                    throw ex;\n                }": "IntPtr made = 0, ctx;\n                try\n                {\n                    global::FerroUI.Avalonia.Interop.FerroNative.Check(global::FerroUI.Avalonia.Interop.FerroImports.EglContext(State.Handle, share?.Context ?? 0, offscreenSurface == null ? &made : null, &ctx));\n                }\n                catch\n                {\n                    offscreenSurface?.Dispose();\n                    throw;\n                }\n                if (made != 0)\n                    offscreenSurface = new EglSurface(this, made);",
+        "_config.Version, _config.SampleCount": "new GlVersion((GlProfileType)_config.IsEs, _config.Major, _config.Minor, _config.IsCompatibility != 0), _config.SampleCount"
+      }
+    },
+    "Avalonia.OpenGL/Egl/EglInterface.cs": {
+      "only": {
+        "EglInterface": "new(string) new() Load() Load(string)"
+      }
+    },
+    "Avalonia.OpenGL/GlInterface.cs": {
+      "only": {
+        "GlInterface": "_getProcAddress Version Vendor Renderer ContextInfo GlContextInfo new GetProcAddress ClearDepth ShaderSourceString FromNativeUtf8GetProcAddress"
+      },
+      "replace": {
+        "using (var b = new Utf8Buffer(source))\n            {\n                var ptr = b.DangerousGetHandle();\n                var len = new IntPtr(b.ByteLen);": "var text = Encoding.UTF8.GetBytes(source + '\\0');\n            fixed (byte* at = text)\n            {\n                var ptr = (IntPtr)at;\n                var len = new IntPtr(text.Length - 1);"
+      }
+    },
+    "Avalonia.OpenGL/OpenGlException.cs": {
+      "only": {
+        "OpenGlException": "ErrorCode new(string?,int?)"
+      },
+      "replace": {
+        "private OpenGlException(string? message, int errorCode)": "internal OpenGlException(string? message, int? errorCode)"
+      }
+    }
+  },
+  "Avalonia.Vulkan": {
+    "Avalonia.Vulkan/VulkanContext.cs": {
+      "without": [
+        "VulkanContext.InstanceApi",
+        "VulkanContext.DeviceApi",
+        "VulkanContext.DeviceHandle",
+        "VulkanContext.PhysicalDeviceHandle",
+        "VulkanContext.InstanceHandle",
+        "VulkanContext.MainQueueHandle",
+        "VulkanContext.GraphicsQueueFamilyIndex",
+        "VulkanContext._externalObjectsFeature"
+      ],
+      "replace": {
+        "            InstanceApi = new VulkanInstanceApi(device.Instance);\n            DeviceApi = new VulkanDeviceApi(device);\n": "",
+        "\n\n        if (\n            VulkanExternalObjectsFeature.RequiredInstanceExtensions.All(ext => Instance.EnabledExtensions.Contains(ext))\n            && VulkanExternalObjectsFeature.RequiredDeviceExtensions.All(ext => Device.EnabledExtensions.Contains(ext)))\n        {\n            _externalObjectsFeature = new VulkanExternalObjectsFeature(this);\n        }": "",
+        "        if (featureType == typeof(IVulkanContextExternalObjectsFeature))\n            return _externalObjectsFeature;\n": "",
+        "\n            IVulkanKhrSurfacePlatformSurface khrSurface;\n            if (surf is IVulkanKhrSurfacePlatformSurface khr)\n                khrSurface = khr;\n            else if (_surfaceFactory?.CanRenderToSurface(this, surf) == true)\n                khrSurface = _surfaceFactory.CreateSurface(this, surf);\n            else \n                continue;\n            return new VulkanKhrRenderTarget(khrSurface, this);": ""
+      }
+    },
+    "Avalonia.Vulkan/VulkanException.cs": {},
+    "Avalonia.Vulkan/VulkanPlatformGraphics.cs": {
+      "without": [
+        "DefaultDeviceFactory"
+      ],
+      "replace": {
+        "        IVulkanInstance? instance = null;\n        try\n        {\n            instance = VulkanInstance.Create(options.VulkanInstanceCreationOptions ?? new(),\n                platformOptions);\n\n            var devOpts = options.VulkanDeviceCreationOptions ?? new();\n            Interop.VulkanDevice.Create(instance, devOpts, platformOptions)\n                .Dispose();\n\n            return new VulkanPlatformGraphics(new DefaultDeviceFactory(instance, devOpts), platformOptions);\n        }\n        catch (Exception e)\n        {\n            //instance?.Dispose();\n            Logger.TryGet(LogEventLevel.Error, \"Vulkan\")?.Log(null, \"Unable to initialize Vulkan rendering: {0}\", e);\n            return null;\n        }": "        Logger.TryGet(LogEventLevel.Error, \"Vulkan\")?.Log(null, \"Unable to initialize Vulkan rendering: {0}\", \"FerroUI makes the devices it draws with itself, and has none for .NET\");\n        return null;"
+      }
+    }
+  },
+  "Avalonia.Wayland": {
+    "Avalonia.Wayland/WaylandPlatformOptions.cs": {
+      "only": {
+        "WaylandPlatformOptions": "new()"
+      }
+    }
+  },
+  "Avalonia.LinuxFramebuffer": {
+    "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatformOptions.cs": {
+      "only": {
+        "LinuxFramebufferPlatformOptions": "Fps"
+      }
+    },
+    "Linux/Avalonia.LinuxFramebuffer/LinuxFramebufferPlatform.cs": {
+      "only": {
+        "LinuxFramebufferLifetime": "_cts Token IScreenInfoProvider.ScaledSize",
+        "LinuxFramebufferPlatformExtensions": "StartLinuxDirect"
+      },
+      "replace": {
+        "ISingleTopLevelApplicationLifetime\n": "ISingleTopLevelApplicationLifetime, IScreenInfoProvider\n",
+        "private readonly CancellationTokenSource _cts": "internal readonly CancellationTokenSource _cts",
+        "public CancellationToken Token => _cts.Token;": "public CancellationToken Token => _cts.Token;\n        // The size an input of the application has its positions in.\n        Size IScreenInfoProvider.ScaledSize => TopLevel!.ClientSize;",
+        "var lifetime = LinuxFramebufferPlatform.Initialize(builder, outputBackend, inputBackend);": "// FerroUI reads an input of the package itself. What one of the application says goes to its devices.\n        var own = inputBackend is FerroUI.Avalonia.Interop.IFerroOwned ? null : inputBackend;\n        var lifetime = new LinuxFramebufferLifetime(outputBackend, own is null ? inputBackend : new Avalonia.LinuxFramebuffer.Input.NullInput.NullInputBackend());\n        builder.UseFerroWindowing(FerroUI.Avalonia.Interop.FerroWindowings.LinuxFramebuffer, \"fbdev\", lifetime._ferro);",
+        "lifetime.Start(args);": "own?.Initialize(lifetime, static e => Dispatcher.UIThread.Post(() => e.Device.ProcessRawEvent(e), DispatcherPriority.Send));\n        own?.SetInputRoot(lifetime.TopLevel!.PresentationSource);\n        lifetime.Exit += (_, _) => lifetime._cts.Cancel();\n        lifetime.Start(args);"
+      }
+    }
+  },
+  "Avalonia.DesignerSupport": {
+    "Avalonia.DesignerSupport/Remote/HtmlTransport/HtmlTransport.cs": {
+      "only": {
+        "HtmlWebSocketTransport": "_signalTransport _lock _onMessage _onException new OnMessage OnSignalTransportMessage OnException OnSignalTransportException Send Start Dispose"
+      },
+      "replace": {
+        "_listenUri = listenUri;…listenUri.Port + \"/\" });": "_signalTransport = signalTransport; _ferro = HtmlTransport(listenUri.OriginalString, this);",
+        "_disposed = true;…_simpleServer.Dispose();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, false));",
+        "_lastFrameMessage = frame;…_wakeup.Set();": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportFrame(_ferro.Handle, frame.SequenceId, frame.Width, frame.Height, frame.Stride, frame.DpiX, frame.DpiY, frame.Data));",
+        "_onMessage?.Invoke(this, new Avalonia.Remote.Protocol.Viewport.ClientSupportedPixelFormatsMessage…});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.HtmlTransportRun(_ferro.Handle, true));"
+      }
+    },
+    "Avalonia.DesignerSupport/DesignWindowLoader.cs": {
+      "replace": {
+        "if (window.PlatformImpl is OffscreenTopLevelImplBase offscreenImpl)…Design.ApplyDesignModeProperties(window, control);": "Design.ApplyDesignModeProperties(window, control);",
+        "if (!window.IsSet(Window.SizeToContentProperty))…window.SizeToContent |= SizeToContent.Height;\n                    }\n                }": "FerroUI.Avalonia.Interop.FerroCalls.PreviewedWindow(window.FerroHandle, renderScaling);"
+      }
+    },
+    "Avalonia.DesignerSupport/Remote/RemoteDesignerEntryPoint.cs": {
+      "only": {
+        "RemoteDesignerEntryPoint": "s_previewer s_lastRenderScaling s_currentWindow Die Log Main OnTransportMessage"
+      },
+      "replace": {
+        "private static IAvaloniaRemoteTransportConnection s_transport;": "private static FerroUI.Avalonia.Interop.FerroOwned s_previewer;",
+        "var args = ParseCommandLineArgs(cmdline);…var asm = Assembly.LoadFrom(System.IO.Path.GetFullPath(args.AppPath));": "s_previewer = new(FerroUI.Avalonia.Interop.FerroImports.Previewer(string.Join(\"\\0\", cmdline) + (cmdline.Length > 0 ? \"\\0\" : \"\")));\n            if (s_previewer.Handle == 0) throw Die(null);\n            var appPath = System.Text.Encoding.UTF8.GetString(FerroUI.Avalonia.Interop.FerroImports.PreviewerProgram<byte>(s_previewer.Handle));\n            var asm = Assembly.LoadFrom(System.IO.Path.GetFullPath(appPath));",
+        "Assembly {args.AppPath} doesn't": "Assembly {appPath} doesn't",
+        "Design.IsDesignMode = true;": "FerroUI.Avalonia.Interop.FerroImports.SetIsDesignMode(true);",
+        "var initializer =(IAppInitializer)…transport.Send(new StartDesignerSessionMessage {SessionId = args.SessionId});": "appBuilder.UseStandardRuntimePlatformSubsystem().UseFerroWindowing(FerroUI.Avalonia.Interop.FerroImports.PreviewerHasWindows(s_previewer.Handle) ? FerroUI.Avalonia.Interop.FerroWindowings.Win32 : FerroUI.Avalonia.Interop.FerroWindowings.Previewer, \"\", s_previewer).SetupWithoutStarting();\n            FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerStart(s_previewer.Handle));",
+        "OnTransportMessage(IAvaloniaRemoteTransportConnection transport, object obj) =>…if (arg is UpdateXamlMessage xaml)\n            {": "OnTransportMessage(string xaml, string assemblyPath, string xamlFileProjectPath)\n        {",
+        "xaml.Xaml, xaml.AssemblyPath, xaml.XamlFileProjectPath": "xaml, assemblyPath, xamlFileProjectPath",
+        "s_transport.Send(new UpdateXamlResultMessage(){Handle = s_currentWindow.PlatformImpl?.Handle?.Handle.ToString()});": "FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerAnswer(s_previewer.Handle, s_currentWindow.TryGetPlatformHandle()?.Handle.ToString(), null, null, null, -1, -1));",
+        "s_transport.Send(new UpdateXamlResultMessage…Exception = new ExceptionDetails(e),\n                    });": "var details = new ExceptionDetails(e);\n                    FerroUI.Avalonia.Interop.FerroNative.Check(FerroUI.Avalonia.Interop.FerroImports.PreviewerAnswer(s_previewer.Handle, null, e.ToString(), details.ExceptionType, details.Message, details.LineNumber ?? -1, details.LinePosition ?? -1));",
+        "            }\n        }, obj);": "        }"
+      }
+    }
+  },
+  "Avalonia.Browser": {
+    "Browser/Avalonia.Browser/BrowserAppBuilder.cs": {
+      "replace": {
+        "if (BrowserWindowingPlatform.IsThreadingEnabled)\n        {\n            var tcs = new TaskCompletionSource();…                .SetupWithLifetime(lifetime);\n        }": "builder.SetupWithLifetime(lifetime);",
+        "options ??= AvaloniaLocator…await RenderWorker.InitializeAsync();\n        }": "if (options != null) builder.With(options);"
+      }
+    },
+    "Browser/Avalonia.Browser/JSObjectControlHandle.cs": {
+      "replace": {
+        "Object = reference;": "Object = reference;\n        JSHost.GlobalThis.SetProperty(\"ferroui-object-\" + Handle, reference);",
+        "inProcess.Dispose();": "JSHost.GlobalThis.SetProperty(\"ferroui-object-\" + Handle, (string?)null);\n            inProcess.Dispose();"
+      }
+    }
+  }
+}

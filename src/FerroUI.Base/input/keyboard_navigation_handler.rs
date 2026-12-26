@@ -74,7 +74,7 @@ impl KeyboardNavigationHandler {
                     XYFocus::try_directional_focus(direction, element, owner, engaged.as_ref(), key_device_type)
                 }
             },
-            _ => panic!("The navigation direction {direction:?} is not supported."),
+            _ => crate::refuse!(Argument, return None, "The navigation direction {direction:?} is not supported."),
         };
 
         // If there wasn't a custom navigation handler as an ancestor of the
@@ -154,7 +154,7 @@ impl KeyboardNavigationHandler {
 impl IKeyboardNavigationHandler for KeyboardNavigationHandler {
     fn set_owner(&self, owner: &Element) {
         if self.owner.borrow().is_some() {
-            panic!("KeyboardNavigationHandler owner has already been set.");
+            crate::refuse!(State, return, "KeyboardNavigationHandler owner has already been set.");
         }
 
         *self.owner.borrow_mut() = Some(owner.downgrade());

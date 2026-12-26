@@ -676,7 +676,7 @@ mod tests {
         for evdev in 0..248u32 {
             assert_eq!(
                 XkbKeyTransform::physical_key_from_evdev(evdev),
-                ferroui_x11::x11_key_transform::X11KeyTransform::physical_key_from_scan_code(evdev as i32 + 8),
+                ferroui_linux_common::physical_key_from_scan_code(evdev as i32 + 8),
                 "evdev code {evdev}"
             );
         }

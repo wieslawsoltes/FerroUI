@@ -1,7 +1,7 @@
 //! Port of `HeadlessWindowImpl.cs`: the platform implementation of the
 //! windows and popups of the headless platform.
 
-use crate::ferro_headless_platform::{FerroHeadlessPlatform, SharedOptions};
+use crate::ferro_headless_platform::{FerroHeadlessPlatform, SharedHeadlessOptions};
 use crate::headless_platform_stubs::HeadlessScreensStub;
 use crate::headless_window_surface::HeadlessWindowSurface;
 use ferroui_base::input::platform::IClipboard;
@@ -74,7 +74,7 @@ pub(crate) struct HeadlessWindowImpl {
     surface: Arc<HeadlessWindowSurface>,
     #[cfg(feature = "vulkan")]
     vulkan_surface: Option<Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>>,
-    options: SharedOptions,
+    options: SharedHeadlessOptions,
     popup_parent: Option<Rc<HeadlessWindowImpl>>,
     popup_positioner: RefCell<Option<Rc<dyn IPopupPositioner>>>,
     is_popup: bool,
@@ -104,7 +104,7 @@ pub(crate) struct HeadlessWindowImpl {
 }
 
 impl HeadlessWindowImpl {
-    pub(crate) fn new(options: &SharedOptions) -> Rc<HeadlessWindowImpl> {
+    pub(crate) fn new(options: &SharedHeadlessOptions) -> Rc<HeadlessWindowImpl> {
         Self::create(options, None)
     }
 
@@ -128,11 +128,11 @@ impl HeadlessWindowImpl {
         popup
     }
 
-    fn create(options: &SharedOptions, popup_parent: Option<Rc<HeadlessWindowImpl>>) -> Rc<HeadlessWindowImpl> {
+    fn create(options: &SharedHeadlessOptions, popup_parent: Option<Rc<HeadlessWindowImpl>>) -> Rc<HeadlessWindowImpl> {
         let keyboard = FerroLocator::current().get_required_service::<dyn IKeyboardDevice>();
         let screen: Rc<dyn IScreenImpl> = HeadlessScreensStub::new();
         let (use_shared_mouse_device, frame_buffer_format) = {
-            let options = options.borrow();
+            let options = options.read();
             (options.use_shared_mouse_device, options.frame_buffer_format)
         };
         // A popup starts with the render scaling of its parent.
@@ -337,7 +337,7 @@ impl IDisposable for HeadlessWindowImpl {
 
 impl ITopLevelImpl for HeadlessWindowImpl {
     fn desktop_scaling(&self) -> f64 {
-        if self.options.borrow().use_logical_desktop_coordinates {
+        if self.options.read().use_logical_desktop_coordinates {
             1.0
         } else {
             self.surface.render_scaling()
@@ -465,12 +465,17 @@ impl ITopLevelImpl for HeadlessWindowImpl {
     }
 
     fn create_popup(&self) -> Option<Rc<dyn IPopupImpl>> {
-        if self.options.borrow().overlay_popups {
+        if self.options.read().overlay_popups {
             None
         } else {
             let popup: Rc<dyn IPopupImpl> = HeadlessWindowImpl::new_popup(self.rc());
             Some(popup)
         }
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn create_popup_for_given(&self) -> Option<Rc<dyn IPopupImpl>> {
+        Some(HeadlessWindowImpl::new_popup(self.rc()))
     }
 
     fn set_transparency_level_hint(&self, transparency_levels: &[WindowTransparencyLevel]) {
@@ -520,7 +525,10 @@ impl IWindowBaseImpl for HeadlessWindowImpl {
     fn show(&self, activate: bool, _is_dialog: bool) {
         if activate {
             self.z_order.set(next_global_z_order());
-            self.post_activated();
+            // A popup is on top and is never the active window, as on every platform with a screen.
+            if !self.is_popup {
+                self.post_activated();
+            }
         }
     }
 
@@ -537,7 +545,7 @@ impl IWindowBaseImpl for HeadlessWindowImpl {
     }
 
     fn position(&self) -> PixelPoint {
-        if self.is_popup || self.options.borrow().supports_window_positioning {
+        if self.is_popup || self.options.read().supports_window_positioning {
             self.position.get()
         } else {
             PixelPoint::default()
@@ -689,7 +697,7 @@ impl IWindowImpl for HeadlessWindowImpl {
     }
 
     fn move_(&self, point: PixelPoint) {
-        if !self.options.borrow().supports_window_positioning {
+        if !self.options.read().supports_window_positioning {
             return;
         }
         self.position.set(point);

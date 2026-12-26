@@ -23,6 +23,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_translation_catalog_converter_detect_format(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_translation_catalog_converter_detect_format");
     assert!(unsafe { ferro_translation_catalog_converter_import(std::ptr::null(), 1, 0, 0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_translation_catalog_converter_import");
     assert!(unsafe { ferro_translation_catalog_converter_export(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_translation_catalog_converter_export");
+    assert!(unsafe { ferro_translation_file_format_all(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_translation_file_format_all");
     assert!(unsafe { ferro_translation_catalog_entry_new(std::ptr::null(), 1, false, std::ptr::null(), 0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_translation_catalog_entry_new");
     assert!(unsafe { ferro_translation_catalog_entry_base_key(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_translation_catalog_entry_base_key");
     assert!(unsafe { ferro_translation_catalog_validate(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_translation_catalog_validate");

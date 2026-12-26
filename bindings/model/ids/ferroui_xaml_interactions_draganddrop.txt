@@ -157,3 +157,5 @@
 156	method ferroui_xaml_interactions_draganddrop::TypedDragBehavior::set_handler
 157	method ferroui_xaml_interactions_draganddrop::TypedDragBehaviorBase::data_type
 158	method ferroui_xaml_interactions_draganddrop::TypedDragBehaviorBase::set_data_type
+159	method ferroui_xaml_interactions_draganddrop::ManagedDragDropService::effects
+160	method ferroui_xaml_interactions_draganddrop::ManagedDragDropService::begin

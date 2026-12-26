@@ -10,6 +10,10 @@
 //! is written only when its text changed. What a run cost is in
 //! `$OUT_DIR/xamlmeta-scan.txt`.
 
+#[cfg(not(feature = "controls"))]
+use ferroui_build_scan as _;
+
 fn main() {
+    #[cfg(feature = "controls")]
     ferroui_build_scan::export::Export::from_env().run();
 }

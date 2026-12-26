@@ -5,6 +5,7 @@
 //! Reference: DatePicker.kt and DateRangePicker.kt at AndroidX
 //! e4d933c98df7baa7ea2b83eea6e086915961e0ff.
 
+use ferroui_base::utilities::SharedSort;
 use crate::date_picker::MaterialDatePicker;
 use crate::date_picker_state::{MaterialDateSelectionMode, month_leading_days};
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, KeyEventArgs};
@@ -86,6 +87,7 @@ impl ControlImpl for MaterialDateCell {
     }
 }
 impl MaterialDateCell {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Button::construct(),
@@ -95,7 +97,7 @@ impl MaterialDateCell {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn is_selected(&self) -> bool {
         self.get_value(Self::is_selected_property())
@@ -276,6 +278,7 @@ ferro_class_info!(MaterialDateMonthView {
 ferro_impl_classes!(MaterialDateMonthView: FerroObjectImpl, StyledElementImpl, InteractiveImpl,
     InputElementImpl, ControlImpl, PanelImpl);
 impl MaterialDateMonthView {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -285,7 +288,7 @@ impl MaterialDateMonthView {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn set_month(&self, owner: &MaterialDatePicker, month: DateTime) {
         let changed = self.owner.borrow().is_none() || self.month.get() != month;
@@ -433,6 +436,7 @@ ferro_class_info!(MaterialDateMonthsPanel {
 ferro_impl_classes!(MaterialDateMonthsPanel: FerroObjectImpl, StyledElementImpl, VisualImpl,
     InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
 impl MaterialDateMonthsPanel {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -444,7 +448,7 @@ impl MaterialDateMonthsPanel {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn set_owner(&self, owner: &MaterialDatePicker) {
         *self.owner.borrow_mut() = Some(owner.to_ref().downgrade());
@@ -499,7 +503,7 @@ impl MaterialDateMonthsPanel {
             self.children().add(view.clone().upcast::<Control>());
             retained.push(MonthItem { index, title, view });
         }
-        retained.sort_by_key(|v| v.index);
+        retained.sort_shared_by_key(|v| v.index);
         *self.items.borrow_mut() = retained;
         self.invalidate_measure();
     }

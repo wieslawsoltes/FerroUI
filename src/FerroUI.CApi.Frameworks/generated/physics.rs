@@ -677,7 +677,7 @@ pub unsafe extern "C" fn ferro_physics_fracture_body(world: FerroHandle, handle:
         let handle = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(handle)?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_physics::PhysicsWorld, _>(world, |world| {
             let result = ::ferroui_physics::fracture_body(world, handle, impact_world.into_rust()?, blast_speed);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::BodyHandle>))?;
             Ok(())
         })?;
         Ok(())
@@ -985,7 +985,7 @@ pub unsafe extern "C" fn ferro_body_handle_invalid(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_physics::BodyHandle::INVALID;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::BodyHandle>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::BodyHandle>(result));
         Ok(())
     })
 }
@@ -1796,7 +1796,7 @@ pub unsafe extern "C" fn ferro_joint_handle_invalid(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_physics::JointHandle::INVALID;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::JointHandle>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::JointHandle>(result));
         Ok(())
     })
 }
@@ -1809,7 +1809,7 @@ pub unsafe extern "C" fn ferro_joint_distance(body_a: FerroHandle, body_b: Ferro
         let body_a = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_a)?;
         let body_b = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_b)?;
         let result = ::ferroui_physics::Joint::distance(body_a, body_b, local_anchor_a.into_rust()?, local_anchor_b.into_rust()?, rest_length);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1822,7 +1822,7 @@ pub unsafe extern "C" fn ferro_joint_spring(body_a: FerroHandle, body_b: FerroHa
         let body_a = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_a)?;
         let body_b = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_b)?;
         let result = ::ferroui_physics::Joint::spring(body_a, body_b, local_anchor_a.into_rust()?, local_anchor_b.into_rust()?, rest_length, frequency_hz, damping_ratio);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1835,7 +1835,7 @@ pub unsafe extern "C" fn ferro_joint_revolute(body_a: FerroHandle, body_b: Ferro
         let body_a = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_a)?;
         let body_b = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_b)?;
         let result = ::ferroui_physics::Joint::revolute(body_a, body_b, local_anchor_a.into_rust()?, local_anchor_b.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1848,7 +1848,7 @@ pub unsafe extern "C" fn ferro_joint_prismatic(body_a: FerroHandle, body_b: Ferr
         let body_a = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_a)?;
         let body_b = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_b)?;
         let result = ::ferroui_physics::Joint::prismatic(body_a, body_b, local_anchor_a.into_rust()?, local_anchor_b.into_rust()?, local_axis_a.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1861,7 +1861,7 @@ pub unsafe extern "C" fn ferro_joint_weld(body_a: FerroHandle, body_b: FerroHand
         let body_a = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_a)?;
         let body_b = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_b)?;
         let result = ::ferroui_physics::Joint::weld(body_a, body_b, local_anchor_a.into_rust()?, local_anchor_b.into_rust()?, reference_angle);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1874,7 +1874,7 @@ pub unsafe extern "C" fn ferro_joint_wheel(body_a: FerroHandle, body_b: FerroHan
         let body_a = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_a)?;
         let body_b = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_b)?;
         let result = ::ferroui_physics::Joint::wheel(body_a, body_b, local_anchor_a.into_rust()?, local_anchor_b.into_rust()?, local_axis_a.into_rust()?, frequency_hz, damping_ratio);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1887,7 +1887,7 @@ pub unsafe extern "C" fn ferro_joint_rope(body_a: FerroHandle, body_b: FerroHand
         let body_a = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_a)?;
         let body_b = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_b)?;
         let result = ::ferroui_physics::Joint::rope(body_a, body_b, local_anchor_a.into_rust()?, local_anchor_b.into_rust()?, max_length);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1899,7 +1899,7 @@ pub unsafe extern "C" fn ferro_joint_target(body_a: FerroHandle, local_anchor_a:
         let out = unsafe { shim::out(out) }?;
         let body_a = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_a)?;
         let result = ::ferroui_physics::Joint::target(body_a, local_anchor_a.into_rust()?, target_.into_rust()?, max_force);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1913,7 +1913,7 @@ pub unsafe extern "C" fn ferro_joint_new(body_a: FerroHandle, body_b: FerroHandl
         let body_b = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyHandle>(body_b)?;
         let kind = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::JointKind>(kind)?;
         let result = ::ferroui_physics::Joint::new(body_a, body_b, kind);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1925,7 +1925,7 @@ pub unsafe extern "C" fn ferro_joint_with_collide_connected(this: FerroHandle, c
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::Joint>(this)?;
         let result = ::ferroui_physics::Joint::with_collide_connected(receiver, collide);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1937,7 +1937,7 @@ pub unsafe extern "C" fn ferro_joint_with_break_force(this: FerroHandle, max_for
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::Joint>(this)?;
         let result = ::ferroui_physics::Joint::with_break_force(receiver, max_force);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -1949,7 +1949,7 @@ pub unsafe extern "C" fn ferro_joint_with_break_torque(this: FerroHandle, max_to
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::Joint>(this)?;
         let result = ::ferroui_physics::Joint::with_break_torque(receiver, max_torque);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -2004,7 +2004,7 @@ pub unsafe extern "C" fn ferro_joint_with_motor(this: FerroHandle, speed: f32, m
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::Joint>(this)?;
         let result = ::ferroui_physics::Joint::with_motor(receiver, speed, max_effort);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -2016,7 +2016,7 @@ pub unsafe extern "C" fn ferro_joint_with_limits(this: FerroHandle, lower: f32, 
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::Joint>(this)?;
         let result = ::ferroui_physics::Joint::with_limits(receiver, lower, upper);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::Joint>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::Joint>(result));
         Ok(())
     })
 }
@@ -2520,6 +2520,66 @@ pub unsafe extern "C" fn ferro_vec2_to_array_view(this: *const crate::physics::F
     })
 }
 
+/// Calls `ferroui_physics::Vec2::operator_add` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vec2_operator_add(this: *const crate::physics::FerroPhysicsVec2, rhs: crate::physics::FerroPhysicsVec2, out: *mut crate::physics::FerroPhysicsVec2) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Add::add(receiver, rhs.into_rust()?);
+        out.set(crate::physics::FerroPhysicsVec2::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::Vec2::operator_sub` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vec2_operator_sub(this: *const crate::physics::FerroPhysicsVec2, rhs: crate::physics::FerroPhysicsVec2, out: *mut crate::physics::FerroPhysicsVec2) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Sub::sub(receiver, rhs.into_rust()?);
+        out.set(crate::physics::FerroPhysicsVec2::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::Vec2::operator_mul_f32` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vec2_operator_mul_f32(this: *const crate::physics::FerroPhysicsVec2, rhs: f32, out: *mut crate::physics::FerroPhysicsVec2) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Mul::mul(receiver, rhs);
+        out.set(crate::physics::FerroPhysicsVec2::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::Vec2::operator_div_f32` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vec2_operator_div_f32(this: *const crate::physics::FerroPhysicsVec2, rhs: f32, out: *mut crate::physics::FerroPhysicsVec2) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Div::div(receiver, rhs);
+        out.set(crate::physics::FerroPhysicsVec2::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::Vec2::operator_neg` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vec2_operator_neg(this: *const crate::physics::FerroPhysicsVec2, out: *mut crate::physics::FerroPhysicsVec2) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Neg::neg(receiver);
+        out.set(crate::physics::FerroPhysicsVec2::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_physics::Vec3::ZERO` (generated; see `include/ferroui_physics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vec3_zero(out: *mut crate::physics::FerroPhysicsVec3) -> FerroStatus {
@@ -2620,6 +2680,54 @@ pub unsafe extern "C" fn ferro_vec3_lerp(this: *const crate::physics::FerroPhysi
         let out = unsafe { shim::out(out) }?;
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_physics::Vec3::lerp(receiver, other.into_rust()?, t);
+        out.set(crate::physics::FerroPhysicsVec3::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::Vec3::operator_add` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vec3_operator_add(this: *const crate::physics::FerroPhysicsVec3, rhs: crate::physics::FerroPhysicsVec3, out: *mut crate::physics::FerroPhysicsVec3) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Add::add(receiver, rhs.into_rust()?);
+        out.set(crate::physics::FerroPhysicsVec3::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::Vec3::operator_sub` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vec3_operator_sub(this: *const crate::physics::FerroPhysicsVec3, rhs: crate::physics::FerroPhysicsVec3, out: *mut crate::physics::FerroPhysicsVec3) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Sub::sub(receiver, rhs.into_rust()?);
+        out.set(crate::physics::FerroPhysicsVec3::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::Vec3::operator_mul_f32` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vec3_operator_mul_f32(this: *const crate::physics::FerroPhysicsVec3, rhs: f32, out: *mut crate::physics::FerroPhysicsVec3) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Mul::mul(receiver, rhs);
+        out.set(crate::physics::FerroPhysicsVec3::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::Vec3::operator_neg` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vec3_operator_neg(this: *const crate::physics::FerroPhysicsVec3, out: *mut crate::physics::FerroPhysicsVec3) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::std::ops::Neg::neg(receiver);
         out.set(crate::physics::FerroPhysicsVec3::from_rust(&result));
         Ok(())
     })
@@ -3130,6 +3238,20 @@ pub unsafe extern "C" fn ferro_particle_obstacle_is_valid_for_particle_radius(th
         let receiver = unsafe { shim::value(this) }?.into_rust()?;
         let result = ::ferroui_physics::ParticleObstacle::is_valid_for_particle_radius(&receiver, particle_radius);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::ParticleConfigError::to_string` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_particle_config_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_physics::ParticleConfigError, _>(this, |receiver| {
+            let result = ::ferroui_physics::ParticleConfigError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -4437,7 +4559,7 @@ pub unsafe extern "C" fn ferro_magnetic_snap_new(anchors: *const crate::physics:
         let out = unsafe { shim::out(out) }?;
         let anchors = unsafe { shim::slice(anchors, anchors_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_physics::prelude::MagneticSnap::new(anchors);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::prelude::MagneticSnap>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::prelude::MagneticSnap>(result));
         Ok(())
     })
 }
@@ -4621,6 +4743,18 @@ pub extern "C" fn ferro_layout_spring_group_step(this: FerroHandle, dt: f32) -> 
     })
 }
 
+/// Calls `ferroui_physics::OriginShiftError::to_string` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_origin_shift_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::physics::enums::origin_shift_error_from(this)?;
+        let result = ::ferroui_physics::OriginShiftError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_physics::PhysicsWorld::new` (generated; see `include/ferroui_physics.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_physics_world_new(gravity: crate::physics::FerroPhysicsVec2, out: *mut FerroHandle) -> FerroStatus {
@@ -4678,7 +4812,7 @@ pub unsafe extern "C" fn ferro_physics_world_add_body(this: FerroHandle, builder
         let builder = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::BodyBuilder>(builder)?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::add_body(receiver, builder);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::BodyHandle>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::BodyHandle>(result));
             Ok(())
         })?;
         Ok(())
@@ -4737,7 +4871,7 @@ pub unsafe extern "C" fn ferro_physics_world_add_joint(this: FerroHandle, joint:
         let joint = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::Joint>(joint)?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::add_joint(receiver, joint);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::JointHandle>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::JointHandle>(result));
             Ok(())
         })?;
         Ok(())
@@ -4767,7 +4901,7 @@ pub unsafe extern "C" fn ferro_physics_world_joint(this: FerroHandle, handle: Fe
         let handle = ::ferroui_capi_base::opaque::clone_value::<::ferroui_physics::JointHandle>(handle)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::joint(receiver, handle);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_physics::Joint>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_physics::Joint>(result));
             Ok(())
         })?;
         Ok(())
@@ -4821,7 +4955,7 @@ pub unsafe extern "C" fn ferro_physics_world_force_fields(this: FerroHandle, buf
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::force_fields(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::ForceField>))?;
             Ok(())
         })?;
         Ok(())
@@ -4859,7 +4993,7 @@ pub unsafe extern "C" fn ferro_physics_world_contacts(this: FerroHandle, buffer:
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::contacts(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_physics::narrowphase::ContactManifold>))?;
             Ok(())
         })?;
         Ok(())
@@ -4873,7 +5007,7 @@ pub unsafe extern "C" fn ferro_physics_world_collision_events(this: FerroHandle,
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::collision_events(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::CollisionEvent>))?;
             Ok(())
         })?;
         Ok(())
@@ -4887,7 +5021,7 @@ pub unsafe extern "C" fn ferro_physics_world_trigger_events(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::trigger_events(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::TriggerEvent>))?;
             Ok(())
         })?;
         Ok(())
@@ -4901,7 +5035,7 @@ pub unsafe extern "C" fn ferro_physics_world_last_stats(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::last_stats(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::StepStats>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::StepStats>(result));
             Ok(())
         })?;
         Ok(())
@@ -4915,7 +5049,7 @@ pub unsafe extern "C" fn ferro_physics_world_step(this: FerroHandle, dt: f32, ou
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::step(receiver, dt);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_physics::StepStats>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_physics::StepStats>(result));
             Ok(())
         })?;
         Ok(())
@@ -4941,7 +5075,7 @@ pub unsafe extern "C" fn ferro_physics_world_pick_body(this: FerroHandle, world_
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::pick_body(receiver, world_point.into_rust()?, dynamic_only);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_physics::BodyHandle>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_physics::BodyHandle>(result));
             Ok(())
         })?;
         Ok(())
@@ -4957,7 +5091,7 @@ pub unsafe extern "C" fn ferro_physics_world_shape_cast(this: FerroHandle, shape
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_physics::Shape2D, _>(shape, |shape| {
                 let result = ::ferroui_physics::PhysicsWorld::shape_cast(receiver, shape, start_tf.into_rust()?, direction.into_rust()?, max_distance, filter.into_rust()?, ignore_body);
-                out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_physics::ShapeCastHit>(result));
+                out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_physics::ShapeCastHit>(result));
                 Ok(())
             })?;
             Ok(())
@@ -4973,7 +5107,69 @@ pub unsafe extern "C" fn ferro_physics_world_closest_point(this: FerroHandle, qu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_physics::PhysicsWorld, _>(this, |receiver| {
             let result = ::ferroui_physics::PhysicsWorld::closest_point(receiver, query_point.into_rust()?, max_radius, filter.into_rust()?);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_physics::ClosestPointHit>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_physics::ClosestPointHit>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::BodyHandle::value_equals` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_body_handle_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_physics::BodyHandle, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_physics::BodyHandle, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::BodyHandle::value_hash` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_body_handle_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_physics::BodyHandle, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::JointHandle::value_equals` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_joint_handle_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_physics::JointHandle, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_physics::JointHandle, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_physics::JointHandle::value_hash` (generated; see `include/ferroui_physics.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_joint_handle_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_physics::JointHandle, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

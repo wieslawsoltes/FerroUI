@@ -153,6 +153,7 @@ impl ViewClass for GraphMapperControl {
 }
 
 impl GraphMapperControl {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -173,7 +174,7 @@ impl GraphMapperControl {
     }
 
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_clip_to_bounds(true);
         this.set_focusable(true);
         this
@@ -523,6 +524,7 @@ impl ViewClass for MdSliderControl {
 }
 
 impl MdSliderControl {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -539,7 +541,7 @@ impl MdSliderControl {
     }
 
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_clip_to_bounds(true);
         this.set_focusable(true);
         this

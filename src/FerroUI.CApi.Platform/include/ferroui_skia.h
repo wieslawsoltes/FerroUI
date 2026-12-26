@@ -55,6 +55,10 @@ FerroStatus ferro_i_skia_gpu_trim_memory(FerroHandle this, int32_t level);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_surface_can_blit(FerroHandle this, bool* out);
 
+// Calls `ferroui_skia::gpu::ISkiaSurface::move_pixels`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_skia_surface_move_pixels(FerroHandle this, const FerroHandle* moves, int64_t moves_count, bool* out);
+
 // Calls `ferroui_skia::gpu::ISkiaSurface::begin_recorded_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_skia_surface_begin_recorded_frame(FerroHandle this, FerroHandle* out);
@@ -426,6 +430,10 @@ FerroStatus ferro_skia_options_should_avoid_stencil_buffers(bool has_use_stencil
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_platform_initialize(void);
 
+// Calls `ferroui_skia::SkiaPlatform::create_standalone`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_platform_create_standalone(FerroHandle options, FerroHandle* out, FerroHandle* out_);
+
 // Calls `ferroui_skia::SkiaPlatform::initialize_with_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_platform_initialize_with_options(FerroHandle options);
@@ -449,6 +457,10 @@ FerroStatus ferro_skia_platform_is_ganesh_available(bool* out);
 // Calls `ferroui_skia::SkiaRegionImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_skia_region_impl_new(FerroHandle* out);
+
+// Calls `ferroui_skia::SkiaTypeface::platform_simulations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_skia_typeface_platform_simulations(FerroHandle this, int32_t* out);
 
 // Calls `ferroui_skia::StreamGeometryBuilder::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -482,6 +494,10 @@ FerroStatus ferro_text_rendering_override_set(FerroHandle this, const char* key,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_rendering_override_apply(FerroHandle this, FerroHandle settings, FerroHandle* out);
 
+// Calls `ferroui_skia::TextRenderingOverride::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_rendering_override_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_skia::TextRenderingSettings::for_scene`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_rendering_settings_for_scene(FerroHandle parameters, double scaling, int32_t transparency_level, FerroHandle* out);
@@ -501,6 +517,10 @@ FerroStatus ferro_transformed_geometry_impl_new(FerroHandle source, FerroBaseMat
 // Calls `ferroui_skia::WriteableBitmapImpl::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_writeable_bitmap_impl_new(FerroBasePixelSize size, FerroBaseVector dpi, FerroHandle format, int32_t alpha_format, FerroHandle* out);
+
+// Calls `ferroui_skia::WriteableBitmapImpl::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_writeable_bitmap_impl_new_by_value(FerroBasePixelSize size, FerroBaseVector dpi, FerroBasePixelFormat format, int32_t alpha_format, FerroHandle* out);
 
 #ifdef __cplusplus
 }

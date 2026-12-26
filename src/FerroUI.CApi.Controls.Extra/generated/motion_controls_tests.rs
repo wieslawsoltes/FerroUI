@@ -20,10 +20,16 @@ fn generated_functions_0() {
     assert!(ferro_motion_controls_register_types() < 0, "ferro_motion_controls_register_types");
     assert!(unsafe { ferro_motion_controls_scalar_transition_new(std::ptr::null_mut()) } < 0, "ferro_motion_controls_scalar_transition_new");
     assert!(unsafe { ferro_motion_controls_scalar_transition_duration(0, std::ptr::null_mut()) } < 0, "ferro_motion_controls_scalar_transition_duration");
+    assert!(unsafe { ferro_scalar_transition_duration_by_value(0, std::ptr::null_mut()) } < 0, "ferro_scalar_transition_duration_by_value");
     assert!(ferro_motion_controls_scalar_transition_set_duration(0, 0) < 0, "ferro_motion_controls_scalar_transition_set_duration");
+    assert!(ferro_scalar_transition_set_duration_by_value(0, zeroed()) < 0, "ferro_scalar_transition_set_duration_by_value");
     assert!(unsafe { ferro_motion_controls_vector3_transition_new(std::ptr::null_mut()) } < 0, "ferro_motion_controls_vector3_transition_new");
     assert!(unsafe { ferro_motion_controls_vector3_transition_duration(0, std::ptr::null_mut()) } < 0, "ferro_motion_controls_vector3_transition_duration");
+    assert!(unsafe { ferro_vector3_transition_duration_by_value(0, std::ptr::null_mut()) } < 0, "ferro_vector3_transition_duration_by_value");
     assert!(ferro_motion_controls_vector3_transition_set_duration(0, 0) < 0, "ferro_motion_controls_vector3_transition_set_duration");
+    assert!(ferro_vector3_transition_set_duration_by_value(0, zeroed()) < 0, "ferro_vector3_transition_set_duration_by_value");
+    assert!(unsafe { ferro_motion_controls_vector3_transition_components(0, std::ptr::null_mut()) } < 0, "ferro_motion_controls_vector3_transition_components");
+    assert!(ferro_motion_controls_vector3_transition_set_components(0, 0) < 0, "ferro_motion_controls_vector3_transition_set_components");
     assert!(unsafe { ferro_parallax_view_new(std::ptr::null_mut()) } < 0, "ferro_parallax_view_new");
     assert!(ferro_parallax_view_refresh_automatic_horizontal_offsets(0) < 0, "ferro_parallax_view_refresh_automatic_horizontal_offsets");
     assert!(ferro_parallax_view_refresh_automatic_vertical_offsets(0) < 0, "ferro_parallax_view_refresh_automatic_vertical_offsets");
@@ -49,6 +55,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_popup_theme_transition_from_vertical_offset(0, std::ptr::null_mut()) } < 0, "ferro_popup_theme_transition_from_vertical_offset");
     assert!(ferro_popup_theme_transition_set_from_vertical_offset(0, 0.0) < 0, "ferro_popup_theme_transition_set_from_vertical_offset");
     assert!(unsafe { ferro_transition_collection_new(std::ptr::null_mut()) } < 0, "ferro_transition_collection_new");
+    assert!(unsafe { ferro_transition_collection_from_items(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_transition_collection_from_items");
     assert!(unsafe { ferro_theme_transitions_get_children_transitions(0, std::ptr::null_mut()) } < 0, "ferro_theme_transitions_get_children_transitions");
     assert!(ferro_theme_transitions_set_children_transitions(0, 0) < 0, "ferro_theme_transitions_set_children_transitions");
     assert!(unsafe { ferro_theme_transitions_get_item_container_transitions(0, std::ptr::null_mut()) } < 0, "ferro_theme_transitions_get_item_container_transitions");

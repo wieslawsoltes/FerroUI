@@ -71,6 +71,7 @@ impl LineNumberMargin {
         Layoutable::affects_measure::<Self>(&[Self::min_width_in_digits_property().as_property()]);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -81,7 +82,7 @@ impl LineNumberMargin {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Returns the shared view binding for this control.

@@ -57,6 +57,9 @@ fn counted() -> (crate::Ref<FerroObject>, &'static StyledProperty<Counted>, Rc<C
 
 /// Whether the base value of the property is the value (`true`) or a value of its own.
 fn base_is_the_value<T: crate::StyledValue>(owner: &FerroObject, property: &'static StyledProperty<T>) -> bool {
+    if owner.values().has_inline_slot(property) {
+        return true;
+    }
     let effective = owner.values().get_effective_value(property).unwrap();
     let typed = cast_effective_value::<T::Storage>(&*effective);
     assert!(!(typed.state.base_is_value.get() && typed.base_value.is_some()));

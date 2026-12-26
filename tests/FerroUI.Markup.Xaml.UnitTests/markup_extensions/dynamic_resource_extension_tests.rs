@@ -1,12 +1,14 @@
 //! Ported from the upstream `MarkupExtensions/DynamicResourceExtensionTests`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use ferroui_base::controls::{
     IResourceDictionary, IResourceProvider, ResourceDictionary, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue,
 };
+use ferroui_base::data::BindingPriority;
+use ferroui_base::layout::Layoutable;
 use ferroui_base::media::{Color, Colors, IBrush, SolidColorBrush};
 use ferroui_base::reactive::ObservableExt;
 use ferroui_base::styling::{IStyle, Selectors, Setter, Style, Styles, ThemeVariant};
@@ -20,6 +22,8 @@ use ferroui_controls::templates::{FuncControlTemplate, FuncTemplateNameScopeExte
 use ferroui_controls::testing::UnitTestApplicationScope;
 use ferroui_controls::{Application, Border, Button, ContentControl, Control, Grid, ListBox, UserControl, Window};
 use ferroui_markup::markup::data::DelayedBinding;
+use ferroui_markup_xaml::data::ResourceAdapter;
+use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
 
 use crate::support::app::*;
 use crate::support::helpers::*;
@@ -357,6 +361,35 @@ fn dynamic_resource_can_be_assigned_to_setter() {
     let color = solid_color(&button.background());
 
     assert_eq!(0xff506070, color.to_uint32());
+}
+
+/// A host language makes the value of a setter from the resource that was found, and again when that is another one.
+#[test]
+fn an_adapter_makes_the_value_of_a_setter() {
+    let _app = styled_window();
+    let made = Rc::new(Cell::new(0));
+    let count = made.clone();
+    let adapter: ResourceAdapter = Rc::new(move |_, value| {
+        count.set(count.get() + 1);
+        let width = *value?.downcast_ref::<f64>()?;
+        Some(Rc::new(width * 2.0))
+    });
+    let key = ResourceKey::from("width");
+    let resource = DynamicResourceExtension::for_language(key.clone(), None, None, None, BindingPriority::Style, Some(adapter));
+    let border = Border::new();
+    let window = Window::new();
+    window.styles().add(Style::with_setters(
+        Selectors::of_type::<Border>(),
+        [Setter::new_binding_base(Layoutable::width_property().as_property(), resource)],
+    ));
+    window.resources().add_value(key.clone(), 10.0);
+    window.set_content(Some(Control::boxed(border.clone())));
+    window.show();
+    assert_eq!(border.width(), 20.0);
+
+    let before = made.get();
+    window.resources().set(key, Some(Rc::new(15.0)));
+    assert_eq!((border.width(), made.get()), (30.0, before + 1));
 }
 
 #[test]

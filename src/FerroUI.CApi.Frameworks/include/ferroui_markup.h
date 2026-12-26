@@ -45,6 +45,10 @@ FerroStatus ferro_delayed_binding_apply_bindings(FerroHandle control);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_container_query_grammar_parse(const char* s, int64_t s_length, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
+// Calls `ferroui_markup::markup::parsers::ContainerQueryParserError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_container_query_parser_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_markup::markup::parsers::ContainerQueryParser::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_container_query_parser_new(FerroHandle* out);
@@ -56,6 +60,10 @@ FerroStatus ferro_container_query_parser_parse(FerroHandle this, const char* s, 
 // Calls `ferroui_markup::markup::parsers::PropertyPathGrammar::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_property_path_grammar_parse(const char* s, int64_t s_length, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_markup::markup::parsers::SelectorParserError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selector_parser_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_markup::markup::parsers::SelectorParser::unknown_types_by_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -106,6 +106,15 @@ impl UntypedBindingExpressionBase {
         self.value.get()
     }
 
+    /// Marks an attached expression as one that runs already, with the value it published last (`None`: none yet).
+    pub(crate) fn go_on_with(&self, value: Option<Option<BoxedValue>>) {
+        crate::perf_count!(BindingExpressionsStarted);
+        self.is_running.set(true);
+        if let Some(value) = value {
+            self.set_value(value);
+        }
+    }
+
     /// Whether the value of the expression is `value` (the same, or equal), without the check
     /// that it runs and without a copy of it.
     #[inline(never)]
@@ -161,7 +170,9 @@ impl UntypedBindingExpressionBase {
             .unwrap_or(BindingErrorType::None)
     }
 
-    pub(crate) fn error(&self) -> Option<ExpressionError> {
+    /// The error the expression has now, if any.
+    #[doc(hidden)]
+    pub fn error(&self) -> Option<ExpressionError> {
         self.read_rare(|rare| rare.and_then(|rare| rare.error.clone()))
     }
 
@@ -222,7 +233,7 @@ impl UntypedBindingExpressionBase {
     /// not been started.
     pub fn get_value(&self) -> Option<BoxedValue> {
         if !self.is_running() {
-            panic!("BindingExpression has not been started.");
+            crate::refuse!(State, return None, "BindingExpression has not been started.");
         }
         self.current_value()
     }
@@ -280,11 +291,11 @@ impl UntypedBindingExpressionBase {
         priority: BindingPriority,
     ) {
         if self.sink.is_some() {
-            panic!("BindingExpression was already attached.");
+            crate::refuse!(State, return, "BindingExpression was already attached.");
         }
         if let (Some(existing), Some(new)) = (self.target_property(), target_property) {
             if existing.id() != new.id() {
-                panic!("BindingExpression was already attached to a different property.");
+                crate::refuse!(State, return, "BindingExpression was already attached to a different property.");
             }
         }
         self.sink.set(Some(sink));
@@ -474,6 +485,13 @@ pub trait UntypedBindingExpression: 'static {
     /// [`stop`](Self::stop).
     fn stop_core(&self);
 
+    /// Whether the expression keeps running when the store no longer takes its value (`IValueEntry::unsubscribe`),
+    /// until it is disposed. An addition to the reference, which stops it: an expression that runs no code of an
+    /// application then has its value ready when the store takes it again, instead of starting anew.
+    fn keeps_running(&self) -> bool {
+        false
+    }
+
     /// Writes the specified value to the binding source if possible. Returns
     /// true if the value could be written.
     fn write_value_to_source(&self, _value: Option<BoxedValue>) -> bool {
@@ -616,7 +634,9 @@ macro_rules! impl_untyped_binding_expression {
             }
 
             fn unsubscribe(&self) {
-                $crate::data::core::UntypedBindingExpression::stop(self)
+                if !$crate::data::core::UntypedBindingExpression::keeps_running(self) {
+                    $crate::data::core::UntypedBindingExpression::stop(self)
+                }
             }
 
             fn as_binding_expression(

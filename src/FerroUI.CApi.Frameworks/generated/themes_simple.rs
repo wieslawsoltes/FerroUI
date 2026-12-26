@@ -20,7 +20,7 @@ pub unsafe extern "C" fn ferro_themes_simple_excluded_documents(buffer: *mut Fer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_themes_simple::excluded_documents();
-        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_themes_simple::ExcludedDocument>))?;
         Ok(())
     })
 }

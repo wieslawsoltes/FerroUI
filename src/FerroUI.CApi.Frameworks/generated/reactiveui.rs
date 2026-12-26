@@ -516,6 +516,18 @@ pub unsafe extern "C" fn ferro_i_creates_observable_for_property_get_affinity_fo
     })
 }
 
+/// Calls `ferroui_reactiveui::observers_for_property` (generated; see `include/ferroui_reactiveui.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_reactiveui_observers_for_property(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        shim::ui()?;
+        let result = ::ferroui_reactiveui::observers_for_property();
+        buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::ICreatesObservableForProperty>(item.clone())))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::IThreadAffineSequencer::check_access` (generated; see `include/ferroui_reactiveui.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_thread_affine_sequencer_check_access(this: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -730,6 +742,20 @@ pub unsafe extern "C" fn ferro_message_key_contract(this: FerroHandle, buffer: *
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::MessageKey, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::MessageKey::contract(receiver);
             buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::PanicError::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_panic_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::PanicError, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::PanicError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -951,7 +977,7 @@ pub unsafe extern "C" fn ferro_unhandled_error_new(out: *mut FerroHandle) -> Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::UnhandledError::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::UnhandledError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::UnhandledError>(result));
         Ok(())
     })
 }
@@ -963,7 +989,7 @@ pub unsafe extern "C" fn ferro_unhandled_error_with_message(message: *const c_ch
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_reactiveui::UnhandledError::with_message(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::UnhandledError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::UnhandledError>(result));
         Ok(())
     })
 }
@@ -991,6 +1017,20 @@ pub unsafe extern "C" fn ferro_unhandled_error_inner_exception(this: FerroHandle
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::UnhandledError, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::UnhandledError::inner_exception(receiver);
             buffer.set_optional(result, present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::UnhandledError::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_unhandled_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::UnhandledError, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::UnhandledError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -1136,6 +1176,20 @@ pub unsafe extern "C" fn ferro_target_invocation_error_inner_exception(this: Fer
     })
 }
 
+/// Calls `ferroui_reactiveui::TargetInvocationError::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_target_invocation_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::TargetInvocationError, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::TargetInvocationError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::BindingHooks::any` (generated; see `include/ferroui_reactiveui.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_binding_hooks_any(out: *mut bool) -> FerroStatus {
@@ -1257,6 +1311,20 @@ pub unsafe extern "C" fn ferro_binding_fallback_converter_registry_try_get_conve
     })
 }
 
+/// Calls `ferroui_reactiveui::BindingFallbackConverterRegistry::get_all_converters` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_binding_fallback_converter_registry_get_all_converters(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::BindingFallbackConverterRegistry, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::BindingFallbackConverterRegistry::get_all_converters(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingFallbackConverter>(item.clone())))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::BindingTypeConverterRegistry::new` (generated; see `include/ferroui_reactiveui.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_binding_type_converter_registry_new(out: *mut FerroHandle) -> FerroStatus {
@@ -1291,6 +1359,20 @@ pub unsafe extern "C" fn ferro_binding_type_converter_registry_try_get_converter
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::BindingTypeConverterRegistry, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::BindingTypeConverterRegistry::try_get_converter(receiver, from_type, to_type);
             out.set(::ferroui_capi_base::opaque::optional_insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingTypeConverter>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::BindingTypeConverterRegistry::get_all_converters` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_binding_type_converter_registry_get_all_converters(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::BindingTypeConverterRegistry, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::BindingTypeConverterRegistry::get_all_converters(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::IBindingTypeConverter>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -1447,6 +1529,20 @@ pub unsafe extern "C" fn ferro_set_method_binding_converter_registry_try_get_con
     })
 }
 
+/// Calls `ferroui_reactiveui::SetMethodBindingConverterRegistry::get_all_converters` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_set_method_binding_converter_registry_get_all_converters(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::SetMethodBindingConverterRegistry, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::SetMethodBindingConverterRegistry::get_all_converters(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_reactiveui::ISetMethodBindingConverter>(item.clone())))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::ConverterType::name` (generated; see `include/ferroui_reactiveui.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_converter_type_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1455,6 +1551,20 @@ pub unsafe extern "C" fn ferro_converter_type_name(this: FerroHandle, buffer: *m
         ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ConverterType, _>(this, |receiver| {
             let result = ::ferroui_reactiveui::ConverterType::name(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ConverterType::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_converter_type_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ConverterType, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::ConverterType::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -1589,7 +1699,7 @@ pub unsafe extern "C" fn ferro_inpc_observable_for_property_new(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::INPCObservableForProperty::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::INPCObservableForProperty>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::INPCObservableForProperty>(result));
         Ok(())
     })
 }
@@ -1615,7 +1725,7 @@ pub unsafe extern "C" fn ferro_poco_observable_for_property_new(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::POCOObservableForProperty::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::POCOObservableForProperty>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::POCOObservableForProperty>(result));
         Ok(())
     })
 }
@@ -1704,7 +1814,7 @@ pub unsafe extern "C" fn ferro_view_contract_new(contract: *const c_char, contra
         let out = unsafe { shim::out(out) }?;
         let contract = unsafe { shim::text(contract, contract_length) }?;
         let result = ::ferroui_reactiveui::ViewContract::new(contract);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewContract>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewContract>(result));
         Ok(())
     })
 }
@@ -1740,7 +1850,7 @@ pub unsafe extern "C" fn ferro_view_locator_not_found_error_new(out: *mut FerroH
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::ViewLocatorNotFoundError::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewLocatorNotFoundError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewLocatorNotFoundError>(result));
         Ok(())
     })
 }
@@ -1752,7 +1862,7 @@ pub unsafe extern "C" fn ferro_view_locator_not_found_error_with_message(message
         let out = unsafe { shim::out(out) }?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_reactiveui::ViewLocatorNotFoundError::with_message(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewLocatorNotFoundError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewLocatorNotFoundError>(result));
         Ok(())
     })
 }
@@ -1786,13 +1896,27 @@ pub unsafe extern "C" fn ferro_view_locator_not_found_error_inner_exception(this
     })
 }
 
+/// Calls `ferroui_reactiveui::ViewLocatorNotFoundError::to_string` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_locator_not_found_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ViewLocatorNotFoundError, _>(this, |receiver| {
+            let result = ::ferroui_reactiveui::ViewLocatorNotFoundError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactiveui::ViewRegistrationOptions::new` (generated; see `include/ferroui_reactiveui.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_view_registration_options_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::ViewRegistrationOptions::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
         Ok(())
     })
 }
@@ -1805,7 +1929,7 @@ pub unsafe extern "C" fn ferro_view_registration_options_with_contract(this: Fer
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_reactiveui::ViewRegistrationOptions>(this)?;
         let contract = ::ferroui_capi_base::opaque::clone_value::<::ferroui_reactiveui::ViewContract>(contract)?;
         let result = ::ferroui_reactiveui::ViewRegistrationOptions::with_contract(receiver, contract);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
         Ok(())
     })
 }
@@ -1817,7 +1941,7 @@ pub unsafe extern "C" fn ferro_view_registration_options_with_single_instance(th
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_reactiveui::ViewRegistrationOptions>(this)?;
         let result = ::ferroui_reactiveui::ViewRegistrationOptions::with_single_instance(receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
         Ok(())
     })
 }
@@ -1829,7 +1953,7 @@ pub unsafe extern "C" fn ferro_view_registration_options_with_exclude(this: Ferr
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_reactiveui::ViewRegistrationOptions>(this)?;
         let result = ::ferroui_reactiveui::ViewRegistrationOptions::with_exclude(receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ViewRegistrationOptions>(result));
         Ok(())
     })
 }
@@ -1875,7 +1999,7 @@ pub unsafe extern "C" fn ferro_can_activate_view_fetcher_new(out: *mut FerroHand
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::CanActivateViewFetcher::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::CanActivateViewFetcher>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::CanActivateViewFetcher>(result));
         Ok(())
     })
 }
@@ -2004,7 +2128,7 @@ pub unsafe extern "C" fn ferro_dummy_suspension_driver_new(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_reactiveui::DummySuspensionDriver::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::DummySuspensionDriver>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::DummySuspensionDriver>(result));
         Ok(())
     })
 }
@@ -2196,6 +2320,287 @@ pub unsafe extern "C" fn ferro_dependency_resolver_registrar_new(resolver: Ferro
         let resolver = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_splat::IMutableDependencyResolver>(resolver)?;
         let result = ::ferroui_reactiveui::DependencyResolverRegistrar::new(resolver);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::DependencyResolverRegistrar>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::MessageKey::value_equals` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_message_key_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::MessageKey, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::MessageKey, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::MessageKey::value_hash` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_message_key_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::MessageKey, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ReactiveRecord::value_equals` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_reactive_record_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ReactiveRecord, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ReactiveRecord, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ReactiveRecord::value_hash` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_reactive_record_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ReactiveRecord, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ReactiveRecord::value_default` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_reactive_record_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_reactiveui::ReactiveRecord>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ConverterTypePair::value_equals` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_converter_type_pair_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ConverterTypePair, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ConverterTypePair, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ConverterTypePair::value_hash` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_converter_type_pair_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ConverterTypePair, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ConverterType::value_equals` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_converter_type_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ConverterType, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ConverterType, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ConverterType::value_hash` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_converter_type_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ConverterType, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ObservedPropertyKey::value_equals` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_observed_property_key_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ObservedPropertyKey, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ObservedPropertyKey, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ObservedPropertyKey::value_hash` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_observed_property_key_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ObservedPropertyKey, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ExcludeFromViewRegistration::value_equals` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_exclude_from_view_registration_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ExcludeFromViewRegistration, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ExcludeFromViewRegistration, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ExcludeFromViewRegistration::value_hash` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_exclude_from_view_registration_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ExcludeFromViewRegistration, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ExcludeFromViewRegistration::value_default` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_exclude_from_view_registration_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::ExcludeFromViewRegistration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::SingleInstanceView::value_equals` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_single_instance_view_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::SingleInstanceView, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::SingleInstanceView, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::SingleInstanceView::value_hash` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_single_instance_view_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::SingleInstanceView, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::SingleInstanceView::value_default` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_single_instance_view_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_reactiveui::SingleInstanceView>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ViewContract::value_equals` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_contract_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ViewContract, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ViewContract, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactiveui::ViewContract::value_hash` (generated; see `include/ferroui_reactiveui.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_view_contract_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactiveui::ViewContract, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
         Ok(())
     })
 }

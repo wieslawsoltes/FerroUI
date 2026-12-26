@@ -21,7 +21,7 @@ impl PropertyInfoAccessorPlugin {
 
 impl IPropertyAccessorPlugin for PropertyInfoAccessorPlugin {
     fn match_(&self, _obj: &dyn AnyValue, _property_name: &str) -> bool {
-        panic!("The PropertyInfoAccessorPlugin does not support dynamic matching");
+        crate::refuse!(State, return false, "The PropertyInfoAccessorPlugin does not support dynamic matching");
     }
 
     fn start(&self, reference: &WeakValue, property_name: &str) -> Option<Rc<dyn IPropertyAccessor>> {

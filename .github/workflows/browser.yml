@@ -20,6 +20,8 @@ on:
       # The Vello backend and the CDP bridge in the browser: checked here, not by every pull request.
       - 'src/Vello/**'
       - 'src/FerroUI.DevTools/**'
+      # The library of the FerroUI.DotNet packages, which has a browser build too.
+      - 'bindings/dotnet/native/**'
       - 'samples/ControlCatalog.Browser/**'
       - 'samples/GauntletBenchmark/**'
       - 'samples/GauntletBenchmark.Browser/**'
@@ -172,6 +174,15 @@ jobs:
               exit 1
             fi
           done
+      # The library of the FerroUI.DotNet packages: the places of the structs it shares with .NET are
+      # checked as it compiles, here with pointers of 32 bits. Otherwise only the release would build it.
+      - name: Check the library of the .NET packages with Vello, without Skia
+        env:
+          # The functions of the C ABI it calls, as in scripts/native_build.py.
+          FERROUI_CAPI_FUNCTIONS: ${{ github.workspace }}/bindings/dotnet/native/src
+        run: >
+          cargo check --locked --target wasm32-unknown-emscripten
+          -p ferroui-avalonia-native --no-default-features --features slim-vello-browser
       # The JavaScript bridge of the CDP developer tools (docs/devtools-cdp.md), also behind a feature.
       - name: Check the catalog host with the CDP bridge
         run: cargo check --locked --target wasm32-unknown-emscripten -p control-catalog-browser --features cdp

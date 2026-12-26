@@ -61,16 +61,16 @@ impl Dispatcher {
             let impl_ = self.platform_impl();
             let st = self.lock();
             if impl_.as_controlled().is_none() {
-                panic!("Operation is not supported on this platform: the dispatcher cannot run nested loops.");
+                crate::refuse!(State, return, "Operation is not supported on this platform: the dispatcher cannot run nested loops.");
             }
 
             if st.has_shutdown_finished {
                 // Dispatcher thread - no lock needed for read
-                panic!("Cannot perform requested operation because the Dispatcher shut down");
+                crate::refuse!(State, return, "Cannot perform requested operation because the Dispatcher shut down");
             }
 
             if st.disabled_processing_count > 0 {
-                panic!("Cannot perform this operation while dispatcher processing is suspended.");
+                crate::refuse!(State, return, "Cannot perform this operation while dispatcher processing is suspended.");
             }
             impl_
         };
@@ -111,7 +111,7 @@ impl Dispatcher {
     /// See [`push_frame`](Self::push_frame).
     pub fn main_loop(&self, cancellation_token: &CancellationToken) {
         if !self.supports_run_loops() {
-            panic!("Operation is not supported on this platform: the dispatcher cannot run loops.");
+            crate::refuse!(State, return, "Operation is not supported on this platform: the dispatcher cannot run loops.");
         }
         self.verify_access();
         let frame = DispatcherFrame::with_dispatcher(&self.to_arc(), true);
@@ -175,6 +175,7 @@ impl Dispatcher {
         }
 
         self.has_shutdown_started.store(true, Ordering::SeqCst);
+        self.end_row();
 
         let has_frames = !self.lock().frames.is_empty();
         if has_frames {

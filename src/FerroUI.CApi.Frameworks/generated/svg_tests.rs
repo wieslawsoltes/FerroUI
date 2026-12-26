@@ -18,12 +18,14 @@ fn zeroed<T: Copy>() -> T {
 #[test]
 fn generated_functions_0() {
     assert!(ferro_svg_register_types() < 0, "ferro_svg_register_types");
+    assert!(unsafe { ferro_async_svg_image_from_uri(0, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_async_svg_image_from_uri");
     assert!(unsafe { ferro_async_svg_image_from_request(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_async_svg_image_from_request");
     assert!(unsafe { ferro_async_svg_image_from_request_with_loader(0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_async_svg_image_from_request_with_loader");
     assert!(unsafe { ferro_async_svg_image_status(0, std::ptr::null_mut()) } < 0, "ferro_async_svg_image_status");
     assert!(unsafe { ferro_async_svg_image_error(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_async_svg_image_error");
     assert!(ferro_async_svg_image_cancel(0) < 0, "ferro_async_svg_image_cancel");
     assert!(ferro_async_svg_image_dispose(0) < 0, "ferro_async_svg_image_dispose");
+    assert!(unsafe { ferro_svg_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_svg_error_to_string");
     assert!(unsafe { ferro_svg_document_parse(std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_svg_document_parse");
     assert!(unsafe { ferro_svg_document_parse_with_limits(std::ptr::null(), 0, std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_svg_document_parse_with_limits");
     assert!(unsafe { ferro_svg_document_size(0, std::ptr::null_mut()) } < 0, "ferro_svg_document_size");

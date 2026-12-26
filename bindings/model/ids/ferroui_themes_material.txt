@@ -704,3 +704,9 @@
 703	method ferroui_themes_material::MaterialTheme::set_reduced_motion
 704	method ferroui_themes_material::MaterialTheme::as_style
 705	method ferroui_themes_material::MaterialTheme::as_resource_provider
+706	assoc_const ferroui_themes_material::MaterialColorRole::ALL
+707	assoc_const ferroui_themes_material::MaterialStatusColor::ALL
+708	assoc_const ferroui_themes_material::MaterialPaletteStyle::ALL
+709	method ferroui_themes_material::MaterialDynamicColorError::to_string
+710	method ferroui_themes_material::MaterialAndroidColorError::to_string
+711	assoc_const ferroui_themes_material::MaterialMotionRole::ALL

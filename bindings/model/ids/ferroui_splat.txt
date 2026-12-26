@@ -142,3 +142,8 @@
 141	constructor ferroui_splat::ModernDependencyResolver::new
 142	method ferroui_splat::ModernDependencyResolver::duplicate
 143	method ferroui_splat::ServiceType::name
+144	method ferroui_splat::LogLevel::to_string
+145	method ferroui_splat::LoggingError::to_string
+146	method ferroui_splat::logging::AggregateReleaseError::to_string
+147	method ferroui_splat::ServiceType::value_equals
+148	method ferroui_splat::ServiceType::value_hash

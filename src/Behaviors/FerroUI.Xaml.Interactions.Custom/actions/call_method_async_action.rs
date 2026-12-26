@@ -99,13 +99,14 @@ impl StyledElementActionImpl for CallMethodAsyncAction {
 
 impl CallMethodAsyncAction {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementAction::construct() }
     }
 
     /// Creates an action.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the name of the method to call. This is a property of the object model.

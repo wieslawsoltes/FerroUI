@@ -121,6 +121,31 @@ fn direct_event_should_go_straight_to_source() {
 }
 
 #[test]
+fn an_element_says_whether_it_has_a_handler_itself() {
+    let ev = untyped_event(RoutingStrategies::DIRECT);
+    let other_event = untyped_event(RoutingStrategies::DIRECT);
+    let target = create_tree(ev, None, RoutingStrategies::DIRECT, false);
+    assert!(!target.has_handler_for(&ev));
+
+    // A handler of another element or for another event is none of this one.
+    let elsewhere = target._root.add_handler_as::<RoutedEventArgs, _>(&ev, |_, _| {}, RoutingStrategies::DIRECT, false);
+    target.add_handler_as::<RoutedEventArgs, _>(&other_event, |_, _| {}, RoutingStrategies::DIRECT, false);
+    assert!(target._root.has_handler_for(&ev));
+    assert!(!target.has_handler_for(&ev));
+
+    let first = target.add_handler_as::<RoutedEventArgs, _>(&ev, |_, _| {}, RoutingStrategies::DIRECT, false);
+    let second = target.add_handler_as::<RoutedEventArgs, _>(&ev, |_, _| {}, RoutingStrategies::DIRECT, false);
+    assert!(target.remove_handler(&ev, first));
+    assert!(target.has_handler_for(&ev));
+    assert!(target.remove_handler(&ev, second));
+    assert!(!target.has_handler_for(&ev));
+
+    assert!(target._root.remove_handler(&ev, elsewhere));
+    assert!(!target._root.has_handler_for(&ev));
+    assert!(target.has_handler_for(&other_event));
+}
+
+#[test]
 fn direct_event_should_have_route_set_to_direct() {
     let ev = untyped_event(RoutingStrategies::DIRECT);
     let called = Rc::new(Cell::new(false));
@@ -1079,4 +1104,125 @@ fn an_error_a_fallible_handler_returns_reaches_the_dispatcher_and_the_route_goes
 
     assert_eq!(*received.borrow(), ["the handler failed"]);
     assert!(reached.get(), "a handled error does not stop the route");
+}
+
+/// Args that count how often they are asked for their routing state, which is at least once for every element an event visits.
+#[derive(Clone)]
+struct CountedArgs {
+    base: RoutedEventArgs,
+    asked: Rc<Cell<usize>>,
+}
+
+impl IRoutedEventArgs for CountedArgs {
+    fn as_routed_event_args(&self) -> &RoutedEventArgs {
+        self.asked.set(self.asked.get() + 1);
+        &self.base
+    }
+
+    fn query_args(&self, type_id: std::any::TypeId) -> Option<&dyn std::any::Any> {
+        if type_id == std::any::TypeId::of::<Self>() {
+            Some(self)
+        } else {
+            self.base.query_args(type_id)
+        }
+    }
+
+    fn is_args_type(type_id: std::any::TypeId) -> bool {
+        type_id == std::any::TypeId::of::<Self>() || RoutedEventArgs::is_args_type(type_id)
+    }
+
+    fn share(&self) -> Rc<dyn IRoutedEventArgs> {
+        Rc::new(self.clone())
+    }
+}
+
+/// How often the args of one raise of `event` on `source` are asked.
+fn asked_in_one_raise(event: &RoutedEvent<CountedArgs>, source: &Interactive) -> usize {
+    let args = CountedArgs { base: RoutedEventArgs::with_event(event), asked: Rc::default() };
+    source.raise_event(&args);
+    args.asked.get()
+}
+
+/// A tree that is one element wide, with its root first.
+fn chain(depth: usize) -> Vec<Ref<TestInteractive>> {
+    let elements: Vec<_> = (0..depth).map(|_| TestInteractive::new("link")).collect();
+    for pair in elements.windows(2) {
+        pair[0].set_children(vec![pair[1].clone()]);
+    }
+    elements
+}
+
+#[test]
+fn a_pass_nobody_listens_to_visits_no_element() {
+    const DEPTH: usize = 60;
+    let elements = chain(DEPTH);
+    let source = &elements[DEPTH - 1];
+    let event = |strategies| RoutedEvent::<CountedArgs>::new("counted", strategies, TestInteractive::TYPE);
+    let (one_pass, two_passes) = (event(RoutingStrategies::BUBBLE), event(BUBBLE_TUNNEL));
+    let calls = Rc::new(Cell::new(0));
+    for event in [&one_pass, &two_passes] {
+        let calls = calls.clone();
+        event.add_class_handler::<TestInteractive>(move |_, _| calls.set(calls.get() + 1)).detach();
+    }
+
+    // The tunnel pass of the second event costs the change of the route alone, whatever the depth is.
+    let expected = asked_in_one_raise(&one_pass, source);
+    assert_eq!(calls.replace(0), DEPTH);
+    let asked = asked_in_one_raise(&two_passes, source);
+    assert_eq!(calls.replace(0), DEPTH);
+    assert!(asked < expected + 10, "asked {asked} times, {expected} times in the bubble pass alone");
+
+    // An instance handler of the bubble pass does not bring the other pass back, and one of the tunnel pass does.
+    let bubble = |_: &Interactive, _: &CountedArgs| {};
+    let token = elements[DEPTH / 2].add_handler(&two_passes, bubble);
+    assert!(asked_in_one_raise(&two_passes, source) < expected + 20);
+    assert!(elements[DEPTH / 2].remove_handler(&two_passes, token));
+    let tunnelled = calls.clone();
+    elements[0].add_handler_with(&two_passes, move |_, _| tunnelled.set(tunnelled.get() + 100), RoutingStrategies::TUNNEL, false);
+    calls.set(0);
+    source.raise_event(&CountedArgs { base: RoutedEventArgs::with_event(&two_passes), asked: Rc::default() });
+    assert_eq!(calls.get(), 100 + DEPTH);
+}
+
+#[test]
+fn the_passes_of_an_event_follow_its_class_handlers() {
+    let event = RoutedEvent::<RoutedEventArgs>::new("test", BUBBLE_TUNNEL, TestInteractive::TYPE);
+    let child = TestInteractive::new("child");
+    let parent = TestInteractive::with_children("parent", vec![child.clone()]);
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let listen = |routes: RoutingStrategies, name: &'static str| {
+        let heard = heard.clone();
+        event.add_class_handler_with::<TestInteractive>(move |x, _| heard.borrow_mut().push((name, x.label)), routes, false)
+    };
+    let raise = || {
+        child.raise_event(&RoutedEventArgs::with_event(&event));
+        heard.take()
+    };
+
+    let tunnel = listen(RoutingStrategies::TUNNEL, "tunnel");
+    let bubble = listen(RoutingStrategies::BUBBLE, "bubble");
+    assert_eq!(raise(), [("tunnel", "parent"), ("tunnel", "child"), ("bubble", "child"), ("bubble", "parent")]);
+    tunnel.dispose();
+    assert_eq!(raise(), [("bubble", "child"), ("bubble", "parent")]);
+    bubble.dispose();
+    assert_eq!(raise(), []);
+
+    // A handler added at the end of a pass is heard in the next one, also when nobody listened to that before.
+    let _tunnel = listen(RoutingStrategies::TUNNEL, "tunnel");
+    let added = Rc::new(RefCell::new(None));
+    let finished = {
+        let (added, heard) = (added.clone(), heard.clone());
+        event.route_finished().subscribe(move |e| {
+            if e.route() == RoutingStrategies::TUNNEL {
+                let heard = heard.clone();
+                let handler = move |x: &TestInteractive, _: &RoutedEventArgs| heard.borrow_mut().push(("late", x.label));
+                added.replace(Some(event.add_class_handler::<TestInteractive>(handler)));
+            }
+        })
+    };
+    assert_eq!(raise(), [("tunnel", "parent"), ("tunnel", "child"), ("late", "child"), ("late", "parent")]);
+    finished.dispose();
+    drop(added.take());
+    assert_eq!(raise(), [("tunnel", "parent"), ("tunnel", "child")]);
+    drop(parent);
 }

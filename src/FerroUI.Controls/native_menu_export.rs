@@ -37,7 +37,7 @@ impl NativeMenuInfo {
 #[derive(Clone)]
 struct NativeMenuInfoRef(Rc<NativeMenuInfo>);
 
-ferroui_base::styled_value!(NativeMenuInfoRef);
+ferroui_base::styled_value!(shared NativeMenuInfoRef);
 
 impl PartialEq for NativeMenuInfoRef {
     fn eq(&self, other: &Self) -> bool {
@@ -108,7 +108,7 @@ impl NativeMenu {
             let sender = args.sender().downcast_ref::<TopLevel>().expect("the sender is a top-level");
             let info = Self::get_info(sender);
             if !info.changing_is_exported.get() {
-                panic!("IsNativeMenuExported property is read-only");
+                ferroui_base::refuse!(State, return, "IsNativeMenuExported property is read-only");
             }
             info.changing_is_exported.set(false);
         }).detach();

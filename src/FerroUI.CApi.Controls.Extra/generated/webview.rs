@@ -357,7 +357,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_native_control(this: FerroHandl
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngine, _>(this, |receiver| {
             let result = ::ferroui_controls_webview::IWebViewEngine::native_control(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(result));
+            out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(result));
             Ok(())
         })?;
         Ok(())
@@ -479,7 +479,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_capabilities(this: FerroHandle,
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngine, _>(this, |receiver| {
             let result = ::ferroui_controls_webview::IWebViewEngine::capabilities(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_webview::WebViewCapabilities>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_webview::WebViewCapabilities>(result));
             Ok(())
         })?;
         Ok(())
@@ -507,7 +507,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_factory_create(this: FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(parent)?;
+        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(parent)?;
         let events = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineEvents>(events)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineFactory, _>(this, |receiver| {
             let result = match ::ferroui_controls_webview::IWebViewEngineFactory::create(receiver, parent, events) {
@@ -527,7 +527,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_factory_create_with_options(thi
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
-        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls::platform::IPlatformHandle>(parent)?;
+        let parent = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_base::platform::IPlatformHandle>(parent)?;
         let events = ::ferroui_capi_base::opaque::get_rc_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineEvents>(events)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineFactory, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_controls_webview::CoreWebView2EnvironmentOptions, _>(options, |options| {
@@ -552,7 +552,7 @@ pub unsafe extern "C" fn ferro_i_web_view_engine_factory_capabilities(this: Ferr
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_webview::IWebViewEngineFactory, _>(this, |receiver| {
             let result = ::ferroui_controls_webview::IWebViewEngineFactory::capabilities(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_webview::WebViewCapabilities>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_webview::WebViewCapabilities>(result));
             Ok(())
         })?;
         Ok(())
@@ -879,7 +879,7 @@ pub unsafe extern "C" fn ferro_web_view_diagnostics_platform_status(platform: i3
     shim::run(|| {
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let result = ::ferroui_controls_webview::WebViewDiagnostics::platform_status(crate::webview::enums::web_view_platform_from(platform)?);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls_webview::WebViewFeatureStatus>))?;
         Ok(())
     })
 }
@@ -985,6 +985,20 @@ pub extern "C" fn ferro_web_authentication_broker_cancel(view: FerroHandle) -> F
     shim::run(|| {
         let view = shim::object::<::ferroui_controls_webview::WebView2>(view)?;
         ::ferroui_controls_webview::WebAuthenticationBroker::cancel(&view);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_webview::WebViewError::to_string` (generated; see `include/ferroui_webview.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_web_view_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_webview::WebViewError, _>(this, |receiver| {
+            let result = ::ferroui_controls_webview::WebViewError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -1204,7 +1218,7 @@ pub unsafe extern "C" fn ferro_web_view2_capabilities(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_controls_webview::WebView2>(object)?;
         let result = ::ferroui_controls_webview::WebView2::capabilities(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_webview::WebViewCapabilities>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_webview::WebViewCapabilities>(result));
         Ok(())
     })
 }

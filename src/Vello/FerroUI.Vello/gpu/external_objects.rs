@@ -141,10 +141,22 @@ impl IPlatformRenderInterfaceImportedImage for VelloImportedImage {
         panic!("Specified method is not supported.");
     }
 
-    /// # Panics
-    /// Always: access to an image is synchronized with shared events.
+    /// Snapshots an automatically-synchronized external Metal texture (such as a general
+    /// `IOSurfaceRef` imported without explicit shared events, `#1759`) on the GPU without CPU copy.
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        let texture = self
+            .texture
+            .as_ref()
+            .expect("Unable to wrap imported Metal texture for automatic-sync snapshot");
+        let converted = crate::gpu::effect_passes::frame_conversion_texture(
+            &self.device,
+            texture,
+            false,
+            !self.top_left_origin,
+            false,
+        )
+        .expect("Unable to convert imported Metal texture on Vello GPU");
+        Arc::new(VelloSharedFrameBitmap::from_converted_texture(converted))
     }
 }
 

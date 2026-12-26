@@ -297,6 +297,12 @@ impl ServerCompositionVisualCollection {
     /// (all in the space of the holder): `from` without a table, the number of children when there
     /// is none.
     pub(super) fn next_child_in_rects(&self, from: usize, clips: &[LtrbRect], origin: LtrbRect) -> usize {
+        self.next_child_that(from, |bounds| intersects_any(bounds, clips, origin))
+    }
+
+    /// The first child at or after `from` that `meets` says yes of: it is asked for the bounds of a
+    /// child in the space of the holder, and for those around several children.
+    pub(super) fn next_child_that(&self, from: usize, meets: impl Fn(LtrbRect) -> bool) -> usize {
         if self.table.borrow().any_chunk_bounds_dirty {
             self.table.borrow_mut().ensure_chunk_bounds();
         }
@@ -313,12 +319,12 @@ impl ServerCompositionVisualCollection {
         while i < len {
             let chunk = i >> CHUNK_SHIFT;
             let chunk_end = ((chunk + 1) << CHUNK_SHIFT).min(len);
-            if !intersects_any(table.chunk_bounds[chunk], clips, origin) {
+            if !meets(table.chunk_bounds[chunk]) {
                 i = chunk_end;
                 continue;
             }
             for idx in i..chunk_end {
-                if intersects_any(table.bounds[idx], clips, origin) {
+                if meets(table.bounds[idx]) {
                     next = idx;
                     i = len;
                     break;
@@ -348,8 +354,12 @@ impl_animated_server_object!(ServerCompositionVisualCollection, object);
 impl IServerObject for ServerCompositionVisualCollection {
     fn deserialize_changes_core(&self, reader: &mut BatchStreamReader<'_>, committed_at: Duration) {
         self.props.deserialize_changes_core(self, reader, committed_at);
-        *self.typed.borrow_mut() = Rc::new(self.props.list().items::<ServerCompositionVisual>());
+        let now = Rc::new(self.props.list().items::<ServerCompositionVisual>());
+        let before = self.typed.replace(now.clone());
         self.read_table();
+        if let Some(compositor) = self.object.compositor() {
+            compositor.orders.children_changed(before, now);
+        }
     }
 
     fn dispose(&self) {

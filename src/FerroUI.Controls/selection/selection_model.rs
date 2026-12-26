@@ -5,7 +5,7 @@ use super::selected_indexes::SelectedIndexes;
 use super::selected_items::{SelectedItems, SelectedItemsUntyped};
 use super::selection_model_indexes_changed_event_args::SelectionModelIndexesChangedEventArgs;
 use super::selection_model_selection_changed_event_args::{
-    SelectionModelSelectionChangedEventArgs, SelectionModelSelectionChangedEventArgsOf,
+    ChangedRanges, ChangedSide, SelectionModelSelectionChangedEventArgs, SelectionModelSelectionChangedEventArgsOf,
 };
 use super::selection_node_base::{cast_item, CollectionChangeState, SelectionNodeBase, SelectionNodeBaseImpl};
 use crate::items_source::{box_item, unbox_item, ItemsChangedEventArgs, ItemsSource, ItemsView};
@@ -144,7 +144,7 @@ impl<T: PropertyValue> IReadOnlySelectionList<Option<T>> for InitSelectedItems<T
 
     fn get(&self, index: usize) -> Option<T> {
         if index >= self.items.count() {
-            panic!("The index was out of range.");
+            ferroui_base::refuse!(State, return None, "The index was out of range.");
         }
 
         cast_item::<T>(&self.items.get_at(index))
@@ -165,6 +165,8 @@ pub struct SelectionModel<T: PropertyValue> {
     anchor_index: Cell<i32>,
     selected_index: Cell<i32>,
     operation: RefCell<Option<Rc<Operation<T>>>>,
+    /// The object of the last update, for the next one.
+    spare_operation: RefCell<Option<Rc<Operation<T>>>>,
     selected_indexes: RefCell<Option<Rc<SelectedIndexes<T>>>>,
     selected_items: RefCell<Option<Rc<SelectedItems<T>>>>,
     selected_items_untyped: RefCell<Option<Rc<SelectedItemsUntyped<T>>>>,
@@ -191,6 +193,7 @@ impl<T: PropertyValue> SelectionModel<T> {
                 anchor_index: Cell::new(-1),
                 selected_index: Cell::new(-1),
                 operation: RefCell::new(None),
+                spare_operation: RefCell::new(None),
                 selected_indexes: RefCell::new(None),
                 selected_items: RefCell::new(None),
                 selected_items_untyped: RefCell::new(None),
@@ -424,15 +427,25 @@ impl<T: PropertyValue> SelectionModel<T> {
 
     pub fn begin_batch_update(&self) {
         let operation =
-            self.operation.borrow_mut().get_or_insert_with(|| Rc::new(Operation::new(self))).clone();
+            self.operation.borrow_mut().get_or_insert_with(|| self.new_operation()).clone();
         operation.skip_lost_selection.set(false);
         operation.update_count.set(operation.update_count.get() + 1);
+    }
+
+    /// The object of an update: that of the last one, where nobody has it any more.
+    fn new_operation(&self) -> Rc<Operation<T>> {
+        let mut operation = self.spare_operation.take();
+        match operation.as_mut().and_then(Rc::get_mut) {
+            Some(spare) => *spare = Operation::new(self),
+            None => return Rc::new(Operation::new(self)),
+        }
+        operation.expect("it was changed")
     }
 
     pub fn end_batch_update(&self) {
         let operation = match self.operation() {
             Some(operation) if operation.update_count.get() != 0 => operation,
-            _ => panic!("No batch update in progress."),
+            _ => ferroui_base::refuse!(State, return, "No batch update in progress."),
         };
 
         operation.update_count.set(operation.update_count.get() - 1);
@@ -442,6 +455,11 @@ impl<T: PropertyValue> SelectionModel<T> {
             // collection change finishes.
             if !self.is_source_collection_changing.get() {
                 self.commit_operation(&operation, true);
+                // What it holds of the items goes now, not with the next update.
+                *operation.selected_ranges.borrow_mut() = None;
+                *operation.deselected_ranges.borrow_mut() = None;
+                *operation.deselected_items.borrow_mut() = None;
+                self.spare_operation.replace(Some(operation));
             }
         }
     }
@@ -527,7 +545,7 @@ impl<T: PropertyValue> SelectionModel<T> {
     pub fn base_set_source(&self, value: Option<ItemsSource>) {
         if self.base.source() != value {
             if self.operation().is_some_and(|operation| operation.update_count.get() > 0) {
-                panic!("Cannot change source while update is in progress.");
+                ferroui_base::refuse!(State, return, "Cannot change source while update is in progress.");
             }
 
             if self.base.source().is_some() && value.is_some() {
@@ -667,7 +685,7 @@ impl<T: PropertyValue> SelectionModel<T> {
     /// The implementation of `on_source_collection_changed` of this type.
     pub fn base_on_source_collection_changed(&self, e: &ItemsChangedEventArgs<'_>) {
         if self.operation().is_some_and(|operation| operation.update_count.get() > 0) {
-            panic!("Source collection was modified during selection update.");
+            ferroui_base::refuse!(State, return, "Source collection was modified during selection update.");
         }
 
         let old_anchor_index = self.anchor_index.get();
@@ -696,7 +714,7 @@ impl<T: PropertyValue> SelectionModel<T> {
     /// read when the source is assigned.
     pub(crate) fn set_init_selected_items(&self, items: ItemsSource) {
         if self.source().is_some() {
-            panic!("Cannot set init selected items when Source is set.");
+            ferroui_base::refuse!(State, return, "Cannot set init selected items when Source is set.");
         }
 
         *self.init_selected_items.borrow_mut() = Some(items);
@@ -739,6 +757,17 @@ impl<T: PropertyValue> SelectionModel<T> {
         self.operation.borrow().clone()
     }
 
+    /// Whether an update is being committed that ends with a change of the selection, which tells the changed properties too.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_committing_change(&self) -> bool {
+        let has = |ranges: &RefCell<Option<Rc<Vec<IndexRange>>>>| ranges.borrow().as_ref().is_some_and(|ranges| !ranges.is_empty());
+        self.operation.borrow().as_ref().is_some_and(|operation| {
+            operation.update_count.get() == 0
+                && !operation.is_source_update.get()
+                && (self.single_select() || has(&operation.selected_ranges) || has(&operation.deselected_ranges))
+        })
+    }
+
     /// The operation of the batch update in progress.
     fn current_operation(&self) -> Rc<Operation<T>> {
         self.operation().expect("a batch update is in progress")
@@ -753,17 +782,20 @@ impl<T: PropertyValue> SelectionModel<T> {
     }
 
     fn get_first_selected_index_from_ranges(&self, except: Option<&[IndexRange]>) -> i32 {
-        if self.base.ranges_enabled() {
-            let ranges = self.base.ranges();
-            let count = IndexRange::get_count(&ranges);
-            let mut index = 0;
+        if !self.base.ranges_enabled() {
+            return -1;
+        }
 
-            while index < count {
-                let result = IndexRange::get_at(&ranges, index);
-                index += 1;
-
-                if !IndexRange::contains_in(except, result) {
-                    return result;
+        // Range by range: a click after everything was selected leaves out all the others.
+        let except = except.unwrap_or_default();
+        for range in self.base.ranges().iter() {
+            let mut index = range.begin();
+            loop {
+                let left_out = except.partition_point(|left_out| left_out.end() < index);
+                match except.get(left_out).filter(|left_out| left_out.contains(index)) {
+                    None => return index,
+                    Some(left_out) if left_out.end() >= range.end() => break,
+                    Some(left_out) => index = left_out.end() + 1,
                 }
             }
         }
@@ -773,7 +805,7 @@ impl<T: PropertyValue> SelectionModel<T> {
 
     fn select_range_core(&self, start: i32, end: i32, force_selected_index: bool, force_anchor_index: bool) {
         if self.single_select() && start != end {
-            panic!("Cannot select range with single selection.");
+            ferroui_base::refuse!(State, return, "Cannot select range with single selection.");
         }
 
         let range = self.coerce_range(start, end);
@@ -960,50 +992,39 @@ impl<T: PropertyValue> SelectionModel<T> {
         }
 
         if !self.selection_changed.is_empty() || !self.untyped_selection_changed.is_empty() {
-            let mut deselected = operation.deselected_ranges.borrow().clone();
-            let mut selected = operation.selected_ranges.borrow().clone();
+            let mut deselected = operation.deselected_ranges.borrow().clone().map(ChangedRanges::Many);
+            let mut selected = operation.selected_ranges.borrow().clone().map(ChangedRanges::Many);
 
             if self.single_select() && old_selected_index != self.selected_index.get() {
                 if old_selected_index != -1 {
-                    deselected = Some(Rc::new(vec![IndexRange::from_index(old_selected_index)]));
+                    deselected = Some(ChangedRanges::One(IndexRange::from_index(old_selected_index)));
                 }
 
                 if self.selected_index.get() != -1 {
-                    selected = Some(Rc::new(vec![IndexRange::from_index(self.selected_index.get())]));
+                    selected = Some(ChangedRanges::One(IndexRange::from_index(self.selected_index.get())));
                 }
             }
 
             let operation_deselected_items = operation.deselected_items.borrow().clone();
 
-            if deselected.as_ref().is_some_and(|ranges| !ranges.is_empty())
-                || selected.as_ref().is_some_and(|ranges| !ranges.is_empty())
+            if deselected.as_ref().is_some_and(|ranges| !ranges.as_slice().is_empty())
+                || selected.as_ref().is_some_and(|ranges| !ranges.as_slice().is_empty())
                 || operation_deselected_items.is_some()
             {
                 // If the operation was caused by Source being updated, then use a null source
                 // so that the items will appear as nulls.
                 let deselected_source =
                     if operation.is_source_update.get() { None } else { self.base.items_view() };
+                let selected_source = if self.source().is_some() { self.base.items_view() } else { None };
 
                 // If the operation contains DeselectedItems then we're notifying a source
                 // CollectionChanged event. LostFocus may have caused another item to have been
                 // selected, but it can't have caused a deselection (as it was called due to
                 // selection being lost) so we're ok to discard `deselected` here.
-                let deselected_items: Option<Rc<dyn IReadOnlySelectionList<Option<T>>>> =
-                    match operation_deselected_items {
-                        Some(items) => Some(items),
-                        None => SelectedItems::create(deselected.clone(), deselected_source)
-                            .map(|items| items as Rc<dyn IReadOnlySelectionList<Option<T>>>),
-                    };
-
-                let selected_source = if self.source().is_some() { self.base.items_view() } else { None };
-
-                let e = SelectionModelSelectionChangedEventArgsOf::new(
-                    SelectedIndexes::<T>::create(deselected).map(|indexes| indexes as Rc<dyn IReadOnlySelectionList<i32>>),
-                    SelectedIndexes::<T>::create(selected.clone())
-                        .map(|indexes| indexes as Rc<dyn IReadOnlySelectionList<i32>>),
-                    deselected_items,
-                    SelectedItems::create(selected, selected_source)
-                        .map(|items| items as Rc<dyn IReadOnlySelectionList<Option<T>>>),
+                let e = SelectionModelSelectionChangedEventArgsOf::of_change(
+                    ChangedSide { ranges: deselected, source: deselected_source },
+                    ChangedSide { ranges: selected, source: selected_source },
+                    operation_deselected_items.map(|items| items as Rc<dyn IReadOnlySelectionList<Option<T>>>),
                 );
 
                 if !self.selection_changed.is_empty() {

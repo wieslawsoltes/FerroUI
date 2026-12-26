@@ -212,7 +212,7 @@ impl AccessKeyHandler {
     /// This method can only be called once.
     fn set_owner_without_handlers(&self, owner: &Element) {
         if self.owner.borrow().is_some() {
-            panic!("AccessKeyHandler owner has already been set.");
+            crate::refuse!(State, return, "AccessKeyHandler owner has already been set.");
         }
 
         *self.owner.borrow_mut() = Some(owner.downgrade());
@@ -577,7 +577,9 @@ impl IAccessKeyHandler for AccessKeyHandler {
     }
 
     fn register(&self, access_key: &str, element: &Element) {
-        assert!(!access_key.is_empty(), "The access key cannot be empty.");
+        if access_key.is_empty() {
+            crate::refuse!(Argument, return, "The access key cannot be empty.");
+        }
 
         let key = Self::normalize_key(access_key);
         let mut registrations = self.registrations.borrow_mut();

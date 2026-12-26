@@ -22,3 +22,5 @@
 21	static_method ferroui_markup::markup::parsers::PropertyPathGrammar::parse
 22	method ferroui_markup::markup::parsers::SelectorParser::unknown_types_by_name
 23	method ferroui_markup::markup::parsers::SelectorParser::parse
+24	method ferroui_markup::markup::parsers::ContainerQueryParserError::to_string
+25	method ferroui_markup::markup::parsers::SelectorParserError::to_string

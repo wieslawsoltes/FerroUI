@@ -1,4 +1,4 @@
-use super::{IPlatformSettings, PlatformColorValues};
+use super::{IPlatformSettings, PlatformColorValues, ThermalState};
 use crate::input::platform::PlatformHotkeyConfiguration;
 use crate::input::PointerType;
 use crate::reactive::{Disposable, IDisposable};
@@ -27,10 +27,12 @@ const TOUCH_DOUBLE_TAP_SIZE: f64 = 50.0;
 #[derive(Default)]
 pub struct DefaultPlatformSettings {
     color_values: Cell<PlatformColorValues>,
+    thermal_state: Cell<ThermalState>,
     color_values_changed: Rc<HandlerList<dyn Fn(&PlatformColorValues)>>,
     preferred_application_language_changed: Rc<HandlerList<dyn Fn()>>,
     accessibility_settings_changed: Rc<HandlerList<dyn Fn()>>,
     energy_saver_changed: Rc<HandlerList<dyn Fn()>>,
+    thermal_state_changed: Rc<HandlerList<dyn Fn(ThermalState)>>,
 }
 
 impl DefaultPlatformSettings {
@@ -92,6 +94,24 @@ impl DefaultPlatformSettings {
     pub fn on_energy_saver_changed(&self) {
         for (_, handler) in self.energy_saver_changed.snapshot().iter() {
             handler();
+        }
+    }
+
+    /// Updates the stored thermal state and raises [`IPlatformSettings::thermal_state_changed`]
+    /// when it changes.
+    pub fn set_thermal_state(&self, state: ThermalState) {
+        if self.thermal_state.replace(state) != state {
+            self.on_thermal_state_changed(state);
+        }
+    }
+
+    /// Raises [`IPlatformSettings::thermal_state_changed`] on the UI thread.
+    pub fn on_thermal_state_changed(&self, state: ThermalState) {
+        if self.thermal_state_changed.is_empty() {
+            return;
+        }
+        for (_, handler) in self.thermal_state_changed.snapshot().iter() {
+            handler(state);
         }
     }
 
@@ -179,6 +199,18 @@ impl IPlatformSettings for DefaultPlatformSettings {
     fn energy_saver_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         let token = self.energy_saver_changed.add(handler);
         let handlers = self.energy_saver_changed.clone();
+        Disposable::create(move || {
+            handlers.remove(token);
+        })
+    }
+
+    fn thermal_state(&self) -> ThermalState {
+        self.thermal_state.get()
+    }
+
+    fn thermal_state_changed(&self, handler: Rc<dyn Fn(ThermalState)>) -> Rc<dyn IDisposable> {
+        let token = self.thermal_state_changed.add(handler);
+        let handlers = self.thermal_state_changed.clone();
         Disposable::create(move || {
             handlers.remove(token);
         })

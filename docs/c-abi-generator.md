@@ -220,6 +220,13 @@ they use), exports exactly the core of the selection plus those functions, and t
 fingerprint covers them. A manifest without `functions` builds `ferroui-capi` as before: the
 libraries of the samples are the same bytes.
 
+**Functions that are not compiled.** The area crates have some 13,000 functions. A library that calls
+a few of them compiles those only when `FERROUI_CAPI_FUNCTIONS` names the files or folders (as `PATH`
+does) its calls are in: the build script of the area (`src/FerroUI.CApi/selected_functions.rs`) keeps a
+function when its name is there, and always keeps the C structs and the conversions of enumerations.
+Without the variable an area has all its functions. The library of `bindings/dotnet` is built this
+way (`scripts/native_build.py`).
+
 **No roots.** Nothing names every generated function: no table, no `#[used]`, no link section, no
 registration. A static program links the functions it calls; a library exports the functions of
 its selection.
@@ -249,9 +256,41 @@ FerroStatus ferro_border_new(FerroHandle* out);
 | `Ref<Class>`, `&Class` | `FerroHandle`; out: a new handle with one reference counted. |
 | `Option<T>` in | `bool has_name` before the parameter (a handle of `0` for a class). |
 | `Option<T>` out | `bool* present` after the out-parameter (a handle of `0` for a class). |
+| a small struct (below) | `FerroHandle`; in the `_by_value` form of the function the C struct. |
+| a set of flags (`bitflags!`) | `int32_t` with the bits, and a constant for each flag. Any bits are taken. |
+| `url::Url`, `Locale` | its text, as `&str`: the address, or the BCP 47 tag (`""` is the culture without a name). |
+| `ReadOnlyMemory<u16>` | the UTF-16 units, as `&[u16]`. |
+| a list of shared objects (`Rc<dyn Trait>`, `Arc<dyn Trait>`) out | `FerroHandle*`, as a list of opaque structs. |
+| a type of `media_collection_type!` | `FerroHandle`: made of handles with `from_items`, or read with `parse`. |
+| `impl IntoIterator<Item = T>` | the items, as `Vec<T>`. |
 | text out | `char* buffer, int64_t capacity, int64_t* length`: the two-call form of `ferro_get_str` (`FERRO_BUFFER_TOO_SMALL` with the length written). |
 | `Duration` | microseconds, `int64_t`. |
 | `Result<T, E>` | the status: `FERRO_ERROR` with the text of the error in `ferro_last_error()`. |
+
+**Small structs.** A `Copy` struct of at most eight plain fields that are private has a handle, as
+every opaque value. When a constructor takes all of its fields and methods return them, by the
+names of the fields, every function that takes or returns one has a second form with the suffix
+`_by_value`, where it crosses as a C struct (`ferro_codepoint_script_by_value(const
+FerroBaseCodepoint* this, int32_t* out)`): no handle, no thread, no release. A type gets one with a
+public constructor and public getters; the model names them (`c_by_value`, `c_value_struct`).
+
+**Values that are compared.** A type with `PartialEq` that is a key (`Hash`) or the value of a
+property (`ValueTypeRegistration`) has `value_equals`, with `Hash` `value_hash`, and with `Default`
+`value_default`: what a language needs to make it a value of its own.
+
+**Opaque handles.** A handle of `opaque.rs` has the highest bit set, which no handle of an object
+has. Who may use it depends on the type:
+
+- A type that can be copied, that no method changes (`&mut self`) and whose fields are plain data down
+  to the last belongs to no thread. Its values are in a table of the process, and every function takes
+  them on every thread. The generator picks these types (`values_of_no_thread`), and the table takes
+  `Send + Sync` values only, so a wrong choice does not compile.
+- The others belong to the thread that made them. `ferro_opaque_release` takes such a handle from any
+  thread; the owner gives the reference back before it makes its next handle, or in a job of the UI
+  thread.
+
+A parameter that is an interface takes the handle of an object too, where the framework converts the
+object to the interface.
 
 **Comments.** The header says of each function what it calls, its status and its thread. The
 documentation of the framework item is in the reference documentation (#2106), not in the
@@ -402,3 +441,55 @@ a subscribe and dispose pair in the same way.
 A callback reports a failure through its return value. Nothing unwinds across the boundary in
 either direction: a panic of the framework inside a callback's caller is the status of the
 generated function.
+
+## 10. Functions that only compute
+
+A function of a value type such as `Rect::right` takes less time than a call from another language to it. The summary
+`bindings/model/ferroui-api.json` therefore has the bodies of these functions as data, in its field `pure`, and a binding can
+write them in place. FerroUI's Rust code stays the only source: the bodies are read from it with each run of `extract`.
+
+A function or a constant is in the table when the ABI has a generated function for it or another function of the table calls it, its
+object, its parameters and its result are numbers, truth values, members of enumerations without data, structs that cross as C structs (section 8) or
+an `Option` of one of these, and its body has nothing but
+
+- its parameters, locals, literals, fields and constants;
+- constructors of such structs, members of enumerations without data;
+- arithmetic, comparisons, the logical operators, casts between numbers, `if`, `return`;
+- `match`, `if let` and `?` on an `Option`;
+- `abs`, `sqrt`, the trigonometric and rounding functions, `is_nan` and its relatives, `min` and `max`;
+- `for` over a fixed array or a constant range of numbers, which is written out;
+- calls of other functions of the table.
+
+Any other body leaves the function out of the table: it is a call, as before. A function is left out too when its body has more
+than 700 parts. `src/tools/FerroUI.CApi.Generator/pure.rs` has the grammar.
+
+```json
+{"path": "ferroui_base::Rect::right", "params": [["self", "struct:ferroui_base::Rect"]], "returns": "f64",
+ "body": [["return", ["+", [".", "self", "x"], [".", "self", "width"]]]]}
+```
+
+A body is a list of statements, an expression is a name, a number of the type `i32`, a truth value or a list that starts with
+what it is:
+
+| Statement | Meaning |
+|---|---|
+| `["let", name, value]`, `["set", name, value]` | a local, another value for it; each name is used once in a function |
+| `["if", test, [...], [...]]` | the second list may be missing |
+| `["match", option, name, [...], [...]]` | the first list with the value of the option as `name`, the second without one |
+| `["return", value]`, `["fail", text]` | the result, a failure with its message (a panic in Rust) |
+
+| Expression | Meaning |
+|---|---|
+| `["f64", "0.5"]` | a number of a type other than `i32`, also `inf`, `-inf`, `nan`, `max` and `min` |
+| `[".", value, field]`, `["new", type, [field, value], ...]`, `["default", type]` | a field, a new struct, one of zeros |
+| `["enum", type, member]`, `["as", number, value]` | a member of an enumeration, a cast |
+| `["call", path, value, ...]` | another function of the table; a constant is one without parameters |
+| `["+", a, b]` and the other operators, `["neg", a]`, `["!", a]`, `["?", test, a, b]` | as in C |
+| `["some", a]`, `["none"]`, `["is_some", a]`, `["tuple", a, ...]` | options and results of several values |
+| `["sqrt", a]`, `["min", a, b]`, ... | functions of numbers by the names of Rust; `min` and `max` give NaN when one of the numbers is NaN |
+
+A binding gives the same results as the call: the operations are those of IEEE 754, in the order of the Rust code, and nothing
+may be fused or reordered. Two things are the language's own: the last digit of a trigonometric function where its library is
+another one, and a cast of a number that the integer cannot hold, which Rust ends at the limit of the type. The .NET binding writes a member as an expression when its body and those of the
+functions it calls are expressions, else as statements or as a method that the members share
+(`bindings/dotnet/tools/FerroUI.Avalonia.Generator/AbiBinder.Pure.cs`).

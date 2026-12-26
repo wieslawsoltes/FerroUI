@@ -1,3 +1,4 @@
+use super::child_order::ChangedOrders;
 use super::{
     CompositorPools, IServerCompositionLight, IServerObject, IServerRenderResource, ReadbackData, ReadbackIndices,
     ServerCompositionTarget, ServerCompositionVisual, ServerCompositorAnimations, ServerObjectId, VisualReadback,
@@ -15,7 +16,7 @@ use crate::utilities::ReleaseAtRest;
 use crate::{Matrix, PixelSize, Size, Vector};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -204,6 +205,8 @@ pub struct ServerCompositor {
     objects: RefCell<Vec<Option<Rc<dyn IServerObject>>>>,
     received_job_queue: RefCell<VecDeque<RenderThreadJob>>,
     disposed_in_batch: RefCell<Vec<ServerObjectId>>,
+    /// What the batch that is being read says of who is painted before whom.
+    pub(super) orders: ChangedOrders,
     received_post_target_job_queue: RefCell<VecDeque<RenderThreadJob>>,
     last_batch_id: Cell<i64>,
     scene_observers: RefCell<Vec<SceneObserver>>,
@@ -232,7 +235,7 @@ pub struct ServerCompositor {
     /// [`notify_batches_rendered`](Self::notify_batches_rendered).
     held_rendered: RefCell<Vec<Arc<CompositionBatch>>>,
     render_resources_invalidation_queue: RefCell<VecDeque<Rc<dyn IServerRenderResource>>>,
-    render_resources_invalidation_set: RefCell<HashSet<*const ()>>,
+    render_resources_invalidation_set: RefCell<rustc_hash::FxHashSet<*const ()>>,
     // TODO: parallel processing maybe
     visual_own_properties_recompute_pass: RefCell<VecDeque<Rc<ServerCompositionVisual>>>,
     /// What the next readback pass writes, a visual at most once.
@@ -259,6 +262,8 @@ pub struct ServerCompositor {
     diagnostic_text_renderer: RefCell<Option<Rc<super::DiagnosticTextRenderer>>>,
     _context_subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
     context_change_handler: RefCell<Option<Arc<dyn Fn(super::super::RenderContextState) + Send + Sync>>>,
+    /// Hard-capped 64 MiB LRU cache of settled static visual subtrees (`#821`).
+    subtree_cache: RefCell<super::SubtreeSurfaceCache>,
     /// Set once any `ServerSpriteVisual` or `ServerCompositionSolidColorVisual`
     /// is created so normal XAML trees with 0 opaque occluder candidates pay
     /// zero front-to-back traversal overhead (#2497).
@@ -309,6 +314,7 @@ impl ServerCompositor {
             objects: RefCell::new(Vec::new()),
             received_job_queue: RefCell::new(VecDeque::new()),
             disposed_in_batch: RefCell::new(Vec::new()),
+            orders: ChangedOrders::default(),
             received_post_target_job_queue: RefCell::new(VecDeque::new()),
             last_batch_id: Cell::new(0),
             scene_observers: RefCell::new(Vec::new()),
@@ -327,7 +333,7 @@ impl ServerCompositor {
             to_notify_rendered: RefCell::new(Vec::new()),
             held_rendered: RefCell::new(Vec::new()),
             render_resources_invalidation_queue: RefCell::new(VecDeque::new()),
-            render_resources_invalidation_set: RefCell::new(HashSet::new()),
+            render_resources_invalidation_set: RefCell::default(),
             visual_own_properties_recompute_pass: RefCell::new(VecDeque::new()),
             visual_readback_update_pass_queue: RefCell::new(Vec::new()),
             rest_pending: Cell::new(false),
@@ -342,6 +348,7 @@ impl ServerCompositor {
             diagnostic_text_renderer: RefCell::new(None),
             _context_subscriptions: RefCell::new(Vec::new()),
             context_change_handler: RefCell::new(None),
+            subtree_cache: RefCell::new(super::SubtreeSurfaceCache::default()),
             has_opaque_occluder_visuals: Cell::new(false),
         });
         let weak = Rc::downgrade(&compositor);
@@ -358,6 +365,11 @@ impl ServerCompositor {
         });
         *compositor._context_subscriptions.borrow_mut() = vec![disposed.detach(), created.detach()];
         compositor
+    }
+
+    /// Hard-capped 64 MiB LRU cache of settled static visual subtrees (`#821`).
+    pub fn subtree_cache(&self) -> &RefCell<super::SubtreeSurfaceCache> {
+        &self.subtree_cache
     }
 
     /// The object pools of the tree walks.
@@ -456,7 +468,7 @@ impl ServerCompositor {
         self.objects.borrow().iter().filter(|o| o.is_some()).count()
     }
 
-    fn insert_object(&self, id: ServerObjectId, object: Rc<dyn IServerObject>) {
+    pub(super) fn insert_object(&self, id: ServerObjectId, object: Rc<dyn IServerObject>) {
         let mut objects = self.objects.borrow_mut();
         if objects.len() <= id.index() {
             objects.resize_with(id.index() + 1, || None);
@@ -473,7 +485,15 @@ impl ServerCompositor {
 
     fn apply_pending_batches(&self) {
         let mut had_batches = false;
-        while let Some(mut batch) = self.batches.dequeue() {
+        // Take only the batches already waiting at the start of this tick before calling
+        // `notify_accepted()`. Notifying inside `while let Some(batch) = self.batches.dequeue()`
+        // lets a UI thread that finishes the next frame faster than deserialization enqueue
+        // another batch before this loop exits, starving rendering and dropping frames.
+        let mut queued = smallvec::SmallVec::<[_; 2]>::new();
+        while let Some(batch) = self.batches.dequeue() {
+            queued.push(batch);
+        }
+        for mut batch in queued {
             // The batch belongs to this frame from here on: the thread of
             // the compositor may start on the next one.
             batch.batch.notify_accepted();
@@ -517,6 +537,7 @@ impl ServerCompositor {
                     }
                 }
             }
+            self.orders.settle();
             // The objects the batch released leave the table once the whole
             // batch has been read: its jobs, which follow the dispose list,
             // resolve them.
@@ -958,6 +979,14 @@ impl ServerCompositor {
 
     /// Trims GPU texture caches, scratch surfaces, and internal pools on the render thread.
     pub fn trim_memory(&self, level: crate::platform::MemoryTrimLevel) {
+        match level {
+            crate::platform::MemoryTrimLevel::Idle => {
+                self.subtree_cache.borrow_mut().trim_inactive(120);
+            }
+            crate::platform::MemoryTrimLevel::Background | crate::platform::MemoryTrimLevel::Critical => {
+                self.subtree_cache.borrow_mut().clear();
+            }
+        }
         let Some(backend) = self.render_interface.existing_backend_context() else {
             return;
         };
@@ -979,6 +1008,7 @@ impl ServerCompositor {
     }
 
     pub fn reset_all_gpu_resources(&self) {
+        self.subtree_cache.borrow_mut().clear();
         let targets = self.active_targets.borrow().clone();
         for target in targets {
             target.reset_render_target();
@@ -1011,6 +1041,7 @@ impl ServerCompositor {
     /// Not from upstream, where these objects are finalized by the garbage
     /// collector, on the thread of the context.
     pub fn release_gpu_resources(&self) {
+        self.subtree_cache.borrow_mut().clear();
         if self.render_interface.existing_backend_context().is_none() {
             return;
         }
@@ -1066,25 +1097,22 @@ impl ServerCompositor {
         self.ui_thread_is_inside_render.get()
     }
 
-    /// Panics when the caller may not access the objects of the compositor
+    /// Refused when the caller may not access the objects of the compositor
     /// (see [`check_access`](Self::check_access)).
     pub fn verify_access(&self) {
         if !self.check_access() {
-            panic!("This object can be only accessed under compositor lock");
+            crate::refuse!(State, return, "This object can be only accessed under compositor lock");
         }
     }
 
     /// [`verify_access`](Self::verify_access) of a compositor that may be
     /// gone: no frame of a compositor that is gone is being rendered.
-    /// Returns the compositor.
-    pub fn verify_access_of(compositor: Option<&Rc<ServerCompositor>>) -> Rc<ServerCompositor> {
-        match compositor {
-            Some(compositor) => {
-                compositor.verify_access();
-                compositor.clone()
-            }
-            None => panic!("This object can be only accessed under compositor lock"),
-        }
+    /// Returns the compositor, or `None` where that was refused.
+    pub fn verify_access_of(compositor: Option<&Rc<ServerCompositor>>) -> Option<Rc<ServerCompositor>> {
+        let Some(compositor) = compositor.filter(|compositor| compositor.check_access()) else {
+            crate::refuse!(State, return None, "This object can be only accessed under compositor lock");
+        };
+        Some(compositor.clone())
     }
 
     /// Runs one frame: applies the pending batches, runs the global passes
@@ -1093,6 +1121,7 @@ impl ServerCompositor {
     ///
     /// Panics on reentrancy.
     pub fn render(&self) -> bool {
+        crate::start_time!(Frame);
         crate::rendering::native_render_scope::run(|| self.render_in_native_scope())
     }
 
@@ -1178,6 +1207,11 @@ impl ServerCompositor {
         // does not close it.
         if !drew_scene && !self.applied_batches_in_tick.get() && self.batches.note_idle_tick() {
             self.late_batch_tick_wanted.set(true);
+        }
+
+        #[cfg(any(feature = "language-binding", feature = "perf-counters"))]
+        if drew_scene || presented_held_frame {
+            crate::diagnostics::start_times::frame_drawn();
         }
 
         self.visual_readback_update_pass();

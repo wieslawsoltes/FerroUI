@@ -187,6 +187,26 @@ pub mod enums {
 
 }
 
+/// `ferroui_controls_color_picker::ColorChangedEventArgs` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroColorPickerColorChangedEventArgs {
+    pub old_color: ::ferroui_capi_base::FerroBaseColor,
+    pub new_color: ::ferroui_capi_base::FerroBaseColor,
+}
+
+impl FerroColorPickerColorChangedEventArgs {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_controls_color_picker::ColorChangedEventArgs> {
+        Ok(::ferroui_controls_color_picker::ColorChangedEventArgs::new(self.old_color.into_rust()?, self.new_color.into_rust()?))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_controls_color_picker::ColorChangedEventArgs) -> Self {
+        Self { old_color: ::ferroui_capi_base::FerroBaseColor::from_rust(&value.old_color()), new_color: ::ferroui_capi_base::FerroBaseColor::from_rust(&value.new_color()) }
+    }
+}
+
 /// Calls `ferroui_controls_color_picker::IColorPalette::color_count` (generated; see `include/ferroui_color_picker.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_color_palette_color_count(this: FerroHandle, out: *mut i32) -> FerroStatus {
@@ -326,6 +346,17 @@ pub unsafe extern "C" fn ferro_color_changed_event_args_new(old_color: ::ferroui
     })
 }
 
+/// Calls `ferroui_controls_color_picker::ColorChangedEventArgs::new` (generated; see `include/ferroui_color_picker.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_changed_event_args_new_by_value(old_color: ::ferroui_capi_base::FerroBaseColor, new_color: ::ferroui_capi_base::FerroBaseColor, out: *mut crate::color_picker::FerroColorPickerColorChangedEventArgs) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_controls_color_picker::ColorChangedEventArgs::new(old_color.into_rust()?, new_color.into_rust()?);
+        out.set(crate::color_picker::FerroColorPickerColorChangedEventArgs::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_color_picker::ColorChangedEventArgs::old_color` (generated; see `include/ferroui_color_picker.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_color_changed_event_args_old_color(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
@@ -336,6 +367,18 @@ pub unsafe extern "C" fn ferro_color_changed_event_args_old_color(this: FerroHan
             out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_color_picker::ColorChangedEventArgs::old_color` (generated; see `include/ferroui_color_picker.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_changed_event_args_old_color_by_value(this: *const crate::color_picker::FerroColorPickerColorChangedEventArgs, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_controls_color_picker::ColorChangedEventArgs::old_color(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
         Ok(())
     })
 }
@@ -354,13 +397,25 @@ pub unsafe extern "C" fn ferro_color_changed_event_args_new_color(this: FerroHan
     })
 }
 
+/// Calls `ferroui_controls_color_picker::ColorChangedEventArgs::new_color` (generated; see `include/ferroui_color_picker.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_changed_event_args_new_color_by_value(this: *const crate::color_picker::FerroColorPickerColorChangedEventArgs, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_controls_color_picker::ColorChangedEventArgs::new_color(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseColor::from_rust(&result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_color_picker::FlatColorPalette::new` (generated; see `include/ferroui_color_picker.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_flat_color_palette_new(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::FlatColorPalette::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::FlatColorPalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::FlatColorPalette, dyn ::ferroui_controls_color_picker::IColorPalette>(result, |value| value));
         Ok(())
     })
 }
@@ -383,7 +438,7 @@ pub unsafe extern "C" fn ferro_flat_half_color_palette_new(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::FlatHalfColorPalette::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::FlatHalfColorPalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::FlatHalfColorPalette, dyn ::ferroui_controls_color_picker::IColorPalette>(result, |value| value));
         Ok(())
     })
 }
@@ -406,7 +461,7 @@ pub unsafe extern "C" fn ferro_fluent_color_palette_new(out: *mut FerroHandle) -
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::FluentColorPalette::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::FluentColorPalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::FluentColorPalette, dyn ::ferroui_controls_color_picker::IColorPalette>(result, |value| value));
         Ok(())
     })
 }
@@ -417,7 +472,7 @@ pub unsafe extern "C" fn ferro_material_color_palette_new(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::MaterialColorPalette::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::MaterialColorPalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::MaterialColorPalette, dyn ::ferroui_controls_color_picker::IColorPalette>(result, |value| value));
         Ok(())
     })
 }
@@ -440,7 +495,7 @@ pub unsafe extern "C" fn ferro_material_half_color_palette_new(out: *mut FerroHa
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::MaterialHalfColorPalette::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::MaterialHalfColorPalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::MaterialHalfColorPalette, dyn ::ferroui_controls_color_picker::IColorPalette>(result, |value| value));
         Ok(())
     })
 }
@@ -463,7 +518,7 @@ pub unsafe extern "C" fn ferro_sixteen_color_palette_new(out: *mut FerroHandle) 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::SixteenColorPalette::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::SixteenColorPalette>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::SixteenColorPalette, dyn ::ferroui_controls_color_picker::IColorPalette>(result, |value| value));
         Ok(())
     })
 }
@@ -725,6 +780,17 @@ pub unsafe extern "C" fn ferro_color_picker_fluent_theme_as_style(object: FerroH
         let receiver = shim::object::<::ferroui_controls_color_picker::ColorPickerFluentTheme>(object)?;
         let result = ::ferroui_controls_color_picker::ColorPickerFluentTheme::as_style(&receiver);
         out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_base::styling::IStyle>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_color_picker::primitives::ColorPreviewer::TEMPLATE_PARTS` (generated; see `include/ferroui_color_picker.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_previewer_template_parts(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_controls_color_picker::primitives::ColorPreviewer::TEMPLATE_PARTS;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -1050,6 +1116,17 @@ pub unsafe extern "C" fn ferro_color_spectrum_pc_light_selector(buffer: *mut c_c
     })
 }
 
+/// Calls `ferroui_controls_color_picker::primitives::ColorSpectrum::TEMPLATE_PARTS` (generated; see `include/ferroui_color_picker.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_spectrum_template_parts(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_controls_color_picker::primitives::ColorSpectrum::TEMPLATE_PARTS;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_color_picker::primitives::ColorSpectrum::PSEUDO_CLASSES` (generated; see `include/ferroui_color_picker.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_color_spectrum_pseudo_classes(out: *mut FerroHandle) -> FerroStatus {
@@ -1311,6 +1388,17 @@ pub unsafe extern "C" fn ferro_color_spectrum_third_component(object: FerroHandl
         let receiver = shim::object::<::ferroui_controls_color_picker::primitives::ColorSpectrum>(object)?;
         let result = ::ferroui_controls_color_picker::primitives::ColorSpectrum::third_component(&receiver);
         out.set(crate::color_picker::enums::color_component_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_color_picker::ColorView::TEMPLATE_PARTS` (generated; see `include/ferroui_color_picker.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_color_view_template_parts(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_controls_color_picker::ColorView::TEMPLATE_PARTS;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -1961,7 +2049,7 @@ pub unsafe extern "C" fn ferro_accent_color_converter_new(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::primitives::converters::AccentColorConverter::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::primitives::converters::AccentColorConverter>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::primitives::converters::AccentColorConverter, dyn ::ferroui_base::data::converters::IValueConverter>(result, |value| value));
         Ok(())
     })
 }
@@ -1983,7 +2071,7 @@ pub unsafe extern "C" fn ferro_color_to_display_name_converter_new(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::converters::ColorToDisplayNameConverter::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::converters::ColorToDisplayNameConverter>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::converters::ColorToDisplayNameConverter, dyn ::ferroui_base::data::converters::IValueConverter>(result, |value| value));
         Ok(())
     })
 }
@@ -1994,7 +2082,7 @@ pub unsafe extern "C" fn ferro_color_to_hex_converter_new(out: *mut FerroHandle)
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::converters::ColorToHexConverter::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::converters::ColorToHexConverter>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::converters::ColorToHexConverter, dyn ::ferroui_base::data::converters::IValueConverter>(result, |value| value));
         Ok(())
     })
 }
@@ -2081,7 +2169,7 @@ pub unsafe extern "C" fn ferro_contrast_brush_converter_new(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::primitives::converters::ContrastBrushConverter::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::primitives::converters::ContrastBrushConverter>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::primitives::converters::ContrastBrushConverter, dyn ::ferroui_base::data::converters::IValueConverter>(result, |value| value));
         Ok(())
     })
 }
@@ -2118,7 +2206,7 @@ pub unsafe extern "C" fn ferro_do_nothing_for_null_converter_new(out: *mut Ferro
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::converters::DoNothingForNullConverter::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::converters::DoNothingForNullConverter>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::converters::DoNothingForNullConverter, dyn ::ferroui_base::data::converters::IValueConverter>(result, |value| value));
         Ok(())
     })
 }
@@ -2129,7 +2217,7 @@ pub unsafe extern "C" fn ferro_to_brush_converter_new(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::converters::ToBrushConverter::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::converters::ToBrushConverter>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::converters::ToBrushConverter, dyn ::ferroui_base::data::converters::IValueConverter>(result, |value| value));
         Ok(())
     })
 }
@@ -2140,7 +2228,7 @@ pub unsafe extern "C" fn ferro_to_color_converter_new(out: *mut FerroHandle) -> 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_color_picker::converters::ToColorConverter::new();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_color_picker::converters::ToColorConverter>(result));
+        out.set(::ferroui_capi_base::opaque::insert_shared_as::<::ferroui_controls_color_picker::converters::ToColorConverter, dyn ::ferroui_base::data::converters::IValueConverter>(result, |value| value));
         Ok(())
     })
 }

@@ -366,7 +366,7 @@ impl ResourceDictionary {
                             removed(e.old_items);
                             added(e.new_items);
                         }
-                        NotifyCollectionChangedAction::Reset => panic!("Dictionary reset not supported"),
+                        NotifyCollectionChangedAction::Reset => crate::refuse!(NotSupported, (), "Dictionary reset not supported"),
                         NotifyCollectionChangedAction::Move => {}
                     }
                 },
@@ -427,7 +427,7 @@ impl ResourceDictionary {
                                 removed(e.old_items);
                                 added(e.new_items);
                             }
-                            NotifyCollectionChangedAction::Reset => panic!("Dictionary reset not supported"),
+                            NotifyCollectionChangedAction::Reset => crate::refuse!(NotSupported, (), "Dictionary reset not supported"),
                         }
                     },
                 ));
@@ -491,7 +491,7 @@ impl ResourceDictionary {
         {
             let mut inner = self.inner.borrow_mut();
             if inner.contains_key(&key) {
-                panic!("An item with the same key has already been added. Key: {key}");
+                crate::refuse!(Argument, return, "An item with the same key has already been added. Key: {key}");
             }
             self.record_write(&key);
             inner.insert(key, item);
@@ -689,6 +689,8 @@ impl ResourceDictionary {
         // Avoid simple reentrancy, which could commonly occur on redefining
         // the resource.
         if self.last_deferred_item_key.borrow().as_ref() == Some(key) {
+            // The next question finds what is built now.
+            super::shared_lookups::is_made_anew();
             return None;
         }
 
@@ -712,9 +714,13 @@ impl ResourceDictionary {
             ResourceItem::Value(_) => unreachable!(),
         };
         let Ok(value) = built else {
+            // The next question builds again.
+            super::shared_lookups::is_made_anew();
             return None;
         };
-        if shared {
+        if !shared {
+            super::shared_lookups::is_made_anew();
+        } else {
             self.inner.borrow_mut().insert(key.clone(), ResourceItem::Value(value.clone()));
             // The entry holds the value now: the group can let go of what it kept for this row.
             // A development reload can restore a saved deferred entry, so the row stays

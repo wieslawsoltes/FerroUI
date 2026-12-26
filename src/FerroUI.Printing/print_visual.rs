@@ -68,6 +68,7 @@ impl VisualImpl for PrintVisualPresenter {
 
 impl PrintVisualPresenter {
     /// Field initialisation, for classes that derive from the presenter.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -80,7 +81,7 @@ impl PrintVisualPresenter {
     /// A presenter of the part `source_rect` (in the coordinates of `source`) of `source`, at
     /// `scale`.
     pub fn new(source: Ref<Visual>, source_rect: Rect, scale: f64) -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         *this.source.borrow_mut() = Some(source);
         this.source_rect.set(source_rect);
         this.scale.set(scale);

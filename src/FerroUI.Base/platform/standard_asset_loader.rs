@@ -2,7 +2,7 @@ use super::internal::{
     AssemblyDescriptor, AssemblyDescriptorResolver, EmbeddedAssetDescriptor, IAssemblyDescriptor,
     IAssemblyDescriptorResolver,
 };
-use super::{AssetAssembly, AssetStream, IAssetLoader, ASSET_SCHEME};
+use super::{AssetAssembly, AssetStream, IAssetLoader};
 use crate::utilities::{UriExtensions, UriRef};
 use std::borrow::Cow;
 use std::cell::RefCell;
@@ -26,11 +26,11 @@ impl Default for StandardAssetLoader {
 impl StandardAssetLoader {
     pub(crate) fn with_resolver(
         resolver: Box<dyn IAssemblyDescriptorResolver>,
-        assembly: Option<&AssetAssembly>,
+        assembly: Option<Rc<dyn IAssemblyDescriptor>>,
     ) -> Self {
         Self {
             assembly_descriptor_resolver: resolver,
-            default_resm_assembly: RefCell::new(assembly.map(Self::describe)),
+            default_resm_assembly: RefCell::new(assembly),
         }
     }
 
@@ -38,7 +38,7 @@ impl StandardAssetLoader {
     /// which to load embedded-resource (`resm:`) assets for which no
     /// assembly is specified.
     pub fn new(assembly: Option<&AssetAssembly>) -> Self {
-        Self::with_resolver(Box::new(AssemblyDescriptorResolver::new()), assembly)
+        Self::with_resolver(Box::new(AssemblyDescriptorResolver::new()), assembly.map(Self::describe))
     }
 
     fn describe(assembly: &AssetAssembly) -> Rc<dyn IAssemblyDescriptor> {
@@ -49,18 +49,19 @@ impl StandardAssetLoader {
         std::io::Error::new(std::io::ErrorKind::NotFound, format!("The resource {uri} could not be found."))
     }
 
-    fn try_get_asset(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> Option<Rc<EmbeddedAssetDescriptor>> {
+    /// The asset at an address, with the assembly that has it.
+    pub(crate) fn try_get_asset(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> Option<(Rc<dyn IAssemblyDescriptor>, EmbeddedAssetDescriptor)> {
         if let Some(resm) = uri.as_url().filter(|url| UriExtensions::is_resm(url)) {
             let assembly = self
                 .try_get_assembly(Some(resm))
                 .or_else(|| self.try_get_assembly(base_uri))
                 .or_else(|| self.default_resm_assembly.borrow().clone());
 
-            if let Some(resources) = assembly.as_ref().and_then(|assembly| assembly.resources()) {
+            if let Some(assembly) = assembly {
                 let resource_key = resm.path();
 
-                if let Some(asset_descriptor) = resources.get(resource_key) {
-                    return Some(asset_descriptor);
+                if let Some(asset_descriptor) = assembly.resources().and_then(|resources| resources.get(resource_key)) {
+                    return Some((assembly, asset_descriptor));
                 }
             }
         }
@@ -69,10 +70,10 @@ impl StandardAssetLoader {
 
         if UriExtensions::is_asset(&uri) {
             if let Some((assembly, path)) = self.try_get_res_asm_and_path(&uri) {
-                let resources = assembly.ferro_resources()?;
+                let asset_descriptor = assembly.ferro_resources()?.get(&path);
 
-                if let Some(asset_descriptor) = resources.get(&path) {
-                    return Some(asset_descriptor);
+                if let Some(asset_descriptor) = asset_descriptor {
+                    return Some((assembly, asset_descriptor));
                 }
             }
         }
@@ -108,6 +109,14 @@ impl StandardAssetLoader {
         None
     }
 
+    /// What the binding of another language has at an address.
+    #[cfg(feature = "language-binding")]
+    fn foreign(uri: &UriRef, base_uri: Option<&url::Url>, is_folder: bool) -> Option<(url::Url, Vec<u8>)> {
+        let uri = UriExtensions::ensure_absolute(uri, base_uri).ok()?;
+        let found = crate::language_binding::asset(&uri, is_folder)?;
+        Some((uri, found))
+    }
+
     fn try_load_assembly(&self, assembly_name: &str) -> Option<Rc<dyn IAssemblyDescriptor>> {
         self.assembly_descriptor_resolver.get_assembly(assembly_name).ok()
     }
@@ -119,6 +128,10 @@ impl IAssetLoader for StandardAssetLoader {
     }
 
     fn exists(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> bool {
+        #[cfg(feature = "language-binding")]
+        if Self::foreign(uri, base_uri, false).is_some() {
+            return true;
+        }
         self.try_get_asset(uri, base_uri).is_some()
     }
 
@@ -131,22 +144,50 @@ impl IAssetLoader for StandardAssetLoader {
         uri: &UriRef,
         base_uri: Option<&url::Url>,
     ) -> std::io::Result<(Box<dyn AssetStream>, AssetAssembly)> {
+        #[cfg(feature = "language-binding")]
+        if let Some((uri, bytes)) = Self::foreign(uri, base_uri, false) {
+            return Ok((Box::new(std::io::Cursor::new(bytes)), AssetAssembly::new(UriExtensions::authority(&uri))));
+        }
         match self.try_get_asset(uri, base_uri) {
-            Some(asset_descriptor) => Ok((asset_descriptor.get_stream(), asset_descriptor.assembly().clone())),
+            Some((_, asset_descriptor)) => Ok((asset_descriptor.get_stream(), asset_descriptor.assembly().clone())),
             None => Err(Self::not_found(uri)),
         }
     }
 
     fn get_assembly(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> Option<AssetAssembly> {
+        self.assembly_at(uri, base_uri).map(|descriptor| descriptor.assembly().clone())
+    }
+
+    fn get_assets(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> Vec<url::Url> {
+        #[cfg(feature = "language-binding")]
+        if let Some((_, assets)) = Self::foreign(uri, base_uri, true) {
+            return String::from_utf8_lossy(&assets).lines().filter_map(|asset| UriRef::parse_absolute(asset).ok()).collect();
+        }
+        self.assets_at(uri, base_uri)
+    }
+
+    fn invalidate_assembly_cache(&self, name: &str) {
+        self.assembly_descriptor_resolver.invalidate_assembly_cache(name);
+    }
+
+    fn invalidate_assembly_cache_all(&self) {
+        self.assembly_descriptor_resolver.invalidate_assembly_cache_all();
+    }
+}
+
+impl StandardAssetLoader {
+    /// The assembly an address names.
+    pub(crate) fn assembly_at(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> Option<Rc<dyn IAssemblyDescriptor>> {
         let uri = match (uri, base_uri) {
             (UriRef::Absolute(url), _) => Cow::Borrowed(url),
             (UriRef::Relative(_), Some(base_uri)) => Cow::Owned(uri.resolve(base_uri).ok()?),
             (UriRef::Relative(_), None) => return None,
         };
-        self.try_get_assembly(Some(&*uri)).map(|descriptor| descriptor.assembly().clone())
+        self.try_get_assembly(Some(&*uri))
     }
 
-    fn get_assets(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> Vec<url::Url> {
+    /// The addresses of the assets in and below a folder, or of the resources with a text in their names.
+    pub(crate) fn assets_at(&self, uri: &UriRef, base_uri: Option<&url::Url>) -> Vec<url::Url> {
         if let Some(resm) = uri.as_url().filter(|url| UriExtensions::is_resm(url)) {
             let assembly = self.try_get_assembly(Some(resm)).or_else(|| self.default_resm_assembly.borrow().clone());
 
@@ -170,23 +211,15 @@ impl IAssetLoader for StandardAssetLoader {
                 path.push('/');
             }
 
-            let name = assembly.name().unwrap_or_default();
+            let name = assembly.name().unwrap_or_default().replace(' ', "%20");
             return resources
                 .keys()
                 .filter(|key| key.starts_with(&path))
-                .filter_map(|key| UriRef::parse_absolute(&format!("{ASSET_SCHEME}://{name}{}", escape_path(key))).ok())
+                .filter_map(|key| UriRef::parse_absolute(&format!("{}://{name}{}", uri.scheme(), escape_path(key))).ok())
                 .collect();
         }
 
         Vec::new()
-    }
-
-    fn invalidate_assembly_cache(&self, name: &str) {
-        self.assembly_descriptor_resolver.invalidate_assembly_cache(name);
-    }
-
-    fn invalidate_assembly_cache_all(&self) {
-        self.assembly_descriptor_resolver.invalidate_assembly_cache_all();
     }
 }
 
@@ -201,6 +234,7 @@ fn escape_path(path: &str) -> String {
 mod tests {
     use super::super::internal::AssetMap;
     use super::*;
+    use crate::platform::ASSET_SCHEME;
     use crate::platform::{register_assets, register_manifest_resources};
     use std::collections::HashMap;
     use std::io::Read;

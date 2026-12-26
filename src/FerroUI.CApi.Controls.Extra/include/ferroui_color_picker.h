@@ -60,6 +60,12 @@
 #define FERRO_COLOR_PICKER_RGB_COMPONENT_GREEN 2
 #define FERRO_COLOR_PICKER_RGB_COMPONENT_BLUE 3
 
+/* `ferroui_controls_color_picker::ColorChangedEventArgs` as a C struct. */
+typedef struct FerroColorPickerColorChangedEventArgs {
+    FerroBaseColor old_color;
+    FerroBaseColor new_color;
+} FerroColorPickerColorChangedEventArgs;
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -108,13 +114,25 @@ FerroStatus ferro_color_spectrum_automation_peer_set_value(FerroHandle object, b
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_changed_event_args_new(FerroBaseColor old_color, FerroBaseColor new_color, FerroHandle* out);
 
+// Calls `ferroui_controls_color_picker::ColorChangedEventArgs::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_changed_event_args_new_by_value(FerroBaseColor old_color, FerroBaseColor new_color, FerroColorPickerColorChangedEventArgs* out);
+
 // Calls `ferroui_controls_color_picker::ColorChangedEventArgs::old_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_changed_event_args_old_color(FerroHandle this, FerroBaseColor* out);
 
+// Calls `ferroui_controls_color_picker::ColorChangedEventArgs::old_color`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_changed_event_args_old_color_by_value(const FerroColorPickerColorChangedEventArgs* this, FerroBaseColor* out);
+
 // Calls `ferroui_controls_color_picker::ColorChangedEventArgs::new_color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_changed_event_args_new_color(FerroHandle this, FerroBaseColor* out);
+
+// Calls `ferroui_controls_color_picker::ColorChangedEventArgs::new_color`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_changed_event_args_new_color_by_value(const FerroColorPickerColorChangedEventArgs* this, FerroBaseColor* out);
 
 // Calls `ferroui_controls_color_picker::FlatColorPalette::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -250,6 +268,12 @@ FerroStatus ferro_color_picker_fluent_theme_with_service_provider(FerroHandle sp
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_color_picker_fluent_theme_as_style(FerroHandle object, FerroHandle* out);
 
+// The named parts expected in the control template. Any thread.
+//
+// Calls `ferroui_controls_color_picker::primitives::ColorPreviewer::TEMPLATE_PARTS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_previewer_template_parts(FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_controls_color_picker::primitives::ColorPreviewer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_color_previewer_new(FerroHandle* out);
@@ -380,6 +404,12 @@ FerroStatus ferro_color_spectrum_pc_large_selector(char* buffer, int64_t capacit
 // ferro_last_error(). Any thread.
 FerroStatus ferro_color_spectrum_pc_light_selector(char* buffer, int64_t capacity, int64_t* length);
 
+// The named parts expected in the control template. Any thread.
+//
+// Calls `ferroui_controls_color_picker::primitives::ColorSpectrum::TEMPLATE_PARTS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_spectrum_template_parts(FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // The pseudo-classes set by the class. Any thread.
 //
 // Calls `ferroui_controls_color_picker::primitives::ColorSpectrum::PSEUDO_CLASSES`. Returns FERRO_OK, or a negative status with the message in
@@ -477,6 +507,12 @@ FerroStatus ferro_color_spectrum_set_shape(FerroHandle object, int32_t value);
 // Calls `ferroui_controls_color_picker::primitives::ColorSpectrum::third_component`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_color_spectrum_third_component(FerroHandle object, int32_t* out);
+
+// The named parts expected in the control template. Any thread.
+//
+// Calls `ferroui_controls_color_picker::ColorView::TEMPLATE_PARTS`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_color_view_template_parts(FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_controls_color_picker::ColorView::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

@@ -21,7 +21,9 @@ pub use graphite::{
 pub use graphite_metal_ownership::graphite_metal_ownership_fixed;
 pub use metal_libraries::register_metal_libraries;
 
+#[cfg(feature = "app-builder")]
 use ferroui_base::{FerroLocator, LocatorExtensions};
+#[cfg(feature = "app-builder")]
 use ferroui_controls::AppBuilder;
 #[cfg(any(all(target_vendor = "apple", feature = "metal"), feature = "vulkan"))]
 use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
@@ -30,6 +32,7 @@ use ferroui_skia_core::gpu::{
     register_gpu_factory, ISkiaGpu, ISkiaGpuFactory, SkiaGpuCreateOptions,
     SkiaGpuFactoryCapabilities,
 };
+#[cfg(feature = "app-builder")]
 use ferroui_skia_core::{SkiaOptions, SkiaPlatform};
 #[cfg(any(all(target_vendor = "apple", feature = "metal"), feature = "vulkan"))]
 use std::rc::Rc;
@@ -61,14 +64,19 @@ impl ISkiaGpuFactory for GraphiteMetalGpuFactory {
     ) -> Option<Rc<dyn ISkiaGpu>> {
         let features: &dyn IOptionalFeatureProvider = &**graphics_context;
         let device = features.try_get::<dyn ferroui_metal::IMetalDevice>()?;
-        if ferroui_skia_core::gpu::has_gpu_factory(|caps| caps.metal && caps.ganesh)
-            && ferroui_skia_core::__internal::current_skia_options().effective_gpu_backend()
-                == ferroui_skia_core::SkiaGpuBackendPreference::Ganesh
-        {
+        if !draws_with_metal() {
             return None;
         }
         Some(metal::GraphiteMetalSkiaGpu::new(device, options.max_resource_bytes, options.use_stencil_buffers))
     }
+}
+
+/// Whether a Metal device is drawn with by this crate: an application may ask for Ganesh, where that draws with Metal, too.
+#[cfg(all(target_vendor = "apple", feature = "metal"))]
+pub(crate) fn draws_with_metal() -> bool {
+    !ferroui_skia_core::gpu::has_gpu_factory(|caps| caps.metal && caps.ganesh)
+        || ferroui_skia_core::__internal::current_skia_options().effective_gpu_backend()
+            != ferroui_skia_core::SkiaGpuBackendPreference::Ganesh
 }
 
 /// Factory creating [`vulkan::GraphiteVulkanSkiaGpu`] for Vulkan contexts.
@@ -122,11 +130,13 @@ pub fn register_factories() {
 }
 
 /// Application builder extension enabling Skia Graphite rendering (`#2423`).
+#[cfg(feature = "app-builder")]
 pub trait SkiaGraphiteApplicationExtensions {
     /// Registers compiled Skia Graphite GPU factories and initializes [`SkiaPlatform`].
     fn use_skia_graphite(&self) -> AppBuilder;
 }
 
+#[cfg(feature = "app-builder")]
 impl SkiaGraphiteApplicationExtensions for AppBuilder {
     fn use_skia_graphite(&self) -> AppBuilder {
         self.use_rendering_subsystem(

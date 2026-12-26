@@ -52,7 +52,7 @@ pub fn context_definition(configuration: &TransformerConfiguration) -> ContextDe
     }
 }
 
-#[cfg(all(test, feature = "runtime"))]
+#[cfg(all(test, feature = "loader"))]
 mod tests {
     use super::*;
 

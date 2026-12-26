@@ -6,6 +6,8 @@
 // Ported from the Silverlight Toolkit sources as adapted by the upstream
 // project; the license text is in the `NOTICE.md` of this crate.
 
+use super::auto_complete_box::{AutoCompleteFilterPredicate, AutoCompleteSearch};
+
 /// Specifies how text in the text box portion of the
 /// [`AutoCompleteBox`](super::AutoCompleteBox) control is used to filter
 /// items specified by the `ItemsSource` property for display in the
@@ -73,4 +75,12 @@ pub enum AutoCompleteFilterMode {
     /// Specifies that a custom filter is used. This mode is used when the
     /// `TextFilter` or `ItemFilter` properties are set.
     Custom = 13,
+}
+
+impl AutoCompleteFilterMode {
+    /// The filter of the text of an item this mode stands for; `None` where it filters nothing, or an application filters.
+    #[doc(hidden)]
+    pub fn filter(self) -> Option<AutoCompleteFilterPredicate<Option<String>>> {
+        AutoCompleteSearch::get_filter(self)
+    }
 }

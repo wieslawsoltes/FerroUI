@@ -26,13 +26,19 @@
 //! - [`StyledValue`]: the form a property store keeps a value in, with [`EnumValue`] for the
 //!   members of every enumeration and the macros that state it for a type ([`styled_value!`],
 //!   [`styled_enum!`]).
+//! - [`cell`]: the cell of values that are borrowed while the program runs, for code that is copied often, and [`expected!`] for the options
+//!   of such code.
+//! - [`memory`]: an allocator for applications that gives what the thread of the user interface frees to
+//!   what it makes next ([`memory::ThreadMemory`]).
 //! - [`ferro_thread_local!`]: thread-local variables, `std::thread_local!` on every target with
 //!   thread-local statics and one table per thread on Android ([`mod@ferro_thread_local`]).
 
+pub mod cell;
 pub mod collections;
 pub mod component_model;
 pub mod events;
 pub mod invariant_numbers;
+pub mod memory;
 pub mod ferro_thread_local;
 mod i_disposable;
 mod subscription;
@@ -47,7 +53,7 @@ pub use i_disposable::IDisposable;
 pub use subscription::Subscription;
 pub use i_observable::{IObservable, IObserver, ObservableError, SubscribeGuard};
 pub use i_progress::IProgress;
-pub use styled_value::{EnumMembers, EnumValue, StyledValue};
+pub use styled_value::{EnumMembers, EnumValue, StoredShared, StyledValue};
 pub use xml_nesting::xml_nesting_is_within;
 
 #[cfg(test)]

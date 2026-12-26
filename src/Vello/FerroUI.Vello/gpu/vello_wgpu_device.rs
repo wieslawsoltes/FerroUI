@@ -122,21 +122,33 @@ fn open_pipeline_cache(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-impl Drop for VelloWgpuDevice {
-    fn drop(&mut self) {
+impl VelloWgpuDevice {
+    /// Persists the adapter's compiled `wgpu::PipelineCache` binary archive atomically to disk
+    /// so subsequent launches skip cold shader compilation (`#1667`).
+    pub(crate) fn persist_pipeline_cache(&self) {
         if let (Some(cache), Some(path)) = (&self.pipeline_cache, &self.pipeline_cache_path) {
             if !self.is_lost() {
                 if let Some(bytes) = cache.get_data() {
+                    if bytes.is_empty() {
+                        return;
+                    }
                     if let Some(parent) = path.parent() {
                         let _ = std::fs::create_dir_all(parent);
                     }
-                    let tmp = path.with_extension("bin.tmp");
+                    let tmp = path.with_extension(format!("bin.tmp.{}", std::process::id()));
                     if std::fs::write(&tmp, &bytes).is_ok() {
                         let _ = std::fs::rename(&tmp, path);
                     }
                 }
             }
         }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Drop for VelloWgpuDevice {
+    fn drop(&mut self) {
+        self.persist_pipeline_cache();
     }
 }
 

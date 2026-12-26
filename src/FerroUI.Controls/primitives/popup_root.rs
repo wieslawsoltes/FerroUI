@@ -84,12 +84,12 @@ impl FerroObjectImpl for PopupRoot {
     }
 }
 
-impl StyledElementImpl for PopupRoot {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for PopupRoot {
     /// The styling parent of the popup root: its logical parent.
     fn styling_parent(this: &Self) -> Option<StyleHostRef> {
         this.parent().map(StyleHostRef::Element)
     }
-}
+} }
 
 impl InteractiveImpl for PopupRoot {
     /// The parent control in the event route.
@@ -233,7 +233,7 @@ impl PopupRoot {
         dependency_resolver: Option<Rc<dyn IFerroDependencyResolver>>,
     ) -> Ref<Self> {
         let window_base_impl: Rc<dyn IWindowBaseImpl> = platform_impl.clone();
-        instantiate(Self {
+        instantiate!(Self {
             base: WindowBase::construct_with_resolver(window_base_impl, dependency_resolver),
             popup_impl: RefCell::new(Some(platform_impl)),
             parent_top_level: parent.downgrade(),
@@ -292,6 +292,8 @@ impl PopupRoot {
 
         self.needs_update.set(false);
         let positioner = self.platform_impl().and_then(|platform_impl| platform_impl.popup_positioner());
+        #[cfg(feature = "language-binding")]
+        let positioner = positioner.map(|own| crate::language_binding::popup_positioner(self, own));
         if let (Some(positioner), Some(parent_top_level)) = (positioner, self.parent_top_level()) {
             positioner.update_request(
                 &parent_top_level,
@@ -308,9 +310,9 @@ impl PopupRoot {
     pub fn configure_position(&self, request: PopupPositionRequest) {
         // Keep the opening pointer position while the native popup grows or shrinks.
         // A tooltip can acquire its shadow margin after the window is shown.
-        let request = if request.placement() == PlacementMode::Pointer {
-            let position = self.parent_top_level().and_then(|parent| parent.last_pointer_position());
-            request.with_pointer_position(position.unwrap_or_default())
+        let request = if request.placement() == PlacementMode::Pointer && request.pointer_position().is_none() {
+            let position = self.parent_top_level().map(|parent| parent.pointer_in_client());
+            request.with_pointer_position(position)
         } else {
             request
         };

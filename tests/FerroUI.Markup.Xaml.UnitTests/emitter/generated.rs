@@ -3868,15 +3868,7 @@ fn build_control_template_parts_xaml_deferred_0(
     // control_template_parts.xaml(1,237) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 1, 237)?;
     // control_template_parts.xaml(1,266) Content (setter chosen at run time)
-    let priority_0 = ::ferroui_base::data::BindingPriority::Template;
-    let template_binding_1 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
-    let provided_1 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_1);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_1);
-    if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 1, 266)?;
-    } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 1, 266)?, priority_0);
-    }
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::ContentControl::content_property()), 1, 266)?;
     rt::end_init(&content_presenter_0, 1, 220)?;
     rt::end_init(&border_0, 1, 151)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
@@ -4002,15 +3994,7 @@ fn build_control_theme_template_xaml_deferred_1(
     content_presenter_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&content_presenter_0).upcast::<::ferroui_controls::Control>()));
     // control_theme_template.xaml(1,253) Content (setter chosen at run time)
-    let priority_0 = ::ferroui_base::data::BindingPriority::Template;
-    let template_binding_0 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
-    let provided_0 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 1, 253)?;
-    } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 1, 253)?, priority_0);
-    }
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::ContentControl::content_property()), 1, 253)?;
     rt::end_init(&content_presenter_0, 1, 236)?;
     rt::end_init(&border_0, 1, 211)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
@@ -4157,8 +4141,7 @@ fn build_control_theme_base_class_template_xaml_deferred_3(
     // control_theme_base_class_template.xaml(1,514) Name
     rt::name_element(name_scope.as_ref(), &text_box_0, &text_box_0, "PasswordInput", 1, 514)?;
     // control_theme_base_class_template.xaml(1,506) PasswordChar
-    let priority_0 = ::ferroui_base::data::BindingPriority::Template;
-    text_box_0.set_value_with_priority(::ferroui_controls::TextBox::password_char_property(), '*', priority_0);
+    text_box_0.set_template_value(::ferroui_controls::TextBox::password_char_property(), '*');
     rt::end_init(&text_box_0, 1, 506)?;
     rt::end_init(&stack_panel_0, 1, 462)?;
     ::core::result::Result::Ok(rt::to_value(stack_panel_0.clone()))
@@ -5580,15 +5563,7 @@ fn build_template_selectors_xaml_deferred_5(
     // template_selectors.xaml(14,65) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 14, 65)?;
     // template_selectors.xaml(14,94) Content (setter chosen at run time)
-    let priority_0 = ::ferroui_base::data::BindingPriority::Template;
-    let template_binding_0 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ContentControl::content_property()));
-    let provided_0 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 14, 94)?;
-    } else {
-        content_presenter_0.set_value_with_priority(::ferroui_controls::presenters::ContentPresenter::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 14, 94)?, priority_0);
-    }
+    rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::ContentControl::content_property()), 14, 94)?;
     rt::end_init(&content_presenter_0, 14, 48)?;
     ::core::result::Result::Ok(rt::to_value(content_presenter_0.clone()))
 }
@@ -6092,8 +6067,7 @@ fn build_scoped_namespace_bindings_xaml_deferred_0(
     // scoped_namespace_bindings.xaml(1,524) Name
     rt::name_element(name_scope.as_ref(), &text_block_0, &text_block_0, "PART_Value", 1, 524)?;
     // scoped_namespace_bindings.xaml(1,514) Row
-    let priority_0 = ::ferroui_base::data::BindingPriority::Template;
-    text_block_0.set_value_with_priority(::ferroui_controls::Grid::row_property(), 11_i32, priority_0);
+    text_block_0.set_template_value(::ferroui_controls::Grid::row_property(), 11_i32);
     // scoped_namespace_bindings.xaml(1,556) Text
     let reflection_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::ReflectionBindingExtension::__markup_new_1(::std::string::String::from("(p:Grid.Row)"));
     context.push_parent(rt::to_value(reflection_binding_extension_0.clone()));

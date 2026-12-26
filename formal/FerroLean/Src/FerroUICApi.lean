@@ -7,4 +7,6 @@ import FerroLean.Src.FerroUICApi.Include
 import FerroLean.Src.FerroUICApi.MachoLinkeditAlignment
 import FerroLean.Src.FerroUICApi.Root
 import FerroLean.Src.FerroUICApi.RootFiles
+import FerroLean.Src.FerroUICApi.SelectedFunctions
+import FerroLean.Src.FerroUICApi.ValueTexts
 import FerroLean.Src.FerroUICApi.WindowAndInputAreas

@@ -74,6 +74,12 @@ FerroStatus ferro_current_thread_scheduler_instance(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_current_thread_scheduler_is_schedule_required(bool* out);
 
+// Every service a scheduler may offer (`Scheduler.Optimizations`). Any thread.
+//
+// Calls `ferroui_reactive::concurrency::SchedulerOptimization::ALL`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_scheduler_optimization_all(int32_t* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_reactive::concurrency::ImmediateScheduler::instance`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_immediate_scheduler_instance(FerroHandle* out);
@@ -185,6 +191,10 @@ FerroStatus ferro_reactive_composite_disposable_clear(FerroHandle this);
 // Calls `ferroui_reactive::disposables::CompositeDisposable::contains`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_reactive_composite_disposable_contains(FerroHandle this, FerroHandle item, bool* out);
+
+// Calls `ferroui_reactive::disposables::CompositeDisposable::to_vec`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_composite_disposable_to_vec(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroui_reactive::disposables::CompositeDisposable::is_read_only`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -334,17 +344,33 @@ FerroStatus ferro_single_assignment_disposable_set_disposable(FerroHandle this, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_stable_composite_disposable_create(FerroHandle first, FerroHandle second, FerroHandle* out);
 
+// Calls `ferroui_reactive::linq::TimeoutError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_timeout_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_reactive::linq::ArgumentOutOfRangeError::param_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_argument_out_of_range_error_param_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_reactive::linq::ArgumentOutOfRangeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_argument_out_of_range_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_reactive::linq::SequenceError::is_invalid_operation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_sequence_error_is_invalid_operation(int32_t this, bool* out);
 
+// Calls `ferroui_reactive::linq::SequenceError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sequence_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_reactive::linq::InvalidCastError::target_type`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_invalid_cast_error_target_type(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_reactive::linq::InvalidCastError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_invalid_cast_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 #ifdef __cplusplus
 }

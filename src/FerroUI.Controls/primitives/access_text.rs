@@ -36,7 +36,7 @@ impl ControlImpl for AccessText {
     }
 }
 
-impl FerroObjectImpl for AccessText {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for AccessText {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -47,7 +47,7 @@ impl FerroObjectImpl for AccessText {
             }
         });
     }
-}
+} }
 
 impl VisualImpl for AccessText {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -129,13 +129,14 @@ impl AccessText {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TextBlock::construct(), access_key: OptionCell::new(), access_keys: OptionCell::new() }
     }
 
     /// Initializes a new instance of the `AccessText` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The access key.

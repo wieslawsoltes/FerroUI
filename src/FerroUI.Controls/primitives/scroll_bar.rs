@@ -13,11 +13,12 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
 use ferroui_base::platform::{IPlatformAccessibilitySettings, IPlatformSettings};
+use ferroui_base::property_store::FollowRow;
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::{HandlerList, OptionCell};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, ferro_property, instantiate, DirectProperty, FerroObject, FerroObjectExtensions,
+    ferro_class, ferro_impl_classes, ferro_property, instantiate, BoxedValue, DirectProperty, FerroObject,
     FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Ref, Size, StaticType,
     StyledElementImpl, StyledProperty, Vector, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
     WeakRef,
@@ -71,7 +72,7 @@ pub struct ScrollBar {
     page_up_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
     page_down_button: OptionCell<(Ref<Button>, RoutedEventHandlerToken)>,
     timer: OptionCell<Rc<DispatcherTimer>>,
-    owner_subscriptions: OptionCell<Box<Vec<Subscription>>>,
+    owner_subscriptions: OptionCell<Subscription>,
     owner: OptionCell<WeakRef<ScrollViewer>>,
     last_right_click_position: Cell<Point>,
     scroll: HandlerList<dyn Fn(&ScrollEventArgs)>,
@@ -79,6 +80,8 @@ pub struct ScrollBar {
     is_expanded: Cell<bool>,
     is_dragging: Cell<bool>,
 }
+
+ferroui_base::ferro_cells!(ScrollBar { is_expanded });
 
 ferro_class!(ScrollBar: RangeBase);
 // The `markup:` part is declared here and not generated: the public methods of the class are
@@ -138,7 +141,17 @@ impl VisualImpl for ScrollBar {
     }
 }
 
-impl FerroObjectImpl for ScrollBar {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollBar {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Orientation" | "AllowAutoHide" | "Value" | "Minimum" | "Maximum" | "ViewportSize"
+                | "Visibility"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes(this.orientation());
@@ -184,7 +197,7 @@ impl FerroObjectImpl for ScrollBar {
             this.update_is_visible();
         }
     }
-}
+} }
 
 impl InputElementImpl for ScrollBar {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
@@ -385,6 +398,7 @@ impl ScrollBar {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RangeBase::construct(),
@@ -404,7 +418,7 @@ impl ScrollBar {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The amount of the scrollable content that is currently visible.
@@ -530,87 +544,52 @@ impl ScrollBar {
 
         self.dispose_owner_subscriptions();
 
-        let is_horizontal = self.orientation() == Orientation::Horizontal;
-
-        let weak = self.to_ref().downgrade();
-        let is_horizontal_now = move || {
-            weak.upgrade().map_or(is_horizontal, |this| this.orientation() == Orientation::Horizontal)
-        };
-        let extract_vector = {
-            let is_horizontal_now = is_horizontal_now.clone();
-            move |v: Vector| if is_horizontal_now() { v.x } else { v.y }
-        };
-        let extract_size = move |v: Size| if is_horizontal_now() { v.width } else { v.height };
-
-        let visibility_source = if is_horizontal {
+        let visibility_source = if self.orientation() == Orientation::Horizontal {
             ScrollViewer::horizontal_scroll_bar_visibility_property()
         } else {
             ScrollViewer::vertical_scroll_bar_visibility_property()
         };
 
-        let priority = BindingPriority::Template;
-        let source: &FerroObject = &owner;
-        let mut subscriptions: Vec<Subscription> = Vec::new();
-
-        if !self.is_set(RangeBase::maximum_property().as_property()) {
-            subscriptions.push(Subscription::new(self.bind_typed(
-                RangeBase::maximum_property(),
-                FerroObjectExtensions::get_observable_with(source, ScrollViewer::scroll_bar_maximum_property(), extract_vector.clone()),
-                priority,
-            )));
+        /// The part of a size or a vector of the scroll viewer along the scroll bar, as it lies now.
+        fn along(bar: &FerroObject, x: f64, y: f64) -> BoxedValue {
+            let is_horizontal = bar.downcast_ref::<ScrollBar>().is_some_and(|bar| bar.orientation() == Orientation::Horizontal);
+            Rc::new(if is_horizontal { x } else { y })
         }
-        if !self.is_set(RangeBase::value_property().as_property()) {
-            subscriptions.push(Subscription::new(self.bind_typed(
-                RangeBase::value_property(),
-                FerroObjectExtensions::get_observable_with(source, ScrollViewer::offset_property(), extract_vector),
-                priority,
-            )));
+        fn along_vector(bar: &FerroObject, v: Vector) -> BoxedValue {
+            along(bar, v.x, v.y)
         }
-        if !self.is_set(ScrollViewer::is_deferred_scrolling_enabled_property().as_property()) {
-            subscriptions.push(Subscription::new(self.bind_typed(
-                ScrollViewer::is_deferred_scrolling_enabled_property(),
-                FerroObjectExtensions::get_observable(source, ScrollViewer::is_deferred_scrolling_enabled_property()),
-                priority,
-            )));
+        fn along_size(bar: &FerroObject, v: Size) -> BoxedValue {
+            along(bar, v.width, v.height)
         }
-        if !self.is_set(Self::viewport_size_property().as_property()) {
-            subscriptions.push(Subscription::new(self.bind_typed(
-                Self::viewport_size_property(),
-                FerroObjectExtensions::get_observable_with(source, ScrollViewer::viewport_property(), extract_size.clone()),
-                priority,
-            )));
-        }
-        if !self.is_set(Self::visibility_property().as_property()) {
-            subscriptions.push(Subscription::new(self.bind_typed(
-                Self::visibility_property(),
-                FerroObjectExtensions::get_observable(source, visibility_source),
-                priority,
-            )));
-        }
-        if !self.is_set(Self::allow_auto_hide_property().as_property()) {
-            subscriptions.push(Subscription::new(self.bind_typed(
-                Self::allow_auto_hide_property(),
-                FerroObjectExtensions::get_observable(source, ScrollViewer::allow_auto_hide_property()),
-                priority,
-            )));
-        }
-        if !self.is_set(RangeBase::large_change_property().as_property()) {
-            subscriptions.push(Subscription::new(self.bind_typed(
-                RangeBase::large_change_property(),
-                FerroObjectExtensions::get_observable_with(source, ScrollViewer::large_change_property(), extract_size.clone()),
-                priority,
-            )));
-        }
-        if !self.is_set(RangeBase::small_change_property().as_property()) {
-            subscriptions.push(Subscription::new(self.bind_typed(
-                RangeBase::small_change_property(),
-                FerroObjectExtensions::get_observable_with(source, ScrollViewer::small_change_property(), extract_size),
-                priority,
-            )));
-        }
+        let same = |property: &'static FerroProperty, source: &'static FerroProperty| FollowRow { property, source, read: None };
+        let read = |property: &'static FerroProperty, source: &'static FerroProperty, read: fn(&FerroObject, &FerroObject) -> BoxedValue| {
+            FollowRow { property, source, read: Some(read) }
+        };
+        let deferred = ScrollViewer::is_deferred_scrolling_enabled_property().as_property();
+        let rows = [
+            read(RangeBase::maximum_property().as_property(), ScrollViewer::scroll_bar_maximum_property().as_property(), |bar, viewer| {
+                along_vector(bar, viewer.get_direct_value(ScrollViewer::scroll_bar_maximum_property()))
+            }),
+            read(RangeBase::value_property().as_property(), ScrollViewer::offset_property().as_property(), |bar, viewer| {
+                along_vector(bar, viewer.get_value(ScrollViewer::offset_property()))
+            }),
+            same(deferred, deferred),
+            read(Self::viewport_size_property().as_property(), ScrollViewer::viewport_property().as_property(), |bar, viewer| {
+                along_size(bar, viewer.get_direct_value(ScrollViewer::viewport_property()))
+            }),
+            same(Self::visibility_property().as_property(), visibility_source.as_property()),
+            same(Self::allow_auto_hide_property().as_property(), ScrollViewer::allow_auto_hide_property().as_property()),
+            read(RangeBase::large_change_property().as_property(), ScrollViewer::large_change_property().as_property(), |bar, viewer| {
+                along_size(bar, viewer.get_direct_value(ScrollViewer::large_change_property()))
+            }),
+            read(RangeBase::small_change_property().as_property(), ScrollViewer::small_change_property().as_property(), |bar, viewer| {
+                along_size(bar, viewer.get_direct_value(ScrollViewer::small_change_property()))
+            }),
+        ];
+        let followed = self.follow_unset(&owner, BindingPriority::Template, &rows);
 
         self.owner.set(Some(owner.downgrade()));
-        self.owner_subscriptions.set(Some(Box::new(subscriptions)));
+        self.owner_subscriptions.set(Some(Subscription::new(followed)));
     }
 
     fn invoke_after_delay(&self, handler: DelayedAction, delay: Duration) {

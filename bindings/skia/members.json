@@ -1,0 +1,949 @@
+{
+ "numbers": {
+  "SKColor": "u32",
+  "SKPMColor": "u32"
+ },
+ "shapes": {
+  "sk::Rect": [
+   "SKRect"
+  ],
+  "sk::IRect": [
+   "SKRectI"
+  ],
+  "sk::Point": [
+   "SKPoint"
+  ],
+  "sk::IPoint": [
+   "SKPointI"
+  ],
+  "sk::Point3": [
+   "SKPoint3"
+  ],
+  "sk::RSXform": [
+   "SKRotationScaleMatrix"
+  ],
+  "sk::Color4f": [
+   "SKColorF"
+  ],
+  "sk::Size": [
+   "SKSize"
+  ],
+  "sk::ISize": [
+   "SKSizeI"
+  ],
+  "Matrix9": [
+   "SKMatrix",
+   "SKColorSpaceXyz"
+  ],
+  "TransferFn": [
+   "SKColorSpaceTransferFn"
+  ],
+  "Primaries": [
+   "SKColorSpacePrimaries"
+  ],
+  "RoundRect": [
+   "SKRoundRect"
+  ],
+  "Style": [
+   "SKFontStyle"
+  ],
+  "FrameInfo": [
+   "SKCodecFrameInfo"
+  ],
+  "FerroSkiaSampling": [
+   "SKSamplingOptions"
+  ],
+  "FerroSkiaImageInfo": [
+   "SKImageInfo"
+  ],
+  "Run": [
+   "SKRunBuffer",
+   "SKTextRunBuffer",
+   "SKHorizontalRunBuffer",
+   "SKHorizontalTextRunBuffer",
+   "SKPositionedRunBuffer",
+   "SKPositionedTextRunBuffer",
+   "SKRotationScaleRunBuffer",
+   "SKRotationScaleTextRunBuffer",
+   "SKRawRunBuffer<float>",
+   "SKRawRunBuffer<SKPoint>",
+   "SKRawRunBuffer<SKRotationScaleMatrix>"
+  ]
+ },
+ "native": {},
+ "objects": {
+  "sk::Path": [
+   "SKPath"
+  ],
+  "sk::Font": [
+   "SKFont"
+  ],
+  "sk::Paint": [
+   "SKPaint"
+  ],
+  "sk::Region": [
+   "SKRegion"
+  ],
+  "sk::TextBlob": [
+   "SKTextBlob"
+  ],
+  "sk::TextBlobBuilder": [
+   "SKTextBlobBuilder"
+  ],
+  "sk::Typeface": [
+   "SKTypeface"
+  ],
+  "sk::FontStyleSet": [
+   "SKFontStyleSet"
+  ],
+  "sk::Image": [
+   "SKImage"
+  ],
+  "sk::Bitmap": [
+   "SKBitmap"
+  ],
+  "sk::Canvas": [
+   "SKCanvas"
+  ],
+  "sk::ColorSpace": [
+   "SKColorSpace"
+  ],
+  "sk::ColorFilter": [
+   "SKColorFilter"
+  ],
+  "sk::ImageFilter": [
+   "SKImageFilter"
+  ],
+  "sk::MaskFilter": [
+   "SKMaskFilter"
+  ],
+  "sk::Shader": [
+   "SKShader"
+  ],
+  "sk::Blender": [
+   "SKBlender"
+  ],
+  "sk::Data": [
+   "SKData"
+  ],
+  "sk::Picture": [
+   "SKPicture"
+  ],
+  "sk::Surface": [
+   "SKSurface"
+  ],
+  "sk::OpBuilder": [
+   "SKPath.OpBuilder"
+  ],
+  "Codec": [
+   "SKCodec"
+  ],
+  "DirectContext": [
+   "GRContext",
+   "GRRecordingContext"
+  ],
+  "BackendTexture": [
+   "GRBackendTexture"
+  ],
+  "GraphiteContext": [
+   "SKGraphiteContext"
+  ],
+  "Recorder": [
+   "SKGraphiteRecorder"
+  ],
+  "Texture": [
+   "SKGraphiteBackendTexture"
+  ],
+  "PathIterator": [
+   "SKPath.Iterator"
+  ],
+  "PathRawIterator": [
+   "SKPath.RawIterator"
+  ],
+  "RegionRectIterator": [
+   "SKRegion.RectIterator"
+  ],
+  "RegionClipIterator": [
+   "SKRegion.ClipIterator"
+  ],
+  "RegionSpanIterator": [
+   "SKRegion.SpanIterator"
+  ]
+ },
+ "borrowed": [
+  "sk::Font"
+ ],
+ "handles": {
+  "SKPath": {
+   "read": "SyncNativeHandle()",
+   "write": "NativeWrite()",
+   "written": "NativeWritten()"
+  },
+  "SKFont": {
+   "read": "EnsureNativeSynced()"
+  },
+  "SKPaint": {
+   "read": "EnsureNativePaintSynced()"
+  },
+  "SKBitmap": {
+   "read": "NativeRead()",
+   "write": "NativeWrite()"
+  },
+  "SKCanvas": {
+   "alone": true
+  },
+  "SKCodec": {
+   "alone": true
+  },
+  "GRContext": {
+   "alone": true
+  },
+  "GRRecordingContext": {
+   "alone": true
+  },
+  "SKFontStyleSet": {
+   "alone": true
+  },
+  "SKTextBlobBuilder": {
+   "alone": true
+  },
+  "SKPath.OpBuilder": {
+   "alone": true
+  },
+  "SKPath.Iterator": {
+   "alone": true
+  },
+  "SKPath.RawIterator": {
+   "alone": true
+  },
+  "SKRegion.RectIterator": {
+   "alone": true
+  },
+  "SKRegion.ClipIterator": {
+   "alone": true
+  },
+  "SKRegion.SpanIterator": {
+   "alone": true
+  }
+ },
+ "ready": {
+  "SKCanvas": "Flush();",
+  "SKSurface.Flush": "_canvas?.Flush();",
+  "GRContext.Flush": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();",
+  "GRContext.Submit": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();",
+  "GRContext.AbandonContext": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();",
+  "GRContext.PurgeResources": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();",
+  "GRContext.PurgeUnlockedResources": "global::FerroUI.SkiaSharp.Interop.FerroSkiaRing.Current.Flush();"
+ },
+ "receivers": {
+  "SKPaint": {
+   "prefix": "font",
+   "object": "sk::Font",
+   "self": "sk::Paint",
+   "get": "GetOrCreateCachedFont()",
+   "encoding": "TextEncoding"
+  }
+ },
+ "passed": {
+  "SKColorSpaceXyz": {
+   "take": "*.Values",
+   "floats": 9,
+   "make": "new global::SkiaSharp.SKColorSpaceXyz(@)"
+  },
+  "SKColorSpacePrimaries": {
+   "take": "*.Values",
+   "floats": 8,
+   "make": "new global::SkiaSharp.SKColorSpacePrimaries(@)"
+  },
+  "SKColorSpaceTransferFn": {
+   "take": "*.Values",
+   "floats": 7,
+   "make": "new global::SkiaSharp.SKColorSpaceTransferFn(@)"
+  },
+  "SKRoundRect": {
+   "take": "*.Floats()",
+   "floats": 12,
+   "give": "*.SetFloats(@)",
+   "make": "global::SkiaSharp.SKRoundRect.FromFloats(@)"
+  },
+  "SKFontStyle": {
+   "take": "new int[] { *.Weight, *.Width, (int)*.Slant }",
+   "floats": 3,
+   "element": "int",
+   "make": "new global::SkiaSharp.SKFontStyle(@[0], @[1], (global::SkiaSharp.SKFontStyleSlant)@[2])"
+  },
+  "SKSamplingOptions": {
+   "take": "*.ToNative()"
+  },
+  "SKImageInfo": {
+   "take": "*.ToNative()",
+   "keep": "*.ColorSpace"
+  },
+  "SKRunBuffer": {
+   "take": "*._run",
+   "plain": "global::SkiaSharp.SKRawRunBuffer<byte>",
+   "make": "new global::SkiaSharp.SKRunBuffer(@)"
+  },
+  "SKTextRunBuffer": {
+   "take": "*._run",
+   "plain": "global::SkiaSharp.SKRawRunBuffer<byte>",
+   "make": "new global::SkiaSharp.SKTextRunBuffer(@)"
+  },
+  "SKHorizontalRunBuffer": {
+   "take": "*._run",
+   "plain": "global::SkiaSharp.SKRawRunBuffer<byte>",
+   "make": "new global::SkiaSharp.SKHorizontalRunBuffer(@)"
+  },
+  "SKHorizontalTextRunBuffer": {
+   "take": "*._run",
+   "plain": "global::SkiaSharp.SKRawRunBuffer<byte>",
+   "make": "new global::SkiaSharp.SKHorizontalTextRunBuffer(@)"
+  },
+  "SKPositionedRunBuffer": {
+   "take": "*._run",
+   "plain": "global::SkiaSharp.SKRawRunBuffer<byte>",
+   "make": "new global::SkiaSharp.SKPositionedRunBuffer(@)"
+  },
+  "SKPositionedTextRunBuffer": {
+   "take": "*._run",
+   "plain": "global::SkiaSharp.SKRawRunBuffer<byte>",
+   "make": "new global::SkiaSharp.SKPositionedTextRunBuffer(@)"
+  },
+  "SKRotationScaleRunBuffer": {
+   "take": "*._run",
+   "plain": "global::SkiaSharp.SKRawRunBuffer<byte>",
+   "make": "new global::SkiaSharp.SKRotationScaleRunBuffer(@)"
+  },
+  "SKRotationScaleTextRunBuffer": {
+   "take": "*._run",
+   "plain": "global::SkiaSharp.SKRawRunBuffer<byte>",
+   "make": "new global::SkiaSharp.SKRotationScaleTextRunBuffer(@)"
+  }
+ },
+ "gathered": [
+  "SKFontStyle"
+ ],
+ "made": {
+  "SKPoint": [
+   [
+    "x",
+    "y"
+   ],
+   [
+    "hOffset",
+    "vOffset"
+   ]
+  ],
+  "SKFontStyle": [
+   [
+    "weight",
+    "width",
+    "slant"
+   ]
+  ]
+ },
+ "names": {
+  "fboId": "FramebufferObjectId"
+ },
+ "prefixes": {},
+ "functions": {
+  "SKFont.ContainsGlyph": [
+   "font_contains_glyphs"
+  ],
+  "SKPaint.GetTextIntercepts": [
+   "font_get_text_intercepts",
+   "text_blob_get_intercepts"
+  ],
+  "SKFontStyleSet.this": [
+   "font_style_set_style"
+  ],
+  "SKRoundRect.Transform": [
+   "round_rect_try_transform"
+  ],
+  "SKRoundRect.AllCornersCircular": [
+   "round_rect_check_all_corners_circular"
+  ],
+  "SKColorSpaceIccProfile.ToColorSpaceXyz": [
+   "color_space_to_color_space_xyz"
+  ],
+  "SKSwizzle.SwapRedBlue": [
+   "swizzle_swap_red_blue",
+   "swizzle_swap_red_blue_bytes"
+  ],
+  "SKPixmap.Erase": [
+   "pixmap_erase",
+   "pixmap_erase_f"
+  ],
+  "GRContext.PurgeUnlockedResources": [
+   "gr_context_purge_unlocked_resources",
+   "gr_context_purge_unlocked_resources_bytes"
+  ],
+  "SkiaExtensions.ToGlSizedFormat": [
+   "skia_extensions_to_gl_sized_format"
+  ],
+  "SKTextBlobBuilder.AllocateRun": [
+   "text_blob_builder_allocate_run"
+  ],
+  "SKTextBlobBuilder.AllocateHorizontalRun": [
+   "text_blob_builder_allocate_horizontal_run"
+  ],
+  "SKTextBlobBuilder.AllocatePositionedRun": [
+   "text_blob_builder_allocate_positioned_run"
+  ],
+  "SKTextBlobBuilder.AllocateRotationScaleRun": [
+   "text_blob_builder_allocate_rotation_scale_run"
+  ],
+  "SKTextBlobBuilder.AllocateTextRun": [
+   "text_blob_builder_allocate_run"
+  ],
+  "SKTextBlobBuilder.AllocateHorizontalTextRun": [
+   "text_blob_builder_allocate_horizontal_run"
+  ],
+  "SKTextBlobBuilder.AllocatePositionedTextRun": [
+   "text_blob_builder_allocate_positioned_run"
+  ],
+  "SKTextBlobBuilder.AllocateRotationScaleTextRun": [
+   "text_blob_builder_allocate_rotation_scale_run"
+  ],
+  "SKTextBlobBuilder.AllocateRawRun": [
+   "text_blob_builder_allocate_run"
+  ],
+  "SKTextBlobBuilder.AllocateRawHorizontalRun": [
+   "text_blob_builder_allocate_horizontal_run"
+  ],
+  "SKTextBlobBuilder.AllocateRawPositionedRun": [
+   "text_blob_builder_allocate_positioned_run"
+  ],
+  "SKTextBlobBuilder.AllocateRawRotationScaleRun": [
+   "text_blob_builder_allocate_rotation_scale_run"
+  ],
+  "SKTextBlobBuilder.AllocateRawTextRun": [
+   "text_blob_builder_allocate_run"
+  ],
+  "SKTextBlobBuilder.AllocateRawHorizontalTextRun": [
+   "text_blob_builder_allocate_horizontal_run"
+  ],
+  "SKTextBlobBuilder.AllocateRawPositionedTextRun": [
+   "text_blob_builder_allocate_positioned_run"
+  ],
+  "SKTextBlobBuilder.AllocateRawRotationScaleTextRun": [
+   "text_blob_builder_allocate_rotation_scale_run"
+  ],
+  "SKImage.FromTexture": [
+   "image_from_texture",
+   "image_from_graphite_texture"
+  ]
+ },
+ "own": [
+  "graphite_recorder_texture_of_image",
+  "gr_context_has_vulkan",
+  "gr_context_create_vulkan",
+  "gr_backend_texture_create_vulkan",
+  "gr_backend_render_target_create_vulkan",
+  "graphite_context_create_vulkan",
+  "bitmap_get_pixel_colors",
+  "canvas_save_layer",
+  "graphite_context_max_budgeted_bytes",
+  "graphite_context_set_max_budgeted_bytes",
+  "font_set_flags",
+  "paint_set_color_f",
+  "gr_context_create_gl",
+  "surface_create",
+  "surface_create_budgeted",
+  "surface_create_target",
+  "surface_create_texture",
+  "surface_create_graphite",
+  "surface_create_graphite_texture"
+ ],
+ "limits": {
+  "SKPath.AddRect": {
+   "startIndex": 3
+  }
+ },
+ "paired": {
+  "SKShader.CreateLinearGradient": [
+   "colors",
+   "colorPos"
+  ],
+  "SKShader.CreateRadialGradient": [
+   "colors",
+   "colorPos"
+  ],
+  "SKShader.CreateSweepGradient": [
+   "colors",
+   "colorPos"
+  ],
+  "SKShader.CreateTwoPointConicalGradient": [
+   "colors",
+   "colorPos"
+  ]
+ },
+ "forwards": {
+  "SKCanvas.DrawBitmapLattice": [
+   "DrawImageLattice"
+  ],
+  "SKCanvas.DrawBitmapNinePatch": [
+   "DrawImageNinePatch"
+  ],
+  "SkiaExtensions.ToSamplingOptions": [
+   "SKSamplingOptions.FromFilterQuality"
+  ],
+  "SKImage.FromPixelCopy": [
+   "FromPixelCopy",
+   "FromPixels"
+  ],
+  "SKPointI.Normalize": [
+   "SKPoint.Normalize"
+  ],
+  "SKPointI.Reflect": [
+   "SKPoint.Reflect"
+  ],
+  "SKPMColor.explicit": [
+   "PreMultiply",
+   "UnPreMultiply"
+  ],
+  "SKTypeface.FromStream": [
+   "FromStream",
+   "FromData"
+  ]
+ },
+ "ignored": {},
+ "defaults": {
+  "SKCanvas.DrawTextOnPath": {
+   "warp_glyphs": 1,
+   "text_align": "(int)paint.TextAlign"
+  },
+  "SKCodec.StartScanlineDecode": {
+   "zero_initialized": 1,
+   "prior_frame": -1
+  },
+  "SKCodec.StartIncrementalDecode": {
+   "zero_initialized": 1,
+   "prior_frame": -1
+  },
+  "SKImage.FromAdoptedTexture": {
+   "origin": 1,
+   "alpha": 2
+  },
+  "SKCanvas.DrawAtlas": {
+   "colors": null
+  },
+  "SKCanvas.DrawImageLattice": {
+   "colors": null
+  },
+  "SKShader.CreateSweepGradient": {
+   "tile_mode": 0,
+   "start_angle": "0f",
+   "end_angle": "360f"
+  },
+  "GRContext.Flush": {
+   "submit": 1,
+   "synchronous": 0
+  },
+  "SKSurface.Flush": {
+   "submit": 1,
+   "synchronous": 0
+  },
+  "SKImage.ToTextureImage": {
+   "mipmapped": 0,
+   "budgeted": 1
+  },
+  "SKRoundRect.AllCornersCircular": {
+   "tolerance": "1f / 4096f"
+  },
+  "SKFontManager.MatchCharacter": {
+   "weight": 400,
+   "width": 5,
+   "slant": 0
+  },
+  "SKSwizzle.SwapRedBlue": {
+   "src": "pixels",
+   "count": "pixels.Length / 4"
+  },
+  "SKPaint.GetFillPath": {
+   "resScale": "1f"
+  },
+  "SKImage.FromTexture": {
+   "origin": 1,
+   "alpha": 2,
+   "color_space": null
+  }
+ },
+ "zero": [
+  "tile_x",
+  "tile_y",
+  "filter_mode",
+  "frame_index",
+  "text_byte_count"
+ ],
+ "optional": [
+  "input",
+  "crop_rect",
+  "foreground",
+  "background",
+  "paint",
+  "cull_rect",
+  "matrix",
+  "local_matrix",
+  "sampling",
+  "subset",
+  "bounds",
+  "rect_types",
+  "color_pos",
+  "colorspace",
+  "context",
+  "family_name",
+  "bcp47",
+  "origin",
+  "bitmap_info",
+  "offset",
+  "rect",
+  "value"
+ ],
+ "required": [
+  "SKImage.FromTexture.context",
+  "SKImage.FromAdoptedTexture.context",
+  "SKImage.ToTextureImage.context"
+ ],
+ "texts": [
+  "text",
+  "str",
+  "buffer",
+  "glyphs",
+  "codepoints"
+ ],
+ "exact": {
+  "SKMaskFilter.CreateTable": 256,
+  "SKColorFilter.CreateHslaColorMatrix": 20,
+  "SKPath.Iterator.Next": 4,
+  "SKPath.RawIterator.Next": 4
+ },
+ "room": {
+  "path_convert_conic_to_quads": {
+   "room": "2 * @ + 1"
+  },
+  "font_break_text": {
+   "units": true
+  }
+ },
+ "conversions": {
+  "SKStream -> SKData": {
+   "call": "*.GetData()",
+   "owned": true
+  },
+  "IO.Stream -> SKData": {
+   "call": "global::SkiaSharp.SKData.Create(*)",
+   "owned": true
+  },
+  "SKData -> SKStreamAsset": {
+   "call": "new global::SkiaSharp.SKMemoryStream(*)"
+  },
+  "SKData -> SKCodec": {
+   "call": "global::SkiaSharp.SKCodec.Create(*)",
+   "owned": true
+  },
+  "SKStream -> SKCodec": {
+   "call": "global::SkiaSharp.SKCodec.Create(*)",
+   "owned": true
+  },
+  "IO.Stream -> SKCodec": {
+   "call": "global::SkiaSharp.SKCodec.Create(*)",
+   "owned": true
+  },
+  "string -> SKCodec": {
+   "call": "global::SkiaSharp.SKCodec.Create(*)",
+   "owned": true
+  },
+  "IO.Stream -> SKStream": {
+   "call": "new global::SkiaSharp.SKManagedStream(*)",
+   "owned": true
+  },
+  "SKPath -> SKRegion": {
+   "call": "new global::SkiaSharp.SKRegion(*)",
+   "owned": true
+  },
+  "SKBitmap -> SKImage": {
+   "call": "global::SkiaSharp.SKImage.FromBitmap(*)",
+   "owned": true
+  },
+  "SKPointI -> SKPoint": {
+   "call": "new global::SkiaSharp.SKPoint(*.X, *.Y)"
+  },
+  "SKPoint -> SKPointI": {
+   "call": "global::SkiaSharp.SKPointI.Truncate(*)"
+  },
+  "SKFilterQuality -> SKSamplingOptions": {
+   "call": "global::SkiaSharp.SKSamplingOptions.FromFilterQuality(*)"
+  },
+  "SKColorSpaceIccProfile -> SKColorSpace": {
+   "call": "global::SkiaSharp.SKColorSpace.CreateIcc(*)",
+   "owned": true
+  },
+  "byte[] -> SKData": {
+   "call": "global::SkiaSharp.SKData.CreateCopy(*)",
+   "owned": true
+  },
+  "ReadOnlySpan<byte> -> SKCodec": {
+   "call": "global::SkiaSharp.SKCodec.Create(global::SkiaSharp.SKData.CreateCopy(*))",
+   "owned": true
+  },
+  "byte[] -> SKCodec": {
+   "call": "global::SkiaSharp.SKCodec.Create(global::SkiaSharp.SKData.CreateCopy(*))",
+   "owned": true
+  }
+ },
+ "through": {},
+ "bases": {
+  "SkiaSharp.SKRuntimeEffectBuilderException..ctor(string message)": "message"
+ },
+ "computed": [
+  "SKColorSpaceXyz.Values"
+ ],
+ "values": {
+  "GRContextOptions": {
+   "defaults": {
+    "RuntimeProgramCacheSize": "256",
+    "GlyphCacheTextureMaximumBytes": "2048 * 1024 * 4",
+    "AllowPathMaskCaching": "true",
+    "BufferMapThreshold": "-1"
+   }
+  },
+  "SKCodecOptions": {
+   "defaults": {
+    "ZeroInitialized": "global::SkiaSharp.SKZeroInitialized.No",
+    "PriorFrame": "-1"
+   }
+  },
+  "SKPngEncoderOptions": {
+   "stored": [
+    "FilterFlags",
+    "ZLibLevel"
+   ]
+  },
+  "SKSurfaceProperties": {
+   "stored": [
+    "Flags",
+    "PixelGeometry"
+   ]
+  },
+  "SKColorSpaceXyz": {
+   "fields": [
+    "_m00",
+    "_m01",
+    "_m02",
+    "_m10",
+    "_m11",
+    "_m12",
+    "_m20",
+    "_m21",
+    "_m22"
+   ],
+   "floats": [
+    "_m00",
+    "_m01",
+    "_m02",
+    "_m10",
+    "_m11",
+    "_m12",
+    "_m20",
+    "_m21",
+    "_m22"
+   ],
+   "set": true,
+   "declare": [
+    "private float _m00, _m01, _m02, _m10, _m11, _m12, _m20, _m21, _m22;"
+   ]
+  },
+  "SKColorSpacePrimaries": {
+   "fields": [
+    "RX",
+    "RY",
+    "GX",
+    "GY",
+    "BX",
+    "BY",
+    "WX",
+    "WY"
+   ],
+   "floats": [
+    "RX",
+    "RY",
+    "GX",
+    "GY",
+    "BX",
+    "BY",
+    "WX",
+    "WY"
+   ]
+  },
+  "SKPMColor": {
+   "fields": [
+    "_color"
+   ],
+   "number": "uint",
+   "bytes": [
+    "global::SkiaSharp.SKImageInfo.PlatformColor*Shift",
+    [
+     "Alpha",
+     "Red",
+     "Green",
+     "Blue"
+    ]
+   ],
+   "declare": [
+    "private readonly uint _color;"
+   ],
+   "text": "$\"#{Alpha:x2}{Red:x2}{Green:x2}{Blue:x2}\""
+  },
+  "SKPixmap": {
+   "with": "new global::SkiaSharp.SKPixmap(Info.*, GetPixels(), RowBytes)"
+  },
+  "SKRawRunBuffer": {
+   "spans": {
+    "Glyphs": [
+     "_glyphs",
+     "_size"
+    ],
+    "Positions": [
+     "_positions",
+     "_size"
+    ],
+    "Text": [
+     "_text",
+     "_textSize"
+    ],
+    "Clusters": [
+     "_clusters",
+     "_textSize"
+    ]
+   },
+   "declare": [
+    "internal readonly nint _glyphs, _positions, _text, _clusters, _size, _textSize;"
+   ]
+  },
+  "SKRunBuffer": {
+   "spans": {
+    "Glyphs": [
+     "_run._glyphs",
+     "_run._size"
+    ]
+   },
+   "reads": {
+    "Size": "(int)_run._size"
+   },
+   "declare": [
+    "internal global::SkiaSharp.SKRawRunBuffer<byte> _run;",
+    "internal SKRunBuffer(global::SkiaSharp.SKRawRunBuffer<byte> run) { _run = run; }"
+   ]
+  },
+  "SKTextRunBuffer": {
+   "spans": {
+    "Text": [
+     "_run._text",
+     "_run._textSize"
+    ],
+    "Clusters": [
+     "_run._clusters",
+     "_run._textSize"
+    ]
+   },
+   "reads": {
+    "TextSize": "(int)_run._textSize"
+   },
+   "declare": [
+    "internal SKTextRunBuffer(global::SkiaSharp.SKRawRunBuffer<byte> run) : base(run) { }"
+   ]
+  },
+  "SKHorizontalRunBuffer": {
+   "spans": {
+    "Positions": [
+     "_run._positions",
+     "_run._size"
+    ]
+   },
+   "declare": [
+    "internal SKHorizontalRunBuffer(global::SkiaSharp.SKRawRunBuffer<byte> run) : base(run) { }"
+   ]
+  },
+  "SKHorizontalTextRunBuffer": {
+   "spans": {
+    "Positions": [
+     "_run._positions",
+     "_run._size"
+    ]
+   },
+   "declare": [
+    "internal SKHorizontalTextRunBuffer(global::SkiaSharp.SKRawRunBuffer<byte> run) : base(run) { }"
+   ]
+  },
+  "SKPositionedRunBuffer": {
+   "spans": {
+    "Positions": [
+     "_run._positions",
+     "_run._size"
+    ]
+   },
+   "declare": [
+    "internal SKPositionedRunBuffer(global::SkiaSharp.SKRawRunBuffer<byte> run) : base(run) { }"
+   ]
+  },
+  "SKPositionedTextRunBuffer": {
+   "spans": {
+    "Positions": [
+     "_run._positions",
+     "_run._size"
+    ]
+   },
+   "declare": [
+    "internal SKPositionedTextRunBuffer(global::SkiaSharp.SKRawRunBuffer<byte> run) : base(run) { }"
+   ]
+  },
+  "SKRotationScaleRunBuffer": {
+   "spans": {
+    "Positions": [
+     "_run._positions",
+     "_run._size"
+    ]
+   },
+   "declare": [
+    "internal SKRotationScaleRunBuffer(global::SkiaSharp.SKRawRunBuffer<byte> run) : base(run) { }"
+   ]
+  },
+  "SKRotationScaleTextRunBuffer": {
+   "spans": {
+    "Positions": [
+     "_run._positions",
+     "_run._size"
+    ]
+   },
+   "declare": [
+    "internal SKRotationScaleTextRunBuffer(global::SkiaSharp.SKRawRunBuffer<byte> run) : base(run) { }"
+   ]
+  }
+ },
+ "constants": {
+  "SKCodecOptions.Default": "new global::SkiaSharp.SKCodecOptions(global::SkiaSharp.SKZeroInitialized.No)",
+  "SKPngEncoderOptions.Default": "new global::SkiaSharp.SKPngEncoderOptions(global::SkiaSharp.SKPngEncoderFilterFlags.AllFilters, 6)",
+  "SKDocumentPdfMetadata.Default": "new global::SkiaSharp.SKDocumentPdfMetadata(DefaultRasterDpi, DefaultEncodingQuality)",
+  "SKColorSpacePrimaries.Empty": "default",
+  "SKColorSpaceTransferFn.Empty": "default",
+  "SKColorSpaceXyz.Empty": "default",
+  "SKColors.Empty": "default",
+  "SKColorSpaceXyz.Identity": "new global::SkiaSharp.SKColorSpaceXyz(1, 0, 0, 0, 1, 0, 0, 0, 1)",
+  "SKColorSpaceXyz.Xyz": "Identity",
+  "SKColorSpaceXyz.Srgb": "new global::SkiaSharp.SKColorSpaceXyz(0x6FA2 / 65536f, 0x6299 / 65536f, 0x24A0 / 65536f, 0x38F5 / 65536f, 0xB785 / 65536f, 0x0F84 / 65536f, 0x0390 / 65536f, 0x18DA / 65536f, 0xB6CF / 65536f)",
+  "SKColorSpaceXyz.AdobeRgb": "new global::SkiaSharp.SKColorSpaceXyz(0x9C18 / 65536f, 0x348D / 65536f, 0x2631 / 65536f, 0x4FA5 / 65536f, 0xA02C / 65536f, 0x102F / 65536f, 0x04FC / 65536f, 0x0F95 / 65536f, 0xBE9C / 65536f)",
+  "SKColorSpaceXyz.DisplayP3": "new global::SkiaSharp.SKColorSpaceXyz(0.515102f, 0.291965f, 0.157153f, 0.241182f, 0.692236f, 0.0665819f, -0.00104941f, 0.0418818f, 0.784378f)",
+  "SKColorSpaceXyz.Rec2020": "new global::SkiaSharp.SKColorSpaceXyz(0.673459f, 0.165661f, 0.125100f, 0.279033f, 0.675338f, 0.0456288f, -0.00193139f, 0.0299794f, 0.797162f)",
+  "SKCodec.MinBufferedBytesNeeded": "32",
+  "SkiaSharpVersion.Native": "NativeMinimum",
+  "SkiaSharpVersion.NativeMinimum": "new global::System.Version(typeof(global::SkiaSharp.SkiaSharpVersion).Assembly.GetName().Version.Minor, 0)",
+  "PlatformConfiguration.Is64Bit": "global::System.IntPtr.Size == 8",
+  "PlatformConfiguration.IsArm": "global::System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture is global::System.Runtime.InteropServices.Architecture.Arm or global::System.Runtime.InteropServices.Architecture.Arm64",
+  "PlatformConfiguration.IsGlibc": "global::System.OperatingSystem.IsLinux() && !global::System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier.Contains(\"musl\")",
+  "PlatformConfiguration.IsLinux": "global::System.OperatingSystem.IsLinux()",
+  "PlatformConfiguration.IsMac": "global::System.OperatingSystem.IsMacOS()",
+  "PlatformConfiguration.IsUnix": "!global::System.OperatingSystem.IsWindows()",
+  "PlatformConfiguration.IsWindows": "global::System.OperatingSystem.IsWindows()"
+ }
+}

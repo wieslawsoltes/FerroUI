@@ -136,24 +136,26 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_managed_drag_drop_service_is_dragging(0, std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_is_dragging");
     assert!(unsafe { ferro_managed_drag_drop_service_payload(0, std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_payload");
     assert!(unsafe { ferro_managed_drag_drop_service_data_format(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_data_format");
+    assert!(unsafe { ferro_managed_drag_drop_service_effects(0, std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_effects");
     assert!(unsafe { ferro_managed_drag_drop_service_origin_top_level(0, std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_origin_top_level");
     assert!(unsafe { ferro_managed_drag_drop_service_current_client_position(0, std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_current_client_position");
     assert!(unsafe { ferro_managed_drag_drop_service_screen_position(0, std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_screen_position");
     assert!(unsafe { ferro_managed_drag_drop_service_drag_started(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_drag_started");
     assert!(unsafe { ferro_managed_drag_drop_service_drag_ended(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_drag_ended");
     assert!(unsafe { ferro_managed_drag_drop_service_drag_moved(0, None, std::ptr::null_mut(), None, std::ptr::null_mut()) } < 0, "ferro_managed_drag_drop_service_drag_moved");
+    assert!(unsafe { ferro_managed_drag_drop_service_begin(0, 0, 0, false, std::ptr::null(), 0, 0, zeroed()) } < 0, "ferro_managed_drag_drop_service_begin");
     assert!(ferro_managed_drag_drop_service_move(0, zeroed()) < 0, "ferro_managed_drag_drop_service_move");
     assert!(ferro_managed_drag_drop_service_end(0) < 0, "ferro_managed_drag_drop_service_end");
     assert!(unsafe { ferro_panel_drag_behavior_new(std::ptr::null_mut()) } < 0, "ferro_panel_drag_behavior_new");
     assert!(unsafe { ferro_panel_drop_behavior_new(std::ptr::null_mut()) } < 0, "ferro_panel_drop_behavior_new");
     assert!(unsafe { ferro_text_drop_behavior_new(std::ptr::null_mut()) } < 0, "ferro_text_drop_behavior_new");
     assert!(unsafe { ferro_typed_drag_behavior_new(std::ptr::null_mut()) } < 0, "ferro_typed_drag_behavior_new");
-    assert!(unsafe { ferro_typed_drag_behavior_handler(0, std::ptr::null_mut()) } < 0, "ferro_typed_drag_behavior_handler");
-    assert!(ferro_typed_drag_behavior_set_handler(0, 0) < 0, "ferro_typed_drag_behavior_set_handler");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_typed_drag_behavior_handler(0, std::ptr::null_mut()) } < 0, "ferro_typed_drag_behavior_handler");
+    assert!(ferro_typed_drag_behavior_set_handler(0, 0) < 0, "ferro_typed_drag_behavior_set_handler");
     assert!(unsafe { ferro_typed_drag_behavior_base_data_type(0, std::ptr::null_mut()) } < 0, "ferro_typed_drag_behavior_base_data_type");
     assert!(ferro_typed_drag_behavior_base_set_data_type(0, 0) < 0, "ferro_typed_drag_behavior_base_set_data_type");
 }

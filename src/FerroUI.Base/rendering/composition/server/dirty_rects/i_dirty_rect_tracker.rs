@@ -9,6 +9,25 @@ use std::hash::{BuildHasher, Hasher};
 /// Trackers are render-thread objects: every member takes `&self` and the
 /// implementations use interior mutability.
 pub trait IDirtyRectTracker: IDirtyRectCollector {
+    /// How the area may be cut into the rectangles a frame is drawn in, from the next
+    /// [`finalize_frame`](Self::finalize_frame) on: at most `most`, and two of them as one where
+    /// fewer than `clean` pixels that did not change are drawn for it. `free`: the target draws
+    /// the frame one rectangle at a time, and takes them as they are
+    /// ([`walk_rects`](Self::walk_rects)). For the tracker of a target that was told nothing about
+    /// its rectangles (desktop-performance.md, section 9.150).
+    #[doc(hidden)]
+    fn limit_rects(&self, most: usize, clean: f64, free: bool) {
+        let _ = (most, clean, free);
+    }
+
+    /// The rectangles of a frame that is drawn one rectangle at a time, put into `rects` in place
+    /// of what it holds: [`separate_rects`](Self::separate_rects), or after
+    /// [`limit_rects`](Self::limit_rects) with `free` any that hold the area.
+    #[doc(hidden)]
+    fn walk_rects(&self, rects: &mut Vec<LtrbRect>) {
+        self.separate_rects(rects);
+    }
+
     /// Post-processes the dirty rect area (e. g. to account for anti-aliasing)
     fn finalize_frame(&self, bounds: LtrbRect);
 
@@ -329,9 +348,40 @@ pub(super) fn separate_dirty_rects(rects: &mut Vec<LtrbRect>) {
         rects.push(all);
         return;
     }
+    if !separate_if_few(rects) {
+        rects.clear();
+        rects.push(all);
+    }
+}
+
+/// [`separate_dirty_rects`] for the rectangles of a frame, of which there can be more than [`SEPARATE_RECTS`]. Close ones become one here too.
+/// If there are still too many after that, those with the least between them become one, and not all of them (#2496).
+pub(super) fn separate_rects_of_frame(rects: &mut Vec<LtrbRect>) {
+    if rects.len() <= SEPARATE_RECTS {
+        return separate_dirty_rects(rects);
+    }
+    let join_nearest = |rects: &mut Vec<LtrbRect>| {
+        let pixels: SmallVec<[LtrbPixelRect; 32]> = rects.iter().map(|rect| pixel_rect_from_rect_unscaled(*rect)).collect();
+        separate_pixel_region_rects(&PixelRegion::from_ltrb_rects(&pixels), SEPARATE_RECTS, rects);
+    };
+    rects.retain(|rect| !rect.is_zero_size());
+    if rects.len() > 4 * SEPARATE_RECTS {
+        join_nearest(rects);
+    }
+    for rect in rects.iter_mut() {
+        *rect = pixel_rect_to_ltrb_rect_unscaled(pixel_rect_from_rect_unscaled(*rect));
+    }
+    if !separate_if_few(rects) {
+        join_nearest(rects);
+    }
+}
+
+/// Makes rectangles of whole pixels that are close to each other one, and cuts what overlaps into pieces that do not. `false` if there are more
+/// pieces than [`SEPARATE_RECTS`]: then the close ones are one, and nothing is cut.
+fn separate_if_few(rects: &mut Vec<LtrbRect>) -> bool {
     join_dirty_rects(rects);
-    if rects.len() == 1 {
-        return;
+    if rects.len() <= 1 {
+        return true;
     }
     rects.sort_by(|left, right| area(*right).total_cmp(&area(*left)));
     let mut apart: SmallVec<[LtrbRect; 16]> = SmallVec::new();
@@ -352,15 +402,12 @@ pub(super) fn separate_dirty_rects(rects: &mut Vec<LtrbRect>) {
         }
         apart.extend(pieces.drain(..));
         if apart.len() > SEPARATE_RECTS {
-            break;
+            return false;
         }
     }
     rects.clear();
-    if apart.len() > SEPARATE_RECTS {
-        rects.push(all);
-    } else {
-        rects.extend(apart);
-    }
+    rects.extend(apart);
+    true
 }
 
 /// Joins the two rectangles that fill the most of the rectangle that holds

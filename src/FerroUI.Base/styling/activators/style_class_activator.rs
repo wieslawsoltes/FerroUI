@@ -1,9 +1,73 @@
 use super::{StyleActivator, StyleActivatorBase};
-use crate::controls::IClassesChangedListener;
+use crate::controls::{ClassChange, Classes, IClassesChangedListener};
+use crate::styling::engine::{self, Mask};
 use crate::{StyledElement, WeakRef};
-use std::cell::Cell;
+use smallvec::SmallVec;
+use std::cell::{Cell, OnceCell};
 use std::num::NonZeroU64;
 use std::rc::{Rc, Weak};
+
+/// The classes a selector asks for, shared by the activators of all elements it is matched at, with their bits: an
+/// element has them where its mask has the bits, one test instead of a comparison of the names.
+pub(crate) struct ClassMatch {
+    names: Rc<[String]>,
+    /// The bits of the names and the epoch of the numbers they are of; none where a name has no bit or is there twice
+    /// (the original counts, so the element has to have it twice).
+    want: Cell<(Mask, u32)>,
+    /// What the style engine compiles of the names: given once, as the number of a class never changes.
+    numbers: OnceCell<ClassNumbers>,
+}
+
+/// The bits of the names, the numbers of those without one, and whether a name is there twice
+/// (`styling::engine::compile::ClassTest`).
+#[derive(Clone)]
+pub(crate) struct ClassNumbers {
+    pub mask: Mask,
+    pub high: SmallVec<[u32; 2]>,
+    pub is_twice: bool,
+}
+
+impl ClassMatch {
+    pub(crate) fn new(names: Rc<[String]>) -> Rc<Self> {
+        Rc::new(Self { names, want: Cell::new((0, 0)), numbers: OnceCell::new() })
+    }
+
+    /// The numbers of the names, made by `make` the first time.
+    pub(crate) fn numbers(&self, make: impl FnOnce(&[String]) -> ClassNumbers) -> &ClassNumbers {
+        self.numbers.get_or_init(|| make(&self.names))
+    }
+
+    pub(crate) fn names(&self) -> &Rc<[String]> {
+        &self.names
+    }
+
+    /// Whether the classes have all the names.
+    pub(crate) fn is_matched_by(&self, classes: &Classes) -> bool {
+        let want = self.want();
+        if want != 0 {
+            let (mask, is_exact) = classes.mask();
+            if !is_exact {
+                return mask & want == want;
+            }
+        }
+        StyleClassActivator::are_classes_matching(&classes.snapshot(), &self.names)
+    }
+
+    /// Whether `name` is one of the names.
+    pub(crate) fn names_class(&self, name: &str) -> bool {
+        self.names.iter().any(|known| known == name)
+    }
+
+    fn want(&self) -> Mask {
+        let (want, epoch) = self.want.get();
+        if epoch == engine::names_epoch() {
+            return want;
+        }
+        let want = engine::mask_of(&self.names);
+        self.want.set((want, engine::names_epoch()));
+        want
+    }
+}
 
 /// An activator which is active when a set of classes match those on a
 /// control.
@@ -11,14 +75,14 @@ pub(crate) struct StyleClassActivator {
     base: StyleActivatorBase,
     this: Weak<StyleClassActivator>,
     control: WeakRef<StyledElement>,
-    match_: Rc<[String]>,
+    match_: Rc<ClassMatch>,
     /// The token the activator listens to the classes of the control with. A token is never
     /// zero, so that none is no wider than one.
     listener: Cell<Option<NonZeroU64>>,
 }
 
 impl StyleClassActivator {
-    pub fn new(control: &StyledElement, match_: Rc<[String]>) -> Rc<Self> {
+    pub fn new(control: &StyledElement, match_: Rc<ClassMatch>) -> Rc<Self> {
         Rc::new_cyclic(|this| Self {
             base: StyleActivatorBase::new(),
             this: this.clone(),
@@ -54,7 +118,11 @@ impl StyleClassActivator {
 }
 
 impl IClassesChangedListener for StyleClassActivator {
-    fn changed(&self) {
+    fn changed(&self, change: &ClassChange<'_>) {
+        // Whether the classes match counts only the names of the match: a change of another class leaves it.
+        if change.name().is_some_and(|name| !self.match_.names_class(name)) {
+            return;
+        }
         self.reevaluate_is_active();
     }
 }
@@ -66,7 +134,7 @@ impl StyleActivator for StyleClassActivator {
 
     fn evaluate_is_active(&self) -> bool {
         match self.control.upgrade() {
-            Some(control) => Self::are_classes_matching(&control.classes().snapshot(), &self.match_),
+            Some(control) => self.match_.is_matched_by(&control.classes()),
             None => false,
         }
     }
@@ -115,7 +183,7 @@ mod tests {
     #[test]
     fn the_activator_listens_to_the_classes_itself_while_it_is_subscribed() {
         let control = StyledElement::new();
-        let activator = StyleClassActivator::new(&control, Rc::from(vec![String::from("foo")]));
+        let activator = StyleClassActivator::new(&control, ClassMatch::new(Rc::from(vec![String::from("foo")])));
         assert_eq!(control.classes().listener_count(), 0);
         assert_eq!(Rc::strong_count(&activator), 1);
 
@@ -158,7 +226,7 @@ mod tests {
             size_of::<StyleActivatorBase>()
                 + size_of::<Weak<StyleClassActivator>>()
                 + size_of::<WeakRef<StyledElement>>()
-                + size_of::<Rc<[String]>>()
+                + size_of::<Rc<ClassMatch>>()
                 + size_of::<u64>(),
         );
     }

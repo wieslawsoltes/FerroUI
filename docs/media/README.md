@@ -301,8 +301,8 @@ their own conversion on the device.
 | Skia (Ganesh/Metal) | macOS, iOS | `IOSurfaceRef` | `Skia/FerroUI.Skia.Ganesh/metal/ganesh_metal_external_objects_feature.rs` | `ganesh_metal_external_objects_feature.rs`: `real_iosurface_is_imported_drawn_and_retired_on_ganesh_metal_gpu` (real Metal GPU, real `IOSurfaceRef`) |
 | Skia (Ganesh GL) | Linux, Windows (ANGLE), Android | `SharedFrameGlTexture2D`, `DmaBufFileDescriptor` (EGL), `AndroidHardwareBuffer` (EGL), `D3D11TextureNtHandle` / `D3D11TextureGlobalSharedHandle` (ANGLE) | `Skia/FerroUI.Skia.Ganesh/open_gl/gl_skia_external_objects_feature.rs` + `FerroUI.OpenGL/egl/egl_external_objects_feature_drm.rs` | `FerroUI.OpenGL`: leased DMA-BUF + AHB retirement tests; real Linux Wayland/X11 WPE DMA-BUF + Android 16 AHB validation |
 | Skia (WebGL2) | Browser | `BrowserTransferredVideoFrame`, `SharedFrameGlTexture2D` | same | `scripts/browser/tests/portable_media.test.mjs` (real Chrome WebGL2/ANGLE) |
-| Skia (Ganesh Vulkan) | Linux, Windows, Android | `VulkanOpaquePosixFileDescriptor`, `DmaBufFileDescriptor` (Linux); `D3D11TextureNtHandle`, `VulkanOpaqueNtHandle`, `VulkanOpaqueKmtHandle` (Windows); `AndroidHardwareBuffer` (Android) | `Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs`, `dma_buf_frames.rs`, `ahb_frames.rs` | `Skia/FerroUI.Skia.Ganesh/vulkan/frames_test.rs`: `real_d3d11_nt_handle_is_imported_drawn_and_retired_on_ganesh_vulkan_gpu` (real Intel Iris Xe GPU); Android 16 Vulkan AHB validation; `FerroUI.Vulkan/live_tests.rs` |
-| Skia (Graphite Vulkan) | Linux, Windows, Android | `D3D11TextureNtHandle`, `VulkanOpaqueNtHandle`, `VulkanOpaqueKmtHandle` (Windows); `VulkanOpaquePosixFileDescriptor` (Linux); `AndroidHardwareBuffer` (Android) | `Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_external_objects_feature.rs` | `VulkanFrameCompletionQueue` + `VulkanLeasedImage` + `VulkanAhbImporter` unit & cross-target compile checks |
+| Skia (Ganesh Vulkan) | Linux, Windows, Android | `VulkanOpaquePosixFileDescriptor`, `DmaBufFileDescriptor` (Linux); `D3D11TextureNtHandle`, `D3D11TextureGlobalSharedHandle`, `VulkanOpaqueNtHandle`, `VulkanOpaqueKmtHandle` (Windows); `AndroidHardwareBuffer` (Android) | `Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs`, `dma_buf_frames.rs`, `ahb_frames.rs` | `Skia/FerroUI.Skia.Ganesh/vulkan/frames_test.rs`: `real_d3d11_nt_handle_is_imported_drawn_and_retired_on_ganesh_vulkan_gpu` (real Intel Iris Xe GPU); Android 16 Vulkan AHB validation; `FerroUI.Vulkan/live_tests.rs`: `a_texture_of_direct3d_11_is_imported_by_both_kinds_of_shared_handles` (real Intel Iris Xe GPU) |
+| Skia (Graphite Vulkan) | Linux, Windows, Android | `D3D11TextureNtHandle`, `D3D11TextureGlobalSharedHandle`, `VulkanOpaqueNtHandle`, `VulkanOpaqueKmtHandle` (Windows); `VulkanOpaquePosixFileDescriptor` (Linux); `AndroidHardwareBuffer` (Android) | `Skia/FerroUI.Skia.Graphite/vulkan/graphite_vulkan_external_objects_feature.rs` | `VulkanFrameCompletionQueue` + `VulkanLeasedImage` + `VulkanAhbImporter` unit & cross-target compile checks |
 | Vello (Metal) | macOS, iOS | `IOSurfaceRef` | `Vello/FerroUI.Vello/gpu/external_objects.rs` | `Vello/FerroUI.Vello/gpu/metal_tests.rs`: `real_iosurface_is_imported_drawn_and_retired_on_vello_metal_gpu` (real Metal GPU, both `Gpu` and `Hybrid` modes) |
 | Vello (GL / GLES) | Linux, Windows, Android | `SharedFrameGlTexture2D`, `DmaBufFileDescriptor` (EGL), `AndroidHardwareBuffer` (EGL), `D3D11TextureNtHandle` / `D3D11TextureGlobalSharedHandle` (ANGLE) | `Vello/FerroUI.Vello/gpu/gl_external_objects.rs` | Real Linux Wayland/X11 WPE DMA-BUF + Android 16 Vello Hybrid GLES AHB validation |
 | Vello (Vulkan) | Linux | `DmaBufFileDescriptor` | `Vello/FerroUI.Vello/gpu/dma_buf_external_objects.rs` | `FerroUI.OpenGL` + Linux WPE DMA-BUF validation |
@@ -312,7 +312,7 @@ their own conversion on the device.
 | Quartz | macOS | `IOSurfaceRef` | `Quartz/FerroUI.Quartz/external_objects.rs` | `Quartz/FerroUI.Quartz/external_objects_tests.rs`: `real_iosurface_is_imported_drawn_and_retired_on_quartz_metal_gpu` (real Metal GPU) |
 | ProGPU (Metal) | macOS, iOS | `IOSurfaceRef` | `ProGPU/FerroUI.ProGPU/external_objects.rs` | `ProGPU/FerroUI.ProGPU/media_interop_tests.rs`: `real_iosurface_is_imported_drawn_and_retired_on_progpu_metal_gpu` (real Metal GPU) |
 | ProGPU (GL) | Linux, Windows, Android | `SharedFrameGlTexture2D` | `ProGPU/FerroUI.ProGPU/gl_external_objects.rs` | `FerroUI.OpenGL` shared-frame retirement tests |
-| ProGPU (Vulkan) | Linux, Android | `DmaBufFileDescriptor` | `ProGPU/FerroUI.ProGPU/dma_buf_external_objects.rs` | `ProGPU/FerroUI.ProGPU/media_interop_tests.rs` |
+| ProGPU (Vulkan) | Linux, Android | `DmaBufFileDescriptor`, `AndroidHardwareBuffer` (Android) | `ProGPU/FerroUI.ProGPU/dma_buf_external_objects.rs` | `ProGPU/FerroUI.ProGPU/media_interop_tests.rs` |
 | ProGPU (D3D12) | Windows | `D3D11TextureNtHandle` | `ProGPU/FerroUI.ProGPU/d3d12_external_objects.rs` | `ProGPU/FerroUI.ProGPU/media_interop_tests.rs`: `real_d3d11_nt_handle_is_imported_drawn_and_retired_on_progpu_d3d12_gpu` (real Intel Iris Xe GPU) |
 | ProGPU (Browser) | Browser | `BrowserTransferredVideoFrame` | `ProGPU/FerroUI.ProGPU/browser_external_objects.rs` | Browser build checks |
 | Shared Metal feature | macOS, iOS | `IOSurfaceRef` | `FerroUI.Native/metal.rs`, `iOS/FerroUI.iOS/metal/external_frames.rs` | Real `IOSurfaceRef` Metal tests across Skia Graphite, Skia Ganesh, Vello, Quartz, and ProGPU |
@@ -321,6 +321,10 @@ Every desktop and mobile GPU backend now imports its platform's native shared-fr
 CPU readback and has real-GPU validation across Apple Silicon Metal, Windows 11 Intel Iris Xe
 (Direct2D, Vello D3D12, ProGPU D3D12, Skia Ganesh Vulkan), Linux ARM64 Wayland & X11 (Skia GLES and
 Vello GLES), and Android 16 (Skia Ganesh GLES, Vello Hybrid GLES, Skia Ganesh Vulkan).
+`AndroidHardwareBuffer` on ProGPU has no test on a GPU yet.
+
+The DMA-BUF routes of Vulkan are on by default: `FERROUI_VULKAN_DMA_BUF=0` turns off the one of Skia,
+and `FERROUI_VELLO_DMA_BUF_IMPORT=0` the one of Vello.
 
 ### What WebView2 and PdfView need
 

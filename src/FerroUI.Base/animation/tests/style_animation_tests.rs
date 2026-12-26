@@ -625,7 +625,8 @@ fn only_a_style_instance_with_animations_keeps_extras() {
     assert!(frame <= 5 * words + weak, "{frame}");
     let instance = std::mem::size_of::<crate::styling::StyleInstance>();
     assert!(instance <= frame + 5 * words + weak, "{instance}");
-
+    // The instances of the styles are those of the frames, without the shared states of the style engine.
+    crate::styling::testing::use_new_engine(false);
     let clock = start();
     let animation = create_opacity_animation(
         SetterValue::Value(Rc::new(1.0_f64)),
@@ -659,6 +660,117 @@ fn only_a_style_instance_with_animations_keeps_extras() {
 
     root.styles().clear();
     assert_eq!(instances_with_extras(&target), (0, 0));
+    clock.pulse(seconds(1.75));
+    assert!(!clock.has_observers());
+    crate::styling::testing::use_new_engine(true);
+}
+
+/// A style that animates the opacity to a value, from what it is when the animation starts, and keeps the last value.
+fn opacity_style(selector: crate::styling::Selector, duration: f64, to: f64) -> Ref<Style> {
+    let animation = Animation::new();
+    animation.set_duration(seconds(duration));
+    animation.set_fill_mode(FillMode::Forward);
+    animation.children().add(KeyFrame::with_key_time(seconds(duration), [Setter::new(Visual::opacity_property(), to) as _]));
+    let style = Style::with_selector(selector);
+    style.add_animation(&animation);
+    style
+}
+
+/// Two styles that one class turns on animate the same property. The animation of the stronger one starts first: it goes on from the value the element
+/// had, not from the one that the short animation of the weaker style leaves.
+#[test]
+fn animations_that_one_class_starts_begin_with_the_strongest_style() {
+    for shares in [false, true] {
+        crate::styling::testing::use_new_engine(shares);
+        for of_ancestor in [false, true] {
+            let clock = start();
+            let selector = || match of_ancestor {
+                false => Selectors::of_type::<Border>().class("foo"),
+                true => Selectors::of_type::<TestRoot>().class("foo").descendant().of_type::<Border>(),
+            };
+            let root = TestRoot::new();
+            root.styles().add(opacity_style(selector(), 0.0000001, 0.25));
+            root.styles().add(opacity_style(selector(), 1.0, 0.5));
+            let target = Border::new();
+            root.set_child(&target);
+            clock.pulse(SignedDuration::ZERO);
+            let classes = if of_ancestor { root.classes() } else { target.classes() };
+            classes.add("foo");
+            let seen = [1.0, 1.25, 1.5, 2.0].map(|time| {
+                clock.pulse(seconds(time));
+                target.opacity()
+            });
+            assert_eq!(seen, [1.0, 0.875, 0.75, 0.5], "shares {shares}, of an ancestor {of_ancestor}");
+        }
+    }
+    crate::styling::testing::use_new_engine(true);
+}
+
+/// Styles that go while their animations run end the strongest first, by their class and with the styles: what is left is the value of the weaker one.
+#[test]
+fn animations_that_end_together_leave_what_the_weaker_style_gave() {
+    let run = |shares: bool, by_class: bool| {
+        crate::styling::testing::use_new_engine(shares);
+        let clock = start();
+        let selector = || Selectors::of_type::<Border>().class("foo");
+        let root = TestRoot::new();
+        root.styles().add(opacity_style(selector(), 1.0, 0.0));
+        root.styles().add(opacity_style(selector(), 1.0, 0.5));
+        let target = Border::new();
+        root.set_child(&target);
+        clock.pulse(SignedDuration::ZERO);
+        target.classes().add("foo");
+        clock.pulse(seconds(1.0));
+        clock.pulse(seconds(1.5));
+        let midway = target.opacity();
+        if by_class {
+            target.classes().remove("foo");
+        } else {
+            root.styles().clear();
+        }
+        (midway, target.opacity())
+    };
+    for by_class in [false, true] {
+        let [frames, states] = [false, true].map(|shares| run(shares, by_class));
+        assert_eq!(frames, states, "by the class {by_class}");
+    }
+    crate::styling::testing::use_new_engine(true);
+}
+
+/// With the shared states of the style engine, a style with animations is a rule like the others: the element has no
+/// frame for it, and the animations run while the rule is on, as those of an instance do while it is active.
+#[test]
+fn a_style_with_animations_is_a_rule_of_the_shared_states() {
+    let clock = start();
+    let animation = create_opacity_animation(
+        SetterValue::Value(Rc::new(1.0_f64)),
+        SetterValue::Value(Rc::new(0.0_f64)),
+    );
+    animation.set_fill_mode(FillMode::None);
+    let animated = Style::with_selector(Selectors::of_type::<Border>().class("foo"));
+    animated.add_animation(&animation);
+    let setters = Style::with_selector(Selectors::of_type::<Border>().class("foo"));
+    setters.add(Setter::new(Layoutable::width_property(), 12.0_f64));
+    let root = TestRoot::new();
+    root.styles().add(animated);
+    root.styles().add(setters);
+    let target = Border::new();
+    root.set_child(&target);
+    assert_eq!(instances_with_extras(&target), (0, 0));
+
+    clock.pulse(SignedDuration::ZERO);
+    target.classes().add("foo");
+    assert_eq!(target.width(), 12.0);
+    clock.pulse(seconds(1.0));
+    clock.pulse(seconds(1.5));
+    assert_eq!(target.opacity(), 0.5);
+    assert_eq!(instances_with_extras(&target), (0, 0));
+
+    target.classes().remove("foo");
+    assert!(target.width().is_nan());
+    assert_eq!(target.opacity(), 1.0);
+
+    root.styles().clear();
     clock.pulse(seconds(1.75));
     assert!(!clock.has_observers());
 }

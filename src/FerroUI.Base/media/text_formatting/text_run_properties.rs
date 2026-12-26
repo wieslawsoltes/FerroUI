@@ -58,6 +58,12 @@ pub trait TextRunProperties: 'static {
         BaselineAlignment::Baseline
     }
 
+    /// The number a language binding knows the properties by, and those made from them for another typeface; `-1` without one.
+    #[cfg(feature = "language-binding")]
+    fn source_number(&self) -> i32 {
+        -1
+    }
+
     /// The glyph typeface of [`TextRunProperties::typeface`].
     ///
     /// Upstream caches it in a field of the base class; implementations that
@@ -120,7 +126,7 @@ impl dyn TextRunProperties {
             self.culture_info().cloned(),
             self.font_features().cloned(),
         )
-        .with_requested_font_family(self.requested_font_family().clone())
+        .made_from(&**self)
         .with_font_scale(mapping.scale())
         .with_cached_glyph_typeface(crate::media::glyph_typeface_optical_size::glyph_typeface_for_text(
             glyph_typeface,
@@ -147,7 +153,7 @@ impl dyn TextRunProperties {
                 self.culture_info().cloned(),
                 self.font_features().cloned(),
             )
-            .with_requested_font_family(self.requested_font_family().clone())
+            .made_from(&**self)
             .with_font_scale(self.font_scale())
             .with_cached_glyph_typeface(self.cached_glyph_typeface()),
         )
@@ -179,6 +185,6 @@ impl dyn TextRunProperties {
             self.baseline_alignment(),
             self.culture_info().cloned(),
             self.font_features().cloned(),
-        ).with_requested_font_family(self.requested_font_family().clone()).with_font_scale(self.font_scale()))
+        ).made_from(&**self).with_font_scale(self.font_scale()))
     }
 }

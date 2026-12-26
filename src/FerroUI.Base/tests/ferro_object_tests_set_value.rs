@@ -156,7 +156,8 @@ fn untyped_conversion_temporary_drops_before_validation_or_coercion() {
         "ConvertedTemporaryBeforeDirectSetter",
         |_| Output::default(),
         Some(|_, value: Output| {
-            assert!(value.dropped.get(), "conversion temporary survived into the direct setter");
+            // The value the conversion made is given as it is: there is no copy of it, and so nothing that is left over.
+            assert!(value.temporary && !value.dropped.get(), "the setter of a direct property gets a copy");
             value.writes.set(value.writes.get() + 1);
         }),
         Output::default(),
@@ -259,14 +260,21 @@ fn untyped_conversion_releases_its_temporary_when_value_clone_panics() {
             });
             let target = Class1::new();
             let property = if direct_route { direct.as_property() } else { styled.as_property() };
-
-            assert_panics(|| {
+            let set = || {
                 if current {
                     target.set_current_value_untyped(property, &Input);
                 } else {
                     target.set_value_untyped(property, &Input, BindingPriority::LocalValue);
                 }
-            });
+            };
+
+            // A direct property gets the value itself, which nobody clones.
+            if direct_route {
+                set();
+                assert_eq!((drops.get(), writes.get()), (1, 1));
+                continue;
+            }
+            assert_panics(set);
 
             assert_eq!(drops.get(), 1);
             assert_eq!(writes.get(), 0);

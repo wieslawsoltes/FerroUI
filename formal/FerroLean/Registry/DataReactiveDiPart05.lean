@@ -4,6 +4,10 @@ namespace FerroLean.Registry.DataReactiveDiPart05
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Src.FerroUICApi.ValueTexts.capi_time_text_round_trips" "CApi/Values" "src/FerroUI.CApi/values.rs" "L597-L622" "The text of a length of time has the parts that make up the same ticks.",
+  LawEntry.mk "FerroLean.Src.FerroUICApi.ValueTexts.capi_time_text_parts_fit" "CApi/Values" "src/FerroUI.CApi/values.rs" "L597-L622" "Hours, minutes, seconds and the rest of a length of time fit the digits they are written with.",
+  LawEntry.mk "FerroLean.Src.FerroUICApi.ValueTexts.capi_flag_names_make_up_the_value" "CApi/Values" "src/FerroUI.CApi/values.rs" "L581-L592" "When no flag is left over, the named members make up the value, in whatever order they come.",
+  LawEntry.mk "FerroLean.Src.FerroUICApi.ValueTexts.capi_points_are_pairs" "CApi/Values" "src/FerroUI.CApi/values.rs" "L189-L197" "A text of points has two numbers for each point; an odd number of them is refused.",
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation" "CApi/Platform" "src/FerroUI.CApi.Platform/lib.rs" "L1-L260" "FerroUI.CApi.Platform exposes 64 opt-in pay-for-use platform/backend areas with +0 B when unselected.",
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_area_slot_bounds_fail_closed" "CApi/Platform" "src/FerroUI.CApi.Platform/lib.rs" "L1-L260" "Platform area slot indexing rejects out-of-bounds indices fail-closed.",
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_target_gating_sound" "CApi/Platform" "src/FerroUI.CApi.Platform/lib.rs" "L1-L260" "Target-gated platform areas activate iff both their Cargo feature and target cfg hold.",
@@ -74,6 +78,16 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.IncludePart02.capi_platform_header_winui_contract" "CApi/Platform" "src/FerroUI.CApi.Platform/include/ferroui_winui.h" "L1-L40" "ferroui_winui.h platform/backend area header contract.",
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.IncludePart02.capi_platform_header_x11_contract" "CApi/Platform" "src/FerroUI.CApi.Platform/include/ferroui_x11.h" "L1-L40" "ferroui_x11.h platform/backend area header contract.",
   LawEntry.mk "FerroLean.Src.FerroUICApiApp.Root.capi_app_platform_areas_pay_for_use" "CApi/App" "src/FerroUI.CApi.App/lib.rs" "L104-L175" "FerroUI.CApi.App gates all 64 platform/backend areas behind opt-in features with +0 B when none are selected.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.AsyncExecutor.runnable_once_state_machine_never_double_polls" "System/Task" "src/FerroUI.System/task/runnable.rs" "L1-L40" "Runnable single-poll transition never re-polls after Complete.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.AsyncExecutor.executors_foreground_background_dispatch_safe" "System/Task" "src/FerroUI.System/task/executors.rs" "L1-L40" "ForegroundExecutor and BackgroundExecutor task cancellation closes fail-closed.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadMemory.a_block_has_one_owner" "System/Memory" "src/FerroUI.System/memory.rs" "L69-L190" "Whatever was asked for and freed before, on whichever thread, a block that is given is nobody else's and has the size of its list.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadMemory.a_block_has_room" "System/Memory" "src/FerroUI.System/memory.rs" "L69-L79" "A block of a list has room for every size that is asked of the list.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.ThreadMemory.a_freed_block_comes_back" "System/Memory" "src/FerroUI.System/memory.rs" "L96-L126" "What the thread of the owner frees is what it gets next for the same size, and not what another thread gets.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.SharedSort.every_item_is_in_its_place" "System/Collections" "src/FerroUI.System/collections/shared_sort.rs" "L55-L82" "Where the walk over the cycles ends, each place has the item the sorted order gives it, whatever order that is, and none is lost.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.SharedSort.a_cycle_of_four_ends" "System/Collections" "src/FerroUI.System/collections/shared_sort.rs" "L68-L81" "A cycle of four places is walked in four turns, and a place that stays in one.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.the_same_borrows_succeed" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "A program runs on with the cell of the framework where it does with that of the standard library, with the value borrowed by the same ones.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.one_who_changes_is_alone" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "The value is borrowed to be changed only where nobody has it.",
+  LawEntry.mk "FerroLean.Src.FerroUISystem.BorrowCells.every_place_is_36_bytes_less" "dataReactiveDi" "src/FerroUI.System/cell.rs" "L63-L84" "A place that borrows is smaller by its position and what loads it, and the text of the fault is there once.",
   LawEntry.mk "FerroLean.Src.FerroUICApiBase.Root.capi_base_pixel_region_handle_non_null_contract" "CApi/Base" "src/FerroUI.CApi.Base/region.rs" "L1-L160" "Area-gated PixelRegion C ABI rejects null handles and clamps copied rect counts to min(available, capacity)."
 ]
 

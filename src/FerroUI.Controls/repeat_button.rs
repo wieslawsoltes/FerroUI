@@ -36,7 +36,10 @@ ferro_impl_classes!(
     ButtonImpl
 );
 
-impl FerroObjectImpl for RepeatButton {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for RepeatButton {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "IsPressed").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -44,7 +47,7 @@ impl FerroObjectImpl for RepeatButton {
             this.stop_timer();
         }
     }
-}
+} }
 
 impl InputElementImpl for RepeatButton {
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
@@ -96,13 +99,14 @@ ferroui_base::ferro_properties! { impl RepeatButton {
 
 impl RepeatButton {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Button::construct(), repeat_timer: RefCell::new(None) }
     }
 
     /// Creates a repeat button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The amount of time, in milliseconds, of repeating clicks.

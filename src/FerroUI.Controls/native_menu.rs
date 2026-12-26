@@ -152,7 +152,7 @@ impl NativeMenu {
 
     fn validate(this: &WeakRef<NativeMenu>, item: &Ref<NativeMenuItemBase>) {
         if let Some(parent) = item.parent() {
-            panic!(
+            ferroui_base::refuse!(State, return,
                 "The menu item {} already has a parent {} while trying to add it as a child of {}.",
                 debug_display(item),
                 debug_display(&parent),

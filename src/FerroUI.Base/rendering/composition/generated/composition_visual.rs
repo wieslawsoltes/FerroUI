@@ -23,9 +23,10 @@ use crate::rendering::composition::CompositionBorderMode;
 use crate::rendering::composition::CompositionCompositeMode;
 use crate::rendering::composition::ICompositionObject;
 use crate::rendering::composition::ICompositionObjectHost;
-use crate::rendering::composition::animations::AnimationInstanceFactory;
 use crate::rendering::composition::animations::ICompositionAnimation;
 use crate::rendering::composition::expressions::ExpressionVariant;
+use crate::rendering::composition::i_composition_object_host::start_implicit_animation;
+use crate::rendering::composition::i_composition_object_host::start_property_animation;
 use crate::rendering::composition::server::AsServerRenderResource;
 use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
@@ -34,9 +35,10 @@ use crate::rendering::composition::server::IServerObject;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerResourceRef;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::animate_from_batch;
 use crate::rendering::composition::server::read_resource;
 use crate::rendering::composition::server::read_server_object;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchResource;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
@@ -49,7 +51,6 @@ use std::cell::Cell;
 use std::cell::OnceCell;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -412,15 +413,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Visible") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::VISIBLE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_visible_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Visible", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_visible_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::VISIBLE_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::VISIBLE);
@@ -463,15 +459,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Opacity") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::OPACITY_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_opacity_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Opacity", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_opacity_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::OPACITY_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::OPACITY);
@@ -539,15 +530,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("ClipToBounds") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::CLIP_TO_BOUNDS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_clip_to_bounds_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "ClipToBounds", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_clip_to_bounds_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::CLIP_TO_BOUNDS_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::CLIP_TO_BOUNDS);
@@ -590,15 +576,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Offset") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::OFFSET_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_offset_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Offset", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_offset_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::OFFSET_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::OFFSET);
@@ -641,15 +622,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Translation") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::TRANSLATION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_translation_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Translation", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_translation_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::TRANSLATION_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::TRANSLATION);
@@ -692,15 +668,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Size") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::SIZE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_size_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Size", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_size_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::SIZE_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::SIZE);
@@ -743,15 +714,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("AnchorPoint") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::ANCHOR_POINT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_anchor_point_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "AnchorPoint", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_anchor_point_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::ANCHOR_POINT_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::ANCHOR_POINT);
@@ -794,15 +760,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("CenterPoint") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::CENTER_POINT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_center_point_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "CenterPoint", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_center_point_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::CENTER_POINT_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::CENTER_POINT);
@@ -845,15 +806,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("RotationAngle") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::ROTATION_ANGLE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_rotation_angle_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "RotationAngle", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_rotation_angle_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::ROTATION_ANGLE_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::ROTATION_ANGLE);
@@ -896,15 +852,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Orientation") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::ORIENTATION_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_orientation_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Orientation", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_orientation_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::ORIENTATION_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::ORIENTATION);
@@ -947,15 +898,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("Scale") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::SCALE_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_scale_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "Scale", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_scale_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::SCALE_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::SCALE);
@@ -998,15 +944,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("TransformMatrix") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::TRANSFORM_MATRIX_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_transform_matrix_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "TransformMatrix", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_transform_matrix_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::TRANSFORM_MATRIX_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::TRANSFORM_MATRIX);
@@ -1324,15 +1265,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("RotationAxis") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::ROTATION_AXIS_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_rotation_axis_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "RotationAxis", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_rotation_axis_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::ROTATION_AXIS_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::ROTATION_AXIS);
@@ -1375,15 +1311,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("RelativeOffsetAdjustment") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::RELATIVE_OFFSET_ADJUSTMENT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_relative_offset_adjustment_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "RelativeOffsetAdjustment", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_relative_offset_adjustment_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::RELATIVE_OFFSET_ADJUSTMENT_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::RELATIVE_OFFSET_ADJUSTMENT);
@@ -1426,15 +1357,10 @@ impl CompositionVisualProps {
             // Check for implicit animations
             if let Some(animation) = host.implicit_animation("RelativeSizeAdjustment") {
                 // Animation affects only current property
-                if let Some(a) = animation.as_composition_animation() {
+                if animation.as_composition_animation().is_some() {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::RELATIVE_SIZE_ADJUSTMENT_ANIMATED);
-                    host.pending_animations().set(
-                        ServerCompositionVisualProps::id_of_relative_size_adjustment_property().base(),
-                        a.create_instance(host.server(), Some(ExpressionVariant::create(value))),
-                    );
                 }
-                // Animation is triggered by the current field, but does not necessary affects it
-                host.start_animation_group(&animation, "RelativeSizeAdjustment", ExpressionVariant::create(value));
+                start_implicit_animation(host, &animation, ServerCompositionVisualProps::id_of_relative_size_adjustment_property().base(), ExpressionVariant::create(value));
                 // The implicit animation starts from the value the server has.
                 if self.changed_fields_of_composition_visual.get().contains(CompositionVisualChangedFields::RELATIVE_SIZE_ADJUSTMENT_ANIMATED) {
                     self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() & !CompositionVisualChangedFields::RELATIVE_SIZE_ADJUSTMENT);
@@ -1607,108 +1533,26 @@ impl CompositionVisualProps {
         animation: &dyn ICompositionAnimation,
         final_value: Option<ExpressionVariant>,
     ) -> bool {
-        if property_name == "Visible" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_visible_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::VISIBLE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Opacity" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_opacity_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::OPACITY_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "ClipToBounds" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_clip_to_bounds_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::CLIP_TO_BOUNDS_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Offset" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_offset_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::OFFSET_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Translation" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_translation_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::TRANSLATION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Size" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_size_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::SIZE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "AnchorPoint" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_anchor_point_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::ANCHOR_POINT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "CenterPoint" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_center_point_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::CENTER_POINT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "RotationAngle" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_rotation_angle_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::ROTATION_ANGLE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Orientation" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_orientation_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::ORIENTATION_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "Scale" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_scale_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::SCALE_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "TransformMatrix" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_transform_matrix_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::TRANSFORM_MATRIX_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "RotationAxis" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_rotation_axis_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::ROTATION_AXIS_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "RelativeOffsetAdjustment" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_relative_offset_adjustment_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::RELATIVE_OFFSET_ADJUSTMENT_ANIMATED);
-            host.register_for_serialization();
-            return true;
-        }
-        if property_name == "RelativeSizeAdjustment" {
-            let server = animation.create_instance(host.server(), final_value);
-            host.pending_animations().set(ServerCompositionVisualProps::id_of_relative_size_adjustment_property().base(), server);
-            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::RELATIVE_SIZE_ADJUSTMENT_ANIMATED);
+        /// The animated properties of this class, each with the flag of its animation.
+        static ANIMATED: [(&CompositionProperty, u64); 15] = [
+            (ServerCompositionVisualProps::id_of_visible_property().base(), CompositionVisualChangedFields::VISIBLE_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_opacity_property().base(), CompositionVisualChangedFields::OPACITY_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_clip_to_bounds_property().base(), CompositionVisualChangedFields::CLIP_TO_BOUNDS_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_offset_property().base(), CompositionVisualChangedFields::OFFSET_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_translation_property().base(), CompositionVisualChangedFields::TRANSLATION_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_size_property().base(), CompositionVisualChangedFields::SIZE_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_anchor_point_property().base(), CompositionVisualChangedFields::ANCHOR_POINT_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_center_point_property().base(), CompositionVisualChangedFields::CENTER_POINT_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_rotation_angle_property().base(), CompositionVisualChangedFields::ROTATION_ANGLE_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_orientation_property().base(), CompositionVisualChangedFields::ORIENTATION_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_scale_property().base(), CompositionVisualChangedFields::SCALE_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_transform_matrix_property().base(), CompositionVisualChangedFields::TRANSFORM_MATRIX_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_rotation_axis_property().base(), CompositionVisualChangedFields::ROTATION_AXIS_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_relative_offset_adjustment_property().base(), CompositionVisualChangedFields::RELATIVE_OFFSET_ADJUSTMENT_ANIMATED.bits()),
+            (ServerCompositionVisualProps::id_of_relative_size_adjustment_property().base(), CompositionVisualChangedFields::RELATIVE_SIZE_ADJUSTMENT_ANIMATED.bits()),
+        ];
+        if let Some(flag) = start_property_animation(host, &ANIMATED, property_name, animation, final_value) {
+            self.changed_fields_of_composition_visual.set(self.changed_fields_of_composition_visual.get() | CompositionVisualChangedFields::from_bits_retain(flag));
             host.register_for_serialization();
             return true;
         }
@@ -1730,13 +1574,13 @@ impl CompositionVisualProps {
             writer.write(self.visible.get());
         }
         if changed.contains(CompositionVisualChangedFields::VISIBLE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_visible_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_visible_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::OPACITY) {
             writer.write(self.opacity.get());
         }
         if changed.contains(CompositionVisualChangedFields::OPACITY_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_opacity_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_opacity_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::CLIP) {
             writer.write_value(self.rare_clip());
@@ -1745,61 +1589,61 @@ impl CompositionVisualProps {
             writer.write(self.clip_to_bounds.get());
         }
         if changed.contains(CompositionVisualChangedFields::CLIP_TO_BOUNDS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_clip_to_bounds_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_clip_to_bounds_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::OFFSET) {
             writer.write(self.offset.get());
         }
         if changed.contains(CompositionVisualChangedFields::OFFSET_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_offset_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_offset_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::TRANSLATION) {
             writer.write(self.rare_translation());
         }
         if changed.contains(CompositionVisualChangedFields::TRANSLATION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_translation_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_translation_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::SIZE) {
             writer.write(self.size.get());
         }
         if changed.contains(CompositionVisualChangedFields::SIZE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_size_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_size_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::ANCHOR_POINT) {
             writer.write(self.rare_anchor_point());
         }
         if changed.contains(CompositionVisualChangedFields::ANCHOR_POINT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_anchor_point_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_anchor_point_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::CENTER_POINT) {
             writer.write(self.rare_center_point());
         }
         if changed.contains(CompositionVisualChangedFields::CENTER_POINT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_center_point_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_center_point_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::ROTATION_ANGLE) {
             writer.write(self.rare_rotation_angle());
         }
         if changed.contains(CompositionVisualChangedFields::ROTATION_ANGLE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_rotation_angle_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_rotation_angle_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::ORIENTATION) {
             writer.write(self.rare_orientation());
         }
         if changed.contains(CompositionVisualChangedFields::ORIENTATION_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_orientation_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_orientation_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::SCALE) {
             writer.write(self.rare_scale());
         }
         if changed.contains(CompositionVisualChangedFields::SCALE_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_scale_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_scale_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::TRANSFORM_MATRIX) {
             writer.write(self.rare_transform_matrix());
         }
         if changed.contains(CompositionVisualChangedFields::TRANSFORM_MATRIX_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_transform_matrix_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_transform_matrix_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::ADORNED_VISUAL) {
             writer.write_server_object(self.rare_adorned_visual().map(|o| o.server()));
@@ -1838,19 +1682,19 @@ impl CompositionVisualProps {
             writer.write(self.rare_rotation_axis());
         }
         if changed.contains(CompositionVisualChangedFields::ROTATION_AXIS_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_rotation_axis_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_rotation_axis_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::RELATIVE_OFFSET_ADJUSTMENT) {
             writer.write(self.rare_relative_offset_adjustment());
         }
         if changed.contains(CompositionVisualChangedFields::RELATIVE_OFFSET_ADJUSTMENT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_relative_offset_adjustment_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_relative_offset_adjustment_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::RELATIVE_SIZE_ADJUSTMENT) {
             writer.write(self.rare_relative_size_adjustment());
         }
         if changed.contains(CompositionVisualChangedFields::RELATIVE_SIZE_ADJUSTMENT_ANIMATED) {
-            writer.write_value(host.pending_animations().get_and_remove(ServerCompositionVisualProps::id_of_relative_size_adjustment_property().base()));
+            host.pending_animations().write(ServerCompositionVisualProps::id_of_relative_size_adjustment_property().base(), writer);
         }
         if changed.contains(CompositionVisualChangedFields::IS_HIT_TEST_VISIBLE) {
             writer.write(self.is_hit_test_visible.get());
@@ -2582,18 +2426,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Root`.
-    pub fn id_of_root_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<Rc<dyn IServerObject>>>(
-                "Root",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).root.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).root.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_root_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerCompositionVisualProps.root: OptionCell<Rc<dyn IServerObject>>, "Root" of "ServerCompositionVisual")
     }
 
     /// `Root`.
@@ -2623,18 +2457,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Parent`.
-    pub fn id_of_parent_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<Rc<dyn IServerObject>>>(
-                "Parent",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).parent.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).parent.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_parent_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerCompositionVisualProps.parent: OptionCell<Rc<dyn IServerObject>>, "Parent" of "ServerCompositionVisual")
     }
 
     /// `Parent`.
@@ -2664,18 +2488,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Visible`.
-    pub fn id_of_visible_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, bool>(
-                "Visible",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).visible.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).visible.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).visible.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).visible.set(v.cast_or_default::<bool>())),
-            )
-        })
+    pub const fn id_of_visible_property() -> &'static CompositionPropertyOf<bool> {
+        server_property!(ServerCompositionVisualProps.visible: Cell<bool>, "Visible" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `Visible` (animated).
@@ -2689,18 +2503,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Opacity`.
-    pub fn id_of_opacity_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, f32>(
-                "Opacity",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).opacity.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).opacity.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).opacity.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).opacity.set(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_opacity_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerCompositionVisualProps.opacity: Cell<f32>, "Opacity" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `Opacity` (animated).
@@ -2714,18 +2518,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Clip`.
-    pub fn id_of_clip_property() -> &'static CompositionPropertyOf<Option<Arc<dyn IGeometryImpl>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Arc<dyn IGeometryImpl>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<Arc<dyn IGeometryImpl>>>(
-                "Clip",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_clip(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_clip(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_clip_property() -> &'static CompositionPropertyOf<Option<Arc<dyn IGeometryImpl>>> {
+        server_property!(ServerCompositionVisualProps.rare_clip()/store_rare_clip(): Option<Arc<dyn IGeometryImpl>>, "Clip" of "ServerCompositionVisual")
     }
 
     /// `Clip`.
@@ -2755,18 +2549,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `ClipToBounds`.
-    pub fn id_of_clip_to_bounds_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, bool>(
-                "ClipToBounds",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).clip_to_bounds.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).clip_to_bounds.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).clip_to_bounds.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).clip_to_bounds.set(v.cast_or_default::<bool>())),
-            )
-        })
+    pub const fn id_of_clip_to_bounds_property() -> &'static CompositionPropertyOf<bool> {
+        server_property!(ServerCompositionVisualProps.clip_to_bounds: Cell<bool>, "ClipToBounds" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `ClipToBounds` (animated).
@@ -2780,18 +2564,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Offset`.
-    pub fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector3D> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector3D>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Vector3D>(
-                "Offset",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).offset.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).offset.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).offset.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).offset.set(v.cast_or_default::<Vector3D>())),
-            )
-        })
+    pub const fn id_of_offset_property() -> &'static CompositionPropertyOf<Vector3D> {
+        server_property!(ServerCompositionVisualProps.offset: Cell<Vector3D>, "Offset" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `Offset` (animated).
@@ -2805,18 +2579,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Translation`.
-    pub fn id_of_translation_property() -> &'static CompositionPropertyOf<Vector3D> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector3D>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Vector3D>(
-                "Translation",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_translation(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_translation(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_translation())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_translation(v.cast_or_default::<Vector3D>())),
-            )
-        })
+    pub const fn id_of_translation_property() -> &'static CompositionPropertyOf<Vector3D> {
+        server_property!(ServerCompositionVisualProps.rare_translation()/store_rare_translation(): Vector3D, "Translation" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `Translation` (animated).
@@ -2830,18 +2594,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Size`.
-    pub fn id_of_size_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Vector>(
-                "Size",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).size.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).size.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).size.get())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).size.set(v.cast_or_default::<Vector>())),
-            )
-        })
+    pub const fn id_of_size_property() -> &'static CompositionPropertyOf<Vector> {
+        server_property!(ServerCompositionVisualProps.size: Cell<Vector>, "Size" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `Size` (animated).
@@ -2855,18 +2609,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `AnchorPoint`.
-    pub fn id_of_anchor_point_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Vector>(
-                "AnchorPoint",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_anchor_point(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_anchor_point(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_anchor_point())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_anchor_point(v.cast_or_default::<Vector>())),
-            )
-        })
+    pub const fn id_of_anchor_point_property() -> &'static CompositionPropertyOf<Vector> {
+        server_property!(ServerCompositionVisualProps.rare_anchor_point()/store_rare_anchor_point(): Vector, "AnchorPoint" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `AnchorPoint` (animated).
@@ -2880,18 +2624,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `CenterPoint`.
-    pub fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector3D> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector3D>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Vector3D>(
-                "CenterPoint",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_center_point(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_center_point(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_center_point())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_center_point(v.cast_or_default::<Vector3D>())),
-            )
-        })
+    pub const fn id_of_center_point_property() -> &'static CompositionPropertyOf<Vector3D> {
+        server_property!(ServerCompositionVisualProps.rare_center_point()/store_rare_center_point(): Vector3D, "CenterPoint" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `CenterPoint` (animated).
@@ -2905,18 +2639,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `RotationAngle`.
-    pub fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<f32>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, f32>(
-                "RotationAngle",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_rotation_angle(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_rotation_angle(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_rotation_angle())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_rotation_angle(v.cast_or_default::<f32>())),
-            )
-        })
+    pub const fn id_of_rotation_angle_property() -> &'static CompositionPropertyOf<f32> {
+        server_property!(ServerCompositionVisualProps.rare_rotation_angle()/store_rare_rotation_angle(): f32, "RotationAngle" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `RotationAngle` (animated).
@@ -2930,18 +2654,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Orientation`.
-    pub fn id_of_orientation_property() -> &'static CompositionPropertyOf<Quaternion> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Quaternion>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Quaternion>(
-                "Orientation",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_orientation(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_orientation(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_orientation())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_orientation(v.cast_or_default::<Quaternion>())),
-            )
-        })
+    pub const fn id_of_orientation_property() -> &'static CompositionPropertyOf<Quaternion> {
+        server_property!(ServerCompositionVisualProps.rare_orientation()/store_rare_orientation(): Quaternion, "Orientation" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `Orientation` (animated).
@@ -2955,18 +2669,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Scale`.
-    pub fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector3D> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector3D>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Vector3D>(
-                "Scale",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_scale(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_scale(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_scale())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_scale(v.cast_or_default::<Vector3D>())),
-            )
-        })
+    pub const fn id_of_scale_property() -> &'static CompositionPropertyOf<Vector3D> {
+        server_property!(ServerCompositionVisualProps.rare_scale()/store_rare_scale(): Vector3D, "Scale" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `Scale` (animated).
@@ -2980,18 +2684,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `TransformMatrix`.
-    pub fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Matrix>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Matrix>(
-                "TransformMatrix",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_transform_matrix(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_transform_matrix(v),
-                None,
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_transform_matrix(v.cast_or_default::<Matrix>())),
-            )
-        })
+    pub const fn id_of_transform_matrix_property() -> &'static CompositionPropertyOf<Matrix> {
+        server_property!(ServerCompositionVisualProps.rare_transform_matrix()/store_rare_transform_matrix(): Matrix, "TransformMatrix" of "ServerCompositionVisual", animated)
     }
 
     /// `TransformMatrix` (animated).
@@ -3005,18 +2699,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `AdornedVisual`.
-    pub fn id_of_adorned_visual_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<Rc<dyn IServerObject>>>(
-                "AdornedVisual",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_adorned_visual(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_adorned_visual(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_adorned_visual_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerCompositionVisualProps.rare_adorned_visual()/store_rare_adorned_visual(): Option<Rc<dyn IServerObject>>, "AdornedVisual" of "ServerCompositionVisual")
     }
 
     /// `AdornedVisual`.
@@ -3046,18 +2730,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `AdornerIsClipped`.
-    pub fn id_of_adorner_is_clipped_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, bool>(
-                "AdornerIsClipped",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_adorner_is_clipped(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_adorner_is_clipped(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_adorner_is_clipped())),
-                None,
-            )
-        })
+    pub const fn id_of_adorner_is_clipped_property() -> &'static CompositionPropertyOf<bool> {
+        server_property!(ServerCompositionVisualProps.rare_adorner_is_clipped()/store_rare_adorner_is_clipped(): bool, "AdornerIsClipped" of "ServerCompositionVisual", readable)
     }
 
     /// `AdornerIsClipped`.
@@ -3087,18 +2761,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `OpacityMaskBrush`.
-    pub fn id_of_opacity_mask_brush_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn IBrush>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<ServerResourceRef<dyn IBrush>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<ServerResourceRef<dyn IBrush>>>(
-                "OpacityMaskBrush",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_opacity_mask_brush(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_opacity_mask_brush(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_opacity_mask_brush_property() -> &'static CompositionPropertyOf<Option<ServerResourceRef<dyn IBrush>>> {
+        server_property!(ServerCompositionVisualProps.rare_opacity_mask_brush()/store_rare_opacity_mask_brush(): Option<ServerResourceRef<dyn IBrush>>, "OpacityMaskBrush" of "ServerCompositionVisual")
     }
 
     /// `OpacityMaskBrush`.
@@ -3128,18 +2792,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `Effect`.
-    pub fn id_of_effect_property() -> &'static CompositionPropertyOf<Option<Arc<dyn IImmutableEffect>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Arc<dyn IImmutableEffect>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<Arc<dyn IImmutableEffect>>>(
-                "Effect",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_effect(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_effect(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_effect_property() -> &'static CompositionPropertyOf<Option<Arc<dyn IImmutableEffect>>> {
+        server_property!(ServerCompositionVisualProps.rare_effect()/store_rare_effect(): Option<Arc<dyn IImmutableEffect>>, "Effect" of "ServerCompositionVisual")
     }
 
     /// `Effect`.
@@ -3169,18 +2823,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `BackdropEffect`.
-    pub fn id_of_backdrop_effect_property() -> &'static CompositionPropertyOf<Option<Arc<dyn IImmutableEffect>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Arc<dyn IImmutableEffect>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<Arc<dyn IImmutableEffect>>>(
-                "BackdropEffect",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_backdrop_effect(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_backdrop_effect(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_backdrop_effect_property() -> &'static CompositionPropertyOf<Option<Arc<dyn IImmutableEffect>>> {
+        server_property!(ServerCompositionVisualProps.rare_backdrop_effect()/store_rare_backdrop_effect(): Option<Arc<dyn IImmutableEffect>>, "BackdropEffect" of "ServerCompositionVisual")
     }
 
     /// `BackdropEffect`.
@@ -3210,18 +2854,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `BackdropEffectBoundsSource`.
-    pub fn id_of_backdrop_effect_bounds_source_property() -> &'static CompositionPropertyOf<BackdropEffectBoundsSource> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<BackdropEffectBoundsSource>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, BackdropEffectBoundsSource>(
-                "BackdropEffectBoundsSource",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_backdrop_effect_bounds_source(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_backdrop_effect_bounds_source(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_backdrop_effect_bounds_source_property() -> &'static CompositionPropertyOf<BackdropEffectBoundsSource> {
+        server_property!(ServerCompositionVisualProps.rare_backdrop_effect_bounds_source()/store_rare_backdrop_effect_bounds_source(): BackdropEffectBoundsSource, "BackdropEffectBoundsSource" of "ServerCompositionVisual")
     }
 
     /// `BackdropEffectBoundsSource`.
@@ -3251,18 +2885,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `BackdropEffectCache`.
-    pub fn id_of_backdrop_effect_cache_property() -> &'static CompositionPropertyOf<BackdropEffectCache> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<BackdropEffectCache>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, BackdropEffectCache>(
-                "BackdropEffectCache",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_backdrop_effect_cache(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_backdrop_effect_cache(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_backdrop_effect_cache_property() -> &'static CompositionPropertyOf<BackdropEffectCache> {
+        server_property!(ServerCompositionVisualProps.rare_backdrop_effect_cache()/store_rare_backdrop_effect_cache(): BackdropEffectCache, "BackdropEffectCache" of "ServerCompositionVisual")
     }
 
     /// `BackdropEffectCache`.
@@ -3292,18 +2916,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `RenderOptions`.
-    pub fn id_of_render_options_property() -> &'static CompositionPropertyOf<RenderOptions> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RenderOptions>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, RenderOptions>(
-                "RenderOptions",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).render_options.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).render_options.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_render_options_property() -> &'static CompositionPropertyOf<RenderOptions> {
+        server_property!(ServerCompositionVisualProps.render_options: Cell<RenderOptions>, "RenderOptions" of "ServerCompositionVisual")
     }
 
     /// `RenderOptions`.
@@ -3333,18 +2947,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `TextOptions`.
-    pub fn id_of_text_options_property() -> &'static CompositionPropertyOf<TextOptions> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<TextOptions>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, TextOptions>(
-                "TextOptions",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).text_options.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).text_options.set(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_text_options_property() -> &'static CompositionPropertyOf<TextOptions> {
+        server_property!(ServerCompositionVisualProps.text_options: Cell<TextOptions>, "TextOptions" of "ServerCompositionVisual")
     }
 
     /// `TextOptions`.
@@ -3374,18 +2978,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `CacheMode`.
-    pub fn id_of_cache_mode_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<Rc<dyn IServerObject>>>(
-                "CacheMode",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_cache_mode(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_cache_mode(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_cache_mode_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerCompositionVisualProps.rare_cache_mode()/store_rare_cache_mode(): Option<Rc<dyn IServerObject>>, "CacheMode" of "ServerCompositionVisual")
     }
 
     /// `CacheMode`.
@@ -3415,18 +3009,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `CompositionClip`.
-    pub fn id_of_composition_clip_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<Rc<dyn IServerObject>>>(
-                "CompositionClip",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_composition_clip(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_composition_clip(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_composition_clip_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerCompositionVisualProps.rare_composition_clip()/store_rare_composition_clip(): Option<Rc<dyn IServerObject>>, "CompositionClip" of "ServerCompositionVisual")
     }
 
     /// `CompositionClip`.
@@ -3456,18 +3040,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `RotationAxis`.
-    pub fn id_of_rotation_axis_property() -> &'static CompositionPropertyOf<Vector3D> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector3D>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Vector3D>(
-                "RotationAxis",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_rotation_axis(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_rotation_axis(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_rotation_axis())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_rotation_axis(v.cast_or_default::<Vector3D>())),
-            )
-        })
+    pub const fn id_of_rotation_axis_property() -> &'static CompositionPropertyOf<Vector3D> {
+        server_property!(ServerCompositionVisualProps.rare_rotation_axis()/store_rare_rotation_axis(): Vector3D, "RotationAxis" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `RotationAxis` (animated).
@@ -3481,18 +3055,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `RelativeOffsetAdjustment`.
-    pub fn id_of_relative_offset_adjustment_property() -> &'static CompositionPropertyOf<Vector3D> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector3D>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Vector3D>(
-                "RelativeOffsetAdjustment",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_relative_offset_adjustment(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_relative_offset_adjustment(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_relative_offset_adjustment())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_relative_offset_adjustment(v.cast_or_default::<Vector3D>())),
-            )
-        })
+    pub const fn id_of_relative_offset_adjustment_property() -> &'static CompositionPropertyOf<Vector3D> {
+        server_property!(ServerCompositionVisualProps.rare_relative_offset_adjustment()/store_rare_relative_offset_adjustment(): Vector3D, "RelativeOffsetAdjustment" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `RelativeOffsetAdjustment` (animated).
@@ -3506,18 +3070,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `RelativeSizeAdjustment`.
-    pub fn id_of_relative_size_adjustment_property() -> &'static CompositionPropertyOf<Vector> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Vector>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Vector>(
-                "RelativeSizeAdjustment",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_relative_size_adjustment(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_relative_size_adjustment(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).rare_relative_size_adjustment())),
-                Some(|obj, v: ExpressionVariant| props_of::<ServerCompositionVisualProps>(obj).store_rare_relative_size_adjustment(v.cast_or_default::<Vector>())),
-            )
-        })
+    pub const fn id_of_relative_size_adjustment_property() -> &'static CompositionPropertyOf<Vector> {
+        server_property!(ServerCompositionVisualProps.rare_relative_size_adjustment()/store_rare_relative_size_adjustment(): Vector, "RelativeSizeAdjustment" of "ServerCompositionVisual", readable, animated)
     }
 
     /// `RelativeSizeAdjustment` (animated).
@@ -3531,18 +3085,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `IsHitTestVisible`.
-    pub fn id_of_is_hit_test_visible_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, bool>(
-                "IsHitTestVisible",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).is_hit_test_visible.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).is_hit_test_visible.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).is_hit_test_visible.get())),
-                None,
-            )
-        })
+    pub const fn id_of_is_hit_test_visible_property() -> &'static CompositionPropertyOf<bool> {
+        server_property!(ServerCompositionVisualProps.is_hit_test_visible: Cell<bool>, "IsHitTestVisible" of "ServerCompositionVisual", readable)
     }
 
     /// `IsHitTestVisible`.
@@ -3572,18 +3116,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `IsPixelSnappingEnabled`.
-    pub fn id_of_is_pixel_snapping_enabled_property() -> &'static CompositionPropertyOf<bool> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<bool>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, bool>(
-                "IsPixelSnappingEnabled",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).is_pixel_snapping_enabled.get(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).is_pixel_snapping_enabled.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionVisualProps>(obj).is_pixel_snapping_enabled.get())),
-                None,
-            )
-        })
+    pub const fn id_of_is_pixel_snapping_enabled_property() -> &'static CompositionPropertyOf<bool> {
+        server_property!(ServerCompositionVisualProps.is_pixel_snapping_enabled: Cell<bool>, "IsPixelSnappingEnabled" of "ServerCompositionVisual", readable)
     }
 
     /// `IsPixelSnappingEnabled`.
@@ -3613,18 +3147,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `BorderMode`.
-    pub fn id_of_border_mode_property() -> &'static CompositionPropertyOf<CompositionBorderMode> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionBorderMode>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, CompositionBorderMode>(
-                "BorderMode",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_border_mode(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_border_mode(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_border_mode_property() -> &'static CompositionPropertyOf<CompositionBorderMode> {
+        server_property!(ServerCompositionVisualProps.rare_border_mode()/store_rare_border_mode(): CompositionBorderMode, "BorderMode" of "ServerCompositionVisual")
     }
 
     /// `BorderMode`.
@@ -3654,18 +3178,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `BackfaceVisibility`.
-    pub fn id_of_backface_visibility_property() -> &'static CompositionPropertyOf<CompositionBackfaceVisibility> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionBackfaceVisibility>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, CompositionBackfaceVisibility>(
-                "BackfaceVisibility",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_backface_visibility(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_backface_visibility(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_backface_visibility_property() -> &'static CompositionPropertyOf<CompositionBackfaceVisibility> {
+        server_property!(ServerCompositionVisualProps.rare_backface_visibility()/store_rare_backface_visibility(): CompositionBackfaceVisibility, "BackfaceVisibility" of "ServerCompositionVisual")
     }
 
     /// `BackfaceVisibility`.
@@ -3695,18 +3209,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `CompositeMode`.
-    pub fn id_of_composite_mode_property() -> &'static CompositionPropertyOf<CompositionCompositeMode> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<CompositionCompositeMode>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, CompositionCompositeMode>(
-                "CompositeMode",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_composite_mode(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_composite_mode(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_composite_mode_property() -> &'static CompositionPropertyOf<CompositionCompositeMode> {
+        server_property!(ServerCompositionVisualProps.rare_composite_mode()/store_rare_composite_mode(): CompositionCompositeMode, "CompositeMode" of "ServerCompositionVisual")
     }
 
     /// `CompositeMode`.
@@ -3736,18 +3240,8 @@ impl ServerCompositionVisualProps {
     }
 
     /// The composition property of `ParentForTransform`.
-    pub fn id_of_parent_for_transform_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<Option<Rc<dyn IServerObject>>>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionVisualProps, Option<Rc<dyn IServerObject>>>(
-                "ParentForTransform",
-                "ServerCompositionVisual",
-                |obj| props_of::<ServerCompositionVisualProps>(obj).rare_parent_for_transform(),
-                |obj, v| props_of::<ServerCompositionVisualProps>(obj).store_rare_parent_for_transform(v),
-                None,
-                None,
-            )
-        })
+    pub const fn id_of_parent_for_transform_property() -> &'static CompositionPropertyOf<Option<Rc<dyn IServerObject>>> {
+        server_property!(ServerCompositionVisualProps.rare_parent_for_transform()/store_rare_parent_for_transform(): Option<Rc<dyn IServerObject>>, "ParentForTransform" of "ServerCompositionVisual")
     }
 
     /// `ParentForTransform`.
@@ -3800,30 +3294,16 @@ impl ServerCompositionVisualProps {
             self.set_visible(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::VISIBLE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Visible` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_visible_property().base(),
-                ExpressionVariant::create(self.visible.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_visible_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.visible.get()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::OPACITY) {
             let value = reader.read::<f32>();
             self.set_opacity(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::OPACITY_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Opacity` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_opacity_property().base(),
-                ExpressionVariant::create(self.opacity.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_opacity_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.opacity.get()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::CLIP) {
             let value = reader.read_value::<Arc<dyn IGeometryImpl>>();
@@ -3834,150 +3314,80 @@ impl ServerCompositionVisualProps {
             self.set_clip_to_bounds(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::CLIP_TO_BOUNDS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `ClipToBounds` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_clip_to_bounds_property().base(),
-                ExpressionVariant::create(self.clip_to_bounds.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_clip_to_bounds_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.clip_to_bounds.get()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::OFFSET) {
             let value = reader.read::<Vector3D>();
             self.set_offset(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::OFFSET_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Offset` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_offset_property().base(),
-                ExpressionVariant::create(self.offset.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_offset_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.offset.get()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::TRANSLATION) {
             let value = reader.read::<Vector3D>();
             self.set_translation(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::TRANSLATION_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Translation` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_translation_property().base(),
-                ExpressionVariant::create(self.rare_translation()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_translation_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_translation()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::SIZE) {
             let value = reader.read::<Vector>();
             self.set_size(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::SIZE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Size` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_size_property().base(),
-                ExpressionVariant::create(self.size.get()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_size_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.size.get()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::ANCHOR_POINT) {
             let value = reader.read::<Vector>();
             self.set_anchor_point(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::ANCHOR_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `AnchorPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_anchor_point_property().base(),
-                ExpressionVariant::create(self.rare_anchor_point()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_anchor_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_anchor_point()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::CENTER_POINT) {
             let value = reader.read::<Vector3D>();
             self.set_center_point(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::CENTER_POINT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `CenterPoint` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_center_point_property().base(),
-                ExpressionVariant::create(self.rare_center_point()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_center_point_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_center_point()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::ROTATION_ANGLE) {
             let value = reader.read::<f32>();
             self.set_rotation_angle(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::ROTATION_ANGLE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RotationAngle` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_rotation_angle_property().base(),
-                ExpressionVariant::create(self.rare_rotation_angle()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_rotation_angle_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_rotation_angle()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::ORIENTATION) {
             let value = reader.read::<Quaternion>();
             self.set_orientation(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::ORIENTATION_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Orientation` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_orientation_property().base(),
-                ExpressionVariant::create(self.rare_orientation()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_orientation_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_orientation()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::SCALE) {
             let value = reader.read::<Vector3D>();
             self.set_scale(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::SCALE_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `Scale` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_scale_property().base(),
-                ExpressionVariant::create(self.rare_scale()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_scale_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_scale()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::TRANSFORM_MATRIX) {
             let value = reader.read::<Matrix>();
             self.set_transform_matrix(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::TRANSFORM_MATRIX_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `TransformMatrix` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_transform_matrix_property().base(),
-                ExpressionVariant::create(self.rare_transform_matrix()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_transform_matrix_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_transform_matrix()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::ADORNED_VISUAL) {
             let value = read_server_object(reader, compositor.as_ref());
@@ -4028,45 +3438,24 @@ impl ServerCompositionVisualProps {
             self.set_rotation_axis(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::ROTATION_AXIS_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RotationAxis` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_rotation_axis_property().base(),
-                ExpressionVariant::create(self.rare_rotation_axis()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_rotation_axis_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_rotation_axis()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::RELATIVE_OFFSET_ADJUSTMENT) {
             let value = reader.read::<Vector3D>();
             self.set_relative_offset_adjustment(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::RELATIVE_OFFSET_ADJUSTMENT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RelativeOffsetAdjustment` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_relative_offset_adjustment_property().base(),
-                ExpressionVariant::create(self.rare_relative_offset_adjustment()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_relative_offset_adjustment_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_relative_offset_adjustment()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::RELATIVE_SIZE_ADJUSTMENT) {
             let value = reader.read::<Vector>();
             self.set_relative_size_adjustment(host, value);
         }
         if changed.contains(CompositionVisualChangedFields::RELATIVE_SIZE_ADJUSTMENT_ANIMATED) {
-            let Some(animation) = reader.read_value::<AnimationInstanceFactory>().map(AnimationInstanceFactory::create) else {
-                panic!("a batch starts an animation of `RelativeSizeAdjustment` without an animation instance");
-            };
-            host.set_animated_value(
-                Self::id_of_relative_size_adjustment_property().base(),
-                ExpressionVariant::create(self.rare_relative_size_adjustment()),
-                committed_at,
-                animation,
-            );
+            let property = Self::id_of_relative_size_adjustment_property().base();
+            animate_from_batch(host, reader, property, ExpressionVariant::create(self.rare_relative_size_adjustment()), committed_at);
         }
         if changed.contains(CompositionVisualChangedFields::IS_HIT_TEST_VISIBLE) {
             let value = reader.read::<bool>();
@@ -4100,58 +3489,26 @@ impl ServerCompositionVisualProps {
     /// The composition property with the given name, among the properties
     /// of this class and of its generated bases that have a variant form.
     pub fn get_composition_property(name: &str) -> Option<&'static CompositionProperty> {
-        if name == "Visible" {
-            return Some(Self::id_of_visible_property().base());
-        }
-        if name == "Opacity" {
-            return Some(Self::id_of_opacity_property().base());
-        }
-        if name == "ClipToBounds" {
-            return Some(Self::id_of_clip_to_bounds_property().base());
-        }
-        if name == "Offset" {
-            return Some(Self::id_of_offset_property().base());
-        }
-        if name == "Translation" {
-            return Some(Self::id_of_translation_property().base());
-        }
-        if name == "Size" {
-            return Some(Self::id_of_size_property().base());
-        }
-        if name == "AnchorPoint" {
-            return Some(Self::id_of_anchor_point_property().base());
-        }
-        if name == "CenterPoint" {
-            return Some(Self::id_of_center_point_property().base());
-        }
-        if name == "RotationAngle" {
-            return Some(Self::id_of_rotation_angle_property().base());
-        }
-        if name == "Orientation" {
-            return Some(Self::id_of_orientation_property().base());
-        }
-        if name == "Scale" {
-            return Some(Self::id_of_scale_property().base());
-        }
-        if name == "AdornerIsClipped" {
-            return Some(Self::id_of_adorner_is_clipped_property().base());
-        }
-        if name == "RotationAxis" {
-            return Some(Self::id_of_rotation_axis_property().base());
-        }
-        if name == "RelativeOffsetAdjustment" {
-            return Some(Self::id_of_relative_offset_adjustment_property().base());
-        }
-        if name == "RelativeSizeAdjustment" {
-            return Some(Self::id_of_relative_size_adjustment_property().base());
-        }
-        if name == "IsHitTestVisible" {
-            return Some(Self::id_of_is_hit_test_visible_property().base());
-        }
-        if name == "IsPixelSnappingEnabled" {
-            return Some(Self::id_of_is_pixel_snapping_enabled_property().base());
-        }
-        None
+        static PROPERTIES: [&CompositionProperty; 17] = [
+            ServerCompositionVisualProps::id_of_visible_property().base(),
+            ServerCompositionVisualProps::id_of_opacity_property().base(),
+            ServerCompositionVisualProps::id_of_clip_to_bounds_property().base(),
+            ServerCompositionVisualProps::id_of_offset_property().base(),
+            ServerCompositionVisualProps::id_of_translation_property().base(),
+            ServerCompositionVisualProps::id_of_size_property().base(),
+            ServerCompositionVisualProps::id_of_anchor_point_property().base(),
+            ServerCompositionVisualProps::id_of_center_point_property().base(),
+            ServerCompositionVisualProps::id_of_rotation_angle_property().base(),
+            ServerCompositionVisualProps::id_of_orientation_property().base(),
+            ServerCompositionVisualProps::id_of_scale_property().base(),
+            ServerCompositionVisualProps::id_of_adorner_is_clipped_property().base(),
+            ServerCompositionVisualProps::id_of_rotation_axis_property().base(),
+            ServerCompositionVisualProps::id_of_relative_offset_adjustment_property().base(),
+            ServerCompositionVisualProps::id_of_relative_size_adjustment_property().base(),
+            ServerCompositionVisualProps::id_of_is_hit_test_visible_property().base(),
+            ServerCompositionVisualProps::id_of_is_pixel_snapping_enabled_property().base(),
+        ];
+        CompositionProperty::named(&PROPERTIES, name)
     }
 }
 

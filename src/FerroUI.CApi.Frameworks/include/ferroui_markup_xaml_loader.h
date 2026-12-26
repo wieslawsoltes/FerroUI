@@ -267,6 +267,10 @@ FerroStatus ferro_ast_group_transformation_context_current_document(FerroHandle 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ast_group_transformation_context_set_current_document(FerroHandle this, FerroHandle value);
 
+// Calls `ferroui_markup_xaml_loader::compiler_extensions::group_transformers::AstGroupTransformationContext::documents`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ast_group_transformation_context_documents(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
 // Calls `ferroui_markup_xaml_loader::compiler_extensions::group_transformers::XamlRuntimeIncludeFallback::is_enabled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xaml_runtime_include_fallback_is_enabled(FerroHandle this, bool* out);
@@ -422,6 +426,14 @@ FerroStatus ferro_ferro_xaml_il_data_context_type_metadata_node_is_uninferrable(
 // Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::is_function`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_x_bind_path_is_function(FerroHandle this, bool* out);
+
+// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindPath::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x_bind_path_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_markup_xaml_loader::compiler_extensions::transformers::x_bind_path::XBindArgument::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_x_bind_argument_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_markup_xaml_loader::compiler_extensions::visitors::NameScopeRegistrationVisitor::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

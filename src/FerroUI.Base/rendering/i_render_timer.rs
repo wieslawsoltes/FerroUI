@@ -37,4 +37,10 @@ pub trait IRenderTimer: Send + Sync {
     /// calling thread, and does nothing while no callback is set. The
     /// default does nothing: the caller then waits for the next tick.
     fn request_tick_out_of_turn(&self) {}
+
+    /// Adaptive [`FramePacer`](super::FramePacer) governing this timer's refresh cadence and
+    /// ProMotion input keep-alive, if supported by the timer implementation.
+    fn frame_pacer(&self) -> Option<Arc<super::FramePacer>> {
+        None
+    }
 }

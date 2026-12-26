@@ -18,12 +18,13 @@
 
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
-use std::collections::HashMap;
 use std::rc::{Rc, Weak};
+
+use smallvec::SmallVec;
 
 use ferroui_base::controls::INameScope;
 use ferroui_base::metadata::{service, IServiceProvider, MarkupValue};
-use ferroui_base::BoxedValue;
+use ferroui_base::{BoxedValue, FerroObject, Ref};
 
 use crate::converters::ITypeDescriptorContext;
 use crate::{IProvideValueTarget, IRootObjectProvider, IUriContext, ServiceProviderExtensions};
@@ -151,6 +152,50 @@ impl Drop for XamlStaticProviderScope {
     }
 }
 
+/// One object of the parent stack.
+struct Parent {
+    /// Given when it is pushed: an id names the stack up to and including its entry, which cannot
+    /// change while the entry is on the stack.
+    id: u64,
+    /// For each kind of [`XamlIlContext::for_stack`] whether the entry is one that kind looks at,
+    /// found the first time it is asked.
+    kinds: [Cell<Option<bool>>; STACK_KINDS],
+    /// An object that is not in a box until somebody asks for the entry: nobody does for most
+    /// elements of a template.
+    element: Option<Ref<FerroObject>>,
+    value: OnceCell<MarkupValue>,
+}
+
+impl Parent {
+    fn value(&self) -> &MarkupValue {
+        self.value.get_or_init(|| self.element.clone().map(super::compiled::boxed_element))
+    }
+
+    fn is_null(&self) -> bool {
+        self.element.is_none() && self.value().is_none()
+    }
+}
+
+/// The objects of the parent stack that are not null, in its order, as the eager parent stack
+/// provider hands them out: those of the first `covered` entries, the rest is added when somebody
+/// asks. Handing it out shares it; a change copies it only while an enumeration still holds it.
+#[derive(Default)]
+struct DirectParents {
+    covered: usize,
+    list: Rc<Vec<BoxedValue>>,
+}
+
+/// The inner service provider of a context.
+#[derive(Default)]
+enum Inner {
+    #[default]
+    None,
+    /// The one of the framework (`XamlIlRuntimeHelpers::create_inner_service_provider_v1`), made
+    /// when somebody asks for the one service it offers.
+    Framework,
+    Given(Rc<dyn IServiceProvider>),
+}
+
 /// The run-time context: the state of one `Build`, `Populate` or deferred
 /// content build, and the service provider handed to user code during it.
 pub struct XamlIlContext {
@@ -159,25 +204,21 @@ pub struct XamlIlContext {
     services: Rc<dyn IXamlIlContextServices>,
     root_object: RefCell<MarkupValue>,
     intermediate_root: RefCell<MarkupValue>,
-    parents: RefCell<Vec<MarkupValue>>,
-    /// The objects of `parents` (its entries that are not null), in the same
-    /// order: the list the eager parent stack provider hands out. It is
-    /// kept with `parents`, so handing it out shares it; a push or a pop
-    /// copies it only while an enumeration still holds it.
-    direct_parents: RefCell<Rc<Vec<BoxedValue>>>,
+    /// The intermediate root while nobody asked for it.
+    intermediate_element: RefCell<Option<Ref<FerroObject>>>,
+    parents: RefCell<SmallVec<[Parent; 6]>>,
+    direct_parents: RefCell<DirectParents>,
     parent_service_provider: Option<Rc<dyn IServiceProvider>>,
-    inner_service_provider: RefCell<Option<Rc<dyn IServiceProvider>>>,
+    inner_service_provider: RefCell<Inner>,
     static_providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
     scoped_static_providers: RefCell<Vec<ScopedStaticProvider>>,
-    target_object: RefCell<MarkupValue>,
+    /// The provide-value target object that was set; without one it is the last object of the
+    /// parent stack.
+    target_object: RefCell<Option<MarkupValue>>,
     target_property: RefCell<MarkupValue>,
-    base_uri: RefCell<Option<url::Url>>,
-    extensions: RefCell<HashMap<TypeId, Rc<dyn Any>>>,
-    /// The id of each entry of `parents`, given when it is pushed (an id names the stack up to
-    /// and including its entry, which cannot change while the entry is on the stack), and for
-    /// each kind of [`for_stack`](Self::for_stack) whether the entry is one that kind looks at,
-    /// found the first time it is asked.
-    parent_ids: RefCell<Vec<(u64, [Cell<Option<bool>>; STACK_KINDS])>>,
+    base_uri: RefCell<Option<Rc<url::Url>>>,
+    /// A context has one or two.
+    extensions: RefCell<SmallVec<[(TypeId, Rc<dyn Any>); 2]>>,
     /// The last id given to a pushed entry.
     last_parent_id: Cell<u64>,
     /// The pops of the parent stack so far.
@@ -224,16 +265,28 @@ impl XamlIlContext {
         static_providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
         base_uri: Option<url::Url>,
     ) -> Rc<Self> {
+        Self::with_shared_base_uri(definition, services, parent_service_provider, static_providers, base_uri.map(Rc::new))
+    }
+
+    /// [`new`](Self::new) with a base URI that other contexts have too.
+    pub(crate) fn with_shared_base_uri(
+        definition: XamlIlContextDefinition,
+        services: Rc<dyn IXamlIlContextServices>,
+        parent_service_provider: Option<Rc<dyn IServiceProvider>>,
+        static_providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
+        base_uri: Option<Rc<url::Url>>,
+    ) -> Rc<Self> {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             definition,
             services,
             root_object: RefCell::new(None),
             intermediate_root: RefCell::new(None),
-            parents: RefCell::new(Vec::new()),
-            direct_parents: RefCell::new(Rc::new(Vec::new())),
+            intermediate_element: RefCell::new(None),
+            parents: RefCell::default(),
+            direct_parents: RefCell::default(),
             parent_service_provider,
-            inner_service_provider: RefCell::new(None),
+            inner_service_provider: RefCell::default(),
             static_providers,
             scoped_static_providers: RefCell::new(Vec::new()),
             target_object: RefCell::new(None),
@@ -243,8 +296,7 @@ impl XamlIlContext {
             } else {
                 None
             }),
-            extensions: RefCell::new(HashMap::new()),
-            parent_ids: RefCell::new(Vec::new()),
+            extensions: RefCell::default(),
             last_parent_id: Cell::new(0),
             pops: Cell::new(0),
             services_generation: Cell::new(0),
@@ -341,20 +393,19 @@ impl XamlIlContext {
     /// so that the walk is one function for every kind.
     fn stack_key(&self, kind: usize, looks_at: fn(&BoxedValue) -> bool) -> StackKey {
         let entry = {
-            let ids = self.parent_ids.borrow();
             let parents = self.parents.borrow();
-            ids.iter()
-                .zip(parents.iter())
+            parents
+                .iter()
                 .rev()
-                .find(|((_, kinds), parent)| {
-                    let known = kinds[kind].get();
+                .find(|parent| {
+                    let known = parent.kinds[kind].get();
                     known.unwrap_or_else(|| {
-                        let answer = parent.as_ref().is_some_and(looks_at);
-                        kinds[kind].set(Some(answer));
+                        let answer = parent.value().as_ref().is_some_and(looks_at);
+                        parent.kinds[kind].set(Some(answer));
                         answer
                     })
                 })
-                .map_or(0, |((id, _), _)| *id)
+                .map_or(0, |parent| parent.id)
         };
         StackKey { entry, services: self.services_generation.get(), outer: self.outer_change_count() }
     }
@@ -409,56 +460,90 @@ impl XamlIlContext {
     /// The `IntermediateRoot` field: the root of the deferred content being
     /// built (the root object, outside deferred content).
     pub fn intermediate_root_object(&self) -> MarkupValue {
+        let element = self.intermediate_element.borrow_mut().take();
+        if let Some(element) = element {
+            *self.intermediate_root.borrow_mut() = Some(super::compiled::boxed_element(element));
+        }
         self.intermediate_root.borrow().clone()
     }
 
     pub fn set_intermediate_root_object(&self, value: MarkupValue) {
+        *self.intermediate_element.borrow_mut() = None;
         *self.intermediate_root.borrow_mut() = value;
+    }
+
+    /// [`set_intermediate_root_object`](Self::set_intermediate_root_object) of an object, in the
+    /// handle of its class for who asks.
+    pub(crate) fn set_intermediate_element(&self, element: Ref<FerroObject>) {
+        *self.intermediate_element.borrow_mut() = Some(element);
     }
 
     /// `PushParent`: adds an object to the parent stack and makes it the
     /// provide-value target object.
     pub fn push_parent(&self, value: MarkupValue) {
+        self.push(None, OnceCell::from(value));
+    }
+
+    /// [`push_parent`](Self::push_parent) of an object, in the handle of its class for who asks.
+    pub(crate) fn push_element(&self, element: Ref<FerroObject>) {
+        self.push(Some(element), OnceCell::new());
+    }
+
+    fn push(&self, element: Option<Ref<FerroObject>>, value: OnceCell<MarkupValue>) {
         let id = self.last_parent_id.get() + 1;
         self.last_parent_id.set(id);
-        self.parent_ids.borrow_mut().push((id, Default::default()));
-        if let Some(object) = &value {
-            Rc::make_mut(&mut *self.direct_parents.borrow_mut()).push(object.clone());
-        }
-        self.parents.borrow_mut().push(value.clone());
-        if self.definition.provide_value_target {
-            *self.target_object.borrow_mut() = value;
-        }
+        self.parents.borrow_mut().push(Parent { id, kinds: Default::default(), element, value });
+        self.follow_parents();
+    }
+
+    /// The provide-value target object is the last one of the parent stack.
+    fn follow_parents(&self) {
+        let before = self.target_object.borrow_mut().take();
+        drop(before);
     }
 
     /// `PopParent`: removes the last object from the parent stack; the
     /// provide-value target object becomes the new last object (or null).
     pub fn pop_parent(&self) {
-        self.parent_ids.borrow_mut().pop();
         self.pops.set(self.pops.get() + 1);
-        let last = {
+        let popped = {
             let mut parents = self.parents.borrow_mut();
-            if let Some(Some(_)) = parents.pop() {
-                Rc::make_mut(&mut *self.direct_parents.borrow_mut()).pop();
+            let popped = parents.pop();
+            let mut direct = self.direct_parents.borrow_mut();
+            if direct.covered > parents.len() {
+                direct.covered = parents.len();
+                if popped.as_ref().is_some_and(|parent| !parent.is_null()) {
+                    Rc::make_mut(&mut direct.list).pop();
+                }
             }
-            parents.last().cloned().flatten()
+            popped
         };
-        if self.definition.provide_value_target {
-            *self.target_object.borrow_mut() = last;
-        }
+        drop(popped);
+        self.follow_parents();
     }
 
     /// The parent stack of this context only, outermost first (the
     /// `ParentsStack` field).
     pub fn parents_stack(&self) -> Vec<MarkupValue> {
-        self.parents.borrow().clone()
+        self.parents.borrow().iter().map(|parent| parent.value().clone()).collect()
+    }
+
+    fn shared_direct_parents(&self) -> Rc<Vec<BoxedValue>> {
+        let parents = self.parents.borrow();
+        let mut direct = self.direct_parents.borrow_mut();
+        let covered = direct.covered;
+        if covered < parents.len() {
+            Rc::make_mut(&mut direct.list).extend(parents[covered..].iter().filter_map(|parent| parent.value().clone()));
+            direct.covered = parents.len();
+        }
+        direct.list.clone()
     }
 
     /// The parents as the parent stack provider enumerates them: the stack
     /// of this context from the nearest parent outwards, followed by the
     /// parents of the parent stack provider of the parent service provider.
     pub fn parents(&self) -> Vec<MarkupValue> {
-        let mut parents: Vec<MarkupValue> = self.parents.borrow().iter().rev().cloned().collect();
+        let mut parents: Vec<MarkupValue> = self.parents.borrow().iter().rev().map(|parent| parent.value().clone()).collect();
         if let Some(parent) = &self.parent_service_provider {
             if let Some(outer) = self.services.get_parent_stack(parent) {
                 parents.extend(outer);
@@ -475,12 +560,26 @@ impl XamlIlContext {
     /// The inner service provider (the `_innerSp` field): the provider the
     /// language's factory method created for this context; asked first.
     pub fn inner_service_provider(&self) -> Option<Rc<dyn IServiceProvider>> {
-        self.inner_service_provider.borrow().clone()
+        if matches!(*self.inner_service_provider.borrow(), Inner::Framework) {
+            let inner = XamlIlRuntimeHelpers::create_inner_service_provider_v1(self.service_provider_below_inner());
+            *self.inner_service_provider.borrow_mut() = Inner::Given(inner);
+        }
+        match &*self.inner_service_provider.borrow() {
+            Inner::Given(inner) => Some(inner.clone()),
+            Inner::None | Inner::Framework => None,
+        }
     }
 
     pub fn set_inner_service_provider(&self, value: Option<Rc<dyn IServiceProvider>>) {
         self.services_changed();
-        *self.inner_service_provider.borrow_mut() = value;
+        *self.inner_service_provider.borrow_mut() = value.map_or(Inner::None, Inner::Given);
+    }
+
+    /// [`set_inner_service_provider`](Self::set_inner_service_provider) with the one of the
+    /// framework (`XamlIlRuntimeHelpers::create_inner_service_provider_v1`).
+    pub(crate) fn set_framework_service_provider(&self) {
+        self.services_changed();
+        *self.inner_service_provider.borrow_mut() = Inner::Framework;
     }
 
     /// The context as the service provider its inner service provider is
@@ -493,11 +592,17 @@ impl XamlIlContext {
 
     /// The `ProvideTargetObject` field.
     pub fn target_object(&self) -> MarkupValue {
-        self.target_object.borrow().clone()
+        if let Some(target) = &*self.target_object.borrow() {
+            return target.clone();
+        }
+        if !self.definition.provide_value_target {
+            return None;
+        }
+        self.parents.borrow().last().and_then(|parent| parent.value().clone())
     }
 
     pub fn set_target_object(&self, value: MarkupValue) {
-        *self.target_object.borrow_mut() = value;
+        *self.target_object.borrow_mut() = Some(value);
     }
 
     /// The `ProvideTargetProperty` field.
@@ -510,28 +615,39 @@ impl XamlIlContext {
     }
 
     pub fn base_uri(&self) -> Option<url::Url> {
-        self.base_uri.borrow().clone()
+        self.base_uri.borrow().as_deref().cloned()
     }
 
     pub fn set_base_uri(&self, value: Option<url::Url>) {
-        *self.base_uri.borrow_mut() = value;
+        *self.base_uri.borrow_mut() = value.map(Rc::new);
     }
 
     /// State a language attaches to the context (the fields its context
     /// type builder callback adds to the generated class).
     pub fn extension<T: 'static>(&self) -> Option<Rc<T>> {
-        self.extensions
-            .borrow()
-            .get(&TypeId::of::<T>())
-            .cloned()
-            .and_then(|e| e.downcast::<T>().ok())
+        self.extension_of(TypeId::of::<T>()).and_then(|extension| extension.downcast::<T>().ok())
+    }
+
+    fn extension_of(&self, id: TypeId) -> Option<Rc<dyn Any>> {
+        self.extensions.borrow().iter().find(|(of, _)| *of == id).map(|(_, extension)| extension.clone())
     }
 
     pub fn set_extension<T: 'static>(&self, extension: Rc<T>) {
+        self.put_extension(TypeId::of::<T>(), extension);
+    }
+
+    fn put_extension(&self, id: TypeId, extension: Rc<dyn Any>) {
         self.services_changed();
-        self.extensions
-            .borrow_mut()
-            .insert(TypeId::of::<T>(), extension);
+        let mut extensions = self.extensions.borrow_mut();
+        let before = match extensions.iter_mut().find(|(of, _)| *of == id) {
+            Some((_, known)) => Some(std::mem::replace(known, extension)),
+            None => {
+                extensions.push((id, extension));
+                None
+            }
+        };
+        drop(extensions);
+        drop(before);
     }
 
     /// The generation of what deferred content declared in the context captures (#1519): its
@@ -624,8 +740,13 @@ impl XamlIlContext {
 
 impl IServiceProvider for XamlIlContext {
     fn get_service(&self, service_type: TypeId) -> Option<Rc<dyn Any>> {
-        let inner = self.inner_service_provider.borrow().clone();
-        if let Some(inner) = inner {
+        let is_asked = match &*self.inner_service_provider.borrow() {
+            Inner::None => false,
+            // It offers nothing else, and is made for that.
+            Inner::Framework => service_type == TypeId::of::<Rc<dyn crate::IXamlTypeResolver>>(),
+            Inner::Given(_) => true,
+        };
+        if let Some(inner) = is_asked.then(|| self.inner_service_provider()).flatten() {
             if let Some(service) = inner.get_service(service_type) {
                 return Some(service);
             }
@@ -699,7 +820,7 @@ impl IFerroXamlIlParentStackProvider for XamlIlContext {
 impl IFerroXamlIlEagerParentStackProvider for XamlIlContext {
     /// `DirectParentsStack => (IReadOnlyList<object>) ParentsStack`.
     fn direct_parents_stack(&self) -> Rc<Vec<BoxedValue>> {
-        self.direct_parents.borrow().clone()
+        self.shared_direct_parents()
     }
 
     /// `ParentProvider => XamlIlRuntimeHelpers.AsEagerParentStackProvider(

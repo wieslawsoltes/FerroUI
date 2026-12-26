@@ -22,7 +22,7 @@ use std::rc::Rc;
 #[repr(C)]
 pub struct Brush {
     base: Animatable,
-    invalidated: HandlerList<dyn Fn()>,
+    pub(crate) invalidated: HandlerList<dyn Fn()>,
     resource: CompositorResourceHolder,
 }
 
@@ -120,7 +120,7 @@ impl BrushImpl for Brush {
 impl ICompositionRenderResource for Brush {
     fn add_ref_on_compositor(&self, c: &Rc<Compositor>) {
         let Some(factory) = self.factory() else {
-            panic!("{} is not compatible with composition", self.get_type().name());
+            crate::refuse!(State, return, "{} is not compatible with composition", self.get_type().name());
         };
         let owner = self.as_compositor_serializable();
         let (_, created) = self

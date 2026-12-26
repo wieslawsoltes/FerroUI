@@ -28265,10 +28265,7 @@
         "name": "Unit",
         "type_name": "RelativeUnit",
         "documentation": "RelativePoint.Unit: RelativeUnit",
-        "values": [
-          "Relative",
-          "Absolute"
-        ]
+        "values": []
       }
     },
     "namespace_aliases": [
@@ -28299,10 +28296,7 @@
         "name": "Unit",
         "type_name": "RelativeUnit",
         "documentation": "RelativeRect.Unit: RelativeUnit",
-        "values": [
-          "Relative",
-          "Absolute"
-        ]
+        "values": []
       },
       "Rect": {
         "name": "Rect",
@@ -28333,10 +28327,7 @@
         "name": "Unit",
         "type_name": "RelativeUnit",
         "documentation": "RelativeScalar.Unit: RelativeUnit",
-        "values": [
-          "Relative",
-          "Absolute"
-        ]
+        "values": []
       }
     },
     "namespace_aliases": [

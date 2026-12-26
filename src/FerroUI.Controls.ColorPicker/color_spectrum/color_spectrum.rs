@@ -1,6 +1,7 @@
 // This source file is adapted from the WinUI project.
 // (https://github.com/microsoft/microsoft-ui-xaml)
 
+use super::spectrum_pixels::{spectrum_pixels, SpectrumPixels, SpectrumRanges};
 use crate::automation::peers::ColorSpectrumAutomationPeer;
 use crate::helpers::color_picker_helpers::ColorPickerHelpers;
 use crate::helpers::hsv::Hsv;
@@ -101,50 +102,6 @@ ferro_class!(ColorSpectrum: TemplatedControl);
 ferro_impl_classes!(ColorSpectrum: StyledElementImpl, LayoutableImpl, InteractiveImpl);
 ferroui_base::ferro_class_info!(ColorSpectrum { new: ColorSpectrum::new });
 
-/// The pixel data of the spectrum, computed by the task of
-/// `create_bitmaps_and_color_map`.
-struct SpectrumPixelData {
-    pixel_dimension: i32,
-    min: Vec<u8>,
-    max: Vec<u8>,
-    middle1: Vec<u8>,
-    middle2: Vec<u8>,
-    middle3: Vec<u8>,
-    middle4: Vec<u8>,
-    hsv_values: Vec<Hsv>,
-}
-
-/// The buffers the pixels of the spectrum are written to: the counterpart
-/// of the pooled lists the original passes to the pixel functions.
-struct SpectrumPixelBuffers<'a> {
-    min: &'a mut Vec<u8>,
-    middle1: &'a mut Vec<u8>,
-    middle2: &'a mut Vec<u8>,
-    middle3: &'a mut Vec<u8>,
-    middle4: &'a mut Vec<u8>,
-    max: &'a mut Vec<u8>,
-    hsv_values: &'a mut Vec<Hsv>,
-}
-
-/// The ranges of the components of the spectrum.
-#[derive(Clone, Copy)]
-struct SpectrumRanges {
-    min_hue: f64,
-    max_hue: f64,
-    min_saturation: f64,
-    max_saturation: f64,
-    min_value: f64,
-    max_value: f64,
-}
-
-/// Appends the BGRA bytes of `rgb` (opaque) to `data`.
-fn add_pixel(data: &mut Vec<u8>, rgb: Rgb) {
-    data.push((rgb.b * 255.0).round_ties_even() as u8); // b
-    data.push((rgb.g * 255.0).round_ties_even() as u8); // g
-    data.push((rgb.r * 255.0).round_ties_even() as u8); // r
-    data.push(255); // a - ignored
-}
-
 impl FerroObjectImpl for ColorSpectrum {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Self::color_property().as_property() {
@@ -179,9 +136,9 @@ impl FerroObjectImpl for ColorSpectrum {
             let max_hue = this.max_hue();
 
             if !(0..=359).contains(&min_hue) {
-                panic!("MinHue must be between 0 and 359.");
+                ferroui_base::refuse!(Argument, return, "MinHue must be between 0 and 359.");
             } else if !(0..=359).contains(&max_hue) {
-                panic!("MaxHue must be between 0 and 359.");
+                ferroui_base::refuse!(Argument, return, "MaxHue must be between 0 and 359.");
             }
 
             let components = this.components();
@@ -200,9 +157,9 @@ impl FerroObjectImpl for ColorSpectrum {
             let max_saturation = this.max_saturation();
 
             if !(0..=100).contains(&min_saturation) {
-                panic!("MinSaturation must be between 0 and 100.");
+                ferroui_base::refuse!(Argument, return, "MinSaturation must be between 0 and 100.");
             } else if !(0..=100).contains(&max_saturation) {
-                panic!("MaxSaturation must be between 0 and 100.");
+                ferroui_base::refuse!(Argument, return, "MaxSaturation must be between 0 and 100.");
             }
 
             let components = this.components();
@@ -219,9 +176,9 @@ impl FerroObjectImpl for ColorSpectrum {
             let max_value = this.max_value();
 
             if !(0..=100).contains(&min_value) {
-                panic!("MinValue must be between 0 and 100.");
+                ferroui_base::refuse!(Argument, return, "MinValue must be between 0 and 100.");
             } else if !(0..=100).contains(&max_value) {
-                panic!("MaxValue must be between 0 and 100.");
+                ferroui_base::refuse!(Argument, return, "MaxValue must be between 0 and 100.");
             }
 
             let components = this.components();
@@ -584,6 +541,7 @@ impl ColorSpectrum {
     ]);
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -633,7 +591,7 @@ impl ColorSpectrum {
 
     /// Initializes a new instance of the [`ColorSpectrum`] class.
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.shape_from_last_bitmap_creation.set(this.shape());
         this.components_from_last_bitmap_creation.set(this.components());
         this.image_width_from_last_bitmap_creation.set(0.0);
@@ -1169,7 +1127,6 @@ impl ColorSpectrum {
         spectrum_overlay_ellipse.set_width(min_dimension);
         spectrum_overlay_ellipse.set_height(min_dimension);
 
-        let hsv_color = this.hsv_color();
         let min_hue = this.min_hue();
         let mut max_hue = this.max_hue();
         let min_saturation = this.min_saturation();
@@ -1192,8 +1149,6 @@ impl ColorSpectrum {
             max_value = min_value;
         }
 
-        let hsv = Hsv::from_hsv_color(hsv_color);
-
         // In FerroUI, Bounds returns the actual device-independent pixel size of a control.
         // However, this is not necessarily the size of the control rendered on a display.
         // A desktop or application scaling factor may be applied which must be accounted for here.
@@ -1201,17 +1156,6 @@ impl ColorSpectrum {
         // independent pixels of controls.
         let scale = LayoutHelper::get_layout_scale(&this);
         let pixel_dimension = (min_dimension * scale).round_ties_even() as i32;
-        let pixel_count = (pixel_dimension * pixel_dimension) as usize;
-        let pixel_data_size = pixel_count * 4;
-        // We'll only save pixel data for the middle bitmaps if our third dimension is hue.
-        let middle_bitmaps_size = if matches!(
-            components,
-            ColorSpectrumComponents::ValueSaturation | ColorSpectrumComponents::SaturationValue
-        ) {
-            pixel_data_size
-        } else {
-            0
-        };
 
         let ranges = SpectrumRanges {
             min_hue: min_hue as f64,
@@ -1226,75 +1170,7 @@ impl ColorSpectrum {
         // thread-pool thread (`Task.Run`); the port has no thread pool (the browser has no
         // threads), so they are computed in a job of the UI thread at background priority.
         let task = Dispatcher::current_dispatcher().invoke_async_local_with_priority(
-            move || {
-                let mut data = SpectrumPixelData {
-                    pixel_dimension,
-                    min: Vec::with_capacity(pixel_data_size),
-                    max: Vec::with_capacity(pixel_data_size),
-                    // The middle 4 are only needed and used in the case of hue as the third dimension.
-                    // Saturation and luminosity need only a min and max.
-                    middle1: Vec::with_capacity(middle_bitmaps_size),
-                    middle2: Vec::with_capacity(middle_bitmaps_size),
-                    middle3: Vec::with_capacity(middle_bitmaps_size),
-                    middle4: Vec::with_capacity(middle_bitmaps_size),
-                    hsv_values: Vec::with_capacity(pixel_count),
-                };
-                let mut buffers = SpectrumPixelBuffers {
-                    min: &mut data.min,
-                    middle1: &mut data.middle1,
-                    middle2: &mut data.middle2,
-                    middle3: &mut data.middle3,
-                    middle4: &mut data.middle4,
-                    max: &mut data.max,
-                    hsv_values: &mut data.hsv_values,
-                };
-
-                // As the user perceives it, every time the third dimension not represented in the ColorSpectrum changes,
-                // the ColorSpectrum will visually change to accommodate that value.  For example, if the ColorSpectrum handles hue and luminosity,
-                // and the saturation externally goes from 1.0 to 0.5, then the ColorSpectrum will visually change to look more washed out
-                // to represent that third dimension's new value.
-                // Internally, however, we don't want to regenerate the ColorSpectrum bitmap every single time this happens, since that's very expensive.
-                // In order to make it so that we don't have to, we implement an optimization where, rather than having only one bitmap,
-                // we instead have multiple that we blend together using opacity to create the effect that we want.
-                // In the case where the third dimension is saturation or luminosity, we only need two: one bitmap at the minimum value
-                // of the third dimension, and one bitmap at the maximum.  Then we set the second's opacity at whatever the value of
-                // the third dimension is - e.g., a saturation of 0.5 implies an opacity of 50%.
-                // In the case where the third dimension is hue, we need six: one bitmap corresponding to red, yellow, green, cyan, blue, and purple.
-                // We'll then blend between whichever colors our hue exists between - e.g., an orange color would use red and yellow with an opacity of 50%.
-                // This optimization does incur slightly more startup time initially since we have to generate multiple bitmaps at once instead of only one,
-                // but the running time savings after that are *huge* when we can just set an opacity instead of generating a brand new bitmap.
-                if shape == ColorSpectrumShape::Box {
-                    for x in (0..pixel_dimension).rev() {
-                        for y in (0..pixel_dimension).rev() {
-                            Self::fill_pixel_for_box(
-                                x as f64,
-                                y as f64,
-                                hsv,
-                                pixel_dimension,
-                                components,
-                                ranges,
-                                &mut buffers,
-                            );
-                        }
-                    }
-                } else {
-                    for y in 0..pixel_dimension {
-                        for x in 0..pixel_dimension {
-                            Self::fill_pixel_for_ring(
-                                x as f64,
-                                y as f64,
-                                pixel_dimension as f64 / 2.0,
-                                hsv,
-                                components,
-                                ranges,
-                                &mut buffers,
-                            );
-                        }
-                    }
-                }
-
-                data
-            },
+            move || spectrum_pixels(shape, components, ranges, pixel_dimension),
             DispatcherPriority::BACKGROUND,
         );
 
@@ -1312,9 +1188,9 @@ impl ColorSpectrum {
     /// The body of the `Dispatcher.UIThread.InvokeAsync` call of
     /// `CreateBitmapsAndColorMap`: creates the bitmaps from the pixel data
     /// and applies them.
-    fn apply_bitmaps(&self, data: SpectrumPixelData) {
-        let pixel_width = data.pixel_dimension;
-        let pixel_height = data.pixel_dimension;
+    fn apply_bitmaps(&self, data: SpectrumPixels) {
+        let pixel_width = data.dimension;
+        let pixel_height = data.dimension;
 
         let components2 = self.components();
 
@@ -1326,8 +1202,11 @@ impl ColorSpectrum {
             }
         };
 
-        let min_bitmap = create(&data.min);
-        let max_bitmap = create(&data.max);
+        let [min, middle @ .., max] = data.bitmaps.as_slice() else {
+            return;
+        };
+        let min_bitmap = create(min);
+        let max_bitmap = create(max);
         *self.min_bitmap.borrow_mut() = Some(min_bitmap.clone());
         *self.max_bitmap.borrow_mut() = Some(max_bitmap.clone());
 
@@ -1340,19 +1219,23 @@ impl ColorSpectrum {
                 replace(&self.value_bitmap, max_bitmap);
             }
             ColorSpectrumComponents::ValueSaturation | ColorSpectrumComponents::SaturationValue => {
+                // The hue became the third component after these pixels were asked for: the task that is to come has those of the hue.
+                let [yellow, green, cyan, blue] = middle else {
+                    return;
+                };
                 replace(&self.hue_red_bitmap, min_bitmap);
-                replace(&self.hue_yellow_bitmap, create(&data.middle1));
-                replace(&self.hue_green_bitmap, create(&data.middle2));
-                replace(&self.hue_cyan_bitmap, create(&data.middle3));
-                replace(&self.hue_blue_bitmap, create(&data.middle4));
+                replace(&self.hue_yellow_bitmap, create(yellow));
+                replace(&self.hue_green_bitmap, create(green));
+                replace(&self.hue_cyan_bitmap, create(cyan));
+                replace(&self.hue_blue_bitmap, create(blue));
                 replace(&self.hue_purple_bitmap, max_bitmap);
             }
         }
 
         self.shape_from_last_bitmap_creation.set(self.shape());
         self.components_from_last_bitmap_creation.set(self.components());
-        self.image_width_from_last_bitmap_creation.set(data.pixel_dimension as f64);
-        self.image_height_from_last_bitmap_creation.set(data.pixel_dimension as f64);
+        self.image_width_from_last_bitmap_creation.set(data.dimension as f64);
+        self.image_height_from_last_bitmap_creation.set(data.dimension as f64);
         self.min_hue_from_last_bitmap_creation.set(self.min_hue());
         self.max_hue_from_last_bitmap_creation.set(self.max_hue());
         self.min_saturation_from_last_bitmap_creation.set(self.min_saturation());
@@ -1364,227 +1247,6 @@ impl ColorSpectrum {
 
         self.update_bitmap_sources();
         self.update_ellipse();
-    }
-
-    /// Writes the pixel at (`x`, `y`) of every bitmap of a box spectrum.
-    fn fill_pixel_for_box(
-        x: f64,
-        y: f64,
-        base_hsv: Hsv,
-        min_dimension: i32,
-        components: ColorSpectrumComponents,
-        ranges: SpectrumRanges,
-        buffers: &mut SpectrumPixelBuffers<'_>,
-    ) {
-        let h_min = ranges.min_hue;
-        let h_max = ranges.max_hue;
-        let s_min = ranges.min_saturation / 100.0;
-        let s_max = ranges.max_saturation / 100.0;
-        let v_min = ranges.min_value / 100.0;
-        let v_max = ranges.max_value / 100.0;
-
-        let mut hsv_min = base_hsv;
-        let mut hsv_middle1 = base_hsv;
-        let mut hsv_middle2 = base_hsv;
-        let mut hsv_middle3 = base_hsv;
-        let mut hsv_middle4 = base_hsv;
-        let mut hsv_max = base_hsv;
-
-        let x_percent = (min_dimension as f64 - 1.0 - x) / (min_dimension as f64 - 1.0);
-        let y_percent = (min_dimension as f64 - 1.0 - y) / (min_dimension as f64 - 1.0);
-
-        Self::assign_components(
-            components,
-            x_percent,
-            y_percent,
-            (h_min, h_max, s_min, s_max, v_min, v_max),
-            [&mut hsv_min, &mut hsv_middle1, &mut hsv_middle2, &mut hsv_middle3, &mut hsv_middle4, &mut hsv_max],
-        );
-
-        Self::finish_pixel(
-            components,
-            (s_min, s_max, v_min, v_max),
-            [hsv_min, hsv_middle1, hsv_middle2, hsv_middle3, hsv_middle4, hsv_max],
-            buffers,
-        );
-    }
-
-    /// The `switch (components)` the two pixel functions of the original
-    /// share: assigns the two components of the spectrum and the minimum and
-    /// maximum of the third to the six colors of a pixel. The first
-    /// component of `components` is taken at `y_fraction` of its range and
-    /// the second at `x_fraction`: the box passes its `xPercent` and
-    /// `yPercent`, the ring its radius `r` and its `thetaPercent`.
-    fn assign_components(
-        components: ColorSpectrumComponents,
-        x_fraction: f64,
-        y_fraction: f64,
-        (h_min, h_max, s_min, s_max, v_min, v_max): (f64, f64, f64, f64, f64, f64),
-        hsvs: [&mut Hsv; 6],
-    ) {
-        let [hsv_min, hsv_middle1, hsv_middle2, hsv_middle3, hsv_middle4, hsv_max] = hsvs;
-        let mut all = |set: &dyn Fn(&mut Hsv)| {
-            set(hsv_min);
-            set(hsv_middle1);
-            set(hsv_middle2);
-            set(hsv_middle3);
-            set(hsv_middle4);
-            set(hsv_max);
-        };
-
-        match components {
-            ColorSpectrumComponents::HueValue => {
-                all(&|hsv| hsv.h = h_min + y_fraction * (h_max - h_min));
-                all(&|hsv| hsv.v = v_min + x_fraction * (v_max - v_min));
-            }
-            ColorSpectrumComponents::HueSaturation => {
-                all(&|hsv| hsv.h = h_min + y_fraction * (h_max - h_min));
-                all(&|hsv| hsv.s = s_min + x_fraction * (s_max - s_min));
-            }
-            ColorSpectrumComponents::ValueHue => {
-                all(&|hsv| hsv.v = v_min + y_fraction * (v_max - v_min));
-                all(&|hsv| hsv.h = h_min + x_fraction * (h_max - h_min));
-            }
-            ColorSpectrumComponents::ValueSaturation => {
-                all(&|hsv| hsv.v = v_min + y_fraction * (v_max - v_min));
-                all(&|hsv| hsv.s = s_min + x_fraction * (s_max - s_min));
-            }
-            ColorSpectrumComponents::SaturationHue => {
-                all(&|hsv| hsv.s = s_min + y_fraction * (s_max - s_min));
-                all(&|hsv| hsv.h = h_min + x_fraction * (h_max - h_min));
-            }
-            ColorSpectrumComponents::SaturationValue => {
-                all(&|hsv| hsv.s = s_min + y_fraction * (s_max - s_min));
-                all(&|hsv| hsv.v = v_min + x_fraction * (v_max - v_min));
-            }
-        }
-
-        match components {
-            ColorSpectrumComponents::HueValue | ColorSpectrumComponents::ValueHue => {
-                hsv_min.s = 0.0;
-                hsv_max.s = 1.0;
-            }
-            ColorSpectrumComponents::HueSaturation | ColorSpectrumComponents::SaturationHue => {
-                hsv_min.v = 0.0;
-                hsv_max.v = 1.0;
-            }
-            ColorSpectrumComponents::ValueSaturation | ColorSpectrumComponents::SaturationValue => {
-                hsv_min.h = 0.0;
-                hsv_middle1.h = 60.0;
-                hsv_middle2.h = 120.0;
-                hsv_middle3.h = 180.0;
-                hsv_middle4.h = 240.0;
-                hsv_max.h = 300.0;
-            }
-        }
-    }
-
-    /// The end of the two pixel functions of the original: inverts the
-    /// saturation or value axis and appends the pixel to the buffers.
-    fn finish_pixel(
-        components: ColorSpectrumComponents,
-        (s_min, s_max, v_min, v_max): (f64, f64, f64, f64),
-        mut hsvs: [Hsv; 6],
-        buffers: &mut SpectrumPixelBuffers<'_>,
-    ) {
-        // If saturation is an axis in the spectrum with hue, or value is an axis, then we want
-        // that axis to go from maximum at the top to minimum at the bottom,
-        // or maximum at the outside to minimum at the inside in the case of the ring configuration,
-        // so we'll invert the number before assigning the HSL value to the array.
-        // Otherwise, we'll have a very narrow section in the middle that actually has meaningful hue
-        // in the case of the ring configuration.
-        if components == ColorSpectrumComponents::HueSaturation || components == ColorSpectrumComponents::SaturationHue {
-            for hsv in &mut hsvs {
-                hsv.s = s_max - hsv.s + s_min;
-            }
-        } else {
-            for hsv in &mut hsvs {
-                hsv.v = v_max - hsv.v + v_min;
-            }
-        }
-
-        let [hsv_min, hsv_middle1, hsv_middle2, hsv_middle3, hsv_middle4, hsv_max] = hsvs;
-
-        buffers.hsv_values.push(hsv_min);
-
-        add_pixel(buffers.min, hsv_min.to_rgb());
-
-        // We'll only save pixel data for the middle bitmaps if our third dimension is hue.
-        if components == ColorSpectrumComponents::ValueSaturation || components == ColorSpectrumComponents::SaturationValue {
-            add_pixel(buffers.middle1, hsv_middle1.to_rgb());
-            add_pixel(buffers.middle2, hsv_middle2.to_rgb());
-            add_pixel(buffers.middle3, hsv_middle3.to_rgb());
-            add_pixel(buffers.middle4, hsv_middle4.to_rgb());
-        }
-
-        add_pixel(buffers.max, hsv_max.to_rgb());
-    }
-
-    /// Writes the pixel at (`x`, `y`) of every bitmap of a ring spectrum.
-    fn fill_pixel_for_ring(
-        x: f64,
-        y: f64,
-        radius: f64,
-        base_hsv: Hsv,
-        components: ColorSpectrumComponents,
-        ranges: SpectrumRanges,
-        buffers: &mut SpectrumPixelBuffers<'_>,
-    ) {
-        let h_min = ranges.min_hue;
-        let h_max = ranges.max_hue;
-        let s_min = ranges.min_saturation / 100.0;
-        let s_max = ranges.max_saturation / 100.0;
-        let v_min = ranges.min_value / 100.0;
-        let v_max = ranges.max_value / 100.0;
-
-        let mut distance_from_radius = ((x - radius).powf(2.0) + (y - radius).powf(2.0)).sqrt();
-
-        let mut x_to_use = x;
-        let mut y_to_use = y;
-
-        // If we're outside the ring, then we want the pixel to appear as blank.
-        // However, to avoid issues with rounding errors, we'll act as though this point
-        // is on the edge of the ring for the purposes of returning an HSL value.
-        // That way, hit testing on the edges will always return the correct value.
-        if distance_from_radius > radius {
-            x_to_use = (radius / distance_from_radius) * (x - radius) + radius;
-            y_to_use = (radius / distance_from_radius) * (y - radius) + radius;
-            distance_from_radius = radius;
-        }
-
-        let mut hsv_min = base_hsv;
-        let mut hsv_middle1 = base_hsv;
-        let mut hsv_middle2 = base_hsv;
-        let mut hsv_middle3 = base_hsv;
-        let mut hsv_middle4 = base_hsv;
-        let mut hsv_max = base_hsv;
-
-        let r = 1.0 - distance_from_radius / radius;
-
-        let mut theta = (radius - y_to_use).atan2(radius - x_to_use) * 180.0 / std::f64::consts::PI;
-        theta += 180.0;
-        theta = theta.floor();
-
-        while theta > 360.0 {
-            theta -= 360.0;
-        }
-
-        let theta_percent = theta / 360.0;
-
-        Self::assign_components(
-            components,
-            r,
-            theta_percent,
-            (h_min, h_max, s_min, s_max, v_min, v_max),
-            [&mut hsv_min, &mut hsv_middle1, &mut hsv_middle2, &mut hsv_middle3, &mut hsv_middle4, &mut hsv_max],
-        );
-
-        Self::finish_pixel(
-            components,
-            (s_min, s_max, v_min, v_max),
-            [hsv_min, hsv_middle1, hsv_middle2, hsv_middle3, hsv_middle4, hsv_max],
-            buffers,
-        );
     }
 
     fn update_bitmap_sources(&self) {

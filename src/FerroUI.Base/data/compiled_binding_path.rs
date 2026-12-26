@@ -17,7 +17,7 @@ use crate::data::core::{
 use crate::data::{BindingError, BindingExpressionBase, BindingMode, BindingPriority};
 use crate::data::model::{BindableDictionary, BindableList, INotifyPropertyChanged};
 use crate::{AnyValue, BoxedValue, FerroProperty, ObjectType, PropertyValue, TypeInfo};
-use std::cell::RefCell;
+use ferroui_system::cell::RefCell;
 use std::fmt;
 use std::hash::Hash;
 use std::rc::Rc;
@@ -411,6 +411,14 @@ impl CompiledBindingPath {
     pub(crate) fn single_typed_element(&self) -> Option<&Rc<dyn TypedPropertyElement>> {
         match &*self.elements {
             [PathElement::TypedProperty { typed, .. }] => Some(typed),
+            _ => None,
+        }
+    }
+
+    /// The name scope, the name and the property of a path that is a registered property of a named element.
+    pub(crate) fn element_property(&self) -> Option<(&std::rc::Weak<dyn crate::controls::INameScope>, &str, &'static FerroProperty)> {
+        match &*self.elements {
+            [PathElement::ElementName { name_scope, name }, PathElement::FerroProperty { property, .. }] => Some((name_scope, name, property)),
             _ => None,
         }
     }

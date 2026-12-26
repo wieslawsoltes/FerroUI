@@ -215,7 +215,7 @@ mod ids;
 mod lifetimes;
 // Bitmaps from pixels, encoded bytes or writeable, and drawing them (#2069).
 #[cfg(feature = "images")]
-mod images;
+pub mod images;
 // The data of input events, pointer capture, the handled flag and routes, focus moves (#2070).
 #[cfg(feature = "input")]
 mod input;
@@ -306,8 +306,8 @@ pub use transitions::*;
 pub use automation::*;
 #[cfg(feature = "buffers")]
 pub use buffers::*;
-pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
-pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};
+pub use error::{call, ferro_clear_error, ferro_last_error, ferro_last_error_code, guard, last_error_is_range};
+pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus, handling};
 #[cfg(feature = "input")]
 pub use events::ferro_subscribe_routes;
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
@@ -322,7 +322,7 @@ pub use frame::{
     ferro_frame_event_text, ferro_frame_f64, ferro_frame_find, ferro_frame_i64, ferro_frame_key_str, ferro_frame_memo,
     ferro_frame_on, ferro_frame_open, ferro_frame_reuse, ferro_frame_str, ferro_frame_str16,
 };
-pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
+pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, fetch_all, handle_of, handles_of, known_handle, object_of, on_last_release, release_all, RELEASED_AT_ONCE};
 #[cfg(feature = "lifetimes")]
 pub use lifetimes::{
     ferro_handle_count, ferro_handle_counts, ferro_release_any, ferro_release_drain, ferro_release_pending, ferro_weak_free,
@@ -332,7 +332,7 @@ pub use lifetimes::{
 pub use images::*;
 #[cfg(feature = "input")]
 pub use input::*;
-pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
+pub use ids::{base_type_of, ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id, is_entered, property_named, property_of, routed_event_of, type_of};
 pub use markup::{ferro_markup_find, ferro_markup_load};
 #[cfg(feature = "operations")]
 pub use operation::{
@@ -355,7 +355,7 @@ pub use services::{
     ferro_launch_file, ferro_launch_uri, ferro_notification_argument, ferro_notification_input,
     ferro_notification_on_invoked, ferro_notification_remove, ferro_notification_remove_all, ferro_notification_show,
     ferro_notifications_register, ferro_notifications_supported, ferro_pick_files, ferro_pick_folders,
-    ferro_pick_save_file,
+    ferro_pick_save_file, pick, Picker,
 };
 #[cfg(feature = "system")]
 pub use system::{
@@ -381,7 +381,7 @@ pub use value_types::*;
 pub use area_types::*;
 #[cfg(feature = "drawing")]
 pub use text::*;
-pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
+pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs, on_ui_thread};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
 #[cfg(feature = "services")]
 pub use transfer::{
@@ -391,14 +391,15 @@ pub use transfer::{
     ferro_data_format, ferro_data_format_count, ferro_data_format_kind, ferro_data_new, ferro_data_release,
     ferro_data_text, ferro_drag_allow, ferro_drag_start, ferro_event_drag_data, ferro_event_drag_effects,
     ferro_event_set_drag_effects, FERRO_DRAG_COPY, FERRO_DRAG_LINK, FERRO_DRAG_MOVE, FERRO_FORMAT_APPLICATION,
-    FERRO_FORMAT_IN_PROCESS, FERRO_FORMAT_PLATFORM, FERRO_FORMAT_UNIVERSAL,
+    FERRO_FORMAT_IN_PROCESS, FERRO_FORMAT_PLATFORM, FERRO_FORMAT_UNIVERSAL, transfer_of,
 };
 pub use tree::{ferro_add_child, ferro_remove_child};
 pub use api_types::*;
+pub use types::register_theme_units;
 pub use values::{
     ferro_clear, ferro_get_bool, ferro_get_bool_or, ferro_get_cstr, ferro_get_cstr_or, ferro_get_f64, ferro_get_f64_or,
     ferro_get_handle, ferro_get_i64, ferro_get_i64_or, ferro_get_str, ferro_set_bool, ferro_set_f64, ferro_set_handle,
-    ferro_set_i64, ferro_set_str, ferro_set_str16,
+    ferro_set_i64, ferro_set_str, ferro_set_str16, value_of_object, value_of_text,
 };
 
 use std::ffi::{c_char, c_void};

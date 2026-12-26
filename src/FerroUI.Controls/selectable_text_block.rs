@@ -4,7 +4,6 @@ use crate::utils::{ClipboardHelper, PrimarySelectionHelper, StringUtils};
 use crate::{Application, ControlImpl, TextBlock, TextBlockImpl, TextBlockImplExt, TextBox, TopLevel};
 use ferroui_base::input::platform::ClipboardExtensions;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use std::any::Any;
 use ferroui_base::input::{
     FocusChangedEventArgs, InputElement, InputElementImpl, InputElementImplExt, KeyEventArgs, KeyGesture,
     KeyModifiers, MouseButton, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
@@ -43,6 +42,8 @@ pub struct SelectableTextBlock {
     utf16_text: crate::text_block::Utf16TextCache,
 }
 
+ferroui_base::ferro_cells!(SelectableTextBlock { can_copy });
+
 ferro_class!(SelectableTextBlock: TextBlock);
 // The `markup:` part is declared here and not generated: the public methods of the class are
 // declared for markup, the command of the context menu of the text block in the control themes
@@ -67,7 +68,17 @@ ferroui_base::ferro_impl_classes!(SelectableTextBlock: LayoutableImpl);
 ferroui_base::ferro_impl_classes!(SelectableTextBlock: InteractiveImpl);
 ferroui_base::ferro_impl_classes!(SelectableTextBlock: ControlImpl);
 
-impl FerroObjectImpl for SelectableTextBlock {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for SelectableTextBlock {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Inlines" | "Text" | "IsTextSelectionEnabled" | "SelectionStart" | "SelectionEnd"
+                | "SelectionForegroundBrush"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         // The static constructor runs before the instance constructors: the
         // base constructor already raises property changes handled here.
@@ -118,12 +129,12 @@ impl FerroObjectImpl for SelectableTextBlock {
             }
             this.raise_direct_property_changed(Self::selected_text_property(), &String::new(), &String::new());
             this.update_command_states();
-            this.invalidate_text_layout();
+            this.invalidate_selection();
         } else if change.property() == Self::selection_foreground_brush_property().as_property() {
             this.invalidate_text_layout();
         }
     }
-}
+} }
 
 impl InputElementImpl for SelectableTextBlock {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
@@ -623,6 +634,7 @@ impl SelectableTextBlock {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TextBlock::construct(),
@@ -636,7 +648,7 @@ impl SelectableTextBlock {
 
     /// Initializes a new instance of the `SelectableTextBlock` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when the selection is about to be copied to the clipboard;
@@ -665,6 +677,19 @@ impl SelectableTextBlock {
 
     pub fn set_selection_brush(&self, value: Option<Rc<dyn IBrush>>) {
         self.set_value(Self::selection_brush_property(), value)
+    }
+
+    /// The selection is drawn behind the text, whose runs do not know of it unless it has a
+    /// foreground of its own: the text is drawn again and not laid out again. A derived class
+    /// that makes the layout by itself may make it with the selection.
+    fn invalidate_selection(&self) {
+        if self.selection_foreground_brush().is_none()
+            && std::ptr::eq(self.get_type(), <SelectableTextBlock as ferroui_base::StaticType>::TYPE)
+        {
+            self.invalidate_visual();
+        } else {
+            self.invalidate_text_layout();
+        }
     }
 
     /// The brush that is used for the foreground of selected text.
@@ -744,7 +769,7 @@ impl SelectableTextBlock {
                     Ok(()) => {}
                     Err(ex) if ClipboardHelper::is_expected_clipboard_exception(&ex) => {
                         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                            let source: &dyn Any = &this;
+                            let source: &FerroObject = &this;
                             logger.log_with_values(Some(source), "Failed to write text to clipboard: {Error}", &[&ex]);
                         }
                     }

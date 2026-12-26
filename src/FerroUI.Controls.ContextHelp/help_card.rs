@@ -19,7 +19,7 @@ use ferroui_controls::{Button, ColumnDefinitions, Control, ControlImpl, Grid, Pa
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-ferroui_base::styled_value!(HelpTopic);
+ferroui_base::styled_value!(shared HelpTopic);
 
 /// The arguments of [`HelpCard::related_topic_requested_event`]: the identity of the topic the
 /// user chose.
@@ -314,6 +314,7 @@ impl HelpCard {
     );
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -330,7 +331,7 @@ impl HelpCard {
 
     /// Creates a card without a topic.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The topic the card shows.

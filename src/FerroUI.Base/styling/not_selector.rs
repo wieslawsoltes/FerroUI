@@ -17,6 +17,10 @@ impl NotSelector {
     pub fn new(previous: Option<Selector>, argument: Selector) -> Self {
         Self { previous, argument, selector_string: OnceCell::new() }
     }
+
+    pub(super) fn argument(&self) -> &Selector {
+        &self.argument
+    }
 }
 
 impl SelectorNode for NotSelector {

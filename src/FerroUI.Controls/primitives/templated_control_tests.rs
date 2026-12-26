@@ -499,3 +499,29 @@ fn changing_resource_in_templated_parent_should_affect_templated_child() {
 
     assert_same_brush(&Brushes::green(), content_presenter.background());
 }
+
+/// The classes of the framework pass changed resources on to nobody but their own parts, so a change goes by them where nobody hears it. One that
+/// implemented `StyledElementImpl` without `ferro_overrides!` would be told each time, with each class made from it.
+#[test]
+fn changed_resources_go_by_the_controls_where_nobody_hears() {
+    let _scope = test_scope();
+    let controls: [Ref<Control>; 14] = [
+        Control::new(),
+        Border::new().upcast(),
+        Panel::new().upcast(),
+        Decorator::new().upcast(),
+        ContentPresenter::new().upcast(),
+        ContentControl::new().upcast(),
+        crate::Button::new().upcast(),
+        crate::TextBlock::new().upcast(),
+        crate::TextBox::new().upcast(),
+        crate::ItemsControl::new().upcast(),
+        crate::ListBox::new().upcast(),
+        crate::MenuItem::new().upcast(),
+        crate::ScrollViewer::new().upcast(),
+        crate::primitives::VisualLayerManager::new().upcast(),
+    ];
+    for control in controls {
+        assert!(control.tells_only_children_of_resources(), "{control:?}");
+    }
+}

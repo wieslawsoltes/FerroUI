@@ -548,7 +548,7 @@ pub unsafe extern "C" fn ferro_ease_curve_canvas_ease(object: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_motion_editor::EaseCurveCanvas>(object)?;
         let result = ::ferroui_motion_editor::EaseCurveCanvas::ease(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionEase>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionEase>(result));
         Ok(())
     })
 }
@@ -691,7 +691,7 @@ pub unsafe extern "C" fn ferro_motion_editor_session_active_defaults(this: Ferro
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_motion_editor::MotionEditorSession, _>(this, |receiver| {
             let result = ::ferroui_motion_editor::MotionEditorSession::active_defaults(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_motion::MotionDefaults>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_motion::MotionDefaults>(result));
             Ok(())
         })?;
         Ok(())
@@ -1107,6 +1107,20 @@ pub unsafe extern "C" fn ferro_motion_editor_session_paste_parameters(this: Ferr
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion_editor::MotionEditorSession, _>(this, |receiver| {
             let result = ::ferroui_motion_editor::MotionEditorSession::paste_parameters(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_motion_editor::MotionEditorSession::handle_key` (generated; see `include/ferroui_motion_editor.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_motion_editor_session_handle_key(this: FerroHandle, key: i32, mods: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with_mut::<::ferroui_motion_editor::MotionEditorSession, _>(this, |receiver| {
+            let result = ::ferroui_motion_editor::MotionEditorSession::handle_key(receiver, ::ferroui_capi_base::enums::key_from(key)?, ::ferroui_capi_base::enums::key_modifiers_from(mods)?);
             out.set(result);
             Ok(())
         })?;

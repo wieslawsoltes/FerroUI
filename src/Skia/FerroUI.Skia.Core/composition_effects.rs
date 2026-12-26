@@ -616,6 +616,16 @@ half4 main(float2 p) {
 "#,
 };
 
+/// Whether [`rounded_rect_coverage`] makes a shader for a rounded rectangle under `matrix`: not under a
+/// perspective or a transform that cannot be inverted, or without runtime effects.
+pub(crate) fn has_rounded_rect_coverage(matrix: &sk::Matrix) -> bool {
+    let determinant = matrix.scale_x() * matrix.scale_y() - matrix.skew_y() * matrix.skew_x();
+    !matrix.has_perspective()
+        && determinant.is_finite()
+        && determinant.abs() >= 1e-12
+        && ROUNDED_RECT_COVERAGE.effect().is_some()
+}
+
 /// The clip shader of `rrect` drawn under `matrix` (the transform of the
 /// canvas when the clip is set); `None` under a perspective or a
 /// transform that cannot be inverted, or without runtime effects.

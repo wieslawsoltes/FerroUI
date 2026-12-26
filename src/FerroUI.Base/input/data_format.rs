@@ -104,7 +104,7 @@ impl DataFormat {
                 name
             }
             DataFormatKind::Platform => self.identifier.to_string(),
-            _ => panic!("Cannot get system name for {} format {}", self.kind, self.identifier),
+            _ => crate::refuse!(State, self.identifier.to_string(), "Cannot get system name for {} format {}", self.kind, self.identifier),
         }
     }
 
@@ -149,7 +149,7 @@ impl DataFormat {
     /// Panics if the identifier is empty.
     pub fn create_in_process_format<T: 'static>(identifier: &str) -> DataFormatOf<T> {
         if identifier.is_empty() {
-            panic!("The value cannot be an empty string. (Parameter 'identifier')");
+            crate::refuse!(Argument, (), "The value cannot be an empty string. (Parameter 'identifier')");
         }
 
         DataFormatOf::new(DataFormatKind::InProcess, identifier)
@@ -157,7 +157,7 @@ impl DataFormat {
 
     fn create_application_format<T: 'static>(identifier: &str) -> DataFormatOf<T> {
         if !Self::is_valid_application_format_identifier(identifier) {
-            panic!("Invalid application identifier (Parameter 'identifier')");
+            crate::refuse!(Argument, (), "Invalid application identifier (Parameter 'identifier')");
         }
 
         DataFormatOf::new(DataFormatKind::Application, identifier)
@@ -187,7 +187,7 @@ impl DataFormat {
 
     fn create_platform_format<T: 'static>(identifier: &str) -> DataFormatOf<T> {
         if identifier.is_empty() {
-            panic!("The value cannot be an empty string. (Parameter 'identifier')");
+            crate::refuse!(Argument, (), "The value cannot be an empty string. (Parameter 'identifier')");
         }
 
         DataFormatOf::new(DataFormatKind::Platform, identifier)

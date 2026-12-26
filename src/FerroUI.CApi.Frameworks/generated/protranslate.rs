@@ -69,7 +69,7 @@ pub unsafe extern "C" fn ferro_translation_binding_source_culture(this: FerroHan
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate::TranslationBindingSource, _>(this, |receiver| {
             let result = ::ferroui_protranslate::TranslationBindingSource::culture(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
             Ok(())
         })?;
         Ok(())
@@ -83,7 +83,7 @@ pub unsafe extern "C" fn ferro_translation_binding_source_formatting_culture(thi
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate::TranslationBindingSource, _>(this, |receiver| {
             let result = ::ferroui_protranslate::TranslationBindingSource::formatting_culture(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
             Ok(())
         })?;
         Ok(())
@@ -756,7 +756,7 @@ pub unsafe extern "C" fn ferro_translation_service_culture(out: *mut FerroHandle
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_protranslate::TranslationService::culture();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
         Ok(())
     })
 }
@@ -767,7 +767,7 @@ pub unsafe extern "C" fn ferro_translation_service_formatting_culture(out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_protranslate::TranslationService::formatting_culture();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_core::Culture>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_core::Culture>(result));
         Ok(())
     })
 }

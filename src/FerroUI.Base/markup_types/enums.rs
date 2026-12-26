@@ -26,7 +26,7 @@ use crate::utilities::{CalendarWeekRule, DateTimeKind, DayOfWeek, UriKind};
 use crate::RelativeUnit;
 
 // FerroUI
-ferro_markup_enum!(RelativeUnit { Relative, Absolute }, { namespace: "FerroUI" });
+ferro_markup_enum!(RelativeUnit { Relative: 0, Absolute: 1 }, { external_styled: true, namespace: "FerroUI" });
 
 // FerroUI.Animation
 ferro_markup_enum!(FillMode { None, Forward, Backward, Both }, { namespace: "FerroUI.Animation" });

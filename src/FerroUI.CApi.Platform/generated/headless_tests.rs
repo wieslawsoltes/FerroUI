@@ -20,10 +20,23 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_ferro_headless_platform_extensions_use_headless(0, 0, std::ptr::null_mut()) } < 0, "ferro_ferro_headless_platform_extensions_use_headless");
     assert!(unsafe { ferro_headless_window_extensions_capture_rendered_frame(0, std::ptr::null_mut()) } < 0, "ferro_headless_window_extensions_capture_rendered_frame");
     assert!(unsafe { ferro_headless_window_extensions_get_last_rendered_frame(0, std::ptr::null_mut()) } < 0, "ferro_headless_window_extensions_get_last_rendered_frame");
+    assert!(unsafe { ferro_headless_window_extensions_key_press(0, 0, 0, 0, false, std::ptr::null(), 0) } < 0, "ferro_headless_window_extensions_key_press");
+    assert!(ferro_headless_window_extensions_key_press_qwerty(0, 0, 0) < 0, "ferro_headless_window_extensions_key_press_qwerty");
+    assert!(unsafe { ferro_headless_window_extensions_key_release(0, 0, 0, 0, false, std::ptr::null(), 0) } < 0, "ferro_headless_window_extensions_key_release");
+    assert!(ferro_headless_window_extensions_key_release_qwerty(0, 0, 0) < 0, "ferro_headless_window_extensions_key_release_qwerty");
     assert!(unsafe { ferro_headless_window_extensions_key_text_input(0, std::ptr::null(), 1) } < 0, "ferro_headless_window_extensions_key_text_input");
+    assert!(ferro_headless_window_extensions_mouse_down(0, zeroed(), 0, 0) < 0, "ferro_headless_window_extensions_mouse_down");
+    assert!(ferro_headless_window_extensions_mouse_move(0, zeroed(), 0) < 0, "ferro_headless_window_extensions_mouse_move");
+    assert!(ferro_headless_window_extensions_mouse_up(0, zeroed(), 0, 0) < 0, "ferro_headless_window_extensions_mouse_up");
+    assert!(ferro_headless_window_extensions_mouse_wheel(0, zeroed(), zeroed(), 0) < 0, "ferro_headless_window_extensions_mouse_wheel");
+    assert!(unsafe { ferro_headless_window_extensions_touch_begin(0, zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_headless_window_extensions_touch_begin");
+    assert!(ferro_headless_window_extensions_touch_move(0, 0, zeroed(), 0) < 0, "ferro_headless_window_extensions_touch_move");
+    assert!(ferro_headless_window_extensions_touch_end(0, 0, zeroed(), 0) < 0, "ferro_headless_window_extensions_touch_end");
+    assert!(ferro_headless_window_extensions_drag_drop(0, zeroed(), 0, 0, 0, 0) < 0, "ferro_headless_window_extensions_drag_drop");
     assert!(ferro_headless_window_extensions_set_render_scaling(0, 0.0) < 0, "ferro_headless_window_extensions_set_render_scaling");
     assert!(unsafe { ferro_headless_is_headless_window(0, std::ptr::null_mut()) } < 0, "ferro_headless_is_headless_window");
     assert!(unsafe { ferro_headless_last_frame(0, std::ptr::null_mut()) } < 0, "ferro_headless_last_frame");
+    assert!(unsafe { ferro_headless_key_event(0, false, 0, 0, 0, false, std::ptr::null(), 0, 0) } < 0, "ferro_headless_key_event");
     let status: FerroStatus = ferro_ferro_headless_platform_use_manual_time();
     assert!(status <= 0, "ferro_ferro_headless_platform_use_manual_time");
     let status: FerroStatus = ferro_ferro_headless_platform_advance_time(0);
@@ -32,7 +45,9 @@ fn generated_functions_0() {
     let status: FerroStatus = ferro_ferro_headless_platform_force_render_timer_tick(0);
     assert!(status <= 0, "ferro_ferro_headless_platform_force_render_timer_tick");
     assert!(unsafe { ferro_ferro_test_isolation_attribute_new(0, std::ptr::null_mut()) } < 0, "ferro_ferro_test_isolation_attribute_new");
+    assert!(unsafe { ferro_ferro_test_isolation_attribute_new_by_value(0, std::ptr::null_mut()) } < 0, "ferro_ferro_test_isolation_attribute_new_by_value");
     assert!(unsafe { ferro_ferro_test_isolation_attribute_isolation_level(0, std::ptr::null_mut()) } < 0, "ferro_ferro_test_isolation_attribute_isolation_level");
+    assert!(unsafe { ferro_ferro_test_isolation_attribute_isolation_level_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_ferro_test_isolation_attribute_isolation_level_by_value");
     assert!(ferro_headless_unit_test_session_dispose(0) < 0, "ferro_headless_unit_test_session_dispose");
     assert!(unsafe { ferro_headless_unit_test_session_get_or_start_for_assembly(0, std::ptr::null_mut()) } < 0, "ferro_headless_unit_test_session_get_or_start_for_assembly");
     assert!(unsafe { ferro_headless_frame_pixels(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_headless_frame_pixels");
@@ -40,6 +55,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_headless_frame_size(0, std::ptr::null_mut()) } < 0, "ferro_headless_frame_size");
     assert!(unsafe { ferro_headless_frame_row_bytes(0, std::ptr::null_mut()) } < 0, "ferro_headless_frame_row_bytes");
     assert!(unsafe { ferro_headless_frame_format(0, std::ptr::null_mut()) } < 0, "ferro_headless_frame_format");
+    assert!(unsafe { ferro_headless_frame_format_by_value(0, std::ptr::null_mut()) } < 0, "ferro_headless_frame_format_by_value");
     assert!(unsafe { ferro_headless_frame_number(0, std::ptr::null_mut()) } < 0, "ferro_headless_frame_number");
 }
 

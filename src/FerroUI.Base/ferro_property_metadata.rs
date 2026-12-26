@@ -2,7 +2,7 @@ use crate::data::BindingMode;
 use crate::property_store::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
 use crate::{FerroObject, StyledValue, TypeInfo};
 use std::any::{Any, TypeId};
-use std::cell::{OnceCell, RefCell};
+use ferroui_system::cell::RefCell;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
@@ -114,7 +114,9 @@ impl FerroPropertyMetadata {
 
     /// Merges unset members from the base metadata.
     pub fn merge(&mut self, base: &FerroPropertyMetadata) {
-        assert!(!self.is_read_only, "The metadata is read-only.");
+        if self.is_read_only {
+            crate::refuse!(State, return, "The metadata is read-only.");
+        }
         if self.default_binding_mode == BindingMode::Default {
             self.default_binding_mode = base.default_binding_mode();
         }
@@ -188,7 +190,7 @@ enum CoercionRequest<'a, T> {
         callback: &'a CoerceValueCallback<T>,
         value: &'a T,
         operations: CoercionOperations<T>,
-        result: &'a mut Option<UncommonFields<T>>,
+        result: &'a mut Option<Box<UncommonFields<T>>>,
     },
 }
 
@@ -239,10 +241,11 @@ impl<T> Coercion<T> {
     fn type_safe_metadata(&self, metadata: &Rc<StyledPropertyMetadata<T>>) -> Rc<StyledPropertyMetadata<T>> {
         let mut result = None;
         (self.apply)(CoercionRequest::TypeSafeMetadata { metadata, result: &mut result });
-        result.expect("coercion dispatch returns type-safe metadata")
+        ferroui_system::expected!(result, "coercion dispatch returns type-safe metadata")
     }
 
-    pub(crate) fn initialize_uncommon(&self, value: &T, operations: CoercionOperations<T>) -> UncommonFields<T> {
+    /// Boxed where they are made: a value type without a coercer has no code that moves them.
+    pub(crate) fn initialize_uncommon(&self, value: &T, operations: CoercionOperations<T>) -> Box<UncommonFields<T>> {
         let mut result = None;
         // Borrow the callback here. Its original Rc clone belongs inside the
         // initializer, before either value clone, including partial unwind.
@@ -252,7 +255,7 @@ impl<T> Coercion<T> {
             operations,
             result: &mut result,
         });
-        result.expect("coercion dispatch initializes uncommon fields")
+        ferroui_system::expected!(result, "coercion dispatch initializes uncommon fields")
     }
 }
 
@@ -276,7 +279,7 @@ impl<T: Clone + 'static> Coercion<T> {
                 *result = Some(StyledPropertyMetadata::generate_type_safe_metadata(metadata));
             }
             CoercionRequest::InitializeUncommon { callback, value, operations, result } => {
-                *result = Some(UncommonFields::new(callback, value, operations));
+                *result = Some(Box::new(UncommonFields::new(callback, value, operations)));
             }
         }
     }
@@ -379,18 +382,6 @@ pub struct StyledPropertyMetadata<T> {
     base: FerroPropertyMetadata,
     default_value: Option<T>,
     coerce: Option<Coercion<T>>,
-    /// The metadata of the storage type of a value type that is not its own storage type
-    /// ([`StyledValue::Storage`]): what the property store reads, made the first time it is
-    /// asked for (`for_storage`). Empty for a type that is its own storage type.
-    storage: OnceCell<StorageMetadata>,
-}
-
-/// The metadata of the storage type of a value type: the one of an enumeration named as what it
-/// is, so that the store reads it with no call to find its type (the check of the type is decided
-/// when `for_storage` is compiled), any other as a value of any type.
-enum StorageMetadata {
-    Enumeration(Rc<StyledPropertyMetadata<crate::EnumValue>>),
-    Other(Rc<dyn Any>),
 }
 
 impl<T: Clone> Clone for StyledPropertyMetadata<T> {
@@ -399,7 +390,6 @@ impl<T: Clone> Clone for StyledPropertyMetadata<T> {
             base: self.base.clone(),
             default_value: self.default_value.clone(),
             coerce: self.coerce.clone(),
-            storage: OnceCell::new(),
         }
     }
 }
@@ -419,7 +409,6 @@ impl<T: Clone + 'static> StyledPropertyMetadata<T> {
             base: FerroPropertyMetadata::new(BindingMode::Default, Some(false)),
             default_value,
             coerce: None,
-            storage: OnceCell::new(),
         }
     }
 
@@ -467,7 +456,7 @@ impl<T: Clone + 'static> StyledPropertyMetadata<T> {
     /// merged with a base that provides one.
     #[inline]
     pub fn default_value(&self) -> &T {
-        self.default_value.as_ref().expect("metadata has no default value")
+        ferroui_system::expected!(self.default_value.as_ref(), "metadata has no default value")
     }
 
     pub(crate) fn has_default_value(&self) -> bool {
@@ -495,71 +484,70 @@ impl<T: StyledValue> StyledPropertyMetadata<T> {
     /// `FerroObject::reset_coercion` applies to a property whose coercion is explicit.
     pub fn with_coerce_on_reevaluation(mut self, value: bool) -> Self {
         if !value {
-            // The tables of the value type and of its storage type, which the store reads.
-            register_explicit_table(crate::property_store::ExplicitFns::<T>::get());
+            // The store holds the values of the storage type, and reads the table of that type.
             register_explicit_table(crate::property_store::ExplicitFns::<T::Storage>::get());
-            // The store holds the values of the storage type.
             register_explicit_reset(TypeId::of::<EffectiveValue<T::Storage>>(), EffectiveValue::<T::Storage>::reset_erased);
         }
         self.base.reevaluation = Some(value);
         self
     }
 
-    /// The metadata as the property store reads it, of the storage type of `T`: this metadata
-    /// itself for a type that is its own storage type, else a copy with the default value
-    /// converted and the coercion callback wrapped once, made the first time it is asked for.
-    #[inline]
-    pub(crate) fn for_storage(self: Rc<Self>) -> Rc<StyledPropertyMetadata<T::Storage>> {
+    /// The metadata as the property keeps it, with values of the storage type of `T`: this
+    /// metadata itself for a type that is its own storage type, else one with the default value
+    /// converted and the coercion callback wrapped.
+    pub(crate) fn into_stored(self) -> StyledPropertyMetadata<T::Storage> {
         // Decided when the function is compiled: the two types are the same or not.
-        if std::any::TypeId::of::<T>() == std::any::TypeId::of::<T::Storage>() {
-            let this: Rc<dyn Any> = self;
-            return match this.downcast::<StyledPropertyMetadata<T::Storage>>() {
+        if TypeId::of::<T>() == TypeId::of::<T::Storage>() {
+            let mut this = Some(self);
+            let this: &mut dyn Any = &mut this;
+            return this
+                .downcast_mut::<Option<StyledPropertyMetadata<T::Storage>>>()
+                .and_then(Option::take)
+                .expect("a type that is its own storage type");
+        }
+        StyledPropertyMetadata {
+            base: self.base,
+            default_value: self.default_value.map(T::into_storage),
+            coerce: self.coerce.map(|coerce| Coercion::new(stored_coercion::<T>(coerce.callback))),
+        }
+    }
+
+    /// The metadata a property keeps, with values of the value type `T`: `stored` itself for a
+    /// type that is its own storage type, else a copy.
+    pub(crate) fn from_stored(stored: Rc<StyledPropertyMetadata<T::Storage>>) -> Rc<Self> {
+        // As above.
+        if TypeId::of::<T>() == TypeId::of::<T::Storage>() {
+            let stored: Rc<dyn Any> = stored;
+            return match stored.downcast::<Self>() {
                 Ok(same) => same,
                 Err(_) => unreachable!("a type that is its own storage type"),
             };
         }
-        let copy = match self.storage.get() {
-            Some(copy) => copy,
-            None => self.make_storage_copy(),
-        };
-        let copy = match copy {
-            // Of a type known here: the downcast is decided when the function is compiled.
-            StorageMetadata::Enumeration(copy) => (copy.clone() as Rc<dyn Any>).downcast(),
-            StorageMetadata::Other(copy) => copy.clone().downcast(),
-        };
-        match copy {
-            Ok(copy) => copy,
-            Err(_) => unreachable!("the storage metadata has the storage type"),
-        }
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn make_storage_copy(&self) -> &StorageMetadata {
-        self.storage.get_or_init(|| {
-            let coerce = self.coerce.as_ref().map(|coerce| {
-                let callback = coerce.callback().clone();
-                // SAFETY: coercion is only invoked on values produced by `T::into_storage`.
-                let wrapped: CoerceValueCallback<T::Storage> =
-                    Rc::new(move |owner, value| T::into_storage(callback(owner, unsafe { T::from_storage_trusted(value) })));
-                Coercion::new(wrapped)
-            });
-            let copy = Rc::new(StyledPropertyMetadata::<T::Storage> {
-                base: self.base.clone(),
-                default_value: self.default_value.clone().map(T::into_storage),
-                coerce,
-                storage: OnceCell::new(),
-            }) as Rc<dyn Any>;
-            match copy.downcast() {
-                Ok(enumeration) => StorageMetadata::Enumeration(enumeration),
-                Err(other) => StorageMetadata::Other(other),
-            }
+        let coerce = stored.coerce.as_ref().map(|coerce| {
+            let callback = coerce.callback().clone();
+            // SAFETY: the callback gives values `T::into_storage` made (`stored_coercion`).
+            let typed: CoerceValueCallback<T> =
+                Rc::new(move |owner, value| unsafe { T::from_storage_trusted(callback(owner, value.into_storage())) });
+            Coercion::new(typed)
+        });
+        Rc::new(Self {
+            base: stored.base.clone(),
+            // SAFETY: a property of `T` keeps values `T::into_storage` made.
+            default_value: stored.default_value.clone().map(|value| unsafe { T::from_storage_trusted(value) }),
+            coerce,
         })
     }
 }
 
-/// Metadata for direct properties.
+/// `callback`, for the values of `T` as the property store keeps them.
+pub(crate) fn stored_coercion<T: StyledValue>(callback: CoerceValueCallback<T>) -> CoerceValueCallback<T::Storage> {
+    // SAFETY: the store calls it with values `T::into_storage` made.
+    Rc::new(move |owner, value| T::into_storage(callback(owner, unsafe { T::from_storage_trusted(value) })))
+}
+
+/// Metadata for direct properties. The part all value types have is first, so that code that reads only this is the same for each of them.
 #[derive(Clone)]
+#[repr(C)]
 pub struct DirectPropertyMetadata<T> {
     base: FerroPropertyMetadata,
     unset_value: Option<T>,
@@ -597,14 +585,13 @@ impl<T: Clone + 'static> DirectPropertyMetadata<T> {
     /// The value to use when the property is set to the unset value.
     #[inline]
     pub fn unset_value(&self) -> &T {
-        self.unset_value.as_ref().expect("metadata has no unset value")
+        ferroui_system::expected!(self.unset_value.as_ref(), "metadata has no unset value")
     }
 }
 
 /// Behaviour shared by the typed metadata kinds so that [`MetadataTable`] can
 /// manage them generically.
 pub trait PropertyMetadata: Sized + 'static {
-    fn base(&self) -> &FerroPropertyMetadata;
     fn merge(&mut self, base: &Self);
     fn freeze(&mut self);
     /// Returns metadata that is safe to use for any host type: a copy without
@@ -635,10 +622,6 @@ impl<T: Clone + 'static> FrozenPropertyMetadata for DirectPropertyMetadata<T> {
 }
 
 impl<T: Clone + 'static> PropertyMetadata for StyledPropertyMetadata<T> {
-    fn base(&self) -> &FerroPropertyMetadata {
-        &self.base
-    }
-
     fn merge(&mut self, base: &Self) {
         self.base.merge(&base.base);
         if self.default_value.is_none() {
@@ -668,10 +651,6 @@ impl<T: Clone + 'static> PropertyMetadata for StyledPropertyMetadata<T> {
 }
 
 impl<T: Clone + 'static> PropertyMetadata for DirectPropertyMetadata<T> {
-    fn base(&self) -> &FerroPropertyMetadata {
-        &self.base
-    }
-
     fn merge(&mut self, base: &Self) {
         self.base.merge(&base.base);
         if self.unset_value.is_none() {
@@ -729,6 +708,20 @@ impl MetadataEntries {
         match &*entries.borrow() {
             MetadataEntries::Single(existing) => existing.as_ref().is_some_and(|(t, _)| std::ptr::eq(*t, type_)),
             MetadataEntries::Multiple(table) => host_index(&table.hosts.owners, type_).is_some(),
+        }
+    }
+
+    /// The value for `type_`: that of the nearest class of its bases that has one, else `default`.
+    #[inline(never)]
+    fn find(entries: &RefCell<Self>, default: RawValue, type_: &'static TypeInfo) -> RawValue {
+        let mut inner = entries.borrow_mut();
+        match &mut *inner {
+            MetadataEntries::Single(Some((host, value))) if host.is_assignable_from(type_) => *value,
+            MetadataEntries::Single(_) => default,
+            MetadataEntries::Multiple(table) => {
+                let slot = table.hosts.resolve(type_);
+                table.values.get(slot).copied().unwrap_or(default)
+            }
         }
     }
 
@@ -809,8 +802,8 @@ impl MetadataEntries {
 
 #[cold]
 #[inline(never)]
-fn metadata_already_set(property_name: &str, type_: &'static TypeInfo) -> ! {
-    panic!("Metadata is already set for {property_name} on {type_}.");
+fn metadata_already_set(property_name: &str, type_: &'static TypeInfo) {
+    crate::refuse!(State, (), "Metadata is already set for {property_name} on {type_}.");
 }
 
 // Slots are stable until a registration changes. All metadata types share the
@@ -967,7 +960,7 @@ impl<M: PropertyMetadata> MetadataTable<M> {
         Self::from_parts(source.default_metadata.clone(), metadata.map(|m| (owner_type, Rc::new(m))))
     }
 
-    #[inline]
+    #[cfg(test)]
     pub fn default_metadata(&self) -> &Rc<M> {
         &self.default_metadata
     }
@@ -999,10 +992,28 @@ impl<M: PropertyMetadata> MetadataTable<M> {
         }
     }
 
+    /// [`get`](Self::get) for the metadata of direct properties, which are asked for seldom: the look-up is shared.
+    pub fn get_seldom(&self, type_: &'static TypeInfo) -> Rc<M> {
+        // SAFETY: a value of the entries of this table, or its default one.
+        unsafe { Self::share(self.find(type_)) }
+    }
+
+    /// What `read` takes from the metadata of `type_`, with no handle to it: `read` calls nothing that may change the table.
+    #[inline]
+    pub fn read<R>(&self, type_: &'static TypeInfo, read: impl FnOnce(&M) -> R) -> R {
+        // SAFETY: as in `get_seldom`, and the table keeps the value while `read` runs.
+        read(unsafe { &*self.find(type_).cast::<M>() })
+    }
+
+    #[inline]
+    fn find(&self, type_: &'static TypeInfo) -> RawValue {
+        MetadataEntries::find(&self.inner, Rc::as_ptr(&self.default_metadata).cast(), type_)
+    }
+
     pub fn override_metadata(&self, property_name: &str, type_: &'static TypeInfo, mut metadata: M) {
         crate::property_store::advance_metadata_generation();
         if MetadataEntries::has(&self.inner, type_) {
-            metadata_already_set(property_name, type_);
+            return metadata_already_set(property_name, type_);
         }
         let base = self.get(type_);
         metadata.merge(&base);

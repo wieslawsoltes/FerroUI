@@ -324,32 +324,56 @@ impl AppBuilder {
 
     /// Sets up the platform-specific services for the [`Application`].
     fn setup(&self) {
-        if self.inner.runtime_platform_services_initializer.borrow().is_none() {
-            panic!("No runtime platform services configured.");
+        let has = [
+            self.inner.runtime_platform_services_initializer.borrow().is_some(),
+            self.inner.windowing_subsystem_initializer.borrow().is_some(),
+            self.inner.rendering_subsystem_initializer.borrow().is_some(),
+            self.inner.text_shaping_subsystem_initializer.borrow().is_some(),
+            self.inner.app_factory.borrow().is_some(),
+        ];
+        if Self::check_setup(has, SETUP_WAS_ALREADY_CALLED.get()) {
+            SETUP_WAS_ALREADY_CALLED.set(true);
+            self.setup_unsafe();
+        }
+    }
+
+    /// Whether an application can be set up that has these parts, in the
+    /// order the texts below name them, or whether that was refused.
+    #[doc(hidden)]
+    #[inline]
+    pub fn check_setup(has: [bool; 5], was_already_called: bool) -> bool {
+        let [has_runtime_platform, has_windowing, has_rendering, has_text_shaping, has_app_factory] = has;
+        if !has_runtime_platform {
+            ferroui_base::refuse!(State, return false, "No runtime platform services configured.");
         }
 
-        if self.inner.windowing_subsystem_initializer.borrow().is_none() {
-            panic!("No windowing system configured.");
+        if !has_windowing {
+            ferroui_base::refuse!(State, return false, "No windowing system configured.");
         }
 
-        if self.inner.rendering_subsystem_initializer.borrow().is_none() {
-            panic!("No rendering system configured.");
+        if !has_rendering {
+            #[cfg(feature = "language-binding")]
+            ferroui_base::refuse!(State, return false, "No rendering system configured. Consider calling UseSkia().");
+            #[cfg(not(feature = "language-binding"))]
+            ferroui_base::refuse!(State, return false, "No rendering system configured.");
         }
 
-        if self.inner.text_shaping_subsystem_initializer.borrow().is_none() {
-            panic!("No text shaping system configured.");
+        if !has_text_shaping {
+            #[cfg(feature = "language-binding")]
+            ferroui_base::refuse!(State, return false, "No text shaping system configured. Consider calling UseHarfBuzz().");
+            #[cfg(not(feature = "language-binding"))]
+            ferroui_base::refuse!(State, return false, "No text shaping system configured.");
         }
 
-        if self.inner.app_factory.borrow().is_none() {
-            panic!("No Application factory configured.");
+        if !has_app_factory {
+            ferroui_base::refuse!(State, return false, "No Application factory configured.");
         }
 
-        if SETUP_WAS_ALREADY_CALLED.get() {
-            panic!("Setup was already called on one of AppBuilder instances");
+        if was_already_called {
+            ferroui_base::refuse!(State, return false, "Setup was already called on one of AppBuilder instances");
         }
 
-        SETUP_WAS_ALREADY_CALLED.set(true);
-        self.setup_unsafe();
+        true
     }
 
     /// Allows the setup to be called again after it has already been called
@@ -364,6 +388,7 @@ impl AppBuilder {
     /// tests.
     #[doc(hidden)]
     pub fn setup_unsafe(&self) {
+        ferroui_base::start_time!(Setup);
         let lifetime = self.inner.lifetime.borrow().clone();
         let setup_lifetime = lifetime.as_ref().filter(|lifetime| lifetime.as_setup_application_lifetime().is_some());
         if let Some(setup_lifetime) = setup_lifetime.and_then(|lifetime| lifetime.as_setup_application_lifetime()) {
@@ -377,7 +402,14 @@ impl AppBuilder {
         Self::invoke_initializer(&self.inner.runtime_platform_services_initializer);
         Self::invoke_initializer(&self.inner.text_shaping_subsystem_initializer);
         Self::invoke_initializer(&self.inner.rendering_subsystem_initializer);
-        Self::invoke_initializer(&self.inner.windowing_subsystem_initializer);
+        {
+            ferroui_base::start_time!(Platform);
+            // Without a platform there is no application.
+            ferroui_base::unless_refused!(
+                Self::invoke_initializer(&self.inner.windowing_subsystem_initializer),
+                return
+            );
+        }
         self.invoke(&self.inner.after_platform_services_setup_callback);
         let app_factory = self.inner.app_factory.borrow().clone().expect("No Application factory configured.");
         let instance = app_factory();

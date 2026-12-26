@@ -595,6 +595,7 @@ impl PagerControl {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -609,7 +610,7 @@ impl PagerControl {
 
     /// Creates a pager without pages.
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         this.set_value(Self::template_settings_property(), Some(PagerControlTemplateSettings::new()));
         this
     }

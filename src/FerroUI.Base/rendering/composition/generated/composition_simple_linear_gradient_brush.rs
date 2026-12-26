@@ -6,13 +6,11 @@
 
 use bitflags::bitflags;
 use crate::RelativePoint;
-use crate::rendering::composition::expressions::ExpressionVariant;
-use crate::rendering::composition::server::CompositionProperty;
 use crate::rendering::composition::server::CompositionPropertyOf;
 use crate::rendering::composition::server::IServerPropertyHost;
 use crate::rendering::composition::server::ServerPropertyValue;
 use crate::rendering::composition::server::ServerValueChange;
-use crate::rendering::composition::server::props_of;
+use crate::rendering::composition::server::server_property;
 use crate::rendering::composition::transport::BatchStreamReader;
 use crate::rendering::composition::transport::BatchStreamWriter;
 use crate::rendering::composition::transport::BatchValue;
@@ -20,7 +18,6 @@ use crate::rendering::composition::transport::BatchValueReader;
 use std::any::Any;
 use std::any::TypeId;
 use std::cell::Cell;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 bitflags! {
@@ -93,18 +90,8 @@ impl ServerCompositionSimpleLinearGradientBrushProps {
     }
 
     /// The composition property of `StartPoint`.
-    pub fn id_of_start_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativePoint>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleLinearGradientBrushProps, RelativePoint>(
-                "StartPoint",
-                "ServerCompositionSimpleLinearGradientBrush",
-                |obj| props_of::<ServerCompositionSimpleLinearGradientBrushProps>(obj).start_point.get(),
-                |obj, v| props_of::<ServerCompositionSimpleLinearGradientBrushProps>(obj).start_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleLinearGradientBrushProps>(obj).start_point.get())),
-                None,
-            )
-        })
+    pub const fn id_of_start_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
+        server_property!(ServerCompositionSimpleLinearGradientBrushProps.start_point: Cell<RelativePoint>, "StartPoint" of "ServerCompositionSimpleLinearGradientBrush", readable)
     }
 
     /// `StartPoint`.
@@ -134,18 +121,8 @@ impl ServerCompositionSimpleLinearGradientBrushProps {
     }
 
     /// The composition property of `EndPoint`.
-    pub fn id_of_end_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
-        static PROPERTY: OnceLock<CompositionPropertyOf<RelativePoint>> = OnceLock::new();
-        PROPERTY.get_or_init(|| {
-            CompositionProperty::register::<ServerCompositionSimpleLinearGradientBrushProps, RelativePoint>(
-                "EndPoint",
-                "ServerCompositionSimpleLinearGradientBrush",
-                |obj| props_of::<ServerCompositionSimpleLinearGradientBrushProps>(obj).end_point.get(),
-                |obj, v| props_of::<ServerCompositionSimpleLinearGradientBrushProps>(obj).end_point.set(v),
-                Some(|obj| ExpressionVariant::create(props_of::<ServerCompositionSimpleLinearGradientBrushProps>(obj).end_point.get())),
-                None,
-            )
-        })
+    pub const fn id_of_end_point_property() -> &'static CompositionPropertyOf<RelativePoint> {
+        server_property!(ServerCompositionSimpleLinearGradientBrushProps.end_point: Cell<RelativePoint>, "EndPoint" of "ServerCompositionSimpleLinearGradientBrush", readable)
     }
 
     /// `EndPoint`.

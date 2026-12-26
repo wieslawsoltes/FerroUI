@@ -26,27 +26,28 @@ use ferroui_base::interactivity::{
     IRoutedEventArgs, Interactive, InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies,
 };
 use ferroui_base::layout::{HorizontalAlignment, Layoutable, LayoutableImpl, LayoutableImplExt, VerticalAlignment};
-use ferroui_base::media::text_formatting::unicode::GraphemeEnumerator;
+use ferroui_base::media::text_formatting::unicode::{GraphemeEnumerator, TextSegmentation};
 use ferroui_base::media::text_formatting::{
     GenericTextParagraphProperties, GenericTextRunProperties, ITextSource, LogicalDirection, TextEndOfLine,
     TextLayout, TextParagraphProperties, TextRun, TextRunProperties,
 };
 use ferroui_base::media::{
-    BaselineAlignment, CharacterHit, FlowDirection, IBrush, TextAlignment, TextWrapping, Typeface,
+    BaselineAlignment, FlowDirection, IBrush, TextAlignment, TextWrapping, Typeface,
 };
 use ferroui_base::platform::IPlatformSettings;
-use ferroui_base::reactive::{CompositeDisposable, IDisposable, IObserver, Observable, ObservableExt, Subscription};
+use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_system::task::{JoinError, JoinHandle};
 use ferroui_base::utilities::MathUtilities;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, AttachedProperty, BoxedValue,
-    DirectProperty, FerroLocator, FerroObject, LocatorExtensions, VisualImplExt, FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt,
+    DirectProperty, FerroLocator, FerroObject, LocatorExtensions, VisualImplExt, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref, Size, StyledElementImpl, StyledProperty,
     StyledPropertyMetadata, StyledPropertyOptions, Thickness, Visual, VisualImpl, VisualTreeAttachmentEventArgs,
     WeakRef,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 #[path = "text_box_history.rs"]
@@ -91,6 +92,8 @@ pub struct TextBox {
     scroll_viewer: RefCell<Option<Ref<ScrollViewer>>>,
 }
 
+ferroui_base::ferro_cells!(TextBox {} state: TextBoxState { can_copy, can_cut, can_paste, can_redo, can_undo });
+
 /// What a text box keeps beside its parts: the undo history, the input method client, the
 /// password privacy, the selection and touch state and the flags of its commands
 /// (`TextBox::state`).
@@ -130,6 +133,8 @@ struct TextBoxState {
     has_touch_selection: Cell<bool>,
     /// The subscription of `presenter_property_changed` to the presenter.
     presenter_property_changed: RefCell<Option<Subscription>>,
+    /// What has the visibility of the horizontal scroll bar follow the text box, for as long as there is one.
+    scroll_bar_visibility: OnceCell<Rc<dyn IDisposable>>,
     /// The text menu of the platform while it is open for this text box (#1792).
     #[cfg(any(feature = "text-menu", test))]
     system_text_menu: RefCell<Option<Rc<dyn ferroui_base::platform::ITextMenuImpl>>>,
@@ -157,62 +162,40 @@ impl ControlImpl for TextBox {
     }
 }
 
-impl FerroObjectImpl for TextBox {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBox {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "Text" | "IsReadOnly" | "PasswordChar" | "RevealPassword" | "IsSpellCheckEnabled" | "CaretIndex"
+                | "SelectionStart" | "SelectionEnd" | "MaxLines" | "MinLines" | "UndoLimit" | "IsUndoEnabled"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         // The static constructor runs before the instance constructors.
         Self::parent_constructed(this);
         this.update_password_input_privacy();
 
-        let object: &FerroObject = this;
-        let accepts_return = FerroObjectExtensions::get_observable(object, Self::accepts_return_property());
-        let text_wrapping = FerroObjectExtensions::get_observable(object, Self::text_wrapping_property());
-
-        // The latest value of each property combined into the visibility of
-        // the horizontal scroll bar, once both have produced a value.
-        let horizontal_scroll_bar_visibility =
-            Observable::create(move |observer: Rc<dyn IObserver<ScrollBarVisibility>>| {
-                let latest: Rc<(Cell<Option<bool>>, Cell<Option<TextWrapping>>)> =
-                    Rc::new((Cell::new(None), Cell::new(None)));
-
-                let publish = {
-                    let latest = latest.clone();
-                    move || {
-                        if let (Some(accepts_return), Some(wrapping)) = (latest.0.get(), latest.1.get()) {
-                            observer.on_next(if wrapping != TextWrapping::NoWrap {
-                                ScrollBarVisibility::Disabled
-                            } else if accepts_return {
-                                ScrollBarVisibility::Auto
-                            } else {
-                                ScrollBarVisibility::Hidden
-                            });
-                        }
-                    }
-                };
-
-                let accepts_return = {
-                    let (latest, publish) = (latest.clone(), publish.clone());
-                    accepts_return.subscribe_fn(move |value| {
-                        latest.0.set(Some(value));
-                        publish();
-                    })
-                };
-
-                let text_wrapping = text_wrapping.subscribe_fn(move |value| {
-                    latest.1.set(Some(value));
-                    publish();
-                });
-
-                let subscription: Rc<dyn IDisposable> =
-                    Rc::new(CompositeDisposable::from_disposables([accepts_return, text_wrapping]));
-                subscription
-            });
-
-        FerroObjectExtensions::bind_typed(
-            object,
-            ScrollViewer::horizontal_scroll_bar_visibility_property(),
-            horizontal_scroll_bar_visibility,
+        // The visibility of the horizontal scroll bar goes by two properties of the text box. Upstream binds it to the latest values of the observables of
+        // both; as an entry that follows them it is a third of the blocks of memory.
+        let followed = this.follow_own(
+            ScrollViewer::horizontal_scroll_bar_visibility_property().as_property(),
+            &[Self::accepts_return_property().as_property(), Self::text_wrapping_property().as_property()],
             BindingPriority::Style,
+            |_, text_box| {
+                let accepts_return = text_box.get_value(Self::accepts_return_property());
+                Rc::new(if text_box.get_value(Self::text_wrapping_property()) != TextWrapping::NoWrap {
+                    ScrollBarVisibility::Disabled
+                } else if accepts_return {
+                    ScrollBarVisibility::Auto
+                } else {
+                    ScrollBarVisibility::Hidden
+                })
+            },
         );
+        let _ = this.state.scroll_bar_visibility.set(followed);
 
         let host: Rc<dyn IUndoRedoHost<UndoRedoState>> = Rc::new(TextBoxUndoRedoHost(this.to_ref().downgrade()));
         this.state.undo_redo_helper.set_host(Rc::downgrade(&host));
@@ -300,7 +283,7 @@ impl FerroObjectImpl for TextBox {
             this.clear_undo_redo();
         }
     }
-}
+} }
 
 impl VisualImpl for TextBox {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -676,23 +659,7 @@ impl InputElementImpl for TextBox {
                         }
 
                         if !this.delete_selection() {
-                            let character_hit = presenter.get_next_character_hit(LogicalDirection::Backward);
-
-                            let mut backspace_position =
-                                character_hit.first_character_index() + character_hit.trailing_length();
-
-                            let text_layout = presenter.text_layout();
-
-                            let line_index = text_layout.get_line_index_from_character_index(caret_index, true);
-
-                            let backspace_character_hit = text_layout.text_lines()[line_index as usize]
-                                .get_backspace_caret_character_hit(CharacterHit::new(caret_index));
-
-                            if backspace_character_hit.first_character_index() > backspace_position
-                                && backspace_character_hit.first_character_index() < caret_index
-                            {
-                                backspace_position = backspace_character_hit.first_character_index();
-                            }
+                            let backspace_position = TextSegmentation::backspace_start(caret_index.max(0) as usize, &text) as i32;
 
                             if caret_index != backspace_position {
                                 let start = backspace_position.min(caret_index);
@@ -1680,6 +1647,7 @@ impl TextBox {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -1715,6 +1683,7 @@ impl TextBox {
                 is_in_touch_caret_mode: Cell::new(false),
                 has_touch_selection: Cell::new(false),
                 presenter_property_changed: RefCell::new(None),
+                scroll_bar_visibility: OnceCell::new(),
                 spell_check: RefCell::new(None),
             }),
             presenter: RefCell::new(None),
@@ -1724,7 +1693,7 @@ impl TextBox {
 
     /// Initializes a new instance of the `TextBox` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether the text box shows a selection highlight when it is not
@@ -2521,7 +2490,7 @@ impl TextBox {
                     Ok(()) => {}
                     Err(ex) if ClipboardHelper::is_expected_clipboard_exception(&ex) => {
                         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                            let source: &dyn Any = &this;
+                            let source: &FerroObject = &this;
                             logger.log_with_values(Some(source), "Failed to write text to clipboard: {Error}", &[&ex]);
                         }
                         return Ok(());
@@ -2561,7 +2530,7 @@ impl TextBox {
                     Ok(()) => {}
                     Err(ex) if ClipboardHelper::is_expected_clipboard_exception(&ex) => {
                         if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                            let source: &dyn Any = &this;
+                            let source: &FerroObject = &this;
                             logger.log_with_values(Some(source), "Failed to write text to clipboard: {Error}", &[&ex]);
                         }
                     }
@@ -2616,7 +2585,7 @@ impl TextBox {
                 Ok(value) => text = value,
                 Err(ex) if ClipboardHelper::is_expected_clipboard_exception(&ex) => {
                     if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::CONTROL) {
-                        let source: &dyn Any = &this;
+                        let source: &FerroObject = &this;
                         logger.log_with_values(Some(source), "Failed to read text from clipboard: {Error}", &[&ex]);
                     }
                 }
@@ -2905,7 +2874,7 @@ impl TextBox {
         let text_layout = presenter.text_layout();
 
         if line_index < 0 || line_index >= text_layout.text_lines().len() as i32 {
-            panic!("Specified argument was out of the range of valid values. (Parameter 'lineIndex')");
+            ferroui_base::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'lineIndex')");
         }
 
         let text_position = text_layout.text_lines()[line_index as usize].first_text_source_index();

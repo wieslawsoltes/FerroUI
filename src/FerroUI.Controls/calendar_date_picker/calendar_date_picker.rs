@@ -748,6 +748,7 @@ impl CalendarDatePicker {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -780,11 +781,18 @@ impl CalendarDatePicker {
 
     /// Initializes a new instance of the [`CalendarDatePicker`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn calendar(&self) -> Option<Ref<Calendar>> {
         self.calendar.borrow().clone()
+    }
+
+    /// The calendar of the template, for a binding: the blackout dates of the picker are those of it.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn template_calendar(&self) -> Option<Ref<Calendar>> {
+        self.calendar()
     }
 
     fn text_box(&self) -> Option<Ref<TextBox>> {
@@ -1334,7 +1342,7 @@ impl CalendarDatePicker {
                 let is_valid = match (self.calendar(), new_selected_date) {
                     (_, None) => true,
                     (Some(calendar), new_selected_date) => Calendar::is_valid_date_selection(&calendar, new_selected_date),
-                    (None, Some(_)) => panic!("Object reference not set to an instance of an object."),
+                    (None, Some(_)) => ferroui_base::refuse!(State, false, "Object reference not set to an instance of an object."),
                 };
 
                 if is_valid {
@@ -1348,7 +1356,7 @@ impl CalendarDatePicker {
                 self.on_date_validation_error(&date_validation_error);
 
                 if date_validation_error.throw_exception() {
-                    panic!("{}", date_validation_error.exception());
+                    ferroui_base::refuse!(Argument, return None, "{}", date_validation_error.exception());
                 }
             }
             Err(error) => {
@@ -1356,7 +1364,7 @@ impl CalendarDatePicker {
                 self.on_date_validation_error(&text_parse_error);
 
                 if text_parse_error.throw_exception() {
-                    panic!("{}", text_parse_error.exception());
+                    ferroui_base::refuse!(Argument, return None, "{}", text_parse_error.exception());
                 }
             }
         }
@@ -1413,7 +1421,7 @@ impl CalendarDatePicker {
                         .cloned()
                         .or_else(|| value.downcast_ref::<Option<String>>().cloned().flatten())
                 }),
-                Err(error) => panic!("{error}"),
+                Err(error) => ferroui_base::refuse!(Argument, return None, "{error}"),
             };
         }
 
@@ -1426,7 +1434,7 @@ impl CalendarDatePicker {
 
         match format_without_arguments(&text) {
             Ok(text) => Some(text),
-            Err(error) => panic!("{error}"),
+            Err(error) => ferroui_base::refuse!(Argument, return None, "{error}"),
         }
     }
 

@@ -60,13 +60,25 @@ FerroStatus ferro_view_with_key(FerroHandle element, FerroHandle key, FerroHandl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_auto(FerroHandle* out);
 
+// Calls `ferroui_view::auto`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_auto_by_value(FerroControlsGridLength* out);
+
 // Calls `ferroui_view::star`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_star(double weight, FerroHandle* out);
 
+// Calls `ferroui_view::star`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_star_by_value(double weight, FerroControlsGridLength* out);
+
 // Calls `ferroui_view::px`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_px(double size, FerroHandle* out);
+
+// Calls `ferroui_view::px`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_px_by_value(double size, FerroControlsGridLength* out);
 
 // Calls `ferroui_view::use_effect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -128,6 +140,12 @@ FerroStatus ferro_view_inspector(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_view_stats(FerroViewViewStats* out);
 
+// Default chunk size (1 MiB) for steady-state mount/patch bursts. Any thread.
+//
+// Calls `ferroui_view::mount_arena::MOUNT_ARENA_CHUNK_BYTES`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_view_mount_arena_chunk_bytes(int64_t* out);
+
 // Calls `ferroui_view::path_data`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_path_data(FerroHandle* out);
@@ -139,6 +157,14 @@ FerroStatus ferro_view_effect(void (*f)(void*), void* f_data, FerroReleaseFn f_r
 // Calls `ferroui_view::on_cleanup`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_on_cleanup(void (*f)(void*), void* f_data, FerroReleaseFn f_release);
+
+// Calls `ferroui_view::flush_pending_effects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_flush_pending_effects(void);
+
+// Calls `ferroui_view::enter_frame_batch`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_enter_frame_batch(FerroHandle* out);
 
 // Calls `ferroui_view::register_types`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -167,6 +193,10 @@ FerroStatus ferro_view_nesting(FerroHandle* out);
 // Calls `ferroui_view::any`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_any(FerroHandle* out);
+
+// Calls `ferroui_view::any_of`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_any_of(const FerroHandle* selectors, int64_t selectors_count, FerroHandle* out);
 
 // Calls `ferroui_view::parse_selector`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -200,17 +230,33 @@ FerroStatus ferro_view_resource_dictionary(FerroHandle* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_ctrl(int32_t key, FerroHandle* out);
 
+// Calls `ferroui_view::ctrl`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_ctrl_by_value(int32_t key, FerroBaseKeyGesture* out);
+
 // Calls `ferroui_view::shift`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_shift(int32_t key, FerroHandle* out);
+
+// Calls `ferroui_view::shift`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_shift_by_value(int32_t key, FerroBaseKeyGesture* out);
 
 // Calls `ferroui_view::alt`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_alt(int32_t key, FerroHandle* out);
 
+// Calls `ferroui_view::alt`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_alt_by_value(int32_t key, FerroBaseKeyGesture* out);
+
 // Calls `ferroui_view::meta`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_meta(int32_t key, FerroHandle* out);
+
+// Calls `ferroui_view::meta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_meta_by_value(int32_t key, FerroBaseKeyGesture* out);
 
 // Calls `ferroui_view::translate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -236,9 +282,17 @@ FerroStatus ferro_view_shadow(double offset_x, double offset_y, double blur, Fer
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_blur(double radius, FerroHandle* out);
 
+// Calls `ferroui_view::blur`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_blur_by_value(double radius, FerroBaseImmutableBlurEffect* out);
+
 // Calls `ferroui_view::drop_shadow`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_view_drop_shadow(double offset_x, double offset_y, double blur_radius, FerroBaseColor color, FerroHandle* out);
+
+// Calls `ferroui_view::drop_shadow`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_view_drop_shadow_by_value(double offset_x, double offset_y, double blur_radius, FerroBaseColor color, FerroBaseImmutableDropShadowEffect* out);
 
 // Calls `ferroui_view::rgb`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -255,6 +309,10 @@ FerroStatus ferro_key_frame_builder_key_spline(FerroHandle this, double x1, doub
 // Calls `ferroui_view::AnimationBuilder::iterations`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_animation_builder_iterations(FerroHandle this, FerroHandle count, FerroHandle* out);
+
+// Calls `ferroui_view::AnimationBuilder::iterations`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_animation_builder_iterations_by_value(FerroHandle this, FerroBaseIterationCount count, FerroHandle* out);
 
 // Calls `ferroui_view::AnimationBuilder::easing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -288,6 +346,10 @@ FerroStatus ferro_component_host_set_component(FerroHandle object, bool has_name
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_component_host_set_parent_owner(FerroHandle object, FerroHandle parent);
 
+// Calls `ferroui_view::Diagnostic::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_diagnostic_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_view::element::ControlElement::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_control_element_new(FerroHandle class, FerroHandle* out);
@@ -315,6 +377,30 @@ FerroStatus ferro_error_info_reset(FerroHandle this);
 // Calls `ferroui_view::InstanceNode::label`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_instance_node_label(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_view::mount_arena::MountArena::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_new(FerroHandle* out);
+
+// Calls `ferroui_view::mount_arena::MountArena::clear`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_clear(FerroHandle this);
+
+// Calls `ferroui_view::mount_arena::MountArena::total_capacity`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_total_capacity(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_view::mount_arena::MountArena::trim_to_resting`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_trim_to_resting(FerroHandle this, bool* out);
+
+// Calls `ferroui_view::mount_arena::MountArenaScope::enter`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_scope_enter(FerroHandle* out);
+
+// Calls `ferroui_view::mount_arena::MountArenaScope::depth`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mount_arena_scope_depth(uint32_t* out);
 
 // Calls `ferroui_view::PathData::commands`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -408,6 +494,10 @@ FerroStatus ferro_route_param_error_name(FerroHandle this, char* buffer, int64_t
 // ferro_last_error(). Any thread.
 FerroStatus ferro_route_param_error_value(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_view::RouteParamError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_route_param_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_view::Router::navigate`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_router_navigate(FerroHandle this, const char* path, int64_t path_length);
@@ -467,6 +557,10 @@ FerroStatus ferro_table_view_column_builder_header(FerroHandle this, const char*
 // Calls `ferroui_view::TableViewColumnBuilder::width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_table_view_column_builder_width(FerroHandle this, FerroHandle width, FerroHandle* out);
+
+// Calls `ferroui_view::TableViewColumnBuilder::width`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_table_view_column_builder_width_by_value(FerroHandle this, FerroControlsGridLength width, FerroHandle* out);
 
 // Calls `ferroui_view::TableViewColumnBuilder::is_visible`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

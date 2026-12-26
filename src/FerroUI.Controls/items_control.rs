@@ -1,6 +1,8 @@
 use crate::assigned_binding::AssignedBinding;
 use crate::generators::{ItemContainerGenerator, RecycleKey};
 use crate::items_source::{ItemsChangedEventArgs, ItemsSource, ItemsView};
+#[cfg(feature = "language-binding")]
+use crate::language_binding::{Copied, CopiedFrom};
 use crate::metadata::PseudoClassesAttribute;
 use crate::navigable_containers::{as_navigable_container, register_navigable_container};
 use crate::presenters::{ContentPresenter, ItemsPresenter};
@@ -13,7 +15,8 @@ use crate::templates::{
 };
 use crate::{
     Canvas, ContainerClearingEventArgs, ContainerIndexChangedEventArgs, ContainerPreparedEventArgs, ContentControl,
-    Control, ControlImpl, ItemCollection, ItemsSourceView, Panel, StackPanel, TextBlock, VirtualizingPanel, WrapPanel,
+    Control, ControlImpl, ItemCollection, ItemsSourceView, Panel, StackPanel, TextBlock, VirtualizingPanel,
+    VirtualizingStackPanel, WrapPanel,
 };
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::input::navigation::XYFocusHelpers;
@@ -30,12 +33,49 @@ use ferroui_base::styling::ControlTheme;
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AnyValue, AttachedProperty, BoxedValue,
-    DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs,
+    DirectProperty, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs,
     ObjectType, Ref, StyledElement, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl,
     WeakRef,
 };
+use smallvec::SmallVec;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
+
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How often a control was searched among the logical children of an items control.
+    pub(crate) static LOGICAL_CHILDREN_SEARCHED: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Gives a container a value it has none of its own for. What a language binding has beside it goes with it: the value it has where the last argument says.
+macro_rules! give_if_unset {
+    ($target:expr, $property:expr, $value:expr, template of $owner:expr) => {
+        give_if_unset!($target, $property, $value, CopiedFrom::Property($owner, ItemsControl::item_template_property().as_property()))
+    };
+    ($target:expr, $property:expr, $value:expr, $from:expr) => {{
+        let (target, property) = ($target, $property);
+        if !target.is_set(property.as_property()) {
+            let give = || target.set_current_value(property, $value);
+            #[cfg(feature = "language-binding")]
+            crate::language_binding::copy_values(target, &[Copied { property: property.as_property(), from: $from, is_current: true }], give);
+            #[cfg(not(feature = "language-binding"))]
+            give();
+        }
+    }};
+}
+
+/// Takes a value away from an element, and what a language binding has beside it.
+macro_rules! take {
+    ($target:expr, $property:expr) => {{
+        let (target, property) = ($target, $property);
+        let take = || target.clear_value(property);
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::copy_values(target, &[crate::language_binding::Copied::of(property.as_property(), None)], take);
+        #[cfg(not(feature = "language-binding"))]
+        take();
+    }};
+}
+pub(crate) use take;
 
 type ChildIndexChangedHandlers = HandlerList<dyn Fn(&ChildIndexChangedEventArgs)>;
 
@@ -64,6 +104,11 @@ struct ItemsControlExtras {
     container_prepared: HandlerList<dyn Fn(&ContainerPreparedEventArgs)>,
     container_index_changed: HandlerList<dyn Fn(&ContainerIndexChangedEventArgs)>,
     container_clearing: HandlerList<dyn Fn(&ContainerClearingEventArgs)>,
+}
+
+impl ItemsControl {
+    #[doc(hidden)]
+    pub const __KIND: u16 = ferroui_base::type_kinds::ITEMS_CONTROL;
 }
 
 ferro_class! {
@@ -115,7 +160,17 @@ impl ControlImpl for ItemsControl {
     }
 }
 
-impl FerroObjectImpl for ItemsControl {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ItemsControl {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "ItemContainerTheme" | "ItemsSource" | "ItemTemplate" | "ItemTemplateSelector"
+                | "DisplayMemberBinding"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -142,22 +197,22 @@ impl FerroObjectImpl for ItemsControl {
             if change.get_new_value::<Option<Rc<dyn IDataTemplate>>>().is_some()
                 && this.display_member_binding().is_some()
             {
-                panic!("Cannot set both DisplayMemberBinding and ItemTemplate.");
+                ferroui_base::refuse!(State, return, "Cannot set both DisplayMemberBinding and ItemTemplate.");
             }
             this.refresh_containers();
         } else if change.property() == Self::item_template_selector_property().as_property() {
             this.refresh_containers();
         } else if change.property() == Self::display_member_binding_property().as_property() {
             if change.get_new_value::<Option<AssignedBinding>>().is_some() && this.item_template().is_some() {
-                panic!("Cannot set both DisplayMemberBinding and ItemTemplate.");
+                ferroui_base::refuse!(State, return, "Cannot set both DisplayMemberBinding and ItemTemplate.");
             }
             *this.extras.display_member_item_template.borrow_mut() = None;
             this.refresh_containers();
         }
     }
-}
+} }
 
-impl StyledElementImpl for ItemsControl {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for ItemsControl {
     fn child_index_provider(this: &Self) -> Option<Rc<dyn IChildIndexProvider>> {
         let provider = this
             .child_index_provider
@@ -165,7 +220,7 @@ impl StyledElementImpl for ItemsControl {
             .clone();
         Some(provider)
     }
-}
+} }
 
 impl InputElementImpl for ItemsControl {
     fn on_got_focus(this: &Self, e: &FocusChangedEventArgs) {
@@ -274,52 +329,56 @@ impl ItemsControlImpl for ItemsControl {
 
         if let Some(hcc) = container.downcast_ref::<HeaderedContentControl>() {
             if let Some(item_template) = &item_template {
-                Self::set_if_unset(
-                    hcc,
-                    HeaderedContentControl::header_template_property(),
-                    Some(item_template.clone()),
-                );
+                give_if_unset!(hcc, HeaderedContentControl::header_template_property(), Some(item_template.clone()), template of this);
             }
 
-            Self::set_if_unset(hcc, ContentControl::content_property(), item.clone());
+            give_if_unset!(hcc, ContentControl::content_property(), item.clone(), CopiedFrom::Item);
 
             // An item with a header: a headered content control.
             let headered = item_control.as_ref().and_then(|c| crate::i_headered::as_headered(c));
             if let Some(headered) = headered {
-                Self::set_if_unset(hcc, HeaderedContentControl::header_property(), headered.header());
+                give_if_unset!(
+                    hcc,
+                    HeaderedContentControl::header_property(),
+                    headered.header(),
+                    match &item_control {
+                        Some(control) => CopiedFrom::Property(control, HeaderedContentControl::header_property().as_property()),
+                        None => CopiedFrom::Nothing,
+                    }
+                );
             } else if !Self::is_visual(item) {
-                Self::set_if_unset(hcc, HeaderedContentControl::header_property(), item.clone());
+                give_if_unset!(hcc, HeaderedContentControl::header_property(), item.clone(), CopiedFrom::Item);
             }
         } else if let Some(cc) = container.downcast_ref::<ContentControl>() {
             // Set ContentTemplate before Content so ContentPresenter resolves the item template
             // on the first update instead of building and discarding a default TextBlock first.
             if let Some(item_template) = &item_template {
-                Self::set_if_unset(cc, ContentControl::content_template_property(), Some(item_template.clone()));
+                give_if_unset!(cc, ContentControl::content_template_property(), Some(item_template.clone()), template of this);
             }
-            Self::set_if_unset(cc, ContentControl::content_property(), item.clone());
+            give_if_unset!(cc, ContentControl::content_property(), item.clone(), CopiedFrom::Item);
         } else if let Some(p) = container.downcast_ref::<ContentPresenter>() {
             if let Some(item_template) = &item_template {
-                Self::set_if_unset(p, ContentPresenter::content_template_property(), Some(item_template.clone()));
+                give_if_unset!(p, ContentPresenter::content_template_property(), Some(item_template.clone()), template of this);
             }
-            Self::set_if_unset(p, ContentPresenter::content_property(), item.clone());
+            give_if_unset!(p, ContentPresenter::content_property(), item.clone(), CopiedFrom::Item);
         } else if let Some(ic) = container.downcast_ref::<ItemsControl>() {
             if let Some(item_template) = &item_template {
-                Self::set_if_unset(ic, Self::item_template_property(), Some(item_template.clone()));
+                give_if_unset!(ic, Self::item_template_property(), Some(item_template.clone()), template of this);
             }
             if let Some(ict) = this.item_container_theme() {
-                Self::set_if_unset(ic, Self::item_container_theme_property(), Some(ict));
+                give_if_unset!(ic, Self::item_container_theme_property(), Some(ict), CopiedFrom::Property(this, Self::item_container_theme_property().as_property()));
             }
         }
 
         // These conditions are separate because the headered items controls
         // also need to run the items control preparation.
         if let Some(hic) = container.downcast_ref::<HeaderedItemsControl>() {
-            Self::set_if_unset(hic, HeaderedItemsControl::header_property(), item.clone());
-            Self::set_if_unset(hic, HeaderedItemsControl::header_template_property(), item_template.clone());
+            give_if_unset!(hic, HeaderedItemsControl::header_property(), item.clone(), CopiedFrom::Item);
+            give_if_unset!(hic, HeaderedItemsControl::header_template_property(), item_template.clone(), template of this);
             hic.prepare_item_container(this);
         } else if let Some(hsic) = container.downcast_ref::<HeaderedSelectingItemsControl>() {
-            Self::set_if_unset(hsic, HeaderedSelectingItemsControl::header_property(), item.clone());
-            Self::set_if_unset(hsic, HeaderedSelectingItemsControl::header_template_property(), item_template.clone());
+            give_if_unset!(hsic, HeaderedSelectingItemsControl::header_property(), item.clone(), CopiedFrom::Item);
+            give_if_unset!(hsic, HeaderedSelectingItemsControl::header_template_property(), item_template.clone(), template of this);
             hsic.prepare_item_container(this);
         }
     }
@@ -336,26 +395,26 @@ impl ItemsControlImpl for ItemsControl {
 
     fn clear_container_for_item_override(_this: &Self, container: &Ref<Control>) {
         if let Some(hcc) = container.downcast_ref::<HeaderedContentControl>() {
-            hcc.clear_value(ContentControl::content_property());
-            hcc.clear_value(HeaderedContentControl::header_property());
-            hcc.clear_value(HeaderedContentControl::header_template_property());
+            take!(hcc, ContentControl::content_property());
+            take!(hcc, HeaderedContentControl::header_property());
+            take!(hcc, HeaderedContentControl::header_template_property());
         } else if let Some(cc) = container.downcast_ref::<ContentControl>() {
-            cc.clear_value(ContentControl::content_property());
-            cc.clear_value(ContentControl::content_template_property());
+            take!(cc, ContentControl::content_property());
+            take!(cc, ContentControl::content_template_property());
         } else if let Some(p) = container.downcast_ref::<ContentPresenter>() {
-            p.clear_value(ContentPresenter::content_property());
-            p.clear_value(ContentPresenter::content_template_property());
+            take!(p, ContentPresenter::content_property());
+            take!(p, ContentPresenter::content_template_property());
         } else if let Some(ic) = container.downcast_ref::<ItemsControl>() {
-            ic.clear_value(Self::item_template_property());
-            ic.clear_value(Self::item_container_theme_property());
+            take!(ic, Self::item_template_property());
+            take!(ic, Self::item_container_theme_property());
         }
 
         if let Some(hic) = container.downcast_ref::<HeaderedItemsControl>() {
-            hic.clear_value(HeaderedItemsControl::header_property());
-            hic.clear_value(HeaderedItemsControl::header_template_property());
+            take!(hic, HeaderedItemsControl::header_property());
+            take!(hic, HeaderedItemsControl::header_template_property());
         } else if let Some(hsic) = container.downcast_ref::<HeaderedSelectingItemsControl>() {
-            hsic.clear_value(HeaderedSelectingItemsControl::header_property());
-            hsic.clear_value(HeaderedSelectingItemsControl::header_template_property());
+            take!(hsic, HeaderedSelectingItemsControl::header_property());
+            take!(hsic, HeaderedSelectingItemsControl::header_template_property());
         }
 
         // Feels like we should be clearing the headered items control's
@@ -461,6 +520,7 @@ impl ItemsControl {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -483,7 +543,7 @@ impl ItemsControl {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the binding to use for binding to the display member of
@@ -699,6 +759,15 @@ impl ItemsControl {
         self.presenter().and_then(|presenter| presenter.container_from_index(index))
     }
 
+    /// The indexes of the items that can have a container (`container_from_index`), in order;
+    /// `None` where every item can.
+    pub(crate) fn indexes_with_container(&self) -> Option<SmallVec<[i32; 32]>> {
+        let Some(panel) = self.presenter().and_then(|presenter| presenter.panel()) else {
+            return Some(SmallVec::new());
+        };
+        panel.downcast_ref::<VirtualizingStackPanel>()?.indexes_with_container()
+    }
+
     /// Returns the container corresponding to the specified item.
     ///
     /// Returns a container that corresponds to the specified item, if the
@@ -800,14 +869,26 @@ impl ItemsControl {
 
     pub(crate) fn add_logical_child(&self, c: &Ref<Control>) {
         let child: Ref<StyledElement> = c.clone().upcast();
-        if !self.logical_children().contains(&child) {
+        if self.logical_child_index(&child).is_none() {
             self.logical_children().add(child);
         }
     }
 
+    /// The index of `child` among the logical children. A new container is not searched among
+    /// all of them, and one beside the last one is found from there.
+    fn logical_child_index(&self, child: &Ref<StyledElement>) -> Option<usize> {
+        if !child.may_be_logical_child() {
+            return None;
+        }
+        #[cfg(test)]
+        LOGICAL_CHILDREN_SEARCHED.set(LOGICAL_CHILDREN_SEARCHED.get() + 1);
+        self.logical_children().index_of_distinct(child)
+    }
+
     pub(crate) fn remove_logical_child(&self, c: &Ref<Control>) {
-        let child: Ref<StyledElement> = c.clone().upcast();
-        self.logical_children().remove(&child);
+        if let Some(index) = self.logical_child_index(&c.clone().upcast()) {
+            self.logical_children().remove_at(index);
+        }
     }
 
     /// Called by [`ItemsPresenter`] to register with the [`ItemsControl`].
@@ -845,12 +926,21 @@ impl ItemsControl {
                 // We have an item container theme and it matches the
                 // container. Set the theme property, and mark the container
                 // as having had the item container theme applied.
-                container.set_current_value(StyledElement::theme_property(), item_container_theme.clone());
+                let theme = item_container_theme.clone();
+                let give = || container.set_current_value(StyledElement::theme_property(), theme);
+                #[cfg(feature = "language-binding")]
+                {
+                    let from = CopiedFrom::Property(self, Self::item_container_theme_property().as_property());
+                    let theme = StyledElement::theme_property().as_property();
+                    crate::language_binding::copy_values(container, &[Copied { property: theme, from, is_current: true }], give);
+                }
+                #[cfg(not(feature = "language-binding"))]
+                give();
                 container.set_value(Self::applied_item_container_theme_property(), item_container_theme);
             } else {
                 // Otherwise clear the theme and the applied item container
                 // theme property.
-                container.clear_value(StyledElement::theme_property());
+                take!(container, StyledElement::theme_property());
                 container.clear_value(Self::applied_item_container_theme_property());
             }
         }
@@ -912,7 +1002,7 @@ impl ItemsControl {
         for i in items {
             if let Some(control) = i.as_ref().and_then(Control::from_boxed) {
                 let control: Ref<StyledElement> = control.upcast();
-                if !self.logical_children().contains(&control) {
+                if self.logical_child_index(&control).is_none() {
                     to_add.get_or_insert_with(Vec::new).push(control);
                 }
             }
@@ -920,12 +1010,6 @@ impl ItemsControl {
 
         if let Some(to_add) = to_add {
             self.logical_children().add_range(to_add);
-        }
-    }
-
-    pub(crate) fn set_if_unset<T: ferroui_base::StyledValue>(target: &FerroObject, property: &'static StyledProperty<T>, value: T) {
-        if !target.is_set(property.as_property()) {
-            target.set_current_value(property, value);
         }
     }
 

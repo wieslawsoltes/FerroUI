@@ -380,7 +380,22 @@ pub unsafe extern "C" fn ferro_treedatagrid_i_column_width(this: FerroHandle, ou
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::models::IColumn, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::models::IColumn::width(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::models::IColumn::width` (generated; see `include/ferroui_treedatagrid.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_treedatagrid_i_column_width_by_value(this: FerroHandle, out: *mut ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::models::IColumn, _>(this, |receiver| {
+            let result = ::ferroui_controls_treedatagrid::models::IColumn::width(receiver);
+            out.set(::ferroui_capi_controls::FerroControlsGridLength::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -610,6 +625,19 @@ pub extern "C" fn ferro_i_update_column_layout_set_width(this: FerroHandle, widt
     })
 }
 
+/// Calls `ferroui_controls_treedatagrid::models::IUpdateColumnLayout::set_width` (generated; see `include/ferroui_treedatagrid.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_update_column_layout_set_width_by_value(this: FerroHandle, width: ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::models::IUpdateColumnLayout, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::models::IUpdateColumnLayout::set_width(receiver, width.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_treedatagrid::models::IColumns::count` (generated; see `include/ferroui_treedatagrid.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_columns_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -694,6 +722,19 @@ pub extern "C" fn ferro_i_columns_set_column_width(this: FerroHandle, column_ind
         let width = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::GridLength>(width)?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::models::IColumns, _>(this, |receiver| {
             ::ferroui_controls_treedatagrid::models::IColumns::set_column_width(receiver, column_index, width);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::models::IColumns::set_column_width` (generated; see `include/ferroui_treedatagrid.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_columns_set_column_width_by_value(this: FerroHandle, column_index: i32, width: ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::models::IColumns, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::models::IColumns::set_column_width(receiver, column_index, width.into_rust()?);
             Ok(())
         })?;
         Ok(())
@@ -1188,6 +1229,23 @@ pub extern "C" fn ferro_tree_data_grid_presentation_remove_sorted(this: FerroHan
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::presentation::TreeDataGridPresentation, _>(this, |receiver| {
             ::ferroui_controls_treedatagrid::presentation::TreeDataGridPresentation::remove_sorted(receiver, token);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::presentation::TreeDataGridPresentation::move_rows` (generated; see `include/ferroui_treedatagrid.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_presentation_move_rows(this: FerroHandle, indexes: *const FerroHandle, indexes_count: i64, target_: FerroHandle, position: i32, effects: i32) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let indexes = unsafe { shim::slice(indexes, indexes_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_treedatagrid_core::IndexPath>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::presentation::TreeDataGridPresentation, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_treedatagrid_core::IndexPath, _>(target_, |target_| {
+                ::ferroui_controls_treedatagrid::presentation::TreeDataGridPresentation::move_rows(receiver, &indexes, target_, crate::treedatagrid::enums::tree_data_grid_row_drop_position_from(position)?, ::ferroui_capi_base::enums::drag_drop_effects_from(effects)?);
+                Ok(())
+            })?;
             Ok(())
         })?;
         Ok(())
@@ -1723,7 +1781,7 @@ pub unsafe extern "C" fn ferro_i_untyped_cell_selection_selected_indexes(this: F
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls_treedatagrid::selection::IUntypedCellSelection, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::selection::IUntypedCellSelection::selected_indexes(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::CellIndex>))?;
             Ok(())
         })?;
         Ok(())
@@ -2801,6 +2859,18 @@ pub extern "C" fn ferro_column_list_base_set_column_width(this: FerroHandle, col
     })
 }
 
+/// Calls `ferroui_controls_treedatagrid::models::ColumnListBase::set_column_width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_column_list_base_set_column_width_by_value(this: FerroHandle, column_index: i32, width: ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::models::ColumnListBase, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::models::ColumnListBase::set_column_width(receiver, column_index, width.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_treedatagrid::models::ColumnListBase::viewport_changed` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_column_list_base_viewport_changed(this: FerroHandle, viewport: ::ferroui_capi_base::FerroBaseRect) -> FerroStatus {
@@ -2877,7 +2947,7 @@ pub unsafe extern "C" fn ferro_drag_info_indexes(this: FerroHandle, buffer: *mut
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::models::DragInfo, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::models::DragInfo::indexes(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::IndexPath>))?;
             Ok(())
         })?;
         Ok(())
@@ -2991,6 +3061,20 @@ pub unsafe extern "C" fn ferro_cell_column_base_new(header: FerroHandle, width: 
     })
 }
 
+/// Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::new` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cell_column_base_new_by_value(header: FerroHandle, has_width: bool, width: ::ferroui_capi_controls::FerroControlsGridLength, options: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let header = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(header)?;
+        let width = if has_width { Some(width.into_rust()?) } else { None };
+        let options = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls_treedatagrid::presentation::CellColumnOptions>(options)?;
+        let result = ::ferroui_controls_treedatagrid::presentation::CellColumnBase::new(header, width, options);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_treedatagrid::presentation::CellColumnBase>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::options` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_cell_column_base_options(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -3026,7 +3110,21 @@ pub unsafe extern "C" fn ferro_cell_column_base_width(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::presentation::CellColumnBase, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::presentation::CellColumnBase::width(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_cell_column_base_width_by_value(this: FerroHandle, out: *mut ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::presentation::CellColumnBase, _>(this, |receiver| {
+            let result = ::ferroui_controls_treedatagrid::presentation::CellColumnBase::width(receiver);
+            out.set(::ferroui_capi_controls::FerroControlsGridLength::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -3233,6 +3331,18 @@ pub extern "C" fn ferro_cell_column_base_set_width(this: FerroHandle, width: Fer
         let width = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::GridLength>(width)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::presentation::CellColumnBase, _>(this, |receiver| {
             ::ferroui_controls_treedatagrid::presentation::CellColumnBase::set_width(receiver, width);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::presentation::CellColumnBase::set_width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_cell_column_base_set_width_by_value(this: FerroHandle, width: ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::presentation::CellColumnBase, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::presentation::CellColumnBase::set_width(receiver, width.into_rust()?);
             Ok(())
         })?;
         Ok(())
@@ -3509,6 +3619,18 @@ pub extern "C" fn ferro_presentation_columns_set_column_width(this: FerroHandle,
         let width = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::GridLength>(width)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::presentation::PresentationColumns, _>(this, |receiver| {
             ::ferroui_controls_treedatagrid::presentation::PresentationColumns::set_column_width(receiver, index, width);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::presentation::PresentationColumns::set_column_width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_presentation_columns_set_column_width_by_value(this: FerroHandle, index: i32, width: ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::presentation::PresentationColumns, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::presentation::PresentationColumns::set_column_width(receiver, index, width.into_rust()?);
             Ok(())
         })?;
         Ok(())
@@ -4811,7 +4933,7 @@ pub unsafe extern "C" fn ferro_presenter_items_change_reset(out: *mut FerroHandl
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_controls_treedatagrid::primitives::PresenterItemsChange::reset();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls_treedatagrid::primitives::PresenterItemsChange>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls_treedatagrid::primitives::PresenterItemsChange>(result));
         Ok(())
     })
 }
@@ -5193,6 +5315,18 @@ pub extern "C" fn ferro_tree_data_grid_row_update_selection(object: FerroHandle,
     })
 }
 
+/// Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridRowUnrealizeReason::to_string` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_row_unrealize_reason_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::treedatagrid::enums::tree_data_grid_row_unrealize_reason_from(this)?;
+        let result = ::ferroui_controls_treedatagrid::primitives::TreeDataGridRowUnrealizeReason::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_treedatagrid::primitives::TreeDataGridRowsPresenter::new` (generated; see `include/ferroui_treedatagrid.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_tree_data_grid_rows_presenter_new(out: *mut FerroHandle) -> FerroStatus {
@@ -5539,6 +5673,17 @@ pub extern "C" fn ferro_tree_data_grid_text_cell_set_text_alignment(object: Ferr
     shim::run(|| {
         let receiver = shim::object::<::ferroui_controls_treedatagrid::primitives::TreeDataGridTextCell>(object)?;
         ::ferroui_controls_treedatagrid::primitives::TreeDataGridTextCell::set_text_alignment(&receiver, ::ferroui_capi_base::enums::text_alignment_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGrid::TEMPLATE_PARTS` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_template_parts(buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_controls_treedatagrid::TreeDataGrid::TEMPLATE_PARTS;
+        buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_controls::metadata::TemplatePartAttribute>))?;
         Ok(())
     })
 }
@@ -6418,7 +6563,21 @@ pub unsafe extern "C" fn ferro_tree_data_grid_column_base_width(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::width(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_column_base_width_by_value(this: FerroHandle, out: *mut ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
+            let result = ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::width(receiver);
+            out.set(::ferroui_capi_controls::FerroControlsGridLength::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -6432,6 +6591,18 @@ pub extern "C" fn ferro_tree_data_grid_column_base_set_width(this: FerroHandle, 
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_controls::GridLength>(value)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
             ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_width(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_tree_data_grid_column_base_set_width_by_value(this: FerroHandle, value: ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_width(receiver, value.into_rust()?);
             Ok(())
         })?;
         Ok(())
@@ -6525,7 +6696,21 @@ pub unsafe extern "C" fn ferro_tree_data_grid_column_base_min_width(this: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::min_width(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_controls::GridLength>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::min_width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_column_base_min_width_by_value(this: FerroHandle, out: *mut ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
+            let result = ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::min_width(receiver);
+            out.set(::ferroui_capi_controls::FerroControlsGridLength::from_rust(&result));
             Ok(())
         })?;
         Ok(())
@@ -6545,6 +6730,18 @@ pub extern "C" fn ferro_tree_data_grid_column_base_set_min_width(this: FerroHand
     })
 }
 
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_min_width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_tree_data_grid_column_base_set_min_width_by_value(this: FerroHandle, value: ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_min_width(receiver, value.into_rust()?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::max_width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_tree_data_grid_column_base_max_width(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -6552,7 +6749,22 @@ pub unsafe extern "C" fn ferro_tree_data_grid_column_base_max_width(this: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::max_width(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_controls::GridLength>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_controls::GridLength>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::max_width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_column_base_max_width_by_value(this: FerroHandle, out: *mut ::ferroui_capi_controls::FerroControlsGridLength, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
+            let result = ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::max_width(receiver);
+            match result { Some(result) => { present.set(true); out.set(::ferroui_capi_controls::FerroControlsGridLength::from_rust(&result)); } None => present.set(false), }
             Ok(())
         })?;
         Ok(())
@@ -6564,6 +6776,19 @@ pub unsafe extern "C" fn ferro_tree_data_grid_column_base_max_width(this: FerroH
 pub extern "C" fn ferro_tree_data_grid_column_base_set_max_width(this: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_controls::GridLength>(value)?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_max_width(receiver, value);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_max_width` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_tree_data_grid_column_base_set_max_width_by_value(this: FerroHandle, has_value: bool, value: ::ferroui_capi_controls::FerroControlsGridLength) -> FerroStatus {
+    shim::run(|| {
+        let value = if has_value { Some(value.into_rust()?) } else { None };
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridColumnBase, _>(this, |receiver| {
             ::ferroui_controls_treedatagrid::TreeDataGridColumnBase::set_max_width(receiver, value);
             Ok(())
@@ -7233,6 +7458,32 @@ pub extern "C" fn ferro_tree_data_grid_row_drag_event_args_set_position(this: Fe
     })
 }
 
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::allowed_effects` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_row_drag_started_event_args_allowed_effects(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::allowed_effects(receiver);
+            out.set(::ferroui_capi_base::enums::drag_drop_effects_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::set_allowed_effects` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_tree_data_grid_row_drag_started_event_args_set_allowed_effects(this: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs, _>(this, |receiver| {
+            ::ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::set_allowed_effects(receiver, ::ferroui_capi_base::enums::drag_drop_effects_from(value)?);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::data_transfer` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_tree_data_grid_row_drag_started_event_args_data_transfer(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -7241,6 +7492,20 @@ pub unsafe extern "C" fn ferro_tree_data_grid_row_drag_started_event_args_data_t
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::data_transfer(receiver);
             out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_base::input::DataTransfer>(result.clone()));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::key_modifiers` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_row_drag_started_event_args_key_modifiers(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs, _>(this, |receiver| {
+            let result = ::ferroui_controls_treedatagrid::TreeDataGridRowDragStartedEventArgs::key_modifiers(receiver);
+            out.set(::ferroui_capi_base::enums::key_modifiers_to(result));
             Ok(())
         })?;
         Ok(())
@@ -7388,7 +7653,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_changed_event_args_desel
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs::deselected_indexes(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::IndexPath>))?;
             Ok(())
         })?;
         Ok(())
@@ -7402,7 +7667,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_changed_event_args_selec
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs::selected_indexes(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::IndexPath>))?;
             Ok(())
         })?;
         Ok(())
@@ -7416,7 +7681,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_changed_event_args_desel
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs::deselected_cell_indexes(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::CellIndex>))?;
             Ok(())
         })?;
         Ok(())
@@ -7430,7 +7695,7 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_changed_event_args_selec
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs, _>(this, |receiver| {
             let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionChangedEventArgs::selected_cell_indexes(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_treedatagrid_core::CellIndex>))?;
             Ok(())
         })?;
         Ok(())
@@ -7503,6 +7768,18 @@ pub unsafe extern "C" fn ferro_tree_data_grid_selection_mode_parse(text: *const 
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionMode::parse(text);
         match result { Some(result) => { present.set(true); out.set(crate::treedatagrid::FerroTreedatagridTreeDataGridSelectionMode::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_controls_treedatagrid::TreeDataGridSelectionMode::to_string` (generated; see `include/ferroui_treedatagrid.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_tree_data_grid_selection_mode_to_string(this: *const crate::treedatagrid::FerroTreedatagridTreeDataGridSelectionMode, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_controls_treedatagrid::TreeDataGridSelectionMode::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

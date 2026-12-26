@@ -44,7 +44,7 @@ ferro_overrides! { impl FerroObjectImpl for Stating {
         if property.name() == "Stated" {
             InheritedReaction::Always
         } else {
-            InheritedReaction::While(|_| FOLLOWS.with(Cell::get))
+            InheritedReaction::While(|_, _| FOLLOWS.with(Cell::get))
         }
     });
 

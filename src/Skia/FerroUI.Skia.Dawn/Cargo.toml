@@ -17,7 +17,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 ferroui-dawn = { workspace = true, features = ["offscreen"] }
 ferroui-skia-core = { workspace = true, features = ["dawn-interop"] }
 ferroui-skia-graphite = { workspace = true, default-features = false }
@@ -37,7 +37,10 @@ name = "graphite_dawn"
 path = "graphite_dawn_test.rs"
 
 [features]
-default = []
+default = ["app-builder"]
+# Enables the `AppBuilder` extension (`ferroui-controls`). Disable with `default-features = false`
+# to use the driver standalone, without `ferroui-controls`.
+app-builder = ["dep:ferroui-controls"]
 # 3D scenes on Graphite Dawn (`Viewport3D`, #608, #2416).
 media3d = [
     "ferroui-skia-core/media3d",

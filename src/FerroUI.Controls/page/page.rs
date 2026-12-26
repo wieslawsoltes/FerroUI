@@ -4,6 +4,7 @@ use crate::i_headered::{register_headered, IHeadered};
 use crate::primitives::{TemplatedControl, TemplatedControlImpl};
 use crate::templates::IDataTemplate;
 use crate::{ControlImpl, ControlImplExt};
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::{
     Interactive, InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies,
@@ -12,8 +13,8 @@ use ferroui_base::layout::{Layoutable, LayoutableImpl};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, ferro_routed_event, AnyValue, BoxedValue,
-    DirectProperty, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Ref,
+    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, ferro_routed_event, BoxedValue, DirectProperty,
+    FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Ref,
     StyledElementImpl, StyledProperty, StyledPropertyOptions, Thickness, VisualImpl,
 };
 use std::cell::RefCell;
@@ -83,10 +84,7 @@ impl FerroObjectImpl for Page {
 
         if change.property() == Self::header_property().as_property() {
             let header = change.get_new_value::<Option<BoxedValue>>();
-            let name = header.as_ref().and_then(|header| {
-                let header: &dyn AnyValue = &**header;
-                header.downcast_ref::<String>().cloned()
-            });
+            let name = header.as_ref().and_then(|header| ValueTypes::text_of(&**header));
             AutomationProperties::set_name(this, Some(name.as_deref().unwrap_or("")));
         }
     }
@@ -212,6 +210,7 @@ impl Page {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),

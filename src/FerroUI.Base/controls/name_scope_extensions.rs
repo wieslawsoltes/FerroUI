@@ -10,7 +10,7 @@ impl dyn INameScope + '_ {
         let result = self.find(name)?;
         match result.cast::<T>() {
             Some(typed) => Some(typed),
-            None => panic!(
+            None => crate::refuse!(State, return None,
                 "Expected control '{name}' to be '{}' but it was '{}'.",
                 T::TYPE.name(),
                 result.get_type().name()

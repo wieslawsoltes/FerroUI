@@ -11,10 +11,11 @@ use crate::reactive::{Disposable, IDisposable, Subscription};
 use crate::rendering::composition::server::IServerObject;
 use crate::rendering::{IRenderLoop, IRenderLoopTask};
 use crate::threading::{Dispatcher, DispatcherPriority};
-use crate::utilities::{HandlerList, ReleaseAtRest};
+use crate::utilities::{clear_items, HandlerList, ReleaseAtRest};
 use rustc_hash::FxHashSet;
 use crate::{FerroLocator, LocatorExtensions};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -33,7 +34,7 @@ static NEXT_TRIM_CALLBACK_KEY: AtomicU64 = AtomicU64::new(1);
 crate::ferro_thread_local! {
     /// The compositors of this thread by key: lets `Send` callbacks that
     /// come back to the thread find their compositor.
-    static COMPOSITORS: RefCell<HashMap<u64, Weak<Compositor>>> = RefCell::new(HashMap::new());
+    static COMPOSITORS: RefCell<rustc_hash::FxHashMap<u64, Weak<Compositor>>> = RefCell::default();
     /// Application and subsystem memory-trim listeners (web resource caches, web fonts,
     /// virtual image pipelines) invoked alongside compositor GPU trims on the UI thread.
     static MEMORY_TRIM_CALLBACKS: RefCell<HashMap<u64, Rc<dyn Fn(crate::platform::MemoryTrimLevel)>>> =
@@ -735,7 +736,7 @@ impl Compositor {
     }
 
     fn this(&self) -> Rc<Compositor> {
-        self.this.upgrade().expect("the compositor is alive while it is used")
+        ferroui_system::expected!(self.this.upgrade(), "the compositor is alive while it is used")
     }
 
     fn trigger_commit_requested(&self) {
@@ -875,6 +876,7 @@ impl Compositor {
 
     fn prepare_commit(&self) -> (Arc<CompositionBatch>, CommittedBatch) {
         self.dispatcher.verify_access();
+        crate::start_time!(Record);
 
         let commit = self.next_commit.borrow_mut().get_or_insert_with(CompositionBatch::new).clone();
 
@@ -927,7 +929,8 @@ impl Compositor {
                 // it.
                 let mut burst = self.object_serialization_queue.borrow_mut().release_burst();
                 let mut queued = self.object_serialization_hash_set.borrow_mut();
-                queued.clear();
+                // Every object of the set was in the queue, and is in `serialized` now.
+                clear_items(&mut queued, serialized.iter().map(|object| object.serialization_key()));
                 burst |= queued.release_burst();
                 drop(queued);
                 if burst {
@@ -1330,7 +1333,7 @@ impl Compositor {
         let completion = task.clone();
         self.post_server_object_job(
             target,
-            move |compositor, object| match job(compositor, object) {
+            move |compositor, object| match heard(|| job(compositor, object)) {
                 Ok(result) => completion.set_result(result),
                 Err(error) => completion.set_exception(error),
             },
@@ -1350,7 +1353,7 @@ impl Compositor {
         let task = ServerJobTask::new();
         let completion = task.clone();
         self.post_server_job(
-            move |compositor| match job(compositor) {
+            move |compositor| match heard(|| job(compositor)) {
                 Ok(result) => completion.set_result(result),
                 Err(error) => completion.set_exception(error),
             },
@@ -1626,6 +1629,19 @@ enum PendingServerJob {
 /// that asked for the job.
 pub type ServerJobError = Arc<dyn std::error::Error + Send + Sync>;
 
+/// Does the work of a job. What the work refuses ([`crate::refusal`]) is the error of the job, as an exception in a job is upstream. Without a
+/// binding of another language a refusal is a panic, and nothing is asked here.
+pub(crate) fn heard<T>(work: impl FnOnce() -> Result<T, ServerJobError>) -> Result<T, ServerJobError> {
+    let before = crate::refusal::count();
+    let result = work();
+    if crate::refusal::since(before) {
+        if let Some(refusal) = crate::refusal::take(before) {
+            return Err(Arc::new(refusal));
+        }
+    }
+    result
+}
+
 /// The outcome of a job run on the render thread: what
 /// [`Compositor::invoke_server_job_async`] returns (a task upstream).
 ///
@@ -1788,12 +1804,13 @@ pub type LocalFuture<T> = std::pin::Pin<Box<dyn std::future::Future<Output = T>>
 /// exception that `await` rethrows upstream.
 struct ServerJobResult<T> {
     task: ServerJobTask<T>,
-    registered: bool,
+    /// Who polled last, who is woken when the job has run.
+    waker: Option<Rc<RefCell<std::task::Waker>>>,
 }
 
 impl<T: Send + 'static> ServerJobResult<T> {
     fn new(task: ServerJobTask<T>) -> Self {
-        Self { task, registered: false }
+        Self { task, waker: None }
     }
 }
 
@@ -1803,13 +1820,19 @@ impl<T: Send + 'static> std::future::Future for ServerJobResult<T> {
     fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Self::Output> {
         match self.task.take_result() {
             Some(Ok(result)) => return std::task::Poll::Ready(Some(result)),
-            Some(Err(error)) => panic!("{error}"),
+            Some(Err(error)) => crate::refuse!(State, return std::task::Poll::Ready(None), "{error}"),
             None => {}
         }
-        if !self.registered {
-            self.registered = true;
-            let waker = cx.waker().clone();
-            self.task.on_completed(move || waker.wake());
+        match &self.waker {
+            Some(waker) => waker.borrow_mut().clone_from(cx.waker()),
+            None => {
+                let waker = Rc::new(RefCell::new(cx.waker().clone()));
+                self.waker = Some(waker.clone());
+                self.task.on_completed(move || {
+                    let waker = waker.borrow().clone();
+                    waker.wake();
+                });
+            }
         }
         std::task::Poll::Pending
     }

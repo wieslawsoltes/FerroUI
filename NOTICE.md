@@ -6,7 +6,7 @@ FerroUI is a Rust port of the Avalonia UI framework. Its architecture, public AP
 
 - Project: <https://github.com/AvaloniaUI/Avalonia>
 - License: MIT
-- Used for: the whole framework design and implementation that the crates under `src/` port (base library, controls, markup, rendering and platform backends), the unit tests ported alongside them, and the native macOS backend imported under `native/FerroUI.Native/` (see `native/FerroUI.Native/NOTICE.md`).
+- Used for: the whole framework design and implementation that the crates under `src/` port (base library, controls, markup, rendering and platform backends), the unit tests ported alongside them, and the native macOS backend imported under `native/FerroUI.Native/` (see `native/FerroUI.Native/NOTICE.md`). The assemblies of the `FerroUI.DotNet` packages contain files of its source compiled unchanged: those that `bindings/dotnet/links.props` lists.
 
 ```
 The MIT License (MIT)
@@ -34,6 +34,39 @@ SOFTWARE.
 ```
 
 Avalonia itself incorporates code from other projects (for example WPF-derived layout and text code under the MIT license from the .NET Foundation, and Chromium-derived snippets in the native macOS backend); those notices are carried in the upstream `NOTICE.md` and, where the corresponding code is ported or imported here, in the component-level notices.
+
+Files that `bindings/dotnet/links.props` lists come from these projects through Avalonia:
+
+- Collections.Pooled, <https://github.com/jtmueller/Collections.Pooled>, License: MIT, Copyright (c) Joel Mueller, and Copyright (c) .NET Foundation and Contributors: the pooled collections of `Avalonia.Base`.
+- The .NET runtime, WPF and the Reactive Extensions (see below for the first and the last), <https://github.com/dotnet/wpf>, License: MIT, Copyright (c) .NET Foundation and Contributors: `StringBuilderCache` and the observable operators of `Avalonia.Base`, `BorderGapMaskConverter` of `Avalonia.Controls`.
+- Metsys.Bson, <https://github.com/elaberge/Metsys.Bson>, License: BSD 3-Clause: the messages of `Avalonia.Remote.Protocol`.
+
+```
+Copyright (c) 2010, Karl Seguin - http://www.openmymind.net/
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+    * Redistributions of source code must retain the above copyright
+      notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above copyright
+      notice, this list of conditions and the following disclaimer in the
+      documentation and/or other materials provided with the distribution.
+    * Neither the name of the <organization> nor the
+      names of its contributors may be used to endorse or promote products
+      derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## AvaloniaEdit, AvalonEdit and TextMateSharp
 

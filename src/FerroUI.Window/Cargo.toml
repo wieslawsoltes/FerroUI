@@ -1,0 +1,44 @@
+[package]
+name = "ferroui-window"
+description = "Cross-platform OS windowing facade for FerroUI with unified raw-window-handle 0.6 support"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+# Enable the X11 windowing backend on Linux.
+x11 = ["dep:ferroui-x11"]
+# Enable the Wayland windowing backend on Linux (zero X11 dependency).
+wayland = ["dep:ferroui-wayland"]
+# Enable the macOS native windowing backend on Apple platforms.
+macos = ["dep:ferroui-native"]
+# Enable the Win32 windowing backend on Windows.
+win32 = ["dep:ferroui-win32"]
+
+[dependencies]
+ferroui-platform-core.workspace = true
+ferroui-windowing-contracts.workspace = true
+raw-window-handle.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-x11 = { workspace = true, optional = true }
+ferroui-wayland = { workspace = true, optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-native = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+ferroui-win32 = { workspace = true, optional = true }
+
+[package.metadata.release]
+group = "platforms"

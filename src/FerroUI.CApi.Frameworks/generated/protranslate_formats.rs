@@ -163,6 +163,17 @@ pub unsafe extern "C" fn ferro_translation_catalog_converter_export(catalog: Fer
     })
 }
 
+/// Calls `ferroui_protranslate_formats::TranslationFileFormat::ALL` (generated; see `include/ferroui_protranslate_formats.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_translation_file_format_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_protranslate_formats::TranslationFileFormat::ALL;
+        buffer.set(result.iter().copied().map(crate::protranslate_formats::enums::translation_file_format_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_protranslate_formats::TranslationCatalogEntry::new` (generated; see `include/ferroui_protranslate_formats.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_translation_catalog_entry_new(key: *const c_char, key_length: i64, has_culture: bool, culture: *const c_char, culture_length: i64, value: *const c_char, value_length_: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -198,7 +209,7 @@ pub unsafe extern "C" fn ferro_translation_catalog_validate(this: FerroHandle, b
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_formats::TranslationCatalog, _>(this, |receiver| {
             let result = ::ferroui_protranslate_formats::TranslationCatalog::validate(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_formats::TranslationFormatDiagnostic>))?;
             Ok(())
         })?;
         Ok(())

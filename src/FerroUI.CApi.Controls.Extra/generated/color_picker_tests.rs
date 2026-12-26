@@ -28,8 +28,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_color_spectrum_automation_peer_value(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_color_spectrum_automation_peer_value");
     assert!(unsafe { ferro_color_spectrum_automation_peer_set_value(0, false, std::ptr::null(), 0) } < 0, "ferro_color_spectrum_automation_peer_set_value");
     assert!(unsafe { ferro_color_changed_event_args_new(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_color_changed_event_args_new");
+    assert!(unsafe { ferro_color_changed_event_args_new_by_value(zeroed(), zeroed(), std::ptr::null_mut()) } < 0, "ferro_color_changed_event_args_new_by_value");
     assert!(unsafe { ferro_color_changed_event_args_old_color(0, std::ptr::null_mut()) } < 0, "ferro_color_changed_event_args_old_color");
+    assert!(unsafe { ferro_color_changed_event_args_old_color_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_color_changed_event_args_old_color_by_value");
     assert!(unsafe { ferro_color_changed_event_args_new_color(0, std::ptr::null_mut()) } < 0, "ferro_color_changed_event_args_new_color");
+    assert!(unsafe { ferro_color_changed_event_args_new_color_by_value(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_color_changed_event_args_new_color_by_value");
     assert!(unsafe { ferro_flat_color_palette_new(std::ptr::null_mut()) } < 0, "ferro_flat_color_palette_new");
     assert!(ferro_flat_color_palette_init_color_chart(0) < 0, "ferro_flat_color_palette_init_color_chart");
     assert!(unsafe { ferro_flat_half_color_palette_new(std::ptr::null_mut()) } < 0, "ferro_flat_half_color_palette_new");
@@ -63,6 +66,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_color_picker_fluent_theme_new(std::ptr::null_mut()) } < 0, "ferro_color_picker_fluent_theme_new");
     assert!(unsafe { ferro_color_picker_fluent_theme_with_service_provider(0, std::ptr::null_mut()) } < 0, "ferro_color_picker_fluent_theme_with_service_provider");
     assert!(unsafe { ferro_color_picker_fluent_theme_as_style(0, std::ptr::null_mut()) } < 0, "ferro_color_picker_fluent_theme_as_style");
+    assert!(unsafe { ferro_color_previewer_template_parts(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_color_previewer_template_parts");
     assert!(unsafe { ferro_color_previewer_new(std::ptr::null_mut()) } < 0, "ferro_color_previewer_new");
     assert!(unsafe { ferro_color_previewer_hsv_color(0, std::ptr::null_mut()) } < 0, "ferro_color_previewer_hsv_color");
     assert!(ferro_color_previewer_set_hsv_color(0, zeroed()) < 0, "ferro_color_previewer_set_hsv_color");
@@ -77,14 +81,14 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_color_slider_color(0, std::ptr::null_mut()) } < 0, "ferro_color_slider_color");
     assert!(ferro_color_slider_set_color(0, zeroed()) < 0, "ferro_color_slider_set_color");
     assert!(unsafe { ferro_color_slider_color_component(0, std::ptr::null_mut()) } < 0, "ferro_color_slider_color_component");
-    assert!(ferro_color_slider_set_color_component(0, 0) < 0, "ferro_color_slider_set_color_component");
-    assert!(unsafe { ferro_color_slider_color_model(0, std::ptr::null_mut()) } < 0, "ferro_color_slider_color_model");
-    assert!(ferro_color_slider_set_color_model(0, 0) < 0, "ferro_color_slider_set_color_model");
-    assert!(unsafe { ferro_color_slider_hsv_color(0, std::ptr::null_mut()) } < 0, "ferro_color_slider_hsv_color");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(ferro_color_slider_set_color_component(0, 0) < 0, "ferro_color_slider_set_color_component");
+    assert!(unsafe { ferro_color_slider_color_model(0, std::ptr::null_mut()) } < 0, "ferro_color_slider_color_model");
+    assert!(ferro_color_slider_set_color_model(0, 0) < 0, "ferro_color_slider_set_color_model");
+    assert!(unsafe { ferro_color_slider_hsv_color(0, std::ptr::null_mut()) } < 0, "ferro_color_slider_hsv_color");
     assert!(ferro_color_slider_set_hsv_color(0, zeroed()) < 0, "ferro_color_slider_set_hsv_color");
     assert!(unsafe { ferro_color_slider_is_alpha_visible(0, std::ptr::null_mut()) } < 0, "ferro_color_slider_is_alpha_visible");
     assert!(ferro_color_slider_set_is_alpha_visible(0, false) < 0, "ferro_color_slider_set_is_alpha_visible");
@@ -96,6 +100,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_color_spectrum_pc_dark_selector(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_color_spectrum_pc_dark_selector");
     assert!(unsafe { ferro_color_spectrum_pc_large_selector(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_color_spectrum_pc_large_selector");
     assert!(unsafe { ferro_color_spectrum_pc_light_selector(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_color_spectrum_pc_light_selector");
+    assert!(unsafe { ferro_color_spectrum_template_parts(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_color_spectrum_template_parts");
     assert!(unsafe { ferro_color_spectrum_pseudo_classes(std::ptr::null_mut()) } < 0, "ferro_color_spectrum_pseudo_classes");
     assert!(unsafe { ferro_color_spectrum_new(std::ptr::null_mut()) } < 0, "ferro_color_spectrum_new");
     assert!(ferro_color_spectrum_raise_color_changed(0) < 0, "ferro_color_spectrum_raise_color_changed");
@@ -120,6 +125,7 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_color_spectrum_shape(0, std::ptr::null_mut()) } < 0, "ferro_color_spectrum_shape");
     assert!(ferro_color_spectrum_set_shape(0, 0) < 0, "ferro_color_spectrum_set_shape");
     assert!(unsafe { ferro_color_spectrum_third_component(0, std::ptr::null_mut()) } < 0, "ferro_color_spectrum_third_component");
+    assert!(unsafe { ferro_color_view_template_parts(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_color_view_template_parts");
     assert!(unsafe { ferro_color_view_new(std::ptr::null_mut()) } < 0, "ferro_color_view_new");
     assert!(unsafe { ferro_color_view_ignore_property_changed(0, std::ptr::null_mut()) } < 0, "ferro_color_view_ignore_property_changed");
     assert!(ferro_color_view_set_ignore_property_changed(0, false) < 0, "ferro_color_view_set_ignore_property_changed");
@@ -143,16 +149,16 @@ fn generated_functions_1() {
     assert!(ferro_color_view_set_is_alpha_visible(0, false) < 0, "ferro_color_view_set_is_alpha_visible");
     assert!(unsafe { ferro_color_view_is_color_components_visible(0, std::ptr::null_mut()) } < 0, "ferro_color_view_is_color_components_visible");
     assert!(ferro_color_view_set_is_color_components_visible(0, false) < 0, "ferro_color_view_set_is_color_components_visible");
+}
+
+#[test]
+fn generated_functions_2() {
     assert!(unsafe { ferro_color_view_is_color_model_visible(0, std::ptr::null_mut()) } < 0, "ferro_color_view_is_color_model_visible");
     assert!(ferro_color_view_set_is_color_model_visible(0, false) < 0, "ferro_color_view_set_is_color_model_visible");
     assert!(unsafe { ferro_color_view_is_color_palette_visible(0, std::ptr::null_mut()) } < 0, "ferro_color_view_is_color_palette_visible");
     assert!(ferro_color_view_set_is_color_palette_visible(0, false) < 0, "ferro_color_view_set_is_color_palette_visible");
     assert!(unsafe { ferro_color_view_is_color_preview_visible(0, std::ptr::null_mut()) } < 0, "ferro_color_view_is_color_preview_visible");
     assert!(ferro_color_view_set_is_color_preview_visible(0, false) < 0, "ferro_color_view_set_is_color_preview_visible");
-}
-
-#[test]
-fn generated_functions_2() {
     assert!(unsafe { ferro_color_view_is_color_spectrum_visible(0, std::ptr::null_mut()) } < 0, "ferro_color_view_is_color_spectrum_visible");
     assert!(ferro_color_view_set_is_color_spectrum_visible(0, false) < 0, "ferro_color_view_set_is_color_spectrum_visible");
     assert!(unsafe { ferro_color_view_is_color_spectrum_slider_visible(0, std::ptr::null_mut()) } < 0, "ferro_color_view_is_color_spectrum_slider_visible");

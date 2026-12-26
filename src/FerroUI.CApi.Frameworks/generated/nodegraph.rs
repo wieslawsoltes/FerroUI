@@ -530,7 +530,7 @@ pub unsafe extern "C" fn ferro_node_component_category(this: FerroHandle, out: *
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_nodegraph::NodeComponent, _>(this, |receiver| {
             let result = ::ferroui_nodegraph::NodeComponent::category(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::NodeCategory>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_nodegraph::NodeCategory>(result));
             Ok(())
         })?;
         Ok(())
@@ -575,7 +575,7 @@ pub unsafe extern "C" fn ferro_node_component_default_widget(this: FerroHandle, 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_nodegraph::NodeComponent, _>(this, |receiver| {
             let result = ::ferroui_nodegraph::NodeComponent::default_widget(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::ParamWidget>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_nodegraph::ParamWidget>(result));
             Ok(())
         })?;
         Ok(())
@@ -590,7 +590,7 @@ pub unsafe extern "C" fn ferro_node_component_inputs(this: FerroHandle, buffer: 
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_nodegraph::NodeComponent, _>(this, |receiver| {
             let result = ::ferroui_nodegraph::NodeComponent::inputs(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::PortSpec>))?;
             Ok(())
         })?;
         Ok(())
@@ -605,7 +605,7 @@ pub unsafe extern "C" fn ferro_node_component_outputs(this: FerroHandle, buffer:
         shim::ui()?;
         ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_nodegraph::NodeComponent, _>(this, |receiver| {
             let result = ::ferroui_nodegraph::NodeComponent::outputs(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::PortSpec>))?;
             Ok(())
         })?;
         Ok(())
@@ -781,7 +781,7 @@ pub unsafe extern "C" fn ferro_nodegraph_validate_graph(graph: FerroHandle, regi
         ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeGraph, _>(graph, |graph| {
             ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeRegistry, _>(registry, |registry| {
                 let result = ::ferroui_nodegraph::validate_graph(graph, registry);
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::GraphValidationReport>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_nodegraph::GraphValidationReport>(result));
                 Ok(())
             })?;
             Ok(())
@@ -907,6 +907,20 @@ pub unsafe extern "C" fn ferro_data_path_parse(text: *const c_char, text_length:
         let text = unsafe { shim::text(text, text_length) }?;
         let result = ::ferroui_nodegraph::DataPath::parse(text);
         out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_nodegraph::DataPath>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::DataPath::to_string` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_path_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::DataPath, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::DataPath::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -1099,7 +1113,7 @@ pub unsafe extern "C" fn ferro_data_tree_all_items(this: FerroHandle, buffer: *m
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::DataTree, _>(this, |receiver| {
             let result = ::ferroui_nodegraph::DataTree::all_items(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_nodegraph::Value>))?;
             Ok(())
         })?;
         Ok(())
@@ -1276,6 +1290,17 @@ pub unsafe extern "C" fn ferro_data_tree_format_panel(this: FerroHandle, max_lin
             buffer.set(&result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::GraphExampleKind::ALL` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_graph_example_kind_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_nodegraph::GraphExampleKind::ALL;
+        buffer.set(result.iter().copied().map(crate::nodegraph::enums::graph_example_kind_to))?;
         Ok(())
     })
 }
@@ -2018,7 +2043,7 @@ pub unsafe extern "C" fn ferro_node_registry_all_meta(this: FerroHandle, buffer:
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeRegistry, _>(this, |receiver| {
             let result = ::ferroui_nodegraph::NodeRegistry::all_meta(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_nodegraph::ComponentMeta>))?;
             Ok(())
         })?;
         Ok(())
@@ -2032,7 +2057,7 @@ pub unsafe extern "C" fn ferro_node_registry_categories(this: FerroHandle, buffe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeRegistry, _>(this, |receiver| {
             let result = ::ferroui_nodegraph::NodeRegistry::categories(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_nodegraph::NodeCategory>))?;
             Ok(())
         })?;
         Ok(())
@@ -2047,7 +2072,7 @@ pub unsafe extern "C" fn ferro_node_registry_by_category(this: FerroHandle, cate
         ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeRegistry, _>(this, |receiver| {
             ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeCategory, _>(category, |category| {
                 let result = ::ferroui_nodegraph::NodeRegistry::by_category(receiver, category);
-                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_nodegraph::ComponentMeta>))?;
                 Ok(())
             })?;
             Ok(())
@@ -2064,7 +2089,7 @@ pub unsafe extern "C" fn ferro_node_registry_search(this: FerroHandle, query: *c
         let query = unsafe { shim::text(query, query_length) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::NodeRegistry, _>(this, |receiver| {
             let result = ::ferroui_nodegraph::NodeRegistry::search(receiver, query);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_nodegraph::ComponentMeta>))?;
             Ok(())
         })?;
         Ok(())
@@ -2093,6 +2118,20 @@ pub unsafe extern "C" fn ferro_graph_port_new(node: crate::nodegraph::FerroNodeg
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_nodegraph::GraphPort::new(node.into_rust()?, shim::index(port)?);
         out.set(crate::nodegraph::FerroNodegraphGraphPort::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::GraphRuntimeError::to_string` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_graph_runtime_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::GraphRuntimeError, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::GraphRuntimeError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -2344,6 +2383,18 @@ pub extern "C" fn ferro_graph_runtime_replace_graph(this: FerroHandle, graph: Fe
     })
 }
 
+/// Calls `ferroui_nodegraph::NodeId::to_string` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_node_id_to_string(this: *const crate::nodegraph::FerroNodegraphNodeId, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_nodegraph::NodeId::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_nodegraph::ParamModifier::NONE` (generated; see `include/ferroui_nodegraph.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_param_modifier_none(out: *mut crate::nodegraph::FerroNodegraphParamModifier) -> FerroStatus {
@@ -2491,6 +2542,17 @@ pub unsafe extern "C" fn ferro_node_category_accent_argb(this: FerroHandle, out:
     })
 }
 
+/// Calls `ferroui_nodegraph::GraphCurveKind::ALL` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_graph_curve_kind_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_nodegraph::GraphCurveKind::ALL;
+        buffer.set(result.iter().copied().map(crate::nodegraph::enums::graph_curve_kind_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_nodegraph::GraphCurveKind::label` (generated; see `include/ferroui_nodegraph.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_graph_curve_kind_label(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -2564,6 +2626,51 @@ pub unsafe extern "C" fn ferro_graph_validation_report_is_empty(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::GraphValidationReport, _>(this, |receiver| {
             let result = ::ferroui_nodegraph::GraphValidationReport::is_empty(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::GraphValidationReport::to_string` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_graph_validation_report_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::GraphValidationReport, _>(this, |receiver| {
+            let result = ::ferroui_nodegraph::GraphValidationReport::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::DataPath::value_equals` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_path_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::DataPath, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::DataPath, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_nodegraph::DataPath::value_hash` (generated; see `include/ferroui_nodegraph.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_data_path_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_nodegraph::DataPath, _>(this, |receiver| {
+            let result = shim::hash(receiver);
             out.set(result);
             Ok(())
         })?;

@@ -1053,6 +1053,10 @@ for the program: the Osprey bindings of a selection declare the entries of the c
 and call them in `registerTypes()`, which `run` calls before the main loop (docs/osprey.md); the
 full bindings register nothing. `samples/CApi/hello_world.c` and `gauge.c` call them in `main`.
 
+A library that sets its platform up itself, without the feature `desktop`, has the units with the feature `theme-units`: the program
+calls the entries of its classes, then `ferroui_capi::register_theme_units()` once, and a Fluent theme made after that, by its type or its
+URI, applies those units. The library of FerroUI.DotNet is one (docs/dotnet-build-configuration.md).
+
 A class written in another language (section 15) needs no entry: its registration registers it,
 and its default constructor is registered beside its type, so it is created in both modes.
 
@@ -1679,7 +1683,7 @@ the data object until its release (no later call overwrites them); the text read
 | `ferro_clipboard_get_text(element)` | one text item, or none when the clipboard holds no text |
 | `ferro_clipboard_get_bytes(element, kind, name, length)` | one item of bytes, or none |
 | `ferro_clipboard_get_files(element)` | one text item per file: its local path (its URI when it has none) |
-| `ferro_clipboard_get_formats(element)` | one text item per format: its identifier |
+| `ferro_clipboard_get_formats(element)` | one text item per format: its identifier; the value has the bit `1 << i` for a format `i` of an application |
 | `ferro_clipboard_set(element, data)` | the integer `1` once the platform has the data |
 | `ferro_clipboard_set_text(element, text, length)` | the same for a text |
 | `ferro_clipboard_clear(element)` | the same, with the clipboard empty |
@@ -2743,8 +2747,8 @@ has a composition visual once it is in a shown window (`FERRO_INVALID_STATE` bef
 advances with `ferro_animation_clock_advance(seconds)`, instead of the frames of the platform: a test
 steps an animation to exact times, and a host that renders frames at times of its own (the headless
 API of #2042) drives it. `ferro_animation_clock_attach(object, true)` makes it the clock of an element
-and its descendants, so their transitions and the animations of their styles follow it too. Runs keep
-the clock they started with.
+and its descendants, so their transitions and the animations of their styles follow it too; the object
+`0` stands for all elements without a clock of their own. Runs keep the clock they started with.
 
 ### 36.5 Tests and the sample
 

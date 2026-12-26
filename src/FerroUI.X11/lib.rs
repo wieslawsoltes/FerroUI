@@ -38,9 +38,9 @@ pub mod lib_c;
 #[cfg(unix)]
 pub mod native_dialogs;
 #[cfg(unix)]
-pub(crate) mod pixel_buffer;
+pub use ferroui_linux_common::pixel_buffer;
 #[cfg(unix)]
-pub mod raw_event_grouping;
+pub use ferroui_linux_common::raw_event_grouping;
 #[cfg(unix)]
 pub mod screens;
 #[cfg(unix)]
@@ -76,7 +76,7 @@ pub mod x11_framebuffer_surface;
 #[cfg(unix)]
 pub mod x11_globals;
 #[cfg(unix)]
-pub mod x11_icon_loader;
+pub use ferroui_linux_common::x11_icon_loader;
 #[cfg(unix)]
 pub mod x11_info;
 #[cfg(unix)]

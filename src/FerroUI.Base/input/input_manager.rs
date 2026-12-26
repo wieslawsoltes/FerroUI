@@ -57,6 +57,7 @@ impl IInputManager for InputManager {
     }
 
     fn process_input(&self, e: Rc<dyn IRawInputEventArgs>) {
+        crate::rendering::FramePacer::record_global_input_activity();
         self.pre_process.on_next(e.clone());
         e.device().process_raw_event(&*e);
         self.process.on_next(e.clone());

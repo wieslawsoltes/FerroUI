@@ -140,7 +140,7 @@ ferroui-markup-xaml = { workspace = true }
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"], optional = true }
 # The OpenGL pages: the OpenGL control and the entry points the scene of the pages draws with.
 # The pages are hidden from the side bar for now (`ViewModels/main_window_view_model_page_list.rs`).
-ferroui-opengl = { workspace = true }
+ferroui-opengl = { workspace = true, features = ["controls"] }
 # The 3D API: `Viewport3D` and the scene classes of the pages of the section "3D". The hosts
 # (Desktop, Browser) turn on the 3D rendering of their backends (feature `media3d` of
 # `ferroui-skia` and `ferroui-vello`); without it a scene draws nothing.

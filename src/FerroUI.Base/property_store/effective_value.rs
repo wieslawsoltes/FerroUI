@@ -5,7 +5,8 @@ use crate::ferro_property_metadata::{CoerceValueCallback, CoercionOperations, De
 use crate::utilities::OptionCell;
 use crate::{BoxedValue, EnumValue, FerroObject, FerroProperty, StyledPropertyMetadata, StyledValue};
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The untyped interface of an [`EffectiveValue`].
@@ -19,6 +20,8 @@ pub(crate) trait EffectiveValueDyn: Any {
     fn end_reevaluation(&self, owner: &FerroObject);
     /// Reads the entry as this property's Rust type, then applies it.
     fn apply_entry(&self, owner: &FerroObject, entry: &dyn IValueEntry, priority: BindingPriority);
+    /// Takes a value that an entry gives already, and tells nobody.
+    fn adopt(&self, value: &BoxedValue, entry: &Rc<dyn IValueEntry>, priority: BindingPriority);
     fn remove_animation_and_raise(&self, owner: &FerroObject);
     fn coerce_value(&self, owner: &FerroObject);
     fn raise_unset(
@@ -106,6 +109,9 @@ pub(crate) struct EffectiveValueState {
     base_value_entry: OptionCell<Rc<dyn IValueEntry>>,
     is_overriden_current_value: Cell<bool>,
     is_coerced_default_value: Cell<bool>,
+    /// The entry took the place of a value that was set over one of its priority (`set_current_value`): any entry of
+    /// that priority may, so it need not be the strongest. The next look finds that one.
+    took_current_value: Cell<bool>,
     explicit_coercion: bool,
     reuse_unmodified_coercion: Cell<bool>,
     reset_coercion_on_reevaluation: Cell<bool>,
@@ -125,12 +131,22 @@ impl EffectiveValueState {
             base_value_entry: OptionCell::new(),
             is_overriden_current_value: Cell::new(false),
             is_coerced_default_value: Cell::new(false),
+            took_current_value: Cell::new(false),
             explicit_coercion,
             reuse_unmodified_coercion: Cell::new(false),
             reset_coercion_on_reevaluation: Cell::new(false),
             pending_coercion: Cell::new(EntryCoercion::Recompute),
             base_is_value: Cell::new(false),
         }
+    }
+
+    /// The value that was just written is that of `entry`, with `priority`.
+    #[inline(never)]
+    fn adopt(&self, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
+        self.priority.set(priority);
+        self.base_priority.set(priority);
+        self.is_overriden_current_value.set(false);
+        self.value_entry.set(Some(entry.clone()));
     }
 
     fn update_value_entry(&self, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
@@ -269,34 +285,6 @@ impl EffectiveValueState {
     }
 
     #[inline(never)]
-    fn notify_changed(
-        &self,
-        owner: &FerroObject,
-        old: &dyn Any,
-        new: &dyn Any,
-        get_current: &mut dyn FnMut(&mut dyn FnMut(&dyn Any)),
-    ) {
-        let property = self.property;
-        let notifying = property.notifying();
-        if let Some(notifying) = notifying {
-            notifying(owner, true);
-        }
-        let priority = self.priority.get();
-        owner.raise_property_changed_values(property, Some(old), new, priority, true);
-        if property.inherits() {
-            // A change handler may have changed the value again: inheritance
-            // children are told the value as it is now, not the value that
-            // was announced to the handlers of this object.
-            get_current(&mut |current| {
-                owner.values().on_inherited_effective_value_changed(owner, property, old, current);
-            });
-        }
-        if let Some(notifying) = notifying {
-            notifying(owner, false);
-        }
-    }
-
-    #[inline(never)]
     fn notify_base_changed(&self, owner: &FerroObject, base: &dyn Any) {
         owner.raise_property_changed_values(self.property, None, base, self.base_priority.get(), false);
     }
@@ -322,6 +310,46 @@ impl EffectiveValueState {
         }
     }
 
+}
+
+/// Asks an entry for its value, for every type of value: written into `out`, an `Option` of the storage type, or given back in its box by an untyped
+/// entry (a binding expression). Neither where the entry has none.
+#[inline(never)]
+pub(super) fn entry_value(entry: &dyn IValueEntry, out: &mut dyn Any) -> Option<BoxedValue> {
+    if entry.has_value() && !entry.try_get_value(out) {
+        entry.get_value_boxed()
+    } else {
+        None
+    }
+}
+
+/// Tells of the change of a value of a storage type that is the value type itself, for every type and both places of a value: a slot of the store
+/// and an effective value. The priority is read when the change is told, and `get_current` calls what it is given with the value as it is then.
+#[inline(never)]
+pub(super) fn notify_changed(
+    owner: &FerroObject,
+    property: &'static FerroProperty,
+    priority: &Cell<BindingPriority>,
+    old: &dyn Any,
+    new: &dyn Any,
+    get_current: &mut dyn FnMut(&mut dyn FnMut(&dyn Any)),
+) {
+    let notifying = property.notifying();
+    if let Some(notifying) = notifying {
+        notifying(owner, true);
+    }
+    owner.raise_property_changed_values(property, Some(old), new, priority.get(), true);
+    if property.inherits() {
+        // A change handler may have changed the value again: inheritance
+        // children are told the value as it is now, not the value that
+        // was announced to the handlers of this object.
+        get_current(&mut |current| {
+            owner.values().on_inherited_effective_value_changed(owner, property, old, current);
+        });
+    }
+    if let Some(notifying) = notifying {
+        notifying(owner, false);
+    }
 }
 
 // The store already holds these values through a trait object. Only methods
@@ -355,8 +383,28 @@ impl dyn EffectiveValueDyn {
         self.state().value_entry.get()
     }
 
+    /// Whether the value is that of `entry`.
+    pub(crate) fn is_given_by(&self, entry: &Rc<dyn IValueEntry>) -> bool {
+        self.state().value_entry.with(|current| current.is_some_and(|current| entry_ptr_eq(current, entry)))
+    }
+
+    /// Whether the base value is that of `entry`.
+    pub(crate) fn is_base_given_by(&self, entry: &Rc<dyn IValueEntry>) -> bool {
+        self.state().base_value_entry.with(|current| current.is_some_and(|current| entry_ptr_eq(current, entry)))
+    }
+
     pub(crate) fn base_value_entry(&self) -> Option<Rc<dyn IValueEntry>> {
         self.state().base_value_entry.get()
+    }
+
+    /// Puts `next` in the place of `entry`, which gives the same.
+    pub(crate) fn give_instead(&self, entry: &Rc<dyn IValueEntry>, next: Rc<dyn IValueEntry>) {
+        let state = self.state();
+        for giver in [&state.value_entry, &state.base_value_entry] {
+            if giver.get().is_some_and(|giver| std::ptr::addr_eq(Rc::as_ptr(&giver), Rc::as_ptr(entry))) {
+                giver.set(Some(next.clone()));
+            }
+        }
     }
 
     pub(crate) fn is_overriden_current_value(&self) -> bool {
@@ -373,12 +421,14 @@ impl dyn EffectiveValueDyn {
 
     /// The end of a reevaluation: the default is coerced again where nothing is left, except for
     /// a local value hidden by an animation that just ended, which is still the input of the
-    /// property (restored by `remove_animation`), and for explicit coercion.
+    /// property (restored by `remove_animation`), for explicit coercion, and for a value set by
+    /// `set_current_value` (a deviation, DEVIATIONS.md: the original replaces it by the coerced
+    /// default at the end of each look).
     pub(crate) fn finish_reevaluation(&self, owner: &FerroObject) {
         let state = self.state();
         if state.explicit_coercion {
             state.end_explicit_coercion_reevaluation();
-        } else if state.base_priority.get() == BindingPriority::Unset {
+        } else if state.base_priority.get() == BindingPriority::Unset && !state.is_overriden_current_value.get() {
             self.end_reevaluation(owner);
         }
     }
@@ -403,6 +453,31 @@ impl dyn EffectiveValueDyn {
         }
     }
 
+    /// Whether the end of an evaluation has nothing to do for the value: it has an entry that gives it, its base value as well, and no coercion that waits.
+    #[inline]
+    pub(crate) fn is_settled(&self) -> bool {
+        let state = self.state();
+        !state.explicit_coercion && state.priority.get() != BindingPriority::Unset && state.base_priority.get() != BindingPriority::Unset
+    }
+
+    /// The value came without a look, from a source whose style may be off.
+    pub(crate) fn came_without_a_look(&self) {
+        self.state().took_current_value.set(true);
+    }
+
+    /// Whether a look leaves the value as it is where nothing gives its property a value: a value set by
+    /// `set_current_value` that did not take over from another and whose coercion is not explicit.
+    pub(crate) fn kept_by_a_look_without_givers(&self) -> bool {
+        let state = self.state();
+        state.is_overriden_current_value.get() && !state.took_current_value.get() && !state.explicit_coercion
+    }
+
+    /// Whether a look at the property can change the value though nothing that gives it a value did.
+    pub(crate) fn changes_by_a_look(&self) -> bool {
+        let state = self.state();
+        state.is_overriden_current_value.get() || state.took_current_value.get() || state.explicit_coercion
+    }
+
     pub(crate) fn clears_coercion_on_clear(&self) -> bool {
         self.state().explicit_coercion
     }
@@ -421,6 +496,7 @@ impl dyn EffectiveValueDyn {
     pub(crate) fn set_and_raise(&self, owner: &FerroObject, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
         debug_assert!(priority != BindingPriority::LocalValue);
         let state = self.state();
+        state.took_current_value.set(state.is_overriden_current_value.get());
         if state.explicit_coercion {
             let coercion = state.update_explicit_coercion_entry(owner, entry, priority);
             state.pending_coercion.set(coercion);
@@ -550,7 +626,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
     #[cold]
     #[inline(never)]
     fn replace_inputs_with_default(&self) -> (T, T) {
-        let uncommon = self.uncommon.as_ref().expect("a coerced write has the uncommon fields");
+        let uncommon = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
         let default = self.metadata.default_value().clone();
         (uncommon.uncoerced_value.replace(default.clone()), uncommon.uncoerced_base_value.replace(default))
     }
@@ -562,7 +638,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
     #[inline(never)]
     fn pending_input(&self, value: T, priority: BindingPriority, pending: EntryCoercion) -> (T, Option<T>) {
         if pending == EntryCoercion::RestoreBase {
-            let uncommon = self.uncommon.as_ref().expect("a coerced write has the uncommon fields");
+            let uncommon = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
             return (uncommon.uncoerced_base_value.borrow().clone(), None);
         }
         let output = match self.metadata.explicit_coercion() {
@@ -580,7 +656,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         if self.state.base_priority.get() != BindingPriority::LocalValue {
             return true;
         }
-        let uncommon = self.uncommon.as_ref().expect("a coerced write has the uncommon fields");
+        let uncommon = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
         // Compared in place: a comparison does not write the input it reads.
         !(uncommon.operations.equals)(&uncommon.uncoerced_base_value.borrow(), requested)
     }
@@ -682,7 +758,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         is_overridden_current_value: bool,
         is_coerced_default_value: bool,
     ) {
-        let uncommon_fields = self.uncommon.as_ref().expect("a coerced write has the uncommon fields");
+        let uncommon_fields = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
         let operations = &uncommon_fields.operations;
         // What the untyped store asked of this write instead of a coercion of its input.
         let (value, output) = match self.state.pending_coercion.replace(EntryCoercion::Recompute) {
@@ -890,7 +966,7 @@ pub(crate) fn box_stored<T: StyledValue>(property: &'static FerroProperty, value
     if T::SHARED_STORAGE {
         let mut boxed = None;
         with_values(property, None, value, |_, value| boxed = property.styled_codec().box_value(value));
-        boxed.expect("the property boxes a value of its own type")
+        ferroui_system::expected!(boxed, "the property boxes a value of its own type")
     } else {
         Rc::new(value.clone())
     }
@@ -907,7 +983,7 @@ impl<T: StyledValue> EffectiveValue<T> {
         old_value: Option<&dyn EffectiveValueDyn>,
         new_value: Option<&dyn EffectiveValueDyn>,
     ) {
-        let source = (source as &dyn Any).downcast_ref::<Self>().expect("inherited value has the property's Rust type");
+        let source = ferroui_system::expected!((source as &dyn Any).downcast_ref::<Self>(), "inherited value has the property's Rust type");
         debug_assert!(old_value.is_some() || new_value.is_some());
         let default = || source.metadata.default_value().clone();
         let o = old_value.map(|v| cast_effective_value::<T>(v).value()).unwrap_or_else(default);
@@ -923,7 +999,7 @@ impl<T: StyledValue> EffectiveValue<T> {
 
     /// The effective value of `property`, whose value type has the storage type `T`, with the
     /// metadata of the property for the type of its owner (as the store reads it,
-    /// `StyledPropertyMetadata::for_storage`).
+    /// [`StyledPropertyMetadata::into_stored`]).
     pub fn new(
         property: &'static FerroProperty,
         metadata: Rc<StyledPropertyMetadata<T>>,
@@ -938,14 +1014,14 @@ impl<T: StyledValue> EffectiveValue<T> {
             None => metadata.default_value().clone(),
         };
         let uncommon = metadata.coercion().map(|coercion| {
-            Box::new(coercion.initialize_uncommon(
+            coercion.initialize_uncommon(
                 &value,
                 CoercionOperations {
                     equals: value_equals::<T>,
                     notify_value_changed: Self::notify_value_changed,
                     notify_base_value_changed: Self::notify_base_value_changed,
                 },
-            ))
+            )
         });
         let explicit_coercion = uncommon.is_some() && !metadata.coerce_on_reevaluation();
         Self {
@@ -959,6 +1035,16 @@ impl<T: StyledValue> EffectiveValue<T> {
 
     pub fn set_local_value_and_raise(&self, owner: &FerroObject, value: T) {
         self.set_and_raise_core(owner, value, BindingPriority::LocalValue, false, false);
+    }
+
+    /// Adopts an existing value promoted out of a [`CompactValueStore`](super::ValueStore) inline
+    /// slot without raising duplicate change notifications.
+    pub(crate) fn initialize_from_inline(&self, value: T, priority: BindingPriority, overridden: bool) {
+        self.set_value_alone(value);
+        self.set_base_to_value();
+        self.state.priority.set(priority);
+        self.state.base_priority.set(priority);
+        self.state.is_overriden_current_value.set(overridden);
     }
 
     pub fn set_current_value_and_raise(&self, owner: &FerroObject, value: T) {
@@ -990,26 +1076,17 @@ impl<T: StyledValue> EffectiveValue<T> {
 
     fn get_entry_value(&self, entry: &dyn IValueEntry) -> T {
         let mut out: Option<T> = None;
-        if entry.has_value() {
-            if entry.try_get_value(&mut out) {
-                if let Some(v) = out {
-                    return v;
-                }
-            } else if let Some(boxed) = entry.get_value_boxed() {
-                // An untyped entry (a binding expression): its value is
-                // already converted to the property type, or is the unset
-                // marker. A value of a type that is not its own storage type
-                // is converted by the property.
-                if T::SHARED_STORAGE {
-                    if let Some(v) = self.stored_from_value(boxed.as_any()) {
-                        return v;
-                    }
-                } else if let Some(v) = boxed.downcast_ref::<T>() {
-                    return v.clone();
-                }
-            }
+        if let Some(boxed) = entry_value(entry, &mut out) {
+            // The value of an untyped entry is already converted to the property type, or is
+            // the unset marker. A value of a type that is not its own storage type is converted
+            // by the property.
+            out = if T::SHARED_STORAGE {
+                self.stored_from_value(boxed.as_any())
+            } else {
+                boxed.downcast_ref::<T>().cloned()
+            };
         }
-        self.metadata.default_value().clone()
+        out.unwrap_or_else(|| self.metadata.default_value().clone())
     }
 
     /// `value`, of the value type of the property, as this shared storage type.
@@ -1100,7 +1177,7 @@ impl<T: StyledValue> EffectiveValue<T> {
         }
 
         if value_changed {
-            self.notify_value_changed(owner, old_value.expect("the old value of a changed value is kept"));
+            self.notify_value_changed(owner, ferroui_system::expected!(old_value, "the old value of a changed value is kept"));
         } else if base_value_changed {
             self.notify_base_value_changed(owner);
         }
@@ -1129,7 +1206,7 @@ impl<T: StyledValue> EffectiveValue<T> {
                 notifying(owner, false);
             }
         } else {
-            self.state.notify_changed(owner, &old_value, &new_value, &mut |emit| {
+            notify_changed(owner, property, &self.state.priority, &old_value, &new_value, &mut |emit| {
                 let current = self.value();
                 emit(&current);
             });
@@ -1197,12 +1274,20 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
         self.set_and_raise_core(owner, value, priority, false, false);
     }
 
+    fn adopt(&self, value: &BoxedValue, entry: &Rc<dyn IValueEntry>, priority: BindingPriority) {
+        let mut stored: Option<T> = None;
+        self.state.property.routes().route_copy_value(value.as_any(), &mut stored);
+        self.set_value_alone(stored.expect("a value of the value type"));
+        self.set_base_to_value();
+        self.state.adopt(entry, priority);
+    }
+
     fn remove_animation_and_raise(&self, owner: &FerroObject) {
         debug_assert!(self.state.priority.get() != BindingPriority::Animation);
         debug_assert!(self.state.base_priority.get() != BindingPriority::Unset);
         self.state.update_value_entry(None, BindingPriority::Animation);
         // A coerced value takes its uncoerced base value instead (`EntryCoercion::RestoreBase`).
-        let base = self.base_value().expect("base value is set");
+        let base = ferroui_system::expected!(self.base_value(), "base value is set");
         self.set_and_raise_core(owner, base, self.state.base_priority.get(), false, false);
     }
 
@@ -1231,12 +1316,14 @@ impl<T: StyledValue> EffectiveValueDyn for EffectiveValue<T> {
 
         let old_value = self.value();
         let changed = !value_equals(&new_value, &old_value);
-        if changed {
+        // Decided when the function is compiled: only a value of a shared storage type is converted, which one that
+        // did not change need not be.
+        if changed && T::SHARED_STORAGE {
             with_values(self.state.property, Some(&old_value), &new_value, |old, new| {
                 self.state.finish_unset(owner, old.expect("the old value"), new, priority, true, clear_data_validation);
             });
         } else {
-            self.state.finish_unset(owner, &old_value, &new_value, priority, false, clear_data_validation);
+            self.state.finish_unset(owner, &old_value, &new_value, priority, changed, clear_data_validation);
         }
         // Release any strong reference retained inside this detached EffectiveValue (for example,
         // a cleared DataContext or Image.Source still referenced by a descendant's inherited

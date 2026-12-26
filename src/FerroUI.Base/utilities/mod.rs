@@ -9,7 +9,8 @@ mod weak_events;
 
 pub use boolean_boxes::BooleanBoxes;
 pub use byte_size_helper::ByteSizeHelper;
-pub use ferroui_system::events::{HandlerList, HandlerSnapshot};
+pub use ferroui_system::collections::SharedSort;
+pub use ferroui_system::events::{HandlerEntry, HandlerList, HandlerSnapshot};
 pub use i_weak_event_subscriber::{
     IWeakEventSubscriber, TargetWeakEventSubscriber, WeakEventSubscriber, WeakEventSubscriberHandler,
 };
@@ -25,13 +26,20 @@ pub use synchronous_completion_async_result::{
 
 pub mod math_utilities;
 pub use ferroui_markup_syntax::span_helpers;
-pub mod span_string_tokenizer;
+pub use ferroui_geometry::utilities as span_string_tokenizer;
 pub mod spring_solver;
 
 pub use math_utilities::MathUtilities;
-pub use span_string_tokenizer::SpanStringTokenizer as StringTokenizer;
+pub use ferroui_geometry::SpanStringTokenizer as StringTokenizer;
 pub use spring_solver::SpringSolver;
-pub use span_string_tokenizer::{FormatError, SpanStringTokenizer};
+pub use ferroui_geometry::{FormatError, SpanStringTokenizer};
+
+/// The owner of what an immutable value shares with its copies. The C ABI has values that belong to no thread; a program in Rust keeps them on the
+/// thread of the elements they are given to, where a count that is not atomic is enough.
+#[cfg(feature = "values-on-any-thread")]
+pub(crate) type ValueRc<T> = std::sync::Arc<T>;
+#[cfg(not(feature = "values-on-any-thread"))]
+pub(crate) type ValueRc<T> = std::rc::Rc<T>;
 
 mod uri;
 mod uri_ref;
@@ -40,6 +48,7 @@ pub use uri::{Uri, UriFormatError, UriKind, UriToUrlError};
 pub use uri_ref::UriRef;
 
 mod disposable_lock;
+mod made_ahead;
 mod absent_cell;
 mod option_cell;
 mod ref_countable;
@@ -48,9 +57,12 @@ mod resting;
 mod uri_extensions;
 
 pub use disposable_lock::DisposableLock;
+#[doc(hidden)]
+pub use made_ahead::{MadeAhead, Promise};
 pub use absent_cell::{Absent, AbsentCell};
 pub use option_cell::OptionCell;
 pub use ref_countable::{RefCountable, RefCounted, WeakRefCounted};
+pub(crate) use release_excess::clear_items;
 pub use release_excess::{ReleaseExcess, RETAINED_BUFFER_BYTES};
 pub use resting::{
     register_resting_buffers, release_free_pages, release_resting_buffers, rest_after_burst, ReleaseAtRest,

@@ -266,11 +266,11 @@ impl Bitmap {
         let pixel_size = self.pixel_size();
 
         if (source_rect.width <= 0 || source_rect.height <= 0) && (source_rect.x != 0 || source_rect.y != 0) {
-            panic!("source_rect is out of range: {source_rect}");
+            crate::refuse!(Range, return PixelRect::default(), "source_rect is out of range: {source_rect}");
         }
 
         if source_rect.x < 0 || source_rect.y < 0 {
-            panic!("source_rect is out of range: {source_rect}");
+            crate::refuse!(Range, return PixelRect::default(), "source_rect is out of range: {source_rect}");
         }
 
         if source_rect.width <= 0 {
@@ -281,7 +281,7 @@ impl Bitmap {
         }
 
         if source_rect.right() > pixel_size.width || source_rect.bottom() > pixel_size.height {
-            panic!("source_rect is out of range: {source_rect}");
+            crate::refuse!(Range, return PixelRect::default(), "source_rect is out of range: {source_rect}");
         }
 
         source_rect
@@ -309,14 +309,14 @@ impl Bitmap {
             .expect("arithmetic overflow")
             / 8;
         if stride < min_stride {
-            panic!("stride is out of range: {stride}");
+            crate::refuse!(Range, return, "stride is out of range: {stride}");
         }
 
         // 64-bit to avoid overflowing the guard for very large
         // strides/heights.
         let min_buffer_size = stride as i64 * source_rect.height as i64;
         if min_buffer_size > buffer.len() as i64 {
-            panic!("buffer size is out of range: {}", buffer.len());
+            crate::refuse!(Range, return, "buffer size is out of range: {}", buffer.len());
         }
 
         let offset_x =
@@ -352,7 +352,7 @@ impl Bitmap {
         stride: i32,
         fb: &dyn ILockedFramebuffer,
     ) {
-        let source_rect = self.validate_source_rect(source_rect);
+        let source_rect = crate::unless_refused!(self.validate_source_rect(source_rect), return);
         let (row_bytes, format) = (fb.row_bytes(), fb.format());
         fb.with_data(&mut |source| {
             Self::copy_pixels_between(source_rect, source, row_bytes, format, buffer, stride);
@@ -370,11 +370,11 @@ impl Bitmap {
         let item = self.platform_impl.item();
         let readable = match (self.format(), item.as_readable_bitmap()) {
             (Some(format), Some(readable)) if Some(format) == readable.format() => readable,
-            _ => panic!("CopyPixels is not supported for this bitmap type"),
+            _ => crate::refuse!(NotSupported, return, "CopyPixels is not supported for this bitmap type"),
         };
 
         if self.is_transcoded {
-            panic!("CopyPixels is not supported for transcoded bitmaps");
+            crate::refuse!(NotSupported, return, "CopyPixels is not supported for transcoded bitmaps");
         }
 
         let fb = readable.lock();
@@ -389,10 +389,10 @@ impl Bitmap {
     pub fn copy_pixels_to_framebuffer(&self, buffer: &dyn ILockedFramebuffer) {
         let size = self.pixel_size();
         if buffer.size().width < size.width || buffer.size().height < size.height {
-            panic!("The buffer is smaller than the bitmap.");
+            crate::refuse!(Argument, return, "The buffer is smaller than the bitmap.");
         }
         if (buffer.row_bytes() as i64) < (size.width as i64 * buffer.format().bits_per_pixel() as i64 + 7) / 8 {
-            panic!("The buffer row size is too small.");
+            crate::refuse!(Argument, return, "The buffer row size is too small.");
         }
 
         let item = self.platform_impl.item();
@@ -400,7 +400,7 @@ impl Bitmap {
             Some(readable) if readable.format().is_some() && readable.alpha_format().is_some() => readable,
             // The pixels cannot be read: the bitmap has to be drawn into a
             // compatible bitmap first, which needs a drawing context.
-            _ => panic!("CopyPixels is not supported for this bitmap type"),
+            _ => crate::refuse!(NotSupported, return, "CopyPixels is not supported for this bitmap type"),
         };
 
         if Some(buffer.format()) != readable.format() || Some(buffer.alpha_format()) != readable.alpha_format() {

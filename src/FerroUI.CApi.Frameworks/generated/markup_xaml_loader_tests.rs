@@ -52,6 +52,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_ast_group_transformation_context_document(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ast_group_transformation_context_document");
     assert!(unsafe { ferro_ast_group_transformation_context_current_document(0, std::ptr::null_mut()) } < 0, "ferro_ast_group_transformation_context_current_document");
     assert!(ferro_ast_group_transformation_context_set_current_document(0, 0) < 0, "ferro_ast_group_transformation_context_set_current_document");
+    assert!(unsafe { ferro_ast_group_transformation_context_documents(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ast_group_transformation_context_documents");
     assert!(unsafe { ferro_xaml_runtime_include_fallback_is_enabled(0, std::ptr::null_mut()) } < 0, "ferro_xaml_runtime_include_fallback_is_enabled");
     assert!(unsafe { ferro_xaml_runtime_include_fallback_can_load(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_xaml_runtime_include_fallback_can_load");
     assert!(unsafe { ferro_new_service_provider_node_create_root_service_provider_method_name(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_new_service_provider_node_create_root_service_provider_method_name");
@@ -80,11 +81,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_xaml_il_width_query_operator_value(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_width_query_operator_value");
     assert!(unsafe { ferro_xaml_il_height_query_operator_value(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_height_query_operator_value");
     assert!(unsafe { ferro_xaml_il_string_selector_type_name(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_xaml_il_string_selector_type_name");
-    assert!(unsafe { ferro_xaml_il_string_selector_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_xaml_il_string_selector_string");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_xaml_il_string_selector_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_xaml_il_string_selector_string");
     assert!(unsafe { ferro_combinator_selector_type_name(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_combinator_selector_type_name");
     assert!(unsafe { ferro_xaml_il_nth_child_selector_type_name(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_xaml_il_nth_child_selector_type_name");
     assert!(unsafe { ferro_ferro_binding_extension_transformer_new(std::ptr::null_mut()) } < 0, "ferro_ferro_binding_extension_transformer_new");
@@ -93,6 +94,8 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_parsed_binding_path_node_path(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_parsed_binding_path_node_path");
     assert!(unsafe { ferro_ferro_xaml_il_data_context_type_metadata_node_is_uninferrable(0, std::ptr::null_mut()) } < 0, "ferro_ferro_xaml_il_data_context_type_metadata_node_is_uninferrable");
     assert!(unsafe { ferro_x_bind_path_is_function(0, std::ptr::null_mut()) } < 0, "ferro_x_bind_path_is_function");
+    assert!(unsafe { ferro_x_bind_path_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_x_bind_path_to_string");
+    assert!(unsafe { ferro_x_bind_argument_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_x_bind_argument_to_string");
     assert!(unsafe { ferro_name_scope_registration_visitor_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_name_scope_registration_visitor_new");
     assert!(unsafe { ferro_name_scope_registration_visitor_contains_key(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_name_scope_registration_visitor_contains_key");
     assert!(unsafe { ferro_name_scope_registration_visitor_len(0, std::ptr::null_mut()) } < 0, "ferro_name_scope_registration_visitor_len");
@@ -146,13 +149,13 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_xaml_il_property_info_accessor_factory_emitter_create_ferro_property_accessor(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_xaml_il_property_info_accessor_factory_emitter_create_ferro_property_accessor");
     assert!(unsafe { ferro_xaml_il_property_info_accessor_factory_emitter_create_indexer_property_accessor(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_xaml_il_property_info_accessor_factory_emitter_create_indexer_property_accessor");
     assert!(unsafe { ferro_xaml_il_property_info_accessor_factory_emitter_new(std::ptr::null_mut()) } < 0, "ferro_xaml_il_property_info_accessor_factory_emitter_new");
-    assert!(unsafe { ferro_xaml_il_property_info_accessor_factory_emitter_emit_load_inpc_property_accessor_factory(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_property_info_accessor_factory_emitter_emit_load_inpc_property_accessor_factory");
-    assert!(unsafe { ferro_xaml_il_property_info_accessor_factory_emitter_emit_load_ferro_property_accessor_factory(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_property_info_accessor_factory_emitter_emit_load_ferro_property_accessor_factory");
-    assert!(unsafe { ferro_xaml_il_trampoline_builder_new(std::ptr::null_mut()) } < 0, "ferro_xaml_il_trampoline_builder_new");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_xaml_il_property_info_accessor_factory_emitter_emit_load_inpc_property_accessor_factory(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_property_info_accessor_factory_emitter_emit_load_inpc_property_accessor_factory");
+    assert!(unsafe { ferro_xaml_il_property_info_accessor_factory_emitter_emit_load_ferro_property_accessor_factory(0, std::ptr::null_mut()) } < 0, "ferro_xaml_il_property_info_accessor_factory_emitter_emit_load_ferro_property_accessor_factory");
+    assert!(unsafe { ferro_xaml_il_trampoline_builder_new(std::ptr::null_mut()) } < 0, "ferro_xaml_il_trampoline_builder_new");
     assert!(unsafe { ferro_core_type_full_name(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_core_type_full_name");
 }
 

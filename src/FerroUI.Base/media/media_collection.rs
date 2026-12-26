@@ -30,22 +30,7 @@ impl<T: Clone + 'static> Clone for MediaCollection<T> {
 }
 
 impl<T: Clone + 'static> crate::StyledValue for MediaCollection<T> {
-    type Storage = Self;
-
-    #[inline(always)]
-    fn into_storage(self) -> Self {
-        self
-    }
-
-    #[inline(always)]
-    fn from_storage(storage: Self) -> Self {
-        storage
-    }
-
-    #[inline(always)]
-    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-        read(storage)
-    }
+    crate::__shared_storage!();
 }
 
 impl<T: Clone + 'static> PartialEq for MediaCollection<T> {
@@ -300,7 +285,7 @@ pub fn track_item_property_changed<T: ObjectType>(
                 subscription.dispose();
             }
         },
-        || panic!("Collection reset not supported."),
+        || crate::refuse!(NotSupported, (), "Collection reset not supported."),
     )
     .detach();
 
@@ -319,7 +304,7 @@ macro_rules! media_collection_type {
         #[derive(Clone, PartialEq)]
         pub struct $name($crate::media::MediaCollection<$item>);
 
-        $crate::styled_value!($name);
+        $crate::styled_value!(shared $name);
 
         impl ::std::ops::Deref for $name {
             type Target = $crate::media::MediaCollection<$item>;

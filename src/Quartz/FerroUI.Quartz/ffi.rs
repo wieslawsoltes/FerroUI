@@ -100,6 +100,7 @@ extern "C" {
     );
     pub fn q_begin_layer(ctx: Ptr, opacity: f64, blend: i32);
     pub fn q_end_layer(ctx: Ptr);
+    #[cfg(any(not(feature = "metal"), test))]
     pub fn q_draw_image(
         ctx: Ptr,
         image: Ptr,
@@ -185,6 +186,8 @@ extern "C" {
         sx: f64,
         sy: f64,
     );
+    #[cfg(any(not(feature = "metal"), test))]
+    pub fn q_begin_layer_bounds(ctx: Ptr, opacity: f64, blend: i32, bounds: *const f64);
     #[cfg(any(not(feature = "metal"), test))]
     pub fn q_shadow(ctx: Ptr, x: f64, y: f64, blur: f64, r: f64, g: f64, b: f64, a: f64);
 }

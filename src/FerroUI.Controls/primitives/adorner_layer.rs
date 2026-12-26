@@ -30,7 +30,7 @@ pub struct AdornerLayer {
 ferro_class!(AdornerLayer: Canvas);
 ferro_impl_classes!(AdornerLayer: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl, CanvasImpl);
 
-impl FerroObjectImpl for AdornerLayer {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for AdornerLayer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -53,7 +53,7 @@ impl FerroObjectImpl for AdornerLayer {
             })
             .detach();
     }
-}
+} }
 
 impl LayoutableImpl for AdornerLayer {
     fn measure_override(this: &Self, available_size: Size) -> Size {
@@ -170,7 +170,7 @@ impl AdornerLayer {
     /// Creates the layer (internal upstream: the layers are created by
     /// their [`VisualLayerManager`]).
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self { base: Canvas::construct(), tracking_helper: TransformTrackingHelper::new(false) })
+        instantiate!(Self { base: Canvas::construct(), tracking_helper: TransformTrackingHelper::new(false) })
     }
 
     pub fn get_adorned_element(adorner: &Visual) -> Option<Ref<Visual>> {
@@ -459,7 +459,7 @@ impl AdornedElementInfo {
 #[derive(Clone)]
 struct AdornedElementInfoHandle(Rc<AdornedElementInfo>);
 
-ferroui_base::styled_value!(AdornedElementInfoHandle);
+ferroui_base::styled_value!(shared AdornedElementInfoHandle);
 
 impl PartialEq for AdornedElementInfoHandle {
     fn eq(&self, other: &Self) -> bool {
@@ -470,7 +470,7 @@ impl PartialEq for AdornedElementInfoHandle {
 #[derive(Clone)]
 struct SavedAdornerLayer(WeakRef<AdornerLayer>);
 
-ferroui_base::styled_value!(SavedAdornerLayer);
+ferroui_base::styled_value!(shared SavedAdornerLayer);
 
 impl PartialEq for SavedAdornerLayer {
     fn eq(&self, other: &Self) -> bool {
@@ -481,7 +481,7 @@ impl PartialEq for SavedAdornerLayer {
 #[derive(Clone)]
 struct AttachmentSubscriptions(Rc<[Rc<dyn IDisposable>; 2]>);
 
-ferroui_base::styled_value!(AttachmentSubscriptions);
+ferroui_base::styled_value!(shared AttachmentSubscriptions);
 
 impl PartialEq for AttachmentSubscriptions {
     fn eq(&self, other: &Self) -> bool {

@@ -1,0 +1,142 @@
+{
+  "a binding to a number, updated": {
+    "Least": 234.7,
+    "Middle": 250.2,
+    "Quarter": 246.7,
+    "ThreeQuarters": 261.4,
+    "Bytes": 168
+  },
+  "a binding to a text, updated": {
+    "Least": 534.2,
+    "Middle": 579.1,
+    "Quarter": 559.2,
+    "ThreeQuarters": 622.7,
+    "Bytes": 176
+  },
+  "a class that turns three values on or off": {
+    "Least": 651.1,
+    "Middle": 747.9,
+    "Quarter": 714.6,
+    "ThreeQuarters": 839.4,
+    "Bytes": 344
+  },
+  "attach an element a style gives two values, and take it away": {
+    "Least": 5732.2,
+    "Middle": 9358.9,
+    "Quarter": 6880.5,
+    "ThreeQuarters": 15106.1,
+    "Bytes": 1824.128
+  },
+  "bring an item of a list into view": {
+    "Least": 128363,
+    "Middle": 140550,
+    "Quarter": 135426,
+    "ThreeQuarters": 257248,
+    "Bytes": 3840
+  },
+  "inherit a value": {
+    "Least": 21.5,
+    "Middle": 22.7,
+    "Quarter": 22.3,
+    "ThreeQuarters": 23.6,
+    "Bytes": 0.16
+  },
+  "lay out after all changed": {
+    "Least": 314.2,
+    "Middle": 328,
+    "Quarter": 323.5,
+    "ThreeQuarters": 334.3,
+    "Bytes": 48
+  },
+  "lay out after one of a hundred changed": {
+    "Least": 72,
+    "Middle": 75.6,
+    "Quarter": 74.3,
+    "ThreeQuarters": 77.3,
+    "Bytes": 0.48
+  },
+  "make an element": {
+    "Least": 210.1,
+    "Middle": 247.8,
+    "Quarter": 238.3,
+    "ThreeQuarters": 268.5,
+    "Bytes": 336
+  },
+  "make an element with five values": {
+    "Least": 321.3,
+    "Middle": 359.7,
+    "Quarter": 348.7,
+    "ThreeQuarters": 400.9,
+    "Bytes": 624
+  },
+  "read a value that is inherited": {
+    "Least": 44.1,
+    "Middle": 46.4,
+    "Quarter": 45.4,
+    "ThreeQuarters": 49.2,
+    "Bytes": 0
+  },
+  "read a value that is not set": {
+    "Least": 3.5,
+    "Middle": 4,
+    "Quarter": 3.9,
+    "ThreeQuarters": 4.2,
+    "Bytes": 0
+  },
+  "read a value that is set": {
+    "Least": 5.2,
+    "Middle": 5.9,
+    "Quarter": 5.7,
+    "ThreeQuarters": 6.2,
+    "Bytes": 0
+  },
+  "read the bounds": {
+    "Least": 9.9,
+    "Middle": 11.8,
+    "Quarter": 11.2,
+    "ThreeQuarters": 12.5,
+    "Bytes": 0
+  },
+  "set a brush": {
+    "Least": 92.8,
+    "Middle": 95.8,
+    "Quarter": 94.9,
+    "ThreeQuarters": 98,
+    "Bytes": 0
+  },
+  "set a value a listener hears": {
+    "Least": 74.1,
+    "Middle": 77.7,
+    "Quarter": 76.6,
+    "ThreeQuarters": 79.4,
+    "Bytes": 128
+  },
+  "set a value nobody hears": {
+    "Least": 12,
+    "Middle": 12.9,
+    "Quarter": 12.7,
+    "ThreeQuarters": 13.7,
+    "Bytes": 48
+  },
+  "set an enumeration": {
+    "Least": 41.5,
+    "Middle": 44.5,
+    "Quarter": 43.8,
+    "ThreeQuarters": 45.7,
+    "Bytes": 48
+  },
+  "set the same value": {
+    "Least": 11.1,
+    "Middle": 12.4,
+    "Quarter": 12,
+    "ThreeQuarters": 14.6,
+    "Bytes": 48
+  },
+  "show a window and close it": {
+    "Least": 80415,
+    "Middle": 138098,
+    "Quarter": 110687,
+    "ThreeQuarters": 232514,
+    "Bytes": 16638.96
+  }
+}

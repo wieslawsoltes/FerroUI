@@ -1286,7 +1286,11 @@ public:
     static Visual create() { return Visual(detail::Adopt{}, detail::create(type_id)); }
 };
 
-/// Implements layout-related functionality for a control.
+/// Implements layout-related functionality for a control. Hot layout fields (`desired_size`,
+/// `hot_sizes`, `previous_measure`, `measure_hold`, `previous_arrange`, and 1-byte packed
+/// `layout_flags`) sit inline for zero-indirection reads during layout passes, while per-window
+/// sparse viewport listeners are tracked in
+/// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
 template <class Self>
 class LayoutableApi : public VisualApi<Self> {
 public:

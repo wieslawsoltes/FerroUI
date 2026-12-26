@@ -21,8 +21,12 @@ pub use ferroui_skia_core::skia_sharp_extensions;
 
 mod graphite_metal_ownership;
 mod platform_render_interface;
+#[cfg(feature = "app-builder")]
 mod skia_application_extensions;
 mod skia_platform;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub mod start_ahead;
 
 pub use ferroui_skia_core::{
     is_bitmap_cpu_readable, try_get_drawable_bitmap, try_get_geometry_impl, typeface_simulator_of,
@@ -41,6 +45,9 @@ pub use ferroui_skia_core::{
     TEXT_OVERRIDE_KEYS, register_pipeline_record, set_text_rendering_override,
     startup_text_rendering_override, text_rendering_override,
 };
+// What a `CanvasSource` that records is made with.
+#[doc(hidden)]
+pub use ferroui_skia_core::RecordedLeases;
 #[cfg(feature = "dawn-interop")]
 pub use ferroui_skia_core::ENV_SKIA_BACKEND;
 #[cfg(feature = "outline-text")]
@@ -48,11 +55,11 @@ pub use ferroui_skia_core::{set_text_as_outlines, text_as_outlines};
 #[cfg(feature = "media3d")]
 pub use ferroui_skia_core::{scene3d_counters, SkiaScene3DCounters};
 
-#[cfg(ferro_skia_has_graphite)]
+#[cfg(all(ferro_skia_has_graphite, feature = "app-builder"))]
 pub use ferroui_skia_graphite::SkiaGraphiteApplicationExtensions;
-#[cfg(ferro_skia_has_dawn)]
+#[cfg(all(ferro_skia_has_dawn, feature = "app-builder"))]
 pub use ferroui_skia_dawn::SkiaDawnApplicationExtensions;
-#[cfg(ferro_skia_has_ganesh)]
+#[cfg(all(ferro_skia_has_ganesh, feature = "app-builder"))]
 pub use ferroui_skia_ganesh::SkiaGaneshApplicationExtensions;
 
 pub use graphite_metal_ownership::graphite_metal_ownership_fixed;
@@ -69,6 +76,9 @@ pub fn register_metal_libraries(table: &'static [u8]) {
     }
 }
 pub use platform_render_interface::PlatformRenderInterface;
+/// Zero-locator alias for [`PlatformRenderInterface`].
+pub type SkiaRenderInterface = PlatformRenderInterface;
+#[cfg(feature = "app-builder")]
 pub use skia_application_extensions::SkiaApplicationExtensions;
 pub use skia_platform::SkiaPlatform;
 

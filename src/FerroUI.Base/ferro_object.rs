@@ -1,11 +1,13 @@
 use crate::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType};
-use crate::property_store::{BindingSource, DirectBindingObserver, LocalValueBindingObserver, ValueStore};
+use crate::direct_property;
+use crate::property_store::{BindingSource, DirectBindingObserver, Followed, LocalValueBindingObserver, TemplateShape, ValueStore};
 use crate::reactive::{Disposable, IDisposable, IObservable};
 use crate::threading::Dispatcher;
 use crate::type_system::{__forwards_to_parent, cast_this, parent_vtable};
 use crate::utilities::{HandlerList, OptionCell};
+use crate::styled_property::StoredProperty;
 use crate::{
-    BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs, FerroPropertyRegistry,
+    AnyValue, BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs,
     Nullable, ObjectType, PropertyValue, Ref, StaticType, StyledProperty, Subclassable, TypeIdentity, TypeInfo, Upcast, WeakRef,
 };
 use std::any::{Any, TypeId};
@@ -32,14 +34,132 @@ type SuppressedLocalValueHandler = dyn Fn(&FerroObject, &'static FerroProperty);
 const WILDCARD_PROPERTY_ID: u32 = u32::MAX;
 static NEXT_PROPERTY_CHANGED_TOKEN: AtomicU64 = AtomicU64::new(1);
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    static LISTENERS_ASKED: Cell<u32> = const { Cell::new(0) };
+}
+
+/// How often this thread asked a listener of an object whether it hears a property.
+#[cfg(test)]
+pub(crate) fn listeners_asked() -> u32 {
+    LISTENERS_ASKED.with(Cell::get)
+}
+
+/// Who hears changes of the properties of an object.
+#[derive(Clone)]
+enum Hearer {
+    /// A handler, for one property or for all ([`WILDCARD_PROPERTY_ID`]).
+    One(u32, Rc<PropertyChangedHandler>),
+    /// An object made by the template of this one: so many items of the list say which properties it follows.
+    Templated(u32, WeakRef<FerroObject>, Rc<TemplateShape>),
+    /// The rows of [`FerroObject::follow_unset`], or the properties of [`FerroObject::follow_own`].
+    Rows(Weak<Followed>),
+    /// What listens to one property, and lives elsewhere.
+    Listener(u32, Weak<dyn PropertyListener>),
+}
+
+/// What hears the changes of a property without a handler of its own: a binding is one block of memory then.
+pub(crate) trait PropertyListener {
+    fn told(&self, e: &FerroPropertyChangedEventArgs<'_>);
+}
+
+impl Hearer {
+    /// Whether it hears a change of a property.
+    #[inline]
+    fn hears(&self, property_id: u32) -> bool {
+        #[cfg(test)]
+        LISTENERS_ASKED.with(|asked| asked.set(asked.get() + 1));
+        match self {
+            Self::One(id, _) => *id == property_id || *id == WILDCARD_PROPERTY_ID,
+            Self::Templated(count, _, shape) => shape.is_followed(*count as usize, property_id),
+            Self::Rows(rows) => rows.upgrade().is_some_and(|rows| rows.sources().contains(&property_id)),
+            Self::Listener(id, _) => *id == property_id,
+        }
+    }
+
+    fn hears_all(&self) -> bool {
+        matches!(self, Self::One(WILDCARD_PROPERTY_ID, _))
+    }
+
+    /// Calls `each` with the property of each of its subscriptions, in their order.
+    fn for_each_property(&self, mut each: impl FnMut(u32)) {
+        match self {
+            Self::One(id, _) | Self::Listener(id, _) => each(*id),
+            Self::Templated(count, _, shape) => shape.for_each(*count as usize, |item| item.source.iter().for_each(|source| each(source.id()))),
+            Self::Rows(rows) => rows.upgrade().iter().for_each(|rows| rows.sources().iter().for_each(|source| each(*source))),
+        }
+    }
+
+    /// Tells it a change of a property where it hears it: once for each subscription to it.
+    #[inline]
+    fn tell(&self, property_id: u32, e: &FerroPropertyChangedEventArgs<'_>) {
+        #[cfg(test)]
+        LISTENERS_ASKED.with(|asked| asked.set(asked.get() + 1));
+        match self {
+            Self::One(id, handler) if *id == property_id || *id == WILDCARD_PROPERTY_ID => handler(e),
+            Self::Listener(id, listener) if *id == property_id => {
+                if let Some(listener) = listener.upgrade() {
+                    listener.told(e);
+                }
+            }
+            Self::Templated(count, object, shape) => {
+                for _ in 0..shape.times_followed(*count as usize, property_id) {
+                    // What one of them runs may be the end of it.
+                    let Some(object) = object.upgrade() else { return };
+                    object.values().templated_parent_tells(&object, e.property());
+                }
+            }
+            Self::Rows(rows) => {
+                let times = rows.upgrade().map_or(0, |rows| rows.sources().iter().filter(|source| **source == property_id).count());
+                for _ in 0..times {
+                    let Some(rows) = rows.upgrade() else { return };
+                    rows.source_changed(e.property());
+                }
+            }
+            Self::One(..) | Self::Listener(..) => {}
+        }
+    }
+}
+
 struct PropertyChangedListenerState {
-    entries: SmallVec<[(u64, u32, Rc<PropertyChangedHandler>); 2]>,
-    wildcard_count: u32,
+    /// Each with the token of its first subscription. Those of the others follow it, and those of the next entry come after them.
+    entries: SmallVec<[(u64, Hearer); 2]>,
+    /// The bits of the properties somebody hears, and all of them where somebody hears every property. A property without
+    /// its bit is heard by nobody; one with its bit may be: some properties have a bit in common.
+    heard: u64,
+}
+
+impl PropertyChangedListenerState {
+    #[inline]
+    fn bits_of(property_id: u32) -> u64 {
+        if property_id == WILDCARD_PROPERTY_ID { u64::MAX } else { 1 << (property_id & 63) }
+    }
+
+    /// The place of the first entry that hears a property.
+    #[inline]
+    fn first_that_hears(&self, property_id: u32) -> Option<usize> {
+        if self.heard & Self::bits_of(property_id) == 0 {
+            return None;
+        }
+        self.entries.iter().position(|(_, hearer)| hearer.hears(property_id))
+    }
+
+    /// Somebody left. Many leave one after the other, so the bits are made again each time half of the entries did, not
+    /// for each of them; until then a bit that nobody has is one look at the entries for nothing.
+    fn entries_left(&mut self, heard_all: bool) {
+        if heard_all || self.entries.len().is_power_of_two() {
+            let mut heard = 0;
+            self.entries.iter().for_each(|(_, hearer)| hearer.for_each_property(|id| heard |= Self::bits_of(id)));
+            self.heard = heard;
+        }
+    }
 }
 
 /// One-pointer-wide property-changed listener store supporting both wildcard listeners and
 /// single-property listeners (e.g. `TemplateBindingExpression`), preserving exact registration
 /// order while avoiding O(P · T) closure dispatch and preserving `hears_inherited` pruning.
+/// What follows several properties has one entry for all of them, which counts as one listener
+/// for each (docs/porting/desktop-performance.md, section 9.119).
 struct PropertyChangedListeners {
     state: Cell<Option<Rc<PropertyChangedListenerState>>>,
 }
@@ -59,72 +179,112 @@ impl PropertyChangedListeners {
 
     fn make_mut(state: &mut Rc<PropertyChangedListenerState>) -> &mut PropertyChangedListenerState {
         if Rc::get_mut(state).is_none() {
-            let copy = PropertyChangedListenerState {
-                entries: state.entries.iter().map(|(tok, pid, h)| (*tok, *pid, h.clone())).collect(),
-                wildcard_count: state.wildcard_count,
-            };
+            let copy = PropertyChangedListenerState { entries: state.entries.clone(), heard: state.heard };
             *state = Rc::new(copy);
         }
         Rc::get_mut(state).expect("uniquely owned after copy")
     }
 
-    fn add(&self, property_id: u32, handler: Rc<PropertyChangedHandler>) -> u64 {
-        let token = NEXT_PROPERTY_CHANGED_TOKEN.fetch_add(1, Ordering::Relaxed);
+    /// Adds somebody with `count` subscriptions. The token of the first; those of the others follow it.
+    fn add(&self, hearer: Hearer, count: u32) -> u64 {
+        let token = NEXT_PROPERTY_CHANGED_TOKEN.fetch_add(u64::from(count), Ordering::Relaxed);
         self.with(|state| {
             let state = state.get_or_insert_with(|| {
-                Rc::new(PropertyChangedListenerState { entries: SmallVec::new(), wildcard_count: 0 })
+                Rc::new(PropertyChangedListenerState { entries: SmallVec::new(), heard: 0 })
             });
             let inner = Self::make_mut(state);
-            inner.entries.push((token, property_id, handler));
-            if property_id == WILDCARD_PROPERTY_ID {
-                inner.wildcard_count += 1;
-            }
+            hearer.for_each_property(|id| inner.heard |= PropertyChangedListenerState::bits_of(id));
+            inner.entries.push((token, hearer));
         });
         token
     }
 
-    fn remove(&self, token: u64) -> bool {
-        let removed: Option<Rc<PropertyChangedHandler>> = self.with(|state| {
-            let rc = state.as_mut()?;
-            let index = rc.entries.binary_search_by_key(&token, |(t, _, _)| *t).ok()?;
-            let inner = Self::make_mut(rc);
-            let (_, pid, handler) = inner.entries.remove(index);
-            if pid == WILDCARD_PROPERTY_ID {
-                inner.wildcard_count -= 1;
+    /// Has somebody else hear what the entry with `token` did, which has one subscription, at its place.
+    fn replace(&self, token: u64, hearer: Hearer) {
+        // The old one is dropped when the list is in its cell again.
+        let _old = self.with(|state| {
+            let state = state.as_mut()?;
+            let index = state.entries.binary_search_by_key(&token, |(t, _)| *t).ok()?;
+            Some(std::mem::replace(&mut Self::make_mut(state).entries[index].1, hearer))
+        });
+    }
+
+    /// Has each subscription of the entry that begins with `token` have an entry of its own, to be given to somebody
+    /// ([`replace`](Self::replace)).
+    fn split(&self, token: u64) {
+        let _old = self.with(|state| {
+            let state = state.as_mut()?;
+            let index = state.entries.binary_search_by_key(&token, |(t, _)| *t).ok()?;
+            let entries = &mut Self::make_mut(state).entries;
+            let (_, hearer) = entries.remove(index);
+            let nobody: Rc<PropertyChangedHandler> = Rc::new(|_| {});
+            let mut own: SmallVec<[(u64, Hearer); 8]> = SmallVec::new();
+            hearer.for_each_property(|id| own.push((token + own.len() as u64, Hearer::One(id, nobody.clone()))));
+            entries.insert_many(index, own);
+            Some(hearer)
+        });
+    }
+
+    /// Removes the subscriptions with `count` tokens from `first` on.
+    fn remove_all(&self, first: u64, count: u32) {
+        let _removed: SmallVec<[(u64, Hearer); 1]> = self.with(|state| {
+            let Some(rc) = state.as_mut() else { return SmallVec::new() };
+            let begin = rc.entries.partition_point(|(token, _)| *token < first);
+            let end = rc.entries.partition_point(|(token, _)| *token < first + u64::from(count));
+            if begin == end {
+                return SmallVec::new();
             }
+            let inner = Self::make_mut(rc);
+            let removed: SmallVec<[(u64, Hearer); 1]> = inner.entries.drain(begin..end).collect();
+            inner.entries_left(removed.iter().any(|(_, hearer)| hearer.hears_all()));
             if inner.entries.is_empty() {
                 *state = None;
             }
-            Some(handler)
+            removed
+        });
+    }
+
+    fn remove(&self, token: u64) -> bool {
+        let removed: Option<Hearer> = self.with(|state| {
+            let rc = state.as_mut()?;
+            let index = rc.entries.binary_search_by_key(&token, |(t, _)| *t).ok()?;
+            let inner = Self::make_mut(rc);
+            let (_, hearer) = inner.entries.remove(index);
+            inner.entries_left(hearer.hears_all());
+            if inner.entries.is_empty() {
+                *state = None;
+            }
+            Some(hearer)
         });
         removed.is_some()
     }
 
     #[inline]
     fn len(&self) -> usize {
-        self.with(|state| state.as_ref().map_or(0, |s| s.entries.len()))
-    }
-
-    #[inline]
-    fn hears_property(&self, property_id: u32) -> bool {
         self.with(|state| {
-            let Some(s) = state.as_ref() else { return false };
-            if s.wildcard_count > 0 {
-                return true;
-            }
-            s.entries.iter().any(|(_, pid, _)| *pid == property_id)
+            let mut count = 0;
+            state.iter().flat_map(|state| &state.entries).for_each(|(_, hearer)| hearer.for_each_property(|_| count += 1));
+            count
         })
     }
 
+    /// Asked for each object a value is inherited to, of which most have no listener.
+    #[inline(always)]
+    fn hears_property(&self, property_id: u32) -> bool {
+        // SAFETY: only read here, and nothing is run that could reach this cell: whether somebody hears a property is a comparison of numbers.
+        match unsafe { &*self.state.as_ptr() } {
+            None => false,
+            Some(state) => state.first_that_hears(property_id).is_some(),
+        }
+    }
+
+    /// Those who hear a property now, and the place of the first of them.
     #[inline]
-    fn snapshot_for(&self, property_id: u32) -> Option<Rc<PropertyChangedListenerState>> {
+    fn snapshot_for(&self, property_id: u32) -> Option<(Rc<PropertyChangedListenerState>, usize)> {
         self.with(|state| {
-            let s = state.as_ref()?;
-            if s.wildcard_count > 0 || s.entries.iter().any(|(_, pid, _)| *pid == property_id) {
-                Some(s.clone())
-            } else {
-                None
-            }
+            let state = state.as_ref()?;
+            let first = state.first_that_hears(property_id)?;
+            Some((state.clone(), first))
         })
     }
 }
@@ -191,15 +351,22 @@ pub struct FerroObject {
     dispatcher: OnceCell<Arc<Dispatcher>>,
 }
 
+// Every element of every application is as large as this: a field more is paid by all of them. (Of the build that ships: a
+// development build adds `DEVELOPMENT_OBJECT_BYTES`, the tracing of leak tests a word to each weak reference.)
+#[cfg(all(target_pointer_width = "64", not(feature = "tagged-weak-references")))]
+const _: () = assert!(std::mem::size_of::<FerroObject>() - DEVELOPMENT_OBJECT_BYTES == 208);
+
 /// The identity of the root class, which type checks compare (#612).
 static FERRO_OBJECT_IDENTITY: TypeIdentity = TypeIdentity::new("FerroObject");
 
 static FERRO_OBJECT_TYPE: TypeInfo = TypeInfo::new("FerroObject", None)
     .with_identity(&FERRO_OBJECT_IDENTITY)
+    .with_kind(<FerroObject as ObjectType>::KIND)
     // The handlers of the root class do nothing of their own with a change.
     .with_change_handler_layer(crate::type_system::ChangeHandlerLayer::Absent)
     .with_module_path(module_path!())
     .with_class_init(<FerroObject as ObjectType>::register_class)
+    .with_table_size(std::mem::size_of::<FerroObjectVTable>())
     .with_handles(|| [std::any::TypeId::of::<Ref<FerroObject>>(), std::any::TypeId::of::<Option<Ref<FerroObject>>>()])
     .with_interfaces({
         #[allow(unused_imports)]
@@ -231,6 +398,7 @@ unsafe impl ObjectType for FerroObject {
     const CLASS_VTABLE: FerroObjectVTable = <FerroObject as Subclassable<FerroObject>>::VTABLE;
 
     const IDENTITY: &'static TypeIdentity = &FERRO_OBJECT_IDENTITY;
+    const KIND: u16 = crate::type_kinds::FERRO_OBJECT;
 
     #[inline]
     fn vtable() -> &'static FerroObjectVTable {
@@ -309,6 +477,11 @@ pub trait FerroObjectImplExt: FerroObjectImpl {
 
     #[inline]
     fn parent_on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        // Where only the classes are told that react to the property, the next one of them is it.
+        #[cfg(feature = "language-binding")]
+        if change.next_layer(this.upcast()) {
+            return;
+        }
         (parent_vtable::<Self, FerroObjectVTable>().on_property_changed)(this.upcast(), change)
     }
 
@@ -399,7 +572,7 @@ impl FerroObject {
 
     /// Creates the class data. Use from the `construct` function of a derived
     /// class; the object becomes usable once passed to
-    /// [`instantiate`](crate::instantiate).
+    /// [`instantiate`](fn@crate::instantiate).
     pub fn construct() -> FerroObject {
         FerroObject {
             this: OnceCell::new(),
@@ -410,6 +583,18 @@ impl FerroObject {
             property_changed: PropertyChangedListeners::new(),
             dispatcher: OnceCell::new(),
         }
+    }
+
+    /// Writes the class data to where an object stays ([`constructor`](macro@crate::constructor)).
+    ///
+    /// # Safety
+    /// There is room for a value at `place`, and nobody reads it before.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    #[inline]
+    pub unsafe fn construct_in(place: *mut Self) {
+        // SAFETY: the caller's.
+        unsafe { place.write(Self::construct()) }
     }
 
     /// Returns object-owned data of the declared slot type, without reading a
@@ -523,7 +708,7 @@ impl FerroObject {
 
     #[inline]
     fn vt(&self) -> &'static FerroObjectVTable {
-        self.vtable.get().expect("object is not instantiated")
+        ferroui_system::expected!(self.vtable.get(), "object is not instantiated")
     }
 
     /// Returns the virtual table of the object viewed as class `T`'s table.
@@ -543,11 +728,7 @@ impl FerroObject {
     #[inline]
     pub fn ref_of<T: ObjectType>(this: &T) -> Ref<T> {
         let object: &FerroObject = this.upcast();
-        let ptr = object
-            .this
-            .get()
-            .and_then(Weak::upgrade)
-            .expect("object is not instantiated or is being dropped");
+        let ptr = ferroui_system::expected!(object.this.get().and_then(Weak::upgrade), "object is not instantiated or is being dropped");
         // `this` is the `T` part of the object behind `ptr`.
         Ref::from_rc(ptr)
     }
@@ -561,7 +742,7 @@ impl FerroObject {
     /// A weak reference to this object.
     #[inline]
     pub fn to_weak(&self) -> WeakRef<FerroObject> {
-        WeakRef::from_weak(self.this.get().expect("object is not instantiated").clone())
+        WeakRef::from_weak(ferroui_system::expected!(self.this.get(), "object is not instantiated").clone())
     }
 
     /// The runtime type of the object.
@@ -576,7 +757,7 @@ impl FerroObject {
     /// Whether the object is of class `T` or a class derived from it.
     #[inline]
     pub fn is<T: ObjectType>(&self) -> bool {
-        self.get_type().derives_from(T::IDENTITY)
+        self.get_type().is::<T>()
     }
 
     /// Returns the object viewed as class `T` if it is one.
@@ -659,6 +840,14 @@ impl FerroObject {
             old.remove_inheritance_child(self);
         }
         self.inheritance_parent.set(value.map(Ref::downgrade));
+        #[cfg(feature = "language-binding")]
+        crate::controls::element_answers_changed();
+        // One that had no parent has nothing it knows of those above it; a tree is made of such ones.
+        if old.is_some() || cfg!(feature = "language-binding") {
+            if let Some(element) = self.downcast_ref::<crate::StyledElement>() {
+                element.styling_parent_changed();
+            }
+        }
         if let Some(new) = value {
             let mut children = new.inheritance_children.get_or_init(Default::default).borrow_mut();
             if children.len() == children.capacity() {
@@ -669,6 +858,12 @@ impl FerroObject {
             children.push_back(self.to_weak());
         }
         self.values.set_inheritance_parent(self, value);
+    }
+
+    /// Whether an object inherits from this one, or did when it was dropped.
+    #[inline]
+    pub(crate) fn has_inheritance_children(&self) -> bool {
+        self.inheritance_children.get().is_some_and(|children| !children.borrow().is_empty())
     }
 
     fn remove_inheritance_child(&self, child: &FerroObject) {
@@ -696,7 +891,16 @@ impl FerroObject {
     /// of the children for every object a change propagates through. A child
     /// that was dropped without being detached is skipped.
     pub(crate) fn for_each_inheritance_child(&self, mut f: impl FnMut(&Ref<FerroObject>)) {
-        let Some(children) = self.inheritance_children.get() else { return };
+        self.all_inheritance_children(|child| {
+            f(child);
+            true
+        });
+    }
+
+    /// Whether `f` is true for all inheritance children, asked as in [`for_each_inheritance_child`](Self::for_each_inheritance_child) up to the first it
+    /// is false for.
+    pub(crate) fn all_inheritance_children(&self, mut f: impl FnMut(&Ref<FerroObject>) -> bool) -> bool {
+        let Some(children) = self.inheritance_children.get() else { return true };
         let count = children.borrow().len();
         for index in 0..count {
             // Deviation (DEVIATIONS.md, Property system): upstream's
@@ -707,10 +911,11 @@ impl FerroObject {
                 Some(child) => child.upgrade(),
                 None => break,
             };
-            if let Some(child) = child {
-                f(&child);
+            if child.is_some_and(|child| !f(&child)) {
+                return false;
             }
         }
+        true
     }
 
     /// The number of entries of the list of inheritance children, children dropped and not yet
@@ -756,7 +961,7 @@ impl FerroObject {
     }
 
     /// Clears a property's local value.
-    pub fn clear_value<T: PropertyValue>(&self, property: &'static StyledProperty<T>) {
+    pub fn clear_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>) {
         self.values.clear_value(self, property);
     }
 
@@ -823,6 +1028,43 @@ impl FerroObject {
         self.values.is_animating(property)
     }
 
+    /// Where every object keeps its property values, for a language binding that reads them there.
+    #[doc(hidden)]
+    pub const fn store_layout() -> crate::property_store::StoreLayout {
+        crate::property_store::StoreLayout::at(std::mem::offset_of!(FerroObject, values))
+    }
+
+    /// Where that number is in an object.
+    #[cfg(feature = "language-binding")]
+    pub(crate) const NUMBER_PLACE: usize = std::mem::offset_of!(FerroObject, values) + ValueStore::NUMBER_PLACE;
+
+    /// The number of the slot of the object in the table of the handles of the C ABI, 0 for an object without one: what a
+    /// language binding keeps of the object is found by it.
+    #[doc(hidden)]
+    #[inline]
+    pub fn record_number(&self) -> u32 {
+        self.values.record_number()
+    }
+
+    /// Gives the object its number: for the table of the handles alone.
+    #[doc(hidden)]
+    #[inline]
+    pub fn set_record_number(&self, number: u32) {
+        self.values.set_record_number(number);
+    }
+
+    /// The priority of the value a styled property has, for a language binding.
+    #[doc(hidden)]
+    pub fn value_priority(&self, property: &'static FerroProperty) -> BindingPriority {
+        self.values.get_priority(property)
+    }
+
+    /// Whether `set_current_value` gave a styled property its value, for a language binding.
+    #[doc(hidden)]
+    pub fn value_is_overridden(&self, property: &'static FerroProperty) -> bool {
+        self.values.is_overridden_current_value(property)
+    }
+
     /// Checks whether a styled property has a value assigned to it or a
     /// binding targeting it.
     pub fn is_set(&self, property: &FerroProperty) -> bool {
@@ -850,11 +1092,12 @@ impl FerroObject {
     /// Sets a property value with local value priority.
     #[inline]
     pub fn set_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
+        let (property, value) = (property.stored(), value.into_storage());
         match value_marker(&value) {
-            Some(ValueMarker::Unset) => self.clear_value(property),
+            Some(ValueMarker::Unset) => self.values.clear_value(self, property.as_property()),
             Some(ValueMarker::DoNothing) => {}
             None => {
-                self.values.set_value(self, property, value, BindingPriority::LocalValue);
+                self.values.set_stored_value(self, property, value, BindingPriority::LocalValue);
             }
         }
     }
@@ -867,17 +1110,83 @@ impl FerroObject {
         value: T,
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
-        Self::validate_priority(priority);
+        self.set_stored_value_with_priority(property.stored(), value.into_storage(), priority)
+    }
+
+    /// [`set_value_with_priority`](Self::set_value_with_priority) with the value as the store
+    /// keeps it: compiled once for each storage type.
+    pub(crate) fn set_stored_value_with_priority<S: crate::StyledValue>(
+        &self,
+        property: &'static StoredProperty<S>,
+        value: S,
+        priority: BindingPriority,
+    ) -> Option<Rc<dyn IDisposable>> {
+        crate::unless_refused!(Self::validate_priority(priority), return None);
         match value_marker(&value) {
             Some(ValueMarker::Unset) => {
                 if priority == BindingPriority::LocalValue {
-                    self.clear_value(property);
+                    self.values.clear_value(self, property.as_property());
                 }
                 None
             }
             Some(ValueMarker::DoNothing) => None,
-            None => self.values.set_value(self, property, value, priority),
+            None => self.values.set_stored_value(self, property, value, priority),
         }
+    }
+
+    /// Gives a styled property the value that a template has for it: what
+    /// [`set_value_with_priority`](Self::set_value_with_priority) with the priority of a template does, without a handle
+    /// that takes the value away again. For the build functions of templates.
+    #[doc(hidden)]
+    pub fn set_template_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
+        if value_marker(&value).is_none() {
+            self.values.set_template_value(self, property.as_property(), Rc::new(value));
+        }
+    }
+
+    /// Has a styled property follow the property `source` of the templated parent: what a one-way template binding
+    /// without a converter does, without an expression of its own. `false`, with nothing done, where that needs one.
+    #[doc(hidden)]
+    pub fn follow_templated_parent(&self, property: &'static FerroProperty, source: &'static FerroProperty) -> bool {
+        self.values.follow_templated_parent(self, property, source)
+    }
+
+    /// Has a property follow the property `source` of the templated parent, as a template binding does that nobody asks
+    /// for its expression. For templates written in code.
+    #[doc(hidden)]
+    pub fn bind_to_templated_parent(&self, property: &'static FerroProperty, source: &'static FerroProperty) {
+        if !self.follow_templated_parent(property, source) {
+            let binding = crate::data::TemplateBinding::default();
+            binding.set_property(Some(source));
+            let _expression = self.bind_binding(property, &binding);
+        }
+    }
+
+    /// Has properties of the object follow properties of `source`, one after the other and each unless it is set already:
+    /// what a binding of each to the observable of the property says, until the result is disposed or dropped. The priority
+    /// is below that of a local value, and the properties are styled ones without data validation.
+    #[doc(hidden)]
+    pub fn follow_unset(
+        &self,
+        source: &FerroObject,
+        priority: BindingPriority,
+        rows: &[crate::property_store::FollowRow],
+    ) -> Rc<dyn IDisposable> {
+        self.values.follow_unset(self, source, priority, rows)
+    }
+
+    /// Has a property of the object have what `read` makes of others of it, `sources`: what a binding to the latest values of all of them says, until the
+    /// result is disposed or dropped. The priority is below that of a local value, and the property is a styled one without data validation. `read` is given
+    /// the object twice, as the target and the source ([`FollowRow::read`](crate::property_store::FollowRow::read)).
+    #[doc(hidden)]
+    pub fn follow_own(
+        &self,
+        property: &'static FerroProperty,
+        sources: &[&'static FerroProperty],
+        priority: BindingPriority,
+        read: fn(&FerroObject, &FerroObject) -> BoxedValue,
+    ) -> Rc<dyn IDisposable> {
+        self.values.follow_own(self, property, sources, priority, read)
     }
 
     /// Sets the value of a property without changing its value source.
@@ -888,10 +1197,16 @@ impl FerroObject {
     /// bindings and styles continue to work. The new value has the
     /// property's current priority.
     pub fn set_current_value<T: crate::StyledValue>(&self, property: &'static StyledProperty<T>, value: T) {
+        self.set_current_stored_value(property.stored(), value.into_storage());
+    }
+
+    /// [`set_current_value`](Self::set_current_value) with the value as the store keeps it.
+    pub(crate) fn set_current_stored_value<S: crate::StyledValue>(&self, property: &'static StoredProperty<S>, value: S) {
+        let property = property.as_property();
         match value_marker(&value) {
-            Some(ValueMarker::Unset) => self.clear_value(property),
+            Some(ValueMarker::Unset) => self.values.clear_value(self, property),
             Some(ValueMarker::DoNothing) => {}
-            None => self.values.set_current_value(self, property, value),
+            None => self.values.set_current_stored_value(self, property, value),
         }
     }
 
@@ -939,7 +1254,11 @@ impl FerroObject {
         anchor: Option<&Ref<FerroObject>>,
     ) -> Rc<dyn BindingExpressionBase> {
         crate::perf_count!(BindingsInstanced);
+        let before = crate::refusal::count();
         let expression = binding.create_instance(self, Some(property), anchor);
+        if crate::refusal::since(before) {
+            return expression;
+        }
         self.values.add_binding_expression(self, property, expression)
     }
 
@@ -956,9 +1275,13 @@ impl FerroObject {
         priority: BindingPriority,
         anchor: Option<&Ref<FerroObject>>,
     ) -> Rc<dyn BindingExpressionBase> {
+        let before = crate::refusal::count();
         Self::validate_priority(priority);
         crate::perf_count!(BindingsInstanced);
         let expression = binding.create_instance(self, Some(property), anchor);
+        if crate::refusal::since(before) {
+            return expression;
+        }
         self.values.add_binding_expression_with_priority(self, property, expression, priority)
     }
 
@@ -986,7 +1309,7 @@ impl FerroObject {
     /// The binding expression that is currently active on the property, if
     /// any.
     pub(crate) fn get_expression(&self, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
-        self.values.get_expression(property)
+        self.values.get_expression(self, property)
     }
 
     pub(crate) fn get_local_expression(&self, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
@@ -1000,10 +1323,27 @@ impl FerroObject {
         source: Rc<dyn IObservable<T>>,
         priority: BindingPriority,
     ) -> Rc<dyn IDisposable> {
-        Self::validate_priority(priority);
+        crate::unless_refused!(Self::validate_priority(priority), return crate::reactive::Disposable::empty());
         self.values.add_binding(
             self, property, source, priority, LocalValueBindingObserver::start_typed, BindingSource::typed,
         )
+    }
+
+    /// Has the local value of a property follow another property of the object: what a binding to the observable of `read`
+    /// for that property does, in one block of memory.
+    #[doc(hidden)]
+    pub fn bind_to_own<T: crate::StyledValue>(
+        &self,
+        property: &'static StyledProperty<T>,
+        source: &'static FerroProperty,
+        read: fn(&FerroObject) -> T,
+    ) {
+        if property.stored().get_metadata_for(self).enable_data_validation().unwrap_or(false) {
+            let observable = crate::ferro_object_extensions::observable_of(self, source, read);
+            let _binding = self.bind(property, observable, BindingPriority::LocalValue);
+            return;
+        }
+        self.values.bind_to_own(self, property, source, read);
     }
 
     /// Binds a property to an observable of binding values.
@@ -1013,20 +1353,20 @@ impl FerroObject {
         source: Rc<dyn IObservable<BindingValue<T>>>,
         priority: BindingPriority,
     ) -> Rc<dyn IDisposable> {
-        Self::validate_priority(priority);
+        crate::unless_refused!(Self::validate_priority(priority), return crate::reactive::Disposable::empty());
         self.values.add_binding(
             self, property, source, priority, LocalValueBindingObserver::start_value, BindingSource::value,
         )
     }
 
     /// Binds a property to an observable of untyped values.
-    pub fn bind_untyped<T: PropertyValue>(
+    pub fn bind_untyped<T: crate::StyledValue>(
         &self,
         property: &'static StyledProperty<T>,
         source: Rc<dyn IObservable<BoxedValue>>,
         priority: BindingPriority,
     ) -> Rc<dyn IDisposable> {
-        Self::validate_priority(priority);
+        crate::unless_refused!(Self::validate_priority(priority), return crate::reactive::Disposable::empty());
         self.values.add_boxed_binding(self, property, source, priority)
     }
 
@@ -1047,50 +1387,36 @@ impl FerroObject {
 
     /// Gets a direct property value.
     pub fn get_direct_value<T: PropertyValue>(&self, property: &'static DirectPropertyBase<T>) -> T {
-        let registered = FerroPropertyRegistry::instance().get_registered_direct_for(self, property);
-        registered.invoke_getter(self)
+        property.get_on(self)
     }
 
     /// Sets a direct property value.
     pub fn set_direct_value<T: PropertyValue>(&self, property: &'static DirectPropertyBase<T>, value: T) {
-        let registered = FerroPropertyRegistry::instance().get_registered_direct_for(self, property);
-        registered.invoke_setter(self, BindingValue::new(value));
+        property.set_on(self, value);
     }
 
     /// Resets a direct property to its unset value.
     pub fn clear_direct_value<T: PropertyValue>(&self, property: &'static DirectPropertyBase<T>) {
-        let registered = FerroPropertyRegistry::instance().get_registered_direct_for(self, property);
-        let unset = registered.get_unset_value_for(self);
-        registered.invoke_setter(self, BindingValue::new(unset));
+        direct_property::clear(self, property.as_property());
     }
 
+    /// Sets a direct property from what a binding gave: this very property, which the binding found for the object when it began.
     pub(crate) fn set_direct_value_unchecked<T: PropertyValue>(
         &self,
         property: &'static DirectPropertyBase<T>,
         value: BindingValue<T>,
     ) {
-        let state = value.value_type();
-        let error = value.error().cloned();
-        // The value the setter is called with: one call of the setter for every state that sets.
-        let value = match state {
-            BindingValueType::UNSET_VALUE | BindingValueType::BINDING_ERROR if !value.has_value() => {
-                Some(value.with_value(property.get_unset_value_for(self)))
-            }
-            BindingValueType::UNSET_VALUE
-            | BindingValueType::BINDING_ERROR
-            | BindingValueType::VALUE
-            | BindingValueType::BINDING_ERROR_WITH_FALLBACK
-            | BindingValueType::DATA_VALIDATION_ERROR
-            | BindingValueType::DATA_VALIDATION_ERROR_WITH_FALLBACK => Some(value),
-            // Do nothing, and the flag combinations that no binding value has.
+        let kind = value.value_type();
+        let (value, error) = value.into_value_and_error();
+        let value = match value {
+            Some(value) if direct_property::sets(kind) => Some(value),
+            None if direct_property::sets_unset(kind) => Some(property.get_unset_value_for(self)),
             _ => None,
         };
         if let Some(value) = value {
-            property.invoke_setter(self, value);
+            property.write(self, value);
         }
-        if property.get_metadata_for(self).enable_data_validation() == Some(true) {
-            self.on_update_data_validation(property, state, error);
-        }
+        direct_property::tell_validation(self, property.as_property(), kind, error);
     }
 
     /// Binds a direct property to an observable.
@@ -1099,7 +1425,7 @@ impl FerroObject {
         property: &'static DirectPropertyBase<T>,
         source: Rc<dyn IObservable<T>>,
     ) -> Rc<dyn IDisposable> {
-        let property = self.writable_direct(property);
+        let Some(property) = self.writable_direct(property) else { return crate::reactive::Disposable::empty() };
         self.values.add_direct_binding(self, property, source, DirectBindingObserver::start_typed)
     }
 
@@ -1109,7 +1435,7 @@ impl FerroObject {
         property: &'static DirectPropertyBase<T>,
         source: Rc<dyn IObservable<BindingValue<T>>>,
     ) -> Rc<dyn IDisposable> {
-        let property = self.writable_direct(property);
+        let Some(property) = self.writable_direct(property) else { return crate::reactive::Disposable::empty() };
         self.values.add_direct_binding(self, property, source, DirectBindingObserver::start_value)
     }
 
@@ -1119,19 +1445,21 @@ impl FerroObject {
         property: &'static DirectPropertyBase<T>,
         source: Rc<dyn IObservable<BoxedValue>>,
     ) -> Rc<dyn IDisposable> {
-        let property = self.writable_direct(property);
-        self.values.add_direct_boxed_binding(self, property.as_property(), source)
+        self.bind_direct_boxed(property.as_property(), source)
+    }
+
+    fn bind_direct_boxed(&self, property: &'static FerroProperty, source: Rc<dyn IObservable<BoxedValue>>) -> Rc<dyn IDisposable> {
+        match direct_property::property_to_bind(self, property) {
+            Some(property) => self.values.add_direct_boxed_binding(self, property, source),
+            None => crate::reactive::Disposable::empty(),
+        }
     }
 
     fn writable_direct<T: PropertyValue>(
         &self,
         property: &'static DirectPropertyBase<T>,
-    ) -> &'static DirectPropertyBase<T> {
-        let property = FerroPropertyRegistry::instance().get_registered_direct_for(self, property);
-        if property.is_read_only() {
-            crate::direct_property::read_only(property);
-        }
-        property
+    ) -> Option<&'static DirectPropertyBase<T>> {
+        direct_property::property_to_bind(self, property.as_property())?.as_direct::<T>()
     }
 
     /// Sets the backing field of a direct property, raising a change
@@ -1180,6 +1508,20 @@ impl FerroObject {
         }
     }
 
+    /// Lends a property value to `f` as an untyped value: a styled property without a box.
+    #[inline]
+    pub(crate) fn with_value_untyped<R>(&self, property: &'static FerroProperty, f: impl FnOnce(&dyn AnyValue) -> R) -> R {
+        match property.styled_codec_if_any() {
+            Some(codec) => {
+                let mut f = Some(f);
+                let mut result = None;
+                codec.with_value(self, &mut |value| result = f.take().map(|f| f(value)));
+                result.expect("a codec lends the value once")
+            }
+            None => f(&*property.routes().route_get_value(self)),
+        }
+    }
+
     /// Sets a property from an untyped value, which must hold exactly the
     /// property's value type or the unset marker.
     #[inline]
@@ -1193,7 +1535,10 @@ impl FerroObject {
         // value type was (#997).
         match property.styled_codec_if_any() {
             Some(codec) => codec.set_value(self, value, priority),
-            None => property.routes().route_set_value(self, value, priority),
+            None => {
+                direct_property::set_untyped(self, property, value);
+                None
+            }
         }
     }
 
@@ -1220,12 +1565,19 @@ impl FerroObject {
 
     /// [`set_current_value`](Self::set_current_value) with an untyped value.
     pub fn set_current_value_untyped(&self, property: &'static FerroProperty, value: &dyn Any) {
-        property.routes().route_set_current_value(self, value)
+        match property.styled_codec_if_any() {
+            Some(codec) => crate::styled_property::set_current_untyped(self, property, codec, value),
+            None => direct_property::set_untyped(self, property, value),
+        }
     }
 
     /// Clears a property's local value.
     pub fn clear_value_untyped(&self, property: &'static FerroProperty) {
-        property.routes().route_clear_value(self)
+        if property.is_direct() {
+            direct_property::clear(self, property);
+        } else {
+            self.values.clear_value(self, property);
+        }
     }
 
     /// Binds a property to an observable of untyped values.
@@ -1235,10 +1587,47 @@ impl FerroObject {
         source: Rc<dyn IObservable<BoxedValue>>,
         priority: BindingPriority,
     ) -> Rc<dyn IDisposable> {
-        property.routes().route_bind(self, source, priority)
+        if property.is_direct() {
+            return self.bind_direct_boxed(property, source);
+        }
+        crate::unless_refused!(Self::validate_priority(priority), return crate::reactive::Disposable::empty());
+        self.values.add_boxed_binding(self, property, source, priority)
     }
 
     // --- change notification ----------------------------------------------
+
+    #[inline]
+    fn add_listener(&self, property_id: u32, handler: Rc<PropertyChangedHandler>) -> u64 {
+        self.add_hearer(Hearer::One(property_id, handler), 1)
+    }
+
+    fn add_hearer(&self, hearer: Hearer, count: u32) -> u64 {
+        let token = self.property_changed.add(hearer, count);
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::listener_added(self);
+        token
+    }
+
+    /// Whether the object has listeners of its changes.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn has_listeners(&self) -> bool {
+        self.property_changed.with(|state| state.is_some())
+    }
+
+    /// The properties the listeners of the object were added for.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn listened_properties(&self) -> crate::language_binding::Marks {
+        use crate::language_binding::Marks;
+        self.property_changed.with(|state| {
+            let mut marks = Marks::default();
+            let entries = state.iter().flat_map(|state| state.entries.iter());
+            entries.for_each(|(_, hearer)| {
+                hearer.for_each_property(|id| marks = marks.and(if id == WILDCARD_PROPERTY_ID { Marks::ALL } else { Marks::of(id) }))
+            });
+            marks
+        })
+    }
 
     /// Subscribes to property changes on this object. Dropping the returned
     /// guard unsubscribes (#1911); [`Subscription::detach`](crate::reactive::Subscription::detach)
@@ -1248,7 +1637,7 @@ impl FerroObject {
         &self,
         handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
     ) -> crate::reactive::Subscription {
-        let token = self.property_changed.add(WILDCARD_PROPERTY_ID, Rc::new(handler));
+        let token = self.add_listener(WILDCARD_PROPERTY_ID, Rc::new(handler));
         let weak = self.to_weak();
         crate::reactive::Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -1266,7 +1655,7 @@ impl FerroObject {
         property_id: u32,
         handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
     ) -> crate::reactive::Subscription {
-        let token = self.property_changed.add(property_id, Rc::new(handler));
+        let token = self.add_listener(property_id, Rc::new(handler));
         let weak = self.to_weak();
         crate::reactive::Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -1280,7 +1669,7 @@ impl FerroObject {
     /// takes: [`property_changed`](Self::property_changed) for a subscriber
     /// that keeps the object and the token itself, so that no handle is made.
     pub fn add_property_changed_handler(&self, handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>) -> u64 {
-        self.property_changed.add(WILDCARD_PROPERTY_ID, handler)
+        self.add_listener(WILDCARD_PROPERTY_ID, handler)
     }
 
     /// Subscribes `handler` to effective changes of the single property `property_id` and returns
@@ -1292,7 +1681,40 @@ impl FerroObject {
         property_id: u32,
         handler: Rc<dyn Fn(&FerroPropertyChangedEventArgs<'_>)>,
     ) -> u64 {
-        self.property_changed.add(property_id, handler)
+        self.add_listener(property_id, handler)
+    }
+
+    /// Has `object`, which the template of this one made, hear of the properties that the first `count` items of a list
+    /// follow, as one subscription for each of them would. The token of the first; the others have those that come next.
+    pub(crate) fn add_template_follower(&self, object: &FerroObject, shape: &Rc<TemplateShape>, count: u32) -> u64 {
+        self.add_hearer(Hearer::Templated(count, object.to_weak(), shape.clone()), shape.followers(count as usize))
+    }
+
+    /// Has each subscription of [`add_template_follower`](Self::add_template_follower) wait for a handler of its own.
+    pub(crate) fn split_template_follower(&self, first: u64) {
+        self.property_changed.split(first);
+    }
+
+    /// Has the rows of [`follow_unset`](Self::follow_unset) hear of their properties, as a subscription for each would.
+    /// The token of the first; the others have those that come next.
+    pub(crate) fn add_rows_that_follow(&self, rows: &Rc<Followed>) -> u64 {
+        self.add_hearer(Hearer::Rows(Rc::downgrade(rows)), rows.sources().len() as u32)
+    }
+
+    /// Has `listener` hear the changes of a property, as a handler of that property does.
+    pub(crate) fn add_property_listener(&self, property: &FerroProperty, listener: Weak<dyn PropertyListener>) -> u64 {
+        self.add_hearer(Hearer::Listener(property.id(), listener), 1)
+    }
+
+    /// Gives `listener` the subscription with `token`, which is to `property`, at its place among the others
+    /// ([`split_template_follower`](Self::split_template_follower)).
+    pub(crate) fn give_to_property_listener(&self, token: u64, property: &FerroProperty, listener: Weak<dyn PropertyListener>) {
+        self.property_changed.replace(token, Hearer::Listener(property.id(), listener));
+    }
+
+    /// Ends the subscriptions with `count` tokens from `first` on.
+    pub(crate) fn remove_property_changed_handlers(&self, first: u64, count: u32) {
+        self.property_changed.remove_all(first, count);
     }
 
     /// Ends a subscription of [`add_property_changed_handler`](Self::add_property_changed_handler).
@@ -1386,15 +1808,27 @@ impl FerroObject {
         priority: BindingPriority,
         is_effective_value: bool,
     ) {
+        // Before anybody hears of it: who does may read what an object inherits.
+        #[cfg(feature = "language-binding")]
+        if is_effective_value && property.inherits() {
+            crate::property_store::inherited_value_changes();
+        }
         let e = FerroPropertyChangedEventArgs::new(self, property, old_value, new_value, priority, is_effective_value);
         self.notify_property_changed(&e);
+    }
+
+    /// Whether somebody listens to the changes of `property` on the object itself.
+    #[cfg(any(test, feature = "language-binding"))]
+    #[inline]
+    pub(crate) fn is_listened_to(&self, property: &FerroProperty) -> bool {
+        self.property_changed.hears_property(property.id())
     }
 
     /// Whether a change of the inherited `property` that reaches this object from an ancestor
     /// is heard here: by a listener of the object, by a handler of the property for its class
     /// or by a change handler of its class. Where it is not, the change is not raised on the
     /// object (FerroUI deviation, desktop-performance.md section 9.101).
-    #[inline]
+    #[inline(always)]
     pub(crate) fn hears_inherited(&self, property: &'static FerroProperty) -> bool {
         property.changed().hears_inherited(self, property) || self.property_changed.hears_property(property.id())
     }
@@ -1413,21 +1847,33 @@ impl FerroObject {
     }
 
     fn notify_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        #[cfg(feature = "language-binding")]
+        if e.is_effective_value_change() && crate::language_binding::settle(self, e) {
+            return;
+        }
         crate::perf_count!(PropertyChangesRaised);
         self.on_property_changed_core(e);
 
         if e.is_effective_value_change() {
             crate::perf_count!(PropertyChangesEffective);
+            #[cfg(feature = "language-binding")]
+            let after = crate::language_binding::take_after_handlers(e.property());
             e.property().notify_changed(e);
-            let property_id = e.property().id();
-            if let Some(snapshot) = self.property_changed.snapshot_for(property_id) {
-                crate::perf_count!(PropertyChangesWithObjectListeners);
-                for (_, pid, handler) in snapshot.entries.iter() {
-                    if *pid == WILDCARD_PROPERTY_ID || *pid == property_id {
-                        handler(e);
-                    }
-                }
+            #[cfg(feature = "language-binding")]
+            if let Some(tell) = after {
+                tell(self, e);
             }
+            self.tell_listeners(e);
+        }
+    }
+
+    /// Tells a change to those who listen to the object.
+    #[inline]
+    pub(crate) fn tell_listeners(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        let id = e.property().id();
+        if let Some((snapshot, first)) = self.property_changed.snapshot_for(id) {
+            crate::perf_count!(PropertyChangesWithObjectListeners);
+            snapshot.entries[first..].iter().for_each(|(_, hearer)| hearer.tell(id, e));
         }
     }
 
@@ -1443,7 +1889,7 @@ impl FerroObject {
 
     pub(crate) fn validate_priority(priority: BindingPriority) {
         if priority < BindingPriority::Animation || priority >= BindingPriority::Inherited {
-            panic!("Invalid priority {priority:?}");
+            crate::refuse!(Argument, return, "Invalid priority {priority:?}");
         }
     }
 }
@@ -1478,3 +1924,7 @@ fn value_marker<T: 'static>(value: &T) -> Option<ValueMarker> {
         None
     }
 }
+
+#[cfg(test)]
+#[path = "property_changed_listeners_tests.rs"]
+mod property_changed_listeners_tests;

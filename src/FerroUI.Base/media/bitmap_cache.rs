@@ -78,12 +78,13 @@ crate::ferro_properties! { impl BitmapCache {
 
 impl BitmapCache {
     /// Creates the class data.
+    #[crate::constructor]
     pub fn construct() -> Self {
         Self { base: CacheMode::construct(), current: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The scale that is applied to the bitmap.

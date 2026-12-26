@@ -12,6 +12,8 @@ mod adorners;
 mod composition_clip;
 mod computed_properties;
 mod dirty_inputs;
+mod moves;
+mod opacity_mask;
 mod readback;
 #[cfg(test)]
 mod readback_tests;
@@ -21,10 +23,13 @@ mod update;
 mod walker;
 mod winui_members;
 
+#[cfg(test)]
+pub(crate) use moves::move_all_visuals;
+pub(crate) use moves::Moves;
 pub use readback::{ReadbackData, VisualReadback};
 pub use server_composition_visual_cache::{KeptSurfacePool, ServerCompositionVisualCache};
 #[cfg(test)]
-pub(crate) use server_composition_visual_cache::KEPT_SETTLED_FRAMES;
+pub(crate) use server_composition_visual_cache::{keep_all_visuals, KEPT_IDLE_EVICT_FRAMES, KEPT_SETTLED_FRAMES};
 pub use walker::TreeWalkerFrame;
 
 use super::{
@@ -50,9 +55,27 @@ use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::Duration;
 
+/// What the content of a visual draws itself.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum OwnDrawing {
+    Nothing,
+    /// All of it with `render_core`, and within these bounds.
+    Within(LtrbRect),
+    /// Before its children, after them, or anywhere.
+    Unknown,
+}
+
 /// What a concrete server visual class adds to [`ServerCompositionVisual`]:
 /// its own properties and its overrides of the virtual members.
 pub trait IServerVisualContent: 'static {
+    /// What the content draws itself, for a frame that is drawn in many small rectangles with one
+    /// walk of the scene (desktop-performance.md, section 9.150).
+    #[doc(hidden)]
+    fn own_drawing(&self) -> OwnDrawing {
+        OwnDrawing::Unknown
+    }
+
     /// `DeserializeChangesCore` of the class; the default is the one of the
     /// container visual.
     fn deserialize_changes_core(
@@ -77,6 +100,13 @@ pub trait IServerVisualContent: 'static {
     }
 
     fn size_changed(&self, _visual: &ServerCompositionVisual) {}
+
+    /// Whether what the content draws may be another drawing when the size of the visual is
+    /// another one (not from upstream; docs/porting/desktop-performance.md, section 9.131).
+    /// A content that says no is not drawn again for a new size alone.
+    fn draws_by_size(&self) -> bool {
+        true
+    }
 
     fn on_attached_to_root(&self, _visual: &ServerCompositionVisual, _target: &Rc<ServerCompositionTarget>) {}
 
@@ -140,6 +170,10 @@ pub trait IServerVisualContent: 'static {
     fn as_any(&self) -> &dyn Any;
 }
 
+const DELAY_PROPAGATE_NEEDS_BOUNDS_UPDATE: u8 = 1 << 0;
+const DELAY_PROPAGATE_IS_DIRTY_FOR_RENDER: u8 = 1 << 1;
+const DELAY_PROPAGATE_HAS_EXTRA_DIRTY_RECTS: u8 = 1 << 2;
+
 /// Server-side `CompositionVisual` counterpart. Is responsible for
 /// computing the transformation matrix, for applying various visual
 /// properties before calling visual-specific drawing code and for notifying
@@ -160,13 +194,15 @@ pub struct ServerCompositionVisual {
 
     // Dirty flags, handled by RecomputeOwnProperties
     combined_transform_dirty: Cell<bool>,
+    /// The transform is computed again for a new size alone: the visual is drawn again only
+    /// when it is another one (section 9.131).
+    transform_dirty_by_size: Cell<bool>,
     clip_size_dirty: Cell<bool>,
     own_bounds_dirty: Cell<bool>,
     composition_fields_dirty: Cell<bool>,
     content_changed: Cell<bool>,
-    delay_propagate_needs_bounds_update: Cell<bool>,
-    delay_propagate_is_dirty_for_render: Cell<bool>,
-    delay_propagate_has_extra_dirty_rects: Cell<bool>,
+    /// Packed `DELAY_PROPAGATE_*` flags (needs bounds update, dirty for render, extra dirty rects).
+    delay_propagate_flags: Cell<u8>,
 
     // Dirty rect, re-render flags, set by PropagateFlags
     needs_bounding_box_update: Cell<bool>,
@@ -197,6 +233,9 @@ pub struct ServerCompositionVisual {
     /// What the drawing items of the content are to the passes (`HAS_DRAW_ITEMS`,
     /// `DRAW_ITEMS_DIRTY`): one byte, so that a visual is not larger for them.
     draw_item_flags: Cell<u8>,
+    /// 8-bit horizontal Y-strip band visibility bitmask computed during banded rendering (#1364):
+    /// packs into existing padding next to `draw_item_flags` with zero struct size growth.
+    band_mask: Cell<u8>,
     /// Where the visual is among the children of its parent, for the table the parent's
     /// collection keeps of many children (section 9.48); what it says is checked where it is used.
     index_in_parent: Cell<u32>,
@@ -243,13 +282,12 @@ impl ServerCompositionVisual {
                 disposed: Cell::new(false),
                 att_helper: act::AttHelper::default(),
                 combined_transform_dirty: Cell::new(false),
+                transform_dirty_by_size: Cell::new(false),
                 clip_size_dirty: Cell::new(false),
                 own_bounds_dirty: Cell::new(false),
                 composition_fields_dirty: Cell::new(false),
                 content_changed: Cell::new(false),
-                delay_propagate_needs_bounds_update: Cell::new(false),
-                delay_propagate_is_dirty_for_render: Cell::new(false),
-                delay_propagate_has_extra_dirty_rects: Cell::new(false),
+                delay_propagate_flags: Cell::new(0),
                 needs_bounding_box_update: Cell::new(false),
                 is_dirty_for_render: Cell::new(false),
                 is_dirty_for_render_in_subgraph: Cell::new(false),
@@ -263,6 +301,7 @@ impl ServerCompositionVisual {
                 combined_transform_matrix: Cell::new(Matrix::IDENTITY),
                 enqueued_for_own_properties_recompute: Cell::new(false),
                 draw_item_flags: Cell::new(0),
+                band_mask: Cell::new(0xFF),
                 index_in_parent: Cell::new(0),
                 readback,
                 readback_enqueued_pass: Cell::new(0),
@@ -270,6 +309,18 @@ impl ServerCompositionVisual {
                 readback_snapshot: Cell::new(false),
             }
         })
+    }
+
+    /// Last computed 8-bit Y-strip band visibility bitmask (`#1364`).
+    #[inline]
+    pub fn band_mask(&self) -> u8 {
+        self.band_mask.get()
+    }
+
+    /// Updates the 8-bit Y-strip band visibility bitmask (`#1364`).
+    #[inline]
+    pub(crate) fn set_band_mask(&self, mask: u8) {
+        self.band_mask.set(mask);
     }
 
     /// A weak handle of the visual.
@@ -486,6 +537,16 @@ impl ServerCompositionVisual {
         self.invalidate_content();
     }
 
+    /// The content cuts what is under the visual in another shape than before
+    /// ([`IServerVisualContent::push_clip_to_bounds`]): a visual that clips is drawn again with
+    /// all that is under it. The bounds of the clip, which the visual compares itself, may be
+    /// the same (not from upstream; docs/porting/desktop-performance.md, section 9.137).
+    pub fn clip_shape_changed(&self) {
+        if self.clip_to_bounds() {
+            self.trigger_composition_fields_dirty();
+        }
+    }
+
     fn render_core(&self, context: &mut ServerVisualRenderContext<'_>, current_transformed_clip: LtrbRect) {
         self.content.render_core(self, context, current_transformed_clip);
     }
@@ -554,6 +615,14 @@ impl ServerCompositionVisualHooks for ServerCompositionVisual {
 
     fn on_composition_clip_changed(&self) {
         self.observe_composition_clip(true);
+    }
+
+    fn on_opacity_mask_brush_changing(&self) {
+        self.observe_opacity_mask(false);
+    }
+
+    fn on_opacity_mask_brush_changed(&self) {
+        self.observe_opacity_mask(true);
     }
 
     fn on_parent_for_transform_changing(&self) {
@@ -640,6 +709,10 @@ impl IServerRenderResourceObserver for ServerCompositionVisual {
             self.composition_clip_changed();
             return;
         }
+        // The content may paint with the same brush, and hears of it too.
+        if self.is_opacity_mask(sender) {
+            self.opacity_mask_changed();
+        }
         self.content.dependency_queued_invalidate(self);
     }
 }
@@ -665,6 +738,7 @@ impl IServerObject for ServerCompositionVisual {
             cache_mode.unsubscribe(&this);
         }
         self.observe_composition_clip(false);
+        self.observe_opacity_mask(false);
         self.winui_members_dispose();
         // Deviation (DEVIATIONS.md, Server composition visuals): an adorner
         // is subscribed to the transforms of the visual it adorns; upstream's
@@ -723,6 +797,14 @@ impl IServerObject for ServerCompositionVisual {
 pub struct ServerCompositionContainerVisual;
 
 impl IServerVisualContent for ServerCompositionContainerVisual {
+    fn own_drawing(&self) -> OwnDrawing {
+        OwnDrawing::Nothing
+    }
+
+    fn draws_by_size(&self) -> bool {
+        false
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

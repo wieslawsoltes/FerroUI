@@ -23,7 +23,10 @@ ferro_class!(Viewbox: Control);
 ferroui_base::ferro_class_info!(Viewbox { new: Viewbox::new });
 ferro_impl_classes!(Viewbox: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
-impl FerroObjectImpl for Viewbox {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for Viewbox {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "Child" | "TemplatedParent").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -65,7 +68,7 @@ impl FerroObjectImpl for Viewbox {
             }
         }
     }
-}
+} }
 
 impl LayoutableImpl for Viewbox {
     fn measure_override(this: &Self, available_size: Size) -> Size {
@@ -127,12 +130,13 @@ impl Viewbox {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Control::construct(), container_visual: OnceCell::new() }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn container(&self) -> &Ref<ViewboxContainer> {
@@ -199,7 +203,7 @@ ferro_impl_classes!(
 
 impl ViewboxContainer {
     fn new() -> Ref<Self> {
-        instantiate(Self { base: Control::construct(), child: RefCell::new(None) })
+        instantiate!(Self { base: Control::construct(), child: RefCell::new(None) })
     }
 
     fn set_child(&self, value: Option<Ref<Control>>) {

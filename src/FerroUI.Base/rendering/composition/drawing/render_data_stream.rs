@@ -18,7 +18,22 @@ use crate::rendering::scene3d::Scene3DSnapshot;
 use crate::rendering::scene_graph::ICustomDrawOperation;
 use crate::{Matrix, Point, Rect, RoundedRect};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+
+/// Whether an application has drawn by itself in this process, with a custom drawing operation or a
+/// custom visual (desktop-performance.md section 9.152): where none has, nothing is looked for.
+static HAS_APPLICATION_DRAWINGS: AtomicBool = AtomicBool::new(false);
+
+/// An application draws by itself. The batch that brings the drawing to the render thread comes after.
+pub(crate) fn note_application_drawing() {
+    HAS_APPLICATION_DRAWINGS.store(true, Ordering::Relaxed);
+}
+
+/// Whether [`note_application_drawing`] was called.
+pub(crate) fn has_application_drawings() -> bool {
+    HAS_APPLICATION_DRAWINGS.load(Ordering::Relaxed)
+}
 
 const TAG_NOT_SENT: u8 = 0;
 const TAG_BRUSH: u8 = 1;
@@ -74,9 +89,27 @@ impl RenderDataStream {
             stream.resources.append_deserialized(resource);
         }
         if !opcodes.is_empty() {
-            stream.writer.reserve(opcodes.len()).copy_from_slice(opcodes);
+            stream.writer.reserve_exact_in_arena(opcodes.len()).copy_from_slice(opcodes);
         }
         stream
+    }
+
+    /// Keeps the recorded opcodes in a block of their length.
+    pub(crate) fn seal_into_arena(&mut self) {
+        self.writer.seal_into_arena();
+    }
+
+    /// Keeps the recorded opcodes in a block of their length, in that of the stream
+    /// this one replaces where it is as long, and returns the freed scratch buffer
+    /// for direct handoff to a recycled stream.
+    pub(crate) fn seal_in_place_of(&mut self, replaced: &mut RenderDataStream) -> Option<Vec<u8>> {
+        self.writer.seal_into_arena_taking_scratch(Some(&mut replaced.writer))
+    }
+
+    /// The resource table of the stream.
+    #[inline]
+    pub(crate) fn resources_table(&self) -> &RenderDataResources {
+        &self.resources
     }
 
     /// The resources of the stream, in the order of their handles.
@@ -213,7 +246,7 @@ impl RenderDataStream {
         server_brush: Option<RenderDataResource>,
         glyph_run: Option<std::sync::Arc<dyn IGlyphRunImpl>>,
     ) {
-        let glyph_run = glyph_run.map(|glyph_run| RenderDataResource::GlyphRun(Arc::new(glyph_run)));
+        let glyph_run = glyph_run.map(RenderDataResource::GlyphRun);
         let payload = DrawGlyphRunPayload {
             server_brush: self.resources.intern(server_brush),
             glyph_run: self.resources.intern(glyph_run),
@@ -241,6 +274,7 @@ impl RenderDataStream {
     }
 
     pub fn draw_custom(&mut self, operation: Option<std::sync::Arc<dyn ICustomDrawOperation>>) {
+        note_application_drawing();
         let payload = DrawCustomPayload {
             operation: self.resources.intern(operation.map(RenderDataResource::CustomDrawOperation)),
         };
@@ -324,13 +358,21 @@ impl RenderDataStream {
                     writer.write(TAG_BRUSH);
                     let shared = crate::media::shared_brush_of(&**v)
                         .unwrap_or_else(|| panic!("The brush is not compatible with composition"));
-                    writer.write_object(BatchObject::value(shared));
+                    writer.write_object(BatchObject::Brush(shared));
                 }
                 RenderDataResource::Pen(v) => {
                     writer.write(TAG_PEN);
                     let shared = crate::media::shared_pen_of(&**v)
                         .unwrap_or_else(|| panic!("The pen is not compatible with composition"));
                     writer.write_object(BatchObject::value(shared));
+                }
+                RenderDataResource::SharedBrush(v) => {
+                    writer.write(TAG_BRUSH);
+                    writer.write_object(BatchObject::Brush(v.clone()));
+                }
+                RenderDataResource::SharedPen(v) => {
+                    writer.write(TAG_PEN);
+                    writer.write_object(BatchObject::value(v.clone()));
                 }
                 RenderDataResource::GeometryImpl(v) => {
                     writer.write(TAG_GEOMETRY_IMPL);
@@ -342,7 +384,7 @@ impl RenderDataStream {
                 RenderDataResource::Geometry(_) => panic!("a geometry of render data is not sent by value"),
                 RenderDataResource::GlyphRun(v) => {
                     writer.write(TAG_GLYPH_RUN);
-                    writer.write_object(BatchObject::value(v.clone()));
+                    writer.write_object(BatchObject::GlyphRun(v.clone()));
                 }
                 RenderDataResource::Bitmap(v) => {
                     writer.write(TAG_BITMAP);
@@ -407,10 +449,16 @@ impl RenderDataStream {
         for _ in 0..resource_count {
             let resource = match reader.read::<u8>() {
                 TAG_NOT_SENT => RenderDataResource::NotSent,
-                TAG_BRUSH => RenderDataResource::Brush(Rc::new(value::<crate::media::SharedBrush>(reader))),
-                TAG_PEN => RenderDataResource::Pen(Rc::new(value::<crate::media::SharedPen>(reader))),
+                TAG_BRUSH => match reader.read_object() {
+                    BatchObject::Brush(brush) => RenderDataResource::SharedBrush(brush),
+                    _ => panic!("the brush of a recording is missing from the batch"),
+                },
+                TAG_PEN => RenderDataResource::SharedPen(value(reader)),
                 TAG_GEOMETRY_IMPL => RenderDataResource::GeometryImpl(value(reader)),
-                TAG_GLYPH_RUN => RenderDataResource::GlyphRun(value(reader)),
+                TAG_GLYPH_RUN => match reader.read_object() {
+                    BatchObject::GlyphRun(glyph_run) => RenderDataResource::GlyphRun(glyph_run),
+                    _ => panic!("the glyph run of a recording is missing from the batch"),
+                },
                 TAG_BITMAP => RenderDataResource::Bitmap(value(reader)),
                 TAG_CUSTOM => RenderDataResource::CustomDrawOperation(value(reader)),
                 TAG_EFFECT => RenderDataResource::Effect(value(reader)),
@@ -441,7 +489,9 @@ impl RenderDataStream {
         }
         let byte_count = reader.read::<i32>();
         if byte_count > 0 {
-            reader.read_bytes(self.writer.reserve(byte_count as usize));
+            reader.read_bytes(self.writer.reserve_exact_in_arena(byte_count as usize));
+        } else {
+            self.writer.dispose();
         }
     }
 
@@ -465,7 +515,7 @@ impl RenderDataStream {
                 }
                 RenderDataOpcode::DrawRectangle => {
                     let p = reader.read_payload::<DrawRectanglePayload>();
-                    let shadows = Self::read_box_shadows(&mut reader, p.box_shadow_count);
+                    let shadows = Self::read_box_shadows_from(&mut reader, p.box_shadow_count);
                     visitor.on_draw_rectangle(
                         resources.brush(p.server_brush),
                         resources.pen(p.server_pen),
@@ -555,7 +605,7 @@ impl RenderDataStream {
         scopes.clear();
     }
 
-    fn read_box_shadows(reader: &mut RenderDataReader<'_>, count: i32) -> BoxShadows {
+    pub(crate) fn read_box_shadows_from(reader: &mut RenderDataReader<'_>, count: i32) -> BoxShadows {
         if count == 0 {
             return BoxShadows::default();
         }
@@ -581,7 +631,11 @@ impl RenderDataStream {
     /// desktop-performance.md, section 9.28). The custom draw operations are disposed by
     /// [`Self::dispose_resources`], as before a [`Self::dispose`].
     pub(crate) fn recycle(&mut self) {
-        self.writer.recycle();
+        self.recycle_with_scratch(None);
+    }
+
+    pub(crate) fn recycle_with_scratch(&mut self, scratch: Option<Vec<u8>>) {
+        self.writer.recycle_with_scratch(scratch);
         self.resources.recycle();
         self.depth = 0;
         self.max_depth = 0;

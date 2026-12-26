@@ -848,7 +848,7 @@ The two JPEG encoders lose the same (the picture has a block of a saturated colo
 
 ## 11. Performance of the desktop window (2026-10-09 and 10)
 
-The owner ran the ControlCatalog on the desktop with the Vello backend: "slow and hangs", where the Skia backend (Graphite on Metal) is fluent on the same machine (Apple M3 Pro). This section is what was measured, what the causes were, what was changed and what remains. **Every number is of an optimised build** (`--release`); no conclusion was drawn from a debug build.
+On the desktop the ControlCatalog was slow and stopped responding with the Vello backend, where the Skia backend (Graphite on Metal) is fluent on the same machine (Apple M3 Pro). This section is what was measured, what the causes were, what was changed and what remains. **Every number is of an optimised build** (`--release`); no conclusion was drawn from a debug build.
 
 ### 11.1 How it is measured
 

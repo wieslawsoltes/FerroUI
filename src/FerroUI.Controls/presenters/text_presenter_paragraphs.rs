@@ -1,5 +1,6 @@
 //! Rebase paragraph styles for provisional IME text only. The application owns
 //! committed ranges; this projection never mutates its immutable collection.
+use ferroui_base::utilities::SharedSort;
 use ferroui_base::media::text_formatting::TextParagraphStyles;
 use ferroui_base::utilities::ValueSpan;
 use std::ops::Range;
@@ -46,7 +47,7 @@ pub(super) fn compose(
     // on normal ordered styles, O(P + S log S) for an unordered caller.
     let mut spans: Vec<_> = styles.iter().filter(|style| style.start() >= 0 && style.length() >= 0).collect();
     if !spans.windows(2).all(|pair| pair[0].start() <= pair[1].start()) {
-        spans.sort_by_key(|style| style.start());
+        spans.sort_shared_by_key(|style| style.start());
     }
     let mut paragraph_index = 0;
     let mut style_index = 0;

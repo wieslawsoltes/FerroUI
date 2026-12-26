@@ -57,6 +57,10 @@ FerroStatus ferro_expression_parse_error_column(FerroHandle this, int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_markup_syntax_expression_parse_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
+// Calls `ferroui_markup_syntax::ExpressionParseError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_markup_syntax_expression_parse_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_markup_syntax::selector_grammar::SelectorGrammar::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selector_grammar_parse(const char* s, int64_t s_length, FerroHandle* buffer, int64_t capacity, int64_t* count);

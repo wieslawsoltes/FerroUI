@@ -41,6 +41,8 @@ pub struct WindowBase {
     resized: HandlerList<dyn Fn(&WindowResizedEventArgs)>,
 }
 
+ferroui_base::ferro_cells!(WindowBase { is_active });
+
 ferro_class! {
     WindowBase: TopLevel, virtuals WindowBaseImpl: TopLevelImpl {
         /// Hides the window.
@@ -296,10 +298,9 @@ impl WindowBase {
 
     /// Field initialisation of a window over the platform implementation
     /// `platform_impl`, with the services of the current service locator.
+    #[ferroui_base::constructor]
     pub fn construct(platform_impl: Rc<dyn IWindowBaseImpl>) -> Self {
-        let mut this = Self::construct_with_resolver(platform_impl, None);
-        this.default_resolver = Cell::new(true);
-        this
+        Self::construct_as(platform_impl, None, true)
     }
 
     /// Field initialisation of a window; `dependency_resolver` is the
@@ -307,15 +308,26 @@ impl WindowBase {
     ///
     /// Unlike [`construct`](Self::construct) this does not forward `Topmost`
     /// to the platform implementation or take its frame size.
+    #[ferroui_base::constructor]
     pub fn construct_with_resolver(
         platform_impl: Rc<dyn IWindowBaseImpl>,
         dependency_resolver: Option<Rc<dyn IFerroDependencyResolver>>,
+    ) -> Self {
+        Self::construct_as(platform_impl, dependency_resolver, false)
+    }
+
+    /// Creates the class data, with whether [`construct`](Self::construct) was asked for it.
+    #[ferroui_base::constructor]
+    fn construct_as(
+        platform_impl: Rc<dyn IWindowBaseImpl>,
+        dependency_resolver: Option<Rc<dyn IFerroDependencyResolver>>,
+        default_resolver: bool,
     ) -> Self {
         let top_level_impl: Rc<dyn ITopLevelImpl> = platform_impl.clone();
         Self {
             base: TopLevel::construct_with_resolver(top_level_impl, dependency_resolver),
             window_base_impl: RefCell::new(Some(platform_impl)),
-            default_resolver: Cell::new(false),
+            default_resolver: Cell::new(default_resolver),
             has_executed_initial_layout_pass: Cell::new(false),
             is_active: Cell::new(false),
             ignore_visibility_changes: Cell::new(0),
@@ -331,7 +343,7 @@ impl WindowBase {
     /// Creates a window base over a platform implementation (C#
     /// `new WindowBase(impl)`).
     pub fn new(platform_impl: Rc<dyn IWindowBaseImpl>) -> Ref<Self> {
-        instantiate(Self::construct(platform_impl))
+        instantiate!(Self::construct(platform_impl))
     }
 
     /// Whether visibility changes are currently ignored (protected

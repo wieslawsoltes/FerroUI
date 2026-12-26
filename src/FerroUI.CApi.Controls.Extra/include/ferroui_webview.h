@@ -303,6 +303,10 @@ FerroStatus ferro_web_authentication_broker_is_system_session_available(bool* ou
 // ferro_last_error(). Any thread.
 FerroStatus ferro_web_authentication_broker_cancel(FerroHandle view);
 
+// Calls `ferroui_controls_webview::WebViewError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_web_view_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_webview::NavigationStartingEventArgs::cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_navigation_starting_event_args_cancel(FerroHandle this, bool* out);

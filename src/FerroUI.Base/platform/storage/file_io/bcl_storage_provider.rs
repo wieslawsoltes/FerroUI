@@ -265,10 +265,6 @@ pub fn try_get_well_known_folder_core(well_known_folder: WellKnownFolder) -> Opt
 /// The path of the downloads folder of the user, which the special folders
 /// do not cover.
 pub fn get_downloads_well_known_folder() -> Option<String> {
-    if cfg!(windows) {
-        return home_directory().map(|home| home.join("Downloads").to_string_lossy().into_owned());
-    }
-
     if cfg!(target_os = "linux") {
         if let Some(env_dir) = std::env::var_os("XDG_DOWNLOAD_DIR") {
             if Path::new(&env_dir).is_dir() {
@@ -277,11 +273,8 @@ pub fn get_downloads_well_known_folder() -> Option<String> {
         }
     }
 
-    if cfg!(any(target_os = "linux", target_os = "macos")) {
-        // As upstream: the tilde is not expanded, so this only names an
-        // existing directory when the current directory has one of that
-        // name.
-        return Some("~/Downloads".to_owned());
+    if cfg!(any(windows, target_os = "linux", target_os = "macos")) {
+        return home_directory().map(|home| home.join("Downloads").to_string_lossy().into_owned());
     }
 
     None

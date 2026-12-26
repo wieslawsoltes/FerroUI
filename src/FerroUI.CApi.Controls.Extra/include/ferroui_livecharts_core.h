@@ -418,9 +418,17 @@ FerroStatus ferro_livecharts_core_control_points(FerroBasePoint previous, FerroB
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_livecharts_core_as_date(double ticks, FerroHandle* out);
 
+// Calls `ferroui_livecharts::as_date`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_livecharts_core_as_date_by_value(double ticks, FerroBaseDateTime* out);
+
 // Calls `ferroui_livecharts::as_time_span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_livecharts_core_as_time_span(double ticks, FerroHandle* out);
+
+// Calls `ferroui_livecharts::as_time_span`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_livecharts_core_as_time_span_by_value(double ticks, FerroBaseSignedDuration* out);
 
 // Calls `ferroui_livecharts::paint::snapshot_brush`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -680,6 +688,10 @@ FerroStatus ferro_circle_easing_function_ease_out(double t, double* out);
 // Calls `ferroui_livecharts::easing::CircleEasingFunction::ease_in_out`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_circle_easing_function_ease_in_out(double t, double* out);
+
+// Calls `ferroui_livecharts::easing::EasingError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_easing_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_livecharts::easing::CubicBezierEasingFunction::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1279,6 +1291,10 @@ FerroStatus ferro_coordinate_with_error(const FerroLivechartsCoreCoordinate* thi
 // ferro_last_error(). Any thread.
 FerroStatus ferro_coordinate_is_finite(const FerroLivechartsCoreCoordinate* this, bool* out);
 
+// Calls `ferroui_livecharts::Coordinate::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_coordinate_to_string(const FerroLivechartsCoreCoordinate* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Returns the constant `ferroui_livecharts::Error::EMPTY` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 //
 // Calls `ferroui_livecharts::Error::EMPTY`. Returns FERRO_OK, or a negative status with the message in
@@ -1417,6 +1433,10 @@ FerroStatus ferro_polar_scaler_to_pixels_with_angle_in_degrees(FerroHandle this,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_polar_scaler_to_chart_values(FerroHandle this, FerroBasePoint point, FerroBasePoint* out);
 
+// Calls `ferroui_livecharts::measure::ScaleError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_scale_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_livecharts::measure::Scaler::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_scaler_new(double pixel_start, double pixel_size, double min, double max, int32_t orientation, bool inverted, FerroHandle* out);
@@ -1460,6 +1480,14 @@ FerroStatus ferro_property_definition_set_value(FerroHandle this, FerroHandle ta
 // Calls `ferroui_livecharts::motion::PropertyDefinition::get_motion`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_property_definition_get_motion(FerroHandle this, FerroHandle target_, FerroHandle* out);
+
+// Calls `ferroui_livecharts::motion::PropertyDefinition::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_property_definition_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_livecharts::motion::PropertyError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_property_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_livecharts::Animatable::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1532,6 +1560,10 @@ FerroStatus ferro_livecharts_core_animation_with_repeat(FerroHandle this, FerroH
 // Calls `ferroui_livecharts::BrushSpace::reference_rect`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_brush_space_reference_rect(int32_t this, FerroBaseSize size, FerroBaseRect plot, bool has_clip, FerroBaseRect clip, FerroBaseRect* out, bool* present);
+
+// Calls `ferroui_livecharts::paint::PaintError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_paint_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_livecharts::paint::PaintSnapshot::apply_fill`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1641,6 +1673,10 @@ FerroStatus ferro_sankey_series_new(const FerroHandle* nodes, int64_t nodes_coun
 // ferro_last_error(). Any thread.
 FerroStatus ferro_sankey_chart_engine_measure(FerroBaseSize size, const FerroHandle* series, int64_t series_count, FerroHandle options, FerroHandle* out);
 
+// Calls `ferroui_livecharts::ChartError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_livecharts_core_chart_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_livecharts::PaintStyle::fill`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_paint_style_fill(FerroBaseColor color, FerroHandle* out);
@@ -1725,6 +1761,10 @@ FerroStatus ferro_series_new(int32_t kind, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_series_default_data_padding(int32_t kind, FerroBasePoint* out);
 
+// Calls `ferroui_livecharts::Series::from_values`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_series_from_values(int32_t kind, const double* values, int64_t values_count, FerroHandle* out);
+
 // Calls `ferroui_livecharts::Series::color`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_series_color(FerroHandle this, int64_t index, FerroBaseColor* out);
@@ -1801,6 +1841,10 @@ FerroStatus ferro_drawn_property_setter_erased(const char* property_name, int64_
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drawn_property_setter_text(const char* property_name, int64_t property_name_length, const char* value, int64_t value_length_, FerroHandle* out);
 
+// Calls `ferroui_livecharts::DrawnPropertiesDictionary::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_drawn_properties_dictionary_new(const FerroHandle* setters, int64_t setters_count, FerroHandle* out);
+
 // Calls `ferroui_livecharts::DrawnPropertiesDictionary::with_origin`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drawn_properties_dictionary_with_origin(FerroHandle this, int32_t origin, FerroHandle* out);
@@ -1824,6 +1868,10 @@ FerroStatus ferro_drawn_properties_dictionary_len(FerroHandle this, int64_t* out
 // Calls `ferroui_livecharts::DrawnPropertiesDictionary::is_empty`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_drawn_properties_dictionary_is_empty(FerroHandle this, bool* out);
+
+// Calls `ferroui_livecharts::visual_states::StateError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_state_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_livecharts::VisualStatesDictionary::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

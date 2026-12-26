@@ -33,7 +33,7 @@ impl PropertyComponentType {
             .and_then(|inner| inner.strip_suffix('>'))
             .unwrap_or(name);
         let name = name.strip_prefix("::").unwrap_or(name);
-        let name = if name.starts_with("ferroui_base::") {
+        let name = if name.starts_with("ferroui_base::") || name.starts_with("ferroui_geometry::") {
             name.rsplit("::").next()?
         } else {
             name

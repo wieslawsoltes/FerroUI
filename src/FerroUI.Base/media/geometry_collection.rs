@@ -85,7 +85,7 @@ impl GeometryCollection {
                 }
                 invalidate_removed();
             },
-            || panic!("Collection reset is not supported."),
+            || crate::refuse!(NotSupported, (), "Collection reset is not supported."),
         )
         .detach();
 

@@ -23,7 +23,7 @@ by tests only; none of the fixes changes the code that a non-test build compiles
 | Location | Lint | Why it is left | What a fix needs |
 |---|---|---|---|
 | `Cargo.toml:473` | `cargo::unused_workspace_dependencies` (`ferroui-controls-virtual-image`) | Workspace member declared in `[workspace.dependencies]` for downstream samples and feature integrations (#2352). | Reference via `.workspace = true` from a consumer or drop from `[workspace.dependencies]`. |
-| `Cargo.toml:517` | `cargo::unused_workspace_dependencies` (`ferroui-resources-web`) | Workspace member declared in `[workspace.dependencies]` for downstream web-resource integrations (#2361). | Reference via `.workspace = true` from a consumer or drop from `[workspace.dependencies]`. |
+| `Cargo.toml:518` | `cargo::unused_workspace_dependencies` (`ferroui-resources-web`) | Workspace member declared in `[workspace.dependencies]` for downstream web-resource integrations (#2361). | Reference via `.workspace = true` from a consumer or drop from `[workspace.dependencies]`. |
 
 - `package.homepage is redundant with package.repository` (`cargo::redundant_homepage`), printed
   once for each crate that inherits `homepage.workspace = true`: the workspace manifest sets

@@ -36,6 +36,8 @@ mod collection_changed_event_manager_tests;
 
 mod clipboard_helper;
 mod primary_selection_helper;
+#[cfg(feature = "language-binding")]
+pub use clipboard_helper::set_clipboard_error_raiser;
 pub(crate) use clipboard_helper::ClipboardHelper;
 pub(crate) use primary_selection_helper::PrimarySelectionHelper;
 

@@ -1119,7 +1119,19 @@ pub unsafe extern "C" fn ferro_livecharts_core_as_date(ticks: f64, out: *mut Fer
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_livecharts::as_date(ticks);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::utilities::DateTime>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::utilities::DateTime>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::as_date` (generated; see `include/ferroui_livecharts_core.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_core_as_date_by_value(ticks: f64, out: *mut ::ferroui_capi_base::FerroBaseDateTime) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_livecharts::as_date(ticks);
+        out.set(::ferroui_capi_base::FerroBaseDateTime::from_rust(&result));
         Ok(())
     })
 }
@@ -1131,7 +1143,19 @@ pub unsafe extern "C" fn ferro_livecharts_core_as_time_span(ticks: f64, out: *mu
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_livecharts::as_time_span(ticks);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::as_time_span` (generated; see `include/ferroui_livecharts_core.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_core_as_time_span_by_value(ticks: f64, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_livecharts::as_time_span(ticks);
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -1239,7 +1263,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_annular_sector_path(center: ::fer
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_livecharts::pie_chart_engine::annular_sector_path(center.into_rust()?, inner, outer, start_degrees, sweep_degrees);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::PathCommand>))?;
         Ok(())
     })
 }
@@ -1251,7 +1275,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_rounded_annular_sector_path(cente
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         shim::ui()?;
         let result = ::ferroui_livecharts::pie_chart_engine::rounded_annular_sector_path(center.into_rust()?, inner, outer, start_degrees, sweep_degrees, corner_radius, inverted);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::PathCommand>))?;
         Ok(())
     })
 }
@@ -1290,7 +1314,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_sankey_layout(nodes: *const Ferro
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::sankey_chart_engine::SankeyLayout>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::sankey_chart_engine::SankeyLayout>(result));
         Ok(())
     })
 }
@@ -1532,7 +1556,7 @@ pub unsafe extern "C" fn ferro_axis_scale_new(axis: FerroHandle, min: f64, max: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::AxisScale>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::AxisScale>(result));
             Ok(())
         })?;
         Ok(())
@@ -1789,7 +1813,7 @@ pub unsafe extern "C" fn ferro_default_tooltip_primitives(this: FerroHandle, ori
         let background = ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::PaintStyle>(background)?;
         ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::DefaultTooltip, _>(this, |receiver| {
             let result = ::ferroui_livecharts::DefaultTooltip::primitives(receiver, origin.into_rust()?, crate::livecharts_core::enums::pop_up_placement_from(placement)?, control.into_rust()?, background, text.into_rust()?);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::Primitive>))?;
             Ok(())
         })?;
         Ok(())
@@ -1895,6 +1919,18 @@ pub unsafe extern "C" fn ferro_circle_easing_function_ease_in_out(t: f64, out: *
     })
 }
 
+/// Calls `ferroui_livecharts::easing::EasingError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_easing_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::livecharts_core::enums::easing_error_from(this)?;
+        let result = ::ferroui_livecharts::easing::EasingError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::easing::CubicBezierEasingFunction::new` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_livecharts_core_cubic_bezier_easing_function_new(x1: f64, y1: f64, x2: f64, y2: f64, out: *mut FerroHandle) -> FerroStatus {
@@ -1904,7 +1940,7 @@ pub unsafe extern "C" fn ferro_livecharts_core_cubic_bezier_easing_function_new(
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::easing::CubicBezierEasingFunction>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::easing::CubicBezierEasingFunction>(result));
         Ok(())
     })
 }
@@ -2499,7 +2535,7 @@ pub unsafe extern "C" fn ferro_control_coordinates_projector_new(map_width: f64,
         let out = unsafe { shim::out(out) }?;
         let bounds = ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::GeographicBounds>(bounds)?;
         let result = ::ferroui_livecharts::geo::ControlCoordinatesProjector::new(map_width, map_height, offset_x, offset_y, bounds);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::geo::ControlCoordinatesProjector>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::geo::ControlCoordinatesProjector>(result));
         Ok(())
     })
 }
@@ -2743,7 +2779,7 @@ pub unsafe extern "C" fn ferro_drawn_map_layers(this: FerroHandle, buffer: *mut 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::DrawnMap, _>(this, |receiver| {
             let result = ::ferroui_livecharts::DrawnMap::layers(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::MapLayer>))?;
             Ok(())
         })?;
         Ok(())
@@ -2830,7 +2866,7 @@ pub unsafe extern "C" fn ferro_geographic_bounds_new(min_latitude: f64, max_lati
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_livecharts::GeographicBounds::new(min_latitude, max_latitude, min_longitude, max_longitude);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::GeographicBounds>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::GeographicBounds>(result));
         Ok(())
     })
 }
@@ -2940,7 +2976,7 @@ pub unsafe extern "C" fn ferro_map_projector_as_orthographic(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::MapProjector, _>(this, |receiver| {
             let result = ::ferroui_livecharts::MapProjector::as_orthographic(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert_cloned::<::ferroui_livecharts::geo::OrthographicProjector>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_cloned_value::<::ferroui_livecharts::geo::OrthographicProjector>(result));
             Ok(())
         })?;
         Ok(())
@@ -3024,7 +3060,7 @@ pub unsafe extern "C" fn ferro_mercator_projector_new(map_width: f64, map_height
         let out = unsafe { shim::out(out) }?;
         let bounds = ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::GeographicBounds>(bounds)?;
         let result = ::ferroui_livecharts::geo::MercatorProjector::new(map_width, map_height, offset_x, offset_y, bounds);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::geo::MercatorProjector>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::geo::MercatorProjector>(result));
         Ok(())
     })
 }
@@ -3140,7 +3176,7 @@ pub unsafe extern "C" fn ferro_orthographic_projector_new(map_width: f64, map_he
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_livecharts::geo::OrthographicProjector::new(map_width, map_height, offset_x, offset_y, center_lon, center_lat);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::geo::OrthographicProjector>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::geo::OrthographicProjector>(result));
         Ok(())
     })
 }
@@ -3306,7 +3342,7 @@ pub unsafe extern "C" fn ferro_heat_land_new(name: *const c_char, name_length: i
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_livecharts::HeatLand::new(name, value);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::HeatLand>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::HeatLand>(result));
         Ok(())
     })
 }
@@ -3707,6 +3743,18 @@ pub unsafe extern "C" fn ferro_coordinate_is_finite(this: *const crate::livechar
     })
 }
 
+/// Calls `ferroui_livecharts::Coordinate::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_coordinate_to_string(this: *const crate::livecharts_core::FerroLivechartsCoreCoordinate, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_livecharts::Coordinate::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::Error::EMPTY` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_error_empty(out: *mut crate::livecharts_core::FerroLivechartsCoreError) -> FerroStatus {
@@ -3966,7 +4014,7 @@ pub unsafe extern "C" fn ferro_axis_limit_new(min: f64, max: f64, min_delta: f64
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_livecharts::measure::AxisLimit::new(min, max, min_delta, data_min, data_max);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::measure::AxisLimit>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::measure::AxisLimit>(result));
         Ok(())
     })
 }
@@ -4125,6 +4173,18 @@ pub unsafe extern "C" fn ferro_polar_scaler_to_chart_values(this: FerroHandle, p
     })
 }
 
+/// Calls `ferroui_livecharts::measure::ScaleError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scale_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::livecharts_core::enums::scale_error_from(this)?;
+        let result = ::ferroui_livecharts::measure::ScaleError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::measure::Scaler::new` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_scaler_new(pixel_start: f64, pixel_size: f64, min: f64, max: f64, orientation: i32, inverted: bool, out: *mut FerroHandle) -> FerroStatus {
@@ -4134,7 +4194,7 @@ pub unsafe extern "C" fn ferro_scaler_new(pixel_start: f64, pixel_size: f64, min
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::measure::Scaler>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::measure::Scaler>(result));
         Ok(())
     })
 }
@@ -4148,7 +4208,7 @@ pub unsafe extern "C" fn ferro_scaler_with_min_step(pixel_start: f64, pixel_size
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::measure::Scaler>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::measure::Scaler>(result));
         Ok(())
     })
 }
@@ -4162,7 +4222,7 @@ pub unsafe extern "C" fn ferro_scaler_logarithmic(pixel_start: f64, pixel_size: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::measure::Scaler>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::measure::Scaler>(result));
         Ok(())
     })
 }
@@ -4281,6 +4341,34 @@ pub unsafe extern "C" fn ferro_property_definition_get_motion(this: FerroHandle,
                 out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_livecharts::motion::MotionInfo>(result));
                 Ok(())
             })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::motion::PropertyDefinition::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_property_definition_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::motion::PropertyDefinition, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::motion::PropertyDefinition::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::motion::PropertyError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_property_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::motion::PropertyError, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::motion::PropertyError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -4562,6 +4650,20 @@ pub unsafe extern "C" fn ferro_brush_space_reference_rect(this: i32, size: ::fer
         let clip = if has_clip { Some(clip.into_rust()?) } else { None };
         let result = ::ferroui_livecharts::BrushSpace::reference_rect(receiver, size.into_rust()?, plot.into_rust()?, clip);
         match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::paint::PaintError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_paint_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::paint::PaintError, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::paint::PaintError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
         Ok(())
     })
 }
@@ -4931,6 +5033,20 @@ pub unsafe extern "C" fn ferro_sankey_chart_engine_measure(size: ::ferroui_capi_
     })
 }
 
+/// Calls `ferroui_livecharts::ChartError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_livecharts_core_chart_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::ChartError, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::ChartError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::PaintStyle::fill` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_paint_style_fill(color: ::ferroui_capi_base::FerroBaseColor, out: *mut FerroHandle) -> FerroStatus {
@@ -4998,7 +5114,7 @@ pub unsafe extern "C" fn ferro_tooltip_label_parts_of(name: *const c_char, name_
         let name = unsafe { shim::text(name, name_length) }?;
         let header = unsafe { shim::text(header, header_length) }?;
         let result = ::ferroui_livecharts::TooltipLabelParts::of(name, header);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::TooltipLabelParts>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::TooltipLabelParts>(result));
         Ok(())
     })
 }
@@ -5196,6 +5312,18 @@ pub unsafe extern "C" fn ferro_series_default_data_padding(kind: i32, out: *mut 
     })
 }
 
+/// Calls `ferroui_livecharts::Series::from_values` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_series_from_values(kind: i32, values: *const f64, values_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let values = unsafe { shim::slice(values, values_count) }?;
+        let result = ::ferroui_livecharts::Series::from_values(crate::livecharts_core::enums::series_kind_from(kind)?, values.to_vec());
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::Series>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_livecharts::Series::color` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_series_color(this: FerroHandle, index: i64, out: *mut ::ferroui_capi_base::FerroBaseColor) -> FerroStatus {
@@ -5357,7 +5485,7 @@ pub unsafe extern "C" fn ferro_treemap_node_new(value: f64, name: *const c_char,
         let out = unsafe { shim::out(out) }?;
         let name = unsafe { shim::text(name, name_length) }?;
         let result = ::ferroui_livecharts::TreemapNode::new(value, name);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::TreemapNode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::TreemapNode>(result));
         Ok(())
     })
 }
@@ -5370,7 +5498,7 @@ pub unsafe extern "C" fn ferro_treemap_node_with_children(name: *const c_char, n
         let name = unsafe { shim::text(name, name_length) }?;
         let children = unsafe { shim::slice(children, children_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::TreemapNode>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_livecharts::TreemapNode::with_children(name, children);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::TreemapNode>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_livecharts::TreemapNode>(result));
         Ok(())
     })
 }
@@ -5408,7 +5536,7 @@ pub unsafe extern "C" fn ferro_treemap_chart_engine_layout(nodes: *const FerroHa
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         let nodes = unsafe { shim::slice(nodes, nodes_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::TreemapNode>(h)).collect::<shim::Outcome<Vec<_>>>()?;
         let result = ::ferroui_livecharts::TreemapChartEngine::layout(&nodes, rect.into_rust()?, padding);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::treemap_chart_engine::TreemapTile>))?;
         Ok(())
     })
 }
@@ -5453,6 +5581,18 @@ pub unsafe extern "C" fn ferro_drawn_property_setter_text(property_name: *const 
         let value = unsafe { shim::text(value, value_length_) }?;
         let result = ::ferroui_livecharts::DrawnPropertySetter::text(property_name, value);
         out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::DrawnPropertySetter>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::DrawnPropertiesDictionary::new` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_drawn_properties_dictionary_new(setters: *const FerroHandle, setters_count: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let setters = unsafe { shim::slice(setters, setters_count) }?.iter().map(|&h| ::ferroui_capi_base::opaque::clone_value::<::ferroui_livecharts::DrawnPropertySetter>(h)).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_livecharts::DrawnPropertiesDictionary::new(setters);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_livecharts::DrawnPropertiesDictionary>(result));
         Ok(())
     })
 }
@@ -5534,6 +5674,20 @@ pub unsafe extern "C" fn ferro_drawn_properties_dictionary_is_empty(this: FerroH
         ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::DrawnPropertiesDictionary, _>(this, |receiver| {
             let result = ::ferroui_livecharts::DrawnPropertiesDictionary::is_empty(receiver);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_livecharts::visual_states::StateError::to_string` (generated; see `include/ferroui_livecharts_core.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_state_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_livecharts::visual_states::StateError, _>(this, |receiver| {
+            let result = ::ferroui_livecharts::visual_states::StateError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

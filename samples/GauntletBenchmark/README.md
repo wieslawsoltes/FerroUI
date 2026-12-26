@@ -142,8 +142,13 @@ hold the method and the measured results.
 
 `tests/frame_gate.rs` runs **Gauntlet tier 16**, **Still wall tier 20**, and **Patchwork tier 17**
 in a headless window (1280 x 820 points at a scaling of 2, no pointer device) and renders them
-through the compositor into a raster framebuffer or an offscreen Metal texture
-(`GATE_SURFACE=metal`), in the render-thread mode of the desktop. The screens drive their frames
+through the compositor into the surface that `GATE_SURFACE` names (`raster`, a framebuffer, by
+default; `metal`, a texture that is not on screen; `none`, which draws nothing), in the
+render-thread mode of the desktop. On a GPU every frame is drawn on the render thread, or with
+`PERF_PIPELINING=on` in `PERF_BANDS` bands (3), whatever a frame takes; `GATE_PACED=1` ticks at
+the pace of a display of 60 Hz and reports the frames that came late. The pipelines the framework
+keeps for the next start of a program go into a folder that is empty when the test begins and gone
+after it, unless `FERROUI_SHADER_CACHE_DIR` names one. The screens drive their frames
 as in the program; after `GATE_WARMUP` frames (60) it measures `GATE_FRAMES` frames (240) and
 prints, per scenario, a `GATE {...}` JSON line (including over-time distribution metrics and a
 24-bucket sequential `timeline_ms`), a terminal over-time sparkline, and a summary:
@@ -154,6 +159,8 @@ GATE {"bench":"wall/20",...}
 GATE {"bench":"patchwork/17",...}
 ```
 
+Where the system counts them, the line has the instructions of a frame on every thread and the
+cycles of the UI thread and of the render thread (`ui_cycles_per_frame`, `render_cycles_per_frame`).
 The times are milliseconds per frame of the UI thread's busy time, of the render thread's ticks,
 of wall time, and of the sequential per-frame wall distribution (`p50`, `p95`, `p99`, `max`,
 16-frame worst rolling average, early-to-late `drift_ratio`, and hitch `spike_pct`). Set

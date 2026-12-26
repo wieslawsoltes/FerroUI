@@ -95,3 +95,4 @@
 94	method ferroui_designer_language::Schema::style_target
 95	method ferroui_designer_language::Schema::style_setter
 96	method ferroui_designer_language::Schema::validate_style_selector
+97	method ferroui_designer_language::LanguageError::to_string

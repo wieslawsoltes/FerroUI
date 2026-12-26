@@ -172,6 +172,9 @@ impl ColorPaletteResources {
         } else {
             self.colors.borrow_mut().insert(key.to_string(), value);
         }
+        // Nobody is told, as in the reference, but what was answered before is no answer any more.
+        #[cfg(feature = "language-binding")]
+        ferroui_base::controls::resource_answers_changed();
     }
 
     /// The Accent color value.

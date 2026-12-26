@@ -152,6 +152,17 @@ fn of_type_and_is_selector_strings() {
     assert_eq!(Selectors::of_type::<Class1>().target_type(), Some(Class1::TYPE));
 }
 
+// Not from the reference tests: a class of a language binding has its whole name.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_selector_writes_the_name_of_a_class_alone() {
+    for (whole, alone) in [("Shop.Views+Card", "Card"), ("Shop.Card", "Card"), ("Card", "Card"), ("Shop.Cards`1[[System.Int32, System.Runtime]]", "Cards`1")] {
+        assert_eq!(super::type_name_and_class_selector::name_alone(whole), alone);
+        let class: &'static TypeInfo = Box::leak(Box::new(TypeInfo::new(whole, Some(Class1::TYPE))));
+        assert_eq!(Selectors::is_type_info(None, class).to_string(), format!(":is({alone})"));
+    }
+}
+
 // Not from the reference tests: the selectors compiled markup writes name a class by its
 // identity, so that a style for a class the application never creates does not keep the class.
 #[test]
@@ -925,10 +936,10 @@ fn property_equals_selector_should_have_correct_string_representation() {
 fn property_equals_compares_untyped_property_values_by_content() {
     let value: BoxedValue = Rc::new("foo".to_string());
     let property_value: BoxedValue = Rc::new(Some(value.clone()));
-    assert!(PropertyEqualsSelector::compare(&property_value, &value));
-    assert!(PropertyEqualsSelector::compare(&value, &value));
-    assert!(!PropertyEqualsSelector::compare(&boxed(1), &value));
-    assert!(!PropertyEqualsSelector::compare(&boxed(None::<BoxedValue>), &value));
+    assert!(PropertyEqualsSelector::compare_value(&*property_value, &value));
+    assert!(PropertyEqualsSelector::compare_value(&*value, &value));
+    assert!(!PropertyEqualsSelector::compare_value(&*boxed(1), &value));
+    assert!(!PropertyEqualsSelector::compare_value(&*boxed(None::<BoxedValue>), &value));
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -2,7 +2,8 @@ use super::CollectionUtils;
 use crate::Control;
 use ferroui_base::layout::Orientation;
 use ferroui_base::Ref;
-use std::cell::{Cell, Ref as CellRef, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::{Cell, Ref as CellRef};
 
 /// Stores the realized element state for a virtualizing panel that arranges
 /// its children in a stack layout, such as `VirtualizingStackPanel`.
@@ -122,7 +123,7 @@ impl RealizedStackElements {
             self.sizes.borrow_mut().insert(0, size_u);
             self.start_u.set(u);
         } else {
-            panic!("Can only add items to the beginning or end of realized elements.");
+            ferroui_base::refuse!(NotSupported, return, "Can only add items to the beginning or end of realized elements.");
         }
     }
 

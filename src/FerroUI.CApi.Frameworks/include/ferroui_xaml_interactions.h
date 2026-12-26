@@ -70,6 +70,10 @@ FerroStatus ferro_set_clipboard_text_action_text(FerroHandle object, char* buffe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_set_clipboard_text_action_set_text(FerroHandle object, bool has_value, const char* value, int64_t value_length_);
 
+// Calls `ferroui_xaml_interactions::AsyncActionMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_action_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_xaml_interactions::AsyncActionGroup::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_async_action_group_new(FerroHandle* out);

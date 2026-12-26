@@ -84,7 +84,7 @@ impl RelativeSource {
     /// Sets the ancestor level. Panics if it is not positive.
     pub fn set_ancestor_level(&self, value: i32) {
         if value <= 0 {
-            panic!("AncestorLevel may not be set to less than 1.");
+            crate::refuse!(Argument, return, "AncestorLevel may not be set to less than 1.");
         }
         self.ancestor_level.set(value);
     }

@@ -14,7 +14,7 @@ pub(super) fn decode_windows_1252(byte: u8) -> char {
     }
 }
 
-ferroui_system::styled_value!(TextEncoding);
+ferroui_system::styled_value!(shared TextEncoding);
 
 /// Encodings supported by the editor's dependency-free file reader.
 /// Byte-order marks are reported separately from the selected encoding.

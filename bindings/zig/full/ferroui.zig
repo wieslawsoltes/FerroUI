@@ -7828,7 +7828,11 @@ pub const StyledElement = Class(.{ .name = "StyledElement", .id = 417, .creatabl
 /// needed for a renderer to render the control. To traverse the visual tree, use the methods in the
 /// `visual_tree` module.
 pub const Visual = Class(.{ .name = "Visual", .id = 525, .creatable = true, .chain = &.{"Visual", "StyledElement", "Animatable"} });
-/// Implements layout-related functionality for a control.
+/// Implements layout-related functionality for a control. Hot layout fields (`desired_size`,
+/// `hot_sizes`, `previous_measure`, `measure_hold`, `previous_arrange`, and 1-byte packed
+/// `layout_flags`) sit inline for zero-indirection reads during layout passes, while per-window
+/// sparse viewport listeners are tracked in
+/// [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
 pub const Layoutable = Class(.{ .name = "Layoutable", .id = 202, .creatable = true, .chain = &.{"Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for objects that raise routed events.
 pub const Interactive = Class(.{ .name = "Interactive", .id = 180, .creatable = true, .chain = &.{"Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
@@ -8714,8 +8718,9 @@ pub const LinearPointKeyFrame = Class(.{ .name = "LinearPointKeyFrame", .id = 21
 pub const ListBox = Class(.{ .name = "ListBox", .id = 212, .creatable = true, .chain = &.{"ListBox", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// An automation peer which represents a [`ListBox`].
 pub const ListBoxAutomationPeer = Class(.{ .name = "ListBoxAutomationPeer", .id = 213, .creatable = false, .chain = &.{"ListBoxAutomationPeer", "SelectingItemsControlAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });
-/// A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an
-/// [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.
+/// Where the items of a list are now, for a language binding that reads them there: the first of
+/// them, how many there are, and a number that is another one after every change, by which who goes
+/// through the list finds that it is no more the one it began with.
 pub const ListView = Class(.{ .name = "ListView", .id = 216, .creatable = true, .chain = &.{"ListView", "ListViewBase", "SelectingItemsControl", "ItemsControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// The automation peer of a [`ListView`].
 pub const ListViewAutomationPeer = Class(.{ .name = "ListViewAutomationPeer", .id = 217, .creatable = false, .chain = &.{"ListViewAutomationPeer", "ListViewBaseAutomationPeer", "SelectingItemsControlAutomationPeer", "ItemsControlAutomationPeer", "ControlAutomationPeer", "AutomationPeer"} });

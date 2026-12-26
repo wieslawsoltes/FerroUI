@@ -54,7 +54,10 @@ pub struct HierarchicalRow<M: TreeModel> {
     model_index_path: RefCell<IndexPath>,
     // The length of the model index path, which a row keeps for its life (its updates change the
     // indexes, not the depth): the indent is read without the path.
-    depth: usize,
+    depth: u32,
+    // Greater than the one of the row shown before this one, while the row is shown
+    // and has its number (`HierarchicalRows::number_rows`).
+    order: Cell<u64>,
     model: Rc<M>,
 }
 
@@ -87,7 +90,8 @@ impl<M: TreeModel> HierarchicalRow<M> {
             model_notifications: Cell::new(None),
             is_expanded: Cell::new(false),
             show_expander: Cell::new(None),
-            depth: model_index.count(),
+            depth: model_index.count() as u32,
+            order: Cell::new(0),
             model_index_path: RefCell::new(model_index),
             model: model.clone(),
         });
@@ -192,6 +196,14 @@ impl<M: TreeModel> HierarchicalRow<M> {
     /// Whether the model index path of the row is `path` (without cloning the path).
     pub(crate) fn has_model_index_path(&self, path: &IndexPath) -> bool {
         *self.model_index_path.borrow() == *path
+    }
+
+    pub(super) fn order(&self) -> u64 {
+        self.order.get()
+    }
+
+    pub(super) fn set_order(&self, order: u64) {
+        self.order.set(order);
     }
 
     pub fn indent(&self) -> i32 {

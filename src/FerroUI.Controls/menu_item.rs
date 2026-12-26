@@ -93,7 +93,17 @@ impl ControlImpl for MenuItem {
     }
 }
 
-impl FerroObjectImpl for MenuItem {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for MenuItem {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "VisualParent" | "Header" | "Icon" | "IsSelected" | "IsSubMenuOpen" | "Command"
+                | "CommandParameter" | "IsChecked" | "ToggleType" | "GroupName" | "ItemCount"
+        )
+        .into()
+    };
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
 
@@ -178,9 +188,9 @@ impl FerroObjectImpl for MenuItem {
             }
         }
     }
-}
+} }
 
-impl StyledElementImpl for MenuItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for MenuItem {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         // Control attached again, set Hotkey to create a hotkey manager for
         // this control
@@ -233,7 +243,7 @@ impl StyledElementImpl for MenuItem {
 
         this.state.is_subscribed_to_command.set(false);
     }
-}
+} }
 
 impl VisualImpl for MenuItem {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -688,6 +698,7 @@ impl MenuItem {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: HeaderedSelectingItemsControl::construct(),
@@ -707,7 +718,7 @@ impl MenuItem {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Occurs when a [`MenuItem`] without a submenu is clicked.
@@ -1062,7 +1073,7 @@ impl MenuItem {
     fn is_separator_header(value: &Option<BoxedValue>) -> bool {
         value.as_ref().is_some_and(|value| {
             let value: &dyn ferroui_base::AnyValue = &**value;
-            value.downcast_ref::<String>().is_some_and(|text| text == "-")
+            ferroui_base::data::core::ValueTypes::text_of(value).is_some_and(|text| text == "-")
                 || value.downcast_ref::<&'static str>().is_some_and(|text| *text == "-")
         })
     }

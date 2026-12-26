@@ -20,6 +20,11 @@
 #define FERRO_REPEATER_ELEMENT_OWNER_UNIQUE_ID_RESET_POOL 3
 #define FERRO_REPEATER_ELEMENT_OWNER_ANIMATOR 4
 
+/* The members of `ferroui_controls_repeater::ElementRealizationOptions`. */
+#define FERRO_REPEATER_ELEMENT_REALIZATION_OPTIONS_NONE 0
+#define FERRO_REPEATER_ELEMENT_REALIZATION_OPTIONS_FORCE_CREATE 1
+#define FERRO_REPEATER_ELEMENT_REALIZATION_OPTIONS_SUPPRESS_AUTO_RECYCLE 2
+
 /* The members of `ferroui_controls_repeater::FlowLayoutLineAlignment`. */
 #define FERRO_REPEATER_FLOW_LAYOUT_LINE_ALIGNMENT_START 0
 #define FERRO_REPEATER_FLOW_LAYOUT_LINE_ALIGNMENT_CENTER 1
@@ -37,6 +42,12 @@
 #define FERRO_REPEATER_ITEM_COLLECTION_TRANSITION_OPERATION_ADD 0
 #define FERRO_REPEATER_ITEM_COLLECTION_TRANSITION_OPERATION_REMOVE 1
 #define FERRO_REPEATER_ITEM_COLLECTION_TRANSITION_OPERATION_MOVE 2
+
+/* The members of `ferroui_controls_repeater::ItemCollectionTransitionTriggers`. */
+#define FERRO_REPEATER_ITEM_COLLECTION_TRANSITION_TRIGGERS_COLLECTION_CHANGE_ADD 1
+#define FERRO_REPEATER_ITEM_COLLECTION_TRANSITION_TRIGGERS_COLLECTION_CHANGE_REMOVE 2
+#define FERRO_REPEATER_ITEM_COLLECTION_TRANSITION_TRIGGERS_COLLECTION_CHANGE_RESET 4
+#define FERRO_REPEATER_ITEM_COLLECTION_TRANSITION_TRIGGERS_LAYOUT_TRANSITION 8
 
 /* The members of `ferroui_controls_repeater::LinedFlowLayoutError`. */
 #define FERRO_REPEATER_LINED_FLOW_LAYOUT_ERROR_ITEM_INDEX_OUT_OF_BOUNDS 0
@@ -186,6 +197,10 @@ FerroStatus ferro_layout_context_host_item_count(FerroHandle this, int32_t* out)
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layout_context_host_get_item_at(FerroHandle this, int32_t index, FerroHandle* out);
 
+// Calls `ferroui_controls_repeater::LayoutContextHost::get_or_create_element_at`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_layout_context_host_get_or_create_element_at(FerroHandle this, int32_t index, int32_t options, FerroHandle* out);
+
 // Calls `ferroui_controls_repeater::LayoutContextHost::recycle_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_layout_context_host_recycle_element(FerroHandle this, FerroHandle element);
@@ -254,6 +269,10 @@ FerroStatus ferro_build_tree_scheduler_budget_milliseconds(double* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_build_tree_scheduler_set_budget_milliseconds(double value);
 
+// Calls `ferroui_controls_repeater::ElementFactoryError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_element_factory_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_repeater::ElementFactoryGetArgs::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_element_factory_get_args_new(FerroHandle data, FerroHandle parent, FerroHandle* out);
@@ -310,6 +329,14 @@ FerroStatus ferro_element_factory_recycle_element(FerroHandle object, FerroHandl
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_element_factory_as_element_factory(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls_repeater::ItemCollectionTransition::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_item_collection_transition_new(FerroHandle provider, FerroHandle element, int32_t operation, int32_t triggers, FerroHandle* out);
+
+// Calls `ferroui_controls_repeater::ItemCollectionTransition::with_bounds`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_item_collection_transition_with_bounds(FerroHandle provider, FerroHandle element, int32_t triggers, FerroBaseRect old_bounds, FerroBaseRect new_bounds, FerroHandle* out);
+
 // Calls `ferroui_controls_repeater::ItemCollectionTransition::owning_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_item_collection_transition_owning_provider(FerroHandle this, FerroHandle* out);
@@ -321,6 +348,10 @@ FerroStatus ferro_item_collection_transition_element(FerroHandle this, FerroHand
 // Calls `ferroui_controls_repeater::ItemCollectionTransition::operation`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_item_collection_transition_operation(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_controls_repeater::ItemCollectionTransition::triggers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_item_collection_transition_triggers(FerroHandle this, int32_t* out);
 
 // Calls `ferroui_controls_repeater::ItemCollectionTransition::old_bounds`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -934,6 +965,10 @@ FerroStatus ferro_virtualizing_layout_context_get_item_at(FerroHandle object, in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_layout_context_get_or_create_element_at(FerroHandle object, int32_t index, FerroHandle* out);
 
+// Calls `ferroui_controls_repeater::VirtualizingLayoutContext::get_or_create_element_at_with_options`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_virtualizing_layout_context_get_or_create_element_at_with_options(FerroHandle object, int32_t index, int32_t options, FerroHandle* out);
+
 // Calls `ferroui_controls_repeater::VirtualizingLayoutContext::recycle_element`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_virtualizing_layout_context_recycle_element(FerroHandle object, FerroHandle element);
@@ -1105,6 +1140,10 @@ FerroStatus ferro_lined_flow_layout_item_aspect_ratios_clear(FerroHandle this);
 // Calls `ferroui_controls_repeater::LinedFlowLayoutItemAspectRatios::resize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_lined_flow_layout_item_aspect_ratios_resize(FerroHandle this, int64_t size, int32_t reference_index);
+
+// Calls `ferroui_controls_repeater::LinedFlowLayoutError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_lined_flow_layout_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls_repeater::LinedFlowLayoutItemsInfoRequestedEventArgs::items_range_start_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1494,6 +1533,10 @@ FerroStatus ferro_repeater_automation_peer_new(FerroHandle owner, FerroHandle* o
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_repeater_automation_peer_owner(FerroHandle object, FerroHandle* out);
 
+// Calls `ferroui_controls_repeater::selection::SelectionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selection_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_controls_repeater::selection::IndexPath::create_from`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_index_path_create_from(int32_t index, FerroHandle* out);
@@ -1501,6 +1544,10 @@ FerroStatus ferro_index_path_create_from(int32_t index, FerroHandle* out);
 // Calls `ferroui_controls_repeater::selection::IndexPath::create_from_group_and_item_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_index_path_create_from_group_and_item_index(int32_t group_index, int32_t item_index, FerroHandle* out);
+
+// Calls `ferroui_controls_repeater::selection::IndexPath::create_from_indices`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_index_path_create_from_indices(const int32_t* indices, int64_t indices_count, FerroHandle* out);
 
 // Calls `ferroui_controls_repeater::selection::IndexPath::get_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1533,6 +1580,10 @@ FerroStatus ferro_index_path_as_slice_view(FerroHandle this, FerroSlice* out);
 // Calls `ferroui_controls_repeater::selection::IndexPath::clone_with_child_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_index_path_clone_with_child_index(FerroHandle this, int32_t child_index, FerroHandle* out);
+
+// Calls `ferroui_controls_repeater::selection::IndexPath::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_repeater_index_path_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls_repeater::selection::SelectionModel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1673,6 +1724,10 @@ FerroStatus ferro_selection_model_is_selection_invalidated_due_to_collection_cha
 // Calls `ferroui_controls_repeater::selection::SelectionModel::source_from_item`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_selection_model_source_from_item(FerroHandle data, FerroHandle* out);
+
+// Calls `ferroui_controls_repeater::selection::SelectionModel::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_selection_model_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_controls_repeater::selection::SelectionModelChildrenRequestedEventArgs::source`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1863,6 +1918,18 @@ FerroStatus ferro_virtualization_info_remove_pin(FerroHandle this, uint32_t* out
 // Calls `ferroui_controls_repeater::VirtualizationInfo::update_index`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_virtualization_info_update_index(FerroHandle this, int32_t index);
+
+// Calls `ferroui_controls_repeater::selection::IndexPath::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_repeater_index_path_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_controls_repeater::selection::IndexPath::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_repeater_index_path_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_controls_repeater::selection::IndexPath::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_repeater_index_path_value_default(FerroHandle* out);
 
 #ifdef __cplusplus
 }

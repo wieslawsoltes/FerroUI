@@ -276,6 +276,36 @@ impl IPlatformSettings for NativePlatformSettings {
         self.base.energy_saver_changed(handler)
     }
 
+    fn thermal_state(&self) -> ferroui_base::platform::ThermalState {
+        #[cfg(target_os = "macos")]
+        {
+            use objc2::rc::Retained;
+            use objc2::runtime::AnyObject;
+            use objc2::{class, msg_send};
+            // SAFETY: `NSProcessInfo.processInfo.thermalState` returns `NSProcessInfoThermalState`
+            // (`0 = Nominal, 1 = Fair, 2 = Serious, 3 = Critical`) on macOS 10.10.3+.
+            let raw: isize = unsafe {
+                let info: Option<Retained<AnyObject>> = msg_send![class!(NSProcessInfo), processInfo];
+                match info {
+                    Some(info) => msg_send![&*info, thermalState],
+                    None => 0,
+                }
+            };
+            return ferroui_base::platform::ThermalState::from_u8(raw.clamp(0, 3) as u8);
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            self.base.thermal_state()
+        }
+    }
+
+    fn thermal_state_changed(
+        &self,
+        handler: Rc<dyn Fn(ferroui_base::platform::ThermalState)>,
+    ) -> Rc<dyn IDisposable> {
+        self.base.thermal_state_changed(handler)
+    }
+
     fn preferred_application_language(&self) -> String {
         if let Some(language) = self.last_language.borrow().clone() {
             return language;

@@ -17,7 +17,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub struct ScreensRef(pub Rc<Screens>);
 
-ferroui_base::styled_value!(ScreensRef);
+ferroui_base::styled_value!(shared ScreensRef);
 
 impl ScreensRef {
     /// The handle of `value`.

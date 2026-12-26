@@ -48,7 +48,7 @@ impl SourceNode for VisualAncestorElementNode {
         anchor: Option<&Ref<FerroObject>>,
     ) -> Option<BoxedValue> {
         if source.is_some() {
-            panic!("VisualAncestorNode is invalid in conjunction with a binding source.");
+            crate::refuse!(NotSupported, return None, "VisualAncestorNode is invalid in conjunction with a binding source.");
         }
         if target.is::<Visual>() {
             return Some(Rc::new(target.clone()));
@@ -58,7 +58,7 @@ impl SourceNode for VisualAncestorElementNode {
                 return Some(Rc::new(anchor.clone()));
             }
         }
-        panic!("Cannot find an ILogical to get a visual ancestor.");
+        crate::refuse!(State, return None, "Cannot find an ILogical to get a visual ancestor.");
     }
 
     fn should_log_errors(&self, _state: &NodeState, target: &FerroObject) -> bool {

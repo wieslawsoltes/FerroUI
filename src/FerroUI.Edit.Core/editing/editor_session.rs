@@ -20,7 +20,7 @@ use std::cell::{Cell, RefCell};
 use std::fmt;
 use std::rc::{Rc, Weak};
 
-ferroui_system::styled_value!(EditorOptions);
+ferroui_system::styled_value!(shared EditorOptions);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EditorOptions {

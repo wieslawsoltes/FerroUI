@@ -23,6 +23,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_designer_collaboration_host_transfer_chunk_bytes(std::ptr::null_mut()) } < 0, "ferro_designer_collaboration_host_transfer_chunk_bytes");
     assert!(unsafe { ferro_designer_collaboration_host_presence_ttl_ms(std::ptr::null_mut()) } < 0, "ferro_designer_collaboration_host_presence_ttl_ms");
     assert!(unsafe { ferro_host_error_new(0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_host_error_new");
+    assert!(unsafe { ferro_host_error_to_string(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_host_error_to_string");
     assert!(unsafe { ferro_secret_expose(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_secret_expose");
     assert!(unsafe { ferro_request_authority(0, std::ptr::null_mut()) } < 0, "ferro_request_authority");
 }

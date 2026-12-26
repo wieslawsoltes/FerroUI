@@ -87,13 +87,14 @@ ferroui_base::ferro_overrides! {
 
 impl IfElseTrigger {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: StyledElementTrigger::construct(), if_actions: OnceCell::new(), else_actions: OnceCell::new() }
     }
 
     /// Creates a trigger.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the condition that determines which actions are executed. This is a property

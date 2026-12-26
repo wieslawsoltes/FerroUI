@@ -249,7 +249,7 @@ impl<K: Eq + Hash + Clone + Display, V: Clone> FerroDictionary<K, V> {
             let mut inner = self.0.inner.borrow_mut();
             if inner.map.contains_key(&key) {
                 drop(inner);
-                panic!("An item with the same key has already been added. Key: {key}");
+                crate::refuse!(Argument, return, "An item with the same key has already been added. Key: {key}");
             }
             inner.insert(key.clone(), value.clone());
         }

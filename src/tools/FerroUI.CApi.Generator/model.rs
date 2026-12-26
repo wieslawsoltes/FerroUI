@@ -10,6 +10,7 @@ use crate::ids::{item_id, IdTable};
 use crate::items::HAND_WRITTEN_CRATE;
 use crate::items::{crate_items, opaque_types, value_structs, ApiItem, Status};
 use crate::json::Json;
+use crate::pure::PureFunction;
 use crate::shims::{areas_json, generate, Generated};
 use crate::workspace::{discover, CrateInfo};
 use std::collections::BTreeMap;
@@ -34,6 +35,8 @@ pub struct Extraction {
     pub notes: Vec<String>,
     /// The generated functions of the areas.
     pub generated: Generated,
+    /// The functions of the C structs that only compute, with their bodies.
+    pub pure: Vec<PureFunction>,
 }
 
 fn read_optional(path: &Path) -> Option<String> {
@@ -69,6 +72,16 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
                 .iter()
                 .map(|warning| format!("{}: {warning}", api.info.ident)),
         );
+    }
+    // `ferroui-geometry` was extracted out of `ferroui-base` with full `pub use` re-exports
+    // (Track 7 / #1775). Fold its items into `ferroui_base` so every `FerroBase*` geometry C ABI
+    // function keeps its area, header, and stable ID.
+    if let (Some(geom_idx), Some(base_idx)) = (
+        workspace.crate_index("ferroui_geometry"),
+        workspace.crate_index("ferroui_base"),
+    ) {
+        let geom_items = std::mem::take(&mut items[geom_idx]);
+        items[base_idx].extend(geom_items);
     }
     // The typed functions of the areas (#2096): their files, and the status of what they cover.
     let hand_written = hand_written_names(root, &workspace, &items);
@@ -125,10 +138,18 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
         crate_table.text(),
     ));
     files.extend(generated.files.iter().cloned());
+    let exported: HashSet<&str> = items
+        .iter()
+        .flatten()
+        .filter(|(_, item)| item.status == Status::Generated)
+        .map(|(_, item)| item.path.as_str())
+        .collect();
+    let pure = crate::pure::read(&workspace, &values, &exported);
     Ok(Extraction {
         members,
         workspace,
         generated,
+        pure,
         items,
         crate_ids,
         files,
@@ -255,6 +276,7 @@ impl Extraction {
             .with("crates", Json::Array(crates))
             .with("coverage", coverage)
             .with("model_fingerprint", fnv1a(&tables))
+            .with("pure", crate::pure::to_json(&self.pure))
             .with("facts", facts.to_json())
     }
 

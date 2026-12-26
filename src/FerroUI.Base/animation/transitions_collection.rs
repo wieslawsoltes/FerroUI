@@ -38,7 +38,7 @@ impl Transitions {
     fn validate(item: &Rc<dyn ITransition>) {
         let property = item.property();
         if property.is_direct() {
-            panic!("Cannot animate direct property {} on {}.", property, item.debug_display());
+            crate::refuse!(State, return, "Cannot animate direct property {} on {}.", property, item.debug_display());
         }
     }
 }

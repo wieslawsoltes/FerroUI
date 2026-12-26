@@ -30,3 +30,6 @@
 29	method ferroui_designer_collaboration::DocumentReplica::has_sequence_gaps
 30	method ferroui_designer_collaboration::DocumentReplica::snapshot
 31	method ferroui_designer_collaboration::DocumentReplica::prune_presence
+32	method ferroui_designer_collaboration::CollaborationError::to_string
+33	method ferroui_designer_collaboration::OperationId::value_equals
+34	method ferroui_designer_collaboration::OperationId::value_hash

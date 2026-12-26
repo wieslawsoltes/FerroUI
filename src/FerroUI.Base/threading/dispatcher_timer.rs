@@ -126,6 +126,13 @@ impl DispatcherTimer {
         &self.dispatcher
     }
 
+    /// Gets the priority at which the timer ticks. For tests that want to
+    /// know the timers of a control from those that draw.
+    #[doc(hidden)]
+    pub fn priority(&self) -> DispatcherPriority {
+        self.priority
+    }
+
     /// Gets whether the timer is running.
     pub fn is_enabled(&self) -> bool {
         self.is_enabled.get()
@@ -158,7 +165,7 @@ impl DispatcherTimer {
         }
 
         if update_os_timer {
-            self.dispatcher.reschedule_timers();
+            self.dispatcher.update_timer_due_time(self);
         }
     }
 
@@ -277,7 +284,7 @@ impl DispatcherTimer {
 
         self.due_time_in_ms.set(self.dispatcher.now() + self.interval.get().as_millis() as i64);
 
-        if self.interval.get().as_millis() == 0 && self.dispatcher.check_access() {
+        if self.interval.get().is_zero() && self.dispatcher.check_access() {
             // shortcut - just promote the item now
             self.promote();
         } else {

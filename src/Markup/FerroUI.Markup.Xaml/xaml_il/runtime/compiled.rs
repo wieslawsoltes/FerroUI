@@ -13,6 +13,7 @@ use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt::Display;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
 use ferroui_base::controls::{INameScope, NameScope, NameScopeRef, NameScopeValueError};
@@ -26,14 +27,15 @@ use ferroui_base::data::core::{
 };
 use ferroui_base::data::core::plugins::PropertyAccessorFactory;
 use ferroui_base::data::{
-    BindingBase, BindingError, BindingPriority, CompiledBindingPath, CompiledBindingPathBuilder, PathBindBackInvoke,
+    BindingBase, BindingError, BindingPriority, CompiledBinding, CompiledBindingPath, CompiledBindingPathBuilder,
+    CompiledBindingPathElementKind, PathBindBackInvoke,
     PathEventHandlerInvoke, PathFunctionArgument, PathFunctionInvoke,
 };
 use ferroui_base::metadata::{MarkupInvoke, MarkupProperty, MarkupType};
 use ferroui_base::metadata::typed_path::{TypedPathGetter, TypedPathProbe, TypedPathSetter};
 use ferroui_base::AnyValue;
 use ferroui_base::styling::{Setter, SetterBase, StyleBase};
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, ObjectType, Ref, StyledElement, TypeInfo, UnsetValueType};
+use ferroui_base::{BoxedValue, FerroObject, FerroProperty, ObjectType, Ref, StyledElement, TypeInfo, UnsetValueType, Visual};
 
 use super::{
     DeferredContent, DeferredContentBuilder, FerroXamlIlXmlNamespaceInfo, FrameworkContextServices,
@@ -392,7 +394,7 @@ pub fn name_scope_of(parent: Option<&Rc<dyn IServiceProvider>>) -> Option<Rc<dyn
 /// is passed as it is.
 pub fn setter_value(setter: &ferroui_base::styling::Setter, value: MarkupValue) -> MarkupValue {
     let (Some(boxed), Some(property)) = (&value, setter.property()) else { return value };
-    let target = ValueType::new(property.property_type(), property.property_type_name());
+    let target = ferroui_base::type_names::value_type_of(property);
     let boxed = match target.is_object() {
         true => untyped_object_form(boxed).unwrap_or_else(|| boxed.clone()),
         false => boxed.clone(),
@@ -473,8 +475,12 @@ pub fn add_dynamic_resource_setter_with_parent(
     use crate::markup_extensions::DynamicResourceExtension;
     let setter = new_setter_with_parent(context, property);
     let extension = DynamicResourceExtension::__markup_new_1(string_object(key));
-    let provided = provide_value(context, setter_value_property(), &extension, DynamicResourceExtension::__markup_ProvideValue_0);
-    add_setter_value_with_parent(context, style, &setter, to_object(provided.clone()));
+    // A setter gives its value to an element, where the expression looks the resource up from the element for its theme
+    // variant: what `ProvideValue` takes from the place (an anchor, a theme variant) is for other targets, so it is not
+    // asked for. A development build with hot reload records the extension there, and asks.
+    #[cfg(all(feature = "hot-reload", debug_assertions))]
+    let extension = provide_value(context, setter_value_property(), &extension, DynamicResourceExtension::__markup_ProvideValue_0);
+    add_setter_value_with_parent(context, style, &setter, to_object(extension));
 }
 
 /// `{DynamicResource key}` as the value of the registered property `property` of `target`:
@@ -558,15 +564,13 @@ pub fn bind_template_binding(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
-    use ferroui_base::data::TemplateBinding;
     // The binding the statements create provides itself, a binding by its type: the cast of the
     // binding setter cannot fail (so `line`, `position` name no error), and nothing keeps the
     // binding after its expression is made, which copies what it reads from the binding. It is
     // made in place, not shared.
     let _ = (line, position);
-    let binding = TemplateBinding::default();
-    binding.set_property(Some(source));
-    let _ = target.bind_binding(property, &binding);
+    // Nothing asks for the expression: an element of a template that has none follows the templated parent all the same.
+    target.bind_to_templated_parent(property, source);
     Ok(())
 }
 
@@ -1011,6 +1015,138 @@ fn path_property_of(
     }
 }
 
+/// Raw function-pointer getter shim for [`FnPtrPropertyInfo`].
+type RawGetShim = fn(*const (), &MarkupValue, &'static str) -> Result<MarkupValue, BindingError>;
+/// Raw function-pointer setter shim for [`FnPtrPropertyInfo`].
+type RawSetShim = fn(*const (), &MarkupValue, MarkupValue, &'static str) -> Result<(), BindingError>;
+
+#[cold]
+#[inline(never)]
+fn typed_owner_error(name: &str, expected: &str, owner: &MarkupValue) -> BindingError {
+    BindingError::message(format!(
+        "{name}: the owner is not a {expected} ({})",
+        owner.as_ref().map_or("null", |owner| owner.type_name())
+    ))
+}
+
+#[cold]
+#[inline(never)]
+fn typed_value_error(name: &str, expected: &str) -> BindingError {
+    BindingError::message(format!("{name}: the value is not a {expected}"))
+}
+
+#[cold]
+#[inline(never)]
+fn fn_ptr_no_setter(name: &str) -> BindingError {
+    BindingError::message(format!("Property {name} doesn't have a setter"))
+}
+
+/// Non-generic [`IPropertyInfo`] backed directly by raw function pointers instead of
+/// per-`(This, V)` boxed `Rc<dyn Fn>` closures.
+struct FnPtrPropertyInfo {
+    name: &'static str,
+    property_type: ValueType,
+    cached_boxed_boolean: bool,
+    raw_get: *const (),
+    get_shim: RawGetShim,
+    raw_set: Option<(*const (), RawSetShim)>,
+}
+
+impl FnPtrPropertyInfo {
+    fn read_owner(&self, owner: MarkupValue) -> Result<Option<BoxedValue>, BindingError> {
+        let value = (self.get_shim)(self.raw_get, &owner, self.name)?.map(normalize_object);
+        if self.cached_boxed_boolean {
+            if let Some(value) = value.as_ref().and_then(|value| value.downcast_ref::<bool>()) {
+                return Ok(Some(ferroui_base::utilities::BooleanBoxes::box_(*value)));
+            }
+        }
+        Ok(value)
+    }
+
+    fn write_owner(&self, owner: MarkupValue, value: Option<&BoxedValue>) -> Result<(), BindingError> {
+        let Some((raw_set, set_shim)) = self.raw_set else {
+            return Err(fn_ptr_no_setter(self.name));
+        };
+        let value = match value {
+            Some(value) if self.property_type.is_object() => object_assignment_value(Some(value.clone())),
+            other => other.cloned(),
+        };
+        set_shim(raw_set, &owner, value, self.name)
+    }
+}
+
+impl IPropertyInfo for FnPtrPropertyInfo {
+    fn name(&self) -> &str {
+        self.name
+    }
+
+    fn get(&self, target: &dyn AnyValue) -> Option<BoxedValue> {
+        self.try_get(target).ok().flatten()
+    }
+
+    fn try_get(&self, target: &dyn AnyValue) -> Result<Option<BoxedValue>, BindingError> {
+        self.read_owner(owner_handle(target)?)
+    }
+
+    fn set(&self, target: &dyn AnyValue, value: Option<&BoxedValue>) -> Result<(), BindingError> {
+        self.write_owner(owner_handle(target)?, value)
+    }
+
+    fn get_boxed(&self, target: &BoxedValue) -> Option<BoxedValue> {
+        self.try_get_boxed(target).ok().flatten()
+    }
+
+    fn try_get_boxed(&self, target: &BoxedValue) -> Result<Option<BoxedValue>, BindingError> {
+        self.read_owner(Some(target.clone()))
+    }
+
+    fn set_boxed(&self, target: &BoxedValue, value: Option<&BoxedValue>) -> Result<(), BindingError> {
+        self.write_owner(Some(target.clone()), value)
+    }
+
+    fn can_set(&self) -> bool {
+        self.raw_set.is_some()
+    }
+
+    fn can_get(&self) -> bool {
+        true
+    }
+
+    fn property_type(&self) -> ValueType {
+        self.property_type
+    }
+}
+
+#[inline(never)]
+fn raw_get_shim<This: Clone + 'static, V: Clone + PartialEq + 'static>(
+    raw_fn: *const (),
+    owner: &MarkupValue,
+    name: &'static str,
+) -> Result<MarkupValue, BindingError> {
+    // SAFETY: `raw_fn` was cast from `fn(&This) -> V` in `typed_path_property::<This, V>`.
+    let get: fn(&This) -> V = unsafe { std::mem::transmute(raw_fn) };
+    if let Some(this) = owner.as_ref().and_then(|owner| owner.downcast_ref::<This>()) {
+        return Ok(into_markup_value(get(this)));
+    }
+    let this = typed_owner::<This>(owner, name)?;
+    Ok(into_markup_value(get(&this)))
+}
+
+#[inline(never)]
+fn raw_set_shim<This: Clone + 'static, V: Clone + PartialEq + 'static>(
+    raw_fn: *const (),
+    owner: &MarkupValue,
+    value: MarkupValue,
+    name: &'static str,
+) -> Result<(), BindingError> {
+    // SAFETY: `raw_fn` was cast from `fn(&This, V)` in `typed_path_property::<This, V>`.
+    let set: fn(&This, V) = unsafe { std::mem::transmute(raw_fn) };
+    let this = typed_owner::<This>(owner, name)?;
+    let value = from_markup_value::<V>(&value).ok_or_else(|| typed_value_error(name, ferroui_base::type_names::type_name::<V>()))?;
+    set(&this, value);
+    Ok(())
+}
+
 /// The element of a compiled binding path for the plain (declared) instance property `name`
 /// through the typed functions its declaration generated (#1492): `get` is
 /// `__markup_get_<Name>`, `set` is `__markup_set_<Name>` when the property has an infallible
@@ -1029,34 +1165,22 @@ pub fn typed_path_property<This: Clone + 'static, V: Clone + PartialEq + 'static
     get: fn(&This) -> V,
     set: Option<fn(&This, V)>,
 ) -> CompiledBindingPathBuilder {
-    let make = || {
-        let get: TypedGet = Rc::new(move |owner: &MarkupValue| {
-            // The owner as it is when it is of the type the function takes, without a clone.
-            if let Some(this) = owner.as_ref().and_then(|owner| owner.downcast_ref::<This>()) {
-                return Ok(into_markup_value(get(this)));
-            }
-            let this = typed_owner::<This>(owner, name)?;
-            Ok(into_markup_value(get(&this)))
-        });
-        let set: Option<TypedSet> = set.map(|set| {
-            Rc::new(move |owner: &MarkupValue, value: MarkupValue| {
-                let this = typed_owner::<This>(owner, name)?;
-                let value = from_markup_value::<V>(&value).ok_or_else(|| {
-                    BindingError::message(format!(
-                        "{name}: the value is not a {}",
-                        std::any::type_name::<V>()
-                    ))
-                })?;
-                set(&this, value);
-                Ok(())
-            }) as TypedSet
-        });
-        (get, set)
-    };
     let property_type = property_type.unwrap_or_else(ValueType::of::<V>);
+    let raw_get = get as *const ();
+    let raw_set = set.map(|s| (s as *const (), raw_set_shim::<This, V> as RawSetShim));
     // The type of the owner is part of the key: two getters of the same code can share an address.
-    let key = (get as usize, TypeId::of::<This>(), name);
-    typed_path_property_of(builder, key, name, property_type, cached_boxed_boolean, accepts_null, &make)
+    let key = (raw_get as usize, TypeId::of::<This>(), name);
+    typed_path_property_of(
+        builder,
+        key,
+        name,
+        property_type,
+        cached_boxed_boolean,
+        accepts_null,
+        raw_get,
+        raw_get_shim::<This, V>,
+        raw_set,
+    )
 }
 
 /// The parts of the typed element of a plain property whose path is this single property
@@ -1078,26 +1202,17 @@ pub fn typed_path_parts<This: 'static, V: 'static>(
     (TypedPathProbe::new(), Some(getter), setter)
 }
 
-/// The getter of [`typed_path_property`] over the owner in its untyped form.
-type TypedGet = Rc<dyn Fn(&MarkupValue) -> Result<MarkupValue, BindingError>>;
-/// The setter of [`typed_path_property`] over the owner in its untyped form.
-type TypedSet = Rc<dyn Fn(&MarkupValue, MarkupValue) -> Result<(), BindingError>>;
-
 /// The owner of a typed accessor as the type its function takes, with the conversions an
 /// invoker of the declaration applies to it.
+#[inline(never)]
 fn typed_owner<This: Clone + 'static>(owner: &MarkupValue, name: &str) -> Result<This, BindingError> {
-    from_markup_value::<This>(owner).ok_or_else(|| {
-        BindingError::message(format!(
-            "{name}: the owner is not a {} ({})",
-            std::any::type_name::<This>(),
-            owner.as_ref().map_or("null", |owner| owner.type_name())
-        ))
-    })
+    from_markup_value::<This>(owner).ok_or_else(|| typed_owner_error(name, ferroui_base::type_names::type_name::<This>(), owner))
 }
 
 /// The part of [`typed_path_property`] that does not depend on the types: the description,
 /// cached per getter (`key`: its address, the type of the owner and the name) and thread, and the
 /// element over it.
+#[allow(clippy::too_many_arguments)]
 #[inline(never)]
 fn typed_path_property_of(
     builder: &CompiledBindingPathBuilder,
@@ -1106,7 +1221,9 @@ fn typed_path_property_of(
     property_type: ValueType,
     cached_boxed_boolean: bool,
     accepts_null: bool,
-    make: &dyn Fn() -> (TypedGet, Option<TypedSet>),
+    raw_get: *const (),
+    get_shim: RawGetShim,
+    raw_set: Option<(*const (), RawSetShim)>,
 ) -> CompiledBindingPathBuilder {
     ferroui_base::ferro_thread_local! {
         static INFOS: RefCell<HashMap<(usize, TypeId, &'static str), Rc<dyn IPropertyInfo>>> = RefCell::new(HashMap::new());
@@ -1114,8 +1231,14 @@ fn typed_path_property_of(
     let info = match INFOS.with(|infos| infos.borrow().get(&key).cloned()) {
         Some(info) => info,
         None => {
-            let (get, set) = make();
-            let info = new_typed_property_info(name, property_type, cached_boxed_boolean, get, set);
+            let info: Rc<dyn IPropertyInfo> = Rc::new(FnPtrPropertyInfo {
+                name,
+                property_type,
+                cached_boxed_boolean,
+                raw_get,
+                get_shim,
+                raw_set,
+            });
             INFOS.with(|infos| infos.borrow_mut().insert(key, info.clone()));
             info
         }
@@ -1125,55 +1248,6 @@ fn typed_path_property_of(
         true => builder.property_with(info, factory, true),
         false => builder.property(info, factory),
     }
-}
-
-/// The description of a property over typed accessors, with the four accessor forms
-/// [`new_clr_property_info`] gives a declared property: the owner as an object of the object
-/// model or as a boxed value, the result in the form of the value of a node.
-fn new_typed_property_info(
-    name: &'static str,
-    property_type: ValueType,
-    cached_boxed_boolean: bool,
-    get: TypedGet,
-    set: Option<TypedSet>,
-) -> Rc<dyn IPropertyInfo> {
-    let read = move |owner: MarkupValue| -> Result<Option<BoxedValue>, BindingError> {
-        let value = get(&owner)?.map(normalize_object);
-        if cached_boxed_boolean {
-            if let Some(value) = value.as_ref().and_then(|value| value.downcast_ref::<bool>()) {
-                return Ok(Some(ferroui_base::utilities::BooleanBoxes::box_(*value)));
-            }
-        }
-        Ok(value)
-    };
-    let read = Rc::new(read);
-    // An object passed to a property of type `object` is handed over in the untyped form.
-    let write = set.map(|set| {
-        Rc::new(move |owner: MarkupValue, value: Option<&BoxedValue>| {
-            let value = match value {
-                Some(value) if property_type.is_object() => object_assignment_value(Some(value.clone())),
-                other => other.cloned(),
-            };
-            set(&owner, value)
-        })
-    });
-    let getter: FalliblePropertyGetter = {
-        let read = read.clone();
-        Rc::new(move |target: &dyn AnyValue| read(owner_handle(target)?))
-    };
-    let boxed_getter: BoxedPropertyGetter = Rc::new(move |target: &BoxedValue| read(Some(target.clone())));
-    let setter: Option<PropertySetter> = write.clone().map(|write| {
-        Rc::new(move |target: &dyn AnyValue, value: Option<&BoxedValue>| write(owner_handle(target)?, value))
-            as PropertySetter
-    });
-    let boxed_setter: Option<BoxedPropertySetter> = write.map(|write| {
-        Rc::new(move |target: &BoxedValue, value: Option<&BoxedValue>| write(Some(target.clone()), value))
-            as BoxedPropertySetter
-    });
-    Rc::new(
-        ClrPropertyInfo::new_fallible(name, Some(getter), setter, property_type)
-            .with_boxed_accessors(Some(boxed_getter), boxed_setter),
-    )
 }
 
 /// The element of a compiled binding path for the indexer with one 32-bit integer
@@ -1545,19 +1619,42 @@ fn parse_base_uri(uri: &str) -> Option<url::Url> {
     UriRef::parse_absolute(uri).ok()
 }
 
+/// The static providers of the contexts of a document: its namespaces. Those of the last document
+/// are kept, as a document makes a context for each of its deferred values.
+fn namespace_providers(namespaces: XmlNamespaceTable) -> Rc<[Rc<dyn IStaticServiceProvider>]> {
+    type Known = Option<(XmlNamespaceTable, Rc<[Rc<dyn IStaticServiceProvider>]>)>;
+    ferroui_base::ferro_thread_local! {
+        static LAST: std::cell::RefCell<Known> = const { std::cell::RefCell::new(None) };
+    }
+    LAST.with(|last| {
+        if let Some((_, providers)) = last.borrow().as_ref().filter(|(table, _)| std::ptr::eq(*table, namespaces)) {
+            return providers.clone();
+        }
+        let info = Rc::new(CompiledXmlNamespaceInfo { table: namespaces }) as Rc<dyn IStaticServiceProvider>;
+        let providers: Rc<[Rc<dyn IStaticServiceProvider>]> = Rc::new([info]);
+        *last.borrow_mut() = Some((namespaces, providers.clone()));
+        providers
+    })
+}
+
 /// [`create_context`] with the base URI already parsed.
 fn create_context_at(
     parent: Option<Rc<dyn IServiceProvider>>,
     base_uri: Option<url::Url>,
     namespaces: XmlNamespaceTable,
 ) -> Rc<XamlIlContext> {
-    let static_providers: Rc<[Rc<dyn IStaticServiceProvider>]> =
-        Rc::new([Rc::new(CompiledXmlNamespaceInfo { table: namespaces }) as Rc<dyn IStaticServiceProvider>]);
-    let context =
-        XamlIlContext::new(FRAMEWORK_CONTEXT, Rc::new(FrameworkContextServices), parent, static_providers, base_uri);
+    framework_context(parent, base_uri.map(Rc::new), Rc::new(FrameworkContextServices), namespace_providers(namespaces))
+}
+
+fn framework_context(
+    parent: Option<Rc<dyn IServiceProvider>>,
+    base_uri: Option<Rc<url::Url>>,
+    services: Rc<dyn IXamlIlContextServices>,
+    providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
+) -> Rc<XamlIlContext> {
+    let context = XamlIlContext::with_shared_base_uri(FRAMEWORK_CONTEXT, services, parent, providers, base_uri);
     context.initialize_name_scope_field();
-    let inner = XamlIlRuntimeHelpers::create_inner_service_provider_v1(context.service_provider_below_inner());
-    context.set_inner_service_provider(Some(inner));
+    context.set_framework_service_provider();
     context
 }
 
@@ -1569,21 +1666,53 @@ pub struct DocumentInfo {
     pub namespaces: XmlNamespaceTable,
 }
 
-ferroui_base::ferro_thread_local! {
-    /// The base URI of each document a deferred build was made for, parsed:
-    /// a template is built once for every control it is applied to, and
-    /// each build has a context of its own with the URI of the document.
-    /// Keyed by the text generated code holds for the document, which lives
-    /// as long as the program: one entry for a document, never removed.
-    static DOCUMENT_BASE_URIS: RefCell<HashMap<(usize, usize), Option<url::Url>>> = RefCell::new(HashMap::new());
+/// What all contexts of a document have.
+#[derive(Clone)]
+struct DocumentParts {
+    base_uri: Option<Rc<url::Url>>,
+    services: Rc<dyn IXamlIlContextServices>,
+    providers: Rc<[Rc<dyn IStaticServiceProvider>]>,
 }
 
-/// The parsed base URI of `document`: [`parse_base_uri`] of its text, done
-/// once for the document.
-fn document_base_uri(document: &DocumentInfo) -> Option<url::Url> {
-    let text = document.base_uri?;
-    let key = (text.as_ptr() as usize, text.len());
-    DOCUMENT_BASE_URIS.with(|uris| uris.borrow_mut().entry(key).or_insert_with(|| parse_base_uri(text)).clone())
+/// Hashes the addresses of a document.
+#[derive(Default)]
+struct AddressHasher(u64);
+
+impl Hasher for AddressHasher {
+    fn finish(&self) -> u64 {
+        self.0 ^ (self.0 >> 32)
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        bytes.iter().for_each(|byte| self.write_usize(usize::from(*byte)));
+    }
+
+    fn write_usize(&mut self, value: usize) {
+        self.0 = (self.0 ^ value as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    }
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The parts of each document a deferred build was made for: a template is built once for every
+    /// control it is applied to, and each build has a context of its own. Keyed by where generated
+    /// code holds the text of the base URI and the namespaces of the document, which live as long
+    /// as the program: one entry for a document, never removed.
+    static DOCUMENTS: RefCell<HashMap<(usize, usize), DocumentParts, BuildHasherDefault<AddressHasher>>> = RefCell::default();
+}
+
+fn document_parts(document: &DocumentInfo) -> DocumentParts {
+    let key = (document.base_uri.map_or(0, |text| text.as_ptr() as usize), document.namespaces.as_ptr() as usize);
+    let known = DOCUMENTS.with(|documents| documents.borrow().get(&key).cloned());
+    known.unwrap_or_else(|| {
+        let info = Rc::new(CompiledXmlNamespaceInfo { table: document.namespaces }) as Rc<dyn IStaticServiceProvider>;
+        let parts = DocumentParts {
+            base_uri: document.base_uri.and_then(parse_base_uri).map(Rc::new),
+            services: Rc::new(FrameworkContextServices),
+            providers: Rc::new([info]),
+        };
+        DOCUMENTS.with(|documents| documents.borrow_mut().insert(key, parts.clone()));
+        parts
+    })
 }
 
 /// The context of a build of deferred content (a template, a deferred
@@ -1592,7 +1721,8 @@ fn document_base_uri(document: &DocumentInfo) -> Option<url::Url> {
 /// `service_provider` as its root object, as the run-time loader's build of
 /// deferred content creates it.
 pub fn deferred_context(service_provider: &Rc<dyn IServiceProvider>, document: &DocumentInfo) -> Rc<XamlIlContext> {
-    let context = create_context_at(Some(service_provider.clone()), document_base_uri(document), document.namespaces);
+    let DocumentParts { base_uri, services, providers } = document_parts(document);
+    let context = framework_context(Some(service_provider.clone()), base_uri, services, providers);
     if let Some(root) = FrameworkContextServices.get_parent_root_object(service_provider) {
         context.set_root_object(root);
     }
@@ -1660,17 +1790,23 @@ pub fn populate_context(parent: Option<Rc<dyn IServiceProvider>>, document: &Doc
 
 /// `context.push_parent(rt::to_value(object.clone()))`: `object` on the parent stack of the
 /// context, as the value of the node ([`to_value`]).
-#[inline(never)]
+#[inline]
 pub fn push_parent<T: ObjectType>(context: &Rc<XamlIlContext>, object: &Ref<T>) {
-    context.push_parent(to_value(object.clone()));
+    push_object(context, object.upcast_ref::<FerroObject>());
+}
+
+/// The box is made when somebody asks for the parent (`XamlIlContext::push_element`).
+#[inline(never)]
+fn push_object(context: &Rc<XamlIlContext>, object: &Ref<FerroObject>) {
+    context.push_element(object.clone());
 }
 
 /// `context.set_intermediate_root_object(rt::to_value(object.clone()))`: `object` as the
 /// intermediate root of the context (the root of deferred content), as the value of the node
 /// ([`to_value`]).
-#[inline(never)]
+#[inline]
 pub fn set_intermediate_root<T: ObjectType>(context: &Rc<XamlIlContext>, object: &Ref<T>) {
-    context.set_intermediate_root_object(to_value(object.clone()));
+    context.set_intermediate_element(object.clone().upcast());
 }
 
 /// `rt::invoked(element.try_end_init(), line, position)?`: the end of the initialisation of a
@@ -1708,31 +1844,62 @@ pub fn name_element<T: ObjectType>(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
+    let _ = element;
     set_element_name(styled, name);
-    register_name_value(scope, name, Rc::new(element.clone()), line, position)
+    register_element(scope, name, styled.to_ref().upcast(), line, position)
+}
+
+/// [`register_name_value`] of an object, which needs no box.
+fn register_element(
+    scope: Option<&Rc<dyn INameScope>>,
+    name: &str,
+    element: Ref<FerroObject>,
+    line: i32,
+    position: i32,
+) -> Result<(), XamlLoadError> {
+    let scope = named_scope(scope, line, position)?;
+    scope.try_register(name, element).map_err(|error| name_error(error.into(), line, position))
+}
+
+fn named_scope(scope: Option<&Rc<dyn INameScope>>, line: i32, position: i32) -> Result<&Rc<dyn INameScope>, XamlLoadError> {
+    scope.ok_or_else(|| {
+        at("NullReferenceException", "The runtime context has no name scope to register a name in", line, position)
+    })
+}
+
+#[cold]
+fn name_error(error: NameScopeValueError, line: i32, position: i32) -> XamlLoadError {
+    let type_name = match error {
+        NameScopeValueError::Completed => "InvalidOperationException",
+        NameScopeValueError::DuplicateName(_) => "ArgumentException",
+        NameScopeValueError::UnsupportedValue => "NotSupportedException",
+        NameScopeValueError::NullValue => "ArgumentNullException",
+    };
+    at(type_name, error, line, position)
 }
 
 /// `{CompiledBinding path}` as the value of the registered property `property` of `target`:
-/// what the statements of generated code do, which create the extension with the path
-/// (`CompiledBindingExtension::__markup_new_1`), set the property as the provide-value target
-/// property of the context, call `ProvideValue` with the context as the service provider, clear
-/// the target property and pass the provided binding to the binding setter of the property
-/// ([`bind`]) at `line`, `position`. The same calls, in the same order.
+/// binds it to what the extension of the path provides there (`CompiledBindingExtension::provide_value`), as the statements
+/// of generated code do which create the extension, have it provide its value and pass that to the binding setter ([`bind`]).
 #[inline(never)]
 pub fn bind_compiled_binding(
     context: &Rc<XamlIlContext>,
     target: &Ref<FerroObject>,
     property: &'static FerroProperty,
     path: CompiledBindingPath,
-    line: i32,
-    position: i32,
+    _line: i32,
+    _position: i32,
 ) -> Result<(), XamlLoadError> {
-    use crate::markup_extensions::CompiledBindingExtension;
-    let extension = CompiledBindingExtension::__markup_new_1(path);
-    context.set_target_property(property_value(property));
-    let provided = CompiledBindingExtension::__markup_ProvideValue_0(&extension, Some(service_provider(context)));
-    context.set_target_property(None);
-    bind(target, property, provided, line, position)
+    // The extension would give a binding with the path and the anchor of the place, everything else as it is in a new one.
+    // The anchor is for targets that are no visual, and for paths that do not begin with a named element.
+    let is_named = path.element(0).is_some_and(|first| first.kind() == CompiledBindingPathElementKind::ElementName);
+    let binding = CompiledBinding::new(path);
+    if !is_named && !target.is::<Visual>() {
+        let anchor = service_provider(context).get_default_anchor();
+        binding.set_default_anchor(anchor.map(|anchor| anchor.downgrade()));
+    }
+    let _ = target.bind_binding(property, &*binding);
+    Ok(())
 }
 
 /// `element.Name = name`, the setter of the direct property of a styled element.
@@ -1764,18 +1931,7 @@ pub fn register_name_value(
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
-    let scope = scope.ok_or_else(|| {
-        at("NullReferenceException", "The runtime context has no name scope to register a name in", line, position)
-    })?;
-    scope.try_register_value(name, value).map_err(|error: NameScopeValueError| {
-        let type_name = match error {
-            NameScopeValueError::Completed => "InvalidOperationException",
-            NameScopeValueError::DuplicateName(_) => "ArgumentException",
-            NameScopeValueError::UnsupportedValue => "NotSupportedException",
-            NameScopeValueError::NullValue => "ArgumentNullException",
-        };
-        at(type_name, error, line, position)
-    })
+    named_scope(scope, line, position)?.try_register_value(name, value).map_err(|error| name_error(error, line, position))
 }
 
 /// The handling of the scope of the root object of a document: when the
@@ -1847,13 +2003,7 @@ pub fn to_object<T: PartialEq + 'static>(value: T) -> MarkupValue {
 #[inline(never)]
 fn boxed_object(boxed: BoxedValue) -> MarkupValue {
     let boxed = untyped_object_form(&boxed).unwrap_or(boxed);
-    if let Some(untyped) = boxed.downcast_ref::<Option<BoxedValue>>() {
-        return untyped.clone();
-    }
-    match ValueTypes::try_cast(&boxed, ValueType::of::<Option<BoxedValue>>()) {
-        Some(untyped) => untyped.downcast_ref::<Option<BoxedValue>>().cloned().flatten(),
-        None => Some(boxed),
-    }
+    ValueTypes::untyped_contents(&boxed)
 }
 
 /// The text of markup `value` as the value of a member of type `object`: [`to_object`] of the
@@ -1890,6 +2040,11 @@ pub fn box_object(object: Ref<FerroObject>) -> Option<BoxedValue> {
     ValueTypes::try_convert_registered(&root, ValueType::new(handle, type_info.name()))
 }
 
+/// An object in the handle of its class ([`to_value`] of it).
+pub(super) fn boxed_element(object: Ref<FerroObject>) -> BoxedValue {
+    box_object(object.clone()).unwrap_or_else(|| Rc::new(object))
+}
+
 /// `value` as the run-time loader holds the value of a node: boxed, in its
 /// untyped form ([`to_untyped`]), an object in the handle of its run-time
 /// class.
@@ -1900,13 +2055,7 @@ pub fn to_value<T: PartialEq + 'static>(value: T) -> MarkupValue {
 /// The untyped (canonical) form of a value held in a typed box: null or the
 /// contents of a nullable, the object itself for a reference type.
 pub fn to_untyped(value: BoxedValue) -> MarkupValue {
-    match ValueTypes::try_cast(&value, ValueType::object()) {
-        Some(untyped) => match untyped.downcast_ref::<Option<BoxedValue>>() {
-            Some(untyped) => untyped.clone().map(normalize_object),
-            None => Some(value),
-        },
-        None => Some(value),
-    }
+    ValueTypes::untyped_contents(&value).map(normalize_object)
 }
 
 /// The object of the object model behind a contract handle, for the
@@ -1943,7 +2092,7 @@ pub fn argument<T: Clone + 'static, V: PartialEq + 'static>(
     from_markup_value::<T>(&value).ok_or_else(|| {
         let error = MarkupInvokeError::Argument {
             index,
-            expected: std::any::type_name::<T>(),
+            expected: ferroui_base::type_names::type_name::<T>(),
             actual: match &value {
                 Some(value) => value.type_name().to_string(),
                 None => "null".to_string(),
@@ -1983,7 +2132,7 @@ pub fn instance<'a, T: 'static>(
     position: i32,
 ) -> Result<&'a T, XamlLoadError> {
     value.instance().ok_or_else(|| {
-        let error = MarkupInvokeError::Argument { index: 0, expected: std::any::type_name::<T>(), actual: "null".to_string() };
+        let error = MarkupInvokeError::Argument { index: 0, expected: ferroui_base::type_names::type_name::<T>(), actual: "null".to_string() };
         at("InvalidCastException", format!("{member}: {error}"), line, position)
     })
 }
@@ -2099,7 +2248,7 @@ impl DelegateArguments<'_> {
         from_markup_value::<T>(&value).ok_or_else(|| MarkupInvokeError::Argument {
             // The instance is the first argument of the member.
             index: index + 1,
-            expected: std::any::type_name::<T>(),
+            expected: ferroui_base::type_names::type_name::<T>(),
             actual: match &value {
                 Some(value) => value.type_name().to_string(),
                 None => "null".to_string(),
@@ -2186,7 +2335,7 @@ fn invoke_command_method<This: Clone + 'static>(
     let instance = Some(owner.clone());
     let this = from_markup_value::<This>(&instance).ok_or_else(|| MarkupInvokeError::Argument {
         index: 0,
-        expected: std::any::type_name::<This>(),
+        expected: ferroui_base::type_names::type_name::<This>(),
         actual: owner.type_name().to_string(),
     })?;
     method(&this, &mut DelegateArguments { arguments, next: 0 })
@@ -2203,19 +2352,19 @@ fn raise_command_failure(
     parameter_is_value_type: bool,
     parameter: Option<&BoxedValue>,
     error: MarkupInvokeError,
-) -> ! {
+) {
     match error {
         MarkupInvokeError::Argument { expected, actual, .. } => {
             if parameter.is_none() && parameter_is_value_type {
                 // `unbox.any` of a null reference.
-                panic!("NullReferenceException: Object reference not set to an instance of an object.");
+                ferroui_base::refuse!(State, return, "NullReferenceException: Object reference not set to an instance of an object.");
             }
-            panic!("InvalidCastException: Unable to cast object of type '{actual}' to type '{expected}'.");
+            ferroui_base::refuse!(State, (), "InvalidCastException: Unable to cast object of type '{actual}' to type '{expected}'.");
         }
         MarkupInvokeError::ArgumentCount { .. } => {
-            panic!("TargetParameterCountException: {}.{name}: {error}", declaring.full_name())
+            ferroui_base::refuse!(State, (), "TargetParameterCountException: {}.{name}: {error}", declaring.full_name())
         }
-        MarkupInvokeError::Failed(message) => panic!("{message}"),
+        MarkupInvokeError::Failed(message) => ferroui_base::refuse!(State, (), "{message}"),
     }
 }
 

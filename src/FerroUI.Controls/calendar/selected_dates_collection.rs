@@ -192,7 +192,9 @@ impl SelectedDatesCollection {
     /// Panics when the selection mode of the calendar does not allow the
     /// change or the date cannot be selected.
     pub fn insert(&self, index: usize, item: DateTime) {
-        assert!(index <= self.count(), "Index must be within the bounds of the List.");
+        if index > self.count() {
+            ferroui_base::refuse!(Range, return, "Index must be within the bounds of the List.");
+        }
         self.insert_item(index, item);
     }
 
@@ -209,13 +211,17 @@ impl SelectedDatesCollection {
 
     /// Removes the date at the specified index of the collection.
     pub fn remove_at(&self, index: usize) {
-        assert!(index < self.count(), "Index was out of range.");
+        if index >= self.count() {
+            ferroui_base::refuse!(Range, return, "Index was out of range.");
+        }
         self.remove_item(index);
     }
 
     /// Replaces the date at the specified index.
     pub fn set(&self, index: usize, item: DateTime) {
-        assert!(index < self.count(), "Index was out of range.");
+        if index >= self.count() {
+            ferroui_base::refuse!(Range, return, "Index was out of range.");
+        }
         self.set_item(index, item);
     }
 
@@ -308,7 +314,7 @@ impl SelectedDatesCollection {
                         self.0.added_items.borrow_mut().push(item);
                     }
                 } else {
-                    panic!("Specified argument was out of the range of valid values. (Parameter 'SelectedDate value is not valid.')");
+                    ferroui_base::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'SelectedDate value is not valid.')");
                 }
             }
         }
@@ -391,10 +397,10 @@ impl SelectedDatesCollection {
         let owner = self.owner();
 
         if owner.selection_mode() == CalendarSelectionMode::None {
-            panic!("The SelectedDate property cannot be set when the selection mode is None.");
+            ferroui_base::refuse!(State, return false, "The SelectedDate property cannot be set when the selection mode is None.");
         }
         if owner.selection_mode() == CalendarSelectionMode::SingleDate && self.count() > 0 {
-            panic!("The SelectedDates collection can be changed only in a multiple selection mode. Use the SelectedDate in a single selection mode.");
+            ferroui_base::refuse!(State, return false, "The SelectedDates collection can be changed only in a multiple selection mode. Use the SelectedDate in a single selection mode.");
         }
 
         // if user tries to add an item into the SelectedDates in

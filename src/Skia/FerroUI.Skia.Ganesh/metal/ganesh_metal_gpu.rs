@@ -361,7 +361,7 @@ impl ISkiaGpuRenderSession for GaneshMetalRenderSession {
 }
 
 #[cfg(all(test, target_os = "macos"))]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use ferroui_base::media::Colors;
     use ferroui_base::platform::{
@@ -391,13 +391,13 @@ mod tests {
         f(obj, sel)
     }
 
-    struct LiveMetalDevice {
+    pub(in crate::metal) struct LiveMetalDevice {
         device: *mut c_void,
         queue: *mut c_void,
     }
 
     impl LiveMetalDevice {
-        fn try_new() -> Option<Rc<Self>> {
+        pub(in crate::metal) fn try_new() -> Option<Rc<Self>> {
             let device = unsafe { MTLCreateSystemDefaultDevice() };
             if device.is_null() {
                 return None;

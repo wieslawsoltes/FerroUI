@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::HostedAnimations;
 use ferroui_base::Ref;
 use ferroui_base::animation::{Animatable, Animation};
@@ -21,7 +22,7 @@ impl HostedAnimations {
             return Ok((false, 0.0));
         }
         // Mount overlapping animation-priority values in authored style order.
-        clips.sort_by_key(|(program, _)| self.programs[program].source_utf16);
+        clips.sort_shared_by_key(|(program, _)| self.programs[program].source_utf16);
         let advance = !command.restart && self.current == clips && self.playback.is_active();
         let elapsed = command.elapsed;
         if let Some(route) = command.program.and_then(|id| self.state_routes.get(id)) {

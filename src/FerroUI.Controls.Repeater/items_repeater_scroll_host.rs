@@ -289,6 +289,7 @@ impl ItemsRepeaterScrollHost {
     fn static_constructor() {
         register_scroll_anchor_provider::<Self>();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -308,7 +309,7 @@ impl ItemsRepeaterScrollHost {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn scroll_viewer(&self) -> Option<Ref<ScrollViewer>> {
         let children = self.children();

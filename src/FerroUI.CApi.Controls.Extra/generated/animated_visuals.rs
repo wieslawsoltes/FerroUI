@@ -131,7 +131,7 @@ pub unsafe extern "C" fn ferro_animated_visuals_linear_easing(out: *mut FerroHan
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_animated_visuals::codegen::linear_easing();
-        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_base::rendering::composition::animations::LinearEasingFunction>(result));
+        out.set(::ferroui_capi_base::opaque::insert_rc_value::<::ferroui_base::rendering::composition::animations::LinearEasingFunction>(result));
         Ok(())
     })
 }
@@ -821,6 +821,20 @@ pub extern "C" fn ferro_animated_visual_player_set_progress(object: FerroHandle,
     })
 }
 
+/// Calls `ferroui_animated_visuals::LottieError::to_string` (generated; see `include/ferroui_animated_visuals.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_lottie_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_animated_visuals::LottieError, _>(this, |receiver| {
+            let result = ::ferroui_animated_visuals::LottieError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_animated_visuals::LottieVisualSource::new` (generated; see `include/ferroui_animated_visuals.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_lottie_visual_source_new(out: *mut FerroHandle) -> FerroStatus {
@@ -925,7 +939,7 @@ pub unsafe extern "C" fn ferro_lottie_visual_source_error(this: FerroHandle, out
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_animated_visuals::LottieVisualSource, _>(this, |receiver| {
             let result = ::ferroui_animated_visuals::LottieVisualSource::error(receiver);
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_animated_visuals::LottieError>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_animated_visuals::LottieError>(result));
             Ok(())
         })?;
         Ok(())
@@ -953,7 +967,7 @@ pub unsafe extern "C" fn ferro_lottie_visual_source_lottie_markers(this: FerroHa
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_animated_visuals::LottieVisualSource, _>(this, |receiver| {
             let result = ::ferroui_animated_visuals::LottieVisualSource::lottie_markers(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_animated_visuals::LottieMarker>))?;
             Ok(())
         })?;
         Ok(())

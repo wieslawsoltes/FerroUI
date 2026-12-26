@@ -52,7 +52,7 @@ impl TransformOperationsAnimator {
                 .is_some_and(|value| value.as_any().is::<TransformOperations>())
         });
         if !valid {
-            panic!("{} must have a value of type TransformOperations.", **item);
+            crate::refuse!(State, return, "{} must have a value of type TransformOperations.", **item);
         }
     }
 }

@@ -96,6 +96,6 @@ impl TextSearch {
 
     /// The text form of a value.
     fn to_text(value: &dyn AnyValue) -> String {
-        ValueTypes::try_to_string(value).unwrap_or_else(|| value.any_value_type_name().to_string())
+        ValueTypes::try_to_string(value).unwrap_or_else(|| value.type_name().to_string())
     }
 }

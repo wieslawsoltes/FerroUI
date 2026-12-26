@@ -961,6 +961,1227 @@
         "FerroLean.Src.FerroUIRemoteProtocol.InputFiles.input_key_key_discriminants_valid"
       ],
       "reason": "Upstream 12.2.0 sync (36-PR stack): synced remote key enum 1:1 from src/FerroUI.Base/input/key.rs, preserving existing audited Lean key discriminant invariants."
+    },
+    {
+      "unit": "components/FerroBoard/src/FerroBoard.Controls",
+      "files": [
+        "components/FerroBoard/src/FerroBoard.Controls/input/protected_password_text_box.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/on_screen_keyboard.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/primitives/padded_stack_panel.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/primitives/touch_button.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/primitives/uniform_wrap_panel.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/screen_keyboard_host.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/views/emoji_panel_view.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/views/key_view.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/views/keys_view.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/views/padded_grid.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/views/panel_views.rs",
+        "components/FerroBoard/src/FerroBoard.Controls/views/smartbar_view.rs"
+      ],
+      "laws": [
+        "FerroLean.Components.FerroBoard.FerroBoardControls.Root.callback_token_alloc_fresh_and_wf"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "components/FerroRibbon/src/FerroRibbon",
+      "files": [
+        "components/FerroRibbon/src/FerroRibbon/compat/menu_items.rs",
+        "components/FerroRibbon/src/FerroRibbon/compat/radio_menu_item.rs",
+        "components/FerroRibbon/src/FerroRibbon/compat/ribbon_input_repeat_button.rs",
+        "components/FerroRibbon/src/FerroRibbon/compat/ribbon_input_slider.rs",
+        "components/FerroRibbon/src/FerroRibbon/compat/ribbon_input_text_box.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_application_menu.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_backstage.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_button.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_check_box.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_color_dialog_host.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_color_palette.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_color_picker.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_combo_box.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_control_base.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_customize_dialog.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_dialog_host.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_font_combo_boxes.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_gallery.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_grid_picker.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_group.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_input_base.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_key_tip.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_quick_access_tool_bar.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_screen_tip.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_search_box.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_segmented_control.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_simple_items.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_slider.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_spinner.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_split_button.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_status_bar.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_tab.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_text_box.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_title_bar.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_toggle_button.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_tool_bar.rs",
+        "components/FerroRibbon/src/FerroRibbon/controls/ribbon_zoom_control.rs",
+        "components/FerroRibbon/src/FerroRibbon/primitives/ribbon_bitmap_element.rs",
+        "components/FerroRibbon/src/FerroRibbon/primitives/ribbon_group_items_panel.rs",
+        "components/FerroRibbon/src/FerroRibbon/primitives/ribbon_groups_panel.rs",
+        "components/FerroRibbon/src/FerroRibbon/primitives/ribbon_icon_presenter.rs",
+        "components/FerroRibbon/src/FerroRibbon/primitives/ribbon_image_element.rs",
+        "components/FerroRibbon/src/FerroRibbon/primitives/ribbon_item_content.rs",
+        "components/FerroRibbon/src/FerroRibbon/primitives/ribbon_scroll_panel.rs",
+        "components/FerroRibbon/src/FerroRibbon/primitives/ribbon_tool_bar_panel.rs",
+        "components/FerroRibbon/src/FerroRibbon/primitives/ribbon_uniform_grid_panel.rs"
+      ],
+      "laws": [
+        "FerroLean.Components.FerroRibbon.FerroRibbon.Commands.ribbon_reentrancy_mutual_exclusion"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; the base of a class is made in its place, with what was set on it afterwards given to its constructor."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Behaviors.Animations",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Behaviors.Animations/composition/selecting_items_control_behavior.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlBehaviorsAnimations.RootPart01.behaviors_anim_explicit_precedes_builder"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions/action_task.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/clear_clipboard_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/get_clipboard_data_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/get_clipboard_formats_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/get_clipboard_text_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/set_clipboard_data_object_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/clipboard/set_clipboard_text_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/async_action_group.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/call_method_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/change_property_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/data_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/data_trigger_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/debounce_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/delay_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/event_trigger_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/invoke_command_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/multi_data_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/multi_data_trigger_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/observable_stream_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/task_completed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/throttle_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/core/timer_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/file_system/create_directory_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/file_system/delete_directory_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/file_system/delete_file_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/file_system/write_text_to_file_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/network/http_request_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/platform_handles.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/button/button_open_file_picker_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/button/button_open_folder_picker_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/button/button_save_file_picker_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/core/picker_action_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/core/picker_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/menu_item/menu_item_open_file_picker_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/menu_item/menu_item_open_folder_picker_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/menu_item/menu_item_save_file_picker_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/open_file_picker_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/open_file_picker_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/open_folder_picker_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/open_folder_picker_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/save_file_picker_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions/storage_provider/save_file_picker_behavior_base.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractions.RootPart01.behaviors_data_trigger_idempotent"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.Custom",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/add_class_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/call_method_async_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/change_ferro_property_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/delayed_show_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/focus_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/focus_next_element_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/hide_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/hide_flyout_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/hide_popup_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/launch_uri_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/popup_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/remove_class_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/remove_element_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/screenshot_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/scroll_to_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/set_enabled_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/set_theme_variant_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/show_context_menu_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/show_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/show_flyout_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/show_popup_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/actions/toggle_class_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/animations/animate_on_attached_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/animations/animation_builder_ref.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/animations/animation_completed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/animations/begin_animation_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/animations/fade_in_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/animations/play_animation_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/animations/run_animation_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/auto_complete_box/auto_complete_box_open_drop_down_on_focus_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/auto_complete_box/auto_complete_box_selection_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/auto_complete_box/clear_auto_complete_box_selection_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/auto_complete_box/focus_auto_complete_box_text_box_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/automation/actions/screen_reader_announce_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/automation/actions/set_automation_id_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/automation/behaviors/automation_name_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/automation/triggers/automation_name_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/behaviors/auto_scroll_to_bottom_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/button/button_click_event_trigger_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/button/button_execute_command_on_key_down_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/button/button_hide_flyout_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/button/button_hide_flyout_on_click_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/button/button_hide_popup_on_click_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/button/invoke_button_click_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/carousel/carousel_key_navigation_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/carousel/carousel_next_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/carousel/carousel_previous_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/carousel/carousel_selection_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/collections/collection_changed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/collections/collection_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/composition/orbit_effect_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/context_dialogs/context_dialog_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/context_dialogs/context_dialog_closed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/context_dialogs/context_dialog_opened_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/context_dialogs/hide_context_dialog_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/context_dialogs/show_context_dialog_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/bind_pointer_over_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/bind_tag_to_visual_root_data_context_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/bounds_observer_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/delayed_load_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/drag_control_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/hide_attached_flyout_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/hide_on_key_pressed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/hide_on_lost_focus_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/inline_edit_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/control/show_pointer_position_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/actual_theme_variant_changed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/actual_theme_variant_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_logical_tree_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_logical_tree_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_logical_tree_trigger_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_visual_tree_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_visual_tree_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/attached_to_visual_tree_trigger_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/binding_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/binding_trigger_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/data_context_changed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/data_context_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/delayed_load_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/detached_from_logical_tree_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/detached_from_visual_tree_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/if_else_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/initialized_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/initialized_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/launch_uri_or_file_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/loaded_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/loaded_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/observable_trigger_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/property_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/resources_changed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/resources_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/routed_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/routed_event_trigger_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/routed_event_trigger_base_of_t.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/routed_event_trigger_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/size_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/unloaded_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/core/value_changed_trigger_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/cursor/pointer_over_cursor_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/cursor/set_cursor_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/cursor/set_cursor_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/cursor/set_cursor_from_provider_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/cursor/set_cursor_from_provider_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/debugging/break_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/debugging/log_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/debugging/visual_debug_adorner.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/debugging/visual_debug_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/dialog/dialog_closed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/dialog/dialog_opened_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/dialog/show_dialog_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/core/execute_command_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/core/execute_command_on_key_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/core/execute_command_routed_event_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_activated_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_double_tapped_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_got_focus_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_holding_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_key_down_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_key_up_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_lost_focus_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pinch_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pinch_ended_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_capture_lost_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_entered_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_exited_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_moved_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_pressed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_released_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_touch_pad_gesture_magnify_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_touch_pad_gesture_rotate_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_touch_pad_gesture_swipe_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pointer_wheel_changed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pull_gesture_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_pull_gesture_ended_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_right_tapped_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_scroll_gesture_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_scroll_gesture_ended_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_scroll_gesture_inertia_starting_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_tapped_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_text_input_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/execute_command/execute_command_on_text_input_method_client_requested_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/file_upload/button_upload_file_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/file_upload/upload_completed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/file_upload/upload_file_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/file_upload/upload_file_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/auto_focus_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_control_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_on_attached_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_on_attached_to_visual_tree_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_on_pointer_moved_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_on_pointer_pressed_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_on_visible_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/focus/focus_selected_item_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/double_tapped_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/holding_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/pinch_ended_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/pinch_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/pointer_touch_pad_gesture_magnify_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/pointer_touch_pad_gesture_rotate_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/pointer_touch_pad_gesture_swipe_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/pull_gesture_ended_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/pull_gesture_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/right_tapped_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/scroll_gesture_ended_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/scroll_gesture_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/scroll_gesture_inertia_starting_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/gestures/tapped_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/icon/path_icon_data_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/icon/path_icon_data_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/icon/set_path_icon_data_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input/global_hotkey_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input/lose_focus_on_enter_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/actions/capture_pointer_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/actions/release_pointer_capture_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/click_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/double_tapped_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/got_focus_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/holding_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/key_down_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/key_gesture_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/key_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/key_up_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/lost_focus_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/pointer_capture_lost_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/pointer_entered_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/pointer_exited_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/pointer_moved_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/pointer_pressed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/pointer_released_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/pointer_wheel_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/tapped_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/text_input_method_client_requested_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/input_element/triggers/text_input_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/add_item_to_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/clear_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/insert_item_to_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/item_nudge_drop_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/items_control_container_clearing_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/items_control_container_events_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/items_control_container_index_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/items_control_container_prepared_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/items_control_preparing_container_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/move_item_in_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/remove_item_in_items_control_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/scroll_to_item_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/items_control/scroll_to_item_index_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/layout/move_element_to_panel_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/list_box/list_box_select_all_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/list_box/list_box_unselect_all_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/list_box/remove_item_in_list_box_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/list_box_item/select_list_box_item_on_pointer_moved_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/logic/case.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/logic/conditional_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/logic/conditional_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/logic/switch_case_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/logic/switch_case_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/multimedia/console_beep_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/close_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/notification_manager_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_app_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_error_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_information_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_success_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/notifications/show_warning_notification_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/popup/popup_closed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/popup/popup_opened_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/render_target/render_render_target_bitmap_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/render_target/render_target_bitmap_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/render_target/render_target_bitmap_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/render_target/static_render_target_bitmap_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/screen/active_screen_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/screen/request_screen_details_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/screen/screens_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/screen/screens_ref.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/scroll_viewer/horizontal_scroll_viewer_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/scroll_viewer/scroll_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/scroll_viewer/scroll_to_offset_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/scroll_viewer/scroll_viewer_offset_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/scroll_viewer/viewport_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/selecting_items_control/selecting_items_control_events_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/selecting_items_control/selecting_items_control_search_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/show/show_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/show/show_on_double_tapped_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/show/show_on_key_down_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/show/show_on_tapped_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/split_view/split_view_pane_closed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/split_view/split_view_pane_closing_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/split_view/split_view_pane_opened_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/split_view/split_view_pane_opening_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/split_view/split_view_state_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/split_view/split_view_toggle_pane_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/system/clipboard_monitor_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/system/network_status_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tab_control/tab_control_key_navigation_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tab_control/tab_control_next_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tab_control/tab_control_previous_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tab_control/tab_control_selection_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/text_box/auto_select_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/text_box/text_box_select_all_on_got_focus_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/text_box/text_box_select_all_text_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/theme_variant/theme_variant_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/theme_variant/theme_variant_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tool_tips/hide_tool_tip_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tool_tips/set_tool_tip_tip_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tool_tips/show_tool_tip_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tool_tips/tool_tip_closing_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tool_tips/tool_tip_opening_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/transitions/add_transition_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/transitions/clear_transitions_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/transitions/remove_transition_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/transitions/transitions_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/transitions/transitions_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tree_view/apply_tree_view_filter_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tree_view/tree_view_filter_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tree_view/tree_view_filter_text_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/tree_view_item/toggle_is_expanded_on_double_tapped_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/validation/combo_box_validation_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/validation/date_picker_validation_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/validation/numeric_up_down_validation_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/validation/property_validation_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/validation/slider_validation_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/validation/text_box_validation_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/view_model/increment_view_model_property_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/view_model/set_view_model_property_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/view_model/set_view_model_property_on_load_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/view_model/toggle_view_model_boolean_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/view_model/view_model_property_changed_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/window/center_window_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/window/close_window_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/window/show_window_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/window/window_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/window/window_state_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/writeable_bitmap/writeable_bitmap_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/writeable_bitmap/writeable_bitmap_ref.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/writeable_bitmap/writeable_bitmap_render_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/writeable_bitmap/writeable_bitmap_render_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/writeable_bitmap/writeable_bitmap_timer_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Custom/writeable_bitmap/writeable_bitmap_trigger.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsCustom.RootPart01.behaviors_custom_range_rule_empty_and_monotone"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/add_preview_files_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/content_control_files_drop_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drag_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drag_with_direction_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drop_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/context_drop_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/drag_and_drop_events_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/drag_drop_commands_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/drop_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/files_drop_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/files_preview_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/managed_drag_drop/drag_preview_window.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/managed_drag_drop/managed_context_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/managed_drag_drop/managed_context_drop_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/panel_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/panel_drop_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/text_drop_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/typed_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop/typed_drag_behavior_base.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsDragAndDrop.Root.behaviors_drag_effects_never_none"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.Draggable",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/auto_scroll_during_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/canvas_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/grid_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/item_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/list_reorder_drag_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/mouse_drag_element_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/multi_mouse_drag_element_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Draggable/selection_adorner.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsDraggable.Root.behaviors_draggable_shift_mutually_exclusive"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.Events",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/double_tapped_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/double_tapped_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/drag_enter_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/drag_leave_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/drag_over_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/drop_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/got_focus_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/got_focus_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/key_down_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/key_down_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/key_up_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/key_up_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/lost_focus_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/lost_focus_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_capture_lost_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_capture_lost_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_entered_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_entered_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_events_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_events_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_exited_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_exited_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_moved_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_moved_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_pressed_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_pressed_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_released_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_released_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_wheel_changed_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/pointer_wheel_changed_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/right_tapped_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/right_tapped_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/scroll_gesture_ended_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/scroll_gesture_ended_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/scroll_gesture_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/scroll_gesture_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/tapped_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/tapped_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/text_input_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/text_input_event_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/text_input_method_client_requested_event_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Events/text_input_method_client_requested_event_trigger.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsEvents.Root.behaviors_events_detach_idempotent_and_clears"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/clear_navigation_stack_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/interaction_trigger_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_and_reset.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_back_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_to_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI/navigate_to_and_reset_action.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsReactiveUI.Root.behaviors_reactiveui_nav_back_prevents_underflow"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactions.Responsive",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactions.Responsive/adaptive_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactions.Responsive/aspect_ratio_behavior.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractionsResponsive.Root.responsive_adaptive_interval_and_unset_guard"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/Behaviors/FerroUI.Xaml.Interactivity",
+      "files": [
+        "src/Behaviors/FerroUI.Xaml.Interactivity/actions/invoke_command_action_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/behaviors/disposing_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/behaviors/interactive_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/behaviors/invoke_command_behavior_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/collections/action_collection.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/collections/behavior_collection.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/core/condition_collection.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/helpers/command_can_execute_is_enabled_binder.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/interaction.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/styled_element/styled_element_action.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/styled_element/styled_element_behavior.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/styled_element/styled_element_behavior_of_t.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/styled_element/styled_element_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/styled_element/styled_element_trigger_of_t.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/triggers/disposing_trigger.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/triggers/event_trigger_base.rs",
+        "src/Behaviors/FerroUI.Xaml.Interactivity/triggers/interactive_trigger_base.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Behaviors.FerroUIXamlInteractivity.RootPart01.behaviors_interactivity_cmp_duality"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/Dock/FerroDock",
+      "files": [
+        "src/Dock/FerroDock/automation/peers/dock_automation_peer_helper.rs",
+        "src/Dock/FerroDock/controls/deferred_content_control/deferred_content_control.rs",
+        "src/Dock/FerroDock/controls/deferred_content_control/deferred_content_presenter.rs",
+        "src/Dock/FerroDock/controls/delayed_uniform_tab_panel.rs",
+        "src/Dock/FerroDock/controls/dock_adorner_window.rs",
+        "src/Dock/FerroDock/controls/dock_command_bar_host.rs",
+        "src/Dock/FerroDock/controls/dock_control.rs",
+        "src/Dock/FerroDock/controls/dock_dock_control.rs",
+        "src/Dock/FerroDock/controls/dock_selector_overlay.rs",
+        "src/Dock/FerroDock/controls/dock_target.rs",
+        "src/Dock/FerroDock/controls/dock_target_base.rs",
+        "src/Dock/FerroDock/controls/dockable_control.rs",
+        "src/Dock/FerroDock/controls/document_content_control.rs",
+        "src/Dock/FerroDock/controls/document_control.rs",
+        "src/Dock/FerroDock/controls/document_dock_control.rs",
+        "src/Dock/FerroDock/controls/document_tab_strip.rs",
+        "src/Dock/FerroDock/controls/document_tab_strip_item.rs",
+        "src/Dock/FerroDock/controls/drag_preview_control.rs",
+        "src/Dock/FerroDock/controls/drag_preview_window.rs",
+        "src/Dock/FerroDock/controls/global_dock_target.rs",
+        "src/Dock/FerroDock/controls/grid_dock_control.rs",
+        "src/Dock/FerroDock/controls/host_window.rs",
+        "src/Dock/FerroDock/controls/host_window_title_bar.rs",
+        "src/Dock/FerroDock/controls/managed_window_layer.rs",
+        "src/Dock/FerroDock/controls/mdi_document_control.rs",
+        "src/Dock/FerroDock/controls/mdi_document_window.rs",
+        "src/Dock/FerroDock/controls/mdi_layout_panel.rs",
+        "src/Dock/FerroDock/controls/overlays/busy_overlay_control.rs",
+        "src/Dock/FerroDock/controls/overlays/confirmation_dialog_control.rs",
+        "src/Dock/FerroDock/controls/overlays/confirmation_overlay_control.rs",
+        "src/Dock/FerroDock/controls/overlays/control_list.rs",
+        "src/Dock/FerroDock/controls/overlays/dialog_overlay_control.rs",
+        "src/Dock/FerroDock/controls/overlays/dialog_shell_control.rs",
+        "src/Dock/FerroDock/controls/overlays/overlay_host.rs",
+        "src/Dock/FerroDock/controls/overlays/overlay_layer_collection.rs",
+        "src/Dock/FerroDock/controls/pinned_dock_control.rs",
+        "src/Dock/FerroDock/controls/pinned_dock_host_panel.rs",
+        "src/Dock/FerroDock/controls/pinned_dock_window.rs",
+        "src/Dock/FerroDock/controls/proportional_dock_control.rs",
+        "src/Dock/FerroDock/controls/proportional_stack_panel/proportional_stack_panel.rs",
+        "src/Dock/FerroDock/controls/proportional_stack_panel/proportional_stack_panel_splitter.rs",
+        "src/Dock/FerroDock/controls/proportional_stack_panel/splitter_preview_adorner.rs",
+        "src/Dock/FerroDock/controls/root_dock_control.rs",
+        "src/Dock/FerroDock/controls/split_view_dock_control.rs",
+        "src/Dock/FerroDock/controls/stack_dock_control.rs",
+        "src/Dock/FerroDock/controls/tool_chrome_control.rs",
+        "src/Dock/FerroDock/controls/tool_content_control.rs",
+        "src/Dock/FerroDock/controls/tool_control.rs",
+        "src/Dock/FerroDock/controls/tool_dock_control.rs",
+        "src/Dock/FerroDock/controls/tool_pin_item_control.rs",
+        "src/Dock/FerroDock/controls/tool_pinned_control.rs",
+        "src/Dock/FerroDock/controls/tool_tab_strip.rs",
+        "src/Dock/FerroDock/controls/tool_tab_strip_item.rs",
+        "src/Dock/FerroDock/controls/uniform_grid_dock_control.rs",
+        "src/Dock/FerroDock/controls/wrap_dock_control.rs",
+        "src/Dock/FerroDock/diagnostics/controls/debug_overlay_adorner.rs",
+        "src/Dock/FerroDock/diagnostics/controls/dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/dock_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/dock_window_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/dockable_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/document_content_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/document_dock_content_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/document_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/document_template_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/grid_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/grid_dock_splitter_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/proportional_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/proportional_dock_splitter_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/root_dock_debug.rs",
+        "src/Dock/FerroDock/diagnostics/controls/root_dock_info_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/selection_overlay_adorner.rs",
+        "src/Dock/FerroDock/diagnostics/controls/stack_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/tool_content_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/tool_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/uniform_grid_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/controls/wrap_dock_debug_view.rs",
+        "src/Dock/FerroDock/diagnostics/helpers/selection_overlay_helper.rs",
+        "src/Dock/FerroDock/reactiveui/reactive_metadata/model_probe.rs",
+        "src/Dock/FerroDock/reactiveui/services/controls/dock_reactive_user_control.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Dock.FerroDock.Mdi.dock_ferro_mdi_clamp_contained"
+      ],
+      "reason": "Wrapped values give what they hold through the renamed function of the trait; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/FerroUI.AnimatedVisuals",
+      "files": [
+        "src/FerroUI.AnimatedVisuals/animated_icon.rs",
+        "src/FerroUI.AnimatedVisuals/player.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Charts",
+      "files": [
+        "src/FerroUI.Controls.Charts/cartesian_series.rs",
+        "src/FerroUI.Controls.Charts/chart.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsCharts.Root.controls_charts_axis_valid_implies_pos_span"
+      ],
+      "reason": "The log is given the object and not a view of it as any type; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.ContextHelp",
+      "files": [
+        "src/FerroUI.Controls.ContextHelp/help_card.rs",
+        "src/FerroUI.Controls.ContextHelp/help_overlay.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsContextHelp.Root.controls_context_help_card_contained"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.FlipView",
+      "files": [
+        "src/FerroUI.Controls.FlipView/flip_view.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsFlipView.Root.controls_flipview_edge_buttons_hidden_without_wrap"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Icons",
+      "files": [
+        "src/FerroUI.Controls.Icons/bitmap_icon.rs",
+        "src/FerroUI.Controls.Icons/image_icon.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsIcons.Root.controls_icons_rejects_degenerate_dims"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Inking",
+      "files": [
+        "src/FerroUI.Controls.Inking/ink_canvas.rs",
+        "src/FerroUI.Controls.Inking/ink_toolbar.rs",
+        "src/FerroUI.Controls.Inking/ink_toolbar_buttons.rs",
+        "src/FerroUI.Controls.Inking/ink_toolbar_configuration.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsInking.Root.controls_inking_shortest_twist_delta_bounded"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.ItemsView",
+      "files": [
+        "src/FerroUI.Controls.ItemsView/item_container.rs",
+        "src/FerroUI.Controls.ItemsView/items_view.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsItemsView.Root.controls_itemsview_target_in_bounds_and_empty_safe"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.KeyTips",
+      "files": [
+        "src/FerroUI.Controls.KeyTips/key_tip_overlay.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsKeyTips.Root.controls_keytips_limit_contained_and_idempotent"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.LiveCharts",
+      "files": [
+        "src/FerroUI.Controls.LiveCharts/chart.rs",
+        "src/FerroUI.Controls.LiveCharts/chart_classes.rs",
+        "src/FerroUI.Controls.LiveCharts/collections.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsLiveCharts.Root.controls_livecharts_tooltip_progress_unit_and_zero_dur_safe"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Map",
+      "files": [
+        "src/FerroUI.Controls.Map/geo.rs",
+        "src/FerroUI.Controls.Map/map_control.rs",
+        "src/FerroUI.Controls.Map/tiles.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsMap.Root.controls_map_web_mercator_tile_bounds_and_zoom_clamped"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Markdown",
+      "files": [
+        "src/FerroUI.Controls.Markdown/markdown_text_block.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsMarkdown.Root.controls_markdown_blocks_unsafe_schemes"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Motion",
+      "files": [
+        "src/FerroUI.Controls.Motion/parallax_view.rs",
+        "src/FerroUI.Controls.Motion/theme_transitions.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsMotion.Root.controls_motion_ticks_nonneg_and_monotone"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/FerroUI.Controls.PasswordBox",
+      "files": [
+        "src/FerroUI.Controls.PasswordBox/password_box.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsPasswordBox.Root.controls_password_box_hidden_never_exposes"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Pdf",
+      "files": [
+        "src/FerroUI.Controls.Pdf/pdf_view.rs",
+        "src/FerroUI.Controls.Pdf/presenter.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsPdf.Root.controls_pdf_page_index_in_bounds"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Repeater",
+      "files": [
+        "src/FerroUI.Controls.Repeater/items_repeater.rs",
+        "src/FerroUI.Controls.Repeater/items_repeater_scroll_host.rs",
+        "src/FerroUI.Controls.Repeater/layout_panel.rs",
+        "src/FerroUI.Controls.Repeater/recycle_pool.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsRepeater.RootPart01.controls_repeater_index_path_rejects_negative"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/FerroUI.Controls.SplitMenu",
+      "files": [
+        "src/FerroUI.Controls.SplitMenu/split_menu_flyout_item.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsSplitMenu.Root.controls_splitmenu_narrow_never_hits_primary"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.TeachingTip",
+      "files": [
+        "src/FerroUI.Controls.TeachingTip/teaching_tip.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsTeachingTip.Root.controls_teaching_tip_tail_opposite_involution"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.VirtualImage",
+      "files": [
+        "src/FerroUI.Controls.VirtualImage/pipeline.rs",
+        "src/FerroUI.Controls.VirtualImage/virtual_image.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsVirtualImage.Pipeline.virtual_image_quantize_aligned_and_ge"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.WebView",
+      "files": [
+        "src/FerroUI.Controls.WebView/web_view2.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsWebView.Root.controls_webview_closed_permanently_blocks_engine"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Controls.Wizard",
+      "files": [
+        "src/FerroUI.Controls.Wizard/wizard.rs",
+        "src/FerroUI.Controls.Wizard/wizard_parts.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIControlsWizard.Root.controls_wizard_backward_always_allowed"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Desktop",
+      "files": [
+        "src/FerroUI.Desktop/Cargo.toml"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDesktop.Root.desktop_macos_renderer_branches_mutually_exclusive"
+      ],
+      "reason": "What an application builder needs is behind a feature that is on by default."
+    },
+    {
+      "unit": "src/FerroUI.Diagnostics",
+      "files": [
+        "src/FerroUI.Diagnostics/diagnostics/controls/brush_editor.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/commit_text_box.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/control_highlight_adorner.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/filter_text_box.rs",
+        "src/FerroUI.Diagnostics/diagnostics/controls/thickness_editor.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/control_details_view.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/events_page_view.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/hot_key_page_view.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/layout_explorer_view.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/main_view.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/main_window.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/property_value_editor_view.rs",
+        "src/FerroUI.Diagnostics/diagnostics/views/tree_page_view.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIDiagnostics.RootPart01.diagnostics_thickness_reentrancy_no_cycle"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Edit",
+      "files": [
+        "src/FerroUI.Edit/completion_list.rs",
+        "src/FerroUI.Edit/completion_list_box.rs",
+        "src/FerroUI.Edit/completion_tip_content_control.rs",
+        "src/FerroUI.Edit/completion_window.rs",
+        "src/FerroUI.Edit/completion_window_base.rs",
+        "src/FerroUI.Edit/dotted_line_margin.rs",
+        "src/FerroUI.Edit/folding_margin.rs",
+        "src/FerroUI.Edit/insight_window.rs",
+        "src/FerroUI.Edit/line_number_margin.rs",
+        "src/FerroUI.Edit/overload_insight_window.rs",
+        "src/FerroUI.Edit/overload_provider.rs",
+        "src/FerroUI.Edit/overload_viewer.rs",
+        "src/FerroUI.Edit/popup_with_custom_position.rs",
+        "src/FerroUI.Edit/search_panel.rs",
+        "src/FerroUI.Edit/syntax_highlighting.rs",
+        "src/FerroUI.Edit/text_area.rs",
+        "src/FerroUI.Edit/text_area_inline_controls.rs",
+        "src/FerroUI.Edit/text_area_layers.rs",
+        "src/FerroUI.Edit/text_editor.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIEdit.Root.edit_bracket_bitset_slot_in_bounds"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; the base of a class is made in its place, with what was set on it afterwards given to its constructor; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/FerroUI.Edit.Core",
+      "files": [
+        "src/FerroUI.Edit.Core/document/text_document.rs",
+        "src/FerroUI.Edit.Core/editing/editor_session.rs",
+        "src/FerroUI.Edit.Core/utils/text_encoding.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIEditCore.Utils.rope_metrics_empty_left"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/FerroUI.LiveCharts",
+      "files": [
+        "src/FerroUI.LiveCharts/easing_functions.rs",
+        "src/FerroUI.LiveCharts/geo_map_chart_engine.rs",
+        "src/FerroUI.LiveCharts/labelers.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUILiveCharts.RootPart01.livecharts_stacker_conservation"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/FerroUI.Media.Camera.Controls",
+      "files": [
+        "src/FerroUI.Media.Camera.Controls/camera_capture_ui.rs",
+        "src/FerroUI.Media.Camera.Controls/lib.rs",
+        "src/FerroUI.Media.Camera.Controls/qr_preview.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaCameraControls.Root.media_camera_controls_qr_corner_in_unit_square"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Media.Controls",
+      "files": [
+        "src/FerroUI.Media.Controls/renderer_host.rs",
+        "src/FerroUI.Media.Controls/texture_presenter.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaControls.Root.media_controls_uniform_stretch_fits_bounds"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Media.Video.Controls",
+      "files": [
+        "src/FerroUI.Media.Video.Controls/media_player_element.rs",
+        "src/FerroUI.Media.Video.Controls/media_player_presenter.rs",
+        "src/FerroUI.Media.Video.Controls/media_transport_controls.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaVideoControls.Root.media_seek_skip_in_bounds"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Media3D",
+      "files": [
+        "src/FerroUI.Media3D/collections.rs",
+        "src/FerroUI.Media3D/controls/viewport_3d.rs",
+        "src/FerroUI.Media3D/hit_testing/mod.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMedia3D.Root.media3d_fitted_planes_positive_ordered"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; stable sorts go through the sort that is one function for all types, with the same comparison and the same result."
+    },
+    {
+      "unit": "src/FerroUI.Motion.Editor",
+      "files": [
+        "src/FerroUI.Motion.Editor/src/ease_editor.rs",
+        "src/FerroUI.Motion.Editor/src/timeline_canvas.rs",
+        "src/FerroUI.Motion.Editor/src/visual_editors.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMotionEditor.Root.motion_editor_timeline_rows_disjoint_and_inverse"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.OspreyNative",
+      "files": [
+        "src/FerroUI.OspreyNative/surface.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIOspreyNative.Root.osprey_placement_respects_zoom_cap"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.ReactiveUI.Controls",
+      "files": [
+        "src/FerroUI.ReactiveUI.Controls/reactive_user_control_base.rs",
+        "src/FerroUI.ReactiveUI.Controls/reactive_window_base.rs",
+        "src/FerroUI.ReactiveUI.Controls/routed_view_host.rs",
+        "src/FerroUI.ReactiveUI.Controls/view_model_view_host.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIReactiveUIControls.Root.reactiveui_controls_scheduler_single_in_flight_drain"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Themes.MacOS",
+      "files": [
+        "src/FerroUI.Themes.MacOS/Primitives/info_bar_panel.rs",
+        "src/FerroUI.Themes.MacOS/Primitives/tab_view_equal_width_panel.rs",
+        "src/FerroUI.Themes.MacOS/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMacOS.RootPart01.themes_macos_tab_clamp_min_dominates_and_nonneg"
+      ],
+      "reason": "`compiled_xaml.rs` is written again by the markup compiler, whose code is shorter now, from the same documents; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Material",
+      "files": [
+        "src/FerroUI.Themes.Material/Primitives/info_bar_panel.rs",
+        "src/FerroUI.Themes.Material/Primitives/tab_view_equal_width_panel.rs",
+        "src/FerroUI.Themes.Material/app_bar.rs",
+        "src/FerroUI.Themes.Material/app_bar_layout.rs",
+        "src/FerroUI.Themes.Material/bottom_sheet.rs",
+        "src/FerroUI.Themes.Material/chip.rs",
+        "src/FerroUI.Themes.Material/chip_layout.rs",
+        "src/FerroUI.Themes.Material/date_picker.rs",
+        "src/FerroUI.Themes.Material/date_picker_calendar.rs",
+        "src/FerroUI.Themes.Material/extended_fab.rs",
+        "src/FerroUI.Themes.Material/loading_indicator.rs",
+        "src/FerroUI.Themes.Material/progress_indicator.rs",
+        "src/FerroUI.Themes.Material/range_slider.rs",
+        "src/FerroUI.Themes.Material/ripple.rs",
+        "src/FerroUI.Themes.Material/rounded_geometry.rs",
+        "src/FerroUI.Themes.Material/search_view.rs",
+        "src/FerroUI.Themes.Material/segmented_content.rs",
+        "src/FerroUI.Themes.Material/segmented_group.rs",
+        "src/FerroUI.Themes.Material/selection_mark.rs",
+        "src/FerroUI.Themes.Material/snackbar.rs",
+        "src/FerroUI.Themes.Material/text_field_border.rs",
+        "src/FerroUI.Themes.Material/text_field_layout.rs",
+        "src/FerroUI.Themes.Material/time_picker.rs",
+        "src/FerroUI.Themes.Material/time_picker_dial.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesMaterial.Root.themes_material_sheet_anchors_ordered"
+      ],
+      "reason": "Constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; stable sorts go through the sort that is one function for all types, with the same comparison and the same result."
+    },
+    {
+      "unit": "src/FerroUI.Themes.Simple",
+      "files": [
+        "src/FerroUI.Themes.Simple/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"
+      ],
+      "reason": "`compiled_xaml.rs` is written again by the markup compiler, whose code is shorter now, from the same documents, but that of `ContentPage`, whose background and border are those of a `Border` around the presenter now, as in the reference."
+    },
+    {
+      "unit": "src/FerroUI.Themes.WinUI",
+      "files": [
+        "src/FerroUI.Themes.WinUI/Primitives/info_bar_panel.rs",
+        "src/FerroUI.Themes.WinUI/Primitives/tab_view_equal_width_panel.rs",
+        "src/FerroUI.Themes.WinUI/compiled_xaml.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
+      ],
+      "reason": "`compiled_xaml.rs` is written again by the markup compiler, whose code is shorter now, from the same documents; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order."
+    },
+    {
+      "unit": "src/Markup/FerroUI.Markup",
+      "files": [
+        "src/Markup/FerroUI.Markup/markup/data/delayed_binding.rs",
+        "src/Markup/FerroUI.Markup/markup/parsers/selector_parser.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Markup.FerroUIMarkup.RootPart01.markup_zigzag_roundtrip_int"
+      ],
+      "reason": "The log is given the object and not a view of it as any type; the type of a property is read by the function that knows it."
+    },
+    {
+      "unit": "src/ProTranslate/FerroUI.ProTranslate",
+      "files": [
+        "src/ProTranslate/FerroUI.ProTranslate/binding_source.rs",
+        "src/ProTranslate/FerroUI.ProTranslate/translation.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.ProTranslate.FerroUIProTranslate.Root.protranslate_binding_not_found_returns_unset"
+      ],
+      "reason": "Value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/Skia/FerroUI.Skia.Dawn",
+      "files": [
+        "src/Skia/FerroUI.Skia.Dawn/Cargo.toml",
+        "src/Skia/FerroUI.Skia.Dawn/graphite_dawn_gpu.rs",
+        "src/Skia/FerroUI.Skia.Dawn/lib.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.Skia.FerroUISkiaDawn.Root.graphite_dawn_non_yielding_and_lifecycle_contract"
+      ],
+      "reason": "What an application builder needs is behind a feature that is on by default; the context is shared by the function of its type."
+    },
+    {
+      "unit": "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid",
+      "files": [
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/models/cell_binding.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/presentation/cell_binding.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_cells_presenter.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_check_box_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_column_header.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_column_headers_presenter.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_expander_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_row.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_rows_presenter.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_template_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/primitives/tree_data_grid_text_cell.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/tree_data_grid.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/tree_data_grid_binding_probe.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/tree_data_grid_columns.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/tree_data_grid_core_model.rs",
+        "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid/tree_data_grid_selection_mode.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.TreeDataGrid.FerroUIControlsTreeDataGrid.Primitives.tdg_items_replaced_overlap_captured"
+      ],
+      "reason": "A list of handlers is walked from its iterator, in the same order; constructors make their object in place (`instantiate!` for `instantiate`, with the attribute it needs), with the same fields and the same order; value types whose content is one shared pointer say so (`styled_value!(shared ..)`), which changes how they are stored and not what they are."
+    },
+    {
+      "unit": "src/FerroUI.NodeGraph",
+      "files": [
+        "src/FerroUI.NodeGraph/src/canvas.rs",
+        "src/FerroUI.NodeGraph/src/widgets.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.canvas_camera_zoom_clamped_positive_and_world_screen_inverse",
+        "FerroLean.Src.FerroUINodeGraph.NodesAndVisuals.graph_mapper_curve_clamped_unit_interval"
+      ],
+      "reason": "The four controls are made where they stay (`instantiate!` with `#[ferroui_base::constructor]`) instead of on the stack and moved: the same constructor with the same values runs once."
+    },
+    {
+      "unit": "src/FerroUI.Media.Linux",
+      "files": [
+        "src/FerroUI.Media.Linux/dma_buf.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIMediaLinux.RootFiles.dma_buf_linux_frame_source_discriminants_valid"
+      ],
+      "reason": "The comment at the head of the file says when the route by dma-buf is taken, as the code does since it is on by default. No code changed."
     }
   ]
 }

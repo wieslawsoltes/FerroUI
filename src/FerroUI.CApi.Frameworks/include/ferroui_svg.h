@@ -31,6 +31,10 @@ extern "C" {
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_svg_register_types(void);
 
+// Calls `ferroui_svg::AsyncSvgImage::from_uri`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_async_svg_image_from_uri(FerroHandle uri, bool has_base_uri, const char* base_uri, int64_t base_uri_length, FerroHandle* out);
+
 // Calls `ferroui_svg::AsyncSvgImage::from_request`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_async_svg_image_from_request(FerroHandle request, FerroSvgSvgLimits limits, FerroHandle* out);
@@ -54,6 +58,10 @@ FerroStatus ferro_async_svg_image_cancel(FerroHandle this);
 // Calls `ferroui_svg::AsyncSvgImage::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_async_svg_image_dispose(FerroHandle this);
+
+// Calls `ferroui_svg::SvgError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_svg_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_svg::SvgDocument::parse`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

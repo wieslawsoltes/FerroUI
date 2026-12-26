@@ -76,7 +76,7 @@ pub unsafe extern "C" fn ferro_native_state_error(this: FerroHandle, out: *mut F
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_media_linux::NativeState, _>(this, |receiver| {
             let result = ::ferroui_media_linux::NativeState::error(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media::MediaError>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media::MediaError>(result));
             Ok(())
         })?;
         Ok(())

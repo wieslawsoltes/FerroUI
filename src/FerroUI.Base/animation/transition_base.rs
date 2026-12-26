@@ -36,14 +36,18 @@ impl FerroObjectImpl for TransitionBase {
         Self::parent_on_property_changed(this, change);
 
         if change.property() == Self::property_property().as_property() {
+            #[cfg(feature = "language-binding")]
+            if change.get_old_value::<Option<&'static FerroProperty>>().flatten().is_some() {
+                crate::language_binding::transition_moved();
+            }
             if let Some(new_value) = change.get_new_value::<Option<&'static FerroProperty>>() {
                 let (value_type, value_type_name) = this.value_type();
                 if new_value.property_type() != value_type {
                     // The value is rejected after it was stored, as a
                     // failing change handler leaves it.
-                    panic!(
+                    crate::refuse!(State, return,
                         "Invalid property type \"{}\" for this transition: {}.",
-                        value_type_name,
+                        crate::type_names::name_of(value_type, value_type_name),
                         this.get_type().name()
                     );
                 }

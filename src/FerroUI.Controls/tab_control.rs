@@ -63,7 +63,16 @@ ferroui_base::ferro_class_info!(TabControl { new: TabControl::new });
 
 ferro_impl_classes!(TabControl: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
-impl FerroObjectImpl for TabControl {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for TabControl {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        matches!(
+            property.name(),
+            "TabStripPlacement" | "IndicatorTemplate" | "ContentTemplate" | "TabOnceActiveElement"
+        )
+        .into()
+    };
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -79,7 +88,7 @@ impl FerroObjectImpl for TabControl {
                         this.set_selected_content_template(new_template.clone());
                         if !this.should_animate.get() {
                             if let Some(content_part) = this.content_part() {
-                                content_part.set_content_template(new_template);
+                                this.give(&content_part, &container, || content_part.set_content_template(new_template));
                             }
                         }
                     }
@@ -91,7 +100,7 @@ impl FerroObjectImpl for TabControl {
             }
         }
     }
-}
+} }
 
 impl VisualImpl for TabControl {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -188,20 +197,7 @@ impl ItemsControlImpl for TabControl {
         index: i32,
     ) {
         Self::parent_prepare_container_for_item_override(this, element, item, index);
-
-        if let Some(tab_item) = element.downcast_ref::<TabItem>() {
-            tab_item.set_tab_strip_placement(Some(this.tab_strip_placement()));
-
-            if let Some(tmpl) = this.indicator_template() {
-                if !tab_item.is_set(TabItem::indicator_template_property().as_property()) {
-                    tab_item.set_current_value(TabItem::indicator_template_property(), Some(tmpl));
-                }
-            }
-        }
-
-        if index == this.selected_index() {
-            this.update_selected_content(Some(element.clone()));
-        }
+        this.prepare_tab(element, index);
     }
 
     fn container_index_changed_override(this: &Self, container: &Ref<Control>, old_index: i32, new_index: i32) {
@@ -245,8 +241,14 @@ impl TabControlImpl for TabControl {
 
         if name.as_deref() == Some("PART_SelectedContentHost") {
             *this.content_part.borrow_mut() = Some(presenter.to_ref());
-            presenter.set_content(this.selected_content());
-            presenter.set_content_template(this.selected_content_template());
+            let give = || {
+                presenter.set_content(this.selected_content());
+                presenter.set_content_template(this.selected_content_template());
+            };
+            match this.container_from_index(this.selected_index()) {
+                Some(container) => this.give(presenter, &container, give),
+                None => give(),
+            }
             return true;
         }
 
@@ -364,6 +366,7 @@ impl TabControl {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: SelectingItemsControl::construct(),
@@ -383,7 +386,7 @@ impl TabControl {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the horizontal alignment of the content within the
@@ -503,6 +506,24 @@ impl TabControl {
         container_template.or_else(|| self.content_template())
     }
 
+    /// Gives a container what it has from its tab control: the placement of the tabs, the indicator and, for the
+    /// selected one, the place of its content.
+    fn prepare_tab(&self, element: &Ref<Control>, index: i32) {
+        if let Some(tab_item) = element.downcast_ref::<TabItem>() {
+            tab_item.set_tab_strip_placement(Some(self.tab_strip_placement()));
+
+            if let Some(tmpl) = self.indicator_template() {
+                if !tab_item.is_set(TabItem::indicator_template_property().as_property()) {
+                    tab_item.set_current_value(TabItem::indicator_template_property(), Some(tmpl));
+                }
+            }
+        }
+
+        if index == self.selected_index() {
+            self.update_selected_content(Some(element.clone()));
+        }
+    }
+
     fn update_selected_content(&self, container: Option<Ref<Control>>) {
         self.invalidate_arrange();
         if let Some(subscriptions) = self.selected_item_subscriptions.take() {
@@ -524,9 +545,7 @@ impl TabControl {
             self.set_selected_content_template(None);
             self.set_selected_content(None);
             if let Some(content_part) = self.content_part() {
-                content_part.set_content(None);
-                content_part.set_content_template(None);
-                content_part.set_data_context(None);
+                Self::take_content(&content_part);
             }
             return;
         }
@@ -539,7 +558,8 @@ impl TabControl {
         {
             self.set_selected_content_template(None);
             if let Some(content_part) = self.content_part() {
-                content_part.set_content_template(None);
+                let property = ContentControl::content_template_property().as_property();
+                Self::take(&content_part, [property], || content_part.set_content_template(None));
             }
         }
 
@@ -577,26 +597,28 @@ impl TabControl {
 
                     let content_presenter2 =
                         this.content_presenter2().expect("the transition presenter is registered");
-                    content_presenter2.set_content_template(template);
-                    content_presenter2.set_is_visible(true);
+                    this.give(&content_presenter2, &container, || {
+                        content_presenter2.set_content_template(template);
+                        content_presenter2.set_is_visible(true);
 
-                    match (&content, &control) {
-                        (Some(content), Some(control)) => {
-                            this.set_control_content(&content_presenter2, content, control, container.data_context())
+                        match (&content, &control) {
+                            (Some(content), Some(control)) => {
+                                this.set_control_content(&content_presenter2, content, control, container.data_context())
+                            }
+                            _ => content_presenter2.set_content(content),
                         }
-                        _ => content_presenter2.set_content(content),
-                    }
+                    });
 
                     this.pending_forward.set(forward);
                     this.should_animate.set(true);
                     this.invalidate_arrange();
                 } else if let Some(content_part) = this.content_part() {
-                    match (&content, &control) {
+                    this.give(&content_part, &container, || match (&content, &control) {
                         (Some(content), Some(control)) => {
                             this.set_control_content(&content_part, content, control, container.data_context())
                         }
                         _ => content_part.set_content(content),
-                    }
+                    });
                 }
 
                 is_initial_fire.set(false);
@@ -604,16 +626,16 @@ impl TabControl {
         };
 
         let content_template_subscription = {
-            let weak = weak.clone();
+            let (weak, weak_container) = (weak.clone(), weak_container.clone());
             let observable =
                 FerroObjectExtensions::get_observable(container_object, ContentControl::content_template_property());
             observable.subscribe_fn(move |v| {
-                let Some(this) = weak.upgrade() else { return };
+                let (Some(this), Some(container)) = (weak.upgrade(), weak_container.upgrade()) else { return };
 
                 this.set_selected_content_template(this.select_content_template(v));
                 if !this.should_animate.get() {
                     if let Some(content_part) = this.content_part() {
-                        content_part.set_content_template(this.selected_content_template());
+                        this.give(&content_part, &container, || content_part.set_content_template(this.selected_content_template()));
                     }
                 }
             })
@@ -623,7 +645,7 @@ impl TabControl {
             let observable =
                 FerroObjectExtensions::get_observable(container_object, StyledElement::data_context_property());
             observable.subscribe_fn(move |dc| {
-                let Some(this) = weak.upgrade() else { return };
+                let (Some(this), Some(container)) = (weak.upgrade(), weak_container.upgrade()) else { return };
 
                 // During a transition, the content part holds the old tab's
                 // content and the second content presenter holds the new
@@ -640,13 +662,13 @@ impl TabControl {
                 match this.content_presenter2().filter(|presenter| presenter.is_visible()) {
                     Some(content_presenter2) => {
                         if has_template_less_control_content(&content_presenter2) {
-                            content_presenter2.set_data_context(dc);
+                            this.give(&content_presenter2, &container, || content_presenter2.set_data_context(dc));
                         }
                     }
                     None => {
                         if let Some(content_part) = this.content_part() {
                             if has_template_less_control_content(&content_part) {
-                                content_part.set_data_context(dc);
+                                this.give(&content_part, &container, || content_part.set_data_context(dc));
                             }
                         }
                     }
@@ -699,11 +721,7 @@ impl TabControl {
                 }
 
                 from.set_is_visible(false);
-                from.set_content(None);
-                from.set_content_template(None);
-                from.set_data_context(None);
-                from.set_render_transform(None);
-                from.set_opacity(1.0);
+                Self::empty(&from);
 
                 if let Some(this) = this.upgrade() {
                     let content_part = this.content_part.take();
@@ -750,11 +768,7 @@ impl TabControl {
 
     fn clear_presenter_content(presenter: Option<&Ref<ContentPresenter>>, content: &Ref<Control>) {
         if let Some(presenter) = presenter.filter(|presenter| Self::has_content(presenter, content)) {
-            presenter.set_content(None);
-            presenter.set_content_template(None);
-            presenter.set_data_context(None);
-            presenter.set_render_transform(None);
-            presenter.set_opacity(1.0);
+            Self::empty(presenter);
         }
     }
 
@@ -767,11 +781,60 @@ impl TabControl {
         let Some(presenter) = presenter else { return };
 
         presenter.set_is_visible(false);
-        presenter.set_content(None);
-        presenter.set_content_template(None);
-        presenter.set_data_context(None);
-        presenter.set_render_transform(None);
+        Self::empty(presenter);
+    }
+
+    /// Takes the content away from a presenter, and what a transition left on it.
+    fn empty(presenter: &ContentPresenter) {
+        Self::take_content(presenter);
+        Self::take(presenter, [Visual::render_transform_property().as_property()], || presenter.set_render_transform(None));
         presenter.set_opacity(1.0);
+    }
+
+    fn take_content(presenter: &ContentPresenter) {
+        let content = ContentControl::content_property().as_property();
+        let template = ContentControl::content_template_property().as_property();
+        Self::take(presenter, [content, template, StyledElement::data_context_property().as_property()], || {
+            presenter.set_content(None);
+            presenter.set_content_template(None);
+            presenter.set_data_context(None);
+        });
+    }
+
+    /// Takes values away from a presenter with `write`. What a language binding has beside them goes with them.
+    fn take<const N: usize>(presenter: &ContentPresenter, properties: [&'static FerroProperty; N], write: impl FnOnce()) {
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::copy_values(presenter, &properties.map(|property| crate::language_binding::Copied::of(property, None)), write);
+        #[cfg(not(feature = "language-binding"))]
+        {
+            let _ = (presenter, properties);
+            write();
+        }
+    }
+
+    /// Gives a presenter the content of a tab with `write`. What a language binding has beside it goes with it: the content, the template of the tab or of
+    /// this control, and the data context of the tab where that shows a control without a template.
+    fn give(&self, presenter: &ContentPresenter, tab: &Control, write: impl FnOnce()) {
+        #[cfg(feature = "language-binding")]
+        {
+            use crate::language_binding::Copied;
+            let (content, template) = (ContentControl::content_property(), ContentControl::content_template_property());
+            let has_template = tab.get_value(template).is_some();
+            let owner: &FerroObject = if has_template { tab } else { self };
+            let context = StyledElement::data_context_property().as_property();
+            let values = [
+                Copied::of(content.as_property(), Some((tab, content.as_property()))),
+                Copied::of(template.as_property(), Some((owner, template.as_property()))),
+                Copied::of(context, Some((tab, context))),
+            ];
+            let is_control = !has_template && self.content_template().is_none() && tab.get_value(content).as_ref().and_then(Control::from_boxed).is_some();
+            crate::language_binding::copy_values(presenter, &values[..if is_control { 3 } else { 2 }], write);
+        }
+        #[cfg(not(feature = "language-binding"))]
+        {
+            let _ = (presenter, tab);
+            write();
+        }
     }
 
     fn update_tab_strip_placement(&self) {

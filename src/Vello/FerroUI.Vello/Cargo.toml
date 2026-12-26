@@ -16,7 +16,7 @@ path = "lib.rs"
 
 [dependencies]
 ferroui-base.workspace = true
-ferroui-controls.workspace = true
+ferroui-controls = { workspace = true, optional = true }
 kurbo.workspace = true
 peniko.workspace = true
 vello_cpu.workspace = true
@@ -51,7 +51,10 @@ web-sys = { workspace = true, optional = true, features = ["HtmlCanvasElement", 
 ferroui-build = { workspace = true, optional = true, features = ["shader-effects"] }
 
 [features]
-default = []
+default = ["app-builder"]
+# Enables `AppBuilder::use_vello()` extension (`ferroui-controls`). Disable with
+# `default-features = false` to embed `ferroui-vello` standalone without `ferroui-controls`.
+app-builder = ["dep:ferroui-controls"]
 # The sparse-strips renderer with the strips drawn on the GPU (`vello_gpu`).
 hybrid = ["dep:vello_gpu", "vello_gpu/wgpu", "wgpu-device"]
 # The same renderer over the WebGL2 context of a canvas of a web page, without `wgpu` (`vello_gpu`

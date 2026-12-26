@@ -136,7 +136,7 @@ fn is_tab(run: &dyn TextRun) -> bool {
 
 fn run_width(run: &dyn TextRun) -> f64 {
     if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-        shaped.shaped_buffer().total_glyph_advance()
+        shaped.shaped_buffer().advance()
     } else {
         run.as_drawable().map_or(0.0, |drawable| drawable.size().width)
     }

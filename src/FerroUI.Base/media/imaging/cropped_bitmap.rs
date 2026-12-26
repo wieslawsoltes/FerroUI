@@ -117,7 +117,7 @@ impl CroppedBitmap {
     fn source_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let Some(new_value) = e.get_new_value::<Option<Rc<dyn IImage>>>() else { return };
         if new_value.as_bitmap().is_none() {
-            panic!("Only IBitmap supported as source");
+            crate::refuse!(Argument, return, "Only IBitmap supported as source");
         }
         self.raise_invalidated();
     }

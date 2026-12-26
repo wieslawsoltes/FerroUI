@@ -8,6 +8,7 @@
 //! styles, which they do not change, and removed when the storyboard stops (or, with
 //! `FillBehavior.Stop`, when it ends).
 
+use ferroui_base::utilities::SharedSort;
 use super::key_frames::ease_of;
 use super::{
     property_path, ColorAnimation, ColorAnimationUsingKeyFrames, DoubleAnimation, DoubleAnimationUsingKeyFrames,
@@ -570,7 +571,7 @@ fn base_values(
 
 fn sorted<T>(mut frames: Vec<(SignedDuration, KeyFrameEase, T)>) -> (Vec<(SignedDuration, KeyFrameEase)>, Vec<T>) {
     // WinUI sorts the key frames by their key times (stable for equal times).
-    frames.sort_by_key(|frame| frame.0);
+    frames.sort_shared_by_key(|frame| frame.0);
     frames
         .into_iter()
         .map(|(time, ease, value)| ((time, ease), value))
@@ -684,7 +685,7 @@ impl Curve {
             key_frames!(animation, Point, "point", point, Point);
         }
         if let Some(animation) = timeline.downcast_ref::<ObjectAnimationUsingKeyFrames>() {
-            let value_type = ValueType::new(property.property_type(), property.property_type_name());
+            let value_type = ferroui_base::type_names::value_type_of(property);
             let mut frames = Vec::new();
             for frame in animation.key_frames().snapshot().iter() {
                 match convert(frame.value(), value_type, property) {

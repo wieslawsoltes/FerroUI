@@ -1,0 +1,229 @@
+//! The objects of .NET that FerroUI has an object for, in the two lists the collector of .NET is asked about: those any collection may take, and those
+//! only a full one takes. None of them has a finalizer: the runtime takes its long way to make an object with one, and the collector keeps it for one
+//! collection more.
+//!
+//! After a collection .NET looks over one list ([`ferro_avalonia_elements_look`]), says of each element what it found, and what FerroUI has for those
+//! that are gone goes back with one call ([`ferro_avalonia_elements_looked`]). This is also where it is decided when the collector is asked to come:
+//! it sees only the small object of .NET in front of an element, and would let many wait that nobody shows any more.
+
+use crate::managed::Made;
+use crate::managed_released::{put_down, Released};
+use crate::records::{Record, LEFT, MOST};
+use ferroui_base::FerroObject;
+use ferroui_capi::FerroHandle;
+use std::sync::atomic::Ordering;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// What a look says of an element, in the lowest bits of the address of its record: nothing for one that stays.
+const GROWN: usize = 1;
+const GONE: usize = 2;
+
+/// What an element takes in FerroUI, about, and how many may wait at least.
+const ELEMENT_SIZE: i64 = 4096;
+pub(crate) const LEAST: i32 = 4096;
+
+struct Elements {
+    young: Vec<Released>,
+    old: Vec<Released>,
+    /// Those .NET looks at now, on the one thread of its finalizers.
+    seen: Vec<Released>,
+    /// How many were in no tree after the last full collection, as somebody holds them.
+    held: i32,
+    /// The collections of more than the newest objects by the last look.
+    collections: i32,
+    is_full_asked: bool,
+}
+
+static ELEMENTS: Mutex<Elements> = Mutex::new(Elements { young: Vec::new(), old: Vec::new(), seen: Vec::new(), held: 0, collections: 0, is_full_asked: false });
+
+fn elements() -> MutexGuard<'static, Elements> {
+    ELEMENTS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// .NET has an object for one of FerroUI without a record from now on: its handle, and the weak handle of its object. The address of the one of FerroUI,
+/// which it has as long as the handle is held. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_elements_add(handle: FerroHandle, peer: isize) -> *const FerroObject {
+    elements().young.push(Released { handle, peer, record: std::ptr::null() });
+    ferroui_capi::object_of(handle).map_or(std::ptr::null(), |object| &*object as *const FerroObject)
+}
+
+/// As [`ferro_avalonia_elements_add`], for objects [`ferro_avalonia_make`](crate::managed::ferro_avalonia_make) made without a weak handle, whose records
+/// have those .NET made for them by now. The others are in the list since they were made. Any thread.
+///
+/// # Safety
+/// `made` has `count` of them.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_elements_made(made: *const Made, count: i32) {
+    if count > 0 {
+        // SAFETY: the caller's.
+        add_made(unsafe { std::slice::from_raw_parts(made, count as usize) });
+    }
+}
+
+/// .NET has objects for these from now on, whose records have their weak handles. They come later: the class in the record of one is 0 until it is there.
+pub(crate) fn add_made(made: &[Made]) {
+    if !made.is_empty() {
+        // SAFETY: a record lives as long as the process.
+        elements().young.extend(made.iter().map(|one| Released { handle: one.handle, peer: unsafe { (*one.record).data.get() } as isize, record: one.record }));
+    }
+}
+
+/// The elements a collection may have taken, of which `count` says how many: .NET looks at each and adds to the address of its record 1 for one only a
+/// full collection takes from now on, and 2 for one whose object is gone. They stay there until [`ferro_avalonia_elements_looked`]. On the thread of
+/// the finalizers.
+///
+/// # Safety
+/// `count` can be written.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_elements_look(is_full: bool, count: *mut i32) -> *mut Released {
+    let Elements { young, old, seen, .. } = &mut *elements();
+    let list = if is_full { old } else { young };
+    // Nothing is left of the look before, unless that did not end.
+    list.append(seen);
+    std::mem::swap(list, seen);
+    // SAFETY: the caller's.
+    unsafe { count.write(seen.len() as i32) };
+    seen.as_mut_ptr()
+}
+
+/// .NET has looked at the elements it was given: what FerroUI has for those that are gone goes back. Whether .NET asks for a full collection now, which
+/// runs beside the program. `memory` is what the collector looks after, and `collections` how many there were of more than the newest objects.
+/// On the thread of the finalizers.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_elements_looked(is_full: bool, memory: i64, collections: i32) -> bool {
+    let (mut kept, mut grown, mut gone) = (std::mem::take(&mut elements().seen), Vec::new(), Vec::new());
+    kept.retain(|one| {
+        let look = one.record.addr() & (GROWN | GONE);
+        let one = Released { record: one.record.map_addr(|record| record & !(GROWN | GONE)), ..*one };
+        match look {
+            GROWN => grown.push(one),
+            GONE => {
+                // FerroUI may put the element into a tree meanwhile, or let go of it: who takes the mark away counts it.
+                // SAFETY: a record lives as long as the process.
+                if let Some(record) = unsafe { one.record.as_ref() } {
+                    Record::unleave(record);
+                }
+                gone.push(one);
+            }
+            _ => {}
+        }
+        look == 0
+    });
+    let mut elements = elements();
+    let Elements { young, old, seen, .. } = &mut *elements;
+    let list = if is_full { &mut *old } else { young };
+    // What came meanwhile.
+    kept.append(list);
+    *seen = std::mem::replace(list, kept);
+    old.append(&mut grown);
+    let count = (elements.young.len() + elements.old.len()) as i32;
+    let asks = elements.weigh(is_full, count, memory, collections);
+    drop(elements);
+    put_down(&gone);
+    asks
+}
+
+impl Elements {
+    /// After a look, with the count of all: the collector is asked where those that left their trees take a third of the memory it looks after, and are an
+    /// eighth of all there are. A collection looks at every object, so more of them may wait where there are more. The pressure of memory the runtime has
+    /// for this does not say when it comes: it leaves five times as long as the last full collection took between two, in which tens of thousands leave.
+    /// Those that wait after a collection that looked at their generation have been there for long or are held, which a full one finds out.
+    fn weigh(&mut self, is_full: bool, count: i32, memory: i64, collections: i32) -> bool {
+        let left = LEFT.load(Ordering::Relaxed);
+        let room = (memory / 3 / ELEMENT_SIZE).clamp(LEAST.max(count / 8).into(), (i32::MAX / 2).into()) as i32;
+        let is_done = std::mem::replace(&mut self.collections, collections) != collections;
+        let asks = !is_full && is_done && !self.is_full_asked && left - self.held >= room;
+        if is_full {
+            (self.held, self.is_full_asked) = (left, false);
+        }
+        self.is_full_asked |= asks;
+        MOST.store(if self.is_full_asked { left } else { left.min(self.held) } + room, Ordering::Relaxed);
+        asks
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use crate::managed::ferro_avalonia_make;
+    use crate::managed::tests::{class, make};
+    use crate::managed_released::{ferro_avalonia_release_now, ferro_avalonia_unused_weak, reuse};
+    use crate::records::{alive, record_of};
+    use std::ffi::c_void;
+
+    /// One look as .NET does it: `found` says what it finds of each. The handles of those in the list.
+    fn look(is_full: bool, found: &dyn Fn(&Released) -> usize) -> Vec<FerroHandle> {
+        let mut count = 0;
+        // SAFETY: the list has so many, until the look ends.
+        let seen = unsafe { std::slice::from_raw_parts_mut(ferro_avalonia_elements_look(is_full, &mut count), count as usize) };
+        for one in seen.iter_mut() {
+            let found = found(one);
+            one.record = one.record.map_addr(|record| record | found);
+        }
+        let seen = seen.iter().map(|one| one.handle).collect::<Vec<_>>();
+        assert!(!ferro_avalonia_elements_looked(is_full, i64::MAX, 0));
+        seen
+    }
+
+    /// The next objects are made without a weak handle.
+    fn use_all_weak_handles() {
+        while !ferro_avalonia_unused_weak().is_null() {}
+    }
+
+    /// `FinalizerOwner.lean`: each element is given back once, by the look after its object is gone. Called by the test of what needs the UI thread.
+    pub(crate) fn an_element_is_in_one_list_until_its_object_is_gone() {
+        let border = class("Border", 0);
+        use_all_weak_handles();
+        let others = (look(false, &|_| 0).len(), look(true, &|_| 0).len());
+        let made: Vec<_> = (0..6).map(|_| make(border)).collect();
+        let handles: Vec<FerroHandle> = made.iter().map(|one| ferroui_capi::known_handle(&one.object).unwrap()).collect();
+        let all: Vec<Made> = made.iter().zip(&handles).map(|(one, handle)| Made { object: one.at(), record: record_of(&one.object).unwrap(), handle: *handle }).collect();
+        // SAFETY: as many as there are.
+        unsafe { ferro_avalonia_elements_made(all.as_ptr(), 4) };
+        let which = |one: &Released| handles.iter().position(|handle| *handle == one.handle);
+        // The second is one of the old from now on, and the third is gone. The last two come during the look.
+        let seen = look(false, &|one| {
+            if which(one) == Some(0) {
+                // SAFETY: as above.
+                unsafe { ferro_avalonia_elements_made(all[4..].as_ptr(), 2) };
+            }
+            [0, GROWN, GONE, 0].get(which(one).unwrap_or(0)).copied().unwrap_or(0)
+        });
+        assert_eq!(seen.len(), others.0 + 4);
+        ferro_avalonia_release_now();
+        assert!(record_of(&made[2].object).is_none() && made.iter().filter(|one| record_of(&one.object).is_some()).count() == 5);
+        assert_eq!(look(true, &|one| if which(one).is_some() { GONE } else { 0 }).len(), others.1 + 1);
+        ferro_avalonia_release_now();
+        assert!(record_of(&made[1].object).is_none());
+        assert_eq!(look(true, &|_| 0).len(), others.1);
+        assert_eq!(look(false, &|one| if which(one).is_some() { GONE } else { 0 }).len(), others.0 + 4);
+        ferro_avalonia_release_now();
+        assert!(made.iter().all(|one| record_of(&one.object).is_none()) && look(false, &|_| 0).len() == others.0);
+        those_with_a_weak_handle_are_in_it_at_once(border);
+    }
+
+    /// Of objects made together the first ones have the weak handles nobody uses, and are in the list with no other call. .NET adds the rest. Each is in it once.
+    fn those_with_a_weak_handle_are_in_it_at_once(border: *const ferroui_base::TypeInfo) {
+        const UNUSED: usize = 3;
+        use_all_weak_handles();
+        let (others, records) = (look(false, &|_| 0), alive());
+        let new = || look(false, &|_| 0).into_iter().filter(|handle| !others.contains(handle)).collect::<Vec<_>>();
+        (1..=UNUSED).for_each(|weak| reuse((weak * 8) as *mut c_void));
+        let mut made = Vec::<Made>::with_capacity(8);
+        // SAFETY: there is room for so many, and all are written.
+        unsafe {
+            assert_eq!(ferro_avalonia_make(border, 8, made.as_mut_ptr()), 8);
+            made.set_len(8);
+        }
+        let handles: Vec<FerroHandle> = made.iter().map(Made::handle).collect();
+        assert_eq!(new(), handles[..UNUSED]);
+        made.iter().enumerate().skip(UNUSED).for_each(|(place, one)| one.take(((place + 1) * 8) as *mut c_void));
+        // SAFETY: as many as there are.
+        unsafe { ferro_avalonia_elements_made(made[UNUSED..].as_ptr(), (made.len() - UNUSED) as i32) };
+        assert_eq!(new(), handles);
+        look(false, &|one| if handles.contains(&one.handle) { GONE } else { 0 });
+        ferro_avalonia_release_now();
+        assert!(new().is_empty() && alive() == records, "each is given back once");
+    }
+}

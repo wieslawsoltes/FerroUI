@@ -128,6 +128,10 @@ FerroStatus ferro_animation_codec_id(FerroHandle this, char* buffer, int64_t cap
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_animation_codec_can_decode(FerroHandle this, const char* source, int64_t source_length, bool* out);
 
+// Calls `ferroui_designer_animation::AnimationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_designer_animation_animation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_designer_animation::ClipClock::span`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_clip_clock_span(FerroHandle this, FerroHandle* out);
@@ -367,6 +371,10 @@ FerroStatus ferro_projected_state_trigger_comment(const char* event, int64_t eve
 // Calls `ferroui_designer_animation::ProjectedStateTrigger::scan`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_projected_state_trigger_scan(FerroHandle document, FerroHandle* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_designer_animation::Repeat::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_repeat_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_designer_animation::Keyframe::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

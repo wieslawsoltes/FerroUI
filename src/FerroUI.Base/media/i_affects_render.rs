@@ -2,7 +2,8 @@ use crate::media::effects::{Effect, IEffect};
 use crate::media::imaging::CroppedBitmap;
 use crate::media::{Brush, DrawingImage, Geometry, IBrush, IImage, IPen, ITransform, Pen, Transform};
 use crate::reactive::IDisposable;
-use crate::Ref;
+use crate::utilities::HandlerList;
+use crate::{FerroObject, Ref, Upcast};
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 
@@ -102,6 +103,55 @@ pub fn affects_render_source(value: &dyn Any) -> Option<&dyn IAffectsRender> {
         return value.as_ref()?.as_affects_render();
     }
     None
+}
+
+/// The handler list of the media object a property value holds, with the object, where the object keeps one of its own:
+/// a brush, pen, transform, geometry or effect that [`affects_render_source`] finds. A visual puts its one handler in the
+/// list and keeps the token, with no handler and no disposable made for each value
+/// (`Visual::follow_value`).
+pub(crate) fn invalidation_list_of_value(value: &dyn Any) -> Option<(&FerroObject, &HandlerList<dyn Fn()>)> {
+    if let Some(value) = value.downcast_ref::<Option<Rc<dyn IBrush>>>() {
+        let object = value.as_ref()?.as_object()?;
+        return Some((object, &object.downcast_ref::<Brush>()?.invalidated));
+    }
+    if let Some(value) = value.downcast_ref::<Option<Rc<dyn IPen>>>() {
+        let object = value.as_ref()?.as_object()?;
+        return Some((object, &object.downcast_ref::<Pen>()?.invalidated));
+    }
+    if let Some(value) = value.downcast_ref::<Option<Rc<dyn ITransform>>>() {
+        let object = value.as_ref()?.as_object()?;
+        return Some((object, &object.downcast_ref::<Transform>()?.changed));
+    }
+    if let Some(value) = value.downcast_ref::<Option<Ref<Transform>>>() {
+        let transform: &Transform = value.as_ref()?;
+        return Some((transform.upcast(), &transform.changed));
+    }
+    if let Some(value) = value.downcast_ref::<Option<Ref<Geometry>>>() {
+        let geometry: &Geometry = value.as_ref()?;
+        return Some((geometry.upcast(), &geometry.changed));
+    }
+    if let Some(value) = value.downcast_ref::<Option<Rc<dyn IEffect>>>() {
+        let object = value.as_ref()?.as_object()?;
+        return Some((object, &object.downcast_ref::<Effect>()?.invalidated));
+    }
+    None
+}
+
+/// The handler list of a media object that [`invalidation_list_of_value`] found.
+pub(crate) fn invalidation_list(object: &FerroObject) -> Option<&HandlerList<dyn Fn()>> {
+    if let Some(brush) = object.downcast_ref::<Brush>() {
+        return Some(&brush.invalidated);
+    }
+    if let Some(pen) = object.downcast_ref::<Pen>() {
+        return Some(&pen.invalidated);
+    }
+    if let Some(transform) = object.downcast_ref::<Transform>() {
+        return Some(&transform.changed);
+    }
+    if let Some(geometry) = object.downcast_ref::<Geometry>() {
+        return Some(&geometry.changed);
+    }
+    object.downcast_ref::<Effect>().map(|effect| &effect.invalidated)
 }
 
 /// Subscribes `handler` to the invalidation of a property value, when the

@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 /// Contains a list of [`TransformOperation`] that represent primitive
 /// transforms that will be applied in declared order.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct TransformOperations {
     operations: Vec<TransformOperation>,
     is_identity: bool,

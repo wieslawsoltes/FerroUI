@@ -25,9 +25,10 @@ use crate::thread::UiCell;
 use crate::{FERRO_INVALID_ARGUMENT, FERRO_NOT_FOUND};
 use ferroui_base::interactivity::{RoutedEvent, RoutedEventRegistry};
 use ferroui_base::metadata::{MarkupEvent, MarkupProperty};
-use ferroui_base::{FerroProperty, FerroPropertyRegistry, TypeInfo};
+use ferroui_base::{FerroObject, FerroProperty, FerroPropertyRegistry, TypeInfo};
 use std::collections::HashMap;
 use std::ffi::c_char;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 
 mod event_selection {
@@ -42,18 +43,8 @@ struct Names {
 }
 
 impl Names {
-    /// The table with the names of the model, in its order: the ID of `names[i]` is `i + 1`.
-    fn of_model(names: &'static [&'static str]) -> Self {
-        let mut table = Names { list: Vec::with_capacity(names.len()), map: HashMap::with_capacity(names.len()) };
-        for &name in names {
-            table.list.push(name);
-            table.map.insert(name, table.list.len() as u32);
-        }
-        table
-    }
-
-    /// The table with newline-separated packed model names (`api_ids::EVENT_NAMES_PACKED`, #2242).
-    #[allow(dead_code)]
+    /// The table with the names of the model, in its order: the ID of the first one is 1. They are packed, separated by newlines
+    /// (`api_ids::PROPERTY_NAMES_PACKED`, `EVENT_NAMES_PACKED`, #2242): a table of strings has an address for each, which the loader has to write.
     fn of_packed(count: usize, packed: &'static str) -> Self {
         let mut table = Names { list: Vec::with_capacity(count), map: HashMap::with_capacity(count) };
         if !packed.is_empty() {
@@ -123,7 +114,7 @@ impl Types {
     }
 }
 
-static PROPERTY_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_model(&api_ids::PROPERTY_NAMES)));
+static PROPERTY_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| Mutex::new(Names::of_packed(api_ids::PROPERTY_COUNT, api_ids::PROPERTY_NAMES_PACKED)));
 static EVENT_NAMES: LazyLock<Mutex<Names>> = LazyLock::new(|| {
     Mutex::new(match event_selection::SELECTED_EVENTS {
         Some((ids, packed)) => Names::of_selected(api_ids::EVENT_COUNT, ids, packed),
@@ -180,8 +171,20 @@ pub(crate) fn register_model_type(id: i64, type_: &'static TypeInfo) {
     if let Ok(id) = u32::try_from(id) {
         if id > 0 {
             lock(&TYPES).fill(id, type_);
+            if let Some(entered) = ENTERED.get(id as usize / 64) {
+                entered.fetch_or(1 << (id % 64), Ordering::Relaxed);
+            }
         }
     }
+}
+
+/// The classes of the model whose entry was called, a bit for each.
+static ENTERED: [AtomicU64; api_ids::TYPE_NAMES.len() / 64 + 1] = [const { AtomicU64::new(0) }; api_ids::TYPE_NAMES.len() / 64 + 1];
+
+/// Whether the entry of the class with this number was called (`ferro_type_<class>`): without the tables of types FerroUI can make one only
+/// then, also of a class it knows because it uses it itself.
+pub fn is_entered(id: i64) -> bool {
+    usize::try_from(id).ok().and_then(|id| Some(ENTERED.get(id / 64)?.load(Ordering::Relaxed) >> (id % 64) & 1 != 0)).unwrap_or(false)
 }
 
 /// The class of a type ID.
@@ -368,6 +371,40 @@ pub(crate) fn property(type_: &'static TypeInfo, id: i64) -> Result<Property> {
         }
     };
     found.ok_or_else(|| not_found_on("property", property_name(id).unwrap_or("?"), type_))
+}
+
+/// The routed event `name` of the class `owner` (`Button`, `Click`). UI thread only.
+pub fn routed_event_of(owner: &str, name: &str) -> Option<RoutedEvent> {
+    match find_event(find_type(owner).ok()?, name)? {
+        Event::Routed(event) => Some(event),
+        Event::Plain(_) => None,
+    }
+}
+
+/// The type the type ID `id` stands for. UI thread only.
+pub fn type_of(id: i64) -> Option<&'static TypeInfo> {
+    type_info(id).ok()
+}
+
+/// The number of the class the class with a number derives from, 0 for none. UI thread only.
+pub fn base_type_of(id: i64) -> i64 {
+    type_of(id).and_then(TypeInfo::base_type).and_then(intern_type).unwrap_or_default()
+}
+
+/// The registered or attached property `name` of the class `owner` (`Canvas`, `Left`). UI thread only.
+pub fn property_named(owner: &str, name: &str) -> Option<&'static FerroProperty> {
+    match find_property(find_type(owner).ok()?, &format!("{owner}.{name}"))? {
+        Property::Registered(property) => Some(property),
+        Property::Plain(_) => None,
+    }
+}
+
+/// The registered property the ID `id` stands for on the class of `object`. UI thread only.
+pub fn property_of(object: &FerroObject, id: i64) -> Option<&'static FerroProperty> {
+    match property(object.get_type(), id).ok()? {
+        Property::Registered(property) => Some(property),
+        Property::Plain(_) => None,
+    }
 }
 
 pub(crate) fn property_name(id: i64) -> Result<&'static str> {

@@ -1642,6 +1642,60 @@ fn clipboard_operations_do_not_swallow_unexpected_panics() {
     assert_eq!(Some("abcd"), target.text().as_deref());
 }
 
+// Not in the reference: the clipboards a language binding has for a window
+// take the place of those of its platform, and one it does not have is not
+// there.
+#[cfg(feature = "language-binding")]
+#[test]
+fn given_clipboards_take_the_place_of_those_of_the_platform() {
+    let _scope = test_scope();
+
+    let of_platform = TestClipboardImpl::new();
+    let given = TestClipboardImpl::new();
+    let (target, top_level) = create_text_box_in_top_level(&of_platform);
+    top_level.set_given_clipboards(Rc::new(PlatformClipboardManager::new(Some(given.clipboard()), None)));
+
+    assert!(run_and_capture_unhandled_panic(|| target.copy()).is_none());
+
+    assert_eq!(0, of_platform.set_data_count());
+    assert_eq!(1, given.set_data_count());
+    assert!(top_level.try_get_clipboard(ClipboardType::PrimarySelection).is_none());
+
+    target.set_selection_start(4);
+    target.set_selection_end(4);
+    assert!(run_and_capture_unhandled_panic(|| target.paste()).is_none());
+
+    assert_eq!(0, of_platform.try_get_data_count());
+    assert_eq!(Some("abcdbc"), target.text().as_deref());
+}
+
+// Not in the reference: a language binding raises the errors of its own
+// clipboards itself, and only those.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_language_binding_raises_the_errors_of_its_own_clipboards() {
+    const OWN: i32 = 4711;
+    ferroui_base::ferro_thread_local! {
+        static RAISED: Cell<usize> = const { Cell::new(0) };
+    }
+    fn raises(error: &ClipboardError) -> bool {
+        let is_own = error.code() == Some(OWN);
+        RAISED.set(RAISED.get() + usize::from(is_own));
+        is_own
+    }
+
+    let _scope = test_scope();
+    crate::utils::set_clipboard_error_raiser(raises);
+
+    let own = || ClipboardHelper::start(async { Err(ClipboardError::other("own").with_code(OWN)) });
+    assert!(run_and_capture_unhandled_panic(own).is_none());
+    assert_eq!(1, RAISED.get());
+
+    let other = || ClipboardHelper::start(async { Err(ClipboardError::other("of the platform")) });
+    assert!(run_and_capture_unhandled_panic(other).is_some());
+    assert_eq!(1, RAISED.get());
+}
+
 // Not in the reference: a clipboard whose operations never complete leaves
 // everything as it is and logs nothing.
 #[test]

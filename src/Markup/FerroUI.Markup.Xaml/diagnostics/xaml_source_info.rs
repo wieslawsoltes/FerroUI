@@ -31,7 +31,7 @@ pub struct XamlSourceInfo {
     source_revision: Option<u64>,
 }
 
-ferroui_base::styled_value!(XamlSourceInfo);
+ferroui_base::styled_value!(shared XamlSourceInfo);
 
 ferro_static_type!(XamlSourceInfo);
 

@@ -29,11 +29,25 @@ use super::CultureInfo;
 struct Ambient {
     locale: Locale,
     formatting: CultureInfo,
+    /// Sets the conventions of the culture when something formats with it first.
+    #[cfg(feature = "language-binding")]
+    conventions: Option<Box<dyn FnOnce()>>,
+}
+
+impl Ambient {
+    fn new(locale: Locale, formatting: CultureInfo) -> Self {
+        Self {
+            locale,
+            formatting,
+            #[cfg(feature = "language-binding")]
+            conventions: None,
+        }
+    }
 }
 
 crate::ferro_thread_local! {
     static CURRENT: RefCell<Ambient> =
-        RefCell::new(Ambient { locale: Locale::UNKNOWN, formatting: CultureInfo::invariant_culture() });
+        RefCell::new(Ambient::new(Locale::UNKNOWN, CultureInfo::invariant_culture()));
     static CURRENT_UI: RefCell<Locale> = RefCell::new(Locale::UNKNOWN);
 }
 
@@ -48,7 +62,7 @@ pub fn current_locale() -> Locale {
 /// culture it formatted with before are dropped.
 pub fn set_current_locale(locale: Locale) {
     let formatting = CultureInfo::from(&locale);
-    CURRENT.with(|current| *current.borrow_mut() = Ambient { locale, formatting });
+    CURRENT.with(|current| *current.borrow_mut() = Ambient::new(locale, formatting));
 }
 
 /// The user interface locale of the current thread (.NET's `CultureInfo.CurrentUICulture`):
@@ -69,6 +83,10 @@ impl CultureInfo {
     /// conventions attached to it when it was set with
     /// [`set_current_formatting`](Self::set_current_formatting). Cloning it is cheap.
     pub fn current_formatting() -> CultureInfo {
+        #[cfg(feature = "language-binding")]
+        if let Some(conventions) = CURRENT.with(|current| current.borrow_mut().conventions.take()) {
+            conventions();
+        }
         CURRENT.with(|current| current.borrow().formatting.clone())
     }
 
@@ -82,7 +100,17 @@ impl CultureInfo {
     /// [`set_current_locale`] with its locale.
     pub fn set_current_formatting(culture: CultureInfo) {
         let locale = culture.locale().clone();
-        CURRENT.with(|current| *current.borrow_mut() = Ambient { locale, formatting: culture });
+        CURRENT.with(|current| *current.borrow_mut() = Ambient::new(locale, culture));
+    }
+
+    /// Sets the culture the current thread formats with, as [`set_current_formatting`](Self::set_current_formatting)
+    /// does, whose own conventions another language has: `conventions` is called when something
+    /// formats with the culture first, and sets it with them. It is not called for a culture
+    /// that is no longer the current one by then.
+    #[cfg(feature = "language-binding")]
+    pub fn set_current_formatting_with(culture: CultureInfo, conventions: impl FnOnce() + 'static) {
+        let locale = culture.locale().clone();
+        CURRENT.with(|current| *current.borrow_mut() = Ambient { conventions: Some(Box::new(conventions)), ..Ambient::new(locale, culture) });
     }
 }
 
@@ -129,6 +157,32 @@ mod tests {
         assert_eq!(current_ui_locale(), locale!("pl-PL"));
         // The two ambient values are independent.
         assert_eq!(current_locale(), Locale::UNKNOWN);
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[test]
+    fn the_conventions_of_another_language_are_asked_for_once_and_when_something_formats() {
+        let _restore = restore();
+        let asked = std::rc::Rc::new(std::cell::Cell::new(0));
+        let with = |name: &'static str| {
+            let asked = asked.clone();
+            CultureInfo::set_current_formatting_with(CultureInfo::get_culture_info(name), move || {
+                asked.set(asked.get() + 1);
+                let culture = CultureInfo::current_formatting();
+                let mut conventions = (*culture.date_time_format()).clone();
+                conventions.set_short_date_pattern("yyyy");
+                CultureInfo::set_current_formatting(culture.with_date_time_format(conventions));
+            });
+        };
+        with("en-GB");
+        assert_eq!((current_locale(), asked.get()), (locale!("en-GB"), 0));
+        assert_eq!(CultureInfo::current_formatting().date_time_format().short_date_pattern(), "yyyy");
+        assert_eq!((CultureInfo::current_formatting().name(), asked.get()), ("en-GB", 1));
+
+        // One that is no longer the current one is not asked for.
+        with("de-DE");
+        set_current_locale(locale!("fr-FR"));
+        assert_eq!((CultureInfo::current_formatting().name(), asked.get()), ("fr-FR", 1));
     }
 
     #[test]

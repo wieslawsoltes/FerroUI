@@ -15,7 +15,7 @@ use std::str::FromStr;
 #[derive(Clone)]
 pub struct Easing(Rc<dyn IEasing>);
 
-crate::styled_value!(Easing);
+crate::styled_value!(shared Easing);
 
 impl Easing {
     /// Wraps an easing function.

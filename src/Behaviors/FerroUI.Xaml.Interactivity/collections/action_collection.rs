@@ -15,7 +15,7 @@ use std::rc::Rc;
 #[derive(Clone, PartialEq)]
 pub struct ActionCollection(FerroList<Ref<FerroObject>>);
 
-ferroui_base::styled_value!(ActionCollection);
+ferroui_base::styled_value!(shared ActionCollection);
 
 impl ActionCollection {
     /// Initializes a new instance of the [`ActionCollection`] class.

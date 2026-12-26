@@ -77,3 +77,4 @@
 76	method ferroui_hot_reload::ReloadManifest::session
 77	method ferroui_hot_reload::ReloadManifest::watcher
 78	method ferroui_hot_reload::WatchRevision::is_current
+79	method ferroui_hot_reload::ReloadError::to_string

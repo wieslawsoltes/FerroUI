@@ -354,6 +354,7 @@ ferro_properties! { impl MaterialSnackbarHost {
 }}
 
 impl MaterialSnackbarHost {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -374,7 +375,7 @@ impl MaterialSnackbarHost {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn reduced_motion(&self) -> bool {
         self.get_value(Self::reduced_motion_property())
@@ -869,6 +870,7 @@ ferro_properties! { impl MaterialSnackbar {
 }}
 
 impl MaterialSnackbar {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -879,7 +881,7 @@ impl MaterialSnackbar {
         }
     }
     pub fn new() -> Ref<Self> {
-        let this = instantiate(Self::construct());
+        let this = instantiate!(Self::construct());
         AutomationProperties::set_control_type_override(
             &this,
             Some(AutomationControlType::StatusBar),

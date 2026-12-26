@@ -28,6 +28,7 @@ fn generated_functions_0() {
     assert!(ferro_web_font_collection_trim_memory(0, 0) < 0, "ferro_web_font_collection_trim_memory");
     assert!(ferro_web_font_collection_set_fetcher(0, 0) < 0, "ferro_web_font_collection_set_fetcher");
     assert!(ferro_web_font_collection_set_memory_budget(0, 0) < 0, "ferro_web_font_collection_set_memory_budget");
+    assert!(unsafe { ferro_web_font_collection_set_base_uri(0, std::ptr::null(), 1) } < 0, "ferro_web_font_collection_set_base_uri");
     assert!(unsafe { ferro_web_font_collection_add(0, 0, std::ptr::null_mut()) } < 0, "ferro_web_font_collection_add");
     assert!(ferro_web_font_collection_set_supported_techs(0, 0) < 0, "ferro_web_font_collection_set_supported_techs");
     assert!(unsafe { ferro_web_font_collection_set_font_palette(0, std::ptr::null(), 1, false, std::ptr::null(), 0, std::ptr::null_mut()) } < 0, "ferro_web_font_collection_set_font_palette");

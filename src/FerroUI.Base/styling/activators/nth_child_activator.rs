@@ -71,12 +71,14 @@ impl NthChildActivator {
                 self.index.set(index);
                 self.reevaluate_is_active();
             }
+            // Deviation (DEVIATIONS.md, Styling): the places are asked for from here on. Kept, a look at the element
+            // before its turn to be told saw the old one.
             ChildIndexChangedAction::ChildIndexesReset => {
-                self.index.set(provider.get_child_index(&control));
+                self.index.set(-1);
                 self.reevaluate_is_active();
             }
             ChildIndexChangedAction::TotalCountChanged if self.reversed => {
-                self.index.set(provider.get_child_index(&control));
+                self.index.set(-1);
                 self.reevaluate_is_active();
             }
             _ => {}

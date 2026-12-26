@@ -215,6 +215,17 @@ pub unsafe extern "C" fn ferro_current_thread_scheduler_is_schedule_required(out
     })
 }
 
+/// Calls `ferroui_reactive::concurrency::SchedulerOptimization::ALL` (generated; see `include/ferroui_reactive.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_scheduler_optimization_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_reactive::concurrency::SchedulerOptimization::ALL;
+        buffer.set(result.iter().copied().map(crate::reactive::enums::scheduler_optimization_to))?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactive::concurrency::ImmediateScheduler::instance` (generated; see `include/ferroui_reactive.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_immediate_scheduler_instance(out: *mut FerroHandle) -> FerroStatus {
@@ -554,6 +565,20 @@ pub unsafe extern "C" fn ferro_reactive_composite_disposable_contains(this: Ferr
         ::ferroui_capi_base::opaque::with::<::ferroui_reactive::disposables::CompositeDisposable, _>(this, |receiver| {
             let result = ::ferroui_reactive::disposables::CompositeDisposable::contains(receiver, &item);
             out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactive::disposables::CompositeDisposable::to_vec` (generated; see `include/ferroui_reactive.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_composite_disposable_to_vec(this: FerroHandle, buffer: *mut FerroHandle, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactive::disposables::CompositeDisposable, _>(this, |receiver| {
+            let result = ::ferroui_reactive::disposables::CompositeDisposable::to_vec(receiver);
+            buffer.set(result.iter().map(|item| ::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(item.clone())))?;
             Ok(())
         })?;
         Ok(())
@@ -1043,6 +1068,20 @@ pub unsafe extern "C" fn ferro_stable_composite_disposable_create(first: FerroHa
     })
 }
 
+/// Calls `ferroui_reactive::linq::TimeoutError::to_string` (generated; see `include/ferroui_reactive.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_timeout_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactive::linq::TimeoutError, _>(this, |receiver| {
+            let result = ::ferroui_reactive::linq::TimeoutError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactive::linq::ArgumentOutOfRangeError::param_name` (generated; see `include/ferroui_reactive.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_argument_out_of_range_error_param_name(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1051,6 +1090,20 @@ pub unsafe extern "C" fn ferro_argument_out_of_range_error_param_name(this: Ferr
         ::ferroui_capi_base::opaque::with::<::ferroui_reactive::linq::ArgumentOutOfRangeError, _>(this, |receiver| {
             let result = ::ferroui_reactive::linq::ArgumentOutOfRangeError::param_name(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactive::linq::ArgumentOutOfRangeError::to_string` (generated; see `include/ferroui_reactive.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_argument_out_of_range_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactive::linq::ArgumentOutOfRangeError, _>(this, |receiver| {
+            let result = ::ferroui_reactive::linq::ArgumentOutOfRangeError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -1069,6 +1122,18 @@ pub unsafe extern "C" fn ferro_sequence_error_is_invalid_operation(this: i32, ou
     })
 }
 
+/// Calls `ferroui_reactive::linq::SequenceError::to_string` (generated; see `include/ferroui_reactive.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sequence_error_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::reactive::enums::sequence_error_from(this)?;
+        let result = ::ferroui_reactive::linq::SequenceError::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_reactive::linq::InvalidCastError::target_type` (generated; see `include/ferroui_reactive.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_invalid_cast_error_target_type(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
@@ -1077,6 +1142,20 @@ pub unsafe extern "C" fn ferro_invalid_cast_error_target_type(this: FerroHandle,
         ::ferroui_capi_base::opaque::with::<::ferroui_reactive::linq::InvalidCastError, _>(this, |receiver| {
             let result = ::ferroui_reactive::linq::InvalidCastError::target_type(receiver);
             buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_reactive::linq::InvalidCastError::to_string` (generated; see `include/ferroui_reactive.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_invalid_cast_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_reactive::linq::InvalidCastError, _>(this, |receiver| {
+            let result = ::ferroui_reactive::linq::InvalidCastError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())

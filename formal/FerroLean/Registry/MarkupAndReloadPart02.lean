@@ -4,6 +4,7 @@ namespace FerroLean.Registry.MarkupAndReloadPart02
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ForeignDocuments.foreign_group_finds_each_document_at_its_index" "XamlLoader/Runtime" "src/Markup/FerroUI.Markup.Xaml.Loader/runtime/foreign.rs" "L69-L118" "ForeignGroup: each index finds the document given there under its own name or runtimexaml<index>, and an index past the group is refused.",
   LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXaml.RootFiles.object_casts_xaml_resource_node_discriminants_valid" "markupAndReload" "src/Markup/FerroUI.Markup.Xaml/object_casts.rs" "L83-L90" "object_casts.rs (`XamlResourceNode`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent.",
   LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXaml.Parsers.property_parser_parenthesized_requires_owner_and_close" "Markup XAML" "src/Markup/FerroUI.Markup.Xaml/parsers/mod.rs" "L1-L5" "PropertyParser parenthesized syntax (Owner.Prop) succeeds iff owner is present, closing paren matched, and input consumed.",
   LawEntry.mk "FerroLean.Src.Markup.FerroUIMarkupXaml.RootFiles.populate_overrides_lifecycle_close_fail_closed" "markupAndReload" "src/Markup/FerroUI.Markup.Xaml/populate_overrides.rs" "L30-L50" "populate_overrides.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed.",

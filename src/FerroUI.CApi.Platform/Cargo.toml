@@ -117,7 +117,7 @@ media-apple = ["dep:ferroui-media-apple", "dep:ferroui-capi-controls-extra", "fe
 quartz = ["dep:ferroui-quartz", "dep:ferroui-capi-controls", "dep:ferroui-controls", "media-apple", "metal"]
 x11 = ["dep:ferroui-x11", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/dialogs", "dep:ferroui-dialogs", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "freedesktop", "harfbuzz", "opengl", "skia", "vulkan"]
 desktop = ["dep:ferroui-desktop", "dep:ferroui-capi-controls", "dep:ferroui-controls", "harfbuzz", "skia", "vello"]
-headless = ["dep:ferroui-headless", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "harfbuzz"]
+headless = ["dep:ferroui-headless", "ferroui-headless/language-binding", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "harfbuzz"]
 headless-vnc = ["dep:ferroui-headless-vnc", "dep:ferroui-capi-controls", "dep:ferroui-controls", "headless"]
 ios = ["dep:ferroui-ios", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/mcp", "dep:ferroui-mcp", "ferroui-capi-frameworks/system-core", "dep:ferroui-system", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "ferroui-capi-frameworks/view", "dep:ferroui-view", "harfbuzz", "metal", "opengl", "quartz", "skia"]
 linuxframebuffer = ["dep:ferroui-linuxframebuffer", "dep:ferroui-capi-controls", "dep:ferroui-controls", "dep:ferroui-capi-frameworks", "ferroui-capi-frameworks/themes-simple", "dep:ferroui-themes-simple", "harfbuzz", "opengl", "skia"]
@@ -191,7 +191,7 @@ ferroui-media-qr = { workspace = true, optional = true }
 ferroui-media-video = { workspace = true, optional = true }
 ferroui-motion = { workspace = true, optional = true }
 ferroui-motion-editor = { workspace = true, optional = true }
-ferroui-opengl = { workspace = true, optional = true }
+ferroui-opengl = { workspace = true, optional = true, features = ["controls"] }
 ferroui-pretext = { workspace = true, optional = true }
 ferroui-pretext-contracts = { workspace = true, optional = true }
 ferroui-pretext-layout = { workspace = true, optional = true }

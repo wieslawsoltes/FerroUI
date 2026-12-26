@@ -21,3 +21,4 @@ import FerroLean.Src.FerroUIControlsColorPicker.MarkupTypesFiles
 import FerroLean.Src.FerroUIControlsColorPicker.RootFiles
 import FerroLean.Src.FerroUIControlsColorPicker.RootPart01
 import FerroLean.Src.FerroUIControlsColorPicker.RootPart02
+import FerroLean.Src.FerroUIControlsColorPicker.SpectrumPixels

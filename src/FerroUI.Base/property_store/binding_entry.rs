@@ -3,7 +3,8 @@ use crate::data::{BindingError, BindingValue, BindingValueType};
 use crate::reactive::{IDisposable, IObservable, IObserver, ObservableError};
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref, StyledProperty, StyledValue};
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use ferroui_system::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 
 // The adapter is installed by the selected overload, so a typed source does
@@ -58,6 +59,12 @@ impl BoundFrame {
     pub(super) fn publish(&self, entry: Rc<dyn IValueEntry>) {
         self.owner.values().on_binding_value_changed(&self.owner, &entry, self.frame.base().priority());
     }
+
+    /// [`publish`](Self::publish) for an entry nobody asked for a value yet: it takes part where the property has a value.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn publish_unasked(&self, property: &'static FerroProperty) {
+        self.owner.values().on_unasked_value_changed(&self.owner, property, self.frame.base().priority());
+    }
 }
 
 impl BindingEntryState {
@@ -94,6 +101,12 @@ impl BindingEntryState {
             self.phase.set(SubscriptionPhase::Active);
             self.subscription.set(Some(subscription));
         }
+    }
+
+    /// [`finish`](Self::finish) for an entry that has nobody to listen to.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn go_on(&self) {
+        self.phase.set(SubscriptionPhase::Active);
     }
 
     pub(super) fn publishes(&self) -> bool {
@@ -155,7 +168,7 @@ impl<T: StyledValue> BindingEntry<T> {
         property: &'static StyledProperty<T>,
         source: BindingSource<T>,
     ) -> Rc<Self> {
-        let has_data_validation = property.get_metadata_for(target).enable_data_validation() == Some(true);
+        let has_data_validation = property.stored().get_metadata_for(target).enable_data_validation() == Some(true);
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             state: BindingEntryState::new(frame, has_data_validation),

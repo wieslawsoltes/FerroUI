@@ -236,6 +236,10 @@ FerroStatus ferro_default_log_manager_new(FerroHandle dependency_resolver, Ferro
 // ferro_last_error(). Any thread.
 FerroStatus ferro_log_host_default_logger(FerroHandle* out);
 
+// Calls `ferroui_splat::LogLevel::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_log_level_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_splat::LoggingError::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_logging_error_new(FerroHandle* out);
@@ -247,6 +251,14 @@ FerroStatus ferro_logging_error_with_message(const char* message, int64_t messag
 // Calls `ferroui_splat::LoggingError::message`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_logging_error_message(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_splat::LoggingError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_logging_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_splat::logging::AggregateReleaseError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_aggregate_release_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_splat::SplatLoggerModule::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -379,6 +391,14 @@ FerroStatus ferro_modern_dependency_resolver_duplicate(FerroHandle this, FerroHa
 // Calls `ferroui_splat::ServiceType::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_service_type_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_splat::ServiceType::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_type_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_splat::ServiceType::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_service_type_value_hash(FerroHandle this, int32_t* out);
 
 #ifdef __cplusplus
 }

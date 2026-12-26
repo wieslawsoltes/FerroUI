@@ -168,3 +168,36 @@ fn values_that_do_not_fit_are_refused() {
         assert_eq!(ferro_release(text), FERRO_OK);
     });
 }
+
+#[test]
+fn decimals_dates_and_times_are_text_that_is_read_back_as_the_same_value() {
+    ui(|| {
+        for (class, property, text) in [
+            ("NumericUpDown", "Value", "12.50"),
+            ("NumericUpDown", "Value", "-3"),
+            ("CalendarDatePicker", "SelectedDate", "2026-03-04T05:06:07.0000000"),
+            ("TimePicker", "SelectedTime", "09:41:00"),
+            ("TimePicker", "SelectedTime", "00:00:01.2500000"),
+        ] {
+            let object = create(class);
+            assert_eq!(set_str(object, property, text), FERRO_OK, "{class}.{property} = {text}: {}", last_error());
+            assert_eq!(get_str(object, property).as_deref(), Ok(text), "{class}.{property}");
+            assert_eq!(ferro_release(object), FERRO_OK);
+        }
+    });
+}
+
+#[test]
+fn flags_are_named_together_and_points_are_pairs_of_numbers() {
+    ui(|| {
+        let list = create("ListBox");
+        assert_eq!(set_str(list, "SelectionMode", "Multiple, Toggle"), FERRO_OK, "{}", last_error());
+        assert_eq!(get_str(list, "SelectionMode").as_deref(), Ok("Multiple, Toggle"));
+        assert_ne!(set_str(list, "SelectionMode", "Multiple, Nothing"), FERRO_OK);
+        assert_eq!(ferro_release(list), FERRO_OK);
+        let shape = create("Polygon");
+        assert_eq!(set_str(shape, "Points", "0,0 40,10 20,40"), FERRO_OK, "{}", last_error());
+        assert_ne!(set_str(shape, "Points", "0,0 40"), FERRO_OK);
+        assert_eq!(ferro_release(shape), FERRO_OK);
+    });
+}

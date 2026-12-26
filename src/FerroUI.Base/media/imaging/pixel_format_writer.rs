@@ -583,7 +583,7 @@ impl PixelFormatWriter {
             PixelFormats::BGR555 => write_with!(Bgr555PixelFormatWriter),
             PixelFormats::BGR565 => write_with!(Bgr565PixelFormatWriter),
             #[allow(unreachable_patterns)]
-            _ => panic!("Pixel format {format} is not supported"),
+            _ => crate::refuse!(NotSupported, return, "Pixel format {format} is not supported"),
         }
     }
 }

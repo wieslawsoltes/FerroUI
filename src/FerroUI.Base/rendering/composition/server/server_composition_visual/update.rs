@@ -1,3 +1,4 @@
+use super::moves::{Move, Moves};
 use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
 use super::ServerCompositionVisual;
 use crate::media::EffectExtensions;
@@ -6,23 +7,53 @@ use crate::rendering::composition::server::{CompositorPools, IDirtyRectCollector
 use crate::Matrix;
 use std::rc::Rc;
 
-struct UpdateContext {
+struct UpdateContext<'a> {
     context: TreeWalkContext,
     dirty_region: Rc<dyn IDirtyRectCollector>,
     dirty_region_disable_count: i32,
     dirty_region_disable_count_stack: Vec<i32>,
     dirty_region_collector_stack: Vec<Rc<dyn IDirtyRectCollector>>,
+    /// The visuals whose pixels may be moved (not from upstream; section 9.152), and the one the
+    /// walk is in.
+    moves: Option<&'a Moves>,
+    moving: Option<Move>,
 }
 
-impl UpdateContext {
-    fn new(pools: &CompositorPools, dirty_rects: Rc<dyn IDirtyRectCollector>, transform: Matrix, clip: LtrbRect) -> Self {
+impl<'a> UpdateContext<'a> {
+    fn new(
+        pools: &CompositorPools,
+        dirty_rects: Rc<dyn IDirtyRectCollector>,
+        transform: Matrix,
+        clip: LtrbRect,
+        moves: Option<&'a Moves>,
+    ) -> Self {
         Self {
             dirty_region: dirty_rects,
             context: TreeWalkContext::new(pools, transform, clip),
             dirty_region_disable_count: 0,
             dirty_region_disable_count_stack: pools.int_stack_pool.rent(),
             dirty_region_collector_stack: pools.dirty_rect_collector_stack_pool.rent(),
+            moves,
+            moving: None,
         }
+    }
+
+    /// The walk comes to `node`, which moved: whether its pixels may be moved. Not when it is drawn
+    /// again for something above it, in a cache, or as a part of another one that is moved.
+    fn begin_move(&mut self, node: &Rc<ServerCompositionVisual>) -> bool {
+        if self.moving.is_some() || self.are_dirty_regions_disabled() || !self.dirty_region_collector_stack.is_empty() {
+            return false;
+        }
+        self.moving = self.moves.and_then(|moves| moves.begin(node, self.context.transform, self.context.clip));
+        self.moving.is_some()
+    }
+
+    fn add_rect(&self, rect: LtrbRect) {
+        crate::perf_count!(RenderDirtyRectsAdded);
+        if let Some(moves) = self.moves.filter(|_| self.dirty_region_collector_stack.is_empty()) {
+            moves.changed(rect, self.moving.as_ref());
+        }
+        self.dirty_region.add_rect(rect);
     }
 
     fn are_dirty_regions_disabled(&self) -> bool {
@@ -101,8 +132,7 @@ impl UpdateContext {
 
         let transformed_raw = bounds.transform_to_aabb(self.context.transform);
         if !transformed_raw.is_well_ordered() {
-            crate::perf_count!(RenderDirtyRectsAdded);
-            self.dirty_region.add_rect(transformed_raw);
+            self.add_rect(transformed_raw);
             return;
         }
         let transformed = transformed_raw.intersect_or_empty(self.context.clip);
@@ -110,8 +140,7 @@ impl UpdateContext {
             return;
         }
 
-        crate::perf_count!(RenderDirtyRectsAdded);
-        self.dirty_region.add_rect(transformed);
+        self.add_rect(transformed);
     }
 
     fn push_bounds_affecting_properties(&mut self, node: &ServerCompositionVisual) {
@@ -140,13 +169,22 @@ impl UpdateContext {
     }
 }
 
-impl IServerTreeVisitor for UpdateContext {
+impl IServerTreeVisitor for UpdateContext<'_> {
     fn pre_subgraph(&mut self, node: &Rc<ServerCompositionVisual>) -> bool {
         crate::perf_count!(RenderUpdateVisualsVisited);
         if node.is_dirty_for_render.get() {
             crate::perf_count!(RenderVisualsDirty);
         }
         let visit_children = node.is_dirty_for_render_in_subgraph.get() || node.needs_bounding_box_update.get();
+
+        // One that only moved (not from upstream; section 9.152): what changed below it is added at
+        // its new place, and it is not drawn again itself.
+        if node.has_moved_only() {
+            node.set_has_moved_only(false);
+            if !node.is_dirty_for_render.get() && !self.begin_move(node) {
+                node.is_dirty_for_render.set(true);
+            }
+        }
 
         // Any inner subtree or content change invalidates an automatic kept GPU surface (#821);
         // own-transform/offset/opacity/clip changes leave these flags false so the surface stays hot.
@@ -271,7 +309,12 @@ impl IServerTreeVisitor for UpdateContext {
             if let Some(items) = node.content.draw_items() {
                 let add = node.needs_to_add_extra_dirty_rect_to_dirty_region.get()
                     && !self.are_dirty_regions_disabled();
-                items.drain_dirty_rects(&mut |rect| {
+                let child_bounds = |child: usize| {
+                    let bounds = node.children()?.list().get(child)?.transformed_sub_tree_bounds()?;
+                    // One that paints what is behind it reads that beyond its bounds.
+                    Some(if node.root().is_some_and(|root| root.has_backdrops()) { LtrbRect::INFINITE } else { bounds })
+                };
+                items.drain_dirty_rects(&child_bounds, &mut |rect| {
                     if add {
                         self.add_to_dirty_region(Some(rect));
                     }
@@ -301,6 +344,12 @@ impl IServerTreeVisitor for UpdateContext {
             self.add_to_dirty_region(node.transformed_sub_tree_bounds.get());
         }
 
+        if self.moving.as_ref().is_some_and(|moving| Rc::ptr_eq(&moving.visual, node)) {
+            if let (Some(moves), Some(moved)) = (self.moves, self.moving.take()) {
+                moves.end(moved, self.context.transform);
+            }
+        }
+
         node.is_dirty_for_render.set(false);
         node.is_dirty_for_render_in_subgraph.set(false);
         node.needs_bounding_box_update.set(false);
@@ -311,9 +360,20 @@ impl IServerTreeVisitor for UpdateContext {
 
 impl ServerCompositionVisual {
     pub fn update_root(self: &Rc<Self>, tracker: Rc<dyn IDirtyRectCollector>, transform: Matrix, clip: LtrbRect) {
+        self.update_root_with_moves(tracker, transform, clip, None);
+    }
+
+    /// The update pass, which finds the visuals whose pixels can be moved among those of `moves`.
+    pub(in crate::rendering::composition::server) fn update_root_with_moves(
+        self: &Rc<Self>,
+        tracker: Rc<dyn IDirtyRectCollector>,
+        transform: Matrix,
+        clip: LtrbRect,
+        moves: Option<&Moves>,
+    ) {
         let Some(compositor) = self.compositor() else { return };
         let pools = compositor.pools();
-        let mut context = UpdateContext::new(pools, tracker, transform, clip);
+        let mut context = UpdateContext::new(pools, tracker, transform, clip, moves);
         walk(&mut context, self, pools);
         context.dispose(pools);
     }

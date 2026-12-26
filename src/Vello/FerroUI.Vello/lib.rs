@@ -50,6 +50,7 @@ mod simple_geometry_impl;
 mod stream_geometry_builder;
 mod surface_render_target;
 mod transformed_geometry_impl;
+#[cfg(feature = "app-builder")]
 mod vello_application_extensions;
 mod vello_backend_context;
 mod vello_options;
@@ -73,12 +74,15 @@ pub use i_drawable_bitmap_impl::{try_get_drawable_bitmap, IDrawableBitmapImpl};
 pub use immutable_bitmap::ImmutableBitmap;
 pub use line_geometry_impl::LineGeometryImpl;
 pub use platform_render_interface::PlatformRenderInterface;
+/// Zero-locator alias for [`PlatformRenderInterface`].
+pub type VelloRenderInterface = PlatformRenderInterface;
 pub use rectangle_geometry_impl::RectangleGeometryImpl;
 pub use render_target_bitmap_impl::RenderTargetBitmapImpl;
 pub use simple_geometry_impl::SimpleGeometryImpl;
 pub use stream_geometry_builder::StreamGeometryBuilder;
 pub use surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 pub use transformed_geometry_impl::TransformedGeometryImpl;
+#[cfg(feature = "app-builder")]
 pub use vello_application_extensions::VelloApplicationExtensions;
 pub use vello_backend_context::VelloContext;
 pub use vello_options::{DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES, VelloOptions, VelloRenderingMode};

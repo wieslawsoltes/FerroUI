@@ -826,6 +826,28 @@ pub extern "C" fn ferro_routed_event_trigger_execute(object: FerroHandle, e: Fer
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBase::event_routing_strategy` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_routed_event_trigger_base_event_routing_strategy(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::RoutedEventTriggerBase>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::RoutedEventTriggerBase::event_routing_strategy(&receiver);
+        out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBase::set_event_routing_strategy` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_routed_event_trigger_base_set_event_routing_strategy(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::RoutedEventTriggerBase>(object)?;
+        ::ferroui_xaml_interactions_custom::RoutedEventTriggerBase::set_event_routing_strategy(&receiver, ::ferroui_capi_base::enums::routing_strategies_from(value)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBase::mark_as_handled` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_routed_event_trigger_base_mark_as_handled(object: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -869,6 +891,28 @@ pub unsafe extern "C" fn ferro_routed_event_trigger_behavior_new(out: *mut Ferro
         shim::ui()?;
         let result = ::ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior::new();
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior::routing_strategies` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_routed_event_trigger_behavior_routing_strategies(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior::routing_strategies(&receiver);
+        out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior::set_routing_strategies` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_routed_event_trigger_behavior_set_routing_strategies(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior>(object)?;
+        ::ferroui_xaml_interactions_custom::RoutedEventTriggerBehavior::set_routing_strategies(&receiver, ::ferroui_capi_base::enums::routing_strategies_from(value)?);
         Ok(())
     })
 }
@@ -1096,6 +1140,19 @@ pub unsafe extern "C" fn ferro_execute_command_on_key_behavior_base_gesture(obje
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_execute_command_on_key_behavior_base_gesture_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::gesture(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_execute_command_on_key_behavior_base_set_gesture(object: FerroHandle, value: FerroHandle) -> FerroStatus {
@@ -1103,6 +1160,39 @@ pub extern "C" fn ferro_execute_command_on_key_behavior_base_set_gesture(object:
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::input::KeyGesture>(value)?;
         ::ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::set_gesture(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_execute_command_on_key_behavior_base_set_gesture_by_value(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
+        ::ferroui_xaml_interactions_custom::ExecuteCommandOnKeyBehaviorBase::set_gesture(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ExecuteCommandRoutedEventBehaviorBase::event_routing_strategy` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_execute_command_routed_event_behavior_base_event_routing_strategy(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ExecuteCommandRoutedEventBehaviorBase>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::ExecuteCommandRoutedEventBehaviorBase::event_routing_strategy(&receiver);
+        out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ExecuteCommandRoutedEventBehaviorBase::set_event_routing_strategy` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_execute_command_routed_event_behavior_base_set_event_routing_strategy(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ExecuteCommandRoutedEventBehaviorBase>(object)?;
+        ::ferroui_xaml_interactions_custom::ExecuteCommandRoutedEventBehaviorBase::set_event_routing_strategy(&receiver, ::ferroui_capi_base::enums::routing_strategies_from(value)?);
         Ok(())
     })
 }
@@ -3434,6 +3524,28 @@ pub extern "C" fn ferro_focus_behavior_base_set_navigation_method(object: FerroH
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::FocusBehaviorBase::key_modifiers` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_focus_behavior_base_key_modifiers(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::FocusBehaviorBase>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::FocusBehaviorBase::key_modifiers(&receiver);
+        out.set(::ferroui_capi_base::enums::key_modifiers_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::FocusBehaviorBase::set_key_modifiers` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_focus_behavior_base_set_key_modifiers(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::FocusBehaviorBase>(object)?;
+        ::ferroui_xaml_interactions_custom::FocusBehaviorBase::set_key_modifiers(&receiver, ::ferroui_capi_base::enums::key_modifiers_from(value)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::FocusControlBehavior::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_focus_control_behavior_new(out: *mut FerroHandle) -> FerroStatus {
@@ -3824,6 +3936,52 @@ pub extern "C" fn ferro_click_event_trigger_set_click_mode(object: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::routing_strategies` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_click_event_trigger_routing_strategies(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ClickEventTrigger>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::ClickEventTrigger::routing_strategies(&receiver);
+        out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::set_routing_strategies` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_click_event_trigger_set_routing_strategies(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ClickEventTrigger>(object)?;
+        ::ferroui_xaml_interactions_custom::ClickEventTrigger::set_routing_strategies(&receiver, ::ferroui_capi_base::enums::routing_strategies_from(value)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::key_modifiers` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_click_event_trigger_key_modifiers(object: FerroHandle, out: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ClickEventTrigger>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::ClickEventTrigger::key_modifiers(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::enums::key_modifiers_to(result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::set_key_modifiers` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_click_event_trigger_set_key_modifiers(object: FerroHandle, has_value: bool, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ClickEventTrigger>(object)?;
+        let value = if has_value { Some(::ferroui_capi_base::enums::key_modifiers_from(value)?) } else { None };
+        ::ferroui_xaml_interactions_custom::ClickEventTrigger::set_key_modifiers(&receiver, value);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::ClickEventTrigger::is_default` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_click_event_trigger_is_default(object: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -4041,12 +4199,36 @@ pub unsafe extern "C" fn ferro_key_down_trigger_gesture(object: FerroHandle, out
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::KeyDownTrigger::gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_down_trigger_gesture_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyDownTrigger>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::KeyDownTrigger::gesture(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::KeyDownTrigger::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_key_down_trigger_set_gesture(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyDownTrigger>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::input::KeyGesture>(value)?;
+        ::ferroui_xaml_interactions_custom::KeyDownTrigger::set_gesture(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::KeyDownTrigger::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_key_down_trigger_set_gesture_by_value(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyDownTrigger>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
         ::ferroui_xaml_interactions_custom::KeyDownTrigger::set_gesture(&receiver, value);
         Ok(())
     })
@@ -4076,12 +4258,36 @@ pub unsafe extern "C" fn ferro_key_gesture_trigger_gesture(object: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::KeyGestureTrigger::gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_gesture_trigger_gesture_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyGestureTrigger>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::KeyGestureTrigger::gesture(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::KeyGestureTrigger::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_key_gesture_trigger_set_gesture(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyGestureTrigger>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::input::KeyGesture>(value)?;
+        ::ferroui_xaml_interactions_custom::KeyGestureTrigger::set_gesture(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::KeyGestureTrigger::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_key_gesture_trigger_set_gesture_by_value(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyGestureTrigger>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
         ::ferroui_xaml_interactions_custom::KeyGestureTrigger::set_gesture(&receiver, value);
         Ok(())
     })
@@ -4157,12 +4363,36 @@ pub unsafe extern "C" fn ferro_key_trigger_gesture(object: FerroHandle, out: *mu
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::KeyTrigger::gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_trigger_gesture_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyTrigger>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::KeyTrigger::gesture(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::KeyTrigger::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_key_trigger_set_gesture(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyTrigger>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::input::KeyGesture>(value)?;
+        ::ferroui_xaml_interactions_custom::KeyTrigger::set_gesture(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::KeyTrigger::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_key_trigger_set_gesture_by_value(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyTrigger>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
         ::ferroui_xaml_interactions_custom::KeyTrigger::set_gesture(&receiver, value);
         Ok(())
     })
@@ -4238,12 +4468,36 @@ pub unsafe extern "C" fn ferro_key_up_trigger_gesture(object: FerroHandle, out: 
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::KeyUpTrigger::gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_key_up_trigger_gesture_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyUpTrigger>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::KeyUpTrigger::gesture(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::KeyUpTrigger::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_key_up_trigger_set_gesture(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyUpTrigger>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::input::KeyGesture>(value)?;
+        ::ferroui_xaml_interactions_custom::KeyUpTrigger::set_gesture(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::KeyUpTrigger::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_key_up_trigger_set_gesture_by_value(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::KeyUpTrigger>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
         ::ferroui_xaml_interactions_custom::KeyUpTrigger::set_gesture(&receiver, value);
         Ok(())
     })
@@ -5805,7 +6059,19 @@ pub unsafe extern "C" fn ferro_fade_in_behavior_initial_delay(object: FerroHandl
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::FadeInBehavior>(object)?;
         let result = ::ferroui_xaml_interactions_custom::FadeInBehavior::initial_delay(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::FadeInBehavior::initial_delay` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_fade_in_behavior_initial_delay_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::FadeInBehavior>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::FadeInBehavior::initial_delay(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -5821,6 +6087,16 @@ pub extern "C" fn ferro_fade_in_behavior_set_initial_delay(object: FerroHandle, 
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::FadeInBehavior::set_initial_delay` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_fade_in_behavior_set_initial_delay_by_value(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::FadeInBehavior>(object)?;
+        ::ferroui_xaml_interactions_custom::FadeInBehavior::set_initial_delay(&receiver, value.into_rust()?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::FadeInBehavior::duration` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_fade_in_behavior_duration(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -5828,7 +6104,19 @@ pub unsafe extern "C" fn ferro_fade_in_behavior_duration(object: FerroHandle, ou
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::FadeInBehavior>(object)?;
         let result = ::ferroui_xaml_interactions_custom::FadeInBehavior::duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::FadeInBehavior::duration` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_fade_in_behavior_duration_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::FadeInBehavior>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::FadeInBehavior::duration(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -5840,6 +6128,16 @@ pub extern "C" fn ferro_fade_in_behavior_set_duration(object: FerroHandle, value
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::FadeInBehavior>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         ::ferroui_xaml_interactions_custom::FadeInBehavior::set_duration(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::FadeInBehavior::set_duration` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_fade_in_behavior_set_duration_by_value(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::FadeInBehavior>(object)?;
+        ::ferroui_xaml_interactions_custom::FadeInBehavior::set_duration(&receiver, value.into_rust()?);
         Ok(())
     })
 }
@@ -6066,6 +6364,28 @@ pub unsafe extern "C" fn ferro_button_click_event_trigger_behavior_new(out: *mut
         shim::ui()?;
         let result = ::ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior::new();
         out.set(shim::handle(&result)?);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior::key_modifiers` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_button_click_event_trigger_behavior_key_modifiers(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior::key_modifiers(&receiver);
+        out.set(::ferroui_capi_base::enums::key_modifiers_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior::set_key_modifiers` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_button_click_event_trigger_behavior_set_key_modifiers(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior>(object)?;
+        ::ferroui_xaml_interactions_custom::ButtonClickEventTriggerBehavior::set_key_modifiers(&receiver, ::ferroui_capi_base::enums::key_modifiers_from(value)?);
         Ok(())
     })
 }
@@ -7630,6 +7950,18 @@ pub unsafe extern "C" fn ferro_static_render_target_bitmap_behavior_as_render_ta
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::ChangeSize::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_change_size_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::change_size_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::ChangeSize::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::HorizontalScrollViewerBehavior::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_horizontal_scroll_viewer_behavior_new(out: *mut FerroHandle) -> FerroStatus {
@@ -8884,6 +9216,18 @@ pub extern "C" fn ferro_show_window_action_set_window(object: FerroHandle, value
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::WindowActionType::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_window_action_type_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::window_action_type_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::WindowActionType::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::WindowAction::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_window_action_new(out: *mut FerroHandle) -> FerroStatus {
@@ -9835,6 +10179,18 @@ pub unsafe extern "C" fn ferro_break_action_new(out: *mut FerroHandle) -> FerroS
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::LogActionLevel::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_log_action_level_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::log_action_level_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::LogActionLevel::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::LogAction::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_log_action_new(out: *mut FerroHandle) -> FerroStatus {
@@ -10328,6 +10684,28 @@ pub extern "C" fn ferro_global_hotkey_behavior_set_key(object: FerroHandle, valu
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::GlobalHotkeyBehavior::key_modifiers` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_global_hotkey_behavior_key_modifiers(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::GlobalHotkeyBehavior>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::GlobalHotkeyBehavior::key_modifiers(&receiver);
+        out.set(::ferroui_capi_base::enums::key_modifiers_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::GlobalHotkeyBehavior::set_key_modifiers` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_global_hotkey_behavior_set_key_modifiers(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::GlobalHotkeyBehavior>(object)?;
+        ::ferroui_xaml_interactions_custom::GlobalHotkeyBehavior::set_key_modifiers(&receiver, ::ferroui_capi_base::enums::key_modifiers_from(value)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::InactivityTrigger::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_inactivity_trigger_new(out: *mut FerroHandle) -> FerroStatus {
@@ -10386,6 +10764,18 @@ pub unsafe extern "C" fn ferro_select_all_on_focus_behavior_new(out: *mut FerroH
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::FluidMoveScope::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_fluid_move_scope_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::fluid_move_scope_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::FluidMoveScope::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::FluidMoveBehavior::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_fluid_move_behavior_new(out: *mut FerroHandle) -> FerroStatus {
@@ -10427,7 +10817,19 @@ pub unsafe extern "C" fn ferro_fluid_move_behavior_duration(object: FerroHandle,
         let out = unsafe { shim::out(out) }?;
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::FluidMoveBehavior>(object)?;
         let result = ::ferroui_xaml_interactions_custom::FluidMoveBehavior::duration(&receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::animation::SignedDuration>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::animation::SignedDuration>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::FluidMoveBehavior::duration` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_fluid_move_behavior_duration_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::FluidMoveBehavior>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::FluidMoveBehavior::duration(&receiver);
+        out.set(::ferroui_capi_base::FerroBaseSignedDuration::from_rust(&result));
         Ok(())
     })
 }
@@ -10439,6 +10841,16 @@ pub extern "C" fn ferro_fluid_move_behavior_set_duration(object: FerroHandle, va
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::FluidMoveBehavior>(object)?;
         let value = ::ferroui_capi_base::opaque::clone_value::<::ferroui_base::animation::SignedDuration>(value)?;
         ::ferroui_xaml_interactions_custom::FluidMoveBehavior::set_duration(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::FluidMoveBehavior::set_duration` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_fluid_move_behavior_set_duration_by_value(object: FerroHandle, value: ::ferroui_capi_base::FerroBaseSignedDuration) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::FluidMoveBehavior>(object)?;
+        ::ferroui_xaml_interactions_custom::FluidMoveBehavior::set_duration(&receiver, value.into_rust()?);
         Ok(())
     })
 }
@@ -10671,6 +11083,18 @@ pub unsafe extern "C" fn ferro_screens_ref_get(this: FerroHandle, out: *mut Ferr
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::SortDirection::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sort_direction_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::sort_direction_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::SortDirection::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::SelectingItemsControlSearchBehavior::new` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_selecting_items_control_search_behavior_new(out: *mut FerroHandle) -> FerroStatus {
@@ -10763,6 +11187,28 @@ pub unsafe extern "C" fn ferro_show_behavior_base_target_control(object: FerroHa
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::ShowBehaviorBase::event_routing_strategy` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_show_behavior_base_event_routing_strategy(object: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowBehaviorBase>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::ShowBehaviorBase::event_routing_strategy(&receiver);
+        out.set(::ferroui_capi_base::enums::routing_strategies_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ShowBehaviorBase::set_event_routing_strategy` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_show_behavior_base_set_event_routing_strategy(object: FerroHandle, value: i32) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowBehaviorBase>(object)?;
+        ::ferroui_xaml_interactions_custom::ShowBehaviorBase::set_event_routing_strategy(&receiver, ::ferroui_capi_base::enums::routing_strategies_from(value)?);
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::ShowBehaviorBase::show` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_show_behavior_base_show(object: FerroHandle, out: *mut bool) -> FerroStatus {
@@ -10835,12 +11281,36 @@ pub unsafe extern "C" fn ferro_show_on_key_down_behavior_gesture(object: FerroHa
     })
 }
 
+/// Calls `ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_show_on_key_down_behavior_gesture_by_value(object: FerroHandle, out: *mut ::ferroui_capi_base::FerroBaseKeyGesture, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior>(object)?;
+        let result = ::ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::gesture(&receiver);
+        match result { Some(result) => { present.set(true); out.set(::ferroui_capi_base::FerroBaseKeyGesture::from_rust(&result)); } None => present.set(false), }
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_show_on_key_down_behavior_set_gesture(object: FerroHandle, value: FerroHandle) -> FerroStatus {
     shim::run(|| {
         let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior>(object)?;
         let value = ::ferroui_capi_base::opaque::optional_clone_value::<::ferroui_base::input::KeyGesture>(value)?;
+        ::ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::set_gesture(&receiver, value);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::set_gesture` (generated; see `include/ferroui_xaml_interactions_custom.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_show_on_key_down_behavior_set_gesture_by_value(object: FerroHandle, has_value: bool, value: ::ferroui_capi_base::FerroBaseKeyGesture) -> FerroStatus {
+    shim::run(|| {
+        let receiver = shim::object::<::ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior>(object)?;
+        let value = if has_value { Some(value.into_rust()?) } else { None };
         ::ferroui_xaml_interactions_custom::ShowOnKeyDownBehavior::set_gesture(&receiver, value);
         Ok(())
     })
@@ -10918,6 +11388,18 @@ pub unsafe extern "C" fn ferro_clipboard_monitor_behavior_content_changed(object
         };
         let result = ::ferroui_xaml_interactions_custom::ClipboardMonitorBehavior::content_changed(&receiver, handler);
         out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_custom::NetworkStatus::to_string` (generated; see `include/ferroui_xaml_interactions_custom.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_network_status_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::xaml_interactions_custom::enums::network_status_from(this)?;
+        let result = ::ferroui_xaml_interactions_custom::NetworkStatus::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }

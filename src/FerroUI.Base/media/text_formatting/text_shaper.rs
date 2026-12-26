@@ -1,9 +1,14 @@
 use std::rc::Rc;
 
-use crate::media::text_formatting::{ShapedBuffer, TextShaperOptions};
+use crate::ferro_locator::FrequentService;
+use crate::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
 use crate::platform::ITextShaperImpl;
 use crate::{FerroLocator, LocatorExtensions};
 use crate::utilities::ReadOnlyMemory;
+
+crate::ferro_thread_local! {
+    static CURRENT: FrequentService<TextShaper> = const { FrequentService::new() };
+}
 
 /// A class that is responsible for text shaping.
 pub struct TextShaper {
@@ -19,15 +24,19 @@ impl TextShaper {
     ///
     /// Panics when no text shaper backend is registered.
     pub fn current() -> Rc<TextShaper> {
-        if let Some(current) = FerroLocator::current().get_service::<TextShaper>() {
+        if let Some(current) = CURRENT.with(FrequentService::get) {
             return current;
         }
 
+        let before = crate::refusal::count();
         let text_shaper_impl = FerroLocator::current().get_required_service::<dyn ITextShaperImpl>();
 
         let current = Rc::new(TextShaper::new(text_shaper_impl));
 
-        FerroLocator::current_mutable().bind::<TextShaper>().to_constant(current.clone());
+        // One without a backend is for the call that is refused.
+        if !crate::refusal::since(before) {
+            FerroLocator::current_mutable().bind::<TextShaper>().to_constant(current.clone());
+        }
 
         current
     }
@@ -36,6 +45,13 @@ impl TextShaper {
     pub fn shape_text(&self, text: &ReadOnlyMemory<u16>, options: &TextShaperOptions) -> Rc<ShapedBuffer> {
         crate::perf_count!(TextRunsShaped);
         self.platform_impl.shape_text(text, options)
+    }
+
+    /// Shapes the printable ASCII `text`, which is not empty, left to right into `glyphs`, which
+    /// is ([`ITextShaperImpl::shape_ascii`]).
+    pub(crate) fn shape_ascii(&self, text: &[u8], options: &TextShaperOptions, glyphs: &mut Vec<GlyphInfo>) {
+        crate::perf_count!(TextRunsShaped);
+        self.platform_impl.shape_ascii(text, options, glyphs);
     }
 
     /// Shapes a string.

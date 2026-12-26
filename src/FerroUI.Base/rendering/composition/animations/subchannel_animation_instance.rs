@@ -47,15 +47,15 @@ pub(crate) fn parse_subchannel(property_name: &str) -> Option<(&str, Vec<usize>)
             'Y' => 1,
             'Z' => 2,
             'W' => 3,
-            _ => panic!("Unknown property {property_name}"),
+            _ => crate::refuse!(Argument, return None, "Unknown property {property_name}"),
         };
         if components.contains(&index) {
-            panic!("Unknown property {property_name}");
+            crate::refuse!(Argument, return None, "Unknown property {property_name}");
         }
         components.push(index);
     }
     if components.is_empty() || components.len() > 4 || property.is_empty() {
-        panic!("Unknown property {property_name}");
+        crate::refuse!(Argument, return None, "Unknown property {property_name}");
     }
     Some((property, components))
 }

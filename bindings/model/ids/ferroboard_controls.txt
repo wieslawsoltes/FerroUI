@@ -305,3 +305,10 @@
 304	method ferroboard_controls::ScreenKeyboardHost::is_animated
 305	method ferroboard_controls::ScreenKeyboardHost::set_is_animated
 306	method ferroboard_controls::ScreenKeyboardHost::is_floating
+307	method ferroboard_controls::icons::IconError::to_string
+308	method ferroboard_controls::input::InputOverrideError::to_string
+309	method ferroboard_controls::input::NativeInputError::to_string
+310	method ferroboard_controls::EmojiFontError::to_string
+311	method ferroboard_controls::services::PlatformServiceError::to_string
+312	method ferroboard_controls::themes::ThemeError::to_string
+313	method ferroboard_controls::HostIntegrationError::to_string

@@ -58,12 +58,13 @@ ferro_properties! { impl ManagedFileChooserOverwritePrompt {
 } }
 
 impl ManagedFileChooserOverwritePrompt {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TemplatedControl::construct(), result: Rc::new(HandlerList::new()), file_name: RefCell::new(String::new()) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised with the answer of the user: `true` to replace the file.

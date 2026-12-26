@@ -79,7 +79,7 @@ fn is_row_content(row: &TableViewRow, content: &BoxedValue) -> bool {
 }
 
 fn is_string(content: &BoxedValue) -> bool {
-    content.downcast_ref::<String>().is_some()
+    ValueTypes::text_of(&**content).is_some()
 }
 
 fn append_cell_name(row: &TableViewRow, cell: &TableViewCell, builder: &mut String) {

@@ -79,7 +79,7 @@ pub trait INameScope {
     /// Registers any object; panics on the same errors as `try_register_value`.
     fn register_value(&self, name: &str, value: BoxedValue) {
         if let Err(error) = self.try_register_value(name, value) {
-            panic!("{error}");
+            crate::refuse!(Argument, return, "{error}");
         }
     }
 
@@ -99,7 +99,7 @@ pub trait INameScope {
     /// as errors.
     fn register(&self, name: &str, element: Ref<FerroObject>) {
         if let Err(error) = self.try_register(name, element) {
-            panic!("{error}");
+            crate::refuse!(Argument, return, "{error}");
         }
     }
 

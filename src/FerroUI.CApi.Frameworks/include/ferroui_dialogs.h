@@ -86,6 +86,10 @@ FerroStatus ferro_managed_file_chooser_filter_view_model_index(FerroHandle this,
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_file_chooser_filter_view_model_is_match(FerroHandle this, const char* filename, int64_t filename_length, bool* out);
 
+// Calls `ferroui_dialogs::internal::ManagedFileChooserFilterViewModel::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_managed_file_chooser_filter_view_model_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_dialogs::internal::ManagedFileChooserItemViewModel::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_file_chooser_item_view_model_new(FerroHandle* out);
@@ -209,6 +213,10 @@ FerroStatus ferro_managed_file_chooser_view_model_selecting_folder(FerroHandle t
 // Calls `ferroui_dialogs::internal::ManagedFileChooserViewModel::show_filters`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_file_chooser_view_model_show_filters(FerroHandle this, bool* out);
+
+// Calls `ferroui_dialogs::internal::ManagedFileChooserViewModel::selection_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_managed_file_chooser_view_model_selection_mode(FerroHandle this, int32_t* out);
 
 // Calls `ferroui_dialogs::internal::ManagedFileChooserViewModel::title`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -341,6 +349,10 @@ FerroStatus ferro_managed_file_dialog_options_custom_volume_info_provider(FerroH
 // Calls `ferroui_dialogs::ManagedFileDialogOptions::set_custom_volume_info_provider`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_managed_file_dialog_options_set_custom_volume_info_provider(FerroHandle this, FerroHandle value);
+
+// Calls `ferroui_dialogs::internal::ManagedStorageFallback::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_managed_storage_fallback_value_equals(FerroHandle this, FerroHandle other, bool* out);
 
 #ifdef __cplusplus
 }

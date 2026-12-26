@@ -43,7 +43,7 @@ pub unsafe extern "C" fn ferro_media_android_native_error(message: *const c_char
         shim::ui()?;
         let message = unsafe { shim::text(message, message_length) }?;
         let result = ::ferroui_media_android::native_error(message);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_media::MediaError>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_media::MediaError>(result));
         Ok(())
     })
 }

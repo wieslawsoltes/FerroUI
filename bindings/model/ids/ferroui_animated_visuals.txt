@@ -103,3 +103,4 @@
 102	method ferroui_animated_visuals::ProgressRingDeterminate::set_background
 103	method ferroui_animated_visuals::ProgressRingIndeterminate::background
 104	method ferroui_animated_visuals::ProgressRingIndeterminate::set_background
+105	method ferroui_animated_visuals::LottieError::to_string

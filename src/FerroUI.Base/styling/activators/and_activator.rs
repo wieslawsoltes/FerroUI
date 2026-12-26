@@ -59,6 +59,18 @@ impl StyleActivator for AndActivator {
         result
     }
 
+    fn look_at_sources(&self) -> Option<bool> {
+        // Every source is looked at, as `evaluate_is_active` evaluates every one.
+        let sources = self.sources.borrow();
+        let mut result = true;
+        for source in sources.iter() {
+            if !source.look() {
+                result = false;
+            }
+        }
+        Some(result)
+    }
+
     fn initialize(&self) {
         for source in self.sources.borrow().iter() {
             source.subscribe(self.sink());

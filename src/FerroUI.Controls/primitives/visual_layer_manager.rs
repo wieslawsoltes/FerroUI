@@ -31,17 +31,23 @@ pub struct VisualLayerManager {
     enable_text_selector_layer: Cell<bool>,
 }
 
+ferroui_base::ferro_cells!(VisualLayerManager { enable_adorner_layer, enable_overlay_layer, enable_popup_overlay_layer, enable_text_selector_layer });
+
 ferro_class!(VisualLayerManager: Decorator);
 ferroui_base::ferro_class_info!(VisualLayerManager { new: VisualLayerManager::new });
 ferro_impl_classes!(VisualLayerManager: FerroObjectImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
-impl StyledElementImpl for VisualLayerManager {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for VisualLayerManager {
     fn notify_child_resources_changed(this: &Self, e: ResourcesChangedEventArgs) {
         for layer in this.layers_snapshot() {
             layer.notify_resources_changed(e, true);
         }
 
         Self::parent_notify_child_resources_changed(this, e);
+    }
+
+    fn tells_only_children_of_resources(this: &Self) -> bool {
+        Self::parent_tells_only_children_of_resources(this)
     }
 
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
@@ -61,7 +67,7 @@ impl StyledElementImpl for VisualLayerManager {
             layer.notify_detached_from_logical_tree(e);
         }
     }
-}
+} }
 
 impl LayoutableImpl for VisualLayerManager {
     fn measure_override(this: &Self, available_size: Size) -> Size {
@@ -83,6 +89,7 @@ impl LayoutableImpl for VisualLayerManager {
 
 impl VisualLayerManager {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Decorator::construct(),
@@ -97,7 +104,7 @@ impl VisualLayerManager {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Whether an [`AdornerLayer`] is created for this manager. When

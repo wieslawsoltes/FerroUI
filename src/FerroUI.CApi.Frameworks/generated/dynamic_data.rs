@@ -277,6 +277,89 @@ impl FerroDynamicDataSortAndVirtualizeOptions {
     }
 }
 
+/// `ferroui_dynamic_data::cache::PageRequest` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroDynamicDataPageRequest {
+    pub page: i64,
+    pub size: i64,
+}
+
+impl FerroDynamicDataPageRequest {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_dynamic_data::cache::PageRequest> {
+        Ok(::ferroui_dynamic_data::cache::PageRequest::new(shim::index(self.page)?, shim::index(self.size)?))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_dynamic_data::cache::PageRequest) -> Self {
+        Self { page: shim::count(value.page()), size: shim::count(value.size()) }
+    }
+}
+
+/// `ferroui_dynamic_data::cache::PageResponse` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroDynamicDataPageResponse {
+    pub page_size: i64,
+    pub total_size: i64,
+    pub page: i64,
+    pub pages: i64,
+}
+
+impl FerroDynamicDataPageResponse {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_dynamic_data::cache::PageResponse> {
+        Ok(::ferroui_dynamic_data::cache::PageResponse::new(shim::index(self.page_size)?, shim::index(self.total_size)?, shim::index(self.page)?, shim::index(self.pages)?))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_dynamic_data::cache::PageResponse) -> Self {
+        Self { page_size: shim::count(value.page_size()), total_size: shim::count(value.total_size()), page: shim::count(value.page()), pages: shim::count(value.pages()) }
+    }
+}
+
+/// `ferroui_dynamic_data::cache::VirtualRequest` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroDynamicDataVirtualRequest {
+    pub start_index: i64,
+    pub size: i64,
+}
+
+impl FerroDynamicDataVirtualRequest {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_dynamic_data::cache::VirtualRequest> {
+        Ok(::ferroui_dynamic_data::cache::VirtualRequest::new(shim::index(self.start_index)?, shim::index(self.size)?))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_dynamic_data::cache::VirtualRequest) -> Self {
+        Self { start_index: shim::count(value.start_index()), size: shim::count(value.size()) }
+    }
+}
+
+/// `ferroui_dynamic_data::cache::VirtualResponse` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroDynamicDataVirtualResponse {
+    pub size: i64,
+    pub start_index: i64,
+    pub total_size: i64,
+}
+
+impl FerroDynamicDataVirtualResponse {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_dynamic_data::cache::VirtualResponse> {
+        Ok(::ferroui_dynamic_data::cache::VirtualResponse::new(shim::index(self.size)?, shim::index(self.start_index)?, shim::index(self.total_size)?))
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_dynamic_data::cache::VirtualResponse) -> Self {
+        Self { size: shim::count(value.size()), start_index: shim::count(value.start_index()), total_size: shim::count(value.total_size()) }
+    }
+}
+
 /// Calls `ferroui_dynamic_data::binding::IEvaluateAware::evaluate` (generated; see `include/ferroui_dynamic_data.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_evaluate_aware_evaluate(this: FerroHandle) -> FerroStatus {
@@ -729,7 +812,7 @@ pub unsafe extern "C" fn ferro_sorted_observable_collection_adaptor_new(refresh_
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor::new(shim::index(refresh_threshold)?, use_replace_for_updates, reset_on_first_time_load);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor>(result));
         Ok(())
     })
 }
@@ -740,7 +823,7 @@ pub unsafe extern "C" fn ferro_sorted_observable_collection_adaptor_with_options
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor::with_options(options.into_rust()?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::binding::SortedObservableCollectionAdaptor>(result));
         Ok(())
     })
 }
@@ -751,7 +834,18 @@ pub unsafe extern "C" fn ferro_page_request_default(out: *mut FerroHandle) -> Fe
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::PageRequest::DEFAULT;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::DEFAULT` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_default_by_value(out: *mut crate::dynamic_data::FerroDynamicDataPageRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::PageRequest::DEFAULT;
+        out.set(crate::dynamic_data::FerroDynamicDataPageRequest::from_rust(&result));
         Ok(())
     })
 }
@@ -762,7 +856,18 @@ pub unsafe extern "C" fn ferro_page_request_empty(out: *mut FerroHandle) -> Ferr
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::PageRequest::EMPTY;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::EMPTY` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_empty_by_value(out: *mut crate::dynamic_data::FerroDynamicDataPageRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::PageRequest::EMPTY;
+        out.set(crate::dynamic_data::FerroDynamicDataPageRequest::from_rust(&result));
         Ok(())
     })
 }
@@ -773,7 +878,18 @@ pub unsafe extern "C" fn ferro_page_request_new(page: i64, size: i64, out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::PageRequest::new(shim::index(page)?, shim::index(size)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::new` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_new_by_value(page: i64, size: i64, out: *mut crate::dynamic_data::FerroDynamicDataPageRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::PageRequest::new(shim::index(page)?, shim::index(size)?);
+        out.set(crate::dynamic_data::FerroDynamicDataPageRequest::from_rust(&result));
         Ok(())
     })
 }
@@ -792,6 +908,18 @@ pub unsafe extern "C" fn ferro_page_request_page(this: FerroHandle, out: *mut i6
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::PageRequest::page` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_page_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageRequest, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::PageRequest::page(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::PageRequest::size` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_page_request_size(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -806,13 +934,62 @@ pub unsafe extern "C" fn ferro_page_request_size(this: FerroHandle, out: *mut i6
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::PageRequest::size` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_size_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageRequest, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::PageRequest::size(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageRequest, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::cache::PageRequest::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_to_string_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageRequest, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::PageRequest::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::PageResponse::new` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_page_response_new(page_size: i64, total_size: i64, page: i64, pages: i64, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::PageResponse::new(shim::index(page_size)?, shim::index(total_size)?, shim::index(page)?, shim::index(pages)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::PageResponse>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageResponse>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::new` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_new_by_value(page_size: i64, total_size: i64, page: i64, pages: i64, out: *mut crate::dynamic_data::FerroDynamicDataPageResponse) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::PageResponse::new(shim::index(page_size)?, shim::index(total_size)?, shim::index(page)?, shim::index(pages)?);
+        out.set(crate::dynamic_data::FerroDynamicDataPageResponse::from_rust(&result));
         Ok(())
     })
 }
@@ -831,6 +1008,18 @@ pub unsafe extern "C" fn ferro_page_response_page(this: FerroHandle, out: *mut i
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::PageResponse::page` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_page_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageResponse, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::PageResponse::page(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::PageResponse::pages` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_page_response_pages(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -841,6 +1030,18 @@ pub unsafe extern "C" fn ferro_page_response_pages(this: FerroHandle, out: *mut 
             out.set(shim::count(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::pages` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_pages_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageResponse, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::PageResponse::pages(&receiver);
+        out.set(shim::count(result));
         Ok(())
     })
 }
@@ -859,6 +1060,18 @@ pub unsafe extern "C" fn ferro_page_response_page_size(this: FerroHandle, out: *
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::PageResponse::page_size` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_page_size_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageResponse, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::PageResponse::page_size(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::PageResponse::total_size` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_page_response_total_size(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -873,13 +1086,51 @@ pub unsafe extern "C" fn ferro_page_response_total_size(this: FerroHandle, out: 
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::PageResponse::total_size` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_total_size_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageResponse, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::PageResponse::total_size(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageResponse, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::cache::PageResponse::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_to_string_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageResponse, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::PageResponse::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::SortOptimisations::NONE` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_sort_optimisations_none(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::SortOptimisations::NONE;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
         Ok(())
     })
 }
@@ -890,7 +1141,7 @@ pub unsafe extern "C" fn ferro_sort_optimisations_compares_immutable_values_only
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::SortOptimisations::COMPARES_IMMUTABLE_VALUES_ONLY;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
         Ok(())
     })
 }
@@ -901,7 +1152,7 @@ pub unsafe extern "C" fn ferro_sort_optimisations_ignore_evaluates(out: *mut Fer
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::SortOptimisations::IGNORE_EVALUATES;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
         Ok(())
     })
 }
@@ -937,7 +1188,18 @@ pub unsafe extern "C" fn ferro_virtual_request_default(out: *mut FerroHandle) ->
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::VirtualRequest::DEFAULT;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::DEFAULT` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_default_by_value(out: *mut crate::dynamic_data::FerroDynamicDataVirtualRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::VirtualRequest::DEFAULT;
+        out.set(crate::dynamic_data::FerroDynamicDataVirtualRequest::from_rust(&result));
         Ok(())
     })
 }
@@ -948,7 +1210,18 @@ pub unsafe extern "C" fn ferro_virtual_request_new(start_index: i64, size: i64, 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::VirtualRequest::new(shim::index(start_index)?, shim::index(size)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::new` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_new_by_value(start_index: i64, size: i64, out: *mut crate::dynamic_data::FerroDynamicDataVirtualRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::VirtualRequest::new(shim::index(start_index)?, shim::index(size)?);
+        out.set(crate::dynamic_data::FerroDynamicDataVirtualRequest::from_rust(&result));
         Ok(())
     })
 }
@@ -967,6 +1240,18 @@ pub unsafe extern "C" fn ferro_virtual_request_size(this: FerroHandle, out: *mut
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::size` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_size_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualRequest, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::VirtualRequest::size(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::VirtualRequest::start_index` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_virtual_request_start_index(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -981,13 +1266,62 @@ pub unsafe extern "C" fn ferro_virtual_request_start_index(this: FerroHandle, ou
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::start_index` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_start_index_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualRequest, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::VirtualRequest::start_index(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualRequest, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::cache::VirtualRequest::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_to_string_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualRequest, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::VirtualRequest::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::VirtualResponse::new` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_virtual_response_new(size: i64, start_index: i64, total_size: i64, out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::VirtualResponse::new(shim::index(size)?, shim::index(start_index)?, shim::index(total_size)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::VirtualResponse>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualResponse>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::new` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_new_by_value(size: i64, start_index: i64, total_size: i64, out: *mut crate::dynamic_data::FerroDynamicDataVirtualResponse) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_dynamic_data::cache::VirtualResponse::new(shim::index(size)?, shim::index(start_index)?, shim::index(total_size)?);
+        out.set(crate::dynamic_data::FerroDynamicDataVirtualResponse::from_rust(&result));
         Ok(())
     })
 }
@@ -1006,6 +1340,18 @@ pub unsafe extern "C" fn ferro_virtual_response_size(this: FerroHandle, out: *mu
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::size` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_size_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualResponse, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::VirtualResponse::size(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::VirtualResponse::start_index` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_virtual_response_start_index(this: FerroHandle, out: *mut i64) -> FerroStatus {
@@ -1016,6 +1362,18 @@ pub unsafe extern "C" fn ferro_virtual_response_start_index(this: FerroHandle, o
             out.set(shim::count(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::start_index` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_start_index_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualResponse, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::VirtualResponse::start_index(&receiver);
+        out.set(shim::count(result));
         Ok(())
     })
 }
@@ -1034,13 +1392,51 @@ pub unsafe extern "C" fn ferro_virtual_response_total_size(this: FerroHandle, ou
     })
 }
 
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::total_size` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_total_size_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualResponse, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::VirtualResponse::total_size(&receiver);
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualResponse, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::cache::VirtualResponse::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_to_string_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualResponse, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_dynamic_data::cache::VirtualResponse::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::cache::TransformAsyncOptions::DEFAULT` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_transform_async_options_default(out: *mut FerroHandle) -> FerroStatus {
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::TransformAsyncOptions::DEFAULT;
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
         Ok(())
     })
 }
@@ -1051,7 +1447,7 @@ pub unsafe extern "C" fn ferro_transform_async_options_new(has_maximum_concurren
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_dynamic_data::cache::TransformAsyncOptions::new(if has_maximum_concurrency { Some(shim::index(maximum_concurrency)?) } else { None }, transform_on_refresh);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
         Ok(())
     })
 }
@@ -1144,6 +1540,20 @@ pub unsafe extern "C" fn ferro_sort_error_message(this: FerroHandle, buffer: *mu
     })
 }
 
+/// Calls `ferroui_dynamic_data::list::SortError::to_string` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sort_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::list::SortError, _>(this, |receiver| {
+            let result = ::ferroui_dynamic_data::list::SortError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_dynamic_data::DynamicDataOptions::binding` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_dynamic_data_options_binding(out: *mut crate::dynamic_data::FerroDynamicDataBindingOptions) -> FerroStatus {
@@ -1198,6 +1608,402 @@ pub unsafe extern "C" fn ferro_option_else_else(this: FerroHandle, action: Optio
             ::ferroui_dynamic_data::kernel::OptionElse::else_(receiver, action);
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageRequest, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageRequest, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_value_equals_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageRequest, other: *const crate::dynamic_data::FerroDynamicDataPageRequest, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let other = unsafe { shim::value(other) }?.into_rust()?;
+        let result = ::std::cmp::PartialEq::eq(&receiver, &other);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageRequest, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_value_hash_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageRequest, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = shim::hash(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageRequest::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_request_value_default_by_value(out: *mut crate::dynamic_data::FerroDynamicDataPageRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(crate::dynamic_data::FerroDynamicDataPageRequest::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageResponse, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageResponse, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_value_equals_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageResponse, other: *const crate::dynamic_data::FerroDynamicDataPageResponse, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let other = unsafe { shim::value(other) }?.into_rust()?;
+        let result = ::std::cmp::PartialEq::eq(&receiver, &other);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::PageResponse, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_value_hash_by_value(this: *const crate::dynamic_data::FerroDynamicDataPageResponse, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = shim::hash(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::PageResponse>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::PageResponse::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_page_response_value_default_by_value(out: *mut crate::dynamic_data::FerroDynamicDataPageResponse) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(crate::dynamic_data::FerroDynamicDataPageResponse::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::SortOptimisations::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sort_optimisations_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::SortOptimisations, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::SortOptimisations, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::SortOptimisations::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sort_optimisations_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::SortOptimisations, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::SortOptimisations::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_sort_optimisations_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::SortOptimisations>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualRequest, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualRequest, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_value_equals_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualRequest, other: *const crate::dynamic_data::FerroDynamicDataVirtualRequest, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let other = unsafe { shim::value(other) }?.into_rust()?;
+        let result = ::std::cmp::PartialEq::eq(&receiver, &other);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualRequest, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_value_hash_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualRequest, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = shim::hash(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualRequest>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualRequest::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_request_value_default_by_value(out: *mut crate::dynamic_data::FerroDynamicDataVirtualRequest) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(crate::dynamic_data::FerroDynamicDataVirtualRequest::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualResponse, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualResponse, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_value_equals_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualResponse, other: *const crate::dynamic_data::FerroDynamicDataVirtualResponse, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let other = unsafe { shim::value(other) }?.into_rust()?;
+        let result = ::std::cmp::PartialEq::eq(&receiver, &other);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::VirtualResponse, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_value_hash_by_value(this: *const crate::dynamic_data::FerroDynamicDataVirtualResponse, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = shim::hash(&receiver);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::VirtualResponse>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::VirtualResponse::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_virtual_response_value_default_by_value(out: *mut crate::dynamic_data::FerroDynamicDataVirtualResponse) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(crate::dynamic_data::FerroDynamicDataVirtualResponse::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::TransformAsyncOptions::value_equals` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_async_options_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::TransformAsyncOptions, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::TransformAsyncOptions, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::TransformAsyncOptions::value_hash` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_async_options_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_dynamic_data::cache::TransformAsyncOptions, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_dynamic_data::cache::TransformAsyncOptions::value_default` (generated; see `include/ferroui_dynamic_data.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_transform_async_options_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_dynamic_data::cache::TransformAsyncOptions>(result));
         Ok(())
     })
 }

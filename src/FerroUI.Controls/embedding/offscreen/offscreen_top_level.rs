@@ -41,14 +41,15 @@ impl FerroObjectImpl for OffscreenTopLevel {
     }
 }
 
-impl StyledElementImpl for OffscreenTopLevel {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for OffscreenTopLevel {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <EmbeddableControlRoot as StaticType>::TYPE
     }
-}
+} }
 
 impl OffscreenTopLevel {
     /// Field initialisation of a top-level over an offscreen implementation.
+    #[ferroui_base::constructor]
     pub fn construct(platform_impl: Rc<OffscreenTopLevelImplBase>) -> Self {
         let top_level_impl: Rc<dyn ITopLevelImpl> = platform_impl.clone();
         Self { base: TopLevel::construct(top_level_impl), platform_impl }
@@ -57,7 +58,7 @@ impl OffscreenTopLevel {
     /// Creates a top-level over an offscreen implementation and prepares
     /// it.
     pub fn new(platform_impl: Rc<OffscreenTopLevelImplBase>) -> Ref<Self> {
-        instantiate(Self::construct(platform_impl))
+        instantiate!(Self::construct(platform_impl))
     }
 
     /// The offscreen implementation of the top-level (C# `Impl`).

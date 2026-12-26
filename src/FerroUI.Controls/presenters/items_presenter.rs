@@ -33,7 +33,10 @@ ferro_class!(ItemsPresenter: Control);
 ferroui_base::ferro_class_info!(ItemsPresenter { new: ItemsPresenter::new });
 ferro_impl_classes!(ItemsPresenter: StyledElementImpl, InteractiveImpl, ControlImpl);
 
-impl FerroObjectImpl for ItemsPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ItemsPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "TemplatedParent" | "ItemsPanel").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -51,7 +54,7 @@ impl FerroObjectImpl for ItemsPresenter {
             this.invalidate_measure();
         }
     }
-}
+} }
 
 impl VisualImpl for ItemsPresenter {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -223,6 +226,7 @@ impl ItemsPresenter {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -237,7 +241,7 @@ impl ItemsPresenter {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets a template which creates the [`Panel`] used to display
@@ -283,8 +287,9 @@ impl ItemsPresenter {
             return;
         };
 
-        // Try to execute synchronously when no layout pass is running.
-        if !layout_manager.is_in_layout_pass() && self.try_scroll_into_view_now(index) {
+        // Try to execute synchronously when no layout pass is running and the items are not being changed.
+        let is_changing = self.items_control().is_some_and(|control| control.items_view().is_collection_changing());
+        if !layout_manager.is_in_layout_pass() && !is_changing && self.try_scroll_into_view_now(index) {
             self.pending_scroll_into_view_index.set(-1);
             return;
         }

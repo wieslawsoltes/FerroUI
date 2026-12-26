@@ -1,0 +1,13 @@
+<Project>
+  <!-- The files of which only a part is left out (left-out.json of the suite) come as copies without it, under obj. scripts/dotnet_left_out.py finds the parts. -->
+  <PropertyGroup>
+    <Python Condition="'$(Python)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">python</Python>
+    <Python Condition="'$(Python)' == ''">python3</Python>
+  </PropertyGroup>
+  <Target Name="TakeParts" BeforeTargets="CoreCompile" Condition="'$(LeftOut)' == '' and Exists('$(MSBuildProjectDirectory)/left-out.json')">
+    <Exec Command="$(Python) &quot;$(MSBuildThisFileDirectory)../../../../scripts/dotnet_left_out.py&quot; $(Suite) --parts &quot;$(MSBuildProjectDirectory)/$(IntermediateOutputPath)parts&quot;" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)parts/*.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

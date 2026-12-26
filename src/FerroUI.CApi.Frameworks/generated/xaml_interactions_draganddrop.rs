@@ -1492,6 +1492,20 @@ pub unsafe extern "C" fn ferro_managed_drag_drop_service_data_format(this: Ferro
     })
 }
 
+/// Calls `ferroui_xaml_interactions_draganddrop::ManagedDragDropService::effects` (generated; see `include/ferroui_xaml_interactions_draganddrop.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_drag_drop_service_effects(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_xaml_interactions_draganddrop::ManagedDragDropService, _>(this, |receiver| {
+            let result = ::ferroui_xaml_interactions_draganddrop::ManagedDragDropService::effects(receiver);
+            out.set(::ferroui_capi_base::enums::drag_drop_effects_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_xaml_interactions_draganddrop::ManagedDragDropService::origin_top_level` (generated; see `include/ferroui_xaml_interactions_draganddrop.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_managed_drag_drop_service_origin_top_level(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1585,6 +1599,21 @@ pub unsafe extern "C" fn ferro_managed_drag_drop_service_drag_moved(this: FerroH
         ::ferroui_capi_base::opaque::with::<::ferroui_xaml_interactions_draganddrop::ManagedDragDropService, _>(this, |receiver| {
             let result = ::ferroui_xaml_interactions_draganddrop::ManagedDragDropService::drag_moved(receiver, handler);
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_xaml_interactions_draganddrop::ManagedDragDropService::begin` (generated; see `include/ferroui_xaml_interactions_draganddrop.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_managed_drag_drop_service_begin(this: FerroHandle, origin: FerroHandle, payload: FerroHandle, has_data_format: bool, data_format: *const c_char, data_format_length: i64, effects: i32, start_client: ::ferroui_capi_base::FerroBasePoint) -> FerroStatus {
+    shim::run(|| {
+        let origin = shim::object::<::ferroui_controls::TopLevel>(origin)?;
+        let payload = ::ferroui_capi_base::opaque::optional_get_rc_dyn::<dyn ::ferroui_base::AnyValue>(payload)?;
+        let data_format = if has_data_format { Some(unsafe { shim::text(data_format, data_format_length) }?) } else { None };
+        ::ferroui_capi_base::opaque::with::<::ferroui_xaml_interactions_draganddrop::ManagedDragDropService, _>(this, |receiver| {
+            ::ferroui_xaml_interactions_draganddrop::ManagedDragDropService::begin(receiver, &origin, payload, data_format.map(str::to_owned), ::ferroui_capi_base::enums::drag_drop_effects_from(effects)?, start_client.into_rust()?);
             Ok(())
         })?;
         Ok(())

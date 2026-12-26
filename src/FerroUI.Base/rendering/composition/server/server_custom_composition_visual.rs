@@ -89,6 +89,7 @@ pub struct ServerCompositionCustomVisual {
 
 impl ServerCompositionCustomVisual {
     pub(crate) fn new(handler: Rc<dyn ICompositionCustomVisualHandler>) -> Self {
+        crate::rendering::composition::drawing::note_application_drawing();
         let clock = Rc::new_cyclic(|this: &Weak<CustomVisualClock>| CustomVisualClock {
             visual: RefCell::new(Weak::new()),
             handler: handler.clone(),

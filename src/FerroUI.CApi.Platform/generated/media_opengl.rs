@@ -84,7 +84,7 @@ pub unsafe extern "C" fn ferro_native_gl_frame_producer_device(this: FerroHandle
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_media_opengl::NativeGlFrameProducer, _>(this, |receiver| {
             let result = ::ferroui_media_opengl::NativeGlFrameProducer::device(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::rendering::composition::frames::DeviceIdentity>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::rendering::composition::frames::DeviceIdentity>(result));
             Ok(())
         })?;
         Ok(())

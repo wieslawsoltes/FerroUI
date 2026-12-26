@@ -41,6 +41,10 @@ FerroStatus ferro_dev_tools_extensions_attach_dev_tools_with_options(FerroHandle
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_dev_tools_top_level_extensions_attach_dev_tools_with_gesture(FerroHandle this, FerroHandle gesture);
 
+// Calls `ferroui_diagnostics::DevToolsTopLevelExtensions::attach_dev_tools_with_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_dev_tools_top_level_extensions_attach_dev_tools_with_gesture_by_value(FerroHandle this, FerroBaseKeyGesture gesture);
+
 // The key of the data template of the cells of the name column, a resource of the view. Any thread.
 //
 // Calls `ferroui_diagnostics::diagnostics::view_models::PROPERTY_NAME_CELL_TEMPLATE`. Returns FERRO_OK, or a negative status with the message in
@@ -378,6 +382,10 @@ FerroStatus ferro_enum_to_checked_converter_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_get_type_name_converter_new(FerroHandle* out);
 
+// Calls `ferroui_diagnostics::diagnostics::models::EventChainLink::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_event_chain_link_new(FerroHandle handler, bool handled, int32_t route, FerroHandle* out);
+
 // Calls `ferroui_diagnostics::diagnostics::models::EventChainLink::handler`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_event_chain_link_handler(FerroHandle this, FerroHandle* out);
@@ -401,6 +409,10 @@ FerroStatus ferro_event_chain_link_handled(FerroHandle this, bool* out);
 // Calls `ferroui_diagnostics::diagnostics::models::EventChainLink::set_handled`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_event_chain_link_set_handled(FerroHandle this, bool value);
+
+// Calls `ferroui_diagnostics::diagnostics::models::EventChainLink::route`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_event_chain_link_route(FerroHandle this, int32_t* out);
 
 // Calls `ferroui_diagnostics::diagnostics::screenshots::FilePickerHandler::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1799,6 +1811,10 @@ FerroStatus ferro_conventions_default_screenshot_handler(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dev_tools_attach_with_gesture(FerroHandle root, FerroHandle gesture, FerroHandle* out);
 
+// Calls `ferroui_diagnostics::diagnostics::DevTools::attach_with_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dev_tools_attach_with_gesture_by_value(FerroHandle root, FerroBaseKeyGesture gesture, FerroHandle* out);
+
 // Calls `ferroui_diagnostics::diagnostics::DevTools::does_belong_to_dev_tool`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dev_tools_does_belong_to_dev_tool(FerroHandle v, bool* out);
@@ -1811,13 +1827,25 @@ FerroStatus ferro_dev_tools_options_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dev_tools_options_gesture(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dev_tools_options_gesture_by_value(FerroHandle this, FerroBaseKeyGesture* out);
+
 // Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::set_gesture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dev_tools_options_set_gesture(FerroHandle this, FerroHandle value);
 
+// Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::set_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dev_tools_options_set_gesture_by_value(FerroHandle this, FerroBaseKeyGesture value);
+
 // Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::with_gesture`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dev_tools_options_with_gesture(FerroHandle this, FerroHandle value, FerroHandle* out);
+
+// Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::with_gesture`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dev_tools_options_with_gesture_by_value(FerroHandle this, FerroBaseKeyGesture value, FerroHandle* out);
 
 // Calls `ferroui_diagnostics::diagnostics::DevToolsOptions::show_as_child_window`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1915,41 +1943,81 @@ FerroStatus ferro_hot_key_configuration_new(FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_value_frames_freeze(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::value_frames_freeze`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_value_frames_freeze_by_value(FerroHandle this, FerroBaseKeyGesture* out);
+
 // Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_freeze`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_with_value_frames_freeze(FerroHandle this, FerroHandle value, FerroHandle* out);
+
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_freeze`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_with_value_frames_freeze_by_value(FerroHandle this, FerroBaseKeyGesture value, FerroHandle* out);
 
 // Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::value_frames_unfreeze`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_value_frames_unfreeze(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::value_frames_unfreeze`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_value_frames_unfreeze_by_value(FerroHandle this, FerroBaseKeyGesture* out);
+
 // Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_unfreeze`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_with_value_frames_unfreeze(FerroHandle this, FerroHandle value, FerroHandle* out);
+
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_value_frames_unfreeze`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_with_value_frames_unfreeze_by_value(FerroHandle this, FerroBaseKeyGesture value, FerroHandle* out);
 
 // Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::inspect_hovered_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_inspect_hovered_control(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::inspect_hovered_control`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_inspect_hovered_control_by_value(FerroHandle this, FerroBaseKeyGesture* out);
+
 // Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_inspect_hovered_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_with_inspect_hovered_control(FerroHandle this, FerroHandle value, FerroHandle* out);
+
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_inspect_hovered_control`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_with_inspect_hovered_control_by_value(FerroHandle this, FerroBaseKeyGesture value, FerroHandle* out);
 
 // Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::toggle_popup_freeze`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_toggle_popup_freeze(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::toggle_popup_freeze`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_toggle_popup_freeze_by_value(FerroHandle this, FerroBaseKeyGesture* out);
+
 // Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_toggle_popup_freeze`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_with_toggle_popup_freeze(FerroHandle this, FerroHandle value, FerroHandle* out);
+
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_toggle_popup_freeze`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_with_toggle_popup_freeze_by_value(FerroHandle this, FerroBaseKeyGesture value, FerroHandle* out);
 
 // Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::screenshot_selected_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_screenshot_selected_control(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::screenshot_selected_control`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_screenshot_selected_control_by_value(FerroHandle this, FerroBaseKeyGesture* out);
+
 // Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_screenshot_selected_control`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_hot_key_configuration_with_screenshot_selected_control(FerroHandle this, FerroHandle value, FerroHandle* out);
+
+// Calls `ferroui_diagnostics::diagnostics::HotKeyConfiguration::with_screenshot_selected_control`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_hot_key_configuration_with_screenshot_selected_control_by_value(FerroHandle this, FerroBaseKeyGesture value, FerroHandle* out);
 
 // Calls `ferroui_diagnostics::diagnostics::ClassicDesktopStyleApplicationLifetimeTopLevelGroup::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

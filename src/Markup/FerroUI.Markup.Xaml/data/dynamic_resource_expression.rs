@@ -51,9 +51,13 @@ impl From<DynamicResourceAnchor> for HeldAnchor {
 
 /// The binding expression of a dynamic resource: publishes the resource and
 /// follows the resources and the theme variant of its host.
+/// Makes a resource a value of a property.
+pub type ResourceAdapter = Rc<dyn Fn(&'static FerroProperty, Option<BoxedValue>) -> Option<BoxedValue>>;
+
 pub(crate) struct DynamicResourceExpression {
     this: Weak<DynamicResourceExpression>,
     base: UntypedBindingExpressionBase,
+    adapter: Option<ResourceAdapter>,
     resource_key: ResourceKey,
     anchor: Option<HeldAnchor>,
     #[cfg(all(feature = "hot-reload", debug_assertions))]
@@ -101,7 +105,7 @@ impl DynamicResourceExpression {
         theme_variant: Option<ThemeVariant>,
         priority: BindingPriority,
     ) -> Rc<Self> {
-        Self::with_held_anchor(resource_key, anchor.map(HeldAnchor::from), theme_variant, priority)
+        Self::with_held_anchor(resource_key, anchor.map(HeldAnchor::from), theme_variant, priority, None)
     }
 
     /// [`new`](Self::new) with the anchor as it is kept.
@@ -110,6 +114,7 @@ impl DynamicResourceExpression {
         anchor: Option<HeldAnchor>,
         theme_variant: Option<ThemeVariant>,
         priority: BindingPriority,
+        adapter: Option<ResourceAdapter>,
     ) -> Rc<Self> {
         ferroui_base::perf_count!(DynamicResourceExpressionsCreated);
         let expression = Rc::new_cyclic(|this: &Weak<DynamicResourceExpression>| Self {
@@ -117,6 +122,7 @@ impl DynamicResourceExpression {
             base: UntypedBindingExpressionBase::new(this.clone(), priority, None, false),
             resource_key,
             anchor,
+            adapter,
             #[cfg(all(feature = "hot-reload", debug_assertions))]
             reload_anchor: RefCell::new(None),
             host: RefCell::new(None),
@@ -269,6 +275,7 @@ impl DynamicResourceExpression {
         // Taken before the lookup: a change notified while it runs is newer.
         self.looked_up_at.set(ResourcesChangedEventArgs::last_sequence_number());
         let target_property_some = self.base.target_property().is_some();
+        let is_converted_there = self.adapter.is_none();
         let target_type = self.base.target_type();
         let color_conv: fn(Option<BoxedValue>) -> Option<BoxedValue> =
             if self.target_type_is_brush.get() { Self::convert_color_if_brush } else { Self::identity_value };
@@ -282,7 +289,7 @@ impl DynamicResourceExpression {
                 // fallback may clear or re-enter `fast_host`.
                 let fast = self.fast_host.borrow().as_ref().and_then(WeakResourceHost::upgrade);
                 if let Some(fast) = fast {
-                    if target_property_some {
+                    if target_property_some && is_converted_there {
                         if let Some((converted, inv)) = fast.try_get_cached_resource_for_target(
                             &self.resource_key,
                             theme.as_ref(),
@@ -314,8 +321,7 @@ impl DynamicResourceExpression {
                             &host,
                             &self.resource_key,
                             theme.as_ref(),
-                            target_type,
-                            color_conv,
+                            is_converted_there.then_some((target_type, color_conv)),
                         );
                     if found.is_some() && no_closer_theme_dicts {
                         if let Some(resolved) = resolved_host {
@@ -360,22 +366,10 @@ impl DynamicResourceExpression {
         if value.as_ref().is_some_and(|v| v.is::<UnsetValueType>() || v.is::<DoNothingType>()) {
             return value;
         }
-        // What is assignable to the type of the property is cast to it (a
-        // handle of a class to a contract it implements, a value to its
-        // nullable form, and the two together), before the conversions.
-        let target_type = self.base.target_type();
-        if let Some(cast) = value.as_ref().and_then(|v| ValueTypes::try_cast(v, target_type)) {
-            return Some(cast);
+        if let (Some(adapter), Some(property)) = (&self.adapter, self.base.target_property()) {
+            return adapter(property, value);
         }
-        // Formatting a value as text is not an implicit conversion: a resource
-        // of another type is no value for a text property.
-        if target_type.is::<String>() || target_type.is::<Option<String>>() {
-            return value;
-        }
-        match ValueTypes::try_convert(value.as_ref(), target_type) {
-            Some(converted) => converted,
-            None => value,
-        }
+        convert_to(value, self.base.target_type())
     }
 
     fn try_get_resource_host(&self) -> Option<ResourceHostRef> {
@@ -526,6 +520,81 @@ impl DynamicResourceExpression {
                 drop(resources_changed);
             }
         }
+    }
+}
+
+/// An untyped value published to a property must hold exactly the value type of the property (where the managed
+/// runtime assigns any compatible object): the value is cast or wrapped to it here. A value that cannot be converted is
+/// published as it is, and rejected by the property like any other invalid value.
+fn convert_to(value: Option<BoxedValue>, target_type: ValueType) -> Option<BoxedValue> {
+    // What is assignable to the type of the property is cast to it (a handle of a class to a contract it implements, a
+    // value to its nullable form, and the two together), before the conversions.
+    if let Some(cast) = value.as_ref().and_then(|v| ValueTypes::try_cast(v, target_type)) {
+        return Some(cast);
+    }
+    // Formatting a value as text is not an implicit conversion: a resource of another type is no value for a text
+    // property.
+    if target_type.is::<String>() || target_type.is::<Option<String>>() {
+        return value;
+    }
+    match ValueTypes::try_convert(value.as_ref(), target_type) {
+        Some(converted) => converted,
+        None => value,
+    }
+}
+
+/// What an expression of a dynamic resource publishes at `element` for `property` (`publish_value`, with the element as
+/// its host): the resource looked up for the theme variant of the element, first at the host where it was found last
+/// (`found`, kept as the expression keeps it), converted for the property (a color for a brush), the unset value where
+/// there is none. With an `adapter` that makes the value of what was found, as it does for the expression. A style engine
+/// keeps this value itself (`BindingBase::resolve_resource`).
+pub(crate) fn resolve_for_element(
+    key: &ResourceKey,
+    element: &StyledElement,
+    property: &'static FerroProperty,
+    adapter: Option<&ResourceAdapter>,
+    found: &mut ferroui_base::data::ResourceFound,
+) -> Option<BoxedValue> {
+    ferroui_base::perf_count!(DynamicResourceLookups);
+    let theme = element.actual_theme_variant();
+    let target_type = ferroui_base::type_names::value_type_of(property);
+    let is_brush = target_type.is::<Rc<dyn IBrush>>() || target_type.is::<Option<Rc<dyn IBrush>>>();
+    let color_conv: fn(Option<BoxedValue>) -> Option<BoxedValue> =
+        if is_brush { DynamicResourceExpression::convert_color_if_brush } else { DynamicResourceExpression::identity_value };
+    let finish = |value: Option<BoxedValue>| {
+        if value.as_ref().is_some_and(|v| v.is::<UnsetValueType>() || v.is::<DoNothingType>()) {
+            return value;
+        }
+        match adapter {
+            Some(adapter) => adapter(property, value),
+            None => convert_to(value, target_type),
+        }
+    };
+    let converted_there = adapter.is_none().then_some((target_type, color_conv));
+    if let Some(fast) = found.host.as_ref().and_then(WeakResourceHost::upgrade) {
+        let known = converted_there
+            .and_then(|(target_type, convert)| fast.try_get_cached_resource_for_target(key, theme.as_ref(), target_type, convert));
+        if let Some((converted, invariant)) = known {
+            found.theme_invariant = invariant;
+            return converted;
+        }
+        if let Some((raw, invariant)) = fast.try_get_resource_with_variance(key, theme.as_ref()) {
+            found.theme_invariant = invariant;
+            return finish(color_conv(raw));
+        }
+        *found = ferroui_base::data::ResourceFound::default();
+    }
+    let host = ResourceHostRef::Element(element.to_ref());
+    let (value, resolved, no_closer_theme_dictionaries, invariant, already_converted) =
+        host.try_find_resource_for_target(&host, key, theme.as_ref(), converted_there);
+    match resolved.filter(|_| value.is_some() && no_closer_theme_dictionaries) {
+        Some(resolved) => *found = ferroui_base::data::ResourceFound { host: Some(resolved.downgrade()), theme_invariant: invariant },
+        None => *found = ferroui_base::data::ResourceFound::default(),
+    }
+    match value {
+        Some(value) if already_converted => value,
+        Some(raw) => finish(color_conv(raw)),
+        None => Some(FerroProperty::unset_value()),
     }
 }
 

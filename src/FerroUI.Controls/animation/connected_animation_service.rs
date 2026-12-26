@@ -165,7 +165,7 @@ impl ConnectedAnimationService {
     /// Panics if `key` is empty.
     pub fn prepare_to_animate(&self, key: &str, source: &Visual) -> Rc<ConnectedAnimation> {
         if key.is_empty() {
-            panic!("The value cannot be an empty string. (Parameter 'key')");
+            ferroui_base::refuse!(Argument, (), "The value cannot be an empty string. (Parameter 'key')");
         }
 
         // Replace any stale animation registered under the same key.

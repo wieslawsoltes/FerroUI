@@ -19,6 +19,16 @@ pub struct DrawCommand {
 const _: [(); 168] = [(); std::mem::size_of::<DrawCommand>()];
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
+pub struct SpriteBatchItem {
+    pub src: [f32; 4],
+    pub dst: [f32; 4],
+    pub matrix: [f32; 6],
+    pub opacity: f32,
+    pub _pad: f32,
+}
+const _: [(); 64] = [(); std::mem::size_of::<SpriteBatchItem>()];
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
 pub struct Command {
     pub kind: i32,
     pub p: [f64; 6],
@@ -287,6 +297,12 @@ extern "C" {
         dw: f64,
         dh: f64,
         alpha: f64,
+    );
+    pub fn d2_gpu_draw_sprite_batch(
+        ctx: Ptr,
+        source: Ptr,
+        items: *const SpriteBatchItem,
+        count: usize,
     );
     pub fn d2_gpu_copy_surface(ctx: Ptr, source: Ptr);
     #[cfg(feature = "runtime-shaders")]

@@ -42,7 +42,7 @@ LANGUAGE_RULES = {
         {"scripts/generate_dart_bindings.py"},
     ),
     "csharp": (
-        ("bindings/csharp/", "bindings/avalonia/", "samples/CApi/csharp/"),
+        ("bindings/csharp/", "bindings/dotnet/", "samples/CApi/csharp/"),
         {"scripts/generate_csharp_bindings.py"},
     ),
     "python": (

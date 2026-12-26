@@ -60,7 +60,10 @@ impl ButtonImpl for HyperlinkButton {
     }
 }
 
-impl FerroObjectImpl for HyperlinkButton {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for HyperlinkButton {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "IsVisited").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
@@ -68,7 +71,7 @@ impl FerroObjectImpl for HyperlinkButton {
             this.pseudo_classes().set(PC_VISITED, change.get_new_value::<bool>());
         }
     }
-}
+} }
 
 impl HyperlinkButton {
     /// The pseudoclasses set by the class.
@@ -93,13 +96,14 @@ ferroui_base::ferro_properties! { impl HyperlinkButton {
 
 impl HyperlinkButton {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Button::construct() }
     }
 
     /// Creates a hyperlink button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// A value indicating whether the `NavigateUri` has been visited.

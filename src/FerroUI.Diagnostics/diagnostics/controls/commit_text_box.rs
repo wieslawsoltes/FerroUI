@@ -50,11 +50,11 @@ ferro_properties! {
     }
 }
 
-impl StyledElementImpl for CommitTextBox {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for CommitTextBox {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         TextBox::TYPE
     }
-}
+} }
 
 impl FerroObjectImpl for CommitTextBox {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
@@ -95,12 +95,13 @@ impl InputElementImpl for CommitTextBox {
 }
 
 impl CommitTextBox {
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TextBox::construct(), committed_text: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     pub fn committed_text(&self) -> Option<String> {

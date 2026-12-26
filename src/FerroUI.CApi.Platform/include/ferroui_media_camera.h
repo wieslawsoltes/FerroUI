@@ -85,6 +85,10 @@ FerroStatus ferro_camera_provider_permission(FerroHandle this, int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_camera_error_new(int32_t kind, const char* message, int64_t message_length, FerroHandle* out);
 
+// Calls `ferroui_media_camera::CameraError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_camera_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_media_camera::CameraCapture::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_camera_capture_new(FerroHandle provider, FerroHandle budget, FerroHandle* out);

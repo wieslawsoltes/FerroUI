@@ -283,7 +283,7 @@ impl dyn ExpressionNode {
         let state = self.state();
         let mut slot = state.owner.borrow_mut();
         if slot.is_some() {
-            panic!("The expression node already has an owner.");
+            crate::refuse!(State, return, "The expression node already has an owner.");
         }
         *slot = Some(owner);
         state.index.set(index);

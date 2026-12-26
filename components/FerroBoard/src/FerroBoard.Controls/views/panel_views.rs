@@ -146,7 +146,7 @@ impl FerroObjectImpl for ClipboardPanelView {
 }
 impl ClipboardPanelView {
     pub fn new(engine: Rc<KeyboardEngine>, scheduler: Rc<dyn IKeyboardScheduler>) -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Grid::construct(),
             engine,
             scheduler,
@@ -461,7 +461,7 @@ impl FerroObjectImpl for EditingPanelView {
 }
 impl EditingPanelView {
     pub fn new(engine: Rc<KeyboardEngine>, scheduler: Rc<dyn IKeyboardScheduler>) -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Grid::construct(),
             engine,
             scheduler,
@@ -768,7 +768,7 @@ impl FerroObjectImpl for SubtypePickerView {
 }
 impl SubtypePickerView {
     pub fn new(engine: Rc<KeyboardEngine>, scheduler: Rc<dyn IKeyboardScheduler>) -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Grid::construct(),
             engine,
             scheduler,

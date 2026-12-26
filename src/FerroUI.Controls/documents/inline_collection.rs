@@ -15,7 +15,7 @@ use std::rc::{Rc, Weak};
 #[derive(Clone)]
 pub struct InlineCollection(Rc<InlineCollectionData>);
 
-ferroui_base::styled_value!(InlineCollection);
+ferroui_base::styled_value!(shared InlineCollection);
 
 struct InlineCollectionData {
     list: FerroList<Ref<Inline>>,
@@ -83,7 +83,7 @@ impl InlineCollection {
                         }
                     }
                     NotifyCollectionChangedAction::Move => {}
-                    NotifyCollectionChangedAction::Reset => panic!("Resetting the collection is not supported."),
+                    NotifyCollectionChangedAction::Reset => ferroui_base::refuse!(NotSupported, (), "Resetting the collection is not supported."),
                 }
             },
         ));

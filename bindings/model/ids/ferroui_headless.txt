@@ -30,3 +30,16 @@
 29	method ferroui_headless::HeadlessFrame::row_bytes
 30	method ferroui_headless::HeadlessFrame::format
 31	method ferroui_headless::HeadlessFrame::number
+32	trait_method ferroui_headless::HeadlessWindowExtensions::key_press
+33	trait_method ferroui_headless::HeadlessWindowExtensions::key_press_qwerty
+34	trait_method ferroui_headless::HeadlessWindowExtensions::key_release
+35	trait_method ferroui_headless::HeadlessWindowExtensions::key_release_qwerty
+36	trait_method ferroui_headless::HeadlessWindowExtensions::mouse_down
+37	trait_method ferroui_headless::HeadlessWindowExtensions::mouse_move
+38	trait_method ferroui_headless::HeadlessWindowExtensions::mouse_up
+39	trait_method ferroui_headless::HeadlessWindowExtensions::mouse_wheel
+40	trait_method ferroui_headless::HeadlessWindowExtensions::touch_begin
+41	trait_method ferroui_headless::HeadlessWindowExtensions::touch_move
+42	trait_method ferroui_headless::HeadlessWindowExtensions::touch_end
+43	trait_method ferroui_headless::HeadlessWindowExtensions::drag_drop
+44	function ferroui_headless::key_event

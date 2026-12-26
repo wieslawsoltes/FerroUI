@@ -4,7 +4,7 @@ use crate::data::core::expression_nodes::ExpressionNode;
 use crate::data::core::parsers::ExpressionNodeFactory;
 use crate::data::compiled_binding_path::TypedPropertyElement;
 use crate::data::core::plugins::property_value_type;
-use crate::data::core::{BindingExpression, BindingExpressionOptions, TargetTypeConverter};
+use crate::data::core::{BindingExpression, BindingExpressionOptions, ElementPropertyBindingExpression, TargetTypeConverter};
 use crate::data::{
     BindingBase, BindingExpressionBase, BindingMode, BindingPriority, CompiledBindingPath, UpdateSourceTrigger,
 };
@@ -58,12 +58,12 @@ macro_rules! binding_properties {
     ) => {
         $(#[$struct_meta])*
         pub struct $name {
-            $($field: ::std::cell::RefCell<$ty>,)*
+            $($field: $crate::cell::RefCell<$ty>,)*
         }
 
         impl Default for $name {
             fn default() -> Self {
-                Self { $($field: ::std::cell::RefCell::new($default),)* }
+                Self { $($field: $crate::cell::RefCell::new($default),)* }
             }
         }
 
@@ -82,7 +82,7 @@ macro_rules! binding_properties {
             #[cfg(all(debug_assertions, feature = "hot-reload"))]
             pub fn snapshot_for_reload(&self) -> ::std::rc::Rc<Self> {
                 ::std::rc::Rc::new(Self {
-                    $($field: ::std::cell::RefCell::new(self.$field()),)*
+                    $($field: $crate::cell::RefCell::new(self.$field()),)*
                 })
             }
 
@@ -259,6 +259,39 @@ impl CompiledBinding {
     }
 }
 
+impl CompiledBinding {
+    /// The expression of a one-way binding to a property of a named element that is there already, without anything that
+    /// changes the value on its way; `None` where the binding is another one.
+    fn element_property_expression(
+        &self,
+        target: &FerroObject,
+        target_property: Option<&'static FerroProperty>,
+    ) -> Option<Rc<dyn BindingExpressionBase>> {
+        // The general expression can be paused and resumed for a reload.
+        if cfg!(all(debug_assertions, feature = "hot-reload")) {
+            return None;
+        }
+        let path = self.path.borrow();
+        let (name_scope, name, property) = path.as_ref()?.element_property()?;
+        if self.converter.borrow().is_some()
+            || !is_unset(&self.source.borrow())
+            || !is_unset(&self.fallback_value.borrow())
+            || !is_unset(&self.target_null_value.borrow()) && self.target_null_value.borrow().is_some()
+            || self.string_format.borrow().is_some()
+            || self.delay() != 0
+            || !matches!(self.update_source_trigger(), UpdateSourceTrigger::Default | UpdateSourceTrigger::PropertyChanged)
+        {
+            return None;
+        }
+        let (mode, _) = resolve_defaults_from_metadata(self.mode(), self.update_source_trigger(), target, target_property);
+        if mode != BindingMode::OneWay {
+            return None;
+        }
+        let made = ElementPropertyBindingExpression::try_new(name_scope, name, property, target, target_property, self.priority())?;
+        Some(made)
+    }
+}
+
 impl BindingBase for CompiledBinding {
     fn as_any(&self) -> Option<&dyn std::any::Any> {
         Some(self)
@@ -276,6 +309,9 @@ impl BindingBase for CompiledBinding {
             let (mode, _) =
                 resolve_defaults_from_metadata(self.mode(), self.update_source_trigger(), target, target_property);
             return typed.create_expression(mode, self.priority());
+        }
+        if let Some(expression) = self.element_property_expression(target, target_property) {
+            return expression;
         }
 
         let enable_data_validation =

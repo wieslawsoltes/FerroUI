@@ -59,7 +59,7 @@ ferro_impl_classes!(
 
 ferroui_base::ferro_impl_classes!(HeaderedSelectingItemsControl: FerroObjectImpl);
 
-impl StyledElementImpl for HeaderedSelectingItemsControl {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for HeaderedSelectingItemsControl {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_logical_tree(this, e);
 
@@ -68,7 +68,7 @@ impl StyledElementImpl for HeaderedSelectingItemsControl {
             this.prepare_item_container(&parent);
         }
     }
-}
+} }
 
 impl HeaderedSelectingItemsControlImpl for HeaderedSelectingItemsControl {
     fn register_content_presenter(this: &Self, presenter: &ContentPresenter) -> bool {
@@ -120,6 +120,7 @@ impl HeaderedSelectingItemsControl {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: SelectingItemsControl::construct(),
@@ -132,7 +133,7 @@ impl HeaderedSelectingItemsControl {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Gets or sets the content of the control's header.

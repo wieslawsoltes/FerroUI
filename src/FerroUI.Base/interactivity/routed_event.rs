@@ -37,11 +37,42 @@ struct ClassFilter {
 }
 
 impl ClassFilter {
+    /// The class is asked last: it is a walk over the classes the one of the sender derives from.
     #[inline]
     fn accepts(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) -> bool {
-        self.target_type.is_assignable_from(sender.get_type())
-            && (e.route() == RoutingStrategies::DIRECT || e.route().intersects(self.routes))
+        (e.route() == RoutingStrategies::DIRECT || e.route().intersects(self.routes))
             && (!e.handled() || self.handled_events_too)
+            && self.target_type.is_assignable_from(sender.get_type())
+    }
+}
+
+enum RaisedCallback {
+    FnPtr(fn(&Interactive, &dyn IRoutedEventArgs)),
+    Boxed(Box<RaisedHandler>),
+}
+
+impl RaisedCallback {
+    #[inline]
+    fn from_fn<F: Fn(&Interactive, &dyn IRoutedEventArgs) + 'static>(handler: F) -> Self {
+        if std::mem::size_of::<F>() == 0 && !std::mem::needs_drop::<F>() {
+            std::mem::forget(handler);
+            fn invoke_zst<F: Fn(&Interactive, &dyn IRoutedEventArgs)>(sender: &Interactive, e: &dyn IRoutedEventArgs) {
+                // SAFETY: `F` is a zero-sized `!needs_drop` type witnessed by `handler` above.
+                let f: F = unsafe { std::mem::zeroed() };
+                f(sender, e);
+            }
+            Self::FnPtr(invoke_zst::<F>)
+        } else {
+            Self::Boxed(Box::new(handler))
+        }
+    }
+
+    #[inline]
+    fn invoke(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) {
+        match self {
+            Self::FnPtr(f) => f(sender, e),
+            Self::Boxed(b) => b(sender, e),
+        }
     }
 }
 
@@ -49,7 +80,16 @@ impl ClassFilter {
 /// so an element it does not run for costs no indirect call.
 struct RaisedEntry {
     filter: Option<ClassFilter>,
-    handler: Box<RaisedHandler>,
+    handler: RaisedCallback,
+}
+
+impl RaisedEntry {
+    /// The routes the handler runs on: a class handler runs on the direct route whatever its own routes are, and who subscribed to
+    /// [`RoutedEventObservable`] itself hears every route.
+    #[inline]
+    fn routes(&self) -> RoutingStrategies {
+        self.filter.as_ref().map_or(RoutingStrategies::all(), |filter| filter.routes | RoutingStrategies::DIRECT)
+    }
 }
 
 /// The stream of `(sender, args)` notifications of a routed event: one for
@@ -57,6 +97,11 @@ struct RaisedEntry {
 /// are built on.
 pub struct RoutedEventObservable {
     handlers: HandlerList<RaisedEntry>,
+    /// The routes any of the handlers runs on; empty without a handler. It follows `handlers`, so that a route none of them runs on is
+    /// left out without a look at them (desktop-performance.md, section 9.28).
+    routes: Cell<RoutingStrategies>,
+    /// The handlers of classes and of interactives together ([`RoutedEvent::listeners`]).
+    listeners: Cell<u32>,
 }
 
 impl RoutedEventObservable {
@@ -67,13 +112,18 @@ impl RoutedEventObservable {
         &'static self,
         handler: impl Fn(&Interactive, &dyn IRoutedEventArgs) + 'static,
     ) -> Subscription {
-        self.add_entry(RaisedEntry { filter: None, handler: Box::new(handler) })
+        self.add_entry(RaisedEntry { filter: None, handler: RaisedCallback::from_fn(handler) })
     }
 
     fn add_entry(&'static self, entry: RaisedEntry) -> Subscription {
+        self.routes.set(self.routes.get() | entry.routes());
         let token = self.handlers.add(Rc::new(entry));
+        self.listeners.set(self.listeners.get() + 1);
         Subscription::new(Disposable::create(move || {
             self.handlers.remove(token);
+            let left = self.handlers.snapshot();
+            self.routes.set(left.iter().fold(RoutingStrategies::empty(), |routes, (_, entry)| routes | entry.routes()));
+            self.listeners.set(self.listeners.get().saturating_sub(1));
         }))
     }
 
@@ -85,12 +135,12 @@ impl RoutedEventObservable {
 
     #[inline]
     fn notify(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) {
-        if self.handlers.is_empty() {
+        if !self.routes.get().intersects(e.route()) {
             return;
         }
         for (_, entry) in self.handlers.snapshot().iter() {
             if entry.filter.as_ref().is_none_or(|filter| filter.accepts(sender, e)) {
-                (entry.handler)(sender, e);
+                entry.handler.invoke(sender, e);
             }
         }
     }
@@ -213,10 +263,14 @@ fn create_inner<TEventArgs: IRoutedEventArgs>(
         name: name.into(),
         routing_strategies,
         event_args_type: TypeId::of::<TEventArgs>(),
-        event_args_type_name: std::any::type_name::<TEventArgs>(),
+        event_args_type_name: crate::type_names::stored_name::<TEventArgs>(),
         event_args_is: TEventArgs::is_args_type,
         owner_type,
-        raised: RoutedEventObservable { handlers: HandlerList::new() },
+        raised: RoutedEventObservable {
+            handlers: HandlerList::new(),
+            routes: Cell::new(RoutingStrategies::empty()),
+            listeners: Cell::new(0),
+        },
         route_finished: RouteFinishedObservable { handlers: HandlerList::new() },
         instance_handlers: Cell::new(0),
     }))
@@ -270,7 +324,7 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
     /// The Rust type name of the event's args.
     #[inline]
     pub fn event_args_type_name(&self) -> &'static str {
-        self.inner.event_args_type_name
+        crate::type_names::name_of(self.inner.event_args_type, self.inner.event_args_type_name)
     }
 
     /// Whether the event's args type is `T` or derives from it, i.e. whether
@@ -313,10 +367,19 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
         self.inner.instance_handlers.get() != 0
     }
 
+    /// How many handlers the event has, of classes and of interactives. It has its address for the
+    /// rest of the program: a host of another language that raises the event itself reads there
+    /// whether anybody listens, and takes off the handler it has for its own listeners.
+    #[inline]
+    pub fn listeners(&self) -> &'static Cell<u32> {
+        &self.inner.raised.listeners
+    }
+
     /// Counts instance handlers of the event that were attached.
     #[inline]
     pub(crate) fn note_instance_handlers_added(&self, count: usize) {
         self.inner.instance_handlers.set(self.inner.instance_handlers.get() + count);
+        self.inner.raised.listeners.set(self.inner.raised.listeners.get() + count as u32);
     }
 
     /// Counts instance handlers of the event that were removed, or dropped
@@ -324,6 +387,7 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
     #[inline]
     pub(crate) fn note_instance_handlers_removed(&self, count: usize) {
         self.inner.instance_handlers.set(self.inner.instance_handlers.get().saturating_sub(count));
+        self.inner.raised.listeners.set(self.inner.raised.listeners.get().saturating_sub(count as u32));
     }
 
     /// Notifications of the event being raised on any element.
@@ -358,8 +422,14 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
     ) -> Subscription {
         self.inner.raised.add_entry(RaisedEntry {
             filter: Some(ClassFilter { target_type, routes, handled_events_too }),
-            handler: Box::new(handler),
+            handler: RaisedCallback::from_fn(handler),
         })
+    }
+
+    /// The routes a class handler of the event runs on now.
+    #[inline]
+    pub(crate) fn class_handler_routes(&self) -> RoutingStrategies {
+        self.inner.raised.routes.get()
     }
 
     #[inline]
@@ -405,9 +475,11 @@ impl<TEventArgs: IRoutedEventArgs> RoutedEvent<TEventArgs> {
         self.add_class_handler_untyped(
             TTarget::TYPE,
             move |sender, e| {
-                if let (Some(target), Some(args)) = (sender.downcast_ref::<TTarget>(), e.downcast_ref::<TEventArgs>())
-                {
-                    handler(target, args);
+                if let Some(args) = e.downcast_ref::<TEventArgs>() {
+                    debug_assert!(sender.is::<TTarget>());
+                    // SAFETY: the handler is called for the senders its filter accepts, and that is the class `TTarget`: the type of
+                    // the sender is `TTarget::TYPE` or derives from it.
+                    handler(unsafe { crate::cast_this::<Interactive, TTarget>(sender) }, args);
                 }
             },
             routes,
@@ -439,14 +511,20 @@ macro_rules! ferro_routed_event {
                 static CELL: ::std::cell::Cell<::std::option::Option<&'static $ty>> =
                     const { ::std::cell::Cell::new(::std::option::Option::None) };
             }
-            match CELL.get() {
+            CELL.with(|cell| match cell.get() {
                 ::std::option::Option::Some(routed_event) => routed_event,
-                ::std::option::Option::None => $crate::__property_first_use(|| {
-                    let routed_event: &'static $ty = $body;
-                    CELL.set(::std::option::Option::Some(routed_event));
-                    routed_event
+                ::std::option::Option::None => $crate::__property_first_use(cell, || $crate::__FirstUse::<$ty> {
+                    owner: ::std::option::Option::None,
+                    register: || {
+                        let routed_event: &'static $ty = $body;
+                        routed_event
+                    },
+                    value_type: $crate::__UsedValueType {
+                        markup: ::std::option::Option::None,
+                        conversions: ::std::option::Option::None,
+                    },
                 }),
-            }
+            })
         }
     };
 }

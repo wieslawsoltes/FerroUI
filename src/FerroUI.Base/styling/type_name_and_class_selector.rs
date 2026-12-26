@@ -1,6 +1,6 @@
-use super::activators::StyleClassActivator;
+use super::activators::{ClassMatch, StyleClassActivator};
 use super::selector_candidates::CandidateType;
-use super::{Selector, SelectorMatch, SelectorNode, Style, StyleBase};
+use super::{Selector, SelectorMatch, SelectorMatchResult, SelectorNode, Style, StyleBase};
 use crate::{StyledElement, TypeIdentity, TypeInfo};
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
@@ -13,7 +13,7 @@ use std::rc::Rc;
 /// chained.
 pub(crate) struct TypeNameAndClassSelector {
     previous: Option<Selector>,
-    classes: RefCell<Rc<[String]>>,
+    classes: RefCell<Rc<ClassMatch>>,
     target_type: Option<&'static TypeInfo>,
     /// The class to match, by its identity alone ([`of_identity`](Self::of_identity)): the
     /// selector then has no `target_type` of its own and does not keep the class in the
@@ -27,6 +27,8 @@ pub(crate) struct TypeNameAndClassSelector {
     identity_type: Cell<Option<&'static TypeInfo>>,
     is_concrete_type: Cell<bool>,
     name: RefCell<Option<String>>,
+    /// The style engine was given the name (`engine::names`), which it keeps for the life of the thread.
+    name_given: Cell<bool>,
     selector_string: OnceCell<String>,
 }
 
@@ -50,13 +52,14 @@ impl TypeNameAndClassSelector {
     fn new(previous: Option<Selector>, target_type: Option<&'static TypeInfo>, is_concrete_type: bool) -> Self {
         Self {
             previous,
-            classes: RefCell::new(Rc::from(Vec::new())),
+            classes: RefCell::new(ClassMatch::new(Rc::from(Vec::new()))),
             target_type,
             target_identity: None,
             target_name: None,
             identity_type: Cell::new(None),
             is_concrete_type: Cell::new(is_concrete_type),
             name: RefCell::new(None),
+            name_given: Cell::new(false),
             selector_string: OnceCell::new(),
         }
     }
@@ -111,6 +114,7 @@ impl TypeNameAndClassSelector {
             identity_type: Cell::new(self.identity_type.get()),
             is_concrete_type: Cell::new(self.is_concrete_type.get()),
             name: RefCell::new(self.name.borrow().clone()),
+            name_given: Cell::new(false),
             selector_string: OnceCell::new(),
         }
     }
@@ -148,6 +152,16 @@ impl TypeNameAndClassSelector {
 
     pub fn set_name(&self, name: &str) {
         *self.name.borrow_mut() = Some(name.to_string());
+        self.name_given.set(false);
+    }
+
+    /// Gives the name to `give` once: the style engine keeps the names it was given.
+    pub(crate) fn give_name(&self, give: impl FnOnce(&str)) {
+        if !self.name_given.replace(true) {
+            if let Some(name) = self.name.borrow().as_deref() {
+                give(name);
+            }
+        }
     }
 
     /// Whether the selector matches the target type exactly, as opposed to
@@ -159,14 +173,63 @@ impl TypeNameAndClassSelector {
     /// The style classes to match.
     #[allow(dead_code)]
     pub fn classes(&self) -> Rc<[String]> {
+        self.classes.borrow().names().clone()
+    }
+
+    /// The classes to match, with their bits.
+    pub(crate) fn class_match(&self) -> Rc<ClassMatch> {
         self.classes.borrow().clone()
     }
 
     pub fn add_class(&self, name: &str) {
         let mut classes = self.classes.borrow_mut();
-        let mut list: Vec<String> = classes.to_vec();
+        let mut list: Vec<String> = classes.names().to_vec();
         list.push(name.to_string());
-        *classes = Rc::from(list);
+        *classes = ClassMatch::new(Rc::from(list));
+    }
+
+    /// Tests what does not change while an element is styled, the type and the name: whether the selector has a name,
+    /// or the result where they do not match.
+    pub(super) fn match_fixed(&self, control: &StyledElement) -> Result<bool, SelectorMatchResult> {
+        if let Some(name) = self.target_name {
+            let control_type = control.style_key();
+            let matches = if self.is_concrete_type() {
+                control_type.name() == name
+            } else {
+                control_type.is_or_derives_from_named(name)
+            };
+            if !matches {
+                return Err(SelectorMatchResult::NeverThisType);
+            }
+        } else if let Some(identity) = self.target_identity {
+            let control_type = control.style_key();
+            let matches = if self.is_concrete_type() {
+                control_type.identity().is_some_and(|own| std::ptr::eq(own, identity))
+            } else {
+                control_type.derives_from(identity)
+            };
+            if !matches {
+                return Err(SelectorMatchResult::NeverThisType);
+            }
+        } else if let Some(target_type) = SelectorNode::target_type(self) {
+            let control_type = control.style_key();
+
+            if self.is_concrete_type() {
+                if control_type != target_type {
+                    return Err(SelectorMatchResult::NeverThisType);
+                }
+            } else if !target_type.is_assignable_from(control_type) {
+                return Err(SelectorMatchResult::NeverThisType);
+            }
+        }
+
+        let name = self.name.borrow();
+        if let Some(name) = &*name {
+            if !control.has_name(name) {
+                return Err(SelectorMatchResult::NeverThisInstance);
+            }
+        }
+        Ok(name.is_some())
     }
 
     fn build_selector_string(&self, owner: Option<&Style>) -> String {
@@ -178,6 +241,8 @@ impl TypeNameAndClassSelector {
 
         let target_name =
             self.own_target_name().or_else(|| SelectorNode::target_type(self).map(TypeInfo::name));
+        #[cfg(feature = "language-binding")]
+        let target_name = target_name.map(name_alone);
         if let Some(target_name) = target_name {
             if self.is_concrete_type() {
                 builder.push_str(target_name);
@@ -193,7 +258,7 @@ impl TypeNameAndClassSelector {
             builder.push_str(name);
         }
 
-        for c in self.classes.borrow().iter() {
+        for c in self.classes.borrow().names().iter() {
             if !c.starts_with(':') {
                 builder.push('.');
             }
@@ -202,6 +267,14 @@ impl TypeNameAndClassSelector {
 
         builder
     }
+}
+
+/// The name of a class without what it is in and without its type arguments. A class of a language binding has its whole
+/// name (`Shop.Views+Card`), so that a selector by name does not take it for another class.
+#[cfg(feature = "language-binding")]
+pub(super) fn name_alone(name: &'static str) -> &'static str {
+    let name = name.split('[').next().unwrap_or(name);
+    name.rsplit(['.', '+']).next().unwrap_or(name)
 }
 
 impl SelectorNode for TypeNameAndClassSelector {
@@ -227,55 +300,18 @@ impl SelectorNode for TypeNameAndClassSelector {
     }
 
     fn evaluate(&self, control: &StyledElement, _parent: Option<&StyleBase>, subscribe: bool) -> SelectorMatch {
-        if let Some(name) = self.target_name {
-            let control_type = control.style_key();
-            let matches = if self.is_concrete_type() {
-                control_type.name() == name
-            } else {
-                control_type.is_or_derives_from_named(name)
-            };
-            if !matches {
-                return SelectorMatch::NEVER_THIS_TYPE;
-            }
-        } else if let Some(identity) = self.target_identity {
-            let control_type = control.style_key();
-            let matches = if self.is_concrete_type() {
-                control_type.identity().is_some_and(|own| std::ptr::eq(own, identity))
-            } else {
-                control_type.derives_from(identity)
-            };
-            if !matches {
-                return SelectorMatch::NEVER_THIS_TYPE;
-            }
-        } else if let Some(target_type) = SelectorNode::target_type(self) {
-            let control_type = control.style_key();
-
-            if self.is_concrete_type() {
-                if control_type != target_type {
-                    return SelectorMatch::NEVER_THIS_TYPE;
-                }
-            } else if !target_type.is_assignable_from(control_type) {
-                return SelectorMatch::NEVER_THIS_TYPE;
-            }
-        }
-
-        let has_name = {
-            let name = self.name.borrow();
-            if let Some(name) = &*name {
-                if !control.has_name(name) {
-                    return SelectorMatch::NEVER_THIS_INSTANCE;
-                }
-            }
-            name.is_some()
+        let has_name = match self.match_fixed(control) {
+            Ok(has_name) => has_name,
+            Err(result) => return SelectorMatch::new(result),
         };
 
-        let classes = self.classes.borrow();
-        if !classes.is_empty() {
+        let classes = self.classes.borrow().clone();
+        if !classes.names().is_empty() {
             if subscribe {
-                return SelectorMatch::sometimes(StyleClassActivator::new(control, classes.clone()));
+                return SelectorMatch::sometimes(StyleClassActivator::new(control, classes));
             }
 
-            if !StyleClassActivator::are_classes_matching(&control.classes().snapshot(), &classes) {
+            if !classes.is_matched_by(&control.classes()) {
                 return SelectorMatch::NEVER_THIS_INSTANCE;
             }
         }

@@ -91,7 +91,7 @@ impl Handler {
         if remembered != 0 && handles::is_handle_of(remembered, address) {
             return self.callback.call(remembered, arg);
         }
-        if let Some(handle) = handles::find(address) {
+        if let Some(handle) = handles::find(sender) {
             self.sender.set(handle);
             return self.callback.call(handle, arg);
         }

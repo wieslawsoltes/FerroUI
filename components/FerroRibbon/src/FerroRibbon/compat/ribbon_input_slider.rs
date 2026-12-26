@@ -57,7 +57,7 @@ ferro_properties! {impl RibbonInputSlider{
 }}
 impl RibbonInputSlider {
     pub fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Slider::construct(),
             uncoerced_value: Cell::new(0.),
             processing: Cell::new(false),

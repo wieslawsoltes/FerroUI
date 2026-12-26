@@ -1,6 +1,7 @@
 //! A structured rich-text view using the framework property system, text
 //! formatter, drawing context, input routing and overflow continuations.
 
+use ferroui_base::utilities::SharedSort;
 use crate::documents::{
     Block, BlockCollection, Hyperlink, IInlineHost, LineStackingStrategy, Paragraph,
     RichTextDocument, Span, TextElement, TextGravity, TextHighlightRegion,
@@ -36,7 +37,8 @@ use ferroui_base::{
     Size, StyledElementImpl, StyledProperty, StyledPropertyMetadata, StyledPropertyOptions,
     Thickness, Vector, Visual, VisualImpl, VisualImplExt, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -987,6 +989,7 @@ impl RichTextBlock {
         ]);
     }
 
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -1024,7 +1027,7 @@ impl RichTextBlock {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn refresh_font_features_subscription(&self) {
@@ -1466,7 +1469,7 @@ impl RichTextBlock {
         for paragraph in self.document().paragraphs() {
             collect(&paragraph.inlines(), &mut links);
         }
-        links.sort_by_key(|link| link.tab_index());
+        links.sort_shared_by_key(|link| link.tab_index());
         let current = self
             .focused_link
             .borrow()

@@ -23,11 +23,11 @@ pub trait SelectorProperty {
     type Value;
 }
 
-impl<T: ferroui_base::PropertyValue> SelectorProperty for ferroui_base::StyledProperty<T> {
+impl<T: ferroui_base::StyledValue> SelectorProperty for ferroui_base::StyledProperty<T> {
     type Value = T;
 }
 
-impl<T: ferroui_base::PropertyValue> SelectorProperty for ferroui_base::AttachedProperty<T> {
+impl<T: ferroui_base::StyledValue> SelectorProperty for ferroui_base::AttachedProperty<T> {
     type Value = T;
 }
 

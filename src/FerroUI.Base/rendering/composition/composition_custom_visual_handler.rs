@@ -68,36 +68,36 @@ impl CompositionCustomVisualHandler {
         handler.on_render(drawing_context);
     }
 
-    fn host(&self) -> Rc<ServerCompositionVisual> {
-        match self.host.borrow().as_ref().and_then(Weak::upgrade) {
-            Some(host) => host,
-            None => panic!("Object is not yet attached to the compositor"),
-        }
-    }
-
     /// `VerifyAccess`: the handler must be attached, and its compositor
-    /// must be rendering (`_host.Compositor.VerifyAccess()`).
-    fn verify_access(&self) -> (Rc<ServerCompositionVisual>, Rc<super::server::ServerCompositor>) {
-        let host = self.host();
-        let compositor = super::server::ServerCompositor::verify_access_of(host.compositor().as_ref());
-        (host, compositor)
+    /// must be rendering (`_host.Compositor.VerifyAccess()`). What it is of,
+    /// or `None` where that was refused.
+    fn verify_access(&self) -> Option<(Rc<ServerCompositionVisual>, Rc<super::server::ServerCompositor>)> {
+        let Some(host) = self.host.borrow().as_ref().and_then(Weak::upgrade) else {
+            crate::refuse!(State, return None, "Object is not yet attached to the compositor");
+        };
+        let compositor = super::server::ServerCompositor::verify_access_of(host.compositor().as_ref())?;
+        Some((host, compositor))
     }
 
-    fn verify_in_render(&self) {
-        self.verify_access();
-        if !self.in_render.get() {
-            panic!("This API is only available from OnRender");
+    /// Whether the handler draws now; refused where it does not.
+    fn verify_in_render(&self) -> bool {
+        if self.verify_access().is_none() {
+            return false;
         }
+        if !self.in_render.get() {
+            crate::refuse!(State, return false, "This API is only available from OnRender");
+        }
+        true
     }
 
     /// The size of the visual.
     pub fn effective_size(&self) -> Vector {
-        self.verify_access().0.size()
+        self.verify_access().map_or_else(Vector::default, |(host, _)| host.size())
     }
 
     /// The time of the server compositor.
     pub fn composition_now(&self) -> Duration {
-        self.verify_access().1.server_now()
+        self.verify_access().map_or(Duration::ZERO, |(_, compositor)| compositor.server_now())
     }
 
     pub(crate) fn attach(&self, visual: Weak<ServerCompositionVisual>) {
@@ -106,31 +106,40 @@ impl CompositionCustomVisualHandler {
 
     /// Asks for the visual to be redrawn.
     pub fn invalidate(&self) {
-        self.verify_access().0.invalidate_content();
+        if let Some((host, _)) = self.verify_access() {
+            host.invalidate_content();
+        }
     }
 
     /// Asks for an area of the visual to be redrawn.
     pub fn invalidate_rect(&self, rc: Rect) {
-        self.verify_access().0.add_extra_dirty_rect(LtrbRect::from_rect(rc));
+        if let Some((host, _)) = self.verify_access() {
+            host.add_extra_dirty_rect(LtrbRect::from_rect(rc));
+        }
     }
 
     /// Asks for [`ICompositionCustomVisualHandler::on_animation_frame_update`]
     /// to be called on the next frame.
     pub fn register_for_next_animation_frame_update(&self) {
-        let (host, _) = self.verify_access();
-        super::server::ServerCompositionCustomVisual::handler_register_for_next_animation_frame_update(&host);
+        if let Some((host, _)) = self.verify_access() {
+            super::server::ServerCompositionCustomVisual::handler_register_for_next_animation_frame_update(&host);
+        }
     }
 
     /// Whether a point of the visual is inside the current clip.
     pub fn render_clip_contains(&self, pt: Point) -> bool {
-        self.verify_in_render();
+        if !self.verify_in_render() {
+            return false;
+        }
         let pt = pt.transform(self.current_transform.get());
         self.current_transformed_clip.get().contains(pt)
     }
 
     /// Whether a rectangle of the visual intersects the current clip.
     pub fn render_clip_intersectes(&self, rc: Rect) -> bool {
-        self.verify_in_render();
+        if !self.verify_in_render() {
+            return false;
+        }
         let rc = rc.transform_to_aabb(self.current_transform.get());
         self.current_transformed_clip.get().intersects(rc)
     }

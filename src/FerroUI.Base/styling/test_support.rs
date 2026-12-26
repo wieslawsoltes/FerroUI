@@ -21,11 +21,11 @@ pub struct TestRoot {
 ferro_class!(TestRoot: Layoutable);
 ferro_impl_classes!(TestRoot: FerroObjectImpl, VisualImpl, LayoutableImpl);
 
-impl StyledElementImpl for TestRoot {
+crate::ferro_overrides! { impl StyledElementImpl for TestRoot {
     fn is_logical_root(_this: &Self) -> bool {
         true
     }
-}
+} }
 
 impl TestRoot {
     pub fn new() -> Ref<Self> {
@@ -160,11 +160,11 @@ pub struct StyledAsClass1 {
 ferro_class!(StyledAsClass1: Class1);
 ferro_impl_classes!(StyledAsClass1: FerroObjectImpl, VisualImpl, LayoutableImpl);
 
-impl StyledElementImpl for StyledAsClass1 {
+crate::ferro_overrides! { impl StyledElementImpl for StyledAsClass1 {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         Class1::TYPE
     }
-}
+} }
 
 impl StyledAsClass1 {
     pub fn new() -> Ref<Self> {
@@ -222,11 +222,11 @@ impl FerroObjectImpl for TestPanel {
     }
 }
 
-impl StyledElementImpl for TestPanel {
+crate::ferro_overrides! { impl StyledElementImpl for TestPanel {
     fn child_index_provider(this: &Self) -> Option<Rc<dyn IChildIndexProvider>> {
         Some(this.provider.clone())
     }
-}
+} }
 
 impl TestPanel {
     pub fn new() -> Ref<Self> {
@@ -259,6 +259,13 @@ impl TestPanel {
         self.provider.handlers.len()
     }
 
+    /// Children came or went by the list of `of`: a panel tells who listens to the places of its children, as one with a handler of the list does.
+    pub fn children_changed(of: &Ref<StyledElement>) {
+        if let Some(panel) = of.cast::<TestPanel>() {
+            panel.raise(&ChildIndexChangedEventArgs::child_indexes_reset());
+        }
+    }
+
     fn raise(&self, e: &ChildIndexChangedEventArgs) {
         for (_, handler) in self.provider.handlers.snapshot().iter() {
             handler(e);
@@ -288,4 +295,134 @@ pub fn record_values<T: crate::StyledValue>(
 /// Boxes a value for use as a setter or resource value.
 pub fn boxed<T: PartialEq + 'static>(value: T) -> BoxedValue {
     Rc::new(value)
+}
+
+crate::ferro_thread_local! {
+    /// The elements and properties somebody asked for the expression of.
+    static ASKED: std::cell::RefCell<Vec<(*const StyledElement, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The expression that gives a property its value. The element has one for a setter that follows a resource from then on.
+pub fn expression_of(element: &StyledElement, property: &'static FerroProperty) -> Option<Rc<dyn crate::data::BindingExpressionBase>> {
+    ASKED.with(|asked| asked.borrow_mut().push((element, property.id())));
+    crate::data::BindingOperations::get_binding_expression_base(element, property)
+}
+
+/// The expression of a resource, as the reference has it: from its start it follows the resources and the theme variant of its target.
+struct ResourceExpression {
+    this: std::rc::Weak<ResourceExpression>,
+    base: crate::data::core::UntypedBindingExpressionBase,
+    key: &'static str,
+    looked_up_at: std::cell::Cell<i32>,
+    follows: std::cell::Cell<Option<(WeakRef<StyledElement>, u64, u64)>>,
+}
+
+impl ResourceExpression {
+    fn new(key: &'static str, priority: crate::data::BindingPriority) -> Rc<Self> {
+        Rc::new_cyclic(|this: &std::rc::Weak<Self>| Self {
+            this: this.clone(),
+            base: crate::data::core::UntypedBindingExpressionBase::new(this.clone(), priority, None, false),
+            key,
+            looked_up_at: Default::default(),
+            follows: Default::default(),
+        })
+    }
+
+    fn publish(&self, element: &StyledElement) {
+        self.looked_up_at.set(crate::controls::ResourcesChangedEventArgs::last_sequence_number());
+        self.base.publish_value(crate::data::core::Publish::Value(look_up(self.key, element)), None, false);
+    }
+}
+
+impl crate::data::core::UntypedBindingExpression for ResourceExpression {
+    fn base(&self) -> &crate::data::core::UntypedBindingExpressionBase {
+        &self.base
+    }
+
+    fn description(&self) -> String {
+        format!("DynamicResource {}", self.key)
+    }
+
+    fn start_core(&self) {
+        let Some(element) = self.base.try_get_target().and_then(|target| target.cast::<StyledElement>()) else { return };
+        // Whoever asks for the expression of a setter gets one; the style looks the resource up without it.
+        let was_asked = || {
+            let id = crate::data::BindingExpressionBase::target_property(self).map(|property| property.id());
+            ASKED.with(|asked| asked.borrow().iter().any(|(of, property)| std::ptr::eq(*of, &*element) && Some(*property) == id))
+        };
+        let may_start = !super::engine::is_enabled() || self.base.priority() == crate::data::BindingPriority::Template || was_asked();
+        assert!(may_start, "a style looks the resource up without an expression");
+        let (resources, theme) = (self.this.clone(), self.this.clone());
+        let resources = element.add_resources_changed_handler(Rc::new(move |change| {
+            let Some(this) = resources.upgrade().filter(|this| change.is_newer_than(this.looked_up_at.get())) else { return };
+            this.base.try_get_target().and_then(|target| target.cast::<StyledElement>()).iter().for_each(|element| this.publish(element));
+        }));
+        let theme = element.add_actual_theme_variant_changed_handler(Rc::new(move || {
+            let Some(this) = theme.upgrade().filter(|this| this.base.is_running()) else { return };
+            this.base.try_get_target().and_then(|target| target.cast::<StyledElement>()).iter().for_each(|element| this.publish(element));
+        }));
+        self.follows.set(Some((element.downgrade(), resources, theme)));
+        self.publish(&element);
+    }
+
+    fn stop_core(&self) {
+        let Some((element, resources, theme)) = self.follows.take() else { return };
+        if let Some(element) = element.upgrade() {
+            element.remove_resources_changed_handler(resources);
+            element.remove_actual_theme_variant_changed_handler(theme);
+        }
+    }
+}
+
+crate::impl_untyped_binding_expression!(ResourceExpression);
+
+/// A binding that only looks a resource up, as `{DynamicResource key}` of a setter does.
+pub struct ResourceBinding(pub &'static str);
+
+impl crate::data::BindingBase for ResourceBinding {
+    fn create_instance(
+        &self,
+        _target: &FerroObject,
+        _target_property: Option<&'static FerroProperty>,
+        _anchor: Option<&Ref<FerroObject>>,
+    ) -> Rc<dyn crate::data::BindingExpressionBase> {
+        ResourceExpression::new(self.0, crate::data::BindingPriority::LocalValue)
+    }
+
+    fn is_resource_reference(&self) -> bool {
+        true
+    }
+
+    fn resolve_resource(
+        &self,
+        target: &StyledElement,
+        _property: &'static FerroProperty,
+        _found: &mut crate::data::ResourceFound,
+    ) -> Option<Option<BoxedValue>> {
+        Some(look_up(self.0, target))
+    }
+}
+
+/// What the resource is at the element, or that it is unset.
+fn look_up(key: &'static str, element: &StyledElement) -> Option<BoxedValue> {
+    let found = element.try_find_resource(&key.into(), element.actual_theme_variant().as_ref());
+    found.unwrap_or_else(|| Some(FerroProperty::unset_value()))
+}
+
+/// A binding of a template that follows a resource, as `{DynamicResource key}` of a part does.
+pub struct TemplateResource(pub &'static str);
+
+impl crate::data::BindingBase for TemplateResource {
+    fn create_instance(
+        &self,
+        _target: &FerroObject,
+        _target_property: Option<&'static FerroProperty>,
+        _anchor: Option<&Ref<FerroObject>>,
+    ) -> Rc<dyn crate::data::BindingExpressionBase> {
+        ResourceExpression::new(self.0, crate::data::BindingPriority::Template)
+    }
+
+    fn is_resource_reference(&self) -> bool {
+        true
+    }
 }

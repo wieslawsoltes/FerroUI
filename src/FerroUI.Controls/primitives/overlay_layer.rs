@@ -17,6 +17,8 @@ pub struct OverlayLayer {
     adorner_layer: RefCell<Option<Ref<AdornerLayer>>>,
 }
 
+ferroui_base::ferro_cells!(OverlayLayer { available_size });
+
 ferro_class!(OverlayLayer: Canvas);
 ferro_impl_classes!(
     OverlayLayer: FerroObjectImpl,
@@ -54,7 +56,7 @@ impl OverlayLayer {
     /// Creates the layer (internal upstream: the layer is created by its
     /// [`VisualLayerManager`]).
     pub(crate) fn new() -> Ref<Self> {
-        instantiate(Self {
+        instantiate!(Self {
             base: Canvas::construct(),
             available_size: Cell::new(Size::default()),
             adorner_layer: RefCell::new(None),

@@ -10,6 +10,8 @@
 //! * [`interpreter`] evaluates the transformed AST node by node with the
 //!   semantics of the IL emitters of the managed original.
 
+#[cfg(feature = "foreign")]
+pub mod foreign;
 pub mod framework;
 pub mod interpreter;
 pub mod type_system;

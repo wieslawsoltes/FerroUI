@@ -4,7 +4,7 @@ use crate::native_menu_bar_presenter::NativeMenuBarPresenter;
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
 use crate::templates::{FuncControlTemplate, FuncTemplateNameScopeExtensions, IControlTemplate};
 use crate::{ControlImpl, ItemsControl, MenuBase, NativeMenu, TopLevel};
-use ferroui_base::data::{BindingPriority, TemplateBinding};
+use ferroui_base::data::BindingPriority;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
@@ -46,11 +46,10 @@ impl TemplatedControlImpl for NativeMenuBar {
     fn on_apply_template(this: &Self, e: &TemplateAppliedEventArgs) {
         Self::parent_on_apply_template(this, e);
 
-        let menu = e
-            .name_scope()
-            .find_as::<MenuBase>("PART_NativeMenuPresenter")
-            .or_else(|| this.find_descendant_of_type::<MenuBase>(false))
-            .unwrap_or_else(|| panic!("NativeMenuBar requires a MenuBase#PART_NativeMenuPresenter template part."));
+        let menu = e.name_scope().find_as::<MenuBase>("PART_NativeMenuPresenter").or_else(|| this.find_descendant_of_type::<MenuBase>(false));
+        let Some(menu) = menu else {
+            ferroui_base::refuse!(State, return, "NativeMenuBar requires a MenuBase#PART_NativeMenuPresenter template part.");
+        };
         *this.menu.borrow_mut() = Some(menu.clone());
 
         if let Some(top_level) = TopLevel::get_top_level(Some(this)) {
@@ -91,26 +90,22 @@ impl NativeMenuBar {
         let template: Rc<dyn IControlTemplate> = FuncControlTemplate::new(|_, ns| {
             let presenter = NativeMenuBarPresenter::new();
             presenter.set_name(Some("PART_NativeMenuPresenter".to_string()));
-            presenter.bind_binding(
-                TemplatedControl::background_property().as_property(),
-                &TemplateBinding::new(TemplatedControl::background_property().as_property()),
-            );
-            presenter.bind_binding(
-                TemplatedControl::border_brush_property().as_property(),
-                &TemplateBinding::new(TemplatedControl::border_brush_property().as_property()),
-            );
+            for property in [TemplatedControl::background_property().as_property(), TemplatedControl::border_brush_property().as_property()] {
+                presenter.bind_to_templated_parent(property, property);
+            }
             presenter.register_in_name_scope(&**ns).upcast()
         });
         TemplatedControl::template_property().override_default_value::<NativeMenuBar>(Some(template));
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: TemplatedControl::construct(), menu: RefCell::new(None), subscriptions: RefCell::new(None) }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn subscribe_to_toplevel(&self, top_level: &Ref<TopLevel>, menu: &Ref<MenuBase>) {

@@ -370,8 +370,13 @@ fn read_markup_enum(cursor: &mut Cursor) -> Result<Declaration, ParseError> {
         if flags {
             list.expect_punct('=')?;
             value = Some(list.take_expression("the value of the member")?.to_vec());
-        } else if list.eat_punct('=') {
-            variant = Some(list.take_ident("the Rust variant of the member")?);
+        } else {
+            if list.eat_punct('=') {
+                variant = Some(list.take_ident("the Rust variant of the member")?);
+            }
+            if list.eat_punct(':') {
+                value = Some(list.take_expression("the numeric value of the member")?.to_vec());
+            }
         }
         members.push(EnumMember { name: member, variant, value });
         separator(&mut list)?;
@@ -411,6 +416,9 @@ pub(crate) fn read_markup_body(tokens: &[TokenTree], line: usize) -> Result<Mark
         cursor.expect_punct(':')?;
         match part.as_str() {
             "namespace" => body.namespace = Some(take_text(&mut cursor, "the namespace (a string)")?),
+            "external_fns" | "external_styled" => {
+                let _ = cursor.take_ident("`true` or `false`")?;
+            }
             "handles" => {
                 let (list, line) = take_list(&mut cursor, "the handles in brackets")?;
                 body.handles = split_types(&list, line)?;

@@ -284,6 +284,35 @@ impl GlyphRun {
         self.has_one_char_per_cluster.set(false);
     }
 
+    /// Creates a run of the glyphs of a plain list.
+    pub fn from_glyphs(
+        glyph_typeface: Rc<GlyphTypeface>,
+        font_rendering_em_size: f64,
+        characters: ReadOnlyMemory<u16>,
+        glyph_infos: &[GlyphInfo],
+        baseline_origin: Option<Point>,
+        bidi_level: i32,
+    ) -> Rc<Self> {
+        Self::new(
+            glyph_typeface,
+            font_rendering_em_size,
+            characters,
+            GlyphInfoList::from(glyph_infos.to_vec()),
+            baseline_origin,
+            bidi_level,
+        )
+    }
+
+    /// The glyphs of the run as a plain list.
+    pub fn glyph_list(&self) -> Vec<GlyphInfo> {
+        self.glyph_infos.borrow().borrow().to_vec()
+    }
+
+    /// Sets the glyphs of the run from a plain list.
+    pub fn set_glyph_list(&self, value: &[GlyphInfo]) {
+        self.set_glyph_infos(GlyphInfoList::from(value.to_vec()));
+    }
+
     /// Gets the bidirectional nesting level of the glyph run.
     pub fn bidi_level(&self) -> i32 {
         self.bidi_level.get()
@@ -332,6 +361,30 @@ impl GlyphRun {
         }
         *own = Some(platform_impl.clone());
         true
+    }
+
+    /// Takes over from `old`, a run of the glyphs of `buffer`, which are the glyphs of this run at
+    /// other clusters (the caller's word), its metrics and the platform implementation it made.
+    /// Nothing when `old` was changed since it was made.
+    pub(crate) fn take_over(&self, old: &GlyphRun, buffer: &Rc<ShapedBuffer>) {
+        let is_of_buffer = matches!(&*old.glyph_infos.borrow(), GlyphInfoList::ShapedBuffer(own) if Rc::ptr_eq(own, buffer))
+            && old.characters.borrow().shares_range_with(buffer.text())
+            && old.baseline_origin.get().is_none()
+            && old.font_rendering_em_size() == buffer.font_rendering_em_size()
+            && old.bidi_level() == i32::from(buffer.bidi_level());
+        if !is_of_buffer {
+            return;
+        }
+        let first_cluster = |run: &GlyphRun| run.glyph_infos.borrow().borrow().first().map(|glyph| glyph.glyph_cluster);
+        if let (Some(cluster), Some(old_cluster)) = (first_cluster(self), first_cluster(old)) {
+            let mut metrics = old.metrics();
+            metrics.first_cluster += cluster - old_cluster;
+            metrics.last_cluster += cluster - old_cluster;
+            self.glyph_run_metrics.set(Some(metrics));
+        }
+        if let Some(platform_impl) = old.created_platform_impl() {
+            self.adopt_platform_impl(&platform_impl);
+        }
     }
 
     /// Obtains geometry for the glyph run.
@@ -736,10 +789,10 @@ impl GlyphRun {
 
         let height = font_metrics.line_spacing() as f64 * scale;
 
-        // A shaped buffer memoizes its total advance; ask it before borrowing
-        // the glyphs.
+        // The shaped buffer adds its advances up as the formatter did when it
+        // measured the line; ask it before borrowing the glyphs.
         let shaped_total = match &*list {
-            GlyphInfoList::ShapedBuffer(shaped_buffer) => Some(shaped_buffer.total_glyph_advance()),
+            GlyphInfoList::ShapedBuffer(shaped_buffer) => Some(shaped_buffer.advance()),
             GlyphInfoList::List(_) => None,
         };
 
@@ -910,11 +963,10 @@ impl GlyphRun {
     }
 
     fn create_glyph_run_impl(&self) -> std::sync::Arc<dyn IGlyphRunImpl> {
-        let platform_impl = {
+        let (platform_impl, kept) = {
             let list = self.glyph_infos.borrow();
             let glyph_infos = list.borrow();
-
-            render_interface().create_glyph_run(
+            Self::create_platform_impl(
                 &self.glyph_typeface,
                 self.font_rendering_em_size(),
                 &glyph_infos,
@@ -922,9 +974,25 @@ impl GlyphRun {
             )
         };
 
-        *self.platform_impl.borrow_mut() = Some(platform_impl.clone());
+        if kept {
+            *self.platform_impl.borrow_mut() = Some(platform_impl.clone());
+        }
 
         platform_impl
+    }
+
+    /// The platform implementation of a glyph run of these glyphs, and whether it can be kept:
+    /// not the one of a call that was refused.
+    pub(crate) fn create_platform_impl(
+        glyph_typeface: &Rc<GlyphTypeface>,
+        font_rendering_em_size: f64,
+        glyph_infos: &[GlyphInfo],
+        baseline_origin: Point,
+    ) -> (std::sync::Arc<dyn IGlyphRunImpl>, bool) {
+        let before = crate::refusal::count();
+        let platform_impl =
+            render_interface().create_glyph_run(glyph_typeface, font_rendering_em_size, glyph_infos, baseline_origin);
+        (platform_impl, !crate::refusal::since(before))
     }
 
     /// Releases the platform resources of the run.

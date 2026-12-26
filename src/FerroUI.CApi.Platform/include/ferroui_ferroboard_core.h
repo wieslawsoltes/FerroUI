@@ -318,6 +318,10 @@ FerroStatus ferro_clipboard_item_is_pinned(FerroHandle this, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_clipboard_item_set_is_pinned(FerroHandle this, bool value);
 
+// Calls `ferroboard_core::clipboard::ClipboardError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferroboard_core_clipboard_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_core::clipboard::ClipboardHistory::max_items`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_clipboard_history_max_items(FerroHandle this, int32_t* out);
@@ -361,6 +365,14 @@ FerroStatus ferro_clipboard_history_export(FerroHandle this, bool pinned_only, c
 // Calls `ferroboard_core::clipboard::ClipboardHistory::import`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_clipboard_history_import(FerroHandle this, const char* json, int64_t json_length);
+
+// Calls `ferroboard_core::clipboard::TimestampError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_timestamp_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::editor::TargetReplaceError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_target_replace_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::editor::TextBufferTarget::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -608,6 +620,26 @@ FerroStatus ferro_input_attributes_effective_enter_action(FerroHandle this, Ferr
 // ferro_last_error(). Any thread.
 FerroStatus ferro_input_attributes_supports_nlp(FerroHandle this, bool* out);
 
+// Calls `ferroboard_core::editor::InputAttributes::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_input_attributes_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::editor::InputKind::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_input_kind_to_string(const FerroFerroboardCoreInputKind* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::editor::EnterAction::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_enter_action_to_string(const FerroFerroboardCoreEnterAction* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::editor::CapitalizationMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_capitalization_mode_to_string(const FerroFerroboardCoreCapitalizationMode* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::editor::EditorError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_editor_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_core::editor::EditorController::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_editor_controller_new(FerroHandle target_, FerroHandle* out);
@@ -780,6 +812,10 @@ FerroStatus ferro_emoji_category_symbols(FerroFerroboardCoreEmojiCategory* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_emoji_category_flags(FerroFerroboardCoreEmojiCategory* out);
 
+// Calls `ferroboard_core::emoji::EmojiError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_emoji_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_core::emoji::EmojiInfo::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_emoji_info_new(FerroHandle value, FerroHandle* out);
@@ -823,6 +859,10 @@ FerroStatus ferro_emoji_history_get_preferred_tone(FerroHandle this, FerroHandle
 // Calls `ferroboard_core::emoji::EmojiHistory::export`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_emoji_history_export(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::engine::LanguageModelError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_language_model_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::engine::UserDictionarySnapshot::len`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -895,6 +935,10 @@ FerroStatus ferro_keyboard_engine_culture(FerroHandle this, FerroHandle* out);
 // Calls `ferroboard_core::engine::KeyboardEngine::find_subtype`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_engine_find_subtype(FerroHandle this, FerroHandle id, FerroHandle* out);
+
+// Calls `ferroboard_core::engine::EngineError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_engine_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::engine::KeyboardEngine::clipboard_service`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -980,6 +1024,10 @@ FerroStatus ferro_keyboard_engine_emoji_history(FerroHandle this, FerroHandle* o
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_engine_clipboard_history(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroboard_core::glide::GlideError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_glide_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Returns the constant `ferroboard_core::glide::GlideTypingClassifier::PRUNING_LENGTH_THRESHOLD` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 //
 // Calls `ferroboard_core::glide::GlideTypingClassifier::PRUNING_LENGTH_THRESHOLD`. Returns FERRO_OK, or a negative status with the message in
@@ -1023,6 +1071,10 @@ FerroStatus ferro_glide_typing_classifier_clear(FerroHandle this);
 // Calls `ferroboard_core::glide::GlideTypingClassifier::add_point`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_glide_typing_classifier_add_point(FerroHandle this, double x, double y);
+
+// Calls `ferroboard_core::input::TouchError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_touch_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::input::KeyPopupState::key`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -1303,6 +1355,14 @@ FerroStatus ferro_key_type_to_json_string(const FerroFerroboardCoreKeyType* this
 // Calls `ferroboard_core::keys::ShiftState::is_uppercase`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_shift_state_is_uppercase(const FerroFerroboardCoreShiftState* this, bool* out);
+
+// Calls `ferroboard_core::keys::ShiftState::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shift_state_to_string(const FerroFerroboardCoreShiftState* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::keys::KeyboardUiMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_ui_mode_to_string(const FerroFerroboardCoreKeyboardUiMode* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Returns the constant `ferroboard_core::keys::KeyCode::CharactersMin` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 //
@@ -2318,6 +2378,14 @@ FerroStatus ferro_key_icon_floating(FerroFerroboardCoreKeyIcon* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_key_icon_drag_handle(FerroFerroboardCoreKeyIcon* out);
 
+// Calls `ferroboard_core::keys::KeyIcon::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_key_icon_to_string(const FerroFerroboardCoreKeyIcon* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::layouts::KeyDataError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_key_data_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_core::layouts::TextKeyData::from_fields`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_key_data_from_fields(FerroHandle values, FerroHandle* out);
@@ -2455,6 +2523,10 @@ FerroStatus ferro_auto_text_key_data_to_upper_with_culture(FerroHandle text, Fer
 // Calls `ferroboard_core::layouts::AutoTextKeyData::to_upper`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_auto_text_key_data_to_upper(FerroHandle text, FerroHandle culture, FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::ResourceTextListError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_resource_text_list_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::layouts::ResourceTexts::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2754,9 +2826,17 @@ FerroStatus ferro_punctuation_rule_symbols_terminating_sentence(FerroHandle this
 // ferro_last_error(). Any thread.
 FerroStatus ferro_punctuation_rule_set_symbols_terminating_sentence(FerroHandle this, FerroHandle value);
 
+// Calls `ferroboard_core::layouts::PunctuationRule::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_punctuation_rule_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_core::layouts::UnsupportedLayoutType::parameter_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unsupported_layout_type_parameter_name(const FerroFerroboardCoreUnsupportedLayoutType* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::layouts::UnsupportedLayoutType::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_unsupported_layout_type_to_string(const FerroFerroboardCoreUnsupportedLayoutType* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::layouts::ComposerDefinition::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2782,9 +2862,17 @@ FerroStatus ferro_json_element_string(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_json_element_int32(FerroHandle this, int32_t* out);
 
+// Calls `ferroboard_core::layouts::LayoutJsonError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_layout_json_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_core::layouts::LayoutMetadata::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_layout_metadata_new(FerroFerroboardCoreLayoutType layout_type, FerroHandle id, FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::ResourceError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_resource_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Returns the constant `ferroboard_core::layouts::KeyboardResources::CORE_LAYOUTS_EXTENSION` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 //
@@ -2805,6 +2893,10 @@ FerroStatus ferro_keyboard_resources_create_empty(FerroHandle* out);
 // Calls `ferroboard_core::layouts::KeyboardResources::find_subtype_preset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_keyboard_resources_find_subtype_preset(FerroHandle this, FerroHandle language_tag, FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::KeyboardResources::composers`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_resources_composers(FerroHandle this, FerroHandle* buffer, int64_t capacity, int64_t* count);
 
 // Calls `ferroboard_core::layouts::KeyboardResources::popup_mapping_names`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -2993,6 +3085,10 @@ FerroStatus ferro_key_labels_get_enter_icon(FerroFerroboardCoreEnterAction actio
 // Calls `ferroboard_core::layouts::UnsupportedKeyboardMode::parameter_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_unsupported_keyboard_mode_parameter_name(const FerroFerroboardCoreUnsupportedKeyboardMode* this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::layouts::UnsupportedKeyboardMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_unsupported_keyboard_mode_to_string(const FerroFerroboardCoreUnsupportedKeyboardMode* this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::layouts::LayoutComputer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -3325,6 +3421,10 @@ FerroStatus ferro_embedded_resources_exists(const char* path, int64_t path_lengt
 // Calls `ferroboard_core::resources::EmbeddedResources::logical_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_embedded_resources_logical_name(const char* path, int64_t path_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroboard_core::serialization::JsonBridgeError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_json_bridge_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::serialization::JsonPropertyName::matches`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -4290,6 +4390,10 @@ FerroStatus ferro_utf16_text_is_empty(FerroHandle this, bool* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_utf16_text_ptr_eq(FerroHandle this, FerroHandle other, bool* out);
 
+// Calls `ferroboard_core::text::UnsupportedCulture::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_unsupported_culture_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_core::text::TextCulture::current`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_culture_current(FerroHandle* out);
@@ -4313,6 +4417,10 @@ FerroStatus ferro_text_culture_to_upper(FerroHandle this, FerroHandle text, Ferr
 // Calls `ferroboard_core::text::TextCulture::to_lower_invariant`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_text_culture_to_lower_invariant(FerroHandle text, FerroHandle* out);
+
+// Calls `ferroboard_core::text::TextCaseError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_case_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::text::TextUtils::get_code_points`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -4382,6 +4490,14 @@ FerroStatus ferro_text_utils_base_char(uint16_t c, uint16_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_appender_composer_instance(FerroHandle* out);
 
+// Calls `ferroboard_core::text::NormalizationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_normalization_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroboard_core::text::DictionaryError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_dictionary_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Returns the constant `ferroboard_core::text::WordDictionary::TRANSPOSITION_COST` (generated; see `include/ferroui_ferroboard_core.h`). Any thread.
 //
 // Calls `ferroboard_core::text::WordDictionary::TRANSPOSITION_COST`. Returns FERRO_OK, or a negative status with the message in
@@ -4415,6 +4531,10 @@ FerroStatus ferro_word_dictionary_words(FerroHandle this, FerroHandle* buffer, i
 // Calls `ferroboard_core::text::WordDictionary::normalize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_word_dictionary_normalize(FerroHandle word, FerroHandle* out);
+
+// Calls `ferroboard_core::text::UserDictionaryInputError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_user_dictionary_input_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroboard_core::text::WeakUserDictionary::ptr_eq`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -4678,6 +4798,10 @@ FerroStatus ferro_suggestion_kind_glide(FerroFerroboardCoreSuggestionKind* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_suggestion_kind_clipboard(FerroFerroboardCoreSuggestionKind* out);
 
+// Calls `ferroboard_core::text::SuggestionError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_suggestion_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_core::text::DictionarySuggestionProvider::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_dictionary_suggestion_provider_new(FerroHandle dictionary, FerroHandle user_dictionary, FerroHandle* out);
@@ -4734,6 +4858,10 @@ FerroStatus ferro_locale_text_new(const char* locale, int64_t locale_length, Fer
 // ferro_last_error(). Any thread.
 FerroStatus ferro_locale_text_contains(FerroHandle this, FerroHandle text, FerroHandle pattern, bool ignore_case, bool* out);
 
+// Calls `ferroboard_core::text::locale_text::CollationError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_collation_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroboard_core::text::PredictionListBuffer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_prediction_list_buffer_new(const FerroHandle* values, int64_t values_count, FerroHandle* out);
@@ -4745,6 +4873,146 @@ FerroStatus ferro_prediction_list_buffer_push(FerroHandle this, FerroHandle valu
 // Calls `ferroboard_core::text::PredictionListBuffer::push_nullable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_prediction_list_buffer_push_nullable(FerroHandle this, FerroHandle value);
+
+// Calls `ferroboard_core::editor::InputAttributes::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_input_attributes_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::editor::InputAttributes::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_input_attributes_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::editor::InputAttributes::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_input_attributes_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_values_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_values_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMapValues::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_values_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::SubtypeLayoutMap::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_layout_map_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::SubtypeValues::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_values_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::SubtypeValues::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_values_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::SubtypeValues::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_values_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::Subtype::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::Subtype::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::Subtype::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_subtype_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::ComponentName::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_component_name_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::ComponentName::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_component_name_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::ComponentName::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_component_name_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_geometry_options_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_geometry_options_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::layouts::KeyboardGeometryOptions::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_keyboard_geometry_options_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::text::Utf16Text::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_utf16_text_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::Utf16Text::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_utf16_text_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::Utf16Text::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_utf16_text_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::text::TextCulture::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_culture_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::TextCulture::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_text_culture_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::OrdinalKey::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferroboard_core_ordinal_key_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::OrdinalKey::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferroboard_core_ordinal_key_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::UserDictionary::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_user_dictionary_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::UserDictionary::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_user_dictionary_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::UserDictionary::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_user_dictionary_value_default(FerroHandle* out);
+
+// Calls `ferroboard_core::text::SuggestionValues::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_suggestion_values_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::SuggestionValues::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_suggestion_values_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroboard_core::text::Suggestion::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_suggestion_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroboard_core::text::Suggestion::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_suggestion_value_hash(FerroHandle this, int32_t* out);
 
 #ifdef __cplusplus
 }

@@ -63,7 +63,7 @@ impl TemplateContent {
             None => Err(XamlLoadError::with_message(format!(
                 "Unable to cast object of type '{}' to type '{}'.",
                 built.result.as_ref().map_or("null", |r| (**r).type_name()),
-                std::any::type_name::<T>()
+                ferroui_base::type_names::type_name::<T>()
             ))),
         }
     }

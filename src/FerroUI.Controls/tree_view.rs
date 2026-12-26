@@ -1,3 +1,4 @@
+use crate::automation::peers::TreeViewAutomationPeer;
 use crate::generators::RecycleKey;
 use crate::items_source::{items_equal, ItemsChangedEventArgs, ItemsView};
 use crate::primitives::{
@@ -63,7 +64,7 @@ ferro_impl_classes!(
 
 impl ControlImpl for TreeView {
     fn on_create_automation_peer(this: &Self) -> Ref<crate::automation::peers::AutomationPeer> {
-        crate::automation::peers::TreeViewAutomationPeer::new(this).upcast()
+        TreeViewAutomationPeer::new(this).upcast()
     }
 }
 
@@ -292,6 +293,7 @@ impl TreeView {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: ItemsControl::construct(),
@@ -305,7 +307,7 @@ impl TreeView {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Occurs when the control's selection changes.
@@ -661,15 +663,61 @@ impl TreeView {
             self.selected_items().to_vec().into_iter().filter(Option::is_some).collect();
         *self.reported_selection.borrow_mut() = reported;
 
-        if added.as_ref().is_some_and(|added| !added.is_empty())
-            || removed.as_ref().is_some_and(|removed| !removed.is_empty())
-        {
-            self.raise_event(&SelectionChangedEventArgs::new(
-                Some(SelectingItemsControl::selection_changed_event()),
-                removed.unwrap_or_default(),
-                added.unwrap_or_default(),
-            ));
+        let (removed, added) = (removed.unwrap_or_default(), added.unwrap_or_default());
+        if !added.is_empty() || !removed.is_empty() {
+            self.tell_selection_changed(removed, added);
+            // After the event, and whether or not a handler of it handled it.
+            if let Some(peer) = self.get_automation_peer().and_then(|peer| peer.cast::<TreeViewAutomationPeer>()) {
+                peer.raise_selection_changed();
+            }
         }
+    }
+
+    fn tell_selection_changed(&self, removed: Vec<Option<BoxedValue>>, added: Vec<Option<BoxedValue>>) {
+        // A binding of another language raises the event itself, with its items.
+        #[cfg(feature = "language-binding")]
+        if let Some(hooks) = crate::language_binding::hooks_of(ferroui_base::Upcast::upcast(self)) {
+            (hooks.tree_selection)(self, &removed, &added);
+            return;
+        }
+        self.raise_event(&SelectionChangedEventArgs::new(Some(SelectingItemsControl::selection_changed_event()), removed, added));
+    }
+
+    /// Selects the items of `rows` instead of those of `others`, or without them instead of all: one change, however many they are.
+    /// `item_of` gives the item of a row that the tree does not show yet, which is selected all the same. A row without an item is marked.
+    #[cfg(feature = "language-binding")]
+    pub fn select_rows(
+        &self,
+        rows: &[Ref<Control>],
+        others: Option<&[Ref<Control>]>,
+        item_of: impl Fn(&Ref<Control>) -> Option<BoxedValue>,
+    ) {
+        let item_of = |row: &Ref<Control>| self.tree_item_from_container(row).or_else(|| item_of(row));
+        self.suppress_selection_changed.set(true);
+        let selected_items = self.selected_items();
+        match others {
+            Some(others) => {
+                for row in others {
+                    let item = item_of(row);
+                    if item.is_none() {
+                        row.set_value(SelectingItemsControl::is_selected_property(), false);
+                    } else {
+                        selected_items.remove(&item);
+                    }
+                }
+            }
+            None => selected_items.clear(),
+        }
+        for row in rows {
+            let item = item_of(row);
+            if item.is_none() {
+                row.set_value(SelectingItemsControl::is_selected_property(), true);
+            } else if !selected_items.contains(&item) {
+                selected_items.add(item);
+            }
+        }
+        self.suppress_selection_changed.set(false);
+        self.raise_pending_selection_changed();
     }
 
     fn mark_item_selected(&self, item: &Option<BoxedValue>, selected: bool) {

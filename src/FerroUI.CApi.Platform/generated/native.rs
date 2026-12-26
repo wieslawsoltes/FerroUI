@@ -85,6 +85,18 @@ pub unsafe extern "C" fn ferro_native_mac_overlay_frame_metrics(bounds: ::ferrou
     })
 }
 
+/// Calls `ferroui_native::FerroNativeRenderingMode::to_string` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_native_rendering_mode_to_string(this: i32, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = crate::native::enums::ferro_native_rendering_mode_from(this)?;
+        let result = ::ferroui_native::FerroNativeRenderingMode::to_string(&receiver);
+        buffer.set(&result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_native::MacOverlayTile::frame_metrics` (generated; see `include/ferroui_native.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_mac_overlay_tile_frame_metrics(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

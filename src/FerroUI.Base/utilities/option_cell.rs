@@ -55,6 +55,16 @@ impl<T> OptionCell<T> {
         result
     }
 
+    /// The value where it is, without taking it out.
+    ///
+    /// # Safety
+    /// Nothing writes the cell while the reference is used.
+    #[inline(always)]
+    pub(crate) unsafe fn peek(&self) -> Option<&T> {
+        // SAFETY: the cell is not `Sync`, and the caller keeps writes away.
+        unsafe { (*self.value.as_ptr()).as_ref() }
+    }
+
     /// Whether the cell holds a value, without cloning it.
     #[inline]
     pub fn is_some(&self) -> bool {
@@ -74,6 +84,15 @@ impl<T: ObjectType> OptionCell<WeakRef<T>> {
         // the allocation it points to and runs no code of the object, so it cannot reach the
         // cell while the handle is looked at.
         unsafe { (*self.value.as_ptr()).as_ref() }.and_then(WeakRef::upgrade)
+    }
+
+    /// Borrows the live object referenced by the cell without incrementing its strong count.
+    ///
+    /// # Safety
+    /// `f` must be a leaf operation that neither writes this cell nor drops the referenced object.
+    #[inline(always)]
+    pub(crate) unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
+        unsafe { (*self.value.as_ptr()).as_ref() }.and_then(|weak| unsafe { weak.with_live(f) })
     }
 }
 

@@ -60,7 +60,10 @@ ferro_impl_classes!(
     ContentControlImpl
 );
 
-impl FerroObjectImpl for ButtonSpinner {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ButtonSpinner {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "ButtonSpinnerLocation").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes(this.button_spinner_location());
@@ -73,7 +76,7 @@ impl FerroObjectImpl for ButtonSpinner {
             this.update_pseudo_classes(change.get_new_value::<Location>());
         }
     }
-}
+} }
 
 impl InputElementImpl for ButtonSpinner {
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
@@ -215,13 +218,14 @@ impl ButtonSpinner {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Spinner::construct(), decrease_button: RefCell::new(None), increase_button: RefCell::new(None) }
     }
 
     /// Creates a button spinner.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     fn decrease_button(&self) -> Option<Ref<Button>> {

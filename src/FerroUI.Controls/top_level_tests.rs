@@ -66,7 +66,7 @@ impl TestTopLevel {
     }
 }
 
-fn create_template() -> Option<Rc<dyn IControlTemplate>> {
+pub(crate) fn create_template() -> Option<Rc<dyn IControlTemplate>> {
     Some(FuncControlTemplate::new(|_, scope| {
         let presenter = ContentPresenter::new();
         presenter.set_name(Some("PART_ContentPresenter".to_string()));

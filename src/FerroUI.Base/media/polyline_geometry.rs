@@ -5,7 +5,7 @@ use crate::{
     ferro_class, ferro_property, instantiate, DirectProperty, FerroObjectImpl, FerroProperty,
     Point, Ref, StyledProperty,
 };
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 
 /// Represents the geometry of a polyline or polygon.
@@ -14,7 +14,7 @@ pub struct PolylineGeometry {
     base: Geometry,
     points: RefCell<Option<Points>>,
     points_observer: RefCell<Option<Subscription>>,
-    fill_rule: FillRule,
+    fill_rule: Cell<FillRule>,
 }
 
 ferro_class!(PolylineGeometry: Geometry);
@@ -24,7 +24,7 @@ crate::ferro_impl_classes!(PolylineGeometry: FerroObjectImpl);
 
 impl GeometryImpl for PolylineGeometry {
     fn clone_geometry(this: &Self) -> Ref<Geometry> {
-        let result = PolylineGeometry::with_points_and_fill_rule(this.points().iter(), this.is_filled(), this.fill_rule);
+        let result = PolylineGeometry::with_points_and_fill_rule(this.points().iter(), this.is_filled(), this.fill_rule());
         result.set_transform(this.transform());
         result.upcast()
     }
@@ -33,7 +33,7 @@ impl GeometryImpl for PolylineGeometry {
         let factory = platform::render_interface();
         let mut builder = factory.create_stream_geometry_builder(None);
 
-        builder.set_fill_rule(this.fill_rule);
+        builder.set_fill_rule(this.fill_rule());
         // The points as they are now, read once: the figure is given to the backend as one run
         // of lines (section 9.95).
         let points = this.points().list().snapshot();
@@ -85,7 +85,7 @@ impl PolylineGeometry {
             base: Geometry::construct(),
             points: RefCell::new(Some(points)),
             points_observer: RefCell::new(None),
-            fill_rule,
+            fill_rule: Cell::new(fill_rule),
         }
     }
 
@@ -139,7 +139,14 @@ impl PolylineGeometry {
 
     /// How the intersecting areas of the geometry are combined.
     pub fn fill_rule(&self) -> FillRule {
-        self.fill_rule
+        self.fill_rule.get()
+    }
+
+    /// Sets how the intersecting areas of the geometry are combined.
+    pub fn set_fill_rule(&self, value: FillRule) {
+        if self.fill_rule.replace(value) != value {
+            self.invalidate_geometry();
+        }
     }
 
     fn on_points_changed(&self, new_value: Option<Points>) {

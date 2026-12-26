@@ -450,6 +450,7 @@ impl Host {
 }
 
 enum SlotContent {
+    Single(Placed),
     Leaf(Vec<Placed>),
     Group(Vec<Rc<Slot>>),
 }
@@ -466,12 +467,12 @@ pub(crate) struct Slot {
 }
 
 impl Slot {
-    fn leaf(host: &Rc<Host>, items: Vec<Placed>) -> Rc<Slot> {
+    fn single(host: &Rc<Host>, item: Placed) -> Rc<Slot> {
         Rc::new(Slot {
             host: host.clone(),
             parent: RefCell::new(Weak::new()),
             attached: Cell::new(false),
-            content: RefCell::new(SlotContent::Leaf(items)),
+            content: RefCell::new(SlotContent::Single(item)),
         })
     }
 
@@ -492,6 +493,8 @@ impl Slot {
 
     fn first_visual(&self) -> Option<Ref<Visual>> {
         match &*self.content.borrow() {
+            SlotContent::Single(Placed::Control(control)) => Some(control.clone().upcast()),
+            SlotContent::Single(Placed::Value(_)) => None,
             SlotContent::Leaf(items) => items.iter().find_map(|item| match item {
                 Placed::Control(control) => Some(control.clone().upcast()),
                 Placed::Value(_) => None,
@@ -502,6 +505,7 @@ impl Slot {
 
     fn collect(&self, out: &mut Vec<Placed>) {
         match &*self.content.borrow() {
+            SlotContent::Single(item) => out.push(item.clone()),
             SlotContent::Leaf(items) => out.extend(items.iter().cloned()),
             SlotContent::Group(slots) => {
                 for slot in slots {
@@ -513,6 +517,7 @@ impl Slot {
 
     fn len(&self) -> usize {
         match &*self.content.borrow() {
+            SlotContent::Single(_) => 1,
             SlotContent::Leaf(items) => items.len(),
             SlotContent::Group(slots) => slots.iter().map(|slot| slot.len()).sum(),
         }
@@ -639,6 +644,7 @@ pub(crate) struct Children {
 
 impl Children {
     fn mount(host: Host, elements: Vec<Element>) -> Children {
+        let _arena = crate::mount_arena::MountArenaScope::enter();
         let host = Rc::new(host);
         let top = Slot::group(&host);
         let elements = flatten(elements);
@@ -651,6 +657,7 @@ impl Children {
     }
 
     fn reconcile(&mut self, elements: Vec<Element>) {
+        let _arena = crate::mount_arena::MountArenaScope::enter();
         let old = std::mem::take(&mut *self.instances.borrow_mut());
         let next = reconcile_list(&self.host, &self.top, old, elements);
         *self.instances.borrow_mut() = next;
@@ -659,6 +666,65 @@ impl Children {
     fn dispose(&self) {
         for instance in self.instances.borrow().iter() {
             instance.dispose();
+        }
+    }
+}
+
+const INLINE_LISTED_PROPS: usize = 6;
+
+/// Stores property descriptors listed on an unpatched `ControlInstance` without heap allocation
+/// for up to 6 properties.
+enum ListedProps {
+    Empty,
+    Inline {
+        len: u8,
+        items: [Option<&'static FerroProperty>; INLINE_LISTED_PROPS],
+    },
+    Spill(Box<[&'static FerroProperty]>),
+}
+
+impl ListedProps {
+    fn from_entries(entries: &[crate::element::PropEntry]) -> Self {
+        let len = entries.len();
+        if len == 0 {
+            Self::Empty
+        } else if len <= INLINE_LISTED_PROPS {
+            let mut items = [None; INLINE_LISTED_PROPS];
+            for (slot, entry) in items.iter_mut().zip(entries.iter()) {
+                *slot = Some(entry.property);
+            }
+            Self::Inline { len: len as u8, items }
+        } else {
+            Self::Spill(entries.iter().map(|entry| entry.property).collect())
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        matches!(self, Self::Empty)
+    }
+
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        match self {
+            Self::Empty => 0,
+            Self::Inline { len, .. } => *len as usize,
+            Self::Spill(items) => items.len(),
+        }
+    }
+
+    fn for_each(&self, mut f: impl FnMut(&'static FerroProperty)) {
+        match self {
+            Self::Empty => {}
+            Self::Inline { len, items } => {
+                for prop in items[..*len as usize].iter().flatten() {
+                    f(prop);
+                }
+            }
+            Self::Spill(items) => {
+                for &prop in items.iter() {
+                    f(prop);
+                }
+            }
         }
     }
 }
@@ -681,7 +747,7 @@ struct ControlState {
     /// values and their entries are let go once they are set (docs/porting/desktop-performance.md,
     /// the description of #811). Empty for an instance that can be patched, whose `props` are all
     /// of them.
-    listed: Box<[&'static FerroProperty]>,
+    listed: ListedProps,
 }
 
 struct MountedProp {
@@ -862,10 +928,10 @@ fn mount_instance(element: Element, host: &Rc<Host>) -> Instance {
                 text_block.set_text(Some(&*text));
                 Placed::Control(text_block.upcast())
             };
-            Instance::Text(Rc::new(TextInstance { text: RefCell::new(text), slot: Slot::leaf(host, vec![placed]) }))
+            Instance::Text(Rc::new(TextInstance { text: RefCell::new(text), slot: Slot::single(host, placed) }))
         }
         Element::Existing(control) => {
-            let slot = Slot::leaf(host, vec![Placed::Control(control.clone())]);
+            let slot = Slot::single(host, Placed::Control(control.clone()));
             Instance::Existing(control, slot)
         }
         Element::Dynamic(dynamic) => Instance::Dynamic(mount_dynamic(dynamic, host)),
@@ -876,6 +942,7 @@ fn mount_instance(element: Element, host: &Rc<Host>) -> Instance {
 
 /// Mounts the root of a tree: an element that makes one control.
 pub(crate) fn mount_root(element: Element) -> Ref<Control> {
+    let _arena = crate::mount_arena::MountArenaScope::enter();
     let element = match element {
         Element::Fragment(items) | Element::List(items) => {
             let mut panel = ControlElement::new(ElementClass {
@@ -908,12 +975,12 @@ pub(crate) fn mount_root(element: Element) -> Ref<Control> {
     }
 }
 
-fn mount_control(element: ControlElement, host: &Rc<Host>) -> Rc<ControlInstance> {
+fn mount_control(mut element: ControlElement, host: &Rc<Host>) -> Rc<ControlInstance> {
     // An owner for an element that starts something: a value that follows state or holds an
     // element, a handler, a mount hook.
     let starts = !element.handlers.is_empty()
         || !element.on_mount.is_empty()
-        || element.props.iter().any(|entry| !matches!(entry.value, PropValue::Value(_) | PropValue::TemplateValue(_)));
+        || element.props.iter().any(|entry| !entry.value.is_static());
     let owner = starts.then(Owner::new);
     // Whether a reconciler can reach the instance again: only then is the description of the
     // element (its values, its handlers' cells) kept for the comparison of a patch.
@@ -934,20 +1001,23 @@ fn mount_control(element: ControlElement, host: &Rc<Host>) -> Rc<ControlInstance
                 classes.add(class);
             }
         }
+        let mut raw_props = std::mem::take(&mut element.props);
         let (props, listed) = if patched {
-            let props =
-                element.props.into_iter().map(|entry| mount_prop(&control, entry.property, entry.value)).collect();
-            (props, Box::default())
+            let props = raw_props
+                .drain(..)
+                .map(|entry| mount_prop(&control, entry.property, entry.value))
+                .collect();
+            (props, ListedProps::Empty)
         } else {
-            let listed = element.props.iter().map(|entry| entry.property).collect();
-            let props = element
-                .props
-                .into_iter()
+            let listed = ListedProps::from_entries(&raw_props);
+            let props = raw_props
+                .drain(..)
                 .map(|entry| mount_prop(&control, entry.property, entry.value))
                 .filter(|prop| prop.owner.is_some() || prop.element.is_some())
                 .collect();
             (props, listed)
         };
+        crate::mount_arena::recycle_prop_vec(raw_props);
         let handlers = (!element.handlers.is_empty()).then(|| {
             let handlers = Owner::new();
             handlers.with(|| {
@@ -963,13 +1033,19 @@ fn mount_control(element: ControlElement, host: &Rc<Host>) -> Rc<ControlInstance
             true => element.handlers.iter().map(|h| (h.identity, h.cell.clone(), h.swap)).collect(),
             false => Vec::new(),
         };
-        let children = flatten(element.children);
-        let children = (!children.is_empty()).then(|| Children::mount(Host::of_control(&control), children));
+        let raw_children = std::mem::take(&mut element.children);
+        let children = if raw_children.is_empty() {
+            crate::mount_arena::recycle_child_vec(raw_children);
+            None
+        } else {
+            let flat = flatten(raw_children);
+            (!flat.is_empty()).then(|| Children::mount(Host::of_control(&control), flat))
+        };
         control.end_init();
         for attach in &element.on_mount {
             attach(&control);
         }
-        let slot = Slot::leaf(host, vec![Placed::Control(control.clone())]);
+        let slot = Slot::single(host, Placed::Control(control.clone()));
         let instance = Rc::new(ControlInstance {
             class: element.class,
             key: element.key,
@@ -998,10 +1074,44 @@ fn mount_control(element: ControlElement, host: &Rc<Host>) -> Rc<ControlInstance
     }
 }
 
+fn set_inline_typed<T: ferroui_base::StyledValue>(control: &Ref<Control>, property: &'static FerroProperty, value: T) {
+    if let Err(value) = control.try_set_value_typed(property, value) {
+        control.set_value_untyped(property, &value, BindingPriority::LocalValue);
+    }
+}
+
 fn mount_prop(control: &Ref<Control>, property: &'static FerroProperty, value: PropValue) -> MountedProp {
     match &value {
         PropValue::Value(boxed) => {
             set_untyped(control, property, boxed.clone());
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::F64(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::Bool(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::I32(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::U32(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::Thickness(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::CornerRadius(v) => {
+            set_inline_typed(control, property, *v);
+            MountedProp { property, value, owner: None, element: None }
+        }
+        PropValue::Color(v) => {
+            set_inline_typed(control, property, *v);
             MountedProp { property, value, owner: None, element: None }
         }
         PropValue::TemplateValue(boxed) => {
@@ -1065,7 +1175,17 @@ fn start_prop(control: &Ref<Control>, property: &'static FerroProperty, value: &
             let expression = control.bind_binding_with_priority(property, &**binding, BindingPriority::Template, None);
             on_cleanup(move || expression.dispose());
         }
-        PropValue::Value(_) | PropValue::TemplateValue(_) | PropValue::Element(_) | PropValue::TypedElement { .. } => {
+        PropValue::Value(_)
+        | PropValue::F64(_)
+        | PropValue::Bool(_)
+        | PropValue::I32(_)
+        | PropValue::U32(_)
+        | PropValue::Thickness(_)
+        | PropValue::CornerRadius(_)
+        | PropValue::Color(_)
+        | PropValue::TemplateValue(_)
+        | PropValue::Element(_)
+        | PropValue::TypedElement { .. } => {
             unreachable!("handled by mount_prop")
         }
     }
@@ -1423,7 +1543,8 @@ fn patch(instance: Instance, element: Element) -> Result<Instance, (Instance, El
     }
 }
 
-fn patch_control(instance: &ControlInstance, element: ControlElement) {
+fn patch_control(instance: &ControlInstance, mut element: ControlElement) {
+    let _arena = crate::mount_arena::MountArenaScope::enter();
     let control = &instance.control;
     let mut state = instance.state.borrow_mut();
     // Equal names: `patch` replaces a control whose element names it otherwise.
@@ -1445,9 +1566,10 @@ fn patch_control(instance: &ControlInstance, element: ControlElement) {
 
     // Properties: the old values by property; what is equal stays.
     let mut old: Vec<Option<MountedProp>> = std::mem::take(&mut state.props).into_iter().map(Some).collect();
-    let mut props = Vec::with_capacity(element.props.len());
+    let mut raw_props = std::mem::take(&mut element.props);
+    let mut props = Vec::with_capacity(raw_props.len());
     instance.owned(|| {
-        for entry in element.props {
+        for entry in raw_props.drain(..) {
             let previous = old.iter_mut().rev().find(|prop| prop.as_ref().is_some_and(|prop| std::ptr::eq(prop.property, entry.property)));
             let previous = previous.and_then(Option::take);
             let prop = match previous {
@@ -1478,6 +1600,7 @@ fn patch_control(instance: &ControlInstance, element: ControlElement) {
             control.clear_value_untyped(prop.property);
         }
     });
+    crate::mount_arena::recycle_prop_vec(raw_props);
     state.props = props;
 
     // Handlers: the same identities in the same order swap their closures
@@ -1590,7 +1713,7 @@ pub(crate) fn kept_descriptions() -> (usize, usize) {
         match instance {
             Instance::Control(control) => {
                 let state = control.state.borrow();
-                kept.0 += state.props.iter().filter(|prop| matches!(prop.value, PropValue::Value(_))).count();
+                kept.0 += state.props.iter().filter(|prop| prop.value.is_plain_value()).count();
                 kept.1 += state.listed.len();
                 let held = state.props.iter().filter_map(|prop| prop.element.as_ref());
                 for children in state.children.iter().chain(held) {
@@ -1631,7 +1754,14 @@ fn describe(instance: &Instance) -> crate::inspect::InstanceNode {
         Instance::Control(control) => {
             let state = control.state.borrow();
             let source_of = |value: &PropValue| match value {
-                PropValue::Value(_) => "value",
+                PropValue::Value(_)
+                | PropValue::F64(_)
+                | PropValue::Bool(_)
+                | PropValue::I32(_)
+                | PropValue::U32(_)
+                | PropValue::Thickness(_)
+                | PropValue::CornerRadius(_)
+                | PropValue::Color(_) => "value",
                 PropValue::Dynamic(_) | PropValue::Follows { .. } => "follows state",
                 PropValue::TwoWay { .. } => "two-way",
                 PropValue::Element(_) | PropValue::TypedElement { .. } => "element",
@@ -1651,17 +1781,18 @@ fn describe(instance: &Instance) -> crate::inspect::InstanceNode {
                 // An instance that kept only what its values started: the others were plain values.
                 let mut started = state.props.iter();
                 let mut next = started.next();
-                state
-                    .listed
-                    .iter()
-                    .map(|&property| match next {
+                let mut out = Vec::new();
+                state.listed.for_each(|property| {
+                    let entry = match next {
                         Some(prop) if std::ptr::eq(prop.property, property) => {
                             next = started.next();
                             info(property, source_of(&prop.value))
                         }
                         _ => info(property, "value"),
-                    })
-                    .collect()
+                    };
+                    out.push(entry);
+                });
+                out
             };
             let children = state.children.as_ref().map(|children| children.instances.borrow().iter().map(describe).collect()).unwrap_or_default();
             InstanceNode {

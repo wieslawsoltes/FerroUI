@@ -99,7 +99,7 @@ impl FerroObjectImpl for TreeDataGridCell {
     }
 }
 
-impl StyledElementImpl for TreeDataGridCell {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TreeDataGridCell {
     fn on_attached_to_logical_tree(this: &Self, e: &LogicalTreeAttachmentEventArgs) {
         *this.tree_data_grid.borrow_mut() =
             this.find_logical_ancestor_of_type::<TreeDataGrid>(false).map(|tree_data_grid| tree_data_grid.downgrade());
@@ -110,7 +110,7 @@ impl StyledElementImpl for TreeDataGridCell {
         *this.tree_data_grid.borrow_mut() = None;
         Self::parent_on_detached_from_logical_tree(this, e);
     }
-}
+} }
 
 impl VisualImpl for TreeDataGridCell {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -331,6 +331,7 @@ impl TreeDataGridCell {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),

@@ -166,7 +166,7 @@ impl CompositionEffectBrush {
     pub fn set_source_parameter(&self, name: &str, source: Option<Rc<CompositionBrush>>) {
         let data = self.data();
         if data.graph.is_loaded() && !data.graph.has_parameter(name) {
-            panic!("the effect has no source parameter named {name}");
+            crate::refuse!(Argument, return, "the effect has no source parameter named {name}");
         }
         {
             let mut sources = data.sources.borrow_mut();

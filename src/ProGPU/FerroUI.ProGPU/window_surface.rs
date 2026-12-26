@@ -23,14 +23,13 @@ use crate::notes;
 use crate::scene::SceneBuilder;
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetError,
-    RenderTargetProperties, RenderTargetSceneInfo,
+    IDrawingContextImpl, INativePlatformHandleSurface, IRenderTarget, PlatformRenderTargetState,
+    RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
 use ferroui_base::rendering::composition::effects::{
     effect_prewarm_all_effects_since, effect_prewarm_generation,
 };
 use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
-use ferroui_controls::platform::INativePlatformHandleSurface;
 use progpu_native_sys::webgpu::*;
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};

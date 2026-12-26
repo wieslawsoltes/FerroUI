@@ -1,5 +1,6 @@
 //! What windows and popups have in common.
 
+use ferroui_base::utilities::SharedSort;
 use crate::helpers::*;
 use crate::interop::*;
 use crate::top_level_impl::{callback_property, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent};
@@ -95,7 +96,7 @@ impl WindowBaseImpl {
         // The screen with the lowest scaling that contains the window.
         let position = self.position();
         let mut screens = self.base.screens().all_screens();
-        screens.sort_by(|a, b| a.scaling().partial_cmp(&b.scaling()).unwrap_or(std::cmp::Ordering::Equal));
+        screens.sort_shared_by(|a, b| a.scaling().partial_cmp(&b.scaling()).unwrap_or(std::cmp::Ordering::Equal));
         let monitor = screens.into_iter().find(|m| m.bounds().contains(position));
 
         if let Some(monitor) = monitor {
@@ -146,6 +147,7 @@ impl WindowBaseImpl {
     }
 
     pub fn show(&self, activate: bool, is_dialog: bool) {
+        ferroui_base::start_time!(Show);
         if let Some(native) = self.native() {
             native.show(activate, is_dialog).check();
         }

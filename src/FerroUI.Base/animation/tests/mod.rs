@@ -26,6 +26,7 @@ mod page_transition_tests;
 mod key_spline_tests;
 mod spring_tests;
 mod style_animation_tests;
+mod tick_tests;
 mod transitions_tests;
 
 pub(crate) fn seconds(value: f64) -> SignedDuration {

@@ -4,6 +4,9 @@ namespace FerroLean.Registry.DataReactiveDiPart04
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
+  LawEntry.mk "FerroLean.Src.FerroUICApi.SelectedFunctions.nothing_else_is_there" "CApi/Build" "src/FerroUI.CApi/selected_functions.rs" "L1-L90" "The selected functions are generated ones whose names the library has.",
+  LawEntry.mk "FerroLean.Src.FerroUICApiBase.SelectedFunctions.a_function_that_is_called_is_there" "CApi/Build" "src/FerroUI.CApi.Base/build.rs" "L1-L90" "Every generated function of the base that a library names is compiled into it.",
+  LawEntry.mk "FerroLean.Src.FerroUICApiControls.SelectedFunctions.what_is_no_function_stays" "CApi/Build" "src/FerroUI.CApi.Controls/build.rs" "L1-L90" "The structs and conversions of the generated file of the controls stay, whatever functions are selected.",
   LawEntry.mk "FerroLean.Src.FerroUIReactiveUI.ComparersFiles.comparers_mod_module_exports_contract" "dataReactiveDi" "src/FerroUI.ReactiveUI/comparers/mod.rs" "L6-L23" "mod.rs: 12 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.FerroUIReactiveUI.ComparersFiles.comparers_ordered_comparer_ordered_comparer_type_wrapper_type_contract" "dataReactiveDi" "src/FerroUI.ReactiveUI/comparers/ordered_comparer.rs" "L23-L48" "ordered_comparer.rs (`OrderedComparerTypeWrapper` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",
   LawEntry.mk "FerroLean.Src.FerroUIReactiveUI.ComparersFiles.comparers_ordered_comparer_t_ordered_comparer_type_contract" "dataReactiveDi" "src/FerroUI.ReactiveUI/comparers/ordered_comparer_t.rs" "L22-L47" "ordered_comparer_t.rs (`OrderedComparer` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws.",

@@ -481,7 +481,7 @@ fn differential_full_text_stack_against_lean_oracle() {
 /// Cross-validates full-codebase proofs & regression fixes against the
 /// `FerroLean` executable Lean 4 oracle:
 /// - `BidiDictionary::add` atomic duplicate validation preserves bijection on panic recovery
-/// - 184-crate / 10-domain 100% codebase catalog completeness (`codebase_unit_count`)
+/// - 195-crate / 10-domain 100% codebase catalog completeness (`codebase_unit_count`)
 /// - Dock, TreeDataGrid, Behaviors, Controls, DynamicData, ReactiveUI, DI, CApi, Markup,
 ///   MCP, BSON, VNC, Vulkan, QR, Headless, Wayland, and Brotli oracle laws.
 #[test]
@@ -507,7 +507,7 @@ fn differential_full_codebase_against_lean_oracle() {
     let mut queries = Vec::new();
     let mut expected = Vec::new();
     for &(q, exp) in &[
-        ("codebase_unit_count", "195"),
+        ("codebase_unit_count", "204"),
         ("dock_resize 5000 5000 4500 1000 9000 2000 9000", "8000 2000"),
         ("tdg_cell_end 3 -5 6", "0"),
         ("tdg_move_index 1 1 4 2", "4"),

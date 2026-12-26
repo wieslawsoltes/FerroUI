@@ -18,6 +18,7 @@ fn zeroed<T: Copy>() -> T {
 #[test]
 fn generated_functions_0() {
     assert!(unsafe { ferro_native_mac_overlay_frame_metrics(zeroed(), 0.0, std::ptr::null_mut()) } < 0, "ferro_native_mac_overlay_frame_metrics");
+    assert!(unsafe { ferro_ferro_native_rendering_mode_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ferro_native_rendering_mode_to_string");
     assert!(unsafe { ferro_mac_overlay_tile_frame_metrics(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_tile_frame_metrics");
     assert!(unsafe { ferro_mac_overlay_tile_layer_kind(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_tile_layer_kind");
     assert!(unsafe { ferro_mac_overlay_tile_is_visible(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_tile_is_visible");

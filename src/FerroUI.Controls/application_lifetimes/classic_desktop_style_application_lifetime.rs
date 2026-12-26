@@ -3,6 +3,8 @@ use super::{
     IClassicDesktopStyleApplicationLifetime, IControlledApplicationLifetime, ISetupApplicationLifetime,
     ShutdownRequestedEventArgs,
 };
+#[cfg(feature = "language-binding")]
+use crate::language_binding::MainLoopHost;
 use crate::platform::IPlatformLifetimeEventsImpl;
 use crate::{AppBuilder, ShutdownMode, Window, WindowCloseReason};
 use ferroui_base::reactive::{CompositeDisposable, Disposable, IDisposable, Subscription};
@@ -42,6 +44,8 @@ pub struct ClassicDesktopStyleApplicationLifetime {
     args: RefCell<Option<Vec<String>>>,
     shutdown_mode: Cell<ShutdownMode>,
     main_window: RefCell<Option<Ref<Window>>>,
+    #[cfg(feature = "language-binding")]
+    main_loop_host: Cell<Option<MainLoopHost>>,
 }
 
 impl ClassicDesktopStyleApplicationLifetime {
@@ -65,6 +69,8 @@ impl ClassicDesktopStyleApplicationLifetime {
             args: RefCell::new(None),
             shutdown_mode: Cell::new(ShutdownMode::default()),
             main_window: RefCell::new(None),
+            #[cfg(feature = "language-binding")]
+            main_loop_host: Cell::new(None),
         })
     }
 
@@ -275,8 +281,7 @@ impl ClassicDesktopStyleApplicationLifetime {
             handler(&startup_args);
         }
 
-        let dispatcher = Dispatcher::ui_thread();
-        let runs_main_loop = dispatcher.supports_run_loops();
+        let runs_main_loop = self.has_main_loop();
 
         // The token source exists exactly while a main loop can be exited:
         // without run loops there is no loop for a shutdown to exit.
@@ -291,13 +296,56 @@ impl ClassicDesktopStyleApplicationLifetime {
             // source already; the loop must not start then.
             let token = self.cts.borrow().clone();
             if let Some(token) = token {
-                dispatcher.main_loop(&token);
+                self.run_main_loop(&token);
             }
         }
 
         // The process exit code is the caller's to set (the reference sets
         // the exit code of the environment here).
         self.exit_code.get()
+    }
+
+    /// Whether a main loop can be run.
+    fn has_main_loop(&self) -> bool {
+        #[cfg(feature = "language-binding")]
+        if self.main_loop_host.get().is_some() {
+            return true;
+        }
+        Dispatcher::ui_thread().supports_run_loops()
+    }
+
+    fn run_main_loop(&self, token: &CancellationToken) {
+        #[cfg(feature = "language-binding")]
+        if let Some(host) = self.main_loop_host.get() {
+            return (host.run)();
+        }
+        Dispatcher::ui_thread().main_loop(token);
+    }
+
+    fn end_dispatcher(&self) {
+        #[cfg(feature = "language-binding")]
+        if let Some(host) = self.main_loop_host.get() {
+            return (host.end)();
+        }
+        Dispatcher::ui_thread().invoke_shutdown();
+    }
+
+    /// Has another dispatcher than that of FerroUI run the main loop.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn set_main_loop_host(&self, host: MainLoopHost) {
+        self.main_loop_host.set(Some(host));
+    }
+
+    /// Asks for a shutdown as a platform does; one that was disposed is not asked any more. Returns
+    /// whether somebody cancelled it.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn request_shutdown(&self, is_os_shutdown: bool) -> bool {
+        let e = ShutdownRequestedEventArgs::with_is_os_shutdown(is_os_shutdown);
+        let is_listening = self.global_events_subscriptions.borrow().is_some();
+        if is_listening {
+            self.on_shutdown_requested(&e);
+        }
+        e.cancel()
     }
 
     fn show_main_window(&self) {
@@ -335,7 +383,7 @@ impl ClassicDesktopStyleApplicationLifetime {
             }
 
             if self.is_shutting_down.get() {
-                panic!("Application is already shutting down.");
+                ferroui_base::refuse!(State, return false, "Application is already shutting down.");
             }
         }
 
@@ -398,7 +446,7 @@ impl Drop for ShutdownScope<'_> {
             if let Some(cts) = cts {
                 cts.cancel();
             }
-            Dispatcher::ui_thread().invoke_shutdown();
+            self.lifetime.end_dispatcher();
         }
     }
 }

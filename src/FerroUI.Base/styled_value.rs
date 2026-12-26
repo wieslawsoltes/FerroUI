@@ -112,24 +112,23 @@ impl<T: ObjectType> StyledValue for Ref<T> {
     }
 }
 
-// The value types of this crate that are their own storage type.
+// The value types of this crate that are their own storage type: those many properties have, and those .NET reads in memory.
 styled_value!(
-    crate::Point, crate::Rect, crate::Size, crate::Vector, crate::Thickness, crate::CornerRadius,
-    crate::Matrix, crate::PixelRect, crate::RelativePoint, crate::RelativeRect, crate::RelativeScalar,
-    crate::media::Color, crate::media::BoxShadow, crate::media::BoxShadows, crate::input::KeyGesture,
-    crate::animation::Transitions, crate::controls::NameScopeRef, crate::styling::ThemeVariant,
-    crate::Vector3D, crate::media::FontFamily, crate::media::FontWeight, crate::media::HsvColor,
-    crate::media::FontVariationSettings,
-    crate::media::text_formatting::TextTabStops, crate::animation::SignedDuration,
-    crate::animation::RepeatBehavior, crate::animation::TimelineDuration, crate::utilities::CultureInfo,
-    crate::utilities::DateTime, crate::utilities::DateTimeOffset, crate::utilities::Decimal,
-    crate::utilities::Uri, crate::utilities::UriRef,
-    crate::interactivity::RoutedEvent, crate::data::core::ValueType, crate::numerics::Quaternion,
+    crate::media::Color, crate::media::BoxShadow, crate::media::BoxShadows, crate::animation::Transitions,
+    crate::controls::NameScopeRef, crate::styling::ThemeVariant, crate::media::FontFamily, crate::media::FontWeight,
+    crate::media::HslColor, crate::media::HsvColor, crate::animation::SignedDuration, crate::numerics::Quaternion,
 );
 
-styled_value!(impl<T> for crate::collections::FerroList<T>);
-styled_value!(impl<K, V> for crate::collections::FerroDictionary<K, V>);
+// Those few properties have.
+styled_value!(shared
+    crate::input::KeyGesture, crate::media::FontVariationSettings, crate::media::text_formatting::TextTabStops,
+    crate::animation::RepeatBehavior, crate::animation::TimelineDuration, crate::utilities::CultureInfo,
+    crate::utilities::DateTime, crate::utilities::DateTimeOffset, crate::utilities::Decimal, crate::utilities::Uri,
+    crate::utilities::UriRef, crate::interactivity::RoutedEvent, crate::data::core::ValueType,
+);
 
+styled_value!(shared impl<T> for crate::collections::FerroList<T>);
+styled_value!(shared impl<K, V> for crate::collections::FerroDictionary<K, V>);
 
 impl<T: ObjectType> StyledValue for ElementRef<T> {
     type Storage = StoredWeakRef;

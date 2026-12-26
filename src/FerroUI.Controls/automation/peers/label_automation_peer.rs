@@ -3,7 +3,9 @@ use super::{
 };
 use crate::primitives::AccessText;
 use crate::Label;
-use ferroui_base::{ferro_class, instantiate, AnyValue, FerroObjectImpl, Ref};
+use ferroui_base::data::core::ValueTypes;
+use ferroui_base::{ferro_class, instantiate, FerroObjectImpl, Ref};
+use std::borrow::Cow;
 
 /// An automation peer which represents a [`Label`].
 #[repr(C)]
@@ -28,10 +30,7 @@ impl AutomationPeerImpl for LabelAutomationPeer {
 
     fn get_name_core(this: &Self) -> Option<String> {
         let owner = ControlAutomationPeer::owner(this).cast::<Label>().expect("The owner of the peer is a label.");
-        let content = owner.content().and_then(|content| {
-            let content: &dyn AnyValue = &*content;
-            content.downcast_ref::<String>().cloned()
-        });
+        let content = owner.content().and_then(|content| ValueTypes::text_of(&*content).map(Cow::into_owned));
 
         match content {
             Some(content) if !content.is_empty() => {

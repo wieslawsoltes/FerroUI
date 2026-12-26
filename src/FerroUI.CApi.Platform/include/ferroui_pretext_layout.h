@@ -52,6 +52,10 @@ typedef struct FerroPretextLayoutWrapMetrics {
 extern "C" {
 #endif
 
+// Calls `ferroui_pretext_layout::LayoutError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_layout_error_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_pretext_layout::ColumnFlowLayout::layout_into_columns`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_column_flow_layout_layout_into_columns(FerroHandle prepared, const FerroPretextLayoutRectObstacle* columns, int64_t columns_count, const FerroPretextLayoutRectObstacle* rectangles, int64_t rectangles_count, const FerroPretextLayoutCircleObstacle* circles, int64_t circles_count, double line_height, double min_slot_width, FerroHandle* buffer, int64_t capacity, int64_t* count);
@@ -67,6 +71,14 @@ FerroStatus ferro_rect_obstacle_bottom(const FerroPretextLayoutRectObstacle* thi
 // Calls `ferroui_pretext_layout::Interval::width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_interval_width(const FerroPretextLayoutInterval* this, double* out);
+
+// Calls `ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_obstacle_layout_helper_carve_text_line_slots(FerroPretextLayoutInterval base_slot, const FerroPretextLayoutInterval* blocked, int64_t blocked_count, double min_slot_width, FerroPretextLayoutInterval* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_pretext_layout::ObstacleLayoutHelper::carve_text_line_slots`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_obstacle_layout_helper_carve_text_line_slots_view(FerroPretextLayoutInterval base_slot, const FerroPretextLayoutInterval* blocked, int64_t blocked_count, double min_slot_width, FerroSlice* out);
 
 // Calls `ferroui_pretext_layout::ObstacleLayoutHelper::circle_interval_for_band`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

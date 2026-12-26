@@ -143,10 +143,13 @@ impl IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObj
                 ));
             }
         }
-        let feature = self
-            .feature
-            .as_ref()
-            .unwrap_or_else(|| panic!("Importing this platform handle is not supported."));
+        let Some(feature) = &self.feature else {
+            ferroui_base::refuse!(
+                NotSupported,
+                return ferroui_base::platform::refused_image(),
+                "Importing this platform handle is not supported."
+            )
+        };
         Rc::new(GraphiteVulkanImportedImage {
             gr_context: self.gr_context.clone(),
             context: self.context.clone(),
@@ -156,10 +159,13 @@ impl IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObj
     }
 
     fn import_semaphore(&self, handle: Rc<dyn IPlatformHandle>) -> Rc<dyn IPlatformRenderInterfaceImportedSemaphore> {
-        let feature = self
-            .feature
-            .as_ref()
-            .unwrap_or_else(|| panic!("Importing semaphores is not supported."));
+        let Some(feature) = &self.feature else {
+            ferroui_base::refuse!(
+                NotSupported,
+                return ferroui_base::platform::refused_semaphore(),
+                "Importing semaphores is not supported."
+            )
+        };
         Rc::new(GraphiteVulkanImportedSemaphore { inner: RefCell::new(Some(feature.import_semaphore(handle))) })
     }
 
@@ -167,7 +173,11 @@ impl IExternalObjectsRenderInterfaceContextFeature for GraphiteVulkanExternalObj
         &self,
         _image: Arc<dyn ICompositionImportableSharedGpuContextImage>,
     ) -> Rc<dyn IPlatformRenderInterfaceImportedImage> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_image(),
+            "Specified method is not supported."
+        )
     }
 
     fn get_synchronization_capabilities(
@@ -293,7 +303,11 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanLeasedNtImage {
     }
 
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_semaphores(
@@ -301,7 +315,11 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanLeasedNtImage {
         _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_timeline_semaphores(
@@ -311,25 +329,24 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanLeasedNtImage {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 }
 
 struct GraphiteVulkanImportedSemaphore {
     inner: RefCell<Option<Rc<dyn IVulkanExternalSemaphore>>>,
-}
-
-impl GraphiteVulkanImportedSemaphore {
-    fn inner(&self) -> Rc<dyn IVulkanExternalSemaphore> {
-        self.inner
-            .borrow()
-            .clone()
-            .unwrap_or_else(|| panic!("Cannot access a disposed object.\nObject name: 'IVulkanExternalSemaphore'."))
-    }
 }
 
 impl IPlatformRenderInterfaceImportedObject for GraphiteVulkanImportedSemaphore {
@@ -346,13 +363,11 @@ impl IPlatformRenderInterfaceImportedSemaphore for GraphiteVulkanImportedSemapho
     }
 }
 
+/// The imported semaphore behind the contract, none where another backend imported it or it is disposed.
 fn imported_semaphore(
     semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
-) -> &GraphiteVulkanImportedSemaphore {
-    semaphore
-        .as_any()
-        .downcast_ref::<GraphiteVulkanImportedSemaphore>()
-        .unwrap_or_else(|| panic!("The semaphore was not imported by the Graphite Vulkan Skia GPU."))
+) -> Option<Rc<dyn IVulkanExternalSemaphore>> {
+    semaphore.as_any().downcast_ref::<GraphiteVulkanImportedSemaphore>()?.inner.borrow().clone()
 }
 
 struct GraphiteVulkanImportedImage {
@@ -372,7 +387,11 @@ impl IPlatformRenderInterfaceImportedObject for GraphiteVulkanImportedImage {
 
 impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanImportedImage {
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_semaphores(
@@ -380,10 +399,24 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanImportedImage {
         wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        let inner = self.inner.borrow().clone().unwrap_or_else(|| panic!("The imported image has been disposed."));
+        let Some(inner) = self.inner.borrow().clone() else {
+            ferroui_base::refuse!(
+                State,
+                return ferroui_base::platform::refused_bitmap(),
+                "The imported image has been disposed."
+            )
+        };
+        let (Some(wait), Some(signal)) = (imported_semaphore(wait_for_semaphore), imported_semaphore(signal_semaphore))
+        else {
+            ferroui_base::refuse!(
+                Argument,
+                return ferroui_base::platform::refused_bitmap(),
+                "The semaphore was not imported by the Graphite Vulkan Skia GPU."
+            )
+        };
         let info = inner.info();
 
-        imported_semaphore(wait_for_semaphore).inner().submit_wait_semaphore();
+        wait.submit_wait_semaphore();
         let queue_family = self.context.device().graphics_queue_family_index();
         let backend_texture = graphite_backend_texture(&info, queue_family);
         let color_type = if self.properties.format == PlatformGraphicsExternalImageFormat::R8G8B8A8UNorm {
@@ -400,14 +433,20 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanImportedImage {
                 None,
             )
         });
-        let surface =
-            surface.unwrap_or_else(|| panic!("Unable to create a Graphite surface for the external Vulkan image."));
-        let image = graphite::surfaces::as_image_copy(&surface, None, Mipmapped::No)
-            .unwrap_or_else(|| panic!("Unable to snapshot the external Vulkan image on Graphite."));
+        let image = surface
+            .as_ref()
+            .and_then(|surface| graphite::surfaces::as_image_copy(surface, None, Mipmapped::No));
+        let Some(image) = image else {
+            ferroui_base::refuse!(
+                State,
+                return ferroui_base::platform::refused_bitmap(),
+                "Unable to snapshot the external Vulkan image on Graphite."
+            )
+        };
         self.gr_context.flush();
         drop(surface);
         drop(backend_texture);
-        imported_semaphore(signal_semaphore).inner().submit_signal_semaphore();
+        signal.submit_signal_semaphore();
 
         Arc::new(ImmutableBitmap::from_image(image, None))
     }
@@ -419,11 +458,19 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanImportedImage {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 }
 
@@ -541,7 +588,11 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanAhbImage {
     }
 
     fn snapshot_with_keyed_mutex(&self, _acquire_index: u32, _release_index: u32) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_semaphores(
@@ -549,7 +600,11 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanAhbImage {
         _wait_for_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
     ) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_timeline_semaphores(
@@ -559,10 +614,18 @@ impl IPlatformRenderInterfaceImportedImage for GraphiteVulkanAhbImage {
         _signal_semaphore: &Rc<dyn IPlatformRenderInterfaceImportedSemaphore>,
         _signal_value: u64,
     ) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 
     fn snapshot_with_automatic_sync(&self) -> Arc<SharedBitmapImpl> {
-        panic!("Specified method is not supported.");
+        ferroui_base::refuse!(
+            NotSupported,
+            ferroui_base::platform::refused_bitmap(),
+            "Specified method is not supported."
+        )
     }
 }

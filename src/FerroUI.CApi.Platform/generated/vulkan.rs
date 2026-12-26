@@ -165,6 +165,22 @@ pub unsafe extern "C" fn ferro_vulkan_create_khr_render_target(surface: FerroHan
     })
 }
 
+/// Calls `ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities` (generated; see `include/ferroui_vulkan.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_vulkan_context_external_objects_feature_get_synchronization_capabilities(this: FerroHandle, image_handle_type: *const c_char, image_handle_type_length: i64, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let image_handle_type = unsafe { shim::text(image_handle_type, image_handle_type_length) }?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_vulkan::IVulkanContextExternalObjectsFeature, _>(this, |receiver| {
+            let result = ::ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities(receiver, image_handle_type);
+            out.set(::ferroui_capi_base::enums::composition_gpu_imported_image_synchronization_capabilities_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vulkan::IVulkanContextExternalObjectsFeature::import_image` (generated; see `include/ferroui_vulkan.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_i_vulkan_context_external_objects_feature_import_image(this: FerroHandle, handle: FerroHandle, properties: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1010,7 +1026,7 @@ pub unsafe extern "C" fn ferro_sync_fd_ownership_from_raw_fd(fd: i32, out: *mut 
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership::from_raw_fd(fd);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership>(result));
         Ok(())
     })
 }
@@ -1022,7 +1038,7 @@ pub unsafe extern "C" fn ferro_sync_fd_ownership_on_vk_import_result(this: Ferro
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership>(this)?;
         let result = ::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership::on_vk_import_result(receiver, vk_succeeded);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership>(result));
         Ok(())
     })
 }
@@ -1047,7 +1063,7 @@ pub unsafe extern "C" fn ferro_sync_fd_ownership_mark_closed(this: FerroHandle, 
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership>(this)?;
         let result = ::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership::mark_closed(receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vulkan::android_hardware_buffer::SyncFdOwnership>(result));
         Ok(())
     })
 }
@@ -1231,6 +1247,20 @@ pub unsafe extern "C" fn ferro_vulkan_error_throw_on_error(func_name: *const c_c
     })
 }
 
+/// Calls `ferroui_vulkan::VulkanError::to_string` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vulkan_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::VulkanError, _>(this, |receiver| {
+            let result = ::ferroui_vulkan::VulkanError::to_string(receiver);
+            buffer.set(&result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vulkan::VulkanFrameCompletionQueue::new` (generated; see `include/ferroui_vulkan.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_vulkan_frame_completion_queue_new(context: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -1359,6 +1389,18 @@ pub unsafe extern "C" fn ferro_version_new(major: i32, minor: i32, build: i32, o
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_vulkan::Version::new(major, minor, build);
         out.set(crate::vulkan::FerroVulkanVersion::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::Version::to_string` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_version_to_string(this: *const crate::vulkan::FerroVulkanVersion, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let receiver = unsafe { shim::value(this) }?.into_rust()?;
+        let result = ::ferroui_vulkan::Version::to_string(&receiver);
+        buffer.set(&result)?;
         Ok(())
     })
 }
@@ -1494,6 +1536,79 @@ pub unsafe extern "C" fn ferro_vulkan_platform_graphics_try_create(options: Ferr
             out.set(::ferroui_capi_base::opaque::optional_insert_arc::<::ferroui_vulkan::VulkanPlatformGraphics>(result));
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec::value_equals` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_image_spec_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec::value_hash` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_image_spec_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::VulkanAdapterTelemetry::value_equals` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vulkan_adapter_telemetry_value_equals(this: FerroHandle, other: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::VulkanAdapterTelemetry, _>(this, |receiver| {
+            ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::VulkanAdapterTelemetry, _>(other, |other| {
+                let result = ::std::cmp::PartialEq::eq(receiver, other);
+                out.set(result);
+                Ok(())
+            })?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::VulkanAdapterTelemetry::value_hash` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vulkan_adapter_telemetry_value_hash(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vulkan::VulkanAdapterTelemetry, _>(this, |receiver| {
+            let result = shim::hash(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vulkan::VulkanAdapterTelemetry::value_default` (generated; see `include/ferroui_vulkan.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vulkan_adapter_telemetry_value_default(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::std::default::Default::default();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vulkan::VulkanAdapterTelemetry>(result));
         Ok(())
     })
 }

@@ -1,3 +1,4 @@
+use ferroui_base::utilities::SharedSort;
 use super::{
     Flex, FlexAlignContent, FlexAlignItems, FlexBasisKind, FlexDirection, FlexJustifyContent, FlexWrap,
 };
@@ -11,7 +12,7 @@ use ferroui_base::utilities::math_utilities::max as math_max;
 use ferroui_base::utilities::MathUtilities;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, instantiate, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroProperty, Point, Rect,
-    Ref, Size, StyledElementImpl, StyledProperty, Visual, VisualImpl,
+    Ref, Size, StyledElementImpl, StyledProperty, Upcast, Visual, VisualImpl,
 };
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -29,6 +30,8 @@ pub struct FlexPanel {
     state: FlexLayoutState,
     child_visibility_subscriptions: RefCell<HashMap<Ref<Control>, Rc<dyn IDisposable>>>,
     visible_children: RefCell<Option<Rc<[Ref<Control>]>>>,
+    /// A child was added, removed, shown, hidden or given another order since `visible_children` was made.
+    visible_children_dirty: Cell<bool>,
 }
 
 ferro_class!(FlexPanel: Panel);
@@ -107,20 +110,32 @@ impl FlexPanel {
         ]);
 
         Panel::affects_parent_arrange::<FlexPanel>(&[Flex::align_self_property().as_property()]);
+
+        Flex::order_property()
+            .changed()
+            .add_class_handler::<Layoutable>(|child, _| {
+                let visual: &Visual = child.upcast();
+                if let Some(panel) = visual.visual_parent().and_then(|parent| parent.cast::<FlexPanel>()) {
+                    panel.invalidate_visible_children();
+                }
+            })
+            .detach();
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
             state: FlexLayoutState::default(),
             child_visibility_subscriptions: RefCell::new(HashMap::new()),
             visible_children: RefCell::new(None),
+            visible_children_dirty: Cell::new(false),
         }
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The direction of the panel's main-axis, determining the orientation
@@ -380,22 +395,30 @@ impl FlexPanel {
     }
 
     fn on_child_visibility_changed(&self, _is_visible: bool) {
-        self.update_visible_children();
+        self.invalidate_visible_children();
+    }
+
+    fn invalidate_visible_children(&self) {
+        self.visible_children_dirty.set(true);
+        self.invalidate_measure();
     }
 
     fn update_visible_children(&self) {
         let mut visible_children: Vec<Ref<Control>> =
             self.children().snapshot().iter().filter(|child| child.is_visible()).cloned().collect();
         // A stable sort: items with the same order keep their source order.
-        visible_children.sort_by_key(|child| Flex::get_order(child));
+        visible_children.sort_shared_by_key(|child| Flex::get_order(child));
         *self.visible_children.borrow_mut() = Some(visible_children.into());
-
-        self.invalidate_measure();
     }
 }
 
 impl LayoutableImpl for FlexPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
+        if this.visible_children_dirty.replace(false) {
+            this.update_visible_children();
+            // The arrangement may be marked valid after the list changed during a measure it started.
+            this.invalidate_arrange();
+        }
         let Some(children) = this.non_empty_visible_children() else {
             this.state.lines.borrow_mut().clear();
             this.state.measure_count.set(this.state.measure_count.get().wrapping_add(1));
@@ -635,11 +658,11 @@ impl PanelImpl for FlexPanel {
                 });
             let previous = this.child_visibility_subscriptions.borrow_mut().insert(new_item.clone(), subscription);
             if previous.is_some() {
-                panic!("An item with the same key has already been added.");
+                ferroui_base::refuse!(Argument, return, "An item with the same key has already been added.");
             }
         }
 
-        this.update_visible_children();
+        this.invalidate_visible_children();
     }
 }
 

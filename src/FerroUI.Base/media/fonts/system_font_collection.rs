@@ -3,9 +3,7 @@ use std::rc::Rc;
 
 use crate::media::fonts::font_collection_base::equals_ordinal_ignore_case;
 use crate::media::fonts::{FontCollectionBase, FontCollectionBaseImpl, FontCollectionKey};
-use crate::media::{
-    FontFamily, FontManager, FontSimulations, FontStretch, FontStyle, FontWeight, GlyphTypeface, Typeface,
-};
+use crate::media::{FontFamily, FontManager, FontStretch, FontStyle, FontWeight, GlyphTypeface, Typeface};
 use crate::platform::IFontManagerImpl;
 use crate::utilities::Locale;
 
@@ -98,7 +96,9 @@ impl FontCollectionBaseImpl for SystemFontCollection {
 
         let platform_family_name = platform_typeface.family_name();
 
-        let glyph_typeface = GlyphTypeface::try_create(platform_typeface, FontSimulations::None)?;
+        // The system may have slanted or emboldened the face itself.
+        let simulations = platform_typeface.font_simulations();
+        let glyph_typeface = GlyphTypeface::try_create(platform_typeface, simulations)?;
 
         // Add to cache with platform typeface family name first
         FontCollectionBase::try_add_glyph_typeface_by_name(
@@ -167,7 +167,9 @@ impl FontCollectionBaseImpl for SystemFontCollection {
             }
         }
 
-        let glyph_typeface = GlyphTypeface::try_create(platform_typeface, FontSimulations::None)?;
+        // The system may have slanted or emboldened the face itself.
+        let simulations = platform_typeface.font_simulations();
+        let glyph_typeface = GlyphTypeface::try_create(platform_typeface, simulations)?;
 
         // Register in the cache so future lookups can short-circuit through the cache sweep of
         // the character match without re-invoking the platform.

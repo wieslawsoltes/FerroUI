@@ -38,6 +38,9 @@ use std::ops::Deref;
 use std::rc::{Rc, Weak};
 use std::sync::{OnceLock, RwLock};
 
+/// `construct_in` beside `construct`, and the objects that are made with it.
+pub use ferroui_ident_macros::{constructor, instantiate};
+
 /// The identity of a class: what a type check (`is::<T>()`, `cast::<T>()`,
 /// `downcast_ref::<T>()`) compares. One static per class, made by
 /// [`ferro_class!`]; the [`TypeInfo`] of the class points to it.
@@ -83,6 +86,26 @@ impl fmt::Debug for TypeIdentity {
     }
 }
 
+/// The classes most type checks ask for, a bit each. A type carries the bits of all of them it derives from, so that such a check reads
+/// one number instead of going from base to base. A class takes one with `const __KIND` beside its `ferro_class!`, and no class but the one
+/// a bit is named after may take it.
+#[doc(hidden)]
+pub mod type_kinds {
+    pub const FERRO_OBJECT: u16 = 1 << 0;
+    pub const STYLED_ELEMENT: u16 = 1 << 1;
+    pub const VISUAL: u16 = 1 << 2;
+    pub const LAYOUTABLE: u16 = 1 << 3;
+    pub const INTERACTIVE: u16 = 1 << 4;
+    pub const INPUT_ELEMENT: u16 = 1 << 5;
+    pub const CONTROL: u16 = 1 << 6;
+    pub const TEMPLATED_CONTROL: u16 = 1 << 7;
+    pub const CONTENT_CONTROL: u16 = 1 << 8;
+    pub const PANEL: u16 = 1 << 9;
+    pub const CONTENT_PRESENTER: u16 = 1 << 10;
+    pub const ITEMS_CONTROL: u16 = 1 << 11;
+    pub const TOP_LEVEL: u16 = 1 << 12;
+}
+
 /// Describes a class (or a non-instantiable type that owns attached
 /// properties): its name, where it is declared, its base class, how to
 /// initialise it and how to create an instance of it.
@@ -104,6 +127,12 @@ pub struct TypeInfo {
     /// ([`with_first_use_properties`](Self::with_first_use_properties)).
     #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     first_use_properties: Option<fn()>,
+    /// The size of the virtual table of the class ([`with_table_size`](Self::with_table_size)).
+    #[cfg(feature = "language-binding")]
+    table_size: usize,
+    /// The change handler in the virtual table of the class ([`with_change_handler`](Self::with_change_handler)).
+    #[cfg(feature = "language-binding")]
+    change_handler: Option<crate::language_binding::Handler>,
     handles: Option<fn() -> [TypeId; 2]>,
     #[cfg(not(ferroui_no_reflection))]
     handle_registration: Option<fn()>,
@@ -113,6 +142,8 @@ pub struct TypeInfo {
     /// What the change handlers of the class itself do with an inherited value
     /// ([`ChangeHandlerLayer`]).
     change_handlers: ChangeHandlerLayer,
+    /// The classes of [`type_kinds`] that this type is or derives from.
+    kinds: u16,
 }
 
 /// What the change handlers of one class (`on_property_changed` and
@@ -152,6 +183,9 @@ pub enum ChangeHandlerLayer {
 #[derive(Clone, Copy)]
 pub struct InheritedReactions {
     property: fn(&'static FerroProperty) -> InheritedReaction,
+    /// The statement holds for the properties that do not inherit too.
+    #[cfg(feature = "language-binding")]
+    every: bool,
 }
 
 /// What the change handlers of a class do with a change of one inherited property
@@ -163,9 +197,10 @@ pub enum InheritedReaction {
     /// They react, or may.
     Always,
     /// They react for an object only while the question is `true` for it: a state of the object
-    /// (the transitions of an animatable, the listeners of an event). The question is only
-    /// asked for objects of the class that states it and of classes derived from it.
-    While(fn(&FerroObject) -> bool),
+    /// (the transitions of an animatable, the listeners of an event), which may be one for the
+    /// property the question names. It is only asked for objects of the class that states it and
+    /// of classes derived from it.
+    While(fn(&FerroObject, &'static FerroProperty) -> bool),
 }
 
 impl From<bool> for InheritedReaction {
@@ -182,7 +217,41 @@ impl InheritedReactions {
     /// The reaction of the handlers to each inherited property. The answer for a property
     /// never changes.
     pub const fn to(property: fn(&'static FerroProperty) -> InheritedReaction) -> Self {
-        Self { property }
+        Self {
+            property,
+            #[cfg(feature = "language-binding")]
+            every: false,
+        }
+    }
+
+    /// States the same for every property, also one that does not inherit: for a property answered with
+    /// [`InheritedReaction::Never`] the handlers of the class do nothing with any change of it, wherever it comes from.
+    #[doc(hidden)]
+    pub const fn for_every_property(self) -> Self {
+        Self {
+            property: self.property,
+            #[cfg(feature = "language-binding")]
+            every: true,
+        }
+    }
+
+    /// What the handlers of a class react to among all properties, stated for a language binding only (`binding_reactions` in
+    /// [`ferro_overrides!`](crate::ferro_overrides)): without one there is no statement, and nothing of it is in the executable.
+    #[doc(hidden)]
+    pub const fn for_binding(property: fn(&'static FerroProperty) -> InheritedReaction) -> Option<Self> {
+        #[cfg(feature = "language-binding")]
+        return Some(Self { property, every: true });
+        #[cfg(not(feature = "language-binding"))]
+        {
+            let _ = property;
+            None
+        }
+    }
+
+    /// The reaction to a change of `property`, wherever it comes from.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn reaction_to_any(&self, property: &'static FerroProperty) -> InheritedReaction {
+        if self.every { (self.property)(property) } else { InheritedReaction::Always }
     }
 
     #[inline]
@@ -242,6 +311,10 @@ impl TypeInfo {
             constructor: None,
             #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
             first_use_properties: None,
+            #[cfg(feature = "language-binding")]
+            table_size: 0,
+            #[cfg(feature = "language-binding")]
+            change_handler: None,
             handles: None,
             #[cfg(not(ferroui_no_reflection))]
             handle_registration: None,
@@ -249,7 +322,28 @@ impl TypeInfo {
             #[cfg(not(ferroui_no_reflection))]
             markup: None,
             change_handlers: ChangeHandlerLayer::Unknown,
+            kinds: match base {
+                Some(base) => base.kinds,
+                None => 0,
+            },
         }
+    }
+
+    /// Gives the class its bit of [`type_kinds`], 0 for one that has none.
+    #[doc(hidden)]
+    pub const fn with_kind(mut self, kind: u16) -> Self {
+        self.kinds |= kind;
+        self
+    }
+
+    /// Whether this type is the class `T` or derives from it.
+    #[inline]
+    pub(crate) fn is<T: ObjectType>(&self) -> bool {
+        if T::KIND != 0 {
+            debug_assert_eq!(self.kinds & T::KIND != 0, self.derives_from(T::IDENTITY), "the kinds of a type are those of its bases");
+            return self.kinds & T::KIND != 0;
+        }
+        self.derives_from(T::IDENTITY)
     }
 
     /// States the identity of the class ([`TypeIdentity`]): its own static,
@@ -266,11 +360,6 @@ impl TypeInfo {
         self.identity
     }
 
-    /// Whether this type is the class with the identity `identity` or derives
-    /// from it: the type check of `is::<T>()` with `T::IDENTITY`, which, unlike
-    /// [`is_assignable_from`](Self::is_assignable_from) with `T::TYPE`, does not
-    /// keep the initialisation, the constructor and the markup metadata of `T`
-    /// in the executable (#612).
     /// Whether this type or a type it derives from is named `name`: the type check of a
     /// selector that knows a class by its name alone.
     pub fn is_or_derives_from_named(&self, name: &str) -> bool {
@@ -284,6 +373,11 @@ impl TypeInfo {
         false
     }
 
+    /// Whether this type is the class with the identity `identity` or derives
+    /// from it: the type check of `is::<T>()` with `T::IDENTITY`, which, unlike
+    /// [`is_assignable_from`](Self::is_assignable_from) with `T::TYPE`, does not
+    /// keep the initialisation, the constructor and the markup metadata of `T`
+    /// in the executable (#612).
     #[inline]
     pub fn derives_from(&self, identity: &'static TypeIdentity) -> bool {
         let mut current = Some(self);
@@ -375,6 +469,48 @@ impl TypeInfo {
     pub const fn with_first_use_properties(self, register: Option<fn()>) -> Self {
         let _ = register;
         self
+    }
+
+    /// States the size of the virtual table of the class, which a binding that makes a copy of the table with
+    /// functions of its own has to know. Only with the feature `language-binding`. Set by [`ferro_class!`] for
+    /// every class.
+    #[doc(hidden)]
+    #[cfg_attr(not(feature = "language-binding"), allow(unused_mut, unused_variables))]
+    pub const fn with_table_size(mut self, size: usize) -> Self {
+        #[cfg(feature = "language-binding")]
+        {
+            self.table_size = size;
+        }
+        self
+    }
+
+    /// The size of the virtual table of the class; none for a type that is no class, and for a class made at run
+    /// time, which has the table of the class it derives from.
+    #[cfg(feature = "language-binding")]
+    pub fn table_size(&self) -> Option<usize> {
+        (self.table_size != 0).then_some(self.table_size)
+    }
+
+    /// States the change handler of the class (`on_property_changed` of its [`FerroObjectImpl`](crate::FerroObjectImpl)), where it has one and
+    /// overrides nothing that is called before it. Only with the feature `language-binding`. Set by [`ferro_class!`] for every class.
+    #[doc(hidden)]
+    #[cfg_attr(not(feature = "language-binding"), allow(unused_mut))]
+    pub const fn with_change_handler<T: crate::FerroObjectImpl>(mut self) -> Self {
+        #[cfg(feature = "language-binding")]
+        if let Some(overrides) = T::__OVERRIDES {
+            if __names(overrides, "on_property_changed") && !__names(overrides, "on_property_changed_core") {
+                // SAFETY: the handler of a class is only called for its objects (`language_binding::find_layers`).
+                self.change_handler = Some(|this, change| T::on_property_changed(unsafe { cast_this::<crate::FerroObject, T>(this) }, change));
+            }
+        }
+        self
+    }
+
+    /// The change handler of the class itself. `None` for one that overrides none, or of which that is not known, and for one that hears a change
+    /// before its handler is called.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn change_handler(&self) -> Option<crate::language_binding::Handler> {
+        self.change_handler
     }
 
     /// States the Rust types of the handle of the class and of its nullable
@@ -1038,6 +1174,9 @@ pub trait ClassDefaults {
     const __FIRST_USE_PROPERTIES: Option<fn()> = None;
 
     #[doc(hidden)]
+    const __KIND: u16 = 0;
+
+    #[doc(hidden)]
     #[inline]
     fn __register_interfaces() {}
 
@@ -1090,10 +1229,16 @@ pub trait DefaultConstructible: ObjectType {
 /// handles of its base classes and to its nullable form). The conversions
 /// are registered when the thread first uses untyped conversions.
 #[doc(hidden)]
-#[cold]
+#[inline]
 pub fn __register_class<T: ObjectType>() {
-    TypeInfo::register(T::TYPE);
-    crate::data::core::ValueTypes::register_deferred(crate::data::core::ValueTypes::register_object::<T>);
+    /// One function for all classes (docs/binary-size.md, section 4.40).
+    #[cold]
+    #[inline(never)]
+    fn register(class: &'static TypeInfo, handle: fn()) {
+        TypeInfo::register(class);
+        crate::data::core::ValueTypes::register_deferred(handle);
+    }
+    register(T::TYPE, crate::data::core::ValueTypes::register_object::<T>);
 }
 
 /// Access to the embedded base-class data of an object.
@@ -1115,7 +1260,7 @@ pub trait Upcast<T: ?Sized> {
 ///   pointer to `Self` is a valid pointer to every class in its ancestor
 ///   chain;
 /// * `VTable` likewise starts with `Parent::VTable` at offset zero;
-/// * values of `Self` are only created through [`instantiate`] (class structs
+/// * values of `Self` are only created through [`instantiate`](fn@instantiate) (class structs
 ///   have a private `base` field and `construct`-style constructors that are
 ///   only meaningful inside `instantiate`).
 pub unsafe trait ObjectType: StaticType + Upcast<FerroObject> + Sized {
@@ -1138,6 +1283,10 @@ pub unsafe trait ObjectType: StaticType + Upcast<FerroObject> + Sized {
     /// the executable (#612).
     const IDENTITY: &'static TypeIdentity;
 
+    /// The bit of the class in [`type_kinds`], 0 for a class without one.
+    #[doc(hidden)]
+    const KIND: u16 = 0;
+
     /// The virtual table used by instances whose most-derived class is `Self`.
     fn vtable() -> &'static Self::VTable;
 
@@ -1155,7 +1304,7 @@ pub unsafe trait ObjectType: StaticType + Upcast<FerroObject> + Sized {
     ///
     /// Later calls only read a thread-local flag.
     ///
-    /// Generated by `ferro_class!`. Called by [`instantiate`], so a class
+    /// Generated by `ferro_class!`. Called by [`instantiate`](fn@instantiate), so a class
     /// that has an instance on the thread is initialised, and through
     /// [`TypeInfo::ensure_class_init`] by property accessors and the property
     /// registry, for classes that have none.
@@ -1309,6 +1458,15 @@ impl<T: ObjectType> Ref<T> {
         self.ptr
     }
 
+    /// The addresses the whole object lies at, whatever its class is.
+    #[doc(hidden)]
+    #[inline]
+    pub fn memory(&self) -> std::ops::Range<usize> {
+        let object: &dyn Any = &*self.ptr;
+        let at = std::ptr::from_ref(object).cast::<u8>() as usize;
+        at..at + std::mem::size_of_val(object)
+    }
+
     /// Re-tags an erased handle known to point to an instance of `T` (or a subclass).
     ///
     /// # Safety
@@ -1316,6 +1474,16 @@ impl<T: ObjectType> Ref<T> {
     #[inline(always)]
     pub(crate) unsafe fn from_erased_unchecked(ptr: Rc<dyn Any>) -> Self {
         Ref { ptr, _marker: PhantomData }
+    }
+
+    /// The handle as one of class `U`.
+    ///
+    /// # Safety
+    /// The object is a `U`.
+    #[doc(hidden)]
+    #[inline(always)]
+    pub unsafe fn cast_unchecked<U: ObjectType>(self) -> Ref<U> {
+        Ref { ptr: self.ptr, _marker: PhantomData }
     }
 
     /// Converts the handle to a handle of a base class.
@@ -1378,16 +1546,7 @@ impl<T: ObjectType> Ref<T> {
     #[inline]
     pub fn is<U: ObjectType>(&self) -> bool {
         let object: &FerroObject = (**self).upcast();
-        object.get_type().derives_from(U::IDENTITY)
-    }
-
-    /// Reconstructs a `Ref<T>` from an already-validated `Rc<dyn Any>` handle.
-    ///
-    /// # Safety
-    /// `ptr` must point to an object whose runtime class derives from `T`.
-    #[inline]
-    pub(crate) unsafe fn from_checked_ptr(ptr: Rc<dyn Any>) -> Self {
-        Self { ptr, _marker: PhantomData }
+        object.get_type().is::<U>()
     }
 
     /// Creates a weak reference to the object.
@@ -1400,6 +1559,13 @@ impl<T: ObjectType> Ref<T> {
     #[inline]
     pub fn ptr_eq<U: ObjectType>(&self, other: &Ref<U>) -> bool {
         std::ptr::addr_eq(Rc::as_ptr(&self.ptr), Rc::as_ptr(&other.ptr))
+    }
+
+    /// Whether the object has more than `known` strong handles: for a binding that asks whether
+    /// anybody beside it keeps an object.
+    #[doc(hidden)]
+    pub fn has_more_handles_than(&self, known: usize) -> bool {
+        Rc::strong_count(&self.ptr) > known
     }
 
     /// The number of handles to the object, the number of weak handles to it and its address:
@@ -1427,14 +1593,6 @@ impl<T: ObjectType> Deref for Ref<T> {
         // the allocation holds an object whose class is `T` or derives from
         // it, and `ObjectType` guarantees `T` is at offset zero of it.
         unsafe { &*(Rc::as_ptr(&self.ptr) as *const T) }
-    }
-}
-
-impl Ref<FerroObject> {
-    /// Non-generic runtime class check + handle clone, compiled once instead of per target class.
-    #[inline(never)]
-    pub(crate) fn clone_if_derives(&self, target: &'static TypeIdentity) -> Option<Rc<dyn Any>> {
-        (**self).get_type().derives_from(target).then(|| self.ptr.clone())
     }
 }
 
@@ -1513,6 +1671,21 @@ impl<T: ObjectType> WeakRef<T> {
     #[inline]
     pub fn upgrade(&self) -> Option<Ref<T>> {
         self.ptr.upgrade().map(|ptr| Ref { ptr, _marker: PhantomData })
+    }
+
+    /// Borrows the referenced object for a leaf read without incrementing the strong count.
+    ///
+    /// # Safety
+    /// `f` must not run arbitrary code that could drop the last strong reference to the object.
+    #[inline(always)]
+    pub(crate) unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
+        if self.ptr.strong_count() > 0 {
+            // SAFETY: strong_count > 0 on this single thread guarantees the object is alive,
+            // and `ObjectType` guarantees `T` is at offset zero of the `Rc` payload.
+            Some(f(unsafe { &*(self.ptr.as_ptr() as *const T) }))
+        } else {
+            None
+        }
     }
 
     /// Converts the handle to a handle of a base class.
@@ -1604,9 +1777,38 @@ impl<T: ObjectType + Upcast<U>, U: ObjectType> IntoRef<U> for &Ref<T> {
 /// its class and runs the `constructed` virtual member. The class (and its
 /// base classes) are initialised first if this is the first instance on the
 /// thread; see [`ObjectType::register_class`].
+///
+/// `value` is made on the stack and copied from there. The macro of the same name, `instantiate!(Self::construct())`, makes it where the
+/// object stays, for a class whose `construct` has the attribute [`constructor`].
 pub fn instantiate<T: ObjectType>(value: T) -> Ref<T> {
+    instantiate_with(|| value)
+}
+
+/// Makes the object of a class where it stays, with what [`instantiate`](fn@instantiate) does for it. An element is about a kilobyte, which is not
+/// copied from the stack then.
+#[inline]
+pub fn instantiate_with<T: ObjectType>(construct: impl FnOnce() -> T) -> Ref<T> {
+    // SAFETY: the closure writes a value of the class.
+    unsafe { instantiate_in(|place: *mut T| place.write(construct())) }
+}
+
+/// Makes the object of a class whose constructor writes its fields to where they stay (`construct_in` of [`constructor`]), with what
+/// [`instantiate`](fn@instantiate) does for it.
+///
+/// # Safety
+/// `construct_in` writes a value of the class to the place it is given.
+#[doc(hidden)]
+pub unsafe fn instantiate_in<T: ObjectType>(construct_in: impl FnOnce(*mut T)) -> Ref<T> {
+    // A language binding finds an object right after its counts (`language_binding::TreePlaces`).
+    #[cfg(feature = "language-binding")]
+    const { assert!(std::mem::align_of::<T>() <= crate::language_binding::COUNTS) };
     T::register_class();
-    let ptr: Rc<dyn Any> = Rc::new(value);
+    // The memory first, and as an address alone: with something to give back where the constructor panics, the compiler makes the value
+    // on the stack and copies it. The memory is lost then.
+    let place = Rc::into_raw(Rc::<T>::new_uninit()).cast::<T>().cast_mut();
+    construct_in(place);
+    // SAFETY: the place has room for a value, which is there from then on, and nobody else has it.
+    let ptr: Rc<dyn Any> = unsafe { Rc::from_raw(place) };
     let result: Ref<T> = Ref { ptr, _marker: PhantomData };
     let object: &FerroObject = (*result).upcast();
     let table: *const T::VTable = T::vtable();
@@ -1615,6 +1817,38 @@ pub fn instantiate<T: ObjectType>(value: T) -> Ref<T> {
     unsafe { object.attach(Rc::downgrade(&result.ptr), table as *const ()) };
     object.constructed();
     result
+}
+
+/// Names the members of a class that give what is in one cell of the object, and nothing else: `ferro_cells!(ScrollViewer { extent, viewport })`,
+/// with `state: ScrollViewerState { is_expanded }` after it for those whose cell is in a box of the object. The field has the name of the
+/// member. A binding of another language reads them where they are (`language_binding::CellPlace`), which is nothing without the feature
+/// `language-binding` of the crate. It does not compile where a member gives another type than its cell has.
+///
+/// Whoever changes such a member so that it does more than read the cell takes its name out.
+#[macro_export]
+macro_rules! ferro_cells {
+    ($class:ident { $($member:ident),* $(,)? } $($boxed:ident : $inner:ident { $($within:ident),+ $(,)? })?) => {
+        #[cfg(feature = "language-binding")]
+        impl $class {
+            /// Where the objects of the class have what its members give.
+            #[doc(hidden)]
+            pub const CELLS: &'static [$crate::language_binding::CellPlace] = &[
+                $($crate::language_binding::CellPlace { member: stringify!($member), place: ::std::mem::offset_of!($class, $member) as u32, inner: 0 },)*
+                $($($crate::language_binding::CellPlace {
+                    member: stringify!($within),
+                    place: ::std::mem::offset_of!($class, $boxed) as u32,
+                    inner: ::std::mem::offset_of!($inner, $within) as u32,
+                },)+)?
+            ];
+        }
+
+        #[cfg(feature = "language-binding")]
+        const _: () = {
+            $($crate::language_binding::gives_its_cell::<$class, _>(<$class>::$member, |object| &object.$member);)*
+            $($($crate::language_binding::gives_its_cell::<$class, _>(<$class>::$within, |object| &object.$boxed.$within);)+
+            $crate::language_binding::is_in_a_box::<$class, $inner>(|object| &object.$boxed);)?
+        };
+    };
 }
 
 /// Declares a class.
@@ -1774,8 +2008,10 @@ macro_rules! ferro_class {
                     Some(<$base as $crate::StaticType>::TYPE),
                 )
                 .with_identity(<$name>::__IDENTITY)
+                .with_kind(<$name as $crate::ObjectType>::KIND)
                 .with_module_path(::std::module_path!())
                 .with_class_init(<$name as $crate::ObjectType>::register_class)
+                .with_table_size(::std::mem::size_of::<<$name as $crate::ObjectType>::VTable>())
                 .with_constructor({
                     #[allow(unused_imports)]
                     use $crate::ClassDefaults as _;
@@ -1803,7 +2039,8 @@ macro_rules! ferro_class {
                     use $crate::ClassDefaults as _;
                     <$name>::__MARKUP
                 })
-                .with_change_handler_layer($crate::__change_handler_layer::<$name>());
+                .with_change_handler_layer($crate::__change_handler_layer::<$name>())
+                .with_change_handler::<$name>();
                 &TYPE
             };
         }
@@ -1841,8 +2078,19 @@ macro_rules! ferro_class {
             type Parent = $base;
             type VTable = <$base as $crate::ObjectType>::VTable;
 
-            const CLASS_VTABLE: Self::VTable = <$name as $crate::Subclassable<$name>>::VTABLE;
+            const CLASS_VTABLE: Self::VTable = {
+                // First the table of the parent, and with it those above: the slots below take their
+                // functions from it, and the compiler has it by then. Asked for from within the slots,
+                // each class would add the whole chain above it to the depth of the compiler's queries.
+                let _ = <$base as $crate::ObjectType>::CLASS_VTABLE;
+                <$name as $crate::Subclassable<$name>>::VTABLE
+            };
             const IDENTITY: &'static $crate::TypeIdentity = <$name>::__IDENTITY;
+            const KIND: u16 = {
+                #[allow(unused_imports)]
+                use $crate::ClassDefaults as _;
+                <$name>::__KIND
+            };
 
             #[inline]
             fn vtable() -> &'static Self::VTable {
@@ -1888,8 +2136,19 @@ macro_rules! ferro_class {
                 type Parent = $base;
                 type VTable = [<$name VTable>];
 
-                const CLASS_VTABLE: Self::VTable = <$name as $crate::Subclassable<$name>>::VTABLE;
+                const CLASS_VTABLE: Self::VTable = {
+                    // First the table of the parent, and with it those above: the slots below take their
+                    // functions from it, and the compiler has it by then. Asked for from within the slots,
+                    // each class would add the whole chain above it to the depth of the compiler's queries.
+                    let _ = <$base as $crate::ObjectType>::CLASS_VTABLE;
+                    <$name as $crate::Subclassable<$name>>::VTABLE
+                };
                 const IDENTITY: &'static $crate::TypeIdentity = <$name>::__IDENTITY;
+                const KIND: u16 = {
+                    #[allow(unused_imports)]
+                    use $crate::ClassDefaults as _;
+                    <$name>::__KIND
+                };
 
                 #[inline]
                 fn vtable() -> &'static Self::VTable {
@@ -2185,6 +2444,36 @@ macro_rules! ferro_static_type {
     };
 }
 
+/// Chooses how objects are made: with the feature `language-binding`, whose applications make their elements one by one, where they stay
+/// (the first block), and without it as before (the second one). For the expansions of [`constructor`] and [`instantiate!`] alone.
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_in_place {
+    ({ $($there:tt)* } { $($copied:tt)* }) => { $($there)* };
+}
+
+#[cfg(not(feature = "language-binding"))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __ferro_in_place {
+    ({ $($there:tt)* } { $($copied:tt)* }) => { $($copied)* };
+}
+
+/// Writes `construct` of a class, with the attribute [`constructor`], from the values of its fields.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! ferro_construct {
+    ($(#[$($inline:tt)*])? $class:ident { $($fields:tt)* }) => {
+        /// Creates the class data; see `FerroObject::construct`.
+        #[$crate::constructor]
+        $(#[$($inline)*])?
+        pub fn construct() -> $class {
+            $class { $($fields)* }
+        }
+    };
+}
+
 /// Implements class `Impl` traits with no overrides.
 ///
 /// ```ignore
@@ -2231,12 +2520,14 @@ macro_rules! ferro_impl_classes {
 /// documentation, as the members of an `Impl` trait are. Before them, the block of a
 /// `FerroObjectImpl` may state what its change handlers react to among inherited values
 /// (`inherited_reactions: <InheritedReactions>;`, see
-/// [`InheritedReactions`](crate::InheritedReactions)).
+/// [`InheritedReactions`](crate::InheritedReactions)), or to what they react among all properties, for a language binding only
+/// (`binding_reactions: |property| <InheritedReaction>;`).
 #[macro_export]
 macro_rules! ferro_overrides {
     (
         impl $trait_:ident for $name:ident {
             $(inherited_reactions: $reactions:expr;)?
+            $(binding_reactions: $for_binding:expr;)?
             $(
                 $(#[$meta:meta])*
                 fn $method:ident ( $($params:tt)* ) $(-> $ret:ty)? $body:block
@@ -2249,6 +2540,10 @@ macro_rules! ferro_overrides {
             $(
                 const __INHERITED_REACTIONS: ::std::option::Option<$crate::InheritedReactions> =
                     ::std::option::Option::Some($reactions);
+            )?
+            $(
+                const __INHERITED_REACTIONS: ::std::option::Option<$crate::InheritedReactions> =
+                    $crate::InheritedReactions::for_binding($for_binding);
             )?
 
             $(

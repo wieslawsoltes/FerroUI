@@ -1138,10 +1138,10 @@ namespace FerroUI.Bindings
         public static T ZIndex<T>(this T self, long value) where T : struct, IVisual { Native.SetI64(self.Handle, 1151, value); return self; }
     }
 
-    /// <summary>Implements layout-related functionality for a control.</summary>
+    /// <summary>Implements layout-related functionality for a control. Hot layout fields (`desired_size`, `hot_sizes`, `previous_measure`, `measure_hold`, `previous_arrange`, and 1-byte packed `layout_flags`) sit inline for zero-indirection reads during layout passes, while per-window sparse viewport listeners are tracked in [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).</summary>
     public interface ILayoutable : IVisual { }
 
-    /// <summary>Implements layout-related functionality for a control.</summary>
+    /// <summary>Implements layout-related functionality for a control. Hot layout fields (`desired_size`, `hot_sizes`, `previous_measure`, `measure_hold`, `previous_arrange`, and 1-byte packed `layout_flags`) sit inline for zero-indirection reads during layout passes, while per-window sparse viewport listeners are tracked in [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).</summary>
     public readonly struct Layoutable : ILayoutable
     {
         public const long TypeId = 202;

@@ -153,6 +153,13 @@ pub trait ITopLevelImpl: IOptionalFeatureProvider + IDisposable {
     /// supports native popups.
     fn create_popup(&self) -> Option<Rc<dyn IPopupImpl>>;
 
+    /// Creates what shows a popup that the platform of a binding made. A platform that has popups drawn in the window for itself only makes one
+    /// here nevertheless: which of the two it is, the platform of the binding says.
+    #[cfg(feature = "language-binding")]
+    fn create_popup_for_given(&self) -> Option<Rc<dyn IPopupImpl>> {
+        self.create_popup()
+    }
+
     /// Sets the transparency level hint of the toplevel, in order of
     /// preference.
     fn set_transparency_level_hint(&self, transparency_levels: &[WindowTransparencyLevel]);

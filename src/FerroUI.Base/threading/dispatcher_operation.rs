@@ -92,8 +92,43 @@ pub(crate) struct OperationCore {
     status: AtomicU8,
     priority: AtomicI32,
     queue_slot: AtomicUsize,
+    /// Whether this item of the queue stands for turns of the host of the dispatcher.
+    #[cfg(feature = "language-binding")]
+    is_turns: bool,
+    /// How many turns are left, unless the item is the last one of its queue, which has the number itself then.
+    #[cfg(feature = "language-binding")]
+    turns: std::sync::atomic::AtomicU32,
     inner: Mutex<OperationInner>,
     finished: Condvar,
+}
+
+/// The items of the queue that stand for turns of a language binding.
+#[cfg(feature = "language-binding")]
+impl OperationCore {
+    /// An item for turns, for each of which the host of the dispatcher is called.
+    pub(crate) fn new_turns(dispatcher: &Arc<Dispatcher>) -> Arc<Self> {
+        let mut core = Self::new(dispatcher, DispatcherPriority::INACTIVE, true, None);
+        if let Some(core) = Arc::get_mut(&mut core) {
+            core.is_turns = true;
+            core.local_storage_used = AtomicBool::new(false);
+        }
+        core
+    }
+
+    #[inline]
+    pub(crate) fn is_turns(&self) -> bool {
+        self.is_turns
+    }
+
+    #[inline]
+    pub(crate) fn turns(&self) -> u32 {
+        self.turns.load(Ordering::Relaxed)
+    }
+
+    #[inline]
+    pub(crate) fn set_turns(&self, turns: u32) {
+        self.turns.store(turns, Ordering::Relaxed);
+    }
 }
 
 impl OperationCore {
@@ -113,6 +148,10 @@ impl OperationCore {
             status: AtomicU8::new(DispatcherOperationStatus::Pending as u8),
             priority: AtomicI32::new(priority.value()),
             queue_slot: AtomicUsize::new(NOT_QUEUED),
+            #[cfg(feature = "language-binding")]
+            is_turns: false,
+            #[cfg(feature = "language-binding")]
+            turns: Default::default(),
             inner: Mutex::new(OperationInner { callback, ..OperationInner::default() }),
             finished: Condvar::new(),
         })
@@ -783,7 +822,7 @@ impl<R: 'static> DispatcherOperation<R> {
     pub fn result(&self) -> Result<R, Canceled> {
         if !self.core.is_finished() {
             if self.core.dispatcher.check_access() {
-                panic!("Synchronous wait is only supported on non-UI threads");
+                crate::refuse!(State, return Err(Canceled), "Synchronous wait is only supported on non-UI threads");
             }
             self.core.block_until_finished();
         }

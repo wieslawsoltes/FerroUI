@@ -1,0 +1,91 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS0618;CS0612;CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8619;CS8620;CS8625;CS0067;CS0169;CS0414;CS0108;CS0219;CS1998;xUnit1026;xUnit1031;xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" Version="3.2.2" />
+    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="System.Reactive" Version="6.1.0" />
+    <PackageReference Include="Microsoft.Reactive.Testing" Version="6.1.0" />
+    <ProjectReference Include="../FerroUI.Avalonia.UpstreamTests.Harness/FerroUI.Avalonia.UpstreamTests.Harness.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests')">
+    <Compile Include="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/**/*.cs" Link="Upstream/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Properties/AssemblyInfo.cs" />
+  </ItemGroup>
+  <!-- Upstream test files excluded because they depend on Avalonia private C#-only internal implementation classes; scripts/dotnet_left_out.py finds those that compile -->
+  <PropertyGroup>
+    <Suite>Controls</Suite>
+  </PropertyGroup>
+  <Import Project="../Parts.targets" />
+  <Import Project="$(LeftOut)" Condition="'$(LeftOut)' != ''" />
+  <ItemGroup Condition="'$(LeftOut)' == ''">
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/AtSpiAccessibleHandlerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/AtSpiChildrenDiffTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/CalendarAutomationPeerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/CalendarDayButtonAutomationPeerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/ControlAutomationPeerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/EmbeddableControlRootAutomationPeerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/MenuItemAutomationPeerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Automation/ScrollViewerAutomationPeerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ButtonTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/CalendarDatePickerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/CalendarTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ClassesTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ConnectedAnimationTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ContextMenuTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/GridSplitterTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/GridTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/HeadlessProbeTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ImageTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/InlineTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/LoadedTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/MenuItemTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/NotificationsTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PanelTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Platform/DefaultMenuInteractionHandlerTests.cs" />
+    <!-- Names and bookmarks of files: internal functions of the original. They are FerroUI's here, with these tests (src/FerroUI.Base/platform/storage/file_io/storage_provider_helper_tests.rs). -->
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Platform/StorageProviderHelperTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PresentationSourceTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Presenters/ContentPresenterTests_InTemplate.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Presenters/TableViewColumnWidthLimitTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Presenters/TableViewLayoutHelperTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Presenters/TextPresenter_Tests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Primitives/PopupRootTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Primitives/PopupTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Primitives/VisualLayerManagerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PullToRefresh/RefreshInfoProviderTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PullToRefresh/RefreshVisualizerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PullToRefresh/ScrollViewerIRefreshInfoProviderAdapterTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/PullToRefresh/ScrollablePullGestureRecognizerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Selection/InternalSelectionModelTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Shapes/ShapeTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/SplitButtonTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabControlTests.cs" />
+    <!-- In part: the search for the next tab is an internal function of the original, FerroUI's here, with these tests (src/FerroUI.Controls/page/tabbed_page_tests.rs). -->
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TabbedPageTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TextBlockTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TextSelectionCanvasTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ThemeVariantTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TopLevelPaintTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TrayIconTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/TreeViewTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/BindingEvaluatorTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/HotKeyManagerTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/Utils/SafeEnumerableHashSetTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/ViewboxTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/VirtualizingStackPanelTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/WindowBaseTests.cs" />
+    <Compile Remove="../../../../../third_party/Avalonia/tests/Avalonia.Controls.UnitTests/WindowTests.cs" />
+  </ItemGroup>
+</Project>
+

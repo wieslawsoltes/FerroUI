@@ -190,6 +190,7 @@ impl RibbonGroup {
             .add_class_handler::<Self>(|this, _| this.update_visibility())
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -219,7 +220,7 @@ impl RibbonGroup {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn tab(&self) -> Option<Ref<super::RibbonTab>> {
         self.tab

@@ -170,7 +170,7 @@ ferrodock = { workspace = true, optional = true }
 ferrodock-model = { workspace = true, optional = true }
 ferrodock-model-reactiveui = { workspace = true, optional = true }
 ferrodock-serializer-json = { workspace = true, optional = true }
-ferroui-opengl = { workspace = true, optional = true }
+ferroui-opengl = { workspace = true, optional = true, features = ["controls"] }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
 

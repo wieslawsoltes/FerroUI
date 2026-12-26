@@ -1,0 +1,3367 @@
+{
+  "events": {
+    "Avalonia.Controls.AutoCompleteBox.SelectionChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.AutoCompleteBox.TextChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Button.ClickEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.CommandBar.ClosedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.CommandBar.ClosingEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.CommandBar.OpenedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.CommandBar.OpeningEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Control.LoadedEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Controls.Control.RequestBringIntoViewEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Control.SizeChangedEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Controls.Control.UnloadedEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Controls.DrawerPage.ClosedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.DrawerPage.ClosingEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.DrawerPage.OpenedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Expander.CollapsedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Expander.CollapsingEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Expander.ExpandedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Expander.ExpandingEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.MenuBase.ClosedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.MenuBase.OpenedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.MenuItem.ClickEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.MenuItem.PointerEnteredItemEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.MenuItem.PointerExitedItemEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.MenuItem.SubmenuOpenedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Notifications.NotificationCard.NotificationClosedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.NumericUpDown.ValueChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Page.PageNavigationSystemBackButtonPressedEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Controls.PipsPager.SelectedIndexChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Primitives.RangeBase.ValueChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Primitives.SelectingItemsControl.IsSelectedChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.TemplateAppliedEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Controls.Primitives.Thumb.DragCompletedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Primitives.Thumb.DragDeltaEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Primitives.Thumb.DragStartedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Primitives.ToggleButton.IsCheckedChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.RefreshContainer.RefreshRequestedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.RefreshVisualizer.RefreshRequestedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.ScrollViewer.ScrollChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.SelectableTextBlock.CopyingToClipboardEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.SelectingMultiPage.SelectionChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Spinner.SpinEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.SplitButton.ClickEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.SplitView.PaneClosedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.SplitView.PaneClosingEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.SplitView.PaneOpenedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.SplitView.PaneOpeningEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.StackPanel.HorizontalSnapPointsChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.StackPanel.VerticalSnapPointsChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.TextBox.CopyingToClipboardEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.TextBox.CuttingToClipboardEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.TextBox.PastingFromClipboardEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.TextBox.TextChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.TextBox.TextChangingEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.ToggleSplitButton.IsCheckedChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.ToolTip.ToolTipClosingEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Controls.ToolTip.ToolTipOpeningEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Controls.TopLevel.BackRequestedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.TransitioningContentControl.TransitionCompletedEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Controls.TreeViewItem.CollapsedEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Controls.TreeViewItem.ExpandedEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Controls.VirtualizingStackPanel.HorizontalSnapPointsChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.VirtualizingStackPanel.VerticalSnapPointsChangedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Controls.Window.WindowClosedEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Controls.Window.WindowOpenedEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Input.DragDrop.DragEnterEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.DragDrop.DragLeaveEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.DragDrop.DragOverEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.DragDrop.DropEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.ContextCanceledEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputElement.ContextRequestedEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputElement.DoubleTappedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.GettingFocusEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.GotFocusEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.HoldingEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.KeyDownEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputElement.KeyUpEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputElement.LosingFocusEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.LostFocusEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.PinchEndedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.PinchEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.PointerCaptureChangingEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Input.InputElement.PointerCaptureLostEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Input.InputElement.PointerEnteredEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Input.InputElement.PointerExitedEvent": {
+      "routes": "Direct"
+    },
+    "Avalonia.Input.InputElement.PointerMovedEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputElement.PointerPressedEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputElement.PointerReleasedEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputElement.PointerTouchPadGestureMagnifyEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.PointerTouchPadGestureRotateEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.PointerTouchPadGestureSwipeEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.PointerWheelChangedEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputElement.PullGestureEndedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.PullGestureEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.RightTappedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.ScrollGestureEndedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.ScrollGestureEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.ScrollGestureInertiaStartingEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.SwipeGestureEndedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.SwipeGestureEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.TappedEvent": {
+      "routes": "Bubble"
+    },
+    "Avalonia.Input.InputElement.TextInputEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputElement.TextInputMethodClientRequestedEvent": {
+      "routes": "Tunnel, Bubble"
+    },
+    "Avalonia.Input.InputMethod.TextInputMethodClientRequeryRequestedEvent": {
+      "routes": "Bubble"
+    }
+  },
+  "properties": {
+    "Avalonia.Animation.Animatable.ClockProperty": {
+      "inherits": true
+    },
+    "Avalonia.Animation.Animation.SpeedRatioProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Application.ActualThemeVariantProperty": {
+      "from": "Avalonia.Styling.ThemeVariant.ActualThemeVariantProperty"
+    },
+    "Avalonia.Application.DataContextProperty": {
+      "from": "Avalonia.StyledElement.DataContextProperty"
+    },
+    "Avalonia.Application.RequestedThemeVariantProperty": {
+      "from": "Avalonia.Styling.ThemeVariant.RequestedThemeVariantProperty"
+    },
+    "Avalonia.Automation.AutomationProperties.PositionInSetProperty": {
+      "default": "-1"
+    },
+    "Avalonia.Automation.AutomationProperties.SizeOfSetProperty": {
+      "default": "-1"
+    },
+    "Avalonia.Controls.AutoCompleteBox.CaretIndexProperty": {
+      "mode": "TwoWay",
+      "from": "Avalonia.Controls.TextBox.CaretIndexProperty"
+    },
+    "Avalonia.Controls.AutoCompleteBox.ClearSelectionOnLostFocusProperty": {
+      "from": "Avalonia.Controls.TextBox.ClearSelectionOnLostFocusProperty"
+    },
+    "Avalonia.Controls.AutoCompleteBox.FilterModeProperty": {
+      "default": "global::Avalonia.Controls.AutoCompleteFilterMode.StartsWith",
+      "refuses": "Undefined"
+    },
+    "Avalonia.Controls.AutoCompleteBox.InnerLeftContentProperty": {
+      "from": "Avalonia.Controls.TextBox.InnerLeftContentProperty"
+    },
+    "Avalonia.Controls.AutoCompleteBox.InnerRightContentProperty": {
+      "from": "Avalonia.Controls.TextBox.InnerRightContentProperty"
+    },
+    "Avalonia.Controls.AutoCompleteBox.MaxDropDownHeightProperty": {
+      "default": "double.PositiveInfinity",
+      "refuses": "NaN, Negative"
+    },
+    "Avalonia.Controls.AutoCompleteBox.MaxLengthProperty": {
+      "from": "Avalonia.Controls.TextBox.MaxLengthProperty"
+    },
+    "Avalonia.Controls.AutoCompleteBox.MinimumPopulateDelayProperty": {
+      "refuses": "Negative"
+    },
+    "Avalonia.Controls.AutoCompleteBox.MinimumPrefixLengthProperty": {
+      "default": "1"
+    },
+    "Avalonia.Controls.AutoCompleteBox.PlaceholderForegroundProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderForegroundProperty"
+    },
+    "Avalonia.Controls.AutoCompleteBox.PlaceholderTextProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderTextProperty"
+    },
+    "Avalonia.Controls.AutoCompleteBox.SearchTextProperty": {
+      "default": "\"\""
+    },
+    "Avalonia.Controls.AutoCompleteBox.SelectedItemProperty": {
+      "mode": "TwoWay",
+      "validates": true
+    },
+    "Avalonia.Controls.AutoCompleteBox.TextProperty": {
+      "default": "\"\"",
+      "mode": "TwoWay",
+      "from": "Avalonia.Controls.TextBlock.TextProperty",
+      "validates": true
+    },
+    "Avalonia.Controls.AutoCompleteBox.UseFloatingPlaceholderProperty": {
+      "from": "Avalonia.Controls.TextBox.UseFloatingPlaceholderProperty"
+    },
+    "Avalonia.Controls.AutoCompleteBox.WatermarkForegroundProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderForegroundProperty"
+    },
+    "Avalonia.Controls.AutoCompleteBox.WatermarkProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderTextProperty"
+    },
+    "Avalonia.Controls.Border.BackgroundSizingProperty": {
+      "default": "global::Avalonia.Media.BackgroundSizing.CenterBorder"
+    },
+    "Avalonia.Controls.Border.BorderThicknessProperty": {
+      "refuses": "NaN, Infinite"
+    },
+    "Avalonia.Controls.Button.CommandProperty": {
+      "validates": true
+    },
+    "Avalonia.Controls.Button.HotKeyProperty": {
+      "from": "Avalonia.Controls.HotKeyManager.HotKeyProperty"
+    },
+    "Avalonia.Controls.ButtonSpinner.AllowSpinProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ButtonSpinner.ButtonSpinnerLocationProperty": {
+      "default": "global::Avalonia.Controls.Location.Right"
+    },
+    "Avalonia.Controls.ButtonSpinner.ShowButtonSpinnerProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Calendar.AllowTapRangeSelectionProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Calendar.DisplayDateEndProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Calendar.DisplayDateProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Calendar.DisplayDateStartProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Calendar.DisplayModeProperty": {
+      "refuses": "Undefined"
+    },
+    "Avalonia.Controls.Calendar.FirstDayOfWeekProperty": {
+      "default": "global::System.DayOfWeek.Monday"
+    },
+    "Avalonia.Controls.Calendar.IsTodayHighlightedProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Calendar.SelectedDateProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Calendar.WeekNumberRuleProperty": {
+      "default": "global::System.Globalization.CalendarWeekRule.FirstFourDayWeek"
+    },
+    "Avalonia.Controls.CalendarDatePicker.CustomDateFormatStringProperty": {
+      "default": "\"d\""
+    },
+    "Avalonia.Controls.CalendarDatePicker.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.CalendarDatePicker.IsWeekNumberVisibleProperty": {
+      "from": "Avalonia.Controls.Calendar.IsWeekNumberVisibleProperty"
+    },
+    "Avalonia.Controls.CalendarDatePicker.PlaceholderForegroundProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderForegroundProperty"
+    },
+    "Avalonia.Controls.CalendarDatePicker.PlaceholderTextProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderTextProperty"
+    },
+    "Avalonia.Controls.CalendarDatePicker.SelectedDateFormatProperty": {
+      "default": "global::Avalonia.Controls.CalendarDatePickerFormat.Short",
+      "refuses": "Undefined"
+    },
+    "Avalonia.Controls.CalendarDatePicker.SelectedDateProperty": {
+      "mode": "TwoWay",
+      "validates": true
+    },
+    "Avalonia.Controls.CalendarDatePicker.UseFloatingPlaceholderProperty": {
+      "from": "Avalonia.Controls.TextBox.UseFloatingPlaceholderProperty"
+    },
+    "Avalonia.Controls.CalendarDatePicker.UseFloatingWatermarkProperty": {
+      "from": "Avalonia.Controls.TextBox.UseFloatingPlaceholderProperty"
+    },
+    "Avalonia.Controls.CalendarDatePicker.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.CalendarDatePicker.WatermarkForegroundProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderForegroundProperty"
+    },
+    "Avalonia.Controls.CalendarDatePicker.WatermarkProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderTextProperty"
+    },
+    "Avalonia.Controls.CalendarDatePicker.WeekNumberRuleProperty": {
+      "from": "Avalonia.Controls.Calendar.WeekNumberRuleProperty"
+    },
+    "Avalonia.Controls.Canvas.BottomProperty": {
+      "default": "double.NaN"
+    },
+    "Avalonia.Controls.Canvas.LeftProperty": {
+      "default": "double.NaN"
+    },
+    "Avalonia.Controls.Canvas.RightProperty": {
+      "default": "double.NaN"
+    },
+    "Avalonia.Controls.Canvas.TopProperty": {
+      "default": "double.NaN"
+    },
+    "Avalonia.Controls.Carousel.ViewportFractionProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Controls.CarouselPage.IsGestureEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.CarouselPage.IsKeyboardNavigationEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.CarouselPage.ItemsPanelProperty": {
+      "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel())",
+      "from": "Avalonia.Controls.ItemsControl.ItemsPanelProperty"
+    },
+    "Avalonia.Controls.Chrome.WindowDrawnDecorations.DefaultFrameThicknessProperty": {
+      "refuses": "NaN, Infinite"
+    },
+    "Avalonia.Controls.Chrome.WindowDrawnDecorations.DefaultShadowThicknessProperty": {
+      "refuses": "NaN, Infinite"
+    },
+    "Avalonia.Controls.Chrome.WindowDrawnDecorations.TitleBarDecorationsProperty": {
+      "default": "global::Avalonia.Controls.Chrome.TitleBarDecorations.All"
+    },
+    "Avalonia.Controls.ColorPicker.ContentProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentProperty"
+    },
+    "Avalonia.Controls.ColorPicker.ContentTemplateProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentTemplateProperty"
+    },
+    "Avalonia.Controls.ColorPicker.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.ColorPicker.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.ColorView.ColorModelProperty": {
+      "default": "global::Avalonia.Controls.ColorModel.Rgba"
+    },
+    "Avalonia.Controls.ColorView.ColorProperty": {
+      "default": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.ColorView.ColorSpectrumComponentsProperty": {
+      "default": "global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation"
+    },
+    "Avalonia.Controls.ColorView.HsvColorProperty": {
+      "default": "new global::Avalonia.Media.HsvColor(1d, 0d, 0d, 1d)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.ColorView.IsAccentColorsVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsAlphaEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsAlphaVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorComponentsVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorModelVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorPaletteVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorPreviewVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorSpectrumSliderVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsColorSpectrumVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsComponentSliderVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsComponentTextInputVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.IsHexInputVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ColorView.MaxHueProperty": {
+      "default": "359"
+    },
+    "Avalonia.Controls.ColorView.MaxSaturationProperty": {
+      "default": "100"
+    },
+    "Avalonia.Controls.ColorView.MaxValueProperty": {
+      "default": "100"
+    },
+    "Avalonia.Controls.ColorView.PaletteColumnCountProperty": {
+      "default": "4"
+    },
+    "Avalonia.Controls.ColumnDefinition.MaxWidthProperty": {
+      "default": "double.PositiveInfinity"
+    },
+    "Avalonia.Controls.ColumnDefinition.WidthProperty": {
+      "default": "new global::Avalonia.Controls.GridLength(1d, global::Avalonia.Controls.GridUnitType.Star)"
+    },
+    "Avalonia.Controls.ComboBox.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.ComboBox.MaxDropDownHeightProperty": {
+      "default": "200d"
+    },
+    "Avalonia.Controls.ComboBox.PlaceholderForegroundProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderForegroundProperty"
+    },
+    "Avalonia.Controls.ComboBox.PlaceholderTextProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderTextProperty"
+    },
+    "Avalonia.Controls.ComboBox.SelectionBoxItemProperty": {
+      "writes": false
+    },
+    "Avalonia.Controls.ComboBox.SelectionBoxItemTemplateProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.ComboBox.TextProperty": {
+      "default": "\"\"",
+      "mode": "TwoWay",
+      "from": "Avalonia.Controls.TextBlock.TextProperty",
+      "validates": true
+    },
+    "Avalonia.Controls.ComboBox.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.CommandBar.ContentProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentProperty"
+    },
+    "Avalonia.Controls.CommandBar.ItemWidthBottomProperty": {
+      "default": "70d"
+    },
+    "Avalonia.Controls.CommandBar.ItemWidthCollapsedProperty": {
+      "default": "42d"
+    },
+    "Avalonia.Controls.CommandBar.ItemWidthRightProperty": {
+      "default": "102d"
+    },
+    "Avalonia.Controls.ContentPage.AutomaticallyApplySafeAreaPaddingProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ContentPage.ContentProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentProperty"
+    },
+    "Avalonia.Controls.ContentPage.ContentTemplateProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentTemplateProperty"
+    },
+    "Avalonia.Controls.ContentPage.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.ContentPage.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.ContextMenu.CustomPopupPlacementCallbackProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.CustomPopupPlacementCallbackProperty"
+    },
+    "Avalonia.Controls.ContextMenu.HorizontalOffsetProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.HorizontalOffsetProperty"
+    },
+    "Avalonia.Controls.ContextMenu.PlacementAnchorProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementAnchorProperty"
+    },
+    "Avalonia.Controls.ContextMenu.PlacementConstraintAdjustmentProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementConstraintAdjustmentProperty"
+    },
+    "Avalonia.Controls.ContextMenu.PlacementGravityProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementGravityProperty"
+    },
+    "Avalonia.Controls.ContextMenu.PlacementProperty": {
+      "default": "default(global::Avalonia.Controls.PlacementMode)",
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementProperty"
+    },
+    "Avalonia.Controls.ContextMenu.PlacementRectProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementRectProperty"
+    },
+    "Avalonia.Controls.ContextMenu.PlacementTargetProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementTargetProperty"
+    },
+    "Avalonia.Controls.ContextMenu.VerticalOffsetProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.VerticalOffsetProperty"
+    },
+    "Avalonia.Controls.ContextMenu.WindowManagerAddShadowHintProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.WindowManagerAddShadowHintProperty"
+    },
+    "Avalonia.Controls.DatePicker.DayFormatProperty": {
+      "default": "\"%d\""
+    },
+    "Avalonia.Controls.DatePicker.DayVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.DatePicker.MonthFormatProperty": {
+      "default": "\"MMMM\""
+    },
+    "Avalonia.Controls.DatePicker.MonthVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.DatePicker.SelectedDateProperty": {
+      "mode": "TwoWay",
+      "validates": true
+    },
+    "Avalonia.Controls.DatePicker.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.DatePicker.YearFormatProperty": {
+      "default": "\"yyyy\""
+    },
+    "Avalonia.Controls.DatePicker.YearVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.DatePickerPresenter.DayFormatProperty": {
+      "from": "Avalonia.Controls.DatePicker.DayFormatProperty"
+    },
+    "Avalonia.Controls.DatePickerPresenter.DayVisibleProperty": {
+      "from": "Avalonia.Controls.DatePicker.DayVisibleProperty"
+    },
+    "Avalonia.Controls.DatePickerPresenter.MaxYearProperty": {
+      "from": "Avalonia.Controls.DatePicker.MaxYearProperty"
+    },
+    "Avalonia.Controls.DatePickerPresenter.MinYearProperty": {
+      "from": "Avalonia.Controls.DatePicker.MinYearProperty"
+    },
+    "Avalonia.Controls.DatePickerPresenter.MonthFormatProperty": {
+      "from": "Avalonia.Controls.DatePicker.MonthFormatProperty"
+    },
+    "Avalonia.Controls.DatePickerPresenter.MonthVisibleProperty": {
+      "from": "Avalonia.Controls.DatePicker.MonthVisibleProperty"
+    },
+    "Avalonia.Controls.DatePickerPresenter.YearFormatProperty": {
+      "from": "Avalonia.Controls.DatePicker.YearFormatProperty"
+    },
+    "Avalonia.Controls.DatePickerPresenter.YearVisibleProperty": {
+      "from": "Avalonia.Controls.DatePicker.YearVisibleProperty"
+    },
+    "Avalonia.Controls.Decorator.PaddingProperty": {
+      "refuses": "NaN, Infinite"
+    },
+    "Avalonia.Controls.DefinitionBase.PrivateSharedSizeScopeProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.Diagnostics.ToolTipDiagnostics.ToolTipProperty": {
+      "from": "Avalonia.Controls.ToolTip.ToolTipProperty"
+    },
+    "Avalonia.Controls.DockPanel.LastChildFillProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Documents.Inline.BaselineAlignmentProperty": {
+      "default": "global::Avalonia.Media.BaselineAlignment.Baseline"
+    },
+    "Avalonia.Controls.Documents.Inline.TextDecorationsProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.Documents.Run.TextProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Documents.TextElement.BackgroundProperty": {
+      "from": "Avalonia.Controls.Border.BackgroundProperty"
+    },
+    "Avalonia.Controls.Documents.TextElement.FontFamilyProperty": {
+      "default": "global::Avalonia.Media.FontFamily.Default",
+      "inherits": true
+    },
+    "Avalonia.Controls.Documents.TextElement.FontFeaturesProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.Documents.TextElement.FontSizeProperty": {
+      "default": "12d",
+      "inherits": true,
+      "refuses": "NaN, Infinite, Negative, Zero"
+    },
+    "Avalonia.Controls.Documents.TextElement.FontStretchProperty": {
+      "default": "global::Avalonia.Media.FontStretch.Normal",
+      "inherits": true
+    },
+    "Avalonia.Controls.Documents.TextElement.FontStyleProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.Documents.TextElement.FontVariationsProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.Documents.TextElement.FontWeightProperty": {
+      "default": "global::Avalonia.Media.FontWeight.Normal",
+      "inherits": true
+    },
+    "Avalonia.Controls.Documents.TextElement.ForegroundProperty": {
+      "default": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000000u)",
+      "inherits": true
+    },
+    "Avalonia.Controls.Documents.TextElement.LetterSpacingProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.DrawerPage.CompactDrawerLengthProperty": {
+      "default": "48d",
+      "refuses": "NaN, Infinite, Negative"
+    },
+    "Avalonia.Controls.DrawerPage.DisplayModeProperty": {
+      "from": "Avalonia.Controls.SplitView.DisplayModeProperty"
+    },
+    "Avalonia.Controls.DrawerPage.DrawerLengthProperty": {
+      "default": "320d",
+      "refuses": "NaN, Infinite, Negative"
+    },
+    "Avalonia.Controls.DrawerPage.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.DrawerPage.IsGestureEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.DrawerPage.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.Expander.IsExpandedProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.ExperimentalAcrylicBorder.CornerRadiusProperty": {
+      "from": "Avalonia.Controls.Border.CornerRadiusProperty"
+    },
+    "Avalonia.Controls.Flex.GrowProperty": {
+      "refuses": "NaN, Negative"
+    },
+    "Avalonia.Controls.Flex.ShrinkProperty": {
+      "default": "1d",
+      "refuses": "NaN, Negative"
+    },
+    "Avalonia.Controls.FlexPanel.AlignContentProperty": {
+      "default": "global::Avalonia.Controls.FlexAlignContent.Stretch"
+    },
+    "Avalonia.Controls.FlexPanel.AlignItemsProperty": {
+      "default": "global::Avalonia.Controls.FlexAlignItems.Stretch"
+    },
+    "Avalonia.Controls.Grid.ColumnProperty": {
+      "refuses": "Negative"
+    },
+    "Avalonia.Controls.Grid.ColumnSpanProperty": {
+      "default": "1",
+      "refuses": "Negative, Zero"
+    },
+    "Avalonia.Controls.Grid.RowProperty": {
+      "refuses": "Negative"
+    },
+    "Avalonia.Controls.Grid.RowSpanProperty": {
+      "default": "1",
+      "refuses": "Negative, Zero"
+    },
+    "Avalonia.Controls.Image.StretchDirectionProperty": {
+      "default": "global::Avalonia.Media.StretchDirection.Both"
+    },
+    "Avalonia.Controls.Image.StretchProperty": {
+      "default": "global::Avalonia.Media.Stretch.Uniform"
+    },
+    "Avalonia.Controls.ItemsControl.ItemsPanelProperty": {
+      "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel())"
+    },
+    "Avalonia.Controls.ListBox.SelectedItemsProperty": {
+      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemsProperty"
+    },
+    "Avalonia.Controls.ListBox.SelectionModeProperty": {
+      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionModeProperty"
+    },
+    "Avalonia.Controls.ListBox.SelectionProperty": {
+      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionProperty"
+    },
+    "Avalonia.Controls.ListBoxItem.IsSelectedProperty": {
+      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.IsSelectedProperty"
+    },
+    "Avalonia.Controls.MaskedTextBox.MaskProperty": {
+      "default": "\"\""
+    },
+    "Avalonia.Controls.MaskedTextBox.PromptCharProperty": {
+      "default": "'_'"
+    },
+    "Avalonia.Controls.MaskedTextBox.ResetOnPromptProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.MaskedTextBox.ResetOnSpaceProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.MenuBase.IsOpenProperty": {
+      "writes": false
+    },
+    "Avalonia.Controls.MenuFlyout.FlyoutPresenterThemeProperty": {
+      "from": "Avalonia.Controls.Flyout.FlyoutPresenterThemeProperty"
+    },
+    "Avalonia.Controls.MenuFlyout.ItemContainerThemeProperty": {
+      "from": "Avalonia.Controls.ItemsControl.ItemContainerThemeProperty"
+    },
+    "Avalonia.Controls.MenuItem.CommandParameterProperty": {
+      "from": "Avalonia.Controls.Button.CommandParameterProperty"
+    },
+    "Avalonia.Controls.MenuItem.CommandProperty": {
+      "from": "Avalonia.Controls.Button.CommandProperty"
+    },
+    "Avalonia.Controls.MenuItem.GroupNameProperty": {
+      "from": "Avalonia.Controls.RadioButton.GroupNameProperty"
+    },
+    "Avalonia.Controls.MenuItem.HotKeyProperty": {
+      "from": "Avalonia.Controls.HotKeyManager.HotKeyProperty"
+    },
+    "Avalonia.Controls.NativeMenuItem.CommandParameterProperty": {
+      "from": "Avalonia.Controls.Button.CommandParameterProperty"
+    },
+    "Avalonia.Controls.NativeMenuItem.CommandProperty": {
+      "from": "Avalonia.Controls.Button.CommandProperty"
+    },
+    "Avalonia.Controls.NativeMenuItem.IsCheckedProperty": {
+      "from": "Avalonia.Controls.MenuItem.IsCheckedProperty"
+    },
+    "Avalonia.Controls.NativeMenuItem.IsEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.NativeMenuItem.IsVisibleProperty": {
+      "from": "Avalonia.Visual.IsVisibleProperty"
+    },
+    "Avalonia.Controls.NavigationPage.BarHeightProperty": {
+      "default": "48d"
+    },
+    "Avalonia.Controls.NavigationPage.HasBackButtonProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.NavigationPage.HasNavigationBarProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.NavigationPage.IsBackButtonEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.NavigationPage.IsBackButtonVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.NavigationPage.IsGestureEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Notifications.WindowNotificationManager.MaxItemsProperty": {
+      "default": "5"
+    },
+    "Avalonia.Controls.Notifications.WindowNotificationManager.PositionProperty": {
+      "default": "global::Avalonia.Controls.Notifications.NotificationPosition.TopRight"
+    },
+    "Avalonia.Controls.NumericUpDown.AllowSpinProperty": {
+      "from": "Avalonia.Controls.ButtonSpinner.AllowSpinProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.ButtonSpinnerLocationProperty": {
+      "from": "Avalonia.Controls.ButtonSpinner.ButtonSpinnerLocationProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.FormatStringProperty": {
+      "default": "\"\""
+    },
+    "Avalonia.Controls.NumericUpDown.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.IncrementProperty": {
+      "default": "1m"
+    },
+    "Avalonia.Controls.NumericUpDown.InnerLeftContentProperty": {
+      "from": "Avalonia.Controls.TextBox.InnerLeftContentProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.InnerRightContentProperty": {
+      "from": "Avalonia.Controls.TextBox.InnerRightContentProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.MaximumProperty": {
+      "default": "decimal.MaxValue"
+    },
+    "Avalonia.Controls.NumericUpDown.MinimumProperty": {
+      "default": "decimal.MinValue"
+    },
+    "Avalonia.Controls.NumericUpDown.NumberFormatProperty": {
+      "default": "global::System.Globalization.NumberFormatInfo.CurrentInfo"
+    },
+    "Avalonia.Controls.NumericUpDown.ParsingNumberStyleProperty": {
+      "default": "global::System.Globalization.NumberStyles.Any"
+    },
+    "Avalonia.Controls.NumericUpDown.PlaceholderForegroundProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderForegroundProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.PlaceholderTextProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderTextProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.ShowButtonSpinnerProperty": {
+      "from": "Avalonia.Controls.ButtonSpinner.ShowButtonSpinnerProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.TextAlignmentProperty": {
+      "from": "Avalonia.Controls.TextBlock.TextAlignmentProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.TextProperty": {
+      "mode": "TwoWay",
+      "validates": true
+    },
+    "Avalonia.Controls.NumericUpDown.ValueProperty": {
+      "mode": "TwoWay",
+      "validates": true
+    },
+    "Avalonia.Controls.NumericUpDown.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.WatermarkForegroundProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderForegroundProperty"
+    },
+    "Avalonia.Controls.NumericUpDown.WatermarkProperty": {
+      "from": "Avalonia.Controls.TextBox.PlaceholderTextProperty"
+    },
+    "Avalonia.Controls.Page.SafeAreaPaddingProperty": {
+      "refuses": "NaN, Infinite"
+    },
+    "Avalonia.Controls.Panel.BackgroundProperty": {
+      "from": "Avalonia.Controls.Border.BackgroundProperty"
+    },
+    "Avalonia.Controls.PipsPager.IsNextButtonVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.PipsPager.IsPreviousButtonVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.PipsPager.MaxVisiblePipsProperty": {
+      "default": "5"
+    },
+    "Avalonia.Controls.PipsPager.SelectedPageIndexProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty": {
+      "from": "Avalonia.Controls.Border.BackgroundProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.BackgroundSizingProperty": {
+      "from": "Avalonia.Controls.Border.BackgroundSizingProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.BorderBrushProperty": {
+      "from": "Avalonia.Controls.Border.BorderBrushProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.BorderThicknessProperty": {
+      "from": "Avalonia.Controls.Border.BorderThicknessProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.BoxShadowProperty": {
+      "from": "Avalonia.Controls.Border.BoxShadowProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.ContentProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.ContentTemplateProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentTemplateProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.CornerRadiusProperty": {
+      "from": "Avalonia.Controls.Border.CornerRadiusProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.FontFamilyProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontFamilyProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.FontSizeProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontSizeProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.FontStretchProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontStretchProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.FontStyleProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontStyleProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.FontVariationsProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontVariationsProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.FontWeightProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontWeightProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.ForegroundProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.LetterSpacingProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.LetterSpacingProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.LineHeightProperty": {
+      "from": "Avalonia.Controls.TextBlock.LineHeightProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.MaxLinesProperty": {
+      "from": "Avalonia.Controls.TextBlock.MaxLinesProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.PaddingProperty": {
+      "from": "Avalonia.Controls.Decorator.PaddingProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.TextAlignmentProperty": {
+      "from": "Avalonia.Controls.TextBlock.TextAlignmentProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.TextTrimmingProperty": {
+      "from": "Avalonia.Controls.TextBlock.TextTrimmingProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.TextWrappingProperty": {
+      "from": "Avalonia.Controls.TextBlock.TextWrappingProperty"
+    },
+    "Avalonia.Controls.Presenters.ContentPresenter.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.Presenters.ItemsPresenter.ItemsPanelProperty": {
+      "from": "Avalonia.Controls.ItemsControl.ItemsPanelProperty"
+    },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.ExtentProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.ExtentProperty"
+    },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.HorizontalSnapPointsAlignmentProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.HorizontalSnapPointsAlignmentProperty"
+    },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.HorizontalSnapPointsTypeProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.HorizontalSnapPointsTypeProperty"
+    },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.IsScrollChainingEnabledProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.IsScrollChainingEnabledProperty"
+    },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.OffsetProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.OffsetProperty"
+    },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.VerticalSnapPointsAlignmentProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.VerticalSnapPointsAlignmentProperty"
+    },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.VerticalSnapPointsTypeProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.VerticalSnapPointsTypeProperty"
+    },
+    "Avalonia.Controls.Presenters.ScrollContentPresenter.ViewportProperty": {
+      "from": "Avalonia.Controls.ScrollViewer.ViewportProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.BackgroundProperty": {
+      "from": "Avalonia.Controls.Border.BackgroundProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.CaretBlinkIntervalProperty": {
+      "from": "Avalonia.Controls.TextBox.CaretBlinkIntervalProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.CaretIndexProperty": {
+      "from": "Avalonia.Controls.TextBox.CaretIndexProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.LetterSpacingProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.LetterSpacingProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.LineHeightProperty": {
+      "from": "Avalonia.Controls.TextBlock.LineHeightProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.SelectionEndProperty": {
+      "from": "Avalonia.Controls.TextBox.SelectionEndProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.SelectionStartProperty": {
+      "from": "Avalonia.Controls.TextBox.SelectionStartProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.ShowSelectionHighlightProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.TextAlignmentProperty": {
+      "from": "Avalonia.Controls.TextBlock.TextAlignmentProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.TextProperty": {
+      "default": "\"\"",
+      "from": "Avalonia.Controls.TextBlock.TextProperty"
+    },
+    "Avalonia.Controls.Presenters.TextPresenter.TextWrappingProperty": {
+      "from": "Avalonia.Controls.TextBlock.TextWrappingProperty"
+    },
+    "Avalonia.Controls.Primitives.AccessText.ShowAccessKeyProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.Primitives.AdornerLayer.IsClipEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Primitives.CalendarItem.DayTitleTemplateProperty": {
+      "mode": "OneTime"
+    },
+    "Avalonia.Controls.Primitives.CalendarItem.HeaderBackgroundProperty": {
+      "from": "Avalonia.Controls.Calendar.HeaderBackgroundProperty"
+    },
+    "Avalonia.Controls.Primitives.ColorPreviewer.HsvColorProperty": {
+      "default": "new global::Avalonia.Media.HsvColor(0d, 0d, 0d, 1d)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorPreviewer.IsAccentColorsVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.ColorComponentProperty": {
+      "default": "global::Avalonia.Controls.ColorComponent.Component1"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.ColorModelProperty": {
+      "default": "global::Avalonia.Controls.ColorModel.Rgba"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.ColorProperty": {
+      "default": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.HsvColorProperty": {
+      "default": "new global::Avalonia.Media.HsvColor(1d, 0d, 0d, 1d)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorSlider.IsPerceptiveProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.ColorProperty": {
+      "default": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.ComponentsProperty": {
+      "default": "global::Avalonia.Controls.ColorSpectrumComponents.HueSaturation"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.HsvColorProperty": {
+      "default": "new global::Avalonia.Media.HsvColor(1d, 0d, 0d, 1d)",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.MaxHueProperty": {
+      "default": "359"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.MaxSaturationProperty": {
+      "default": "100"
+    },
+    "Avalonia.Controls.Primitives.ColorSpectrum.MaxValueProperty": {
+      "default": "100"
+    },
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.ItemFormatProperty": {
+      "default": "\"yyyy\""
+    },
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.ItemHeightProperty": {
+      "default": "40d"
+    },
+    "Avalonia.Controls.Primitives.FlyoutBase.TargetProperty": {
+      "writes": false
+    },
+    "Avalonia.Controls.Primitives.HeaderedItemsControl.HeaderProperty": {
+      "from": "Avalonia.Controls.Primitives.HeaderedContentControl.HeaderProperty"
+    },
+    "Avalonia.Controls.Primitives.HeaderedSelectingItemsControl.HeaderProperty": {
+      "from": "Avalonia.Controls.Primitives.HeaderedContentControl.HeaderProperty"
+    },
+    "Avalonia.Controls.Primitives.HeaderedSelectingItemsControl.HeaderTemplateProperty": {
+      "from": "Avalonia.Controls.Primitives.HeaderedItemsControl.HeaderTemplateProperty"
+    },
+    "Avalonia.Controls.Primitives.OverlayPopupHost.TransformProperty": {
+      "from": "Avalonia.Controls.Primitives.PopupRoot.TransformProperty"
+    },
+    "Avalonia.Controls.Primitives.Popup.PlacementConstraintAdjustmentProperty": {
+      "default": "global::Avalonia.Controls.Primitives.PopupPositioning.PopupPositionerConstraintAdjustment.All"
+    },
+    "Avalonia.Controls.Primitives.Popup.PlacementProperty": {
+      "default": "global::Avalonia.Controls.PlacementMode.Bottom"
+    },
+    "Avalonia.Controls.Primitives.Popup.TakesFocusFromNativeControlProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.CustomPopupPlacementCallbackProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.CustomPopupPlacementCallbackProperty"
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.HorizontalOffsetProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.HorizontalOffsetProperty"
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.OverlayDismissEventPassThroughProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.OverlayDismissEventPassThroughProperty"
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.OverlayInputPassThroughElementProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.OverlayInputPassThroughElementProperty"
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.PlacementAnchorProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementAnchorProperty"
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.PlacementConstraintAdjustmentProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementConstraintAdjustmentProperty"
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.PlacementGravityProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementGravityProperty"
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.PlacementProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.PlacementProperty"
+    },
+    "Avalonia.Controls.Primitives.PopupFlyoutBase.VerticalOffsetProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.VerticalOffsetProperty"
+    },
+    "Avalonia.Controls.Primitives.PopupRoot.WindowManagerAddShadowHintProperty": {
+      "from": "Avalonia.Controls.Primitives.Popup.WindowManagerAddShadowHintProperty"
+    },
+    "Avalonia.Controls.Primitives.RangeBase.LargeChangeProperty": {
+      "default": "10d"
+    },
+    "Avalonia.Controls.Primitives.RangeBase.MaximumProperty": {
+      "default": "100d"
+    },
+    "Avalonia.Controls.Primitives.RangeBase.SmallChangeProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Controls.Primitives.RangeBase.ValueProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.ScrollBar.AllowAutoHideProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Primitives.ScrollBar.HideDelayProperty": {
+      "default": "global::System.TimeSpan.FromTicks(20000000L)"
+    },
+    "Avalonia.Controls.Primitives.ScrollBar.OrientationProperty": {
+      "default": "global::Avalonia.Layout.Orientation.Vertical"
+    },
+    "Avalonia.Controls.Primitives.ScrollBar.ShowDelayProperty": {
+      "default": "global::System.TimeSpan.FromTicks(5000000L)"
+    },
+    "Avalonia.Controls.Primitives.ScrollBar.ViewportSizeProperty": {
+      "default": "double.NaN"
+    },
+    "Avalonia.Controls.Primitives.ScrollBar.VisibilityProperty": {
+      "default": "global::Avalonia.Controls.Primitives.ScrollBarVisibility.Visible"
+    },
+    "Avalonia.Controls.Primitives.SelectingItemsControl.AutoScrollToSelectedItemProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Primitives.SelectingItemsControl.IsSelectedProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.SelectingItemsControl.SelectedIndexProperty": {
+      "default": "-1",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty": {
+      "mode": "TwoWay",
+      "validates": true
+    },
+    "Avalonia.Controls.Primitives.SelectingItemsControl.SelectedValueProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.BackgroundProperty": {
+      "from": "Avalonia.Controls.Border.BackgroundProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.BackgroundSizingProperty": {
+      "from": "Avalonia.Controls.Border.BackgroundSizingProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.BorderBrushProperty": {
+      "from": "Avalonia.Controls.Border.BorderBrushProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.BorderThicknessProperty": {
+      "from": "Avalonia.Controls.Border.BorderThicknessProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.CornerRadiusProperty": {
+      "from": "Avalonia.Controls.Border.CornerRadiusProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.FontFamilyProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontFamilyProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.FontFeaturesProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontFeaturesProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.FontSizeProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontSizeProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.FontStretchProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontStretchProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.FontStyleProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontStyleProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.FontVariationsProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontVariationsProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.FontWeightProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontWeightProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.ForegroundProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.ForegroundProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.LetterSpacingProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.LetterSpacingProperty"
+    },
+    "Avalonia.Controls.Primitives.TemplatedControl.PaddingProperty": {
+      "from": "Avalonia.Controls.Decorator.PaddingProperty"
+    },
+    "Avalonia.Controls.Primitives.ToggleButton.IsCheckedProperty": {
+      "default": "false",
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.Primitives.Track.MaximumProperty": {
+      "from": "Avalonia.Controls.Primitives.RangeBase.MaximumProperty"
+    },
+    "Avalonia.Controls.Primitives.Track.MinimumProperty": {
+      "from": "Avalonia.Controls.Primitives.RangeBase.MinimumProperty"
+    },
+    "Avalonia.Controls.Primitives.Track.OrientationProperty": {
+      "from": "Avalonia.Controls.Primitives.ScrollBar.OrientationProperty"
+    },
+    "Avalonia.Controls.Primitives.Track.ValueProperty": {
+      "from": "Avalonia.Controls.Primitives.RangeBase.ValueProperty"
+    },
+    "Avalonia.Controls.Primitives.Track.ViewportSizeProperty": {
+      "from": "Avalonia.Controls.Primitives.ScrollBar.ViewportSizeProperty"
+    },
+    "Avalonia.Controls.ProgressBar.ProgressTextFormatProperty": {
+      "default": "\"{1:0}%\""
+    },
+    "Avalonia.Controls.RelativePanel.AlignHorizontalCenterWithProperty": {
+      "owner": "global::System.Object"
+    },
+    "Avalonia.Controls.RepeatButton.DelayProperty": {
+      "default": "300"
+    },
+    "Avalonia.Controls.RepeatButton.IntervalProperty": {
+      "default": "100"
+    },
+    "Avalonia.Controls.RowDefinition.HeightProperty": {
+      "default": "new global::Avalonia.Controls.GridLength(1d, global::Avalonia.Controls.GridUnitType.Star)"
+    },
+    "Avalonia.Controls.RowDefinition.MaxHeightProperty": {
+      "default": "double.PositiveInfinity"
+    },
+    "Avalonia.Controls.ScrollViewer.AllowAutoHideProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ScrollViewer.BringIntoViewOnFocusChangeProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ScrollViewer.IsExpandedProperty": {
+      "from": "Avalonia.Controls.Primitives.ScrollBar.IsExpandedProperty"
+    },
+    "Avalonia.Controls.ScrollViewer.IsScrollChainingEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ScrollViewer.IsScrollInertiaEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.ScrollViewer.VerticalScrollBarVisibilityProperty": {
+      "default": "global::Avalonia.Controls.Primitives.ScrollBarVisibility.Auto"
+    },
+    "Avalonia.Controls.SelectableTextBlock.CanCopyProperty": {
+      "from": "Avalonia.Controls.TextBox.CanCopyProperty"
+    },
+    "Avalonia.Controls.SelectableTextBlock.SelectionBrushProperty": {
+      "from": "Avalonia.Controls.TextBox.SelectionBrushProperty"
+    },
+    "Avalonia.Controls.SelectableTextBlock.SelectionEndProperty": {
+      "from": "Avalonia.Controls.TextBox.SelectionEndProperty"
+    },
+    "Avalonia.Controls.SelectableTextBlock.SelectionForegroundBrushProperty": {
+      "from": "Avalonia.Controls.TextBox.SelectionForegroundBrushProperty"
+    },
+    "Avalonia.Controls.SelectableTextBlock.SelectionStartProperty": {
+      "from": "Avalonia.Controls.TextBox.SelectionStartProperty"
+    },
+    "Avalonia.Controls.Shapes.Shape.StrokeJoinProperty": {
+      "default": "global::Avalonia.Media.PenLineJoin.Miter"
+    },
+    "Avalonia.Controls.Shapes.Shape.StrokeMiterLimitProperty": {
+      "default": "10d"
+    },
+    "Avalonia.Controls.Slider.IsDirectionReversedProperty": {
+      "from": "Avalonia.Controls.Primitives.Track.IsDirectionReversedProperty"
+    },
+    "Avalonia.Controls.Slider.OrientationProperty": {
+      "default": "default(global::Avalonia.Layout.Orientation)",
+      "from": "Avalonia.Controls.Primitives.ScrollBar.OrientationProperty"
+    },
+    "Avalonia.Controls.Slider.TicksProperty": {
+      "from": "Avalonia.Controls.TickBar.TicksProperty"
+    },
+    "Avalonia.Controls.Spinner.ValidSpinDirectionProperty": {
+      "default": "(global::Avalonia.Controls.ValidSpinDirections)3"
+    },
+    "Avalonia.Controls.SplitButton.CommandParameterProperty": {
+      "from": "Avalonia.Controls.Button.CommandParameterProperty"
+    },
+    "Avalonia.Controls.SplitButton.CommandProperty": {
+      "from": "Avalonia.Controls.Button.CommandProperty"
+    },
+    "Avalonia.Controls.SplitButton.FlyoutProperty": {
+      "from": "Avalonia.Controls.Button.FlyoutProperty"
+    },
+    "Avalonia.Controls.SplitButton.HotKeyProperty": {
+      "from": "Avalonia.Controls.HotKeyManager.HotKeyProperty"
+    },
+    "Avalonia.Controls.SplitView.CompactPaneLengthProperty": {
+      "default": "48d"
+    },
+    "Avalonia.Controls.SplitView.DisplayModeProperty": {
+      "default": "global::Avalonia.Controls.SplitViewDisplayMode.Overlay"
+    },
+    "Avalonia.Controls.SplitView.OpenPaneLengthProperty": {
+      "default": "320d"
+    },
+    "Avalonia.Controls.StackPanel.OrientationProperty": {
+      "default": "global::Avalonia.Layout.Orientation.Vertical"
+    },
+    "Avalonia.Controls.TabControl.ContentTemplateProperty": {
+      "from": "Avalonia.Controls.ContentControl.ContentTemplateProperty"
+    },
+    "Avalonia.Controls.TabControl.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.TabControl.SelectedContentProperty": {
+      "writes": false
+    },
+    "Avalonia.Controls.TabControl.SelectedContentTemplateProperty": {
+      "writes": false
+    },
+    "Avalonia.Controls.TabControl.TabStripPlacementProperty": {
+      "default": "global::Avalonia.Controls.Dock.Top"
+    },
+    "Avalonia.Controls.TabControl.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.TabItem.IsSelectedProperty": {
+      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.IsSelectedProperty"
+    },
+    "Avalonia.Controls.TabbedPage.IsKeyboardNavigationEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.TabbedPage.IsTabEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.TableView.CanUserResizeColumnsProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.TableViewColumn.HeaderProperty": {
+      "from": "Avalonia.Controls.Primitives.HeaderedContentControl.HeaderProperty"
+    },
+    "Avalonia.Controls.TableViewColumn.HeaderTemplateProperty": {
+      "from": "Avalonia.Controls.Primitives.HeaderedContentControl.HeaderTemplateProperty"
+    },
+    "Avalonia.Controls.TableViewColumn.HorizontalContentAlignmentProperty": {
+      "default": "global::Avalonia.Layout.HorizontalAlignment.Left",
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.TableViewColumn.IsVisibleProperty": {
+      "from": "Avalonia.Visual.IsVisibleProperty"
+    },
+    "Avalonia.Controls.TableViewColumn.MaxWidthProperty": {
+      "from": "Avalonia.Layout.Layoutable.MaxWidthProperty"
+    },
+    "Avalonia.Controls.TableViewColumn.MinWidthProperty": {
+      "from": "Avalonia.Layout.Layoutable.MinWidthProperty"
+    },
+    "Avalonia.Controls.TableViewColumn.WidthProperty": {
+      "default": "new global::Avalonia.Controls.GridLength(1d, global::Avalonia.Controls.GridUnitType.Star)"
+    },
+    "Avalonia.Controls.TextBlock.BackgroundProperty": {
+      "from": "Avalonia.Controls.Border.BackgroundProperty"
+    },
+    "Avalonia.Controls.TextBlock.BaselineOffsetProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.TextBlock.FontFamilyProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontFamilyProperty"
+    },
+    "Avalonia.Controls.TextBlock.FontFeaturesProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontFeaturesProperty"
+    },
+    "Avalonia.Controls.TextBlock.FontSizeProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontSizeProperty"
+    },
+    "Avalonia.Controls.TextBlock.FontStretchProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontStretchProperty"
+    },
+    "Avalonia.Controls.TextBlock.FontStyleProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontStyleProperty"
+    },
+    "Avalonia.Controls.TextBlock.FontVariationsProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontVariationsProperty"
+    },
+    "Avalonia.Controls.TextBlock.FontWeightProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.FontWeightProperty"
+    },
+    "Avalonia.Controls.TextBlock.ForegroundProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.ForegroundProperty"
+    },
+    "Avalonia.Controls.TextBlock.LetterSpacingProperty": {
+      "from": "Avalonia.Controls.Documents.TextElement.LetterSpacingProperty"
+    },
+    "Avalonia.Controls.TextBlock.LineHeightProperty": {
+      "default": "double.NaN",
+      "inherits": true,
+      "refuses": "Negative, Zero"
+    },
+    "Avalonia.Controls.TextBlock.LineSpacingProperty": {
+      "inherits": true,
+      "refuses": "NaN, Infinite"
+    },
+    "Avalonia.Controls.TextBlock.MaxLinesProperty": {
+      "inherits": true,
+      "refuses": "Negative"
+    },
+    "Avalonia.Controls.TextBlock.PaddingProperty": {
+      "from": "Avalonia.Controls.Decorator.PaddingProperty"
+    },
+    "Avalonia.Controls.TextBlock.TextAlignmentProperty": {
+      "default": "global::Avalonia.Media.TextAlignment.Start",
+      "inherits": true
+    },
+    "Avalonia.Controls.TextBlock.TextDecorationsProperty": {
+      "from": "Avalonia.Controls.Documents.Inline.TextDecorationsProperty"
+    },
+    "Avalonia.Controls.TextBlock.TextTrimmingProperty": {
+      "default": "global::Avalonia.Media.TextTrimming.None",
+      "inherits": true
+    },
+    "Avalonia.Controls.TextBlock.TextWrappingProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.TextBox.CaretBlinkIntervalProperty": {
+      "default": "global::System.TimeSpan.FromTicks(5000000L)"
+    },
+    "Avalonia.Controls.TextBox.ClearSelectionOnLostFocusProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.TextBox.HorizontalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.HorizontalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.TextBox.IsInactiveSelectionHighlightEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.TextBox.IsUndoEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.TextBox.LineHeightProperty": {
+      "from": "Avalonia.Controls.TextBlock.LineHeightProperty"
+    },
+    "Avalonia.Controls.TextBox.NewLineProperty": {
+      "default": "\"\\n\""
+    },
+    "Avalonia.Controls.TextBox.TextAlignmentProperty": {
+      "from": "Avalonia.Controls.TextBlock.TextAlignmentProperty"
+    },
+    "Avalonia.Controls.TextBox.TextProperty": {
+      "mode": "TwoWay",
+      "from": "Avalonia.Controls.TextBlock.TextProperty",
+      "validates": true
+    },
+    "Avalonia.Controls.TextBox.TextWrappingProperty": {
+      "from": "Avalonia.Controls.TextBlock.TextWrappingProperty"
+    },
+    "Avalonia.Controls.TextBox.UndoLimitProperty": {
+      "default": "10"
+    },
+    "Avalonia.Controls.TextBox.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.ThemeVariantScope.ActualThemeVariantProperty": {
+      "from": "Avalonia.Styling.ThemeVariant.ActualThemeVariantProperty"
+    },
+    "Avalonia.Controls.ThemeVariantScope.RequestedThemeVariantProperty": {
+      "from": "Avalonia.Styling.ThemeVariant.RequestedThemeVariantProperty"
+    },
+    "Avalonia.Controls.TimePicker.ClockIdentifierProperty": {
+      "default": "\"12HourClock\""
+    },
+    "Avalonia.Controls.TimePicker.MinuteIncrementProperty": {
+      "default": "1"
+    },
+    "Avalonia.Controls.TimePicker.SecondIncrementProperty": {
+      "default": "1"
+    },
+    "Avalonia.Controls.TimePicker.SelectedTimeProperty": {
+      "mode": "TwoWay",
+      "validates": true
+    },
+    "Avalonia.Controls.TimePicker.VerticalContentAlignmentProperty": {
+      "from": "Avalonia.Controls.ContentControl.VerticalContentAlignmentProperty"
+    },
+    "Avalonia.Controls.TimePickerPresenter.ClockIdentifierProperty": {
+      "from": "Avalonia.Controls.TimePicker.ClockIdentifierProperty"
+    },
+    "Avalonia.Controls.TimePickerPresenter.MinuteIncrementProperty": {
+      "from": "Avalonia.Controls.TimePicker.MinuteIncrementProperty"
+    },
+    "Avalonia.Controls.TimePickerPresenter.SecondIncrementProperty": {
+      "from": "Avalonia.Controls.TimePicker.SecondIncrementProperty"
+    },
+    "Avalonia.Controls.TimePickerPresenter.UseSecondsProperty": {
+      "from": "Avalonia.Controls.TimePicker.UseSecondsProperty"
+    },
+    "Avalonia.Controls.ToggleSplitButton.IsCheckedProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.ToggleSwitch.OffContentProperty": {
+      "default": "\"Off\""
+    },
+    "Avalonia.Controls.ToggleSwitch.OnContentProperty": {
+      "default": "\"On\""
+    },
+    "Avalonia.Controls.ToolTip.BetweenShowDelayProperty": {
+      "default": "100"
+    },
+    "Avalonia.Controls.ToolTip.ServiceEnabledProperty": {
+      "default": "true",
+      "inherits": true
+    },
+    "Avalonia.Controls.ToolTip.ShowDelayProperty": {
+      "default": "400"
+    },
+    "Avalonia.Controls.ToolTip.ShowOnDisabledProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.ToolTip.VerticalOffsetProperty": {
+      "default": "20d"
+    },
+    "Avalonia.Controls.TopLevel.ActualThemeVariantProperty": {
+      "from": "Avalonia.Styling.ThemeVariant.ActualThemeVariantProperty"
+    },
+    "Avalonia.Controls.TopLevel.ActualTransparencyLevelProperty": {
+      "default": "global::Avalonia.Controls.WindowTransparencyLevel.None"
+    },
+    "Avalonia.Controls.TopLevel.AutoSafeAreaPaddingProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.TopLevel.ClientSizeProperty": {
+      "writes": false
+    },
+    "Avalonia.Controls.TopLevel.FrameSizeProperty": {
+      "writes": false
+    },
+    "Avalonia.Controls.TopLevel.RequestedThemeVariantProperty": {
+      "from": "Avalonia.Styling.ThemeVariant.RequestedThemeVariantProperty"
+    },
+    "Avalonia.Controls.TopLevel.SystemBarColorProperty": {
+      "inherits": true
+    },
+    "Avalonia.Controls.TopLevel.TransparencyBackgroundFallbackProperty": {
+      "default": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu)"
+    },
+    "Avalonia.Controls.TopLevel.TransparencyLevelHintProperty": {
+      "default": "[]"
+    },
+    "Avalonia.Controls.TrayIcon.CommandParameterProperty": {
+      "from": "Avalonia.Controls.Button.CommandParameterProperty"
+    },
+    "Avalonia.Controls.TrayIcon.CommandProperty": {
+      "from": "Avalonia.Controls.Button.CommandProperty"
+    },
+    "Avalonia.Controls.TrayIcon.IconProperty": {
+      "from": "Avalonia.Controls.Window.IconProperty"
+    },
+    "Avalonia.Controls.TrayIcon.IsVisibleProperty": {
+      "from": "Avalonia.Visual.IsVisibleProperty"
+    },
+    "Avalonia.Controls.TreeView.AutoScrollToSelectedItemProperty": {
+      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.AutoScrollToSelectedItemProperty"
+    },
+    "Avalonia.Controls.TreeView.SelectedItemProperty": {
+      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty"
+    },
+    "Avalonia.Controls.TreeView.SelectionModeProperty": {
+      "from": "Avalonia.Controls.ListBox.SelectionModeProperty"
+    },
+    "Avalonia.Controls.TreeViewItem.IsExpandedProperty": {
+      "mode": "TwoWay"
+    },
+    "Avalonia.Controls.TreeViewItem.IsSelectedProperty": {
+      "from": "Avalonia.Controls.Primitives.SelectingItemsControl.IsSelectedProperty"
+    },
+    "Avalonia.Controls.Viewbox.ChildProperty": {
+      "from": "Avalonia.Controls.Decorator.ChildProperty"
+    },
+    "Avalonia.Controls.Viewbox.StretchDirectionProperty": {
+      "default": "global::Avalonia.Media.StretchDirection.Both"
+    },
+    "Avalonia.Controls.Viewbox.StretchProperty": {
+      "default": "global::Avalonia.Media.Stretch.Uniform"
+    },
+    "Avalonia.Controls.VirtualizingStackPanel.CacheLengthProperty": {
+      "refuses": "NaN, Infinite, Negative",
+      "most": 2
+    },
+    "Avalonia.Controls.VirtualizingStackPanel.OrientationProperty": {
+      "from": "Avalonia.Controls.StackPanel.OrientationProperty"
+    },
+    "Avalonia.Controls.Win32Properties.NonClientHitTestResultProperty": {
+      "default": "global::Avalonia.Controls.Win32Properties.Win32HitTestValue.Client",
+      "inherits": true
+    },
+    "Avalonia.Controls.Win32Properties.WindowCornerPreferenceProperty": {
+      "refuses": "Undefined"
+    },
+    "Avalonia.Controls.Window.CanMaximizeProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Window.CanMinimizeProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Window.CanResizeProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Window.ExtendClientAreaTitleBarHeightHintProperty": {
+      "default": "-1d"
+    },
+    "Avalonia.Controls.Window.ShowActivatedProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Window.ShowInTaskbarProperty": {
+      "default": "true"
+    },
+    "Avalonia.Controls.Window.TitleProperty": {
+      "default": "\"Window\""
+    },
+    "Avalonia.Controls.Window.WindowDecorationsProperty": {
+      "default": "global::Avalonia.Controls.WindowDecorations.Full"
+    },
+    "Avalonia.Controls.WindowBase.OwnerProperty": {
+      "writes": false
+    },
+    "Avalonia.Controls.WrapPanel.ItemHeightProperty": {
+      "default": "double.NaN"
+    },
+    "Avalonia.Controls.WrapPanel.ItemWidthProperty": {
+      "default": "double.NaN"
+    },
+    "Avalonia.Input.AccessKeyHandler.ShowAccessKeyProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.DragDrop.AllowDropProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.ExtentProperty": {
+      "writes": true
+    },
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.OffsetProperty": {
+      "writes": true
+    },
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.ScrollStartDistanceProperty": {
+      "default": "5"
+    },
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.ViewportProperty": {
+      "writes": true
+    },
+    "Avalonia.Input.GestureRecognizers.SwipeGestureRecognizer.IsEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Input.InputElement.CursorProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.InputElement.IsEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Input.InputElement.IsHitTestVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Input.InputElement.IsHoldingEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Input.InputElement.IsTabStopProperty": {
+      "from": "Avalonia.Input.KeyboardNavigation.IsTabStopProperty"
+    },
+    "Avalonia.Input.InputElement.TabIndexProperty": {
+      "from": "Avalonia.Input.KeyboardNavigation.TabIndexProperty"
+    },
+    "Avalonia.Input.InputMethod.IsInputMethodEnabledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Input.KeyboardNavigation.IsTabStopProperty": {
+      "default": "true"
+    },
+    "Avalonia.Input.KeyboardNavigation.TabIndexProperty": {
+      "default": "int.MaxValue"
+    },
+    "Avalonia.Input.TextInput.TextInputOptions.AutoCapitalizationProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.TextInput.TextInputOptions.ContentTypeProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.TextInput.TextInputOptions.IsSensitiveProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.TextInput.TextInputOptions.LocaleHintsProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.TextInput.TextInputOptions.LowercaseProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.TextInput.TextInputOptions.MultilineProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.TextInput.TextInputOptions.ReturnKeyTypeProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.TextInput.TextInputOptions.ShowSuggestionsProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.TextInput.TextInputOptions.UppercaseProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.XYFocus.DownNavigationStrategyProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.XYFocus.LeftNavigationStrategyProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.XYFocus.NavigationModesProperty": {
+      "default": "(global::Avalonia.Input.XYFocusNavigationModes)6",
+      "inherits": true
+    },
+    "Avalonia.Input.XYFocus.RightNavigationStrategyProperty": {
+      "inherits": true
+    },
+    "Avalonia.Input.XYFocus.UpNavigationStrategyProperty": {
+      "inherits": true
+    },
+    "Avalonia.Layout.Layoutable.HeightProperty": {
+      "default": "double.NaN",
+      "refuses": "Infinite, Negative"
+    },
+    "Avalonia.Layout.Layoutable.MarginProperty": {
+      "refuses": "NaN, Infinite"
+    },
+    "Avalonia.Layout.Layoutable.MaxHeightProperty": {
+      "default": "double.PositiveInfinity",
+      "refuses": "NaN, Negative"
+    },
+    "Avalonia.Layout.Layoutable.MaxWidthProperty": {
+      "default": "double.PositiveInfinity",
+      "refuses": "NaN, Negative"
+    },
+    "Avalonia.Layout.Layoutable.MinHeightProperty": {
+      "refuses": "NaN, Infinite, Negative"
+    },
+    "Avalonia.Layout.Layoutable.MinWidthProperty": {
+      "refuses": "NaN, Infinite, Negative"
+    },
+    "Avalonia.Layout.Layoutable.UseLayoutRoundingProperty": {
+      "default": "true",
+      "inherits": true
+    },
+    "Avalonia.Layout.Layoutable.WidthProperty": {
+      "default": "double.NaN",
+      "refuses": "Infinite, Negative"
+    },
+    "Avalonia.Media.ArcSegment.SweepDirectionProperty": {
+      "default": "global::Avalonia.Media.SweepDirection.Clockwise"
+    },
+    "Avalonia.Media.BitmapCache.RenderAtScaleProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Media.BlurEffect.RadiusProperty": {
+      "default": "5d"
+    },
+    "Avalonia.Media.Brush.OpacityProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Media.ConicGradientBrush.CenterProperty": {
+      "default": "new global::Avalonia.RelativePoint(0.5d, 0.5d, global::Avalonia.RelativeUnit.Relative)"
+    },
+    "Avalonia.Media.DrawingGroup.OpacityProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Media.DropShadowDirectionEffect.DirectionProperty": {
+      "default": "315d"
+    },
+    "Avalonia.Media.DropShadowDirectionEffect.ShadowDepthProperty": {
+      "default": "5d"
+    },
+    "Avalonia.Media.DropShadowEffect.OffsetXProperty": {
+      "default": "3.5355d"
+    },
+    "Avalonia.Media.DropShadowEffect.OffsetYProperty": {
+      "default": "3.5355d"
+    },
+    "Avalonia.Media.DropShadowEffectBase.BlurRadiusProperty": {
+      "default": "5d"
+    },
+    "Avalonia.Media.DropShadowEffectBase.ColorProperty": {
+      "default": "global::Avalonia.Media.Color.FromUInt32(0xFF000000u)"
+    },
+    "Avalonia.Media.DropShadowEffectBase.OpacityProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Media.ExperimentalAcrylicMaterial.MaterialOpacityProperty": {
+      "default": "0.5d"
+    },
+    "Avalonia.Media.ExperimentalAcrylicMaterial.TintOpacityProperty": {
+      "default": "0.8d"
+    },
+    "Avalonia.Media.GeometryDrawing.BrushProperty": {
+      "default": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0x00FFFFFFu)"
+    },
+    "Avalonia.Media.LinearGradientBrush.EndPointProperty": {
+      "default": "new global::Avalonia.RelativePoint(1d, 1d, global::Avalonia.RelativeUnit.Relative)"
+    },
+    "Avalonia.Media.MatrixTransform.MatrixProperty": {
+      "default": "global::Avalonia.Matrix.Identity"
+    },
+    "Avalonia.Media.PathFigure.IsClosedProperty": {
+      "default": "true"
+    },
+    "Avalonia.Media.PathFigure.IsFilledProperty": {
+      "default": "true"
+    },
+    "Avalonia.Media.PathSegment.IsStrokedProperty": {
+      "default": "true"
+    },
+    "Avalonia.Media.Pen.MiterLimitProperty": {
+      "default": "10d"
+    },
+    "Avalonia.Media.Pen.ThicknessProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Media.RadialGradientBrush.CenterProperty": {
+      "default": "new global::Avalonia.RelativePoint(0.5d, 0.5d, global::Avalonia.RelativeUnit.Relative)"
+    },
+    "Avalonia.Media.RadialGradientBrush.GradientOriginProperty": {
+      "default": "new global::Avalonia.RelativePoint(0.5d, 0.5d, global::Avalonia.RelativeUnit.Relative)"
+    },
+    "Avalonia.Media.RadialGradientBrush.RadiusXProperty": {
+      "default": "global::Avalonia.RelativeScalar.Middle"
+    },
+    "Avalonia.Media.RadialGradientBrush.RadiusYProperty": {
+      "default": "global::Avalonia.RelativeScalar.Middle"
+    },
+    "Avalonia.Media.ScaleTransform.ScaleXProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Media.ScaleTransform.ScaleYProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Media.TextDecoration.StrokeThicknessProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Media.TileBrush.AlignmentXProperty": {
+      "default": "global::Avalonia.Media.AlignmentX.Center"
+    },
+    "Avalonia.Media.TileBrush.AlignmentYProperty": {
+      "default": "global::Avalonia.Media.AlignmentY.Center"
+    },
+    "Avalonia.Media.TileBrush.DestinationRectProperty": {
+      "default": "new global::Avalonia.RelativeRect(0d, 0d, 1d, 1d, global::Avalonia.RelativeUnit.Relative)"
+    },
+    "Avalonia.Media.TileBrush.SourceRectProperty": {
+      "default": "new global::Avalonia.RelativeRect(0d, 0d, 1d, 1d, global::Avalonia.RelativeUnit.Relative)"
+    },
+    "Avalonia.Media.TileBrush.StretchProperty": {
+      "default": "global::Avalonia.Media.Stretch.Uniform"
+    },
+    "Avalonia.StyledElement.DataContextProperty": {
+      "inherits": true
+    },
+    "Avalonia.Styling.ThemeVariant.ActualThemeVariantProperty": {
+      "inherits": true,
+      "owner": "global::Avalonia.StyledElement"
+    },
+    "Avalonia.Styling.ThemeVariant.RequestedThemeVariantProperty": {
+      "default": "global::Avalonia.Styling.ThemeVariant.Default",
+      "owner": "global::Avalonia.StyledElement"
+    },
+    "Avalonia.Visual.BoundsProperty": {
+      "writes": false
+    },
+    "Avalonia.Visual.FlowDirectionProperty": {
+      "inherits": true
+    },
+    "Avalonia.Visual.HasMirrorTransformProperty": {
+      "writes": false
+    },
+    "Avalonia.Visual.IsVisibleProperty": {
+      "default": "true"
+    },
+    "Avalonia.Visual.OpacityProperty": {
+      "default": "1d"
+    },
+    "Avalonia.Visual.RenderTransformOriginProperty": {
+      "default": "new global::Avalonia.RelativePoint(0.5d, 0.5d, global::Avalonia.RelativeUnit.Relative)"
+    }
+  },
+  "overrides": {
+    "Avalonia.Base": [
+      {
+        "type": "Avalonia.Controls.AutoCompleteBox",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.AutoCompleteBox",
+        "property": "Avalonia.Input.KeyboardNavigation.IsTabStop",
+        "default": "default(global::System.Boolean)"
+      },
+      {
+        "type": "Avalonia.Controls.Button",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.CalendarDatePicker",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.CalendarDatePicker",
+        "property": "Avalonia.Input.KeyboardNavigation.IsTabStop",
+        "default": "default(global::System.Boolean)"
+      },
+      {
+        "type": "Avalonia.Controls.ComboBox",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.DatePickerPresenter",
+        "property": "Avalonia.Input.KeyboardNavigation.TabNavigation",
+        "default": "global::Avalonia.Input.KeyboardNavigationMode.Cycle"
+      },
+      {
+        "type": "Avalonia.Controls.TimePickerPresenter",
+        "property": "Avalonia.Input.KeyboardNavigation.TabNavigation",
+        "default": "global::Avalonia.Input.KeyboardNavigationMode.Cycle"
+      },
+      {
+        "type": "Avalonia.Controls.Label",
+        "property": "Avalonia.Input.KeyboardNavigation.IsTabStop",
+        "default": "default(global::System.Boolean)"
+      },
+      {
+        "type": "Avalonia.Controls.LayoutTransformControl",
+        "property": "Avalonia.Visual.ClipToBounds",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.ListBox",
+        "property": "Avalonia.Input.KeyboardNavigation.TabNavigation",
+        "default": "global::Avalonia.Input.KeyboardNavigationMode.Once"
+      },
+      {
+        "type": "Avalonia.Controls.ListBoxItem",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.Menu",
+        "property": "Avalonia.Input.KeyboardNavigation.TabNavigation",
+        "default": "global::Avalonia.Input.KeyboardNavigationMode.Once"
+      },
+      {
+        "type": "Avalonia.Controls.MenuItem",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.NumericUpDown",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.NumericUpDown",
+        "property": "Avalonia.Input.KeyboardNavigation.IsTabStop",
+        "default": "default(global::System.Boolean)"
+      },
+      {
+        "type": "Avalonia.Controls.NumericUpDown",
+        "property": "Avalonia.Input.KeyboardNavigation.TabNavigation",
+        "default": "global::Avalonia.Input.KeyboardNavigationMode.Local"
+      },
+      {
+        "type": "Avalonia.Controls.CarouselPage",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.TabbedPage",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.RelativePanel",
+        "property": "Avalonia.Visual.ClipToBounds",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.SelectableTextBlock",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.Slider",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.TabItem",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.TextBlock",
+        "property": "Avalonia.Visual.ClipToBounds",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.TextBox",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.TopLevel",
+        "property": "Avalonia.Input.KeyboardNavigation.TabNavigation",
+        "default": "global::Avalonia.Input.KeyboardNavigationMode.Cycle"
+      },
+      {
+        "type": "Avalonia.Controls.TopLevel",
+        "property": "Avalonia.Styling.Container.Sizing",
+        "default": "global::Avalonia.Styling.ContainerSizing.WidthAndHeight"
+      },
+      {
+        "type": "Avalonia.Controls.TreeViewItem",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.Viewbox",
+        "property": "Avalonia.Visual.ClipToBounds",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.WindowBase",
+        "property": "Avalonia.Visual.IsVisible",
+        "default": "default(global::System.Boolean)"
+      },
+      {
+        "type": "Avalonia.Controls.Presenters.ScrollContentPresenter",
+        "property": "Avalonia.Visual.ClipToBounds",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.DateTimePickerPanel",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.OverlayPopupHost",
+        "property": "Avalonia.Input.KeyboardNavigation.TabNavigation",
+        "default": "global::Avalonia.Input.KeyboardNavigationMode.Cycle"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.TemplatedControl",
+        "property": "Avalonia.Visual.ClipToBounds",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.ColorSpectrum",
+        "property": "Avalonia.Input.InputElement.Focusable",
+        "default": "true"
+      }
+    ],
+    "Avalonia.Controls": [
+      {
+        "type": "Avalonia.Controls.AutoCompleteBox",
+        "property": "Avalonia.Controls.TextBlock.Text",
+        "default": "\"\""
+      },
+      {
+        "type": "Avalonia.Controls.Button",
+        "property": "Avalonia.Controls.PlatformFeedback.FeedbackType",
+        "default": "global::Avalonia.Controls.FeedbackType.Auto"
+      },
+      {
+        "type": "Avalonia.Controls.Carousel",
+        "property": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionMode",
+        "default": "global::Avalonia.Controls.SelectionMode.AlwaysSelected"
+      },
+      {
+        "type": "Avalonia.Controls.Carousel",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel())"
+      },
+      {
+        "type": "Avalonia.Controls.CheckBox",
+        "property": "Avalonia.Automation.AutomationProperties.ControlTypeOverride",
+        "default": "global::Avalonia.Automation.Peers.AutomationControlType.CheckBox"
+      },
+      {
+        "type": "Avalonia.Controls.ComboBox",
+        "property": "Avalonia.Controls.TextBlock.Text",
+        "default": "\"\""
+      },
+      {
+        "type": "Avalonia.Controls.ComboBox",
+        "property": "Avalonia.Controls.Primitives.SelectingItemsControl.IsTextSearchEnabled",
+        "default": "true"
+      },
+      {
+        "type": "Avalonia.Controls.ComboBox",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel())"
+      },
+      {
+        "type": "Avalonia.Controls.ComboBox",
+        "property": "Avalonia.Controls.PlatformFeedback.FeedbackType",
+        "default": "global::Avalonia.Controls.FeedbackType.Auto"
+      },
+      {
+        "type": "Avalonia.Controls.ComboBoxItem",
+        "property": "Avalonia.Automation.AutomationProperties.ControlTypeOverride",
+        "default": "global::Avalonia.Automation.Peers.AutomationControlType.ComboBoxItem"
+      },
+      {
+        "type": "Avalonia.Controls.ContextMenu",
+        "property": "Avalonia.Controls.Primitives.Popup.Placement",
+        "default": "default(global::Avalonia.Controls.PlacementMode)"
+      },
+      {
+        "type": "Avalonia.Controls.ContextMenu",
+        "property": "Avalonia.Automation.AutomationProperties.AccessibilityView",
+        "default": "global::Avalonia.Automation.AccessibilityView.Control"
+      },
+      {
+        "type": "Avalonia.Controls.ContextMenu",
+        "property": "Avalonia.Automation.AutomationProperties.ControlTypeOverride",
+        "default": "global::Avalonia.Automation.Peers.AutomationControlType.Menu"
+      },
+      {
+        "type": "Avalonia.Controls.Image",
+        "property": "Avalonia.Automation.AutomationProperties.ControlTypeOverride",
+        "default": "global::Avalonia.Automation.Peers.AutomationControlType.Image"
+      },
+      {
+        "type": "Avalonia.Controls.ListBox",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingStackPanel())"
+      },
+      {
+        "type": "Avalonia.Controls.ListBoxItem",
+        "property": "Avalonia.Controls.PlatformFeedback.FeedbackType",
+        "default": "global::Avalonia.Controls.FeedbackType.Auto"
+      },
+      {
+        "type": "Avalonia.Controls.ListBoxItem",
+        "property": "Avalonia.Automation.AutomationProperties.IsOffscreenBehavior",
+        "default": "global::Avalonia.Automation.IsOffscreenBehavior.FromClip"
+      },
+      {
+        "type": "Avalonia.Controls.Menu",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal })"
+      },
+      {
+        "type": "Avalonia.Controls.Menu",
+        "property": "Avalonia.Automation.AutomationProperties.AccessibilityView",
+        "default": "global::Avalonia.Automation.AccessibilityView.Control"
+      },
+      {
+        "type": "Avalonia.Controls.Menu",
+        "property": "Avalonia.Automation.AutomationProperties.ControlTypeOverride",
+        "default": "global::Avalonia.Automation.Peers.AutomationControlType.Menu"
+      },
+      {
+        "type": "Avalonia.Controls.MenuItem",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel())"
+      },
+      {
+        "type": "Avalonia.Controls.MenuItem",
+        "property": "Avalonia.Controls.PlatformFeedback.FeedbackType",
+        "default": "global::Avalonia.Controls.FeedbackType.Auto"
+      },
+      {
+        "type": "Avalonia.Controls.MenuItem",
+        "property": "Avalonia.Automation.AutomationProperties.IsOffscreenBehavior",
+        "default": "global::Avalonia.Automation.IsOffscreenBehavior.FromClip"
+      },
+      {
+        "type": "Avalonia.Controls.CarouselPage",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.VirtualizingCarouselPanel())"
+      },
+      {
+        "type": "Avalonia.Controls.PageNavigationHost",
+        "property": "Avalonia.Controls.TopLevel.AutoSafeAreaPadding",
+        "default": "default(global::System.Boolean)"
+      },
+      {
+        "type": "Avalonia.Controls.Slider",
+        "property": "Avalonia.Controls.Primitives.ScrollBar.Orientation",
+        "default": "default(global::Avalonia.Layout.Orientation)"
+      },
+      {
+        "type": "Avalonia.Controls.Slider",
+        "property": "Avalonia.Automation.AutomationProperties.ControlTypeOverride",
+        "default": "global::Avalonia.Automation.Peers.AutomationControlType.Slider"
+      },
+      {
+        "type": "Avalonia.Controls.TabControl",
+        "property": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionMode",
+        "default": "global::Avalonia.Controls.SelectionMode.AlwaysSelected"
+      },
+      {
+        "type": "Avalonia.Controls.TabControl",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel())"
+      },
+      {
+        "type": "Avalonia.Controls.TabControl",
+        "property": "Avalonia.Automation.AutomationProperties.ControlTypeOverride",
+        "default": "global::Avalonia.Automation.Peers.AutomationControlType.Tab"
+      },
+      {
+        "type": "Avalonia.Controls.TabItem",
+        "property": "Avalonia.Automation.AutomationProperties.ControlTypeOverride",
+        "default": "global::Avalonia.Automation.Peers.AutomationControlType.TabItem"
+      },
+      {
+        "type": "Avalonia.Controls.TabItem",
+        "property": "Avalonia.Automation.AutomationProperties.IsOffscreenBehavior",
+        "default": "global::Avalonia.Automation.IsOffscreenBehavior.FromClip"
+      },
+      {
+        "type": "Avalonia.Controls.TableViewColumn",
+        "property": "Avalonia.Controls.ContentControl.HorizontalContentAlignment",
+        "default": "global::Avalonia.Layout.HorizontalAlignment.Left"
+      },
+      {
+        "type": "Avalonia.Controls.TextBox",
+        "property": "Avalonia.Controls.PlatformFeedback.FeedbackType",
+        "default": "global::Avalonia.Controls.FeedbackType.Auto"
+      },
+      {
+        "type": "Avalonia.Controls.TreeViewItem",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.StackPanel())"
+      },
+      {
+        "type": "Avalonia.Controls.TreeViewItem",
+        "property": "Avalonia.Controls.PlatformFeedback.FeedbackType",
+        "default": "global::Avalonia.Controls.FeedbackType.Auto"
+      },
+      {
+        "type": "Avalonia.Controls.TreeViewItem",
+        "property": "Avalonia.Automation.AutomationProperties.IsOffscreenBehavior",
+        "default": "global::Avalonia.Automation.IsOffscreenBehavior.FromClip"
+      },
+      {
+        "type": "Avalonia.Controls.Window",
+        "property": "Avalonia.Controls.Border.Background",
+        "default": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu)"
+      },
+      {
+        "type": "Avalonia.Controls.Shapes.Arc",
+        "property": "Avalonia.Controls.Shapes.Shape.StrokeThickness",
+        "default": "1d"
+      },
+      {
+        "type": "Avalonia.Controls.Shapes.Line",
+        "property": "Avalonia.Controls.Shapes.Shape.StrokeThickness",
+        "default": "1d"
+      },
+      {
+        "type": "Avalonia.Controls.Shapes.Polyline",
+        "property": "Avalonia.Controls.Shapes.Shape.StrokeThickness",
+        "default": "1d"
+      },
+      {
+        "type": "Avalonia.Controls.Shapes.Sector",
+        "property": "Avalonia.Controls.Shapes.Shape.StrokeThickness",
+        "default": "1d"
+      },
+      {
+        "type": "Avalonia.Controls.Presenters.TextPresenter",
+        "property": "Avalonia.Controls.TextBlock.Text",
+        "default": "\"\""
+      },
+      {
+        "type": "Avalonia.Controls.Documents.Bold",
+        "property": "Avalonia.Controls.Documents.TextElement.FontWeight",
+        "default": "global::Avalonia.Media.FontWeight.Bold"
+      },
+      {
+        "type": "Avalonia.Controls.Documents.Italic",
+        "property": "Avalonia.Controls.Documents.TextElement.FontStyle",
+        "default": "global::Avalonia.Media.FontStyle.Italic"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.DateTimePickerPanel",
+        "property": "Avalonia.Controls.Border.Background",
+        "default": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0x00FFFFFFu)"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.PopupRoot",
+        "property": "Avalonia.Controls.Border.Background",
+        "default": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu)"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.TabStrip",
+        "property": "Avalonia.Controls.Primitives.SelectingItemsControl.SelectionMode",
+        "default": "global::Avalonia.Controls.SelectionMode.AlwaysSelected"
+      },
+      {
+        "type": "Avalonia.Controls.Primitives.TabStrip",
+        "property": "Avalonia.Controls.ItemsControl.ItemsPanel",
+        "default": "new global::Avalonia.Controls.Templates.FuncTemplate<global::Avalonia.Controls.Panel?>(static () => new global::Avalonia.Controls.WrapPanel { Orientation = global::Avalonia.Layout.Orientation.Horizontal })"
+      }
+    ]
+  },
+  "values": {
+    "Avalonia.Animation.Animation.Children": "new()",
+    "Avalonia.Animation.Animation.Easing": "new global::Avalonia.Animation.Easings.LinearEasing()",
+    "Avalonia.Animation.Animation.IterationCount": "new global::Avalonia.Animation.IterationCount(1ul, global::Avalonia.Animation.IterationType.Many)",
+    "Avalonia.Animation.Animation.SpeedRatio": "1d",
+    "Avalonia.Animation.CompositePageTransition.PageTransitions": "new()",
+    "Avalonia.Animation.CrossFade.FadeInEasing": "new global::Avalonia.Animation.Easings.LinearEasing()",
+    "Avalonia.Animation.CrossFade.FadeOutEasing": "new global::Avalonia.Animation.Easings.LinearEasing()",
+    "Avalonia.Animation.CrossFade.FillMode": "global::Avalonia.Animation.FillMode.Forward",
+    "Avalonia.Animation.Easings.SplineEasing.X2": "1d",
+    "Avalonia.Animation.Easings.SplineEasing.Y2": "1d",
+    "Avalonia.Animation.IterationCount.Infinite": "new global::Avalonia.Animation.IterationCount(0ul, global::Avalonia.Animation.IterationType.Infinite)",
+    "Avalonia.Animation.KeyFrame.Setters": "new()",
+    "Avalonia.Animation.KeyFrames.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Animation.KeySpline.ControlPointX2": "1d",
+    "Avalonia.Animation.KeySpline.ControlPointY2": "1d",
+    "Avalonia.Animation.PageSlide.FillMode": "global::Avalonia.Animation.FillMode.Forward",
+    "Avalonia.Animation.PageSlide.SlideInEasing": "new global::Avalonia.Animation.Easings.LinearEasing()",
+    "Avalonia.Animation.PageSlide.SlideOutEasing": "new global::Avalonia.Animation.Easings.LinearEasing()",
+    "Avalonia.Animation.TransitionBase.Easing": "new global::Avalonia.Animation.Easings.LinearEasing()",
+    "Avalonia.Animation.Transitions.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Application.DataTemplates": "new()",
+    "Avalonia.Application.Name": "\"Avalonia Application\"",
+    "Avalonia.AvaloniaNativePlatformOptions.AppSandboxEnabled": "true",
+    "Avalonia.AvaloniaNativePlatformOptions.RenderingMode": "new global::Avalonia.AvaloniaNativeRenderingMode[] { global::Avalonia.AvaloniaNativeRenderingMode.Metal, global::Avalonia.AvaloniaNativeRenderingMode.OpenGl, global::Avalonia.AvaloniaNativeRenderingMode.Software }",
+    "Avalonia.AvaloniaObject.Dispatcher": "global::Avalonia.Threading.Dispatcher.CurrentDispatcher",
+    "Avalonia.AvaloniaPropertyRegistry.Instance": "new()",
+    "Avalonia.Collections.EventArgsCache.CountPropertyChanged": "new global::System.ComponentModel.PropertyChangedEventArgs(\"Count\")",
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Windows": "new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.Window>()",
+    "Avalonia.Controls.AutoCompleteBox.SearchText": "\"\"",
+    "Avalonia.Controls.ColumnDefinitions.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Controls.Control.DataTemplates": "new()",
+    "Avalonia.Controls.Controls.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Controls.Converters.ColorToHexConverter.IsAlphaVisible": "true",
+    "Avalonia.Controls.Converters.CornerRadiusFilterConverter.Scale": "1d",
+    "Avalonia.Controls.Converters.MenuScrollingVisibilityConverter.Instance": "new()",
+    "Avalonia.Controls.Converters.TreeViewItemIndentConverter.Instance": "new()",
+    "Avalonia.Controls.Documents.InlineCollection.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Controls.FeedbackAction.Click": "new global::Avalonia.Controls.FeedbackAction(\"Click\")",
+    "Avalonia.Controls.FeedbackAction.Hold": "new global::Avalonia.Controls.FeedbackAction(\"Hold\")",
+    "Avalonia.Controls.FlatColorPalette.ColorCount": "20",
+    "Avalonia.Controls.FlatColorPalette.ShadeCount": "10",
+    "Avalonia.Controls.FlatHalfColorPalette.ColorCount": "10",
+    "Avalonia.Controls.FlatHalfColorPalette.ShadeCount": "5",
+    "Avalonia.Controls.FluentColorPalette.ColorCount": "6",
+    "Avalonia.Controls.FluentColorPalette.ShadeCount": "8",
+    "Avalonia.Controls.Flyout.FlyoutPresenterClasses": "new()",
+    "Avalonia.Controls.Grid.ColumnDefinitions": "new()",
+    "Avalonia.Controls.Grid.RowDefinitions": "new()",
+    "Avalonia.Controls.GridLength.Star": "new global::Avalonia.Controls.GridLength(1d, global::Avalonia.Controls.GridUnitType.Star)",
+    "Avalonia.Controls.ItemsControl.DefaultRecycleKey": "new()",
+    "Avalonia.Controls.ItemsSourceView.UninitializedSource": "[]",
+    "Avalonia.Controls.ListBox.SelectedItems": "new global::Avalonia.Collections.AvaloniaList<global::System.Object>()",
+    "Avalonia.Controls.MaterialColorPalette.ColorCount": "19",
+    "Avalonia.Controls.MaterialColorPalette.ShadeCount": "10",
+    "Avalonia.Controls.MaterialHalfColorPalette.ColorCount": "10",
+    "Avalonia.Controls.MaterialHalfColorPalette.ShadeCount": "5",
+    "Avalonia.Controls.MenuFlyout.FlyoutPresenterClasses": "new()",
+    "Avalonia.Controls.Metadata.TemplatePartAttribute.Name": "\"\"",
+    "Avalonia.Controls.NavigationPage.EffectiveBarHeight": "48d",
+    "Avalonia.Controls.Notifications.Notification.Expiration": "global::System.TimeSpan.FromTicks(50000000L)",
+    "Avalonia.Controls.Panel.Children": "new()",
+    "Avalonia.Controls.Platform.DefaultMenuInteractionHandler.MenuShowDelay": "global::System.TimeSpan.FromTicks(4000000L)",
+    "Avalonia.Controls.Presenters.TextPresenter.FontSize": "12d",
+    "Avalonia.Controls.Presenters.TextPresenter.FontStretch": "global::Avalonia.Media.FontStretch.Normal",
+    "Avalonia.Controls.Presenters.TextPresenter.FontWeight": "global::Avalonia.Media.FontWeight.Normal",
+    "Avalonia.Controls.Presenters.TextPresenter.Foreground": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000000u)",
+    "Avalonia.Controls.Primitives.ColorHelper.ToDisplayNameExists": "true",
+    "Avalonia.Controls.Primitives.ColorSpectrum.ThirdComponent": "global::Avalonia.Controls.ColorComponent.Component3",
+    "Avalonia.Controls.Primitives.Converters.ContrastBrushConverter.AlphaThreshold": "128",
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.CanVerticallyScroll": "true",
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.Increment": "1",
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.IsLogicalScrollEnabled": "true",
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.MaximumValue": "2",
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.MinimumValue": "1",
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.PageScrollSize": "new global::Avalonia.Size(0d, 160d)",
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.ScrollSize": "new global::Avalonia.Size(0d, 40d)",
+    "Avalonia.Controls.Primitives.DateTimePickerPanel.SelectedValue": "1",
+    "Avalonia.Controls.Primitives.Popup.OpenedPopups": "[]",
+    "Avalonia.Controls.Primitives.SelectingItemsControl.SelectedIndex": "-1",
+    "Avalonia.Controls.Primitives.VisualLayerManager.EnableAdornerLayer": "true",
+    "Avalonia.Controls.ProgressBar.TemplateSettings": "new()",
+    "Avalonia.Controls.ResourceDictionary.Keys": "[]",
+    "Avalonia.Controls.ResourceDictionary.MergedDictionaries": "new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.IResourceProvider>() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove }",
+    "Avalonia.Controls.ResourceDictionary.ThemeDictionaries": "new global::Avalonia.Collections.AvaloniaDictionary<global::Avalonia.Styling.ThemeVariant, global::Avalonia.Controls.IThemeVariantProvider>()",
+    "Avalonia.Controls.ResourceDictionary.Values": "[]",
+    "Avalonia.Controls.RowDefinitions.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Controls.ScrollViewer.SmallChange": "new global::Avalonia.Size(16d, 16d)",
+    "Avalonia.Controls.SelectableTextBlock.SelectedText": "\"\"",
+    "Avalonia.Controls.SelectingMultiPage.SelectedIndex": "-1",
+    "Avalonia.Controls.Shapes.Shape.DefiningGeometry": "new global::Avalonia.Media.StreamGeometry()",
+    "Avalonia.Controls.Shapes.Shape.RenderedGeometry": "new global::Avalonia.Media.StreamGeometry()",
+    "Avalonia.Controls.SixteenColorPalette.ColorCount": "8",
+    "Avalonia.Controls.SixteenColorPalette.ShadeCount": "2",
+    "Avalonia.Controls.TableView.Columns": "new global::Avalonia.Collections.AvaloniaList<global::Avalonia.Controls.TableViewColumn>() { ResetBehavior = global::Avalonia.Collections.ResetBehavior.Remove }",
+    "Avalonia.Controls.TableViewColumn.ActualWidth": "double.NaN",
+    "Avalonia.Controls.Templates.DataTemplates.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Controls.TextBlock.Inlines": "new()",
+    "Avalonia.Controls.TextBox.CanPaste": "true",
+    "Avalonia.Controls.TextBox.SelectedText": "\"\"",
+    "Avalonia.Controls.TrayIcons.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Controls.TreeView.SelectedItems": "new global::Avalonia.Collections.AvaloniaList<global::System.Object>()",
+    "Avalonia.Controls.VirtualizingStackPanel.FirstRealizedIndex": "-1",
+    "Avalonia.Controls.VirtualizingStackPanel.LastRealizedIndex": "-1",
+    "Avalonia.Controls.WindowTransparencyLevel.AcrylicBlur": "new global::Avalonia.Controls.WindowTransparencyLevel(\"AcrylicBlur\")",
+    "Avalonia.Controls.WindowTransparencyLevel.Blur": "new global::Avalonia.Controls.WindowTransparencyLevel(\"Blur\")",
+    "Avalonia.Controls.WindowTransparencyLevel.Mica": "new global::Avalonia.Controls.WindowTransparencyLevel(\"Mica\")",
+    "Avalonia.Controls.WindowTransparencyLevel.None": "new global::Avalonia.Controls.WindowTransparencyLevel(\"None\")",
+    "Avalonia.Controls.WindowTransparencyLevel.Transparent": "new global::Avalonia.Controls.WindowTransparencyLevel(\"Transparent\")",
+    "Avalonia.Data.BindingChainException.Message": "\"An error occurred in a binding: 'Binding error'\"",
+    "Avalonia.Data.Converters.DefaultValueConverter.Instance": "new()",
+    "Avalonia.Data.Core.UntypedBindingExpressionBase.UnchangedValue": "new()",
+    "Avalonia.Data.IndexerDescriptor.Description": "\".\"",
+    "Avalonia.Data.MultiBinding.Bindings": "new global::System.Collections.Generic.List<global::Avalonia.Data.BindingBase>()",
+    "Avalonia.Data.MultiBinding.Mode": "global::Avalonia.Data.BindingMode.OneWay",
+    "Avalonia.Data.ReflectionBinding.Path": "\"\"",
+    "Avalonia.Data.RelativeSource.AncestorLevel": "1",
+    "Avalonia.Data.RelativeSource.Mode": "global::Avalonia.Data.RelativeSourceMode.FindAncestor",
+    "Avalonia.DesignerSupport.Remote.PreviewerWindowingPlatform.PreFlightMessages": "new()",
+    "Avalonia.Dialogs.AboutAvaloniaDialog.Copyright": "\"© 2026 The Avalonia Project\"",
+    "Avalonia.Dialogs.AboutAvaloniaDialog.Version": "\"v12.2\"",
+    "Avalonia.Dialogs.Internal.ManagedFileChooserItemViewModel.IconKey": "\"Icon_File\"",
+    "Avalonia.Dialogs.Internal.ManagedFileChooserSources.MountedVolumes": "new()",
+    "Avalonia.Dialogs.ManagedFileChooserOverwritePrompt.FileName": "\"\"",
+    "Avalonia.Headless.AvaloniaHeadlessPlatformOptions.Fps": "60",
+    "Avalonia.Headless.AvaloniaHeadlessPlatformOptions.FrameBufferFormat": "global::Avalonia.Platform.PixelFormat.Rgba8888",
+    "Avalonia.Headless.AvaloniaHeadlessPlatformOptions.OverlayPopups": "true",
+    "Avalonia.Headless.AvaloniaHeadlessPlatformOptions.ShouldRenderOnUIThread": "true",
+    "Avalonia.Headless.AvaloniaHeadlessPlatformOptions.SupportsWindowPositioning": "true",
+    "Avalonia.Headless.AvaloniaHeadlessPlatformOptions.UseHeadlessDrawing": "true",
+    "Avalonia.Input.DataTransfer.Formats": "[]",
+    "Avalonia.Input.DataTransfer.Items": "new global::System.Collections.Generic.List<global::Avalonia.Input.DataTransferItem>()",
+    "Avalonia.Input.DataTransferItem.Formats": "[]",
+    "Avalonia.Input.DragDropDevice.Instance": "new()",
+    "Avalonia.Input.GestureRecognizers.ScrollGestureRecognizer.ScrollStartDistance": "5",
+    "Avalonia.Input.InputElement.IsEffectivelyEnabled": "true",
+    "Avalonia.Input.InputElement.KeyBindings": "new()",
+    "Avalonia.Input.Platform.PlatformHotkeyConfiguration.CommandModifiers": "global::Avalonia.Input.KeyModifiers.Control",
+    "Avalonia.Input.Platform.PlatformHotkeyConfiguration.SelectionModifiers": "global::Avalonia.Input.KeyModifiers.Shift",
+    "Avalonia.Input.Platform.PlatformHotkeyConfiguration.WholeWordTextActionModifiers": "global::Avalonia.Input.KeyModifiers.Control",
+    "Avalonia.Input.PullGestureRecognizer.MinPullDetectionSize": "50",
+    "Avalonia.Input.TextInput.TextInputOptions.Default": "new()",
+    "Avalonia.Interactivity.Interactive.TotalHandlersCount": "4",
+    "Avalonia.Interactivity.RoutedEventRegistry.Instance": "new()",
+    "Avalonia.Layout.LayoutHelper.LayoutEpsilon": "1.53E-06d",
+    "Avalonia.LinuxFramebuffer.DrmOutputOptions.EnableInitialBufferSwapping": "true",
+    "Avalonia.LinuxFramebuffer.DrmOutputOptions.Scaling": "1d",
+    "Avalonia.LinuxFramebuffer.Input.EvDev.EvDevTouchScreenDeviceDescription.CalibrationMatrix": "global::Avalonia.Matrix.Identity",
+    "Avalonia.LinuxFramebuffer.Output.FbDevOutputOptions.Scaling": "1d",
+    "Avalonia.LogicalTree.ChildIndexChangedEventArgs.ChildIndexesReset": "new global::Avalonia.LogicalTree.ChildIndexChangedEventArgs(global::Avalonia.LogicalTree.ChildIndexChangedAction.ChildIndexesReset)",
+    "Avalonia.LogicalTree.ChildIndexChangedEventArgs.TotalCountChanged": "new global::Avalonia.LogicalTree.ChildIndexChangedEventArgs(global::Avalonia.LogicalTree.ChildIndexChangedAction.TotalCountChanged)",
+    "Avalonia.MacOSPlatformOptions.ShowInDock": "true",
+    "Avalonia.Markup.Xaml.MarkupExtensions.RelativeSourceExtension.AncestorLevel": "1",
+    "Avalonia.Markup.Xaml.MarkupExtensions.RelativeSourceExtension.Mode": "global::Avalonia.Data.RelativeSourceMode.FindAncestor",
+    "Avalonia.Markup.Xaml.XamlIl.Runtime.AvaloniaXamlIlXmlNamespaceInfo.ClrAssemblyName": "\"\"",
+    "Avalonia.Markup.Xaml.XamlIl.Runtime.AvaloniaXamlIlXmlNamespaceInfo.ClrNamespace": "\"\"",
+    "Avalonia.Media.Brushes.AliceBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0F8FFu)",
+    "Avalonia.Media.Brushes.AntiqueWhite": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFAEBD7u)",
+    "Avalonia.Media.Brushes.Aqua": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FFFFu)",
+    "Avalonia.Media.Brushes.Aquamarine": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7FFFD4u)",
+    "Avalonia.Media.Brushes.Azure": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0FFFFu)",
+    "Avalonia.Media.Brushes.Beige": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5F5DCu)",
+    "Avalonia.Media.Brushes.Bisque": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFE4C4u)",
+    "Avalonia.Media.Brushes.Black": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000000u)",
+    "Avalonia.Media.Brushes.BlanchedAlmond": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFEBCDu)",
+    "Avalonia.Media.Brushes.Blue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF0000FFu)",
+    "Avalonia.Media.Brushes.BlueViolet": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8A2BE2u)",
+    "Avalonia.Media.Brushes.Brown": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFA52A2Au)",
+    "Avalonia.Media.Brushes.BurlyWood": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDEB887u)",
+    "Avalonia.Media.Brushes.CadetBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF5F9EA0u)",
+    "Avalonia.Media.Brushes.Chartreuse": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7FFF00u)",
+    "Avalonia.Media.Brushes.Chocolate": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD2691Eu)",
+    "Avalonia.Media.Brushes.Coral": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF7F50u)",
+    "Avalonia.Media.Brushes.CornflowerBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF6495EDu)",
+    "Avalonia.Media.Brushes.Cornsilk": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFF8DCu)",
+    "Avalonia.Media.Brushes.Crimson": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDC143Cu)",
+    "Avalonia.Media.Brushes.Cyan": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FFFFu)",
+    "Avalonia.Media.Brushes.DarkBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00008Bu)",
+    "Avalonia.Media.Brushes.DarkCyan": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF008B8Bu)",
+    "Avalonia.Media.Brushes.DarkGoldenrod": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB8860Bu)",
+    "Avalonia.Media.Brushes.DarkGray": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFA9A9A9u)",
+    "Avalonia.Media.Brushes.DarkGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF006400u)",
+    "Avalonia.Media.Brushes.DarkKhaki": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFBDB76Bu)",
+    "Avalonia.Media.Brushes.DarkMagenta": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8B008Bu)",
+    "Avalonia.Media.Brushes.DarkOliveGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF556B2Fu)",
+    "Avalonia.Media.Brushes.DarkOrange": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF8C00u)",
+    "Avalonia.Media.Brushes.DarkOrchid": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9932CCu)",
+    "Avalonia.Media.Brushes.DarkRed": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8B0000u)",
+    "Avalonia.Media.Brushes.DarkSalmon": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFE9967Au)",
+    "Avalonia.Media.Brushes.DarkSeaGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8FBC8Fu)",
+    "Avalonia.Media.Brushes.DarkSlateBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF483D8Bu)",
+    "Avalonia.Media.Brushes.DarkSlateGray": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF2F4F4Fu)",
+    "Avalonia.Media.Brushes.DarkTurquoise": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00CED1u)",
+    "Avalonia.Media.Brushes.DarkViolet": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9400D3u)",
+    "Avalonia.Media.Brushes.DeepPink": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF1493u)",
+    "Avalonia.Media.Brushes.DeepSkyBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00BFFFu)",
+    "Avalonia.Media.Brushes.DimGray": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF696969u)",
+    "Avalonia.Media.Brushes.DodgerBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF1E90FFu)",
+    "Avalonia.Media.Brushes.Firebrick": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB22222u)",
+    "Avalonia.Media.Brushes.FloralWhite": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFAF0u)",
+    "Avalonia.Media.Brushes.ForestGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF228B22u)",
+    "Avalonia.Media.Brushes.Fuchsia": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF00FFu)",
+    "Avalonia.Media.Brushes.Gainsboro": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDCDCDCu)",
+    "Avalonia.Media.Brushes.GhostWhite": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF8F8FFu)",
+    "Avalonia.Media.Brushes.Gold": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFD700u)",
+    "Avalonia.Media.Brushes.Goldenrod": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDAA520u)",
+    "Avalonia.Media.Brushes.Gray": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF808080u)",
+    "Avalonia.Media.Brushes.Green": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF008000u)",
+    "Avalonia.Media.Brushes.GreenYellow": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFADFF2Fu)",
+    "Avalonia.Media.Brushes.Honeydew": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0FFF0u)",
+    "Avalonia.Media.Brushes.HotPink": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF69B4u)",
+    "Avalonia.Media.Brushes.IndianRed": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFCD5C5Cu)",
+    "Avalonia.Media.Brushes.Indigo": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF4B0082u)",
+    "Avalonia.Media.Brushes.Ivory": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFF0u)",
+    "Avalonia.Media.Brushes.Khaki": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF0E68Cu)",
+    "Avalonia.Media.Brushes.Lavender": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFE6E6FAu)",
+    "Avalonia.Media.Brushes.LavenderBlush": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFF0F5u)",
+    "Avalonia.Media.Brushes.LawnGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7CFC00u)",
+    "Avalonia.Media.Brushes.LemonChiffon": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFACDu)",
+    "Avalonia.Media.Brushes.LightBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFADD8E6u)",
+    "Avalonia.Media.Brushes.LightCoral": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF08080u)",
+    "Avalonia.Media.Brushes.LightCyan": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFE0FFFFu)",
+    "Avalonia.Media.Brushes.LightGoldenrodYellow": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFAFAD2u)",
+    "Avalonia.Media.Brushes.LightGray": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD3D3D3u)",
+    "Avalonia.Media.Brushes.LightGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF90EE90u)",
+    "Avalonia.Media.Brushes.LightPink": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFB6C1u)",
+    "Avalonia.Media.Brushes.LightSalmon": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFA07Au)",
+    "Avalonia.Media.Brushes.LightSeaGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF20B2AAu)",
+    "Avalonia.Media.Brushes.LightSkyBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF87CEFAu)",
+    "Avalonia.Media.Brushes.LightSlateGray": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF778899u)",
+    "Avalonia.Media.Brushes.LightSteelBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB0C4DEu)",
+    "Avalonia.Media.Brushes.LightYellow": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFE0u)",
+    "Avalonia.Media.Brushes.Lime": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FF00u)",
+    "Avalonia.Media.Brushes.LimeGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF32CD32u)",
+    "Avalonia.Media.Brushes.Linen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFAF0E6u)",
+    "Avalonia.Media.Brushes.Magenta": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF00FFu)",
+    "Avalonia.Media.Brushes.Maroon": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF800000u)",
+    "Avalonia.Media.Brushes.MediumAquamarine": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF66CDAAu)",
+    "Avalonia.Media.Brushes.MediumBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF0000CDu)",
+    "Avalonia.Media.Brushes.MediumOrchid": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFBA55D3u)",
+    "Avalonia.Media.Brushes.MediumPurple": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9370DBu)",
+    "Avalonia.Media.Brushes.MediumSeaGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF3CB371u)",
+    "Avalonia.Media.Brushes.MediumSlateBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF7B68EEu)",
+    "Avalonia.Media.Brushes.MediumSpringGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FA9Au)",
+    "Avalonia.Media.Brushes.MediumTurquoise": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF48D1CCu)",
+    "Avalonia.Media.Brushes.MediumVioletRed": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFC71585u)",
+    "Avalonia.Media.Brushes.MidnightBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF191970u)",
+    "Avalonia.Media.Brushes.MintCream": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5FFFAu)",
+    "Avalonia.Media.Brushes.MistyRose": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFE4E1u)",
+    "Avalonia.Media.Brushes.Moccasin": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFE4B5u)",
+    "Avalonia.Media.Brushes.NavajoWhite": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFDEADu)",
+    "Avalonia.Media.Brushes.Navy": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF000080u)",
+    "Avalonia.Media.Brushes.OldLace": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFDF5E6u)",
+    "Avalonia.Media.Brushes.Olive": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF808000u)",
+    "Avalonia.Media.Brushes.OliveDrab": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF6B8E23u)",
+    "Avalonia.Media.Brushes.Orange": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFA500u)",
+    "Avalonia.Media.Brushes.OrangeRed": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF4500u)",
+    "Avalonia.Media.Brushes.Orchid": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDA70D6u)",
+    "Avalonia.Media.Brushes.PaleGoldenrod": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFEEE8AAu)",
+    "Avalonia.Media.Brushes.PaleGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF98FB98u)",
+    "Avalonia.Media.Brushes.PaleTurquoise": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFAFEEEEu)",
+    "Avalonia.Media.Brushes.PaleVioletRed": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDB7093u)",
+    "Avalonia.Media.Brushes.PapayaWhip": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFEFD5u)",
+    "Avalonia.Media.Brushes.PeachPuff": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFDAB9u)",
+    "Avalonia.Media.Brushes.Peru": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFCD853Fu)",
+    "Avalonia.Media.Brushes.Pink": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFC0CBu)",
+    "Avalonia.Media.Brushes.Plum": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFDDA0DDu)",
+    "Avalonia.Media.Brushes.PowderBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFB0E0E6u)",
+    "Avalonia.Media.Brushes.Purple": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF800080u)",
+    "Avalonia.Media.Brushes.Red": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF0000u)",
+    "Avalonia.Media.Brushes.RosyBrown": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFBC8F8Fu)",
+    "Avalonia.Media.Brushes.RoyalBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF4169E1u)",
+    "Avalonia.Media.Brushes.SaddleBrown": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF8B4513u)",
+    "Avalonia.Media.Brushes.Salmon": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFA8072u)",
+    "Avalonia.Media.Brushes.SandyBrown": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF4A460u)",
+    "Avalonia.Media.Brushes.SeaGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF2E8B57u)",
+    "Avalonia.Media.Brushes.SeaShell": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFF5EEu)",
+    "Avalonia.Media.Brushes.Sienna": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFA0522Du)",
+    "Avalonia.Media.Brushes.Silver": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFC0C0C0u)",
+    "Avalonia.Media.Brushes.SkyBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF87CEEBu)",
+    "Avalonia.Media.Brushes.SlateBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF6A5ACDu)",
+    "Avalonia.Media.Brushes.SlateGray": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF708090u)",
+    "Avalonia.Media.Brushes.Snow": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFAFAu)",
+    "Avalonia.Media.Brushes.SpringGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF00FF7Fu)",
+    "Avalonia.Media.Brushes.SteelBlue": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF4682B4u)",
+    "Avalonia.Media.Brushes.Tan": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD2B48Cu)",
+    "Avalonia.Media.Brushes.Teal": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF008080u)",
+    "Avalonia.Media.Brushes.Thistle": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFD8BFD8u)",
+    "Avalonia.Media.Brushes.Tomato": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFF6347u)",
+    "Avalonia.Media.Brushes.Transparent": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0x00FFFFFFu)",
+    "Avalonia.Media.Brushes.Turquoise": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF40E0D0u)",
+    "Avalonia.Media.Brushes.Violet": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFEE82EEu)",
+    "Avalonia.Media.Brushes.Wheat": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5DEB3u)",
+    "Avalonia.Media.Brushes.White": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFFFFu)",
+    "Avalonia.Media.Brushes.WhiteSmoke": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFF5F5F5u)",
+    "Avalonia.Media.Brushes.Yellow": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFFFFFF00u)",
+    "Avalonia.Media.Brushes.YellowGreen": "new global::Avalonia.Media.Immutable.ImmutableSolidColorBrush(0xFF9ACD32u)",
+    "Avalonia.Media.Colors.AliceBlue": "global::Avalonia.Media.Color.FromUInt32(0xFFF0F8FFu)",
+    "Avalonia.Media.Colors.AntiqueWhite": "global::Avalonia.Media.Color.FromUInt32(0xFFFAEBD7u)",
+    "Avalonia.Media.Colors.Aqua": "global::Avalonia.Media.Color.FromUInt32(0xFF00FFFFu)",
+    "Avalonia.Media.Colors.Aquamarine": "global::Avalonia.Media.Color.FromUInt32(0xFF7FFFD4u)",
+    "Avalonia.Media.Colors.Azure": "global::Avalonia.Media.Color.FromUInt32(0xFFF0FFFFu)",
+    "Avalonia.Media.Colors.Beige": "global::Avalonia.Media.Color.FromUInt32(0xFFF5F5DCu)",
+    "Avalonia.Media.Colors.Bisque": "global::Avalonia.Media.Color.FromUInt32(0xFFFFE4C4u)",
+    "Avalonia.Media.Colors.Black": "global::Avalonia.Media.Color.FromUInt32(0xFF000000u)",
+    "Avalonia.Media.Colors.BlanchedAlmond": "global::Avalonia.Media.Color.FromUInt32(0xFFFFEBCDu)",
+    "Avalonia.Media.Colors.Blue": "global::Avalonia.Media.Color.FromUInt32(0xFF0000FFu)",
+    "Avalonia.Media.Colors.BlueViolet": "global::Avalonia.Media.Color.FromUInt32(0xFF8A2BE2u)",
+    "Avalonia.Media.Colors.Brown": "global::Avalonia.Media.Color.FromUInt32(0xFFA52A2Au)",
+    "Avalonia.Media.Colors.BurlyWood": "global::Avalonia.Media.Color.FromUInt32(0xFFDEB887u)",
+    "Avalonia.Media.Colors.CadetBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF5F9EA0u)",
+    "Avalonia.Media.Colors.Chartreuse": "global::Avalonia.Media.Color.FromUInt32(0xFF7FFF00u)",
+    "Avalonia.Media.Colors.Chocolate": "global::Avalonia.Media.Color.FromUInt32(0xFFD2691Eu)",
+    "Avalonia.Media.Colors.Coral": "global::Avalonia.Media.Color.FromUInt32(0xFFFF7F50u)",
+    "Avalonia.Media.Colors.CornflowerBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF6495EDu)",
+    "Avalonia.Media.Colors.Cornsilk": "global::Avalonia.Media.Color.FromUInt32(0xFFFFF8DCu)",
+    "Avalonia.Media.Colors.Crimson": "global::Avalonia.Media.Color.FromUInt32(0xFFDC143Cu)",
+    "Avalonia.Media.Colors.Cyan": "global::Avalonia.Media.Color.FromUInt32(0xFF00FFFFu)",
+    "Avalonia.Media.Colors.DarkBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF00008Bu)",
+    "Avalonia.Media.Colors.DarkCyan": "global::Avalonia.Media.Color.FromUInt32(0xFF008B8Bu)",
+    "Avalonia.Media.Colors.DarkGoldenrod": "global::Avalonia.Media.Color.FromUInt32(0xFFB8860Bu)",
+    "Avalonia.Media.Colors.DarkGray": "global::Avalonia.Media.Color.FromUInt32(0xFFA9A9A9u)",
+    "Avalonia.Media.Colors.DarkGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF006400u)",
+    "Avalonia.Media.Colors.DarkKhaki": "global::Avalonia.Media.Color.FromUInt32(0xFFBDB76Bu)",
+    "Avalonia.Media.Colors.DarkMagenta": "global::Avalonia.Media.Color.FromUInt32(0xFF8B008Bu)",
+    "Avalonia.Media.Colors.DarkOliveGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF556B2Fu)",
+    "Avalonia.Media.Colors.DarkOrange": "global::Avalonia.Media.Color.FromUInt32(0xFFFF8C00u)",
+    "Avalonia.Media.Colors.DarkOrchid": "global::Avalonia.Media.Color.FromUInt32(0xFF9932CCu)",
+    "Avalonia.Media.Colors.DarkRed": "global::Avalonia.Media.Color.FromUInt32(0xFF8B0000u)",
+    "Avalonia.Media.Colors.DarkSalmon": "global::Avalonia.Media.Color.FromUInt32(0xFFE9967Au)",
+    "Avalonia.Media.Colors.DarkSeaGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF8FBC8Fu)",
+    "Avalonia.Media.Colors.DarkSlateBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF483D8Bu)",
+    "Avalonia.Media.Colors.DarkSlateGray": "global::Avalonia.Media.Color.FromUInt32(0xFF2F4F4Fu)",
+    "Avalonia.Media.Colors.DarkTurquoise": "global::Avalonia.Media.Color.FromUInt32(0xFF00CED1u)",
+    "Avalonia.Media.Colors.DarkViolet": "global::Avalonia.Media.Color.FromUInt32(0xFF9400D3u)",
+    "Avalonia.Media.Colors.DeepPink": "global::Avalonia.Media.Color.FromUInt32(0xFFFF1493u)",
+    "Avalonia.Media.Colors.DeepSkyBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF00BFFFu)",
+    "Avalonia.Media.Colors.DimGray": "global::Avalonia.Media.Color.FromUInt32(0xFF696969u)",
+    "Avalonia.Media.Colors.DodgerBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF1E90FFu)",
+    "Avalonia.Media.Colors.Firebrick": "global::Avalonia.Media.Color.FromUInt32(0xFFB22222u)",
+    "Avalonia.Media.Colors.FloralWhite": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFAF0u)",
+    "Avalonia.Media.Colors.ForestGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF228B22u)",
+    "Avalonia.Media.Colors.Fuchsia": "global::Avalonia.Media.Color.FromUInt32(0xFFFF00FFu)",
+    "Avalonia.Media.Colors.Gainsboro": "global::Avalonia.Media.Color.FromUInt32(0xFFDCDCDCu)",
+    "Avalonia.Media.Colors.GhostWhite": "global::Avalonia.Media.Color.FromUInt32(0xFFF8F8FFu)",
+    "Avalonia.Media.Colors.Gold": "global::Avalonia.Media.Color.FromUInt32(0xFFFFD700u)",
+    "Avalonia.Media.Colors.Goldenrod": "global::Avalonia.Media.Color.FromUInt32(0xFFDAA520u)",
+    "Avalonia.Media.Colors.Gray": "global::Avalonia.Media.Color.FromUInt32(0xFF808080u)",
+    "Avalonia.Media.Colors.Green": "global::Avalonia.Media.Color.FromUInt32(0xFF008000u)",
+    "Avalonia.Media.Colors.GreenYellow": "global::Avalonia.Media.Color.FromUInt32(0xFFADFF2Fu)",
+    "Avalonia.Media.Colors.Honeydew": "global::Avalonia.Media.Color.FromUInt32(0xFFF0FFF0u)",
+    "Avalonia.Media.Colors.HotPink": "global::Avalonia.Media.Color.FromUInt32(0xFFFF69B4u)",
+    "Avalonia.Media.Colors.IndianRed": "global::Avalonia.Media.Color.FromUInt32(0xFFCD5C5Cu)",
+    "Avalonia.Media.Colors.Indigo": "global::Avalonia.Media.Color.FromUInt32(0xFF4B0082u)",
+    "Avalonia.Media.Colors.Ivory": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFFF0u)",
+    "Avalonia.Media.Colors.Khaki": "global::Avalonia.Media.Color.FromUInt32(0xFFF0E68Cu)",
+    "Avalonia.Media.Colors.Lavender": "global::Avalonia.Media.Color.FromUInt32(0xFFE6E6FAu)",
+    "Avalonia.Media.Colors.LavenderBlush": "global::Avalonia.Media.Color.FromUInt32(0xFFFFF0F5u)",
+    "Avalonia.Media.Colors.LawnGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF7CFC00u)",
+    "Avalonia.Media.Colors.LemonChiffon": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFACDu)",
+    "Avalonia.Media.Colors.LightBlue": "global::Avalonia.Media.Color.FromUInt32(0xFFADD8E6u)",
+    "Avalonia.Media.Colors.LightCoral": "global::Avalonia.Media.Color.FromUInt32(0xFFF08080u)",
+    "Avalonia.Media.Colors.LightCyan": "global::Avalonia.Media.Color.FromUInt32(0xFFE0FFFFu)",
+    "Avalonia.Media.Colors.LightGoldenrodYellow": "global::Avalonia.Media.Color.FromUInt32(0xFFFAFAD2u)",
+    "Avalonia.Media.Colors.LightGray": "global::Avalonia.Media.Color.FromUInt32(0xFFD3D3D3u)",
+    "Avalonia.Media.Colors.LightGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF90EE90u)",
+    "Avalonia.Media.Colors.LightPink": "global::Avalonia.Media.Color.FromUInt32(0xFFFFB6C1u)",
+    "Avalonia.Media.Colors.LightSalmon": "global::Avalonia.Media.Color.FromUInt32(0xFFFFA07Au)",
+    "Avalonia.Media.Colors.LightSeaGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF20B2AAu)",
+    "Avalonia.Media.Colors.LightSkyBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF87CEFAu)",
+    "Avalonia.Media.Colors.LightSlateGray": "global::Avalonia.Media.Color.FromUInt32(0xFF778899u)",
+    "Avalonia.Media.Colors.LightSteelBlue": "global::Avalonia.Media.Color.FromUInt32(0xFFB0C4DEu)",
+    "Avalonia.Media.Colors.LightYellow": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFFE0u)",
+    "Avalonia.Media.Colors.Lime": "global::Avalonia.Media.Color.FromUInt32(0xFF00FF00u)",
+    "Avalonia.Media.Colors.LimeGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF32CD32u)",
+    "Avalonia.Media.Colors.Linen": "global::Avalonia.Media.Color.FromUInt32(0xFFFAF0E6u)",
+    "Avalonia.Media.Colors.Magenta": "global::Avalonia.Media.Color.FromUInt32(0xFFFF00FFu)",
+    "Avalonia.Media.Colors.Maroon": "global::Avalonia.Media.Color.FromUInt32(0xFF800000u)",
+    "Avalonia.Media.Colors.MediumAquamarine": "global::Avalonia.Media.Color.FromUInt32(0xFF66CDAAu)",
+    "Avalonia.Media.Colors.MediumBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF0000CDu)",
+    "Avalonia.Media.Colors.MediumOrchid": "global::Avalonia.Media.Color.FromUInt32(0xFFBA55D3u)",
+    "Avalonia.Media.Colors.MediumPurple": "global::Avalonia.Media.Color.FromUInt32(0xFF9370DBu)",
+    "Avalonia.Media.Colors.MediumSeaGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF3CB371u)",
+    "Avalonia.Media.Colors.MediumSlateBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF7B68EEu)",
+    "Avalonia.Media.Colors.MediumSpringGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF00FA9Au)",
+    "Avalonia.Media.Colors.MediumTurquoise": "global::Avalonia.Media.Color.FromUInt32(0xFF48D1CCu)",
+    "Avalonia.Media.Colors.MediumVioletRed": "global::Avalonia.Media.Color.FromUInt32(0xFFC71585u)",
+    "Avalonia.Media.Colors.MidnightBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF191970u)",
+    "Avalonia.Media.Colors.MintCream": "global::Avalonia.Media.Color.FromUInt32(0xFFF5FFFAu)",
+    "Avalonia.Media.Colors.MistyRose": "global::Avalonia.Media.Color.FromUInt32(0xFFFFE4E1u)",
+    "Avalonia.Media.Colors.Moccasin": "global::Avalonia.Media.Color.FromUInt32(0xFFFFE4B5u)",
+    "Avalonia.Media.Colors.NavajoWhite": "global::Avalonia.Media.Color.FromUInt32(0xFFFFDEADu)",
+    "Avalonia.Media.Colors.Navy": "global::Avalonia.Media.Color.FromUInt32(0xFF000080u)",
+    "Avalonia.Media.Colors.OldLace": "global::Avalonia.Media.Color.FromUInt32(0xFFFDF5E6u)",
+    "Avalonia.Media.Colors.Olive": "global::Avalonia.Media.Color.FromUInt32(0xFF808000u)",
+    "Avalonia.Media.Colors.OliveDrab": "global::Avalonia.Media.Color.FromUInt32(0xFF6B8E23u)",
+    "Avalonia.Media.Colors.Orange": "global::Avalonia.Media.Color.FromUInt32(0xFFFFA500u)",
+    "Avalonia.Media.Colors.OrangeRed": "global::Avalonia.Media.Color.FromUInt32(0xFFFF4500u)",
+    "Avalonia.Media.Colors.Orchid": "global::Avalonia.Media.Color.FromUInt32(0xFFDA70D6u)",
+    "Avalonia.Media.Colors.PaleGoldenrod": "global::Avalonia.Media.Color.FromUInt32(0xFFEEE8AAu)",
+    "Avalonia.Media.Colors.PaleGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF98FB98u)",
+    "Avalonia.Media.Colors.PaleTurquoise": "global::Avalonia.Media.Color.FromUInt32(0xFFAFEEEEu)",
+    "Avalonia.Media.Colors.PaleVioletRed": "global::Avalonia.Media.Color.FromUInt32(0xFFDB7093u)",
+    "Avalonia.Media.Colors.PapayaWhip": "global::Avalonia.Media.Color.FromUInt32(0xFFFFEFD5u)",
+    "Avalonia.Media.Colors.PeachPuff": "global::Avalonia.Media.Color.FromUInt32(0xFFFFDAB9u)",
+    "Avalonia.Media.Colors.Peru": "global::Avalonia.Media.Color.FromUInt32(0xFFCD853Fu)",
+    "Avalonia.Media.Colors.Pink": "global::Avalonia.Media.Color.FromUInt32(0xFFFFC0CBu)",
+    "Avalonia.Media.Colors.Plum": "global::Avalonia.Media.Color.FromUInt32(0xFFDDA0DDu)",
+    "Avalonia.Media.Colors.PowderBlue": "global::Avalonia.Media.Color.FromUInt32(0xFFB0E0E6u)",
+    "Avalonia.Media.Colors.Purple": "global::Avalonia.Media.Color.FromUInt32(0xFF800080u)",
+    "Avalonia.Media.Colors.Red": "global::Avalonia.Media.Color.FromUInt32(0xFFFF0000u)",
+    "Avalonia.Media.Colors.RosyBrown": "global::Avalonia.Media.Color.FromUInt32(0xFFBC8F8Fu)",
+    "Avalonia.Media.Colors.RoyalBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF4169E1u)",
+    "Avalonia.Media.Colors.SaddleBrown": "global::Avalonia.Media.Color.FromUInt32(0xFF8B4513u)",
+    "Avalonia.Media.Colors.Salmon": "global::Avalonia.Media.Color.FromUInt32(0xFFFA8072u)",
+    "Avalonia.Media.Colors.SandyBrown": "global::Avalonia.Media.Color.FromUInt32(0xFFF4A460u)",
+    "Avalonia.Media.Colors.SeaGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF2E8B57u)",
+    "Avalonia.Media.Colors.SeaShell": "global::Avalonia.Media.Color.FromUInt32(0xFFFFF5EEu)",
+    "Avalonia.Media.Colors.Sienna": "global::Avalonia.Media.Color.FromUInt32(0xFFA0522Du)",
+    "Avalonia.Media.Colors.Silver": "global::Avalonia.Media.Color.FromUInt32(0xFFC0C0C0u)",
+    "Avalonia.Media.Colors.SkyBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF87CEEBu)",
+    "Avalonia.Media.Colors.SlateBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF6A5ACDu)",
+    "Avalonia.Media.Colors.SlateGray": "global::Avalonia.Media.Color.FromUInt32(0xFF708090u)",
+    "Avalonia.Media.Colors.Snow": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFAFAu)",
+    "Avalonia.Media.Colors.SpringGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF00FF7Fu)",
+    "Avalonia.Media.Colors.SteelBlue": "global::Avalonia.Media.Color.FromUInt32(0xFF4682B4u)",
+    "Avalonia.Media.Colors.Tan": "global::Avalonia.Media.Color.FromUInt32(0xFFD2B48Cu)",
+    "Avalonia.Media.Colors.Teal": "global::Avalonia.Media.Color.FromUInt32(0xFF008080u)",
+    "Avalonia.Media.Colors.Thistle": "global::Avalonia.Media.Color.FromUInt32(0xFFD8BFD8u)",
+    "Avalonia.Media.Colors.Tomato": "global::Avalonia.Media.Color.FromUInt32(0xFFFF6347u)",
+    "Avalonia.Media.Colors.Transparent": "global::Avalonia.Media.Color.FromUInt32(0x00FFFFFFu)",
+    "Avalonia.Media.Colors.Turquoise": "global::Avalonia.Media.Color.FromUInt32(0xFF40E0D0u)",
+    "Avalonia.Media.Colors.Violet": "global::Avalonia.Media.Color.FromUInt32(0xFFEE82EEu)",
+    "Avalonia.Media.Colors.Wheat": "global::Avalonia.Media.Color.FromUInt32(0xFFF5DEB3u)",
+    "Avalonia.Media.Colors.White": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFFFFu)",
+    "Avalonia.Media.Colors.WhiteSmoke": "global::Avalonia.Media.Color.FromUInt32(0xFFF5F5F5u)",
+    "Avalonia.Media.Colors.Yellow": "global::Avalonia.Media.Color.FromUInt32(0xFFFFFF00u)",
+    "Avalonia.Media.Colors.YellowGreen": "global::Avalonia.Media.Color.FromUInt32(0xFF9ACD32u)",
+    "Avalonia.Media.DrawingCollection.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Media.DrawingGroup.Children": "new()",
+    "Avalonia.Media.DropShadowDirectionEffect.OffsetX": "3.535533905932737d",
+    "Avalonia.Media.DropShadowDirectionEffect.OffsetY": "-3.5355339059327386d",
+    "Avalonia.Media.FontFeature.End": "-1",
+    "Avalonia.Media.FontFeature.Tag": "\"\"",
+    "Avalonia.Media.FontFeature.Value": "1",
+    "Avalonia.Media.Fonts.OpenTypeTag.Max": "new global::Avalonia.Media.Fonts.OpenTypeTag(4294967295u)",
+    "Avalonia.Media.Fonts.OpenTypeTag.MaxSigned": "new global::Avalonia.Media.Fonts.OpenTypeTag(2147483647u)",
+    "Avalonia.Media.Fonts.OpenTypeTag.None": "new global::Avalonia.Media.Fonts.OpenTypeTag(0u)",
+    "Avalonia.Media.Fonts.Tables.Cmap.CmapTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1668112752u)",
+    "Avalonia.Media.Fonts.Tables.ColorGlyphTables.Cbdt": "new global::Avalonia.Media.Fonts.OpenTypeTag(1128416340u)",
+    "Avalonia.Media.Fonts.Tables.ColorGlyphTables.Colr": "new global::Avalonia.Media.Fonts.OpenTypeTag(1129270354u)",
+    "Avalonia.Media.Fonts.Tables.ColorGlyphTables.Sbix": "new global::Avalonia.Media.Fonts.OpenTypeTag(1935829368u)",
+    "Avalonia.Media.Fonts.Tables.ColorGlyphTables.Svg": "new global::Avalonia.Media.Fonts.OpenTypeTag(1398163232u)",
+    "Avalonia.Media.Fonts.Tables.Glyf.GlyfTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1735162214u)",
+    "Avalonia.Media.Fonts.Tables.HeadTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1751474532u)",
+    "Avalonia.Media.Fonts.Tables.HorizontalHeaderTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1751672161u)",
+    "Avalonia.Media.Fonts.Tables.LocaTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1819239265u)",
+    "Avalonia.Media.Fonts.Tables.MaxpTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1835104368u)",
+    "Avalonia.Media.Fonts.Tables.MetaTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1835365473u)",
+    "Avalonia.Media.Fonts.Tables.Metrics.HorizontalMetricsTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1752003704u)",
+    "Avalonia.Media.Fonts.Tables.Metrics.VerticalMetricsTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1986884728u)",
+    "Avalonia.Media.Fonts.Tables.Name.NameTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1851878757u)",
+    "Avalonia.Media.Fonts.Tables.OS2Table.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1330851634u)",
+    "Avalonia.Media.Fonts.Tables.PostTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1886352244u)",
+    "Avalonia.Media.Fonts.Tables.Variation.AvarTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1635148146u)",
+    "Avalonia.Media.Fonts.Tables.Variation.FvarTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1719034226u)",
+    "Avalonia.Media.Fonts.Tables.Variation.GvarTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1735811442u)",
+    "Avalonia.Media.Fonts.Tables.Variation.HvarTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1213612370u)",
+    "Avalonia.Media.Fonts.Tables.Variation.MvarTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1297498450u)",
+    "Avalonia.Media.Fonts.Tables.Variation.MvarTags.HorizontalAscender": "new global::Avalonia.Media.Fonts.OpenTypeTag(1751216995u)",
+    "Avalonia.Media.Fonts.Tables.Variation.MvarTags.HorizontalDescender": "new global::Avalonia.Media.Fonts.OpenTypeTag(1751413603u)",
+    "Avalonia.Media.Fonts.Tables.Variation.MvarTags.HorizontalLineGap": "new global::Avalonia.Media.Fonts.OpenTypeTag(1751934832u)",
+    "Avalonia.Media.Fonts.Tables.Variation.MvarTags.StrikeoutOffset": "new global::Avalonia.Media.Fonts.OpenTypeTag(1937011311u)",
+    "Avalonia.Media.Fonts.Tables.Variation.MvarTags.StrikeoutSize": "new global::Avalonia.Media.Fonts.OpenTypeTag(1937011315u)",
+    "Avalonia.Media.Fonts.Tables.Variation.MvarTags.UnderlineOffset": "new global::Avalonia.Media.Fonts.OpenTypeTag(1970168943u)",
+    "Avalonia.Media.Fonts.Tables.Variation.MvarTags.UnderlineSize": "new global::Avalonia.Media.Fonts.OpenTypeTag(1970168947u)",
+    "Avalonia.Media.Fonts.Tables.Variation.VvarTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1448493394u)",
+    "Avalonia.Media.Fonts.Tables.VerticalHeaderTable.Tag": "new global::Avalonia.Media.Fonts.OpenTypeTag(1986553185u)",
+    "Avalonia.Media.GeometryCollection.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Media.GlyphDrawingOptions.Default": "new()",
+    "Avalonia.Media.GradientStops.ResetBehavior": "global::Avalonia.Collections.ResetBehavior.Remove",
+    "Avalonia.Media.Imaging.JpegBitmapEncoderOptions.Default": "new()",
+    "Avalonia.Media.Imaging.JpegBitmapEncoderOptions.Quality": "100",
+    "Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default": "new()",
+    "Avalonia.Media.MatrixTransform.Value": "global::Avalonia.Matrix.Identity",
+    "Avalonia.Media.PathFigure.Segments": "new()",
+    "Avalonia.Media.PathGeometry.Figures": "new()",
+    "Avalonia.Media.PolyBezierSegment.Points": "new()",
+    "Avalonia.Media.PolylineGeometry.Points": "new global::Avalonia.Points()",
+    "Avalonia.Media.Rotate3DTransform.Value": "global::Avalonia.Matrix.Identity",
+    "Avalonia.Media.RotateTransform.Value": "global::Avalonia.Matrix.Identity",
+    "Avalonia.Media.ScaleTransform.Value": "global::Avalonia.Matrix.Identity",
+    "Avalonia.Media.SkewTransform.Value": "global::Avalonia.Matrix.Identity",
+    "Avalonia.Media.TextFormatting.Unicode.Codepoint.ReplacementCodepoint": "new global::Avalonia.Media.TextFormatting.Unicode.Codepoint(65533u)",
+    "Avalonia.Media.TextFormatting.Unicode.GraphemeBreak.Data": "[]",
+    "Avalonia.Media.TransformGroup.Value": "global::Avalonia.Matrix.Identity",
+    "Avalonia.Media.TranslateTransform.Value": "global::Avalonia.Matrix.Identity",
+    "Avalonia.Metadata.AvaloniaListAttribute.SplitOptions": "(global::System.StringSplitOptions)3",
+    "Avalonia.Native.AvaloniaNativePlatform.KeyboardDevice": "new()",
+    "Avalonia.Platform.DefaultPlatformSettings.HoldWaitDuration": "global::System.TimeSpan.FromTicks(3000000L)",
+    "Avalonia.Platform.Internal.Constants.AvaloniaResourceName": "\"!AvaloniaResources\"",
+    "Avalonia.Platform.PixelFormats.Bgra8888": "global::Avalonia.Platform.PixelFormat.Bgra8888",
+    "Avalonia.Platform.PixelFormats.Rgb32": "global::Avalonia.Platform.PixelFormat.Rgb32",
+    "Avalonia.Platform.PixelFormats.Rgba8888": "global::Avalonia.Platform.PixelFormat.Rgba8888",
+    "Avalonia.Platform.PlatformColorValues.AccentColor1": "global::Avalonia.Media.Color.FromUInt32(0xFF0078D7u)",
+    "Avalonia.Platform.PlatformColorValues.AccentColor2": "global::Avalonia.Media.Color.FromUInt32(0xFF0078D7u)",
+    "Avalonia.Platform.PlatformColorValues.AccentColor3": "global::Avalonia.Media.Color.FromUInt32(0xFF0078D7u)",
+    "Avalonia.Platform.Storage.FilePickerFileTypes.All": "new global::Avalonia.Platform.Storage.FilePickerFileType(\"All\") { Patterns = [\"*.*\"], MimeTypes = [\"*/*\"], AppleUniformTypeIdentifiers = [\"public.item\"] }",
+    "Avalonia.Platform.Storage.FilePickerFileTypes.ImageAll": "new global::Avalonia.Platform.Storage.FilePickerFileType(\"All Images\") { Patterns = [\"*.png\", \"*.jpg\", \"*.jpeg\", \"*.gif\", \"*.bmp\", \"*.webp\"], MimeTypes = [\"image/*\"], AppleUniformTypeIdentifiers = [\"public.image\"] }",
+    "Avalonia.Platform.Storage.FilePickerFileTypes.ImageJpg": "new global::Avalonia.Platform.Storage.FilePickerFileType(\"JPEG image\") { Patterns = [\"*.jpg\", \"*.jpeg\"], MimeTypes = [\"image/jpeg\"], AppleUniformTypeIdentifiers = [\"public.jpeg\"] }",
+    "Avalonia.Platform.Storage.FilePickerFileTypes.ImagePng": "new global::Avalonia.Platform.Storage.FilePickerFileType(\"PNG image\") { Patterns = [\"*.png\"], MimeTypes = [\"image/png\"], AppleUniformTypeIdentifiers = [\"public.png\"] }",
+    "Avalonia.Platform.Storage.FilePickerFileTypes.ImageWebp": "new global::Avalonia.Platform.Storage.FilePickerFileType(\"WebP image\") { Patterns = [\"*.webp\"], MimeTypes = [\"image/webp\"], AppleUniformTypeIdentifiers = [\"org.webmproject.webp\"] }",
+    "Avalonia.Platform.Storage.FilePickerFileTypes.Json": "new global::Avalonia.Platform.Storage.FilePickerFileType(\"JSON document\") { Patterns = [\"*.json\"], MimeTypes = [\"application/json\"], AppleUniformTypeIdentifiers = [\"public.json\"] }",
+    "Avalonia.Platform.Storage.FilePickerFileTypes.Pdf": "new global::Avalonia.Platform.Storage.FilePickerFileType(\"PDF document\") { Patterns = [\"*.pdf\"], MimeTypes = [\"application/pdf\"], AppleUniformTypeIdentifiers = [\"com.adobe.pdf\"] }",
+    "Avalonia.Platform.Storage.FilePickerFileTypes.TextPlain": "new global::Avalonia.Platform.Storage.FilePickerFileType(\"Plain Text\") { Patterns = [\"*.txt\"], MimeTypes = [\"text/plain\"], AppleUniformTypeIdentifiers = [\"public.plain-text\"] }",
+    "Avalonia.Platform.Storage.FilePickerFileTypes.Xml": "new global::Avalonia.Platform.Storage.FilePickerFileType(\"XML document\") { Patterns = [\"*.xml\"], MimeTypes = [\"application/xml\", \"text/xml\"], AppleUniformTypeIdentifiers = [\"public.xml\"] }",
+    "Avalonia.RelativePoint.BottomRight": "new global::Avalonia.RelativePoint(1d, 1d, global::Avalonia.RelativeUnit.Relative)",
+    "Avalonia.RelativePoint.Center": "new global::Avalonia.RelativePoint(0.5d, 0.5d, global::Avalonia.RelativeUnit.Relative)",
+    "Avalonia.RelativeRect.Fill": "new global::Avalonia.RelativeRect(0d, 0d, 1d, 1d, global::Avalonia.RelativeUnit.Relative)",
+    "Avalonia.Remote.Protocol.Input.TextInputEventMessage.Text": "\"\"",
+    "Avalonia.Rendering.Composition.Drawing.DrawBitmapPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.DrawBitmap",
+    "Avalonia.Rendering.Composition.Drawing.DrawCustomPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.DrawCustom",
+    "Avalonia.Rendering.Composition.Drawing.DrawEllipsePayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.DrawEllipse",
+    "Avalonia.Rendering.Composition.Drawing.DrawGeometryPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.DrawGeometry",
+    "Avalonia.Rendering.Composition.Drawing.DrawGlyphRunPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.DrawGlyphRun",
+    "Avalonia.Rendering.Composition.Drawing.DrawLinePayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.DrawLine",
+    "Avalonia.Rendering.Composition.Drawing.DrawRectanglePayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.DrawRectangle",
+    "Avalonia.Rendering.Composition.Drawing.PushClipPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.PushClip",
+    "Avalonia.Rendering.Composition.Drawing.PushEffectPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.PushEffect",
+    "Avalonia.Rendering.Composition.Drawing.PushGeometryClipPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.PushGeometryClip",
+    "Avalonia.Rendering.Composition.Drawing.PushOpacityMaskPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.PushOpacityMask",
+    "Avalonia.Rendering.Composition.Drawing.PushOpacityPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.PushOpacity",
+    "Avalonia.Rendering.Composition.Drawing.PushRenderOptionsPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.PushRenderOptions",
+    "Avalonia.Rendering.Composition.Drawing.PushTextOptionsPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.PushTextOptions",
+    "Avalonia.Rendering.Composition.Drawing.PushTransformPayload.Opcode": "global::Avalonia.Rendering.Composition.Drawing.RenderDataOpcode.PushTransform",
+    "Avalonia.Rendering.Composition.Server.ServerCompositor.RenderThreadDisposeStartMarker": "new()",
+    "Avalonia.Rendering.Composition.Server.ServerCompositor.RenderThreadJobsEndMarker": "new()",
+    "Avalonia.Rendering.Composition.Server.ServerCompositor.RenderThreadJobsStartMarker": "new()",
+    "Avalonia.Rendering.Composition.Server.ServerCompositor.RenderThreadPostTargetJobsEndMarker": "new()",
+    "Avalonia.Rendering.Composition.Server.ServerCompositor.RenderThreadPostTargetJobsStartMarker": "new()",
+    "Avalonia.Rendering.Composition.Transport.BatchStreamDebugMarkers.ObjectEndMarker": "new()",
+    "Avalonia.Size.Infinity": "new global::Avalonia.Size(double.PositiveInfinity, double.PositiveInfinity)",
+    "Avalonia.Skia.SkiaPlatform.DefaultDpi": "new global::Avalonia.Vector(96d, 96d)",
+    "Avalonia.SkiaOptions.MaxGpuResourceSizeBytes": "29491200L",
+    "Avalonia.StreamBindingExtensions.StreamBindingName": "\"StreamBinding\"",
+    "Avalonia.StyledElement.Classes": "new()",
+    "Avalonia.StyledElement.InvalidTheme": "new()",
+    "Avalonia.Styling.StyleBase.Animations": "new global::System.Collections.Generic.List<global::Avalonia.Animation.IAnimation>()",
+    "Avalonia.Styling.StyleBase.Resources": "new global::Avalonia.Controls.ResourceDictionary()",
+    "Avalonia.Styling.StyleBase.Setters": "new global::System.Collections.Generic.List<global::Avalonia.Styling.SetterBase>()",
+    "Avalonia.Styling.Styles.Resources": "new global::Avalonia.Controls.ResourceDictionary()",
+    "Avalonia.Styling.ThemeVariant.Dark": "new global::Avalonia.Styling.ThemeVariant(\"Dark\", null)",
+    "Avalonia.Styling.ThemeVariant.Default": "new global::Avalonia.Styling.ThemeVariant(\"Default\", null)",
+    "Avalonia.Styling.ThemeVariant.Light": "new global::Avalonia.Styling.ThemeVariant(\"Light\", null)",
+    "Avalonia.Threading.AvaloniaSynchronizationContext.AutoInstall": "true",
+    "Avalonia.Threading.Dispatcher.ExceptionDataKey": "new()",
+    "Avalonia.Threading.DispatcherFrame.Continue": "true",
+    "Avalonia.Threading.DispatcherFrame.Dispatcher": "global::Avalonia.Threading.Dispatcher.CurrentDispatcher",
+    "Avalonia.Threading.DispatcherOptions.InputStarvationTimeout": "global::System.TimeSpan.FromTicks(10000000L)",
+    "Avalonia.Threading.DispatcherPriority.AfterRender": "new global::Avalonia.Threading.DispatcherPriority(3)",
+    "Avalonia.Threading.DispatcherPriority.ApplicationIdle": "new global::Avalonia.Threading.DispatcherPriority(-4)",
+    "Avalonia.Threading.DispatcherPriority.AsyncRenderTargetResize": "new global::Avalonia.Threading.DispatcherPriority(6)",
+    "Avalonia.Threading.DispatcherPriority.Background": "new global::Avalonia.Threading.DispatcherPriority(-2)",
+    "Avalonia.Threading.DispatcherPriority.BeforeRender": "new global::Avalonia.Threading.DispatcherPriority(5)",
+    "Avalonia.Threading.DispatcherPriority.ContextIdle": "new global::Avalonia.Threading.DispatcherPriority(-3)",
+    "Avalonia.Threading.DispatcherPriority.DataBind": "new global::Avalonia.Threading.DispatcherPriority(7)",
+    "Avalonia.Threading.DispatcherPriority.Default": "new global::Avalonia.Threading.DispatcherPriority(0)",
+    "Avalonia.Threading.DispatcherPriority.Inactive": "new global::Avalonia.Threading.DispatcherPriority(-6)",
+    "Avalonia.Threading.DispatcherPriority.Input": "new global::Avalonia.Threading.DispatcherPriority(-1)",
+    "Avalonia.Threading.DispatcherPriority.Invalid": "new global::Avalonia.Threading.DispatcherPriority(-7)",
+    "Avalonia.Threading.DispatcherPriority.Loaded": "new global::Avalonia.Threading.DispatcherPriority(1)",
+    "Avalonia.Threading.DispatcherPriority.MaxValue": "new global::Avalonia.Threading.DispatcherPriority(9)",
+    "Avalonia.Threading.DispatcherPriority.MinValue": "new global::Avalonia.Threading.DispatcherPriority(-6)",
+    "Avalonia.Threading.DispatcherPriority.MinimumActiveValue": "new global::Avalonia.Threading.DispatcherPriority(-5)",
+    "Avalonia.Threading.DispatcherPriority.MinimumForegroundPriority": "new global::Avalonia.Threading.DispatcherPriority(0)",
+    "Avalonia.Threading.DispatcherPriority.Normal": "new global::Avalonia.Threading.DispatcherPriority(8)",
+    "Avalonia.Threading.DispatcherPriority.Render": "new global::Avalonia.Threading.DispatcherPriority(4)",
+    "Avalonia.Threading.DispatcherPriority.Send": "new global::Avalonia.Threading.DispatcherPriority(9)",
+    "Avalonia.Threading.DispatcherPriority.SystemIdle": "new global::Avalonia.Threading.DispatcherPriority(-5)",
+    "Avalonia.Threading.DispatcherPriority.UiThreadRender": "new global::Avalonia.Threading.DispatcherPriority(2)",
+    "Avalonia.Threading.DispatcherTimer.Dispatcher": "global::Avalonia.Threading.Dispatcher.CurrentDispatcher",
+    "Avalonia.Utilities.BooleanBoxes.True": "true",
+    "Avalonia.Vector.One": "new global::Avalonia.Vector(1d, 1d)",
+    "Avalonia.Vector.UnitX": "new global::Avalonia.Vector(1d, 0d)",
+    "Avalonia.Vector.UnitY": "new global::Avalonia.Vector(0d, 1d)",
+    "Avalonia.Visual.IsEffectivelyVisible": "true",
+    "Avalonia.Vulkan.VulkanDeviceCreationOptions.DeviceExtensions": "new global::System.Collections.Generic.List<global::System.String>()",
+    "Avalonia.Vulkan.VulkanDeviceCreationOptions.RequireSwapchainExtension": "true",
+    "Avalonia.Vulkan.VulkanInstanceCreationOptions.EnabledLayers": "new global::System.Collections.Generic.List<global::System.String>()",
+    "Avalonia.Vulkan.VulkanInstanceCreationOptions.InstanceExtensions": "new global::System.Collections.Generic.List<global::System.String>()",
+    "Avalonia.Vulkan.VulkanInstanceCreationOptions.RequireSurfaceExtension": "true",
+    "Avalonia.Vulkan.VulkanInstanceCreationOptions.VulkanVersion": "new global::System.Version(1, 1, 0)",
+    "Avalonia.Vulkan.VulkanOptions.VulkanDeviceCreationOptions": "new()",
+    "Avalonia.Vulkan.VulkanOptions.VulkanInstanceCreationOptions": "new()",
+    "Avalonia.Vulkan.VulkanPlatformSpecificOptions.PlatformFeatures": "new()",
+    "Avalonia.Vulkan.VulkanPlatformSpecificOptions.RequiredInstanceExtensions": "new global::System.Collections.Generic.List<global::System.String>()",
+    "Avalonia.WaylandPlatformOptions.GlProfiles": "new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 4, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 3, 2), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 2), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 2, 0) }",
+    "Avalonia.Win32.AngleOptions.GlProfiles": "new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 2, 0) }",
+    "Avalonia.Win32PlatformOptions.CompositionMode": "new global::Avalonia.Win32CompositionMode[] { global::Avalonia.Win32CompositionMode.WinUIComposition, global::Avalonia.Win32CompositionMode.DirectComposition, global::Avalonia.Win32CompositionMode.RedirectionSurface }",
+    "Avalonia.Win32PlatformOptions.DpiAwareness": "global::Avalonia.Win32DpiAwareness.PerMonitorDpiAware",
+    "Avalonia.Win32PlatformOptions.RenderingMode": "new global::Avalonia.Win32RenderingMode[] { global::Avalonia.Win32RenderingMode.AngleEgl, global::Avalonia.Win32RenderingMode.Software }",
+    "Avalonia.Win32PlatformOptions.WglProfiles": "new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 4, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 3, 2) }",
+    "Avalonia.X11.Selections.SelectionHelper.Timeout": "global::System.TimeSpan.FromTicks(50000000L)",
+    "Avalonia.X11.XLib.XiEventMaskLen": "4",
+    "Avalonia.X11PlatformOptions.EnableIme": "true",
+    "Avalonia.X11PlatformOptions.EnableMultiTouch": "true",
+    "Avalonia.X11PlatformOptions.EnableSessionManagement": "true",
+    "Avalonia.X11PlatformOptions.GlProfiles": "new global::System.Collections.Generic.List<global::Avalonia.OpenGL.GlVersion> { new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 4, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 3, 2), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGL, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 2), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 3, 0), new global::Avalonia.OpenGL.GlVersion(global::Avalonia.OpenGL.GlProfileType.OpenGLES, 2, 0) }",
+    "Avalonia.X11PlatformOptions.GlxRendererBlacklist": "new global::System.Collections.Generic.List<global::System.String> { \"llvmpipe\", \"SVGA3D\" }",
+    "Avalonia.X11PlatformOptions.RenderingMode": "new global::Avalonia.X11RenderingMode[] { global::Avalonia.X11RenderingMode.Glx, global::Avalonia.X11RenderingMode.Software }",
+    "Avalonia.X11PlatformOptions.UseDBusFilePicker": "true",
+    "Avalonia.X11PlatformOptions.UseDBusMenu": "true",
+    "Avalonia.X11PlatformOptions.WmClass": "global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name"
+  },
+  "unknown": [
+    "Avalonia.Animation.Clock.GlobalClock: InvalidOperationException",
+    "Avalonia.Automation.AutomationElementIdentifiers.AutomationIdProperty: a AutomationProperty",
+    "Avalonia.Automation.AutomationElementIdentifiers.BoundingRectangleProperty: a AutomationProperty",
+    "Avalonia.Automation.AutomationElementIdentifiers.ClassNameProperty: a AutomationProperty",
+    "Avalonia.Automation.AutomationElementIdentifiers.HeadingLevelProperty: a AutomationProperty",
+    "Avalonia.Automation.AutomationElementIdentifiers.HelpTextProperty: a AutomationProperty",
+    "Avalonia.Automation.AutomationElementIdentifiers.ItemStatusProperty: a AutomationProperty",
+    "Avalonia.Automation.AutomationElementIdentifiers.LandmarkTypeProperty: a AutomationProperty",
+    "Avalonia.Automation.AutomationElementIdentifiers.NameProperty: a AutomationProperty",
+    "Avalonia.Automation.ExpandCollapsePatternIdentifiers.ExpandCollapseStateProperty: a AutomationProperty",
+    "Avalonia.Automation.RangeValuePatternIdentifiers.IsReadOnlyProperty: a AutomationProperty",
+    "Avalonia.Automation.RangeValuePatternIdentifiers.MaximumProperty: a AutomationProperty",
+    "Avalonia.Automation.RangeValuePatternIdentifiers.MinimumProperty: a AutomationProperty",
+    "Avalonia.Automation.RangeValuePatternIdentifiers.ValueProperty: a AutomationProperty",
+    "Avalonia.Automation.ScrollPatternIdentifiers.HorizontalScrollPercentProperty: a AutomationProperty",
+    "Avalonia.Automation.ScrollPatternIdentifiers.HorizontalViewSizeProperty: a AutomationProperty",
+    "Avalonia.Automation.ScrollPatternIdentifiers.HorizontallyScrollableProperty: a AutomationProperty",
+    "Avalonia.Automation.ScrollPatternIdentifiers.VerticalScrollPercentProperty: a AutomationProperty",
+    "Avalonia.Automation.ScrollPatternIdentifiers.VerticalViewSizeProperty: a AutomationProperty",
+    "Avalonia.Automation.ScrollPatternIdentifiers.VerticallyScrollableProperty: a AutomationProperty",
+    "Avalonia.Automation.SelectionItemPatternIdentifiers.IsSelectedProperty: a AutomationProperty",
+    "Avalonia.Automation.SelectionItemPatternIdentifiers.SelectionContainerProperty: a AutomationProperty",
+    "Avalonia.Automation.SelectionPatternIdentifiers.CanSelectMultipleProperty: a AutomationProperty",
+    "Avalonia.Automation.SelectionPatternIdentifiers.IsSelectionRequiredProperty: a AutomationProperty",
+    "Avalonia.Automation.SelectionPatternIdentifiers.SelectionProperty: a AutomationProperty",
+    "Avalonia.Automation.TogglePatternIdentifiers.ToggleStateProperty: a AutomationProperty",
+    "Avalonia.Automation.ValuePatternIdentifiers.IsReadOnlyProperty: a AutomationProperty",
+    "Avalonia.Automation.ValuePatternIdentifiers.ValueProperty: a AutomationProperty",
+    "Avalonia.AvaloniaProperty.UnsetValue: a UnsetValueType",
+    "Avalonia.Collections.EventArgsCache.ResetCollectionChanged: a NotifyCollectionChangedEventArgs",
+    "Avalonia.Controls.AutoCompleteBox.TextFilterProperty: Avalonia.Controls.AutoCompleteFilterPredicate`1[[System.String, System.Private.CoreLib, Version=11.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]",
+    "Avalonia.Controls.CalendarDatePicker.CustomDateFormatStringProperty: what it refuses, String",
+    "Avalonia.Controls.ContentControl: Avalonia.Controls.Primitives.TemplatedControl.Template: Avalonia.Controls.Templates.FuncControlTemplate",
+    "Avalonia.Controls.DatePicker.MaxYearProperty: System.DateTimeOffset",
+    "Avalonia.Controls.DefinitionBase.SharedSizeGroupProperty: what it refuses, String",
+    "Avalonia.Controls.Documents.Underline: Avalonia.Controls.Documents.Inline.TextDecorations: Avalonia.Media.TextDecorationCollection",
+    "Avalonia.Controls.DrawerPage.ContentTemplateProperty: Avalonia.Controls.DefaultPageDataTemplate",
+    "Avalonia.Controls.GridSplitter: Unable to locate 'Avalonia.Platform.ICursorFactory'.",
+    "Avalonia.Controls.ItemsSourceView.Empty: a ItemsSourceView",
+    "Avalonia.Controls.MenuItem+DependencyResolver.Instance: a DependencyResolver",
+    "Avalonia.Controls.MultiPage.PageTemplateProperty: Avalonia.Controls.DefaultPageDataTemplate",
+    "Avalonia.Controls.NativeMenuBar: Avalonia.Controls.Primitives.TemplatedControl.Template: Avalonia.Controls.Templates.FuncControlTemplate",
+    "Avalonia.Controls.PageNavigationHost: Avalonia.Controls.ContentControl.ContentTemplate: Avalonia.Controls.DefaultPageDataTemplate",
+    "Avalonia.Controls.RelativePanel.AlignHorizontalCenterWithProperty: System.RuntimeType",
+    "Avalonia.Controls.Remote.Server.RemoteServerTopLevelImpl+Framebuffer.Empty: a Framebuffer",
+    "Avalonia.Controls.Templates.FuncDataTemplate.Access: a FuncDataTemplate`1",
+    "Avalonia.Controls.Templates.FuncDataTemplate.Default: a FuncDataTemplate`1",
+    "Avalonia.Controls.TransitioningContentControl.PageTransitionProperty: Avalonia.Controls.TransitioningContentControl+ImmutableCrossFade",
+    "Avalonia.Controls.Utils.CollectionChangedEventManager.Instance: a CollectionChangedEventManager",
+    "Avalonia.Controls.Utils.CollectionUtils.ResetEventArgs: a NotifyCollectionChangedEventArgs",
+    "Avalonia.Data.BindingNotification.Null: a BindingNotification",
+    "Avalonia.Data.BindingNotification.UnsetValue: a BindingNotification",
+    "Avalonia.Data.BindingOperations.DoNothing: a DoNothingType",
+    "Avalonia.Data.Converters.BoolConverters.And: a FuncMultiValueConverter`2",
+    "Avalonia.Data.Converters.BoolConverters.Not: a NotConverter",
+    "Avalonia.Data.Converters.BoolConverters.Or: a FuncMultiValueConverter`2",
+    "Avalonia.Data.Converters.ObjectConverters.AreAllEqual: a FuncMultiValueConverter`2",
+    "Avalonia.Data.Converters.ObjectConverters.AreAllNull: a FuncMultiValueConverter`2",
+    "Avalonia.Data.Converters.ObjectConverters.AreAnyNull: a FuncMultiValueConverter`2",
+    "Avalonia.Data.Converters.ObjectConverters.Equal: a FuncValueConverter`3",
+    "Avalonia.Data.Converters.ObjectConverters.IsNotNull: a FuncValueConverter`2",
+    "Avalonia.Data.Converters.ObjectConverters.IsNull: a FuncValueConverter`2",
+    "Avalonia.Data.Converters.ObjectConverters.NotEqual: a FuncValueConverter`3",
+    "Avalonia.Data.Converters.StringConverters.IsNotNullOrEmpty: a FuncValueConverter`2",
+    "Avalonia.Data.Converters.StringConverters.IsNullOrEmpty: a FuncValueConverter`2",
+    "Avalonia.Data.Core.Parsers.BindingExpressionVisitorMembers.AvaloniaObjectIndexer: a RuntimePropertyInfo",
+    "Avalonia.Data.Core.Parsers.BindingExpressionVisitorMembers.CreateDelegateMethod: a RuntimeMethodInfo",
+    "Avalonia.Data.Core.Plugins.BindingPlugins.DataValidators: a List`1",
+    "Avalonia.Data.Core.Plugins.BindingPlugins.PropertyAccessors: a List`1",
+    "Avalonia.Data.Core.Plugins.BindingPlugins.StreamHandlers: a List`1",
+    "Avalonia.Data.Core.Plugins.BindingPlugins.s_dataValidators: a List`1",
+    "Avalonia.Data.Core.Plugins.BindingPlugins.s_propertyAccessors: a List`1",
+    "Avalonia.Data.Core.Plugins.BindingPlugins.s_streamHandlers: a List`1",
+    "Avalonia.Data.NotExpressionPathElement.Instance: a NotExpressionPathElement",
+    "Avalonia.Data.ObservableStreamPathElement.Instance: a ObservableStreamPathElement",
+    "Avalonia.Data.SelfPathElement.Instance: a SelfPathElement",
+    "Avalonia.Data.TaskStreamPathElement.Instance: a TaskStreamPathElement",
+    "Avalonia.Input.Cursor.Default: TypeInitializationException",
+    "Avalonia.Input.DataFormat.Bitmap: a DataFormat`1",
+    "Avalonia.Input.DataFormat.File: a DataFormat`1",
+    "Avalonia.Input.DataFormat.Text: a DataFormat`1",
+    "Avalonia.Input.MouseDevice.Primary: a MouseDevice",
+    "Avalonia.Input.Platform.KeyGestureFormatInfo.Apple: a KeyGestureFormatInfo",
+    "Avalonia.Input.Platform.KeyGestureFormatInfo.Invariant: a KeyGestureFormatInfo",
+    "Avalonia.Input.Platform.PlatformHotkeyConfiguration.Apple: a PlatformHotkeyConfiguration",
+    "Avalonia.Markup.Parsers.PropertyPathGrammar+ChildTraversalSyntax.Instance: a ChildTraversalSyntax",
+    "Avalonia.Markup.Xaml.XamlIl.Runtime.XamlIlRuntimeHelpers+RootServiceProvider+EmptyAvaloniaXamlIlParentStackProvider.Instance: a EmptyAvaloniaXamlIlParentStackProvider",
+    "Avalonia.Matrix.Identity: a Matrix",
+    "Avalonia.Media.DashStyle.Dash: a ImmutableDashStyle",
+    "Avalonia.Media.DashStyle.DashDot: a ImmutableDashStyle",
+    "Avalonia.Media.DashStyle.DashDotDot: a ImmutableDashStyle",
+    "Avalonia.Media.DashStyle.Dot: a ImmutableDashStyle",
+    "Avalonia.Media.FontFamily.Default: a FontFamily",
+    "Avalonia.Media.FontManager.Current: InvalidOperationException",
+    "Avalonia.Media.FontManager.SystemFontsKey: a Uri",
+    "Avalonia.Media.FontVariationSettings.Empty: a FontVariationSettings",
+    "Avalonia.Media.Fonts.Tables.ColorGlyphTables.Tags: a OpenTypeTag[]",
+    "Avalonia.Media.MediaContext.Instance: a MediaContext",
+    "Avalonia.Media.TextDecorations.Baseline: a TextDecorationCollection",
+    "Avalonia.Media.TextDecorations.Overline: a TextDecorationCollection",
+    "Avalonia.Media.TextDecorations.Strikethrough: a TextDecorationCollection",
+    "Avalonia.Media.TextDecorations.Underline: a TextDecorationCollection",
+    "Avalonia.Media.TextFormatting.BidiReorderer.Instance: a BidiReorderer",
+    "Avalonia.Media.TextFormatting.FormattingObjectPool.Instance: a FormattingObjectPool",
+    "Avalonia.Media.TextFormatting.GlyphInfo.ClusterAscendingComparer: a ComparisonComparer`1",
+    "Avalonia.Media.TextFormatting.GlyphInfo.ClusterDescendingComparer: a ComparisonComparer`1",
+    "Avalonia.Media.TextFormatting.TextFormatter.Current: a TextFormatterImpl",
+    "Avalonia.Media.TextFormatting.TextLineImpl.TextBoundsComparer: a ComparisonComparer`1",
+    "Avalonia.Media.TextFormatting.TextShaper.Current: InvalidOperationException",
+    "Avalonia.Media.TextFormatting.Unicode.BiDiTrie.Data: NotSupportedException",
+    "Avalonia.Media.TextFormatting.Unicode.BiDiTrie.Trie: NotSupportedException",
+    "Avalonia.Media.TextFormatting.Unicode.EastAsianWidthTrie.Data: NotSupportedException",
+    "Avalonia.Media.TextFormatting.Unicode.EastAsianWidthTrie.Trie: NotSupportedException",
+    "Avalonia.Media.TextFormatting.Unicode.SegmentationTrie.Data: NotSupportedException",
+    "Avalonia.Media.TextFormatting.Unicode.SegmentationTrie.Trie: NotSupportedException",
+    "Avalonia.Media.TextFormatting.Unicode.UnicodeDataTrie.Data: NotSupportedException",
+    "Avalonia.Media.TextFormatting.Unicode.UnicodeDataTrie.Trie: NotSupportedException",
+    "Avalonia.Media.TextTrimming.CharacterEllipsis: a TextTrailingTrimming",
+    "Avalonia.Media.TextTrimming.LeadingCharacterEllipsis: a TextLeadingPrefixTrimming",
+    "Avalonia.Media.TextTrimming.None: a TextNoneTrimming",
+    "Avalonia.Media.TextTrimming.PathSegmentEllipsis: a TextPathSegmentTrimming",
+    "Avalonia.Media.TextTrimming.PrefixCharacterEllipsis: a TextLeadingPrefixTrimming",
+    "Avalonia.Media.TextTrimming.WordEllipsis: a TextTrailingTrimming",
+    "Avalonia.Media.Transformation.TransformOperation.Identity: a TransformOperation",
+    "Avalonia.Media.Transformation.TransformOperations.Identity: a TransformOperations",
+    "Avalonia.Media.Transformation.TransformParser+UnitValue.One: a UnitValue",
+    "Avalonia.Media.Typeface.Default: a Typeface",
+    "Avalonia.Media.UnicodeRange.Default: a UnicodeRange",
+    "Avalonia.Platform.LtrbRect.Infinite: a LtrbRect",
+    "Avalonia.Platform.PixelFormat.Bgra8888: a PixelFormat",
+    "Avalonia.Platform.PixelFormat.Rgb32: a PixelFormat",
+    "Avalonia.Platform.PixelFormat.Rgba8888: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Bgr24: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Bgr32: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Bgr555: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Bgr565: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.BlackWhite: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Gray16: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Gray2: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Gray32Float: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Gray4: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Gray8: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Rgb24: a PixelFormat",
+    "Avalonia.Platform.PixelFormats.Rgba64: a PixelFormat",
+    "Avalonia.Platform.PlatformRenderTargetState.Corrupted: a PlatformRenderTargetState",
+    "Avalonia.Platform.PlatformRenderTargetState.Disposed: a PlatformRenderTargetState",
+    "Avalonia.Platform.PlatformRenderTargetState.NotReadyWillWakeupRenderLoop: a PlatformRenderTargetState",
+    "Avalonia.Platform.PlatformRenderTargetState.Ready: a PlatformRenderTargetState",
+    "Avalonia.PropertyStore.BindingEntryBaseNonGenericHelper.Creating: a EmptyDisposable",
+    "Avalonia.PropertyStore.BindingEntryBaseNonGenericHelper.CreatingQuiet: a AnonymousDisposable",
+    "Avalonia.Reactive.AnonymousObserverNonGenericHelper.NoOpCompleted: a Action",
+    "Avalonia.Reactive.AnonymousObserverNonGenericHelper.ThrowsOnError: a Action`1",
+    "Avalonia.Reactive.Disposable+EmptyDisposable.Instance: a EmptyDisposable",
+    "Avalonia.Reactive.Disposable.Empty: a EmptyDisposable",
+    "Avalonia.RelativeScalar.End: a RelativeScalar",
+    "Avalonia.RelativeScalar.Middle: a RelativeScalar",
+    "Avalonia.Rendering.Composition.Animations.BooleanInterpolator.Instance: a BooleanInterpolator",
+    "Avalonia.Rendering.Composition.Animations.ColorInterpolator.Instance: a ColorInterpolator",
+    "Avalonia.Rendering.Composition.Animations.DoubleInterpolator.Instance: a DoubleInterpolator",
+    "Avalonia.Rendering.Composition.Animations.QuaternionInterpolator.Instance: a QuaternionInterpolator",
+    "Avalonia.Rendering.Composition.Animations.RelativePointInterpolator.Instance: a RelativePointInterpolator",
+    "Avalonia.Rendering.Composition.Animations.RelativeScalarInterpolator.Instance: a RelativeScalarInterpolator",
+    "Avalonia.Rendering.Composition.Animations.ScalarInterpolator.Instance: a ScalarInterpolator",
+    "Avalonia.Rendering.Composition.Animations.Vector2Interpolator.Instance: a Vector2Interpolator",
+    "Avalonia.Rendering.Composition.Animations.Vector3DInterpolator.Instance: a Vector3DInterpolator",
+    "Avalonia.Rendering.Composition.Animations.Vector3Interpolator.Instance: a Vector3Interpolator",
+    "Avalonia.Rendering.Composition.Animations.Vector4Interpolator.Instance: a Vector4Interpolator",
+    "Avalonia.Rendering.Composition.Animations.VectorInterpolator.Instance: a VectorInterpolator",
+    "Avalonia.Rendering.Composition.Expressions.BuiltInExpressionFfi.Instance: a BuiltInExpressionFfi",
+    "Avalonia.Rendering.Composition.Server.DirtyRectSpaceMapping.Identity: a DirtyRectSpaceMapping",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionBitmapCache.s_IdOfEnableClearTypeProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionBitmapCache.s_IdOfRenderAtScaleProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionBitmapCache.s_IdOfSnapsToDevicePixelsProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionBrush.s_IdOfOpacityProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionBrush.s_IdOfRelativeTransformProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionBrush.s_IdOfTransformOriginProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionBrush.s_IdOfTransformProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionConicGradientBrush.s_IdOfAngleProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionConicGradientBrush.s_IdOfCenterProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionExperimentalAcrylicVisual.s_IdOfCornerRadiusProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionExperimentalAcrylicVisual.s_IdOfMaterialProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionGradientBrush.s_IdOfGradientStopsProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionGradientStop.s_IdOfColorProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionGradientStop.s_IdOfOffsetProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionLinearGradientBrush.s_IdOfEndPointProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionLinearGradientBrush.s_IdOfStartPointProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionRadialGradientBrush.s_IdOfCenterProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionRadialGradientBrush.s_IdOfGradientOriginProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionRadialGradientBrush.s_IdOfRadiusXProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionRadialGradientBrush.s_IdOfRadiusYProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleBrush.s_IdOfOpacityProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleBrush.s_IdOfRelativeTransformProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleBrush.s_IdOfTransformOriginProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleBrush.s_IdOfTransformProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleConicGradientBrush.s_IdOfAngleProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleConicGradientBrush.s_IdOfCenterProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleGeometry.s_IdOfGeometryImplProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleLinearGradientBrush.s_IdOfEndPointProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleLinearGradientBrush.s_IdOfStartPointProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimplePen.s_IdOfBrushProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimplePen.s_IdOfDashStyleProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimplePen.s_IdOfLineCapProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimplePen.s_IdOfLineJoinProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimplePen.s_IdOfMiterLimitProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimplePen.s_IdOfThicknessProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleRadialGradientBrush.s_IdOfCenterProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleRadialGradientBrush.s_IdOfGradientOriginProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleRadialGradientBrush.s_IdOfRadiusXProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleRadialGradientBrush.s_IdOfRadiusYProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleSolidColorBrush.s_IdOfColorProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleTileBrush.s_IdOfAlignmentXProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleTileBrush.s_IdOfAlignmentYProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleTileBrush.s_IdOfDestinationRectProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleTileBrush.s_IdOfSourceRectProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleTileBrush.s_IdOfStretchProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleTileBrush.s_IdOfTileModeProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSimpleTransform.s_IdOfValueProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSolidColorBrush.s_IdOfColorProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSolidColorVisual.s_IdOfColorProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionSurfaceVisual.s_IdOfSurfaceProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTarget.s_IdOfDebugOverlaysProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTarget.s_IdOfIsEnabledProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTarget.s_IdOfLastLayoutPassTimingProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTarget.s_IdOfPlatformSpecificSceneInfoProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTarget.s_IdOfRootProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTarget.s_IdOfScalingProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTarget.s_IdOfSizeProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTarget.s_IdOfTransparencyLevelProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTileBrush.s_IdOfAlignmentXProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTileBrush.s_IdOfAlignmentYProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTileBrush.s_IdOfDestinationRectProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTileBrush.s_IdOfSourceRectProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTileBrush.s_IdOfStretchProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionTileBrush.s_IdOfTileModeProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfAdornedVisualProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfAdornerIsClippedProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfAnchorPointProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfBackdropEffectBoundsSourceProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfBackdropEffectCacheProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfBackdropEffectProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfCacheModeProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfCenterPointProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfClipProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfClipToBoundsProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfEffectProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfOffsetProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfOpacityMaskBrushProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfOpacityProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfOrientationProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfParentProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfRenderOptionsProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfRootProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfRotationAngleProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfScaleProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfSizeProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfTextOptionsProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfTransformMatrixProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfTranslationProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Server.ServerCompositionVisual.s_IdOfVisibleProperty: a CompositionProperty`1",
+    "Avalonia.Rendering.Composition.Transport.BatchStreamDebugMarkers.ObjectEndMagic: a Guid",
+    "Avalonia.Rendering.ZIndexComparer.ComparisonInstance: a Comparison`1",
+    "Avalonia.Rendering.ZIndexComparer.Instance: a ZIndexComparer",
+    "Avalonia.Styling.SelectorMatch.AlwaysThisInstance: a SelectorMatch",
+    "Avalonia.Styling.SelectorMatch.AlwaysThisType: a SelectorMatch",
+    "Avalonia.Styling.SelectorMatch.NeverThisInstance: a SelectorMatch",
+    "Avalonia.Threading.Dispatcher.CurrentDispatcher: a Dispatcher",
+    "Avalonia.Threading.Dispatcher.UIThread: a Dispatcher",
+    "Avalonia.Utilities.WeakEvents.AvaloniaPropertyChanged: a WeakEvent`2",
+    "Avalonia.Utilities.WeakEvents.CollectionChanged: a WeakEvent`2",
+    "Avalonia.Utilities.WeakEvents.CommandCanExecuteChanged: a WeakEvent`2",
+    "Avalonia.Utilities.WeakEvents.ThreadSafePropertyChanged: a WeakEvent`2",
+    "Avalonia.VisualTree.VisualExtensions+ZOrderElement.Comparer: a ZOrderComparer",
+    "Avalonia.Vulkan.Interop.VulkanDebugLogger.CallbackPtr: a IntPtr",
+    "Avalonia.Vulkan.VulkanExternalObjectsFeature.RequiredDeviceExtensions: a String[]",
+    "Avalonia.Vulkan.VulkanExternalObjectsFeature.RequiredInstanceExtensions: a String[]",
+    "Metsys.Bson.Configuration.BsonConfiguration.Instance: a BsonConfiguration",
+    "Metsys.Bson.Helper.Epoch: a DateTime",
+    "Metsys.Bson.ObjectId.Empty: a ObjectId"
+  ]
+}

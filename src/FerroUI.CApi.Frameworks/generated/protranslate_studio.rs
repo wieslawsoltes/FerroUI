@@ -264,7 +264,7 @@ pub unsafe extern "C" fn ferro_protranslate_studio_placeholders(text: *const c_c
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::Placeholder>))?;
         Ok(())
     })
 }
@@ -278,7 +278,7 @@ pub unsafe extern "C" fn ferro_protranslate_studio_validate_placeholders(source:
         let source = unsafe { shim::text(source, source_length) }?;
         let target_ = unsafe { shim::text(target_, target_length) }?;
         let result = ::ferroui_protranslate_studio::validate_placeholders(source, target_, crate::protranslate_formats::enums::translation_file_format_from(format)?);
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::PlaceholderDiagnostic>))?;
         Ok(())
     })
 }
@@ -295,7 +295,7 @@ pub unsafe extern "C" fn ferro_protranslate_studio_autocomplete(source: *const c
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+        buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::FormatSuggestion>))?;
         Ok(())
     })
 }
@@ -387,9 +387,20 @@ pub unsafe extern "C" fn ferro_studio_storage_list(this: FerroHandle, directory:
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::StorageEntry>))?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_studio::AiProvider::ALL` (generated; see `include/ferroui_protranslate_studio.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ai_provider_all(buffer: *mut i32, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        let result = ::ferroui_protranslate_studio::AiProvider::ALL;
+        buffer.set(result.iter().copied().map(crate::protranslate_studio::enums::ai_provider_to))?;
         Ok(())
     })
 }
@@ -424,7 +435,7 @@ pub unsafe extern "C" fn ferro_ai_provider_config_for_provider(provider: i32, ou
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_protranslate_studio::AiProviderConfig::for_provider(crate::protranslate_studio::enums::ai_provider_from(provider)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::AiProviderConfig>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::AiProviderConfig>(result));
         Ok(())
     })
 }
@@ -490,7 +501,7 @@ pub unsafe extern "C" fn ferro_ai_translation_manager_configuration(this: FerroH
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_studio::AiTranslationManager, _>(this, |receiver| {
             let result = ::ferroui_protranslate_studio::AiTranslationManager::configuration(receiver, crate::protranslate_studio::enums::ai_provider_from(provider)?);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_protranslate_studio::AiProviderConfig>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_protranslate_studio::AiProviderConfig>(result));
             Ok(())
         })?;
         Ok(())
@@ -503,7 +514,7 @@ pub unsafe extern "C" fn ferro_ai_translation_manager_compatibility_model_list(p
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_protranslate_studio::AiTranslationManager::compatibility_model_list(crate::protranslate_studio::enums::ai_provider_from(provider)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::AiModelList>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::AiModelList>(result));
         Ok(())
     })
 }
@@ -703,7 +714,7 @@ pub unsafe extern "C" fn ferro_studio_document_coverage(this: FerroHandle, buffe
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_studio::StudioDocument, _>(this, |receiver| {
             let result = ::ferroui_protranslate_studio::StudioDocument::coverage(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::TranslationCoverage>))?;
             Ok(())
         })?;
         Ok(())
@@ -718,6 +729,20 @@ pub unsafe extern "C" fn ferro_studio_document_catalog_with_review_states(this: 
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_studio::StudioDocument, _>(this, |receiver| {
             let result = ::ferroui_protranslate_studio::StudioDocument::catalog_with_review_states(receiver);
             out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_formats::TranslationCatalog>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_protranslate_studio::StudioError::to_string` (generated; see `include/ferroui_protranslate_studio.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_studio_error_to_string(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_studio::StudioError, _>(this, |receiver| {
+            let result = ::ferroui_protranslate_studio::StudioError::to_string(receiver);
+            buffer.set(&result)?;
             Ok(())
         })?;
         Ok(())
@@ -919,7 +944,7 @@ pub unsafe extern "C" fn ferro_studio_paths_new(sessions_directory: *const c_cha
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::StudioPaths>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::StudioPaths>(result));
         Ok(())
     })
 }
@@ -958,7 +983,7 @@ pub unsafe extern "C" fn ferro_session_service_paths(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_studio::SessionService, _>(this, |receiver| {
             let result = ::ferroui_protranslate_studio::SessionService::paths(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_protranslate_studio::StudioPaths>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_protranslate_studio::StudioPaths>(result));
             Ok(())
         })?;
         Ok(())
@@ -1018,7 +1043,7 @@ pub unsafe extern "C" fn ferro_session_service_save_session(this: FerroHandle, d
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::SaveOutcome>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::SaveOutcome>(result));
                 Ok(())
             })?;
             Ok(())
@@ -1124,7 +1149,7 @@ pub unsafe extern "C" fn ferro_session_service_create_backup(this: FerroHandle, 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::BackupMetadata>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::BackupMetadata>(result));
                 Ok(())
             })?;
             Ok(())
@@ -1143,7 +1168,7 @@ pub unsafe extern "C" fn ferro_session_service_list_backups(this: FerroHandle, b
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::BackupMetadata>))?;
             Ok(())
         })?;
         Ok(())
@@ -1211,7 +1236,7 @@ pub unsafe extern "C" fn ferro_session_service_backup_and_rotate(this: FerroHand
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::BackupMetadata>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::BackupMetadata>(result));
                 Ok(())
             })?;
             Ok(())
@@ -1346,7 +1371,7 @@ pub unsafe extern "C" fn ferro_settings_service_load(this: FerroHandle, out: *mu
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-            out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_protranslate_studio::StudioSettings>(result));
+            out.set(::ferroui_capi_base::opaque::optional_insert_value::<::ferroui_protranslate_studio::StudioSettings>(result));
             Ok(())
         })?;
         Ok(())
@@ -1360,7 +1385,7 @@ pub unsafe extern "C" fn ferro_settings_service_load_or_default(this: FerroHandl
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_studio::SettingsService, _>(this, |receiver| {
             let result = ::ferroui_protranslate_studio::SettingsService::load_or_default(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::SettingsLoad>(result));
+            out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::SettingsLoad>(result));
             Ok(())
         })?;
         Ok(())
@@ -1420,7 +1445,7 @@ pub unsafe extern "C" fn ferro_settings_editor_draft(this: FerroHandle, out: *mu
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_studio::SettingsEditor, _>(this, |receiver| {
             let result = ::ferroui_protranslate_studio::SettingsEditor::draft(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_protranslate_studio::StudioSettings>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_protranslate_studio::StudioSettings>(result));
             Ok(())
         })?;
         Ok(())
@@ -1434,7 +1459,7 @@ pub unsafe extern "C" fn ferro_settings_editor_cancel(this: FerroHandle, out: *m
         let out = unsafe { shim::out(out) }?;
         let receiver = ::ferroui_capi_base::opaque::take::<::ferroui_protranslate_studio::SettingsEditor>(this)?;
         let result = ::ferroui_protranslate_studio::SettingsEditor::cancel(receiver);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::StudioSettings>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::StudioSettings>(result));
         Ok(())
     })
 }
@@ -1450,7 +1475,7 @@ pub unsafe extern "C" fn ferro_settings_editor_save(this: FerroHandle, service: 
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                out.set(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::StudioSettings>(result));
+                out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_protranslate_studio::StudioSettings>(result));
                 Ok(())
             })?;
             Ok(())
@@ -1466,7 +1491,7 @@ pub unsafe extern "C" fn ferro_translation_plan_request(this: FerroHandle, out: 
         let out = unsafe { shim::out(out) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_protranslate_studio::TranslationPlan, _>(this, |receiver| {
             let result = ::ferroui_protranslate_studio::TranslationPlan::request(receiver);
-            out.set(::ferroui_capi_base::opaque::insert_cloned::<::ferroui_protranslate_studio::AiTranslationRequest>(result));
+            out.set(::ferroui_capi_base::opaque::insert_cloned_value::<::ferroui_protranslate_studio::AiTranslationRequest>(result));
             Ok(())
         })?;
         Ok(())
@@ -1498,7 +1523,7 @@ pub unsafe extern "C" fn ferro_translation_plan_suggestions(this: FerroHandle, r
             Ok(result) => result,
             Err(error) => return Err(shim::failed_display(&error)),
         };
-                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert))?;
+                buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_protranslate_studio::TranslationSuggestion>))?;
                 Ok(())
             })?;
             Ok(())

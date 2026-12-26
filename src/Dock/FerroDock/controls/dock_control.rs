@@ -68,7 +68,7 @@ use std::{
 #[derive(Clone)]
 pub struct HostWindowFactoryValue(pub HostWindowFactory);
 
-ferroui_base::styled_value!(HostWindowFactoryValue);
+ferroui_base::styled_value!(shared HostWindowFactoryValue);
 impl PartialEq for HostWindowFactoryValue {
     fn eq(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)
@@ -335,6 +335,7 @@ impl DockControl {
         ValueTypes::register_interface_object::<Rc<dyn IDockSelectorService>>(|h| h.as_object());
     }
     /// Constructs the complete source engine and class state for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         let options = DockManagerOptions::new();
         let manager = DockManager::with_options(DockService::new(), options.clone());
@@ -372,7 +373,7 @@ impl DockControl {
     }
     /// Creates the original dock host with an independent engine/options instance.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     /// Gets the original docking engine.
     pub fn dock_manager(&self) -> Rc<dyn IDockManager> {

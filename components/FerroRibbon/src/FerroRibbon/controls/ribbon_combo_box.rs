@@ -183,6 +183,7 @@ impl RibbonComboBox {
             })
             .detach();
     }
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: RibbonInputBase::construct(),
@@ -204,7 +205,7 @@ impl RibbonComboBox {
         }
     }
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub fn items(&self) -> RibbonObjectItems {
         self.items.clone()

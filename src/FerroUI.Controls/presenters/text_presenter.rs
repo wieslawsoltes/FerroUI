@@ -4,7 +4,7 @@ use crate::{Border, Control, ControlImpl, TextBlock, TextBox, TextBoxTextInputMe
 use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
-use ferroui_base::layout::{LayoutableImpl, VerticalAlignment};
+use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt, VerticalAlignment};
 use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::{
     FormattedTextSource, GenericTextParagraphProperties, GenericTextRunProperties, LogicalDirection,
@@ -26,7 +26,8 @@ use ferroui_base::{
     StyledProperty, StyledPropertyMetadata, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -116,6 +117,12 @@ struct TextPresenterEditing {
     current_im_client: RefCell<Option<Weak<TextBoxTextInputMethodClient>>>,
     /// The subscription to the changes of the `FontFeatures` collection.
     font_features_subscription: RefCell<Option<Subscription>>,
+    /// Whether a measure was asked for since the layout was made: the next one makes a new layout,
+    /// for what changed without a property of the presenter.
+    layout_is_stale: Cell<bool>,
+    /// While the layout is invalidated for a change of parts of the text or of their style: the
+    /// paragraphs that stay as they are keep their shaped runs (`TextRunCache::retire`).
+    keeps_paragraphs: Cell<bool>,
     /// The misspelled words of `Text` the presenter underlines (#1261): set by the text box
     /// that checks its spelling, `None` while it does not.
     spelling_errors: RefCell<Option<Rc<[SpellingError]>>>,
@@ -144,7 +151,21 @@ ferroui_base::ferro_impl_classes!(TextPresenter: InputElementImpl);
 ferroui_base::ferro_impl_classes!(TextPresenter: ControlImpl);
 ferroui_base::ferro_impl_classes!(TextPresenter: StyledElementImpl);
 
-impl FerroObjectImpl for TextPresenter {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextPresenter {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| {
+        (matches!(
+            property.name(),
+            "Text" | "CaretIndex" | "CaretBlinkInterval" | "PreeditText" | "PreeditTextCursorPosition"
+                | "FontFeatures" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
+                | "FontVariations" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
+                | "TextStyleOverrides" | "TextParagraphStyles" | "ShowSelectionHighlight"
+                | "DesignTextEnvironment" | "Foreground" | "SelectionForegroundBrush" | "TextAlignment"
+                | "TextWrapping" | "LineHeight" | "SelectionStart" | "SelectionEnd"
+        ) || Typography::is_property(property))
+        .into()
+    };
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         let property = change.property();
 
@@ -179,15 +200,19 @@ impl FerroObjectImpl for TextPresenter {
 
         match property.name() {
             // Properties that affect shaping: invalidate the run cache + layout.
-            "PreeditText" | "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
-            | "FontVariations" | "Text" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
-            | "FontFeatures" | "TextStyleOverrides" | "TextParagraphStyles"
-            | "ShowSelectionHighlight" | "DesignTextEnvironment" => {
+            "FontSize" | "FontStyle" | "FontWeight" | "FontFamily" | "FontStretch"
+            | "FontVariations" | "LetterSpacing" | "PasswordChar" | "RevealPassword" | "FlowDirection"
+            | "FontFeatures" | "TextParagraphStyles" | "DesignTextEnvironment" => {
                 this.invalidate_text_layout();
+            }
+            // The text, or the style of parts of it: the paragraphs that stay as they are keep
+            // their shaped runs.
+            "Text" | "PreeditText" | "TextStyleOverrides" | "ShowSelectionHighlight" => {
+                this.invalidate_text_layout_of_parts();
             }
             // Color-only brush changes: shaped runs and measure size stay identical.
             "Foreground" | "SelectionForegroundBrush" => {
-                this.invalidate_text_layout_for_color();
+                this.invalidate_text_layout_for_color(property.name() == "SelectionForegroundBrush");
             }
             // Properties that do not affect shaping: preserve the run cache.
             "TextAlignment" | "TextWrapping" | "LineHeight" => {
@@ -195,7 +220,7 @@ impl FerroObjectImpl for TextPresenter {
             }
             "SelectionStart" | "SelectionEnd" => {
                 if this.selection_foreground_brush().is_some() {
-                    this.invalidate_text_layout();
+                    this.invalidate_text_layout_of_parts();
                 } else {
                     this.invalidate_text_layout_keep_cache();
                 }
@@ -216,7 +241,7 @@ impl FerroObjectImpl for TextPresenter {
             this.on_preedit_changed(preedit_text.as_deref(), this.preedit_text_cursor_position());
         }
     }
-}
+} }
 
 impl VisualImpl for TextPresenter {
     /// Renders the `TextPresenter` to a drawing context.
@@ -306,10 +331,14 @@ impl VisualImpl for TextPresenter {
 }
 
 impl LayoutableImpl for TextPresenter {
-    fn measure_override(this: &Self, available_size: Size) -> Size {
-        this.constraint.set(available_size);
+    fn on_measure_invalidated(this: &Self) {
+        this.editing.layout_is_stale.set(true);
 
-        this.dispose_text_layout();
+        Self::parent_on_measure_invalidated(this);
+    }
+
+    fn measure_override(this: &Self, available_size: Size) -> Size {
+        this.set_text_layout_constraint(available_size);
 
         this.invalidate_arrange();
 
@@ -338,11 +367,9 @@ impl LayoutableImpl for TextPresenter {
         // NOTE: It is important to check this against the actual final size
         // (excluding the trailing whitespace) to avoid text layout overflow.
         if !MathUtilities::are_close(this.constraint.get().width, final_width) {
-            this.constraint.set(Size::new(final_width.ceil(), f64::INFINITY));
+            this.set_text_layout_constraint(Size::new(final_width.ceil(), f64::INFINITY));
 
-            this.dispose_text_layout();
-
-            // Recreate the layout using the arranged width and update the caret
+            // The layout of the arranged width, and the caret updated
             // against exactly the same layout that will be rendered.
             let _ = this.text_layout();
             this.ensure_caret_bounds();
@@ -427,7 +454,11 @@ impl TextPresenterImpl for TextPresenter {
         let text_run_cache = this.text_run_cache.borrow().clone();
 
         if let Some(text_run_cache) = text_run_cache {
-            text_run_cache.invalidate();
+            if this.editing.keeps_paragraphs.get() {
+                text_run_cache.retire();
+            } else {
+                text_run_cache.invalidate();
+            }
         }
 
         this.dispose_text_layout();
@@ -597,6 +628,7 @@ impl TextPresenter {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Control::construct(),
@@ -615,6 +647,8 @@ impl TextPresenter {
                 caret_bounds_changed: HandlerList::new(),
                 current_im_client: RefCell::new(None),
                 font_features_subscription: RefCell::new(None),
+                layout_is_stale: Cell::new(false),
+                keeps_paragraphs: Cell::new(false),
                 spelling_errors: RefCell::new(None),
             }),
             text_layout: RefCell::new(None),
@@ -644,7 +678,7 @@ impl TextPresenter {
 
     /// Initializes a new instance of the `TextPresenter` class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Occurs when the bounds of the caret change.
@@ -840,6 +874,7 @@ impl TextPresenter {
             return text_layout.clone();
         }
 
+        self.editing.layout_is_stale.set(false);
         let text_layout = self.create_text_layout();
         *self.text_layout.borrow_mut() = Some(text_layout.clone());
 
@@ -1220,11 +1255,25 @@ impl TextPresenter {
         Some(ReadOnlyMemory::from_vec(combined))
     }
 
-    fn invalidate_text_layout_for_color(&self) {
+    /// Invalidates the text layout (`invalidate_text_layout`) for a change of parts of the text
+    /// or of their style.
+    fn invalidate_text_layout_of_parts(&self) {
+        self.editing.keeps_paragraphs.set(true);
+        self.invalidate_text_layout();
+        self.editing.keeps_paragraphs.set(false);
+    }
+
+    /// `of_selection`: the color of the selected text changed, not that of the text.
+    fn invalidate_text_layout_for_color(&self, of_selection: bool) {
         // Color-only changes do not alter glyph metrics or layout bounds; skip `invalidate_measure`.
         // Preserve shaped runs when there are no per-range style/selection foreground overrides.
         if let Some(text_run_cache) = self.text_run_cache.borrow().as_ref() {
-            if self.text_style_overrides().is_none() && self.selection_foreground_brush().is_none() {
+            if of_selection {
+                text_run_cache.retire();
+            } else if self.text_style_overrides().is_none()
+                && self.selection_foreground_brush().is_none()
+                && self.preedit_text().is_none_or(|preedit_text| preedit_text.is_empty())
+            {
                 text_run_cache.restyle_later();
             } else {
                 text_run_cache.invalidate();
@@ -1232,6 +1281,44 @@ impl TextPresenter {
         }
         self.dispose_text_layout();
         self.invalidate_visual();
+    }
+
+    /// Whether the layout can be the one a new measure or arrangement would make. A derived class
+    /// that makes the layout by itself makes a new one for each of them, and so does a
+    /// composition: what the input method client takes out of the text for it changes without a
+    /// property of the presenter.
+    fn may_keep_text_layout(&self) -> bool {
+        !self.editing.layout_is_stale.get()
+            && std::ptr::eq(self.get_type(), <TextPresenter as ferroui_base::StaticType>::TYPE)
+            && !self.with_value(Self::preedit_text_property(), |text| {
+                text.as_deref().is_some_and(|text| !text.is_empty())
+            })
+    }
+
+    /// Sets the constraint of the layout, and lets the layout go unless it is what a layout for
+    /// `constraint` would be, as a text block does (`TextBlock::holds_layout_for`): a text is
+    /// laid out once for the caret, the measure, the arrangement and the render that follow a
+    /// change of it. The caret is measured again in both cases.
+    fn set_text_layout_constraint(&self, constraint: Size) {
+        let created_for = self.constraint.replace(constraint);
+        let text_layout = self.text_layout.borrow().clone();
+        let holds = text_layout.is_some_and(|text_layout| {
+            let left = match self.text_alignment() {
+                TextAlignment::Left => true,
+                TextAlignment::Start => self.flow_direction() == FlowDirection::LeftToRight,
+                TextAlignment::End => self.flow_direction() == FlowDirection::RightToLeft,
+                _ => false,
+            };
+            let whole_lines = left && self.text_wrapping() == TextWrapping::NoWrap;
+            self.may_keep_text_layout()
+                && self.with_value(Self::text_paragraph_styles_property(), Option::is_none)
+                && TextBlock::holds_layout_for(&text_layout, created_for, constraint, left, whole_lines, || false)
+        });
+        if holds {
+            self.editing.caret_bounds_dirty.set(true);
+        } else {
+            self.dispose_text_layout();
+        }
     }
 
     fn invalidate_text_layout_keep_cache(&self) {

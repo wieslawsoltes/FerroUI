@@ -102,7 +102,7 @@ impl TestApplication {
     pub(crate) fn reconfigure(options: HeadlessRuntimeOptions) -> RestoreScope {
         let current = FerroHeadlessPlatform::options().expect("the headless platform is initialised");
         let previous = {
-            let current = current.borrow();
+            let current = current.read();
             HeadlessRuntimeOptions {
                 supports_window_positioning: Some(current.supports_window_positioning),
                 use_logical_desktop_coordinates: Some(current.use_logical_desktop_coordinates),
@@ -116,7 +116,7 @@ impl TestApplication {
         let Some(current) = FerroHeadlessPlatform::options() else {
             return;
         };
-        let mut current = current.borrow_mut();
+        let mut current = current.write();
         if let Some(supports_window_positioning) = options.supports_window_positioning {
             current.supports_window_positioning = supports_window_positioning;
         }

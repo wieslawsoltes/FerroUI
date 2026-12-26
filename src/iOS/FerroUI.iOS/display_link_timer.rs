@@ -7,7 +7,7 @@ use crate::interop::{kCFRunLoopCommonModes, CFRunLoopGetCurrent, CFRunLoopPerfor
 use crate::platform::Platform;
 use block2::RcBlock;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::rendering::{IRenderTimer, RenderTimerTick};
+use ferroui_base::rendering::{FramePacer, IRenderTimer, RenderTimerTick};
 use objc2::rc::{autoreleasepool, Retained};
 use objc2::{define_class, msg_send, sel, AllocAnyThread, ClassType, DefinedClass, MainThreadMarker};
 use objc2_foundation::{
@@ -22,10 +22,10 @@ use objc2_ui_kit::{
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::ptr::NonNull;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::Thread;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// What the render loop, the main thread and the link thread share, under the lock of the timer.
 struct LinkState {
@@ -34,6 +34,7 @@ struct LinkState {
     paused: bool,
     /// The run loop of the timer thread (a `CFRunLoopRef`), once the link is on it.
     run_loop: Option<usize>,
+    last_delivered: Option<Duration>,
 }
 
 /// What the timer and the target of its display link share.
@@ -44,6 +45,8 @@ struct TimerState {
     /// The number of times the display link fired.
     ticks: AtomicU64,
     st: Instant,
+    pacer: Arc<FramePacer>,
+    last_applied_fps: AtomicU32,
 }
 
 impl TimerState {
@@ -51,19 +54,33 @@ impl TimerState {
         self.lock.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn on_link_tick(&self) {
+    fn on_link_tick(&self, link: &CADisplayLink) {
         self.ticks.fetch_add(1, Ordering::Relaxed);
+        let now = self.st.elapsed();
+        let target_fps = self.pacer.target_fps(now).clamp(30, 120);
+        if self.last_applied_fps.swap(target_fps, Ordering::AcqRel) != target_fps
+            && link.respondsToSelector(sel!(setPreferredFrameRateRange:))
+        {
+            let preferred = target_fps as f32;
+            let min_fps = if target_fps >= 120 { 60.0 } else { preferred };
+            link.setPreferredFrameRateRange(CAFrameRateRange {
+                minimum: min_fps,
+                maximum: preferred,
+                preferred,
+            });
+        }
         // A callback already scheduled when the link was paused can still arrive.
         let tick = {
-            let state = self.lock();
-            if state.paused {
+            let mut state = self.lock();
+            if state.paused || !self.pacer.should_deliver_display_link_tick(now, state.last_delivered) {
                 None
             } else {
+                state.last_delivered = Some(now);
                 state.tick.clone()
             }
         };
         if let Some(tick) = tick {
-            tick(self.st.elapsed());
+            tick(now);
         }
     }
 }
@@ -124,10 +141,10 @@ define_class!(
 
     impl DisplayLinkTarget {
         #[unsafe(method(onLinkTick:))]
-        fn on_link_tick(&self, _link: &CADisplayLink) {
+        fn on_link_tick(&self, link: &CADisplayLink) {
             // The run loop of a thread that is not the main thread drains
             // no pool between its turns.
-            autoreleasepool(|_| self.ivars().on_link_tick());
+            autoreleasepool(|_| self.ivars().on_link_tick(link));
         }
     }
 
@@ -157,12 +174,21 @@ impl DisplayLinkTimer {
     /// # Panics
     /// Panics when the thread cannot be started.
     pub fn new() -> Arc<DisplayLinkTimer> {
+        let enable_high_refresh_rate = Self::enable_high_refresh_rate();
+        let nominal_fps = if enable_high_refresh_rate { 120 } else { 60 };
         let state = Arc::new(TimerState {
-            lock: Mutex::new(LinkState { tick: None, in_background: false, paused: true, run_loop: None }),
+            lock: Mutex::new(LinkState {
+                tick: None,
+                in_background: false,
+                paused: true,
+                run_loop: None,
+                last_delivered: None,
+            }),
             ticks: AtomicU64::new(0),
             st: Instant::now(),
+            pacer: Arc::new(FramePacer::new(nominal_fps)),
+            last_applied_fps: AtomicU32::new(nominal_fps),
         });
-        let enable_high_refresh_rate = Self::enable_high_refresh_rate();
 
         // The reference creates the link on the thread that registers the
         // platform and adds it to the run loop of the timer thread. Here the
@@ -351,11 +377,18 @@ impl IRenderTimer for DisplayLinkTimer {
 
     fn set_tick(&self, value: Option<RenderTimerTick>) {
         let mut link_state = self.state.lock();
+        if value.is_some() {
+            link_state.last_delivered = None;
+        }
         link_state.tick = value;
         update_link_state(&self.state, &mut link_state);
     }
 
     fn runs_in_background(&self) -> bool {
         true
+    }
+
+    fn frame_pacer(&self) -> Option<Arc<FramePacer>> {
+        Some(self.state.pacer.clone())
     }
 }

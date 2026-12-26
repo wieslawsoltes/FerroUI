@@ -25,6 +25,8 @@ mod managed_dispatcher_impl;
 mod pixel_format;
 mod platform_graphics_device_adapter_description;
 mod platform_graphics_external_memory;
+#[cfg(feature = "language-binding")]
+mod refused;
 mod retained_framebuffer;
 mod i_share_impl;
 mod surface_orientation;
@@ -47,7 +49,7 @@ pub use i_bitmap_impl::{
 };
 pub use i_drawing_context_impl::{
     IDrawingContextImpl, IDrawingContextLayerImpl,
-    IDrawingContextLayerWithRenderContextAffinityImpl,
+    IDrawingContextLayerWithRenderContextAffinityImpl, MovedPixels,
 };
 pub use i_external_objects_render_interface_context_feature::{
     IExternalObjectsHandleWrapRenderInterfaceContextFeature,
@@ -79,10 +81,11 @@ pub use i_surface_orientation::ISurfaceOrientation;
 pub use ltrb_rect::{LtrbPixelRect, LtrbRect};
 #[cfg(not(target_family = "wasm"))]
 pub use managed_dispatcher_impl::{IManagedDispatcherInputProvider, ManagedDispatcherImpl};
-#[doc(hidden)]
-pub use pixel_format::PixelFormatEnum;
-pub use pixel_format::{PixelFormat, PixelFormats};
+pub use pixel_format::{PixelFormat, PixelFormatEnum, PixelFormats};
 pub use platform_graphics_device_adapter_description::PlatformGraphicsDeviceAdapterDescription;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use refused::{refused_bitmap, refused_image, refused_semaphore};
 pub use platform_graphics_external_memory::{
     KnownPlatformGraphicsExternalImageHandleTypes,
     KnownPlatformGraphicsExternalSemaphoreHandleTypes, PlatformGraphicsDrmFormat,
@@ -125,8 +128,11 @@ mod i_cursor_factory;
 mod i_cursor_impl;
 mod i_mac_os_top_level_platform_handle;
 mod i_platform_handle;
+mod i_platform_icon_loader;
+mod i_platform_native_surface_handle;
 mod i_platform_settings;
 mod i_spell_checker;
+mod i_window_icon_impl;
 mod leased_platform_handle;
 mod platform_color_values;
 mod platform_handle;
@@ -135,19 +141,26 @@ pub use default_platform_settings::DefaultPlatformSettings;
 pub use i_cursor_factory::ICursorFactory;
 pub use i_cursor_impl::ICursorImpl;
 pub use i_mac_os_top_level_platform_handle::IMacOSTopLevelPlatformHandle;
-pub use i_platform_handle::IPlatformHandle;
+pub use i_platform_handle::{
+    default_raw_display_handle, default_raw_window_handle, INativeControlHostDestroyableControlHandle,
+    IPlatformHandle, PlatformRawHandle,
+};
+pub use i_platform_icon_loader::IPlatformIconLoader;
+pub use i_platform_native_surface_handle::INativePlatformHandleSurface;
 pub use i_platform_settings::{
-    scaled_font_size, IPlatformAccessibilitySettings, IPlatformSettings, PlatformAccessibilityValues,
+    scaled_font_size, IPlatformAccessibilitySettings, IPlatformSettings, PlatformAccessibilityValues, ThermalState,
 };
 pub use i_spell_checker::{
     register_spell_checker, spell_checker, ISpellChecker, SpellCheckCompletion, SpellingError,
 };
+pub use i_window_icon_impl::IWindowIconImpl;
 pub use leased_platform_handle::LeasedPlatformHandle;
 pub use platform_color_values::{
     AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformContrast, PlatformThemeVariant,
     SystemColors,
 };
 pub use platform_handle::PlatformHandle;
+pub use raw_window_handle;
 
 // --- effects, materials and assets ---
 
@@ -160,7 +173,7 @@ mod i_drawing_context_impl_with_layer_effects;
 mod i_drawing_context_impl_with_scene_3d;
 mod i_drawing_context_with_acrylic_like_support;
 mod i_runtime_platform;
-mod internal;
+pub(crate) mod internal;
 mod standard_asset_loader;
 mod standard_runtime_platform;
 mod standard_runtime_platform_services;

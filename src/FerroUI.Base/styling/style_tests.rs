@@ -5,6 +5,7 @@
 //! of binding descriptions.
 
 use super::test_support::*;
+use super::testing::use_new_engine;
 use super::*;
 use crate::controls::{IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue, ResourcesChangedEventArgs};
 use crate::data::BindingPriority;
@@ -786,9 +787,9 @@ fn styles_of_ancestors_apply_with_nearer_styles_taking_precedence() {
 // --- global styles -----------------------------------------------------------
 
 /// The global style host: what the application object is to a tree.
-struct GlobalStyles {
-    styles: Ref<Styles>,
-    resources: Ref<ResourceDictionary>,
+pub(super) struct GlobalStyles {
+    pub(super) styles: Ref<Styles>,
+    pub(super) resources: Ref<ResourceDictionary>,
     added: Cell<u32>,
     removed: Cell<u32>,
 }
@@ -847,7 +848,7 @@ impl IGlobalStyles for GlobalStyles {
     }
 }
 
-fn global_styles() -> Rc<GlobalStyles> {
+pub(super) fn global_styles() -> Rc<GlobalStyles> {
     let host = Rc::new(GlobalStyles {
         styles: Styles::new(),
         resources: ResourceDictionary::new(),
@@ -862,7 +863,7 @@ fn global_styles() -> Rc<GlobalStyles> {
 
 /// A logical root whose styling parent is a global style host.
 #[repr(C)]
-struct AppRoot {
+pub(super) struct AppRoot {
     base: layout::Layoutable,
     global: RefCell<Option<Rc<GlobalStyles>>>,
 }
@@ -883,7 +884,7 @@ impl StyledElementImpl for AppRoot {
 }
 
 impl AppRoot {
-    fn new(global: &Rc<GlobalStyles>) -> Ref<Self> {
+    pub(super) fn new(global: &Rc<GlobalStyles>) -> Ref<Self> {
         instantiate(Self { base: Layoutable::construct(), global: RefCell::new(Some(global.clone())) })
     }
 }
@@ -1552,7 +1553,7 @@ fn can_attach_then_reattach_to_same_logical_tree() {
     set_child(&root, &target);
 
     assert_eq!(target.foo(), "implicit");
-    assert_eq!(target.values().frames().len(), 1);
+    assert_eq!(target.values().applied_styles(), 1);
 }
 
 #[test]
@@ -1591,7 +1592,7 @@ fn implicit_theme_replaced_in_the_resources_is_applied_when_reattached_to_the_sa
     set_child(&root, &target);
 
     assert_eq!(target.foo(), "second");
-    assert_eq!(target.values().frames().len(), 1);
+    assert_eq!(target.values().applied_styles(), 1);
 }
 
 /// An element that found no implicit theme looks for one again when it
@@ -1629,7 +1630,7 @@ fn implicit_theme_removed_from_the_resources_is_detached_when_reattached() {
 
     assert_eq!(target.foo(), "foodefault");
     assert!(target.get_effective_theme().is_none());
-    assert_eq!(target.values().frames().len(), 0);
+    assert_eq!(target.values().applied_styles(), 0);
 }
 
 /// The implicit theme is the one of the nearest host on the way up from
@@ -1658,7 +1659,7 @@ fn implicit_theme_is_reevaluated_when_moved_between_hosts_of_the_same_logical_tr
     remove_child(&second, &target);
     set_child(&second, &target);
     assert_eq!(target.foo(), "second");
-    assert_eq!(target.values().frames().len(), 1);
+    assert_eq!(target.values().applied_styles(), 1);
 }
 
 #[test]
@@ -1785,6 +1786,7 @@ fn begin_init_defers_styling_until_end_init() {
 
 #[test]
 fn style_instances_use_the_frame_type_of_their_source() {
+    use_new_engine(false);
     let target = Class1::new();
     target.set_theme(theme("theme"));
     let root = TestRoot::new();
@@ -1864,4 +1866,448 @@ fn styling_parent_is_the_inheritance_parent_when_it_is_a_styled_element() {
 
     target.set_inheritance_parent(None);
     assert!(target.styling_parent().is_none());
+}
+
+// --- What the instances of a style have in common -------------------------------
+
+fn entries_of(target: &Class1) -> Vec<Rc<dyn crate::property_store::IValueEntry>> {
+    style_instances(target).iter().flat_map(|frame| (0..frame.base().entry_count()).map(|at| frame.base().get_entry(at))).collect()
+}
+
+#[test]
+fn instances_with_an_activator_share_plain_setters_but_not_whether_they_are_active() {
+    use_new_engine(false);
+    let root = TestRoot::new();
+    root.styles().add(foo_style(Selectors::of_type::<Class1>().class("on"), "Foo"));
+    let (one, two) = (Class1::new(), Class1::new());
+    let panel = TestPanel::new();
+    set_child(&root, &panel);
+    panel.add_child(&one);
+    panel.add_child(&two);
+
+    one.classes().add("on");
+    assert_eq!((one.foo().as_str(), two.foo().as_str()), ("Foo", "foodefault"));
+    assert!(Rc::ptr_eq(&entries_of(&one)[0], &entries_of(&two)[0]));
+    assert!(!Rc::ptr_eq(&style_instances(&one)[0], &style_instances(&two)[0]));
+
+    two.classes().add("on");
+    one.classes().remove("on");
+    assert_eq!((one.foo().as_str(), two.foo().as_str()), ("foodefault", "Foo"));
+}
+
+#[test]
+fn a_style_with_a_binding_shares_the_plain_setters_beside_it() {
+    let (bound, subscriptions) = source("Bound");
+    let style = Style::with_selector(Selectors::of_type::<Class1>());
+    style.add_setter(Setter::new_binding(Class1::foo_property(), bound));
+    style.add_setter(Setter::new(Class1::double_property(), 5.0));
+    let (one, two) = (Class1::new(), Class1::new());
+    for target in [&one, &two] {
+        style.try_attach(target, None, FrameType::Style);
+        assert_eq!((target.foo().as_str(), target.double()), ("Bound", 5.0));
+    }
+    let shared = |target: &Class1| entries_of(target).into_iter().find(|entry| entry.property() == Class1::double_property().as_property()).unwrap();
+    assert!(Rc::ptr_eq(&shared(&one), &shared(&two)));
+    assert_eq!(subscriptions.get(), 2);
+}
+
+/// A setter that is given another value: the next element gets it, and one that has the style when it looks again.
+#[test]
+fn a_setter_with_another_value_gives_it_to_the_next_element() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        let (always, by_class) = (foo_setter("one"), Setter::new(Class1::double_property(), 1.0));
+        let root = TestRoot::new();
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), [always.clone()]));
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>().class("on"), [by_class.clone()]));
+        let (first, second) = (Class1::new(), Class1::new());
+        first.classes().add("on");
+        second.classes().add("on");
+        set_child(&root, &first);
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 1.0));
+
+        always.set_value(Some(SetterValue::Value(boxed("two".to_string()))));
+        by_class.set_value(Some(SetterValue::Value(boxed(2.0))));
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 1.0), "nothing looked again");
+        set_child(&root, &second);
+        assert_eq!((second.foo().as_str(), second.double()), ("two", 2.0));
+
+        first.classes().remove("on");
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 0.0));
+        first.classes().add("on");
+        assert_eq!((first.foo().as_str(), first.double()), ("one", 2.0));
+    }
+}
+
+/// A style whose setters come from a source is given others while an element has the first.
+#[test]
+fn a_style_with_other_setters_gives_them_to_the_next_element() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        for selector in [Selectors::of_type::<Class1>(), Selectors::of_type::<Class1>().class("on")] {
+            let style = Style::with_setters(selector, Vec::new());
+            let gives = |value: &'static str| {
+                style.clear_setters();
+                style.set_setters_source(Rc::new(move |style| style.add_setter(foo_setter(value))));
+            };
+            gives("one");
+            let root = TestRoot::new();
+            root.styles().add(style.clone());
+            let (first, second) = (Class1::new(), Class1::new());
+            first.classes().add("on");
+            second.classes().add("on");
+            set_child(&root, &first);
+            assert_eq!(first.foo().as_str(), "one");
+            gives("two");
+            assert_eq!(first.foo().as_str(), "one");
+            set_child(&root, &second);
+            assert_eq!(second.foo().as_str(), "two");
+        }
+    }
+}
+
+#[test]
+fn a_setter_that_becomes_a_binding_is_instanced_for_each_element() {
+    let setter = foo_setter("Plain");
+    let style = Style::with_setters(Selectors::of_type::<Class1>().class("on"), [setter.clone()]);
+    let attach = || {
+        let target = Class1::new();
+        target.classes().add("on");
+        style.try_attach(&target, None, FrameType::Style);
+        target
+    };
+    assert_eq!(attach().foo(), "Plain");
+    let (bound, subscriptions) = source("Bound");
+    setter.set_value(Some(SetterValue::Binding(bound)));
+    let target = attach();
+    assert_eq!((target.foo().as_str(), subscriptions.get()), ("Bound", 1));
+}
+
+/// A source may give a value and end, or end without one, while the setter is asked for it: what the element has then is what an instance of the style gives it,
+/// at first, with a class that comes, and with one that goes.
+#[test]
+fn a_source_that_ends_while_it_is_asked_gives_what_an_instance_gives() {
+    let ends = || Observable::return_(boxed("Ended".to_string()));
+    let empty = || Observable::create::<BoxedValue>(|observer| {
+        observer.on_completed();
+        Disposable::empty()
+    });
+    let stays = || Observable::single_value(boxed("Stays".to_string()));
+    let sources: [fn() -> Rc<dyn IObservable<BoxedValue>>; 3] = [ends, empty, stays];
+    let run = |shares: bool| {
+        use_new_engine(shares);
+        let mut seen = Vec::new();
+        for (source, has_weaker) in sources.iter().flat_map(|source| [(source, false), (source, true)]) {
+            for with_class in [false, true] {
+                let root = TestRoot::new();
+                if has_weaker {
+                    root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), [foo_setter("Weaker")]));
+                }
+                let of = Selectors::of_type::<Class1>();
+                let setter = Setter::new_binding(Class1::foo_property().as_property(), source());
+                root.styles().add(Style::with_setters(if with_class { of.class("on") } else { of }, [setter]));
+                let element = Class1::new();
+                let told = Rc::new(RefCell::new(Vec::new()));
+                let to = told.clone();
+                let _listener = element.property_changed_for(Class1::foo_property().id(), move |change| {
+                    let change = change.to_owned_args();
+                    let text = |value: Option<BoxedValue>| value.and_then(|value| value.downcast_ref::<String>().cloned());
+                    to.borrow_mut().push((text(change.old_value()), text(change.new_value())));
+                });
+                set_child(&root, &element);
+                let mut values = vec![element.foo()];
+                for _ in 0..2 {
+                    element.classes().add("on");
+                    values.push(element.foo());
+                    element.classes().remove("on");
+                    values.push(element.foo());
+                }
+                seen.push((values, std::mem::take(&mut *told.borrow_mut())));
+            }
+        }
+        seen
+    };
+    let reference = run(false);
+    assert_eq!(run(true), reference);
+}
+
+/// The sources of a rule tell their values by themselves: where one of them ends, the others go on, whichever it is and whenever it does. An instance of the
+/// style gives the same, but for a source that had ended before the element asked for it: there the instance does not ask the next one.
+#[test]
+fn a_source_that_ends_leaves_the_others_of_its_rule() {
+    let properties = || [Class1::double_property(), Layoutable::width_property(), Layoutable::height_property()];
+    // What the properties are after each of three sources gave a value, and which of the sources are listened to then.
+    type Seen = ([[f64; 3]; 3], [bool; 3]);
+    let run = |shares: bool, ends: usize, when: usize| -> (Vec<Seen>, Vec<Seen>) {
+        use_new_engine(shares);
+        let sources: [LightweightSubject<BoxedValue>; 3] = std::array::from_fn(|_| LightweightSubject::new());
+        let root = TestRoot::new();
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), properties().map(|property| Setter::new(property, 0.5))));
+        let setters: [_; 3] = std::array::from_fn(|at| Setter::new_binding(properties()[at].as_property(), Rc::new(sources[at].clone())));
+        root.styles().add(Style::with_setters(Selectors::of_type::<Class1>().class("on"), setters));
+        let element = Class1::new();
+        set_child(&root, &element);
+        let next = Cell::new(0.0);
+        let step = |at: usize| {
+            if at == when {
+                sources[ends].on_completed();
+            }
+            let values = sources.each_ref().map(|source| {
+                next.set(next.get() + 1.0);
+                source.on_next(boxed(next.get()));
+                // No width is not a number, which equals nothing.
+                properties().map(|property| Some(element.get_value(property)).filter(|value| !value.is_nan()).unwrap_or(-1.0))
+            });
+            (values, sources.each_ref().map(LightweightSubject::has_observers))
+        };
+        let mut seen = vec![step(0)];
+        for turn in 0..2 {
+            element.classes().add("on");
+            seen.extend([step(turn * 2 + 1), step(turn * 2 + 2)]);
+            element.classes().remove("on");
+            seen.push(step(9));
+        }
+        // The styles of an element that leaves the tree end, and those it gets when it comes back are made anew.
+        element.classes().add("on");
+        remove_child(&root, &element);
+        seen.push(step(9));
+        set_child(&root, &element);
+        (seen, vec![step(9)])
+    };
+    for (ends, when) in (0..3).flat_map(|ends| (0..4).map(move |when| (ends, when))) {
+        let (seen, last) = run(true, ends, when);
+        // One that ended before anybody asked for it.
+        let anew = if when == 0 { &seen[1..3] } else { &[] };
+        for (values, listened) in anew.iter().chain(&last) {
+            assert_eq!(*listened, std::array::from_fn(|at| at != ends), "{ends} {when}");
+            let of = |at: usize| if at == ends { 0.5 } else { values[at][at] };
+            assert_eq!(values[2], std::array::from_fn(of), "{ends} {when}");
+            assert!((0..3).filter(|at| *at != ends).all(|at| values[at][at] >= 1.0), "{ends} {when}");
+        }
+        if when > 0 {
+            assert_eq!(seen, run(false, ends, when).0, "{ends} {when}");
+        }
+    }
+}
+
+#[test]
+fn setters_are_made_when_the_style_first_matches() {
+    let made = Rc::new(Cell::new(0));
+    let style = Style::with_selector(Selectors::of_type::<Class1>());
+    let count = made.clone();
+    style.set_setters_source(Rc::new(move |style| {
+        count.set(count.get() + 1);
+        style.add_setter(foo_setter("Late"));
+    }));
+    style.try_attach(&Class2::new(), None, FrameType::Style);
+    assert_eq!(made.get(), 0);
+    let target = Class1::new();
+    style.try_attach(&target, None, FrameType::Style);
+    style.try_attach(&Class1::new(), None, FrameType::Style);
+    assert_eq!((target.foo().as_str(), made.get(), style.setters().count()), ("Late", 1, 1));
+}
+
+#[test]
+fn a_property_test_runs_again_when_the_property_changes() {
+    struct Long;
+    impl PropertyTest for Long {
+        fn is_match(&self, element: &StyledElement) -> bool {
+            element.get_value(Class1::foo_property()).len() > 12
+        }
+        fn value_text(&self) -> String {
+            "long".to_string()
+        }
+    }
+    let selector = Selectors::property_test(Some(Selectors::of_type::<Class1>()), Class1::foo_property(), Rc::new(Long));
+    assert_eq!(selector.to_string(), "Class1[Foo=long]");
+    let style = Style::with_setters(selector, [Setter::new(Class1::double_property(), 7.0)]);
+    let target = Class1::new();
+    let before = target.double();
+    style.try_attach(&target, None, FrameType::Style);
+    assert_eq!(target.double(), before);
+    target.set_foo("a text of more than twelve");
+    assert_eq!(target.double(), 7.0);
+    target.set_foo("short");
+    assert_eq!(target.double(), before);
+}
+
+/// A value given at the priority of a style by code is not the theme's: it stays when the theme goes.
+#[test]
+fn a_value_given_at_the_priority_of_a_style_stays_when_the_theme_goes() {
+    for priority in [BindingPriority::Style, BindingPriority::StyleTrigger, BindingPriority::Template] {
+        for theme_sets_it in [true, false] {
+            let target = Class1::new();
+            let setters = if theme_sets_it { vec![foo_setter("theme")] } else { vec![Setter::new(Class1::double_property(), 5.0)] };
+            target.set_theme(Some(ControlTheme::with_setters(Class1::TYPE, setters)));
+            let _root = TestRoot::with_child(&target);
+            let _held = target.set_value_with_priority(Class1::foo_property(), "given".to_string(), priority);
+            target.set_theme(None);
+            assert_eq!(target.foo(), "given", "{priority:?}, theme sets it: {theme_sets_it}");
+        }
+    }
+}
+
+/// The trace of a value names the style that gives it, also where the element shares the state of its rules: the source of
+/// each rule is its style (the developer tools label it with the selector).
+#[test]
+fn the_trace_of_a_value_names_the_style_that_gives_it() {
+    for shares in [false, true] {
+        crate::styling::testing::use_new_engine(shares);
+        let target = Class1::new();
+        target.classes().add("account");
+        target.classes().add("priority");
+        let root = TestRoot::new();
+        let plain = foo_style(Selectors::of_type::<Class1>(), "plain");
+        let account = foo_style(Selectors::of_type::<Class1>().class("account"), "account");
+        let priority = foo_style(Selectors::of_type::<Class1>().class("priority"), "priority");
+        root.styles().add(&plain);
+        root.styles().add(&account);
+        root.styles().add(&priority);
+        set_child(&root, &target);
+        assert_eq!(target.foo(), "priority");
+        let trace = crate::diagnostics::PropertyValueTrace::read(&target, Class1::foo_property().as_property());
+        let effective: Vec<_> = trace.contributors.iter().filter(|row| row.state == crate::diagnostics::ValueContributorState::Effective).collect();
+        assert_eq!(effective.len(), 1, "shares: {shares}");
+        let source = effective[0].source.as_ref().unwrap_or_else(|| panic!("shares {shares}: the effective row has its style: {:?} {:?}", effective[0].kind, effective[0].priority));
+        let style = source.cast::<Style>().expect("a style");
+        assert!(std::ptr::eq(&*style, &*priority), "shares: {shares}: the effective style is the last that matches");
+    }
+    crate::styling::testing::use_new_engine(true);
+}
+
+/// A value set by `set_current_value` keeps what it is when a style of the element turns and nothing gives its
+/// property a value (a deviation: the original coerces the default over it at the end of each look), and the element
+/// takes the shared changes of its styles, without a look.
+#[test]
+fn a_current_value_that_nothing_gives_is_kept_when_a_style_turns() {
+    let clamped = StyledProperty::create(
+        "ClampedCurrent",
+        Class1::TYPE,
+        Class1::TYPE,
+        StyledPropertyMetadata::new(Some(0.0f64)).with_coerce(|_, value: f64| value.max(10.0)),
+        false,
+        None,
+        None,
+        false,
+    );
+    for shares in [false, true] {
+        use_new_engine(shares);
+        let target = Class1::new();
+        let root = TestRoot::new();
+        root.styles().add(foo_style(Selectors::of_type::<Class1>().class("on"), "on"));
+        set_child(&root, &target);
+        target.set_current_value(clamped, 50.0);
+        assert_eq!(target.get_value(clamped), 50.0);
+        crate::property_store::take_going_counts();
+        target.classes().add("on");
+        assert_eq!(target.foo(), "on");
+        assert_eq!(target.get_value(clamped), 50.0, "shares {shares}: a style that turned keeps the current value");
+        if shares {
+            let counts = crate::property_store::take_going_counts();
+            assert_eq!((counts[0], counts[2]), (1, 0), "shares: the element went by the edge: {counts:?}");
+        }
+        target.classes().remove("on");
+        assert_eq!(target.foo(), "foodefault");
+        assert_eq!(target.get_value(clamped), 50.0, "shares {shares}");
+    }
+    use_new_engine(true);
+}
+
+/// The rules of a kind of element are kept by what making them read of an element: a list that read a name and found
+/// none is not the list of an element that has the name, whichever of the two comes first.
+#[test]
+fn an_element_with_a_name_does_not_get_the_rules_of_one_without() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        for named_first in [false, true] {
+            let root = TestRoot::new();
+            root.styles().add(foo_style(Selectors::of_type::<Class1>().name("wanted"), "named"));
+            for is_named in [named_first, !named_first, named_first] {
+                let element = Class1::new();
+                if is_named {
+                    element.set_name(Some("wanted".to_string()));
+                }
+                set_child(&root, &element);
+                let expected = if is_named { "named" } else { "foodefault" };
+                assert_eq!(element.foo(), expected, "shares {shares}, named first {named_first}");
+                remove_child(&root, &element);
+            }
+        }
+    }
+}
+
+/// A rule that asks for a class above the element (`.top Class1`, `.top > Class1`) turns with the classes above, at every
+/// element below, in the order the elements began to listen; an element without such an element above has no rule.
+#[test]
+fn a_rule_that_asks_for_a_class_above_turns_with_the_classes_above() {
+    for shares in [false, true] {
+        use_new_engine(shares);
+        for is_child in [false, true] {
+            let selector = if is_child {
+                Selectors::of_type::<TestRoot>().class("top").child().of_type::<Class1>()
+            } else {
+                Selectors::of_type::<TestRoot>().class("top").descendant().of_type::<Class1>()
+            };
+            let root = TestRoot::new();
+            root.styles().add(foo_style(selector, "below"));
+            let first = Class1::new();
+            let second = Class1::new();
+            set_child(&root, &first);
+            let told = Rc::new(RefCell::new(Vec::new()));
+            for (name, element) in [("first", &first), ("second", &second)] {
+                let told = told.clone();
+                element
+                    .property_changed(move |e| {
+                        if std::ptr::eq(e.property(), Class1::foo_property().as_property()) {
+                            told.borrow_mut().push(name);
+                        }
+                    })
+                    .detach();
+            }
+            assert_eq!(first.foo(), "foodefault");
+            root.classes().add("top");
+            assert_eq!(first.foo(), "below", "shares {shares}, child {is_child}");
+            root.classes().remove("top");
+            assert_eq!(first.foo(), "foodefault");
+            assert_eq!(*told.borrow(), ["first", "first"]);
+            told.borrow_mut().clear();
+            // A second element below listens after the first; both are told, the first first.
+            if !is_child {
+                set_child(&first, &second);
+                root.classes().add("top");
+                assert_eq!((first.foo(), second.foo()), ("below".to_string(), "below".to_string()));
+                assert_eq!(*told.borrow(), ["first", "second"], "shares {shares}");
+                root.classes().remove("top");
+                assert_eq!(second.foo(), "foodefault");
+            }
+        }
+    }
+    use_new_engine(true);
+}
+
+/// The theme variant of an element comes from an ancestor, and nobody listens at the element: what a style gives it from the resources is that of the
+/// other variant all the same. An element without such a value is not told.
+#[test]
+fn a_resource_of_a_style_follows_the_theme_variant_of_an_ancestor() {
+    let variant = ThemeVariant::actual_theme_variant_property();
+    let root = TestRoot::new();
+    root.set_value(variant, Some(ThemeVariant::light()));
+    for (of, value) in [(ThemeVariant::light(), 1.0), (ThemeVariant::dark(), 2.0)] {
+        let themed = ResourceDictionary::new();
+        themed.add_value("themed", value);
+        root.resources().set_theme_dictionary(of, &themed);
+    }
+    let follows = Setter::new_binding_base(Class1::double_property(), Rc::new(ResourceBinding("themed")));
+    root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), [follows]));
+    let (panel, element) = (Class3::new(), Class1::new());
+    set_child(&root, &panel);
+    set_child(&panel, &element);
+    assert_eq!(element.double(), 1.0);
+    assert!(element.hears_inherited(variant.as_property()));
+    assert!(!panel.hears_inherited(variant.as_property()));
+
+    root.set_value(variant, Some(ThemeVariant::dark()));
+    assert_eq!((element.actual_theme_variant(), element.double()), (Some(ThemeVariant::dark()), 2.0));
+    root.set_value(variant, Some(ThemeVariant::light()));
+    assert_eq!(element.double(), 1.0);
 }

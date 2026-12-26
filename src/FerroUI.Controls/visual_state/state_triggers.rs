@@ -32,7 +32,7 @@ pub(crate) struct TriggerHost {
 #[derive(Clone)]
 pub(crate) struct TriggerHostRef(Rc<TriggerHost>);
 
-ferroui_base::styled_value!(TriggerHostRef);
+ferroui_base::styled_value!(shared TriggerHostRef);
 
 impl PartialEq for TriggerHostRef {
     fn eq(&self, other: &Self) -> bool {

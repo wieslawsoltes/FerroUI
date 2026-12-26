@@ -68,6 +68,9 @@ impl Bitmap {
                 .map(|b| b.bitmap())
         })
     }
+    pub(crate) fn ptr_eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
     /// A bitmap of `size`. A size that is not positive, a size over the device limit and a
     /// device that cannot be created give a bitmap without a surface: nothing is drawn into it,
     /// it draws nothing, and [`IDrawingContextLayerImpl::is_corrupted`] reports it.
@@ -287,6 +290,18 @@ impl Bitmap {
                 c, source.0, src.x, src.y, src.width, src.height, dst.x, dst.y, dst.width,
                 dst.height, alpha,
             );
+        });
+    }
+    pub fn draw_sprite_batch_to(&self, target: &Bitmap, items: &[ffi::SpriteBatchItem]) {
+        if items.is_empty() {
+            return;
+        }
+        let source = self.retained_surface();
+        if source.0.is_null() {
+            return;
+        }
+        target.context(|c| unsafe {
+            ffi::d2_gpu_draw_sprite_batch(c, source.0, items.as_ptr(), items.len());
         });
     }
     pub fn drawing(&self, scale: bool, finished: Option<Box<dyn FnOnce()>>) -> DrawingContext {

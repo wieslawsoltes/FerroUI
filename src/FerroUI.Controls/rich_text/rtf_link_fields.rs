@@ -3,6 +3,7 @@
 //! projections. Formatting groups close at leaf boundaries so one field group
 //! can cross spans, paragraphs and empty paragraph marks without becoming nested.
 
+use ferroui_base::utilities::SharedSort;
 use super::{escape, Encoder, RtfError};
 use crate::documents::{
     CharacterFormat, DocumentLinkField, DocumentSnapshot, InlineSnapshot, InlineSnapshotKind,
@@ -41,7 +42,7 @@ fn fields(document: &DocumentSnapshot) -> Result<Vec<Field<'_>>, RtfError> {
         }
         position = collect_legacy_fields(&paragraph.inlines, position, &registered, &mut result)?;
     }
-    result.sort_by_key(|field| field.range.start);
+    result.sort_shared_by_key(|field| field.range.start);
     let mut previous_end = 0;
     for field in &result {
         if field.range.start >= field.range.end || field.range.start < previous_end {

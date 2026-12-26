@@ -23,11 +23,11 @@ pub struct HostWindowTitleBar {
 ferro_class!(HostWindowTitleBar:TemplatedControl);
 ferro_class_info!(HostWindowTitleBar{new:HostWindowTitleBar::new,markup:{attributes:[TemplatePart("PART_Background",type(Ref<Control>))]}});
 ferro_impl_classes!(HostWindowTitleBar:FerroObjectImpl,VisualImpl,LayoutableImpl,InteractiveImpl,InputElementImpl);
-impl StyledElementImpl for HostWindowTitleBar {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for HostWindowTitleBar {
     fn style_key_override(_this: &Self) -> &'static ferroui_base::TypeInfo {
         Self::TYPE
     }
-}
+} }
 impl ControlImpl for HostWindowTitleBar {
     fn on_create_automation_peer(this: &Self) -> Ref<AutomationPeer> {
         HostWindowTitleBarAutomationPeer::new(this).upcast()
@@ -42,6 +42,7 @@ impl TemplatedControlImpl for HostWindowTitleBar {
 }
 impl HostWindowTitleBar {
     /// Constructs original state for native inheritance.
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: TemplatedControl::construct(),
@@ -50,7 +51,7 @@ impl HostWindowTitleBar {
     }
     /// Creates the original title bar.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
     pub(crate) fn background_control(&self) -> Option<Ref<Control>> {
         self.background_control.borrow().clone()

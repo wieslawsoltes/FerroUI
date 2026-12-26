@@ -95,6 +95,8 @@ pub struct DateTimePickerPanel {
     selection_changed: HandlerList<dyn Fn()>,
 }
 
+ferroui_base::ferro_cells!(DateTimePickerPanel { increment, maximum_value, minimum_value, offset, selected_value });
+
 ferro_class!(DateTimePickerPanel: Panel);
 
 ferro_class_info!(DateTimePickerPanel {
@@ -199,7 +201,7 @@ impl VisualImpl for DateTimePickerPanel {
 impl LayoutableImpl for DateTimePickerPanel {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         if available_size.width.is_infinite() || available_size.height.is_infinite() {
-            panic!("Panel must have finite height");
+            ferroui_base::refuse!(State, return Size::default(), "Panel must have finite height");
         }
 
         if !this.has_init.get() {
@@ -213,7 +215,7 @@ impl LayoutableImpl for DateTimePickerPanel {
 
         let children = this.children();
         let previous_count = children.count();
-        this.create_or_destroy_items(&children);
+        ferroui_base::unless_refused!(this.create_or_destroy_items(&children), return Size::default());
 
         for child in children.snapshot().iter() {
             child.measure(available_size);
@@ -401,6 +403,7 @@ impl DateTimePickerPanel {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: Panel::construct(),
@@ -426,7 +429,7 @@ impl DateTimePickerPanel {
     }
 
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// What this panel displays, in date or time units.
@@ -474,7 +477,7 @@ impl DateTimePickerPanel {
     /// Sets the minimum value. Panics when it is greater than the maximum.
     pub fn set_minimum_value(&self, value: i32) {
         if value > self.maximum_value() {
-            panic!("Minimum cannot be greater than Maximum");
+            ferroui_base::refuse!(State, return, "Minimum cannot be greater than Maximum");
         }
         self.minimum_value.set(value);
         self.update_helper_info();
@@ -495,7 +498,7 @@ impl DateTimePickerPanel {
     /// Sets the maximum value. Panics when it is less than the minimum.
     pub fn set_maximum_value(&self, value: i32) {
         if value < self.minimum_value() {
-            panic!("Maximum cannot be less than Minimum");
+            ferroui_base::refuse!(State, return, "Maximum cannot be less than Minimum");
         }
         self.maximum_value.set(value);
         self.update_helper_info();
@@ -517,7 +520,7 @@ impl DateTimePickerPanel {
     /// the minimum and maximum values.
     pub fn set_selected_value(&self, value: i32) {
         if value > self.maximum_value() || value < self.minimum_value() {
-            panic!("Specified argument was out of the range of valid values. (Parameter 'value')");
+            ferroui_base::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'value')");
         }
 
         let sel = self.coerce_selected(value);
@@ -525,7 +528,7 @@ impl DateTimePickerPanel {
         self.selected_index.set((value - self.minimum_value()) / self.increment());
 
         if !self.should_loop() {
-            self.create_or_destroy_items(&self.children());
+            ferroui_base::unless_refused!(self.create_or_destroy_items(&self.children()), return);
         }
 
         if !self.suppress_update_offset.get() {
@@ -559,7 +562,7 @@ impl DateTimePickerPanel {
     /// the range of the values.
     pub fn set_increment(&self, value: i32) {
         if value <= 0 || value > self.range.get() {
-            panic!("Specified argument was out of the range of valid values. (Parameter 'value')");
+            ferroui_base::refuse!(Range, return, "Specified argument was out of the range of valid values. (Parameter 'value')");
         }
         self.increment.set(value);
         self.update_helper_info();
@@ -656,7 +659,7 @@ impl DateTimePickerPanel {
     /// upstream and fails.
     fn move_children(&self, children: &Controls, old_index: usize, count: usize, new_index: Option<usize>) {
         match new_index {
-            None => panic!(
+            None => ferroui_base::refuse!(Argument, return,
                 "Index was out of range. Must be non-negative and less than or equal to the size of the collection. (Parameter 'index')"
             ),
             Some(new_index) if count != 0 && old_index != new_index => {
@@ -798,8 +801,9 @@ impl DateTimePickerPanel {
         if (children.count() as i64) > i64::from(total_items_in_viewport) {
             // A negative number of items leaves no item: the range of the
             // removal starts before the first one upstream, which fails.
-            let total_items_in_viewport = usize::try_from(total_items_in_viewport)
-                .unwrap_or_else(|_| panic!("Index was out of range. Must be non-negative."));
+            let Ok(total_items_in_viewport) = usize::try_from(total_items_in_viewport) else {
+                ferroui_base::refuse!(Range, return, "Index was out of range. Must be non-negative.");
+            };
             let num_to_remove = children.count() - total_items_in_viewport;
             children.remove_range(children.count() - num_to_remove, num_to_remove);
         }

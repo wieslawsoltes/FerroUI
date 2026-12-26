@@ -34,6 +34,7 @@ mod internal_selection_model;
 mod read_only_selection_list_base;
 mod selected_indexes;
 mod selected_items;
+mod selected_places;
 mod selection_model;
 mod selection_model_indexes_changed_event_args;
 mod selection_model_selection_changed_event_args;
@@ -54,6 +55,8 @@ pub use internal_selection_model::{InternalSelectionModel, WritableSelectedItems
 pub use read_only_selection_list_base::{IReadOnlySelectionList, ReadOnlySelectionList, ReadOnlySelectionListBase};
 pub use selected_indexes::SelectedIndexes;
 pub use selected_items::{SelectedItems, SelectedItemsUntyped};
+#[cfg(feature = "language-binding")]
+pub(crate) use selection_model::finally;
 pub use selection_model::{SelectionModel, SelectionModelImpl};
 pub use selection_model_indexes_changed_event_args::SelectionModelIndexesChangedEventArgs;
 pub use selection_model_selection_changed_event_args::{

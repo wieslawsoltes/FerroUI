@@ -3,13 +3,21 @@
 pub mod dirty_rects;
 pub(crate) mod opaque_occlusion;
 
+mod bounds_order_index;
+mod child_order;
 mod composition_property;
 mod composition_target_overlays;
 mod compositor_lock;
 mod compositor_pools;
 mod drawing_context_proxy;
+mod subtree_surface_cache;
 
+pub use bounds_order_index::{BoundsOrderIndex, PrimitiveBatchAccumulator};
 pub use compositor_lock::{CompositorLock, CompositorLockGuard, LockBound, LockedServerCompositor};
+pub use subtree_surface_cache::{
+    compute_band_mask, SubtreeCacheKey, SubtreeSurfaceCache, SubtreeSurfaceCacheStats, MAX_CACHED_SURFACE_SIDE,
+    MAX_SUBTREE_CACHE_BYTES, MIN_SETTLED_FRAMES, MIN_SUBTREE_PRIMITIVES,
+};
 mod server_composition_bitmap_cache;
 mod server_composition_cache_mode;
 mod server_composition_clip;
@@ -59,6 +67,7 @@ mod server_property_host;
 mod server_render_resource;
 
 pub use composition_property::{props_of, CompositionProperty, CompositionPropertyOf};
+pub(crate) use composition_property::{server_property, PropertyCell};
 pub use diagnostic_text_renderer::{
     DiagnosticGlyphRun, DiagnosticTextRenderer, GlyphTypefaceDiagnosticGlyphRunSource, IDiagnosticGlyphRunSource,
     ShapedText,
@@ -73,7 +82,10 @@ pub use i_server_clock_item::IServerClockItem;
 pub use opaque_occlusion::{inscribed_opaque_pixel_rect, is_axis_aligned_transform};
 pub use readback_indices::{ReadbackIndices, ReadbackWriteScope, WrittenList};
 pub use render_scope::{brush_light_ids, draw_backdrop, painting_visual, perspective_bounds_hint, MAX_BACKDROP_DEPTH};
-pub(crate) use render_scope::{is_self_or_ancestor, take_backdrop_regions, with_brush_light_ids, with_canvas_origin};
+pub(crate) use render_scope::{
+    is_self_or_ancestor, note_shows_what_is_behind, shown_from_behind, take_backdrop_regions, with_brush_light_ids,
+    with_canvas_origin,
+};
 pub(crate) use server_composition_simple_brush::server_simple_brush;
 pub use server_composition_simple_brush::{
     ServerCompositionSimpleBrush, ServerCompositionSimpleConicGradientBrush, ServerCompositionSimpleGradientBrush,
@@ -115,11 +127,13 @@ pub use server_composition_target::{RenderSurfaces, ServerCompositionTarget};
 #[cfg(test)]
 pub(crate) use server_composition_target::offscreen_capture_allowed;
 pub use server_composition_visual::{
-    IServerVisualContent, ReadbackData, ServerCompositionVisual,
+    IServerVisualContent, OwnDrawing, ReadbackData, ServerCompositionVisual,
     ServerCompositionVisualCache, TreeWalkerFrame, VisualReadback,
 };
 #[cfg(test)]
-pub(crate) use server_composition_visual::KEPT_SETTLED_FRAMES;
+pub(crate) use server_composition_visual::{
+    keep_all_visuals, move_all_visuals, KEPT_IDLE_EVICT_FRAMES, KEPT_SETTLED_FRAMES,
+};
 pub use server_composition_visual_collection::ServerCompositionVisualCollection;
 #[cfg(test)]
 pub(crate) use server_composition_visual_collection::{set_without_children_tables, take_children_left_out};
@@ -168,7 +182,7 @@ pub use server_custom_composition_visual::ServerCompositionCustomVisual;
 pub use server_draw_items::{ServerDrawItem, ServerDrawItems};
 pub(crate) use server_composition_draw_list_visual::{DRAW_LIST_ITEMS, DRAW_LIST_NEW, DRAW_LIST_REDRAWN};
 pub(crate) use server_draw_items::{
-    DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
+    DRAW_ITEM_BELOW, DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,
 };
 pub use server_object::{
     impl_animated_server_object, IAnimatedServerObject, IServerObject, ServerExpressionObject, ServerObject, ServerObjectId,
@@ -176,6 +190,7 @@ pub use server_object::{
 pub use server_object_animations::ServerObjectAnimations;
 pub use server_size_dependant_visual::ServerSizeDependantVisual;
 pub use server_visual_render_context::ServerVisualRenderContext;
+pub(crate) use server_property_host::animate_from_batch;
 pub use server_property_host::{
     read_resource, read_server_object, resolve_resource, AsServerRenderResource, IServerAnimatedPropertyHost,
     IServerPropertyHost, ServerPropertyValue, ServerResourceRef, ServerValueChange,

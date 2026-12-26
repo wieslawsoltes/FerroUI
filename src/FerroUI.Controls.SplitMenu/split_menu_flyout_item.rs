@@ -48,12 +48,12 @@ ferro_impl_classes!(
     MenuItemImpl
 );
 
-impl StyledElementImpl for SplitMenuFlyoutItem {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for SplitMenuFlyoutItem {
     // The themes of the menu item are the themes of the split item.
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <MenuItem as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for SplitMenuFlyoutItem {
     fn render(this: &Self, context: &mut DrawingContext) {
@@ -111,13 +111,14 @@ impl InputElementImpl for SplitMenuFlyoutItem {
 
 impl SplitMenuFlyoutItem {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: MenuItem::construct(), primary_pressed: Cell::new(false) }
     }
 
     /// Creates an item without a header or sub items.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The primary action: raises `Click`, which runs the command, and closes the menu.

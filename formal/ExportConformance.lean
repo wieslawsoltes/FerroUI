@@ -1,3 +1,6 @@
+import FerroLean.Bindings.DotNet.BoundaryPage
+import FerroLean.Performance.WorkloadPage
+import FerroLean.Src.FerroUIBase.StyleHandlerCases
 import FerroLean.Src.FerroUIBase.ValueStoreCoercionAndInheritance
 import FerroLean.Src.FerroUIView.KeyedReconcilerAndOwnerElision
 import FerroLean.Src.FerroUIBase.RoutedEventReentrancy
@@ -211,6 +214,14 @@ private def formatJson : String := Id.run do
     "  }\n" ++
     "}\n"
 
+/-- What is written from the model of FerroUI.DotNet, by its path in the repository. -/
+private def bindingFiles : List (String × String) := [
+  ("docs/dotnet-boundary-map.md", FerroLean.Bindings.DotNet.BoundaryPage.page),
+  ("docs/performance-map.md", FerroLean.Performance.WorkloadPage.page),
+  ("formal/dotnet_budgets.json", FerroLean.Bindings.DotNet.Operations.budgets),
+  ("formal/style_vectors.txt", FerroLean.Src.FerroUIBase.StyleCases.vectors 0 200),
+  ("formal/style_handler_vectors.txt", FerroLean.Src.FerroUIBase.StyleHandlerCases.vectors 0 300 3)]
+
 def main (args : List String) : IO UInt32 := do
   let payload := formatJson
   match args with
@@ -218,9 +229,27 @@ def main (args : List String) : IO UInt32 := do
     IO.FS.writeFile path payload
     IO.println s!"[ferroui-conformance] Wrote {path}"
     return 0
+  | ["--dotnet", root] =>
+    for (path, text) in bindingFiles do
+      IO.FS.writeFile (root ++ "/" ++ path) text
+      IO.println s!"[ferroui-conformance] Wrote {path}"
+    return 0
+  | ["--dotnet-file", path] =>
+    match bindingFiles.lookup path with
+    | some text => IO.print text; return 0
+    | none => IO.eprintln s!"No file {path}"; return 1
+  | ["--styles", first, count] =>
+    IO.print (FerroLean.Src.FerroUIBase.StyleCases.vectors (first.toNat?.getD 0) (count.toNat?.getD 0))
+    return 0
+  | ["--style-handlers", first, count] =>
+    IO.print (FerroLean.Src.FerroUIBase.StyleHandlerCases.vectors (first.toNat?.getD 0) (count.toNat?.getD 0) 3)
+    return 0
+  | ["--dotnet-places"] =>
+    IO.print FerroLean.Bindings.DotNet.BoundaryPage.places
+    return 0
   | [] =>
     IO.print payload
     return 0
   | _ =>
-    IO.eprintln "Usage: export_conformance [--write <output-path>]"
+    IO.eprintln "Usage: export_conformance [--write <output-path> | --dotnet <root> | --dotnet-file <path> | --styles <first> <count> | --style-handlers <first> <count> | --dotnet-places]"
     return 1

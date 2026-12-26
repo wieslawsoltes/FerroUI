@@ -1356,7 +1356,12 @@ class Visual(StyledElement):
 
 
 class Layoutable(Visual):
-    """Implements layout-related functionality for a control."""
+    """Implements layout-related functionality for a control. Hot layout fields (`desired_size`,
+    `hot_sizes`, `previous_measure`, `measure_hold`, `previous_arrange`, and 1-byte packed
+    `layout_flags`) sit inline for zero-indirection reads during layout passes, while per-window
+    sparse viewport listeners are tracked in
+    [`WindowLayoutArena`](window_layout_arena::WindowLayoutArena).
+    """
     __slots__ = ()
     TYPE_ID = 202
     CREATABLE = True

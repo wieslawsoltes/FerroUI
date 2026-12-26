@@ -30,12 +30,12 @@ impl StyleBaseImpl for Style {
             let parent_has_selector = parent.downcast_ref::<Style>().is_some_and(|s| s.selector.borrow().is_some());
             if parent_has_selector {
                 match &*this.selector.borrow() {
-                    None => panic!("Child styles must have a selector."),
+                    None => crate::refuse!(State, return, "Child styles must have a selector."),
                     Some(selector) => selector.validate_nesting_selector(false),
                 }
             } else if parent.is::<ControlTheme>() {
                 match &*this.selector.borrow() {
-                    None => panic!("Child styles must have a selector."),
+                    None => crate::refuse!(State, return, "Child styles must have a selector."),
                     Some(selector) => selector.validate_nesting_selector(true),
                 }
             }
@@ -97,8 +97,14 @@ impl Style {
             self.index_link.candidate_changed(true, false);
         }
         *self.selector.borrow_mut() = value;
+        self.known().touched();
         if previous != SelectorBound::Unknown {
             self.structure_changed();
+        }
+        // The style of a class of a host language, which has a type of its own, is one of an application's markup.
+        #[cfg(feature = "language-binding")]
+        if !std::ptr::eq(self.get_type(), Self::TYPE) {
+            self.enable_selector_index();
         }
     }
 
@@ -154,6 +160,13 @@ impl Style {
         Some(candidate)
     }
 
+    /// Whether the style, or one below it, may match an element with this style key.
+    pub(super) fn may_match(&self, key: &'static crate::TypeInfo) -> bool {
+        self.has_children()
+            || self.parent().is_some()
+            || self.selector.borrow().as_ref().and_then(Selector::type_candidate).is_none_or(|candidate| candidate.matches(key))
+    }
+
     /// Creates a style with a selector and setters.
     pub fn with_setters(selector: Selector, setters: impl IntoIterator<Item = Rc<Setter>>) -> Ref<Self> {
         let style = Self::with_selector(selector);
@@ -178,6 +191,13 @@ impl Style {
         }
     }
 
+    /// Attaches the style to `target` as a style of the tree if it matches, whatever collection
+    /// it is in.
+    #[doc(hidden)]
+    pub fn attach_to(&self, target: &StyledElement) {
+        self.try_attach(target, None, FrameType::Style);
+    }
+
     /// Attaches the style to `target` if it matches. A style with two
     /// setters for the same property is an error.
     pub(crate) fn try_attach_checked(
@@ -190,44 +210,17 @@ impl Style {
 
         if self.has_setters_or_animations() {
             crate::perf_count!(StylesEvaluated);
-            let parent = self.parent();
-            let (match_, can_share) = {
-                let selector = self.selector.borrow();
-                match &*selector {
-                    Some(selector) => {
-                        (selector.match_(target, parent.as_deref(), true), selector.node::<OrSelector>().is_none())
-                    }
-                    None => {
-                        let is_host =
-                            host.and_then(StyleHostRef::as_element).is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
-                        let match_ = if is_host {
-                            match parent.as_deref().and_then(|p| p.downcast_ref::<ContainerQuery>()) {
-                                Some(container_query) => match container_query.query() {
-                                    Some(query) => {
-                                        let query_parent = container_query.parent();
-                                        query.match_(
-                                            target,
-                                            query_parent.as_deref(),
-                                            true,
-                                            container_query.name().as_deref(),
-                                        )
-                                    }
-                                    None => SelectorMatch::NEVER_THIS_INSTANCE,
-                                },
-                                None => SelectorMatch::ALWAYS_THIS_INSTANCE,
-                            }
-                        } else {
-                            SelectorMatch::NEVER_THIS_INSTANCE
-                        };
-                        (match_, true)
-                    }
-                }
-            };
+            let is_host = host.and_then(StyleHostRef::as_element).is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
+            let (match_, can_share) = self.match_for(target, is_host);
 
             result = match_.result();
 
             if match_.is_match() {
                 crate::perf_count!(StylesMatched);
+                self.load_setters();
+                if !self.has_setters_or_animations() {
+                    return Ok(result);
+                }
                 self.try_attach_instance(target, match_.into_activator(), type_, can_share)?;
             }
         }
@@ -235,9 +228,25 @@ impl Style {
         Ok(result)
     }
 
+    /// How the style matches `target`, with an activator where that can change, and whether an instance of it may be
+    /// given to other elements too. `is_host`: the style is in the styles of the element itself.
+    pub(super) fn match_for(&self, target: &StyledElement, is_host: bool) -> (SelectorMatch, bool) {
+        let parent = self.parent();
+        let parent = parent.as_deref();
+        if let Some(selector) = &*self.selector.borrow() {
+            return (selector.match_(target, parent, true), selector.node::<OrSelector>().is_none());
+        }
+        let match_ = match parent.and_then(|p| p.downcast_ref::<ContainerQuery>()) {
+            _ if !is_host => SelectorMatch::NEVER_THIS_INSTANCE,
+            Some(container) => container.match_for(target, false),
+            None => SelectorMatch::ALWAYS_THIS_INSTANCE,
+        };
+        (match_, true)
+    }
+
     fn validate_selector(selector: Option<Selector>) -> Option<Selector> {
         if selector.as_ref().is_some_and(|s| s.node::<TemplateSelector>().is_some()) {
-            panic!("Invalid selector: Template selector must be followed by control selector.");
+            crate::refuse!(State, return None, "Invalid selector: Template selector must be followed by control selector.");
         }
         selector
     }

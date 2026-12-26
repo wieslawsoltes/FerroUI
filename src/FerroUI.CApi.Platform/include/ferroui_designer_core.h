@@ -150,6 +150,10 @@ FerroStatus ferro_design_fixtures_from_document(FerroHandle document, FerroHandl
 // ferro_last_error(). Any thread.
 FerroStatus ferro_design_fixtures_get(FerroHandle this, const char* name, int64_t name_length, FerroHandle* out);
 
+// Calls `ferroui_designer_core::DesignerError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_designer_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_designer_core::Transaction::at_revision`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_transaction_at_revision(FerroHandle this, uint64_t revision, FerroHandle* out);

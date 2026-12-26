@@ -18,13 +18,16 @@ pub use ganesh_gr_context::GaneshGrContext;
 
 #[cfg(any(feature = "gl", feature = "vulkan", all(target_vendor = "apple", feature = "metal")))]
 use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
+#[cfg(feature = "app-builder")]
 use ferroui_base::{FerroLocator, LocatorExtensions};
+#[cfg(feature = "app-builder")]
 use ferroui_controls::AppBuilder;
 #[cfg(any(feature = "gl", feature = "vulkan", all(target_vendor = "apple", feature = "metal")))]
 use ferroui_skia_core::gpu::{
     register_gpu_factory, ISkiaGpu, ISkiaGpuFactory, SkiaGpuCreateOptions,
     SkiaGpuFactoryCapabilities,
 };
+#[cfg(feature = "app-builder")]
 use ferroui_skia_core::{SkiaOptions, SkiaPlatform};
 #[cfg(any(feature = "gl", feature = "vulkan", all(target_vendor = "apple", feature = "metal")))]
 use std::rc::Rc;
@@ -147,11 +150,13 @@ pub fn register_factories() {
 }
 
 /// Application builder extension enabling Skia Ganesh rendering (`#2423`).
+#[cfg(feature = "app-builder")]
 pub trait SkiaGaneshApplicationExtensions {
     /// Registers compiled Skia Ganesh GPU factories and initializes [`SkiaPlatform`].
     fn use_skia_ganesh(&self) -> AppBuilder;
 }
 
+#[cfg(feature = "app-builder")]
 impl SkiaGaneshApplicationExtensions for AppBuilder {
     fn use_skia_ganesh(&self) -> AppBuilder {
         self.use_rendering_subsystem(

@@ -154,10 +154,14 @@ impl BclStorageItem {
         }
     }
 
+    /// Deletes the entry, a directory with its content. A file that is not there is deleted already, a directory that is not there is not.
     pub fn delete_core(file_system_info: &FileSystemInfo) -> io::Result<()> {
         match file_system_info {
             FileSystemInfo::Directory(path) => fs::remove_dir_all(path),
-            FileSystemInfo::File(path) => fs::remove_file(path),
+            FileSystemInfo::File(path) => match fs::remove_file(path) {
+                Err(error) if error.kind() == io::ErrorKind::NotFound && path.parent().is_some_and(Path::is_dir) => Ok(()),
+                result => result,
+            },
         }
     }
 

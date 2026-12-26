@@ -4,28 +4,60 @@
 mod binding_entry;
 mod boxed_binding_entry;
 mod boxed_local_value_binding_observer;
+mod compact_store;
 mod effective_value;
+mod follow_entry;
 mod frame_priority;
+#[cfg(all(test, feature = "language-binding"))]
+mod given_values_tests;
 mod hot_value;
 mod immediate_value_frame;
 mod local_value_binding_observer;
+mod resource_entry;
 mod setter_binding_entry;
+pub(crate) mod shared_boxes;
+mod template_shape;
+#[cfg(all(test, feature = "language-binding"))]
+mod inherited_version_tests;
 mod value_entry;
 mod value_frame;
 mod value_store;
 
 pub(crate) use binding_entry::{BindingEntry, BindingSource};
-pub(crate) use boxed_binding_entry::{AnimValue, AnimationBindingEntry, BoxedBindingEntry};
+pub(crate) use boxed_binding_entry::{AnimValue, AnimationBindingEntry, BoxedBindingEntry, BoxedSource};
 pub(crate) use boxed_local_value_binding_observer::BoxedLocalValueBindingObserver;
 pub(crate) use effective_value::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
+#[doc(hidden)]
+pub use follow_entry::FollowRow;
+pub(crate) use follow_entry::Followed;
 pub(crate) use frame_priority::{FramePriority, FrameType};
-pub(crate) use hot_value::advance_metadata_generation;
+pub(crate) use hot_value::{advance_metadata_generation, metadata_generation};
 #[doc(hidden)]
 pub use hot_value::{HotStamp, HotValue};
 pub use immediate_value_frame::ImmediateValueFrame;
-pub(crate) use local_value_binding_observer::{DirectBindingObserver, DirectBoxedBindingObserver, LocalValueBindingObserver};
+pub(crate) use immediate_value_frame::FixedValueEntry;
+pub(crate) use local_value_binding_observer::{DirectBindingObserver, DirectBoxedBindingObserver, LocalValueBindingObserver, OwnPropertyBinding};
 pub(crate) use setter_binding_entry::SetterBindingEntry;
+#[cfg(test)]
+pub(crate) use template_shape::ShapeItem;
+pub(crate) use template_shape::TemplateShape;
 pub(crate) use value_entry::entry_ptr_eq;
 pub use value_entry::IValueEntry;
-pub(crate) use value_frame::{frame_ptr_eq, ValueFrame, ValueFrameBase};
+pub(crate) use compact_store::bloom_bit;
+#[cfg(feature = "language-binding")]
+pub(crate) use compact_store::word_meta;
+pub use value_store::StoreLayout;
+#[cfg(feature = "language-binding")]
+pub use value_store::inherited_version;
+#[cfg(feature = "language-binding")]
+pub(crate) use value_store::inherited_value_changes;
+pub(crate) use value_frame::{frame_ptr_eq, SharedEntries, ValueFrame, ValueFrameBase};
 pub(crate) use value_store::ValueStore;
+#[cfg(any(test, feature = "testing"))]
+pub(crate) use value_store::{frames_and_rules, take_going_counts};
+#[cfg(test)]
+pub(crate) use value_store::take_beginnings;
+#[cfg(all(feature = "language-binding", test))]
+pub(crate) use value_store::take_turns;
+#[cfg(feature = "language-binding")]
+pub(crate) use value_store::states_going;

@@ -62,7 +62,7 @@ use std::time::Duration;
 /// from, two filters made from the same function do not.
 pub struct AutoCompleteFilterPredicate<T: 'static>(Rc<dyn Fn(Option<&str>, &T) -> bool>);
 
-ferroui_base::styled_value!(impl<T> for AutoCompleteFilterPredicate<T>);
+ferroui_base::styled_value!(shared impl<T> for AutoCompleteFilterPredicate<T>);
 
 impl<T: 'static> AutoCompleteFilterPredicate<T> {
     /// Wraps a filter function.
@@ -101,7 +101,7 @@ impl<T: 'static> PartialEq for AutoCompleteFilterPredicate<T> {
 /// from, two selectors made from the same function do not.
 pub struct AutoCompleteSelector<T: 'static>(Rc<dyn Fn(Option<&str>, &T) -> String>);
 
-ferroui_base::styled_value!(impl<T> for AutoCompleteSelector<T>);
+ferroui_base::styled_value!(shared impl<T> for AutoCompleteSelector<T>);
 
 impl<T: 'static> AutoCompleteSelector<T> {
     /// Wraps a selector function.
@@ -140,7 +140,7 @@ pub type AutoCompletePopulation = Pin<Box<dyn Future<Output = Result<Vec<Option<
 #[derive(Clone)]
 pub struct AutoCompleteAsyncPopulator(Rc<dyn Fn(Option<String>, CancellationToken) -> AutoCompletePopulation>);
 
-ferroui_base::styled_value!(AutoCompleteAsyncPopulator);
+ferroui_base::styled_value!(shared AutoCompleteAsyncPopulator);
 
 impl AutoCompleteAsyncPopulator {
     /// Wraps a populator function.
@@ -469,14 +469,15 @@ impl AutoCompleteBoxImpl for AutoCompleteBox {
             }
         }
         if adapter.is_none() {
-            adapter = name_scope.find(ELEMENT_SELECTION_ADAPTER).map(|object| {
-                <dyn ISelectionAdapter>::from_object(&object).unwrap_or_else(|| {
-                    panic!(
+            if let Some(object) = name_scope.find(ELEMENT_SELECTION_ADAPTER) {
+                adapter = <dyn ISelectionAdapter>::from_object(&object);
+                if adapter.is_none() {
+                    ferroui_base::refuse!(State, return None,
                         "Expected control '{ELEMENT_SELECTION_ADAPTER}' to be 'ISelectionAdapter' but it was '{}'.",
                         object.get_type().name()
-                    )
-                })
-            });
+                    );
+                }
+            }
         }
         adapter
     }
@@ -888,7 +889,7 @@ impl AutoCompleteBox {
             // error; the property has no setter, so there is nothing that
             // could have written it and nothing to write the old value
             // with.
-            panic!("Cannot set read-only property SearchText.");
+            ferroui_base::refuse!(State, return, "Cannot set read-only property SearchText.");
         }
     }
 
@@ -988,6 +989,7 @@ impl AutoCompleteBox {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         // The view object is always present: this is the first call of the
         // view clearing helper of the reference.
@@ -1033,7 +1035,7 @@ impl AutoCompleteBox {
 
     /// Initializes a new instance of the [`AutoCompleteBox`] class.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     // --- properties ---------------------------------------------------------
@@ -1949,7 +1951,7 @@ impl AutoCompleteBox {
         // If the mode is object filtering and the item filter is null, we
         // report an error.
         if object_filtering && item_filter.is_none() {
-            panic!("ItemFilter property can not be null when FilterMode has value AutoCompleteFilterMode.Custom");
+            ferroui_base::refuse!(State, return, "ItemFilter property can not be null when FilterMode has value AutoCompleteFilterMode.Custom");
         }
 
         for item in items.iter() {
@@ -2280,7 +2282,7 @@ impl AutoCompleteBox {
 
 /// A predefined set of filter functions for the known, built-in
 /// [`AutoCompleteFilterMode`] enumeration values.
-struct AutoCompleteSearch;
+pub(super) struct AutoCompleteSearch;
 
 impl AutoCompleteSearch {
     /// Index function that retrieves the filter for the provided
@@ -2289,7 +2291,7 @@ impl AutoCompleteSearch {
     ///
     /// The filter of a mode is one object per thread, so that two requests
     /// for a mode give equal filters.
-    fn get_filter(filter_mode: AutoCompleteFilterMode) -> Option<AutoCompleteFilterPredicate<Option<String>>> {
+    pub(super) fn get_filter(filter_mode: AutoCompleteFilterMode) -> Option<AutoCompleteFilterPredicate<Option<String>>> {
         type Filter = fn(Option<&str>, &Option<String>) -> bool;
 
         ferroui_base::ferro_thread_local! {

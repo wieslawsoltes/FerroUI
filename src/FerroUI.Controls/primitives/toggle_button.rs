@@ -52,7 +52,10 @@ impl ControlImpl for ToggleButton {
     }
 }
 
-impl FerroObjectImpl for ToggleButton {
+ferroui_base::ferro_overrides! { impl FerroObjectImpl for ToggleButton {
+    // What the handler below compares with. A name added to the handler is added here.
+    binding_reactions: |property| matches!(property.name(), "IsChecked").into();
+
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
         this.update_pseudo_classes(this.is_checked());
@@ -67,7 +70,7 @@ impl FerroObjectImpl for ToggleButton {
             this.on_is_checked_changed(&RoutedEventArgs::with_event(Self::is_checked_changed_event()));
         }
     }
-}
+} }
 
 impl ButtonImpl for ToggleButton {
     fn on_click(this: &Self) {
@@ -140,13 +143,14 @@ impl ToggleButton {
     );
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self { base: Button::construct() }
     }
 
     /// Creates a toggle button.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// Raised when the `IsChecked` property value changes.

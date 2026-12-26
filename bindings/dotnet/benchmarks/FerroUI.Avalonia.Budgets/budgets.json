@@ -1,0 +1,1202 @@
+{
+  "a binding to a number, updated (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 80
+  },
+  "a binding to a number, updated (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 80
+  },
+  "a binding to a text, updated (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 56
+  },
+  "a binding to a text, updated (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 56
+  },
+  "a brush from the variant, at another one (100)": {
+    "Calls": 0.01,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "a brush from the variant, at another one (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "a brush that is a resource, replaced (100)": {
+    "Calls": 0.01,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "a brush that is a resource, replaced (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "a class that turns three values on or off (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "a class that turns three values on or off (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "a timer ticks (100)": {
+    "Calls": 0.03,
+    "Callbacks": 0,
+    "Bytes": 224
+  },
+  "a timer ticks (1000)": {
+    "Calls": 0.003,
+    "Callbacks": 0,
+    "Bytes": 224
+  },
+  "a window of 100,000 elements appears (100)": {
+    "Calls": 2.018,
+    "Callbacks": 0,
+    "Bytes": 268.9
+  },
+  "a window of 100,000 elements appears (1000)": {
+    "Calls": 2.017,
+    "Callbacks": 0,
+    "Bytes": 268.8
+  },
+  "animate: a frame of a transition (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "animate: a frame of a transition (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "animate: a frame of an animation with key frames (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "animate: a frame of an animation with key frames (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "animate: a transition that starts (100)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "animate: a transition that starts (1000)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "attach an element a style gives a brush, and take it away (100)": {
+    "Calls": 1.01,
+    "Callbacks": 0,
+    "Bytes": 121.2
+  },
+  "attach an element a style gives a brush, and take it away (1000)": {
+    "Calls": 1.001,
+    "Callbacks": 0,
+    "Bytes": 120.1
+  },
+  "attach an element a style gives two values, and take it away (100)": {
+    "Calls": 1.01,
+    "Callbacks": 0,
+    "Bytes": 121.2
+  },
+  "attach an element a style gives two values, and take it away (1000)": {
+    "Calls": 1.001,
+    "Callbacks": 0,
+    "Bytes": 120.1
+  },
+  "attach an element, and take it away (100)": {
+    "Calls": 1.01,
+    "Callbacks": 0,
+    "Bytes": 121.2
+  },
+  "attach an element, and take it away (1000)": {
+    "Calls": 1.001,
+    "Callbacks": 0,
+    "Bytes": 120.1
+  },
+  "attach: a page of 1,000 (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "attach: a page of 1,000 (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 8.1
+  },
+  "attach: Border (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 10.4
+  },
+  "attach: Border (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "attach: Button (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 10.4
+  },
+  "attach: Button (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "attach: CheckBox (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 10.4
+  },
+  "attach: CheckBox (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "attach: ComboBox (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 10.4
+  },
+  "attach: ComboBox (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "attach: Slider (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 10.4
+  },
+  "attach: Slider (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "attach: TextBlock (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 10.4
+  },
+  "attach: TextBlock (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "attach: TextBox (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 10.4
+  },
+  "attach: TextBox (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "await a job on the thread of the interface (100)": {
+    "Calls": 4.01,
+    "Callbacks": 0,
+    "Bytes": 489.6
+  },
+  "await a job on the thread of the interface (1000)": {
+    "Calls": 4.001,
+    "Callbacks": 0,
+    "Bytes": 488.2
+  },
+  "bitmap: its pixels, held and given back (100)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 160
+  },
+  "bitmap: its pixels, held and given back (1000)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 160
+  },
+  "bitmap: one that is made and given back (100)": {
+    "Calls": 4,
+    "Callbacks": 0,
+    "Bytes": 96
+  },
+  "bitmap: one that is made and given back (1000)": {
+    "Calls": 4,
+    "Callbacks": 0,
+    "Bytes": 96
+  },
+  "bring an item of a list into view (100)": {
+    "Calls": 18,
+    "Callbacks": 40,
+    "Bytes": 2432
+  },
+  "bring an item of a list into view (1000)": {
+    "Calls": 18,
+    "Callbacks": 40,
+    "Bytes": 2432
+  },
+  "brush: a new one (100)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 80
+  },
+  "brush: a new one (1000)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 80
+  },
+  "brush: another color for all who paint with it (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "brush: another color for all who paint with it (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "class: added (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "class: added (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "class: removed (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "class: removed (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "detach: a page of 1,000 (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 17.2
+  },
+  "detach: a page of 1,000 (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 16.1
+  },
+  "detach: Border (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 17.6
+  },
+  "detach: Border (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 17.2
+  },
+  "detach: Button (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 17.6
+  },
+  "detach: Button (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 17.2
+  },
+  "detach: CheckBox (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 17.6
+  },
+  "detach: CheckBox (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 17.2
+  },
+  "detach: ComboBox (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 17.6
+  },
+  "detach: ComboBox (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 17.2
+  },
+  "detach: Slider (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 17.6
+  },
+  "detach: Slider (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 17.2
+  },
+  "detach: TextBlock (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 17.6
+  },
+  "detach: TextBlock (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 17.2
+  },
+  "detach: TextBox (100)": {
+    "Calls": 0.2,
+    "Callbacks": 0,
+    "Bytes": 17.6
+  },
+  "detach: TextBox (1000)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 17.2
+  },
+  "disable: a panel of 1000 (100)": {
+    "Calls": 0.01,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "disable: a panel of 1000 (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "draw: a formatted text (100)": {
+    "Calls": 0.04,
+    "Callbacks": 0.01,
+    "Bytes": 0.3
+  },
+  "draw: a formatted text (1000)": {
+    "Calls": 0.004,
+    "Callbacks": 0.001,
+    "Bytes": 0
+  },
+  "draw: a line (100)": {
+    "Calls": 0.04,
+    "Callbacks": 0.01,
+    "Bytes": 0.3
+  },
+  "draw: a line (1000)": {
+    "Calls": 0.004,
+    "Callbacks": 0.001,
+    "Bytes": 0
+  },
+  "draw: a rectangle (100)": {
+    "Calls": 0.04,
+    "Callbacks": 0.01,
+    "Bytes": 0.3
+  },
+  "draw: a rectangle (1000)": {
+    "Calls": 0.004,
+    "Callbacks": 0.001,
+    "Bytes": 0
+  },
+  "draw: a transform for one rectangle (100)": {
+    "Calls": 0.04,
+    "Callbacks": 0.01,
+    "Bytes": 0.3
+  },
+  "draw: a transform for one rectangle (1000)": {
+    "Calls": 0.004,
+    "Callbacks": 0.001,
+    "Bytes": 0
+  },
+  "enable: a panel of 1000 (100)": {
+    "Calls": 0.01,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "enable: a panel of 1000 (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "find a resource of the window from an element (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "find a resource of the window from an element (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "focus: the next text box (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "focus: the next text box (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "glyphs: a run of ten (100)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 56
+  },
+  "glyphs: a run of ten (1000)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 56
+  },
+  "glyphs: that of a character (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "glyphs: that of a character (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "glyphs: the advance of one (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "glyphs: the advance of one (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "inherit a value (100)": {
+    "Calls": 0.01,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "inherit a value (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "lay out a panel of an application after one of a hundred changed (100)": {
+    "Calls": 0.52,
+    "Callbacks": 0.02,
+    "Bytes": 0
+  },
+  "lay out a panel of an application after one of a hundred changed (1000)": {
+    "Calls": 0.961,
+    "Callbacks": 0.002,
+    "Bytes": 0
+  },
+  "lay out after all changed (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "lay out after all changed (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "lay out after one of a hundred changed (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "lay out after one of a hundred changed (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "local: a value over a style (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "local: a value over a style (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "local: cleared (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "local: cleared (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "make an element (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 120
+  },
+  "make an element (1000)": {
+    "Calls": 0.016,
+    "Callbacks": 0,
+    "Bytes": 120
+  },
+  "make an element with five values (100)": {
+    "Calls": 1.02,
+    "Callbacks": 0,
+    "Bytes": 120
+  },
+  "make an element with five values (1000)": {
+    "Calls": 1.015,
+    "Callbacks": 0,
+    "Bytes": 120
+  },
+  "pointer: over a button (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "pointer: over a button (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "pointer: press and release a button (100)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "pointer: press and release a button (1000)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "post jobs of two priorities in turns, and run them (100)": {
+    "Calls": 1.51,
+    "Callbacks": 0,
+    "Bytes": 168
+  },
+  "post jobs of two priorities in turns, and run them (1000)": {
+    "Calls": 1.501,
+    "Callbacks": 0,
+    "Bytes": 168
+  },
+  "post jobs to the thread of the interface, and run them (100)": {
+    "Calls": 1.02,
+    "Callbacks": 0,
+    "Bytes": 168
+  },
+  "post jobs to the thread of the interface, and run them (1000)": {
+    "Calls": 1.002,
+    "Callbacks": 0,
+    "Bytes": 168
+  },
+  "read a value that is inherited (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is inherited (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is not set (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is not set (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is set (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read a value that is set (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read the bounds (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read the bounds (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read: what a scroll viewer shows (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read: what a scroll viewer shows (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read: whether a button is pressed (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "read: whether a button is pressed (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "recycle: a page of a list (100)": {
+    "Calls": 2.2,
+    "Callbacks": 4.5,
+    "Bytes": 286.4
+  },
+  "recycle: a page of a list (1000)": {
+    "Calls": 2.3,
+    "Callbacks": 4.47,
+    "Bytes": 277.8
+  },
+  "select an item of a list (100)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "select an item of a list (1000)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "select: the next item (100)": {
+    "Calls": 8,
+    "Callbacks": 2,
+    "Bytes": 80
+  },
+  "select: the next item (1000)": {
+    "Calls": 8,
+    "Callbacks": 2,
+    "Bytes": 80
+  },
+  "set a brush (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a brush (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a value a listener hears (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 80
+  },
+  "set a value a listener hears (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 80
+  },
+  "set a value nobody hears (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a value nobody hears (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set an enumeration (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set an enumeration (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set the same value (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set the same value (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "show a window and close it (100)": {
+    "Calls": 18.2,
+    "Callbacks": 2,
+    "Bytes": 3568
+  },
+  "show a window and close it (1000)": {
+    "Calls": 18.17,
+    "Callbacks": 2,
+    "Bytes": 3568
+  },
+  "start a timer again, and stop it (100)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 176
+  },
+  "start a timer again, and stop it (1000)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 176
+  },
+  "style: added to the window (100)": {
+    "Calls": 0.03,
+    "Callbacks": 0,
+    "Bytes": 2.6
+  },
+  "style: added to the window (1000)": {
+    "Calls": 0.003,
+    "Callbacks": 0,
+    "Bytes": 0.3
+  },
+  "style: removed from the window (100)": {
+    "Calls": 0.03,
+    "Callbacks": 0,
+    "Bytes": 2.2
+  },
+  "style: removed from the window (1000)": {
+    "Calls": 0.003,
+    "Callbacks": 0,
+    "Bytes": 0.2
+  },
+  "text: a character of a page that wraps (100)": {
+    "Calls": 0.003,
+    "Callbacks": 0,
+    "Bytes": 6.2
+  },
+  "text: a character of a page that wraps (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 4.2
+  },
+  "text: a line that is formatted (100)": {
+    "Calls": 4,
+    "Callbacks": 0,
+    "Bytes": 56
+  },
+  "text: a line that is formatted (1000)": {
+    "Calls": 4,
+    "Callbacks": 0,
+    "Bytes": 56
+  },
+  "text: a line that is laid out (100)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 1768
+  },
+  "text: a line that is laid out (1000)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 1880
+  },
+  "text: a line that is too long and ends with an ellipsis (100)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 2032
+  },
+  "text: a line that is too long and ends with an ellipsis (1000)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 2032
+  },
+  "text: a text block that gets another one, and is laid out (100)": {
+    "Calls": 1.01,
+    "Callbacks": 0.01,
+    "Bytes": 1
+  },
+  "text: a text block that gets another one, and is laid out (1000)": {
+    "Calls": 1.001,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "text: the character at a point (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "text: the character at a point (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "text: the place of a character (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "text: the place of a character (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "use: a button with a handler pressed (100)": {
+    "Calls": 3,
+    "Callbacks": 2,
+    "Bytes": 96
+  },
+  "use: a button with a handler pressed (1000)": {
+    "Calls": 3,
+    "Callbacks": 2,
+    "Bytes": 96
+  },
+  "use: a character typed into a text of the model (100)": {
+    "Calls": 5.4,
+    "Callbacks": 3.3,
+    "Bytes": 143.2
+  },
+  "use: a character typed into a text of the model (1000)": {
+    "Calls": 5.2,
+    "Callbacks": 3.15,
+    "Bytes": 146.8
+  },
+  "use: a choice of the model turned (100)": {
+    "Calls": 3,
+    "Callbacks": 2,
+    "Bytes": 136
+  },
+  "use: a choice of the model turned (1000)": {
+    "Calls": 3,
+    "Callbacks": 2,
+    "Bytes": 136
+  },
+  "use: a drop-down opened and closed (100)": {
+    "Calls": 5,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "use: a drop-down opened and closed (1000)": {
+    "Calls": 5,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "use: a frame of an application (100)": {
+    "Calls": 57.5,
+    "Callbacks": 92.5,
+    "Bytes": 13679.2
+  },
+  "use: a frame of an application (1000)": {
+    "Calls": 51.94,
+    "Callbacks": 87.13,
+    "Bytes": 12740.9
+  },
+  "use: a list turned by the wheel (100)": {
+    "Calls": 11.1,
+    "Callbacks": 18.3,
+    "Bytes": 563.2
+  },
+  "use: a list turned by the wheel (1000)": {
+    "Calls": 7.64,
+    "Callbacks": 11.36,
+    "Bytes": 346.1
+  },
+  "use: a press the window hears before and after the control (100)": {
+    "Calls": 4,
+    "Callbacks": 3,
+    "Bytes": 256
+  },
+  "use: a press the window hears before and after the control (1000)": {
+    "Calls": 4,
+    "Callbacks": 3,
+    "Bytes": 256
+  },
+  "use: a slider of the model moved (100)": {
+    "Calls": 4,
+    "Callbacks": 1,
+    "Bytes": 248
+  },
+  "use: a slider of the model moved (1000)": {
+    "Calls": 4,
+    "Callbacks": 1,
+    "Bytes": 248
+  },
+  "use: an expander opened and closed (100)": {
+    "Calls": 2,
+    "Callbacks": 1,
+    "Bytes": 96
+  },
+  "use: an expander opened and closed (1000)": {
+    "Calls": 2,
+    "Callbacks": 1,
+    "Bytes": 96
+  },
+  "use: an item added to a list and removed (100)": {
+    "Calls": 12,
+    "Callbacks": 20,
+    "Bytes": 1072
+  },
+  "use: an item added to a list and removed (1000)": {
+    "Calls": 12,
+    "Callbacks": 20,
+    "Bytes": 1072
+  },
+  "use: another tab (100)": {
+    "Calls": 13,
+    "Callbacks": 8,
+    "Bytes": 440
+  },
+  "use: another tab (1000)": {
+    "Calls": 13,
+    "Callbacks": 8,
+    "Bytes": 440
+  },
+  "value: by a binding (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 931.5
+  },
+  "value: by a binding (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 914.1
+  },
+  "value: by a brush (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "value: by a brush (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 8.1
+  },
+  "value: by a dynamic resource (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "value: by a dynamic resource (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 8.1
+  },
+  "value: by a template (100)": {
+    "Calls": 0.04,
+    "Callbacks": 1,
+    "Bytes": 225.3
+  },
+  "value: by a template (1000)": {
+    "Calls": 0.018,
+    "Callbacks": 1,
+    "Bytes": 224.1
+  },
+  "value: by two numbers (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 9.3
+  },
+  "value: by two numbers (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 8.1
+  },
+  "variant: light to dark, 1,000 (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "variant: light to dark, 1,000 (1000)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "variant: light to dark, 10,000 (100)": {
+    "Calls": 0.002,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "variant: light to dark, 10,000 (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: down a page for the first time, by type, for each control (100)": {
+    "Calls": 0.1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: down a page for the first time, by type, for each control (1000)": {
+    "Calls": 0.01,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: down a page for the first time, for each control (100)": {
+    "Calls": 23.1,
+    "Callbacks": 0,
+    "Bytes": 942.4
+  },
+  "walk: down a page for the first time, for each control (1000)": {
+    "Calls": 20.85,
+    "Callbacks": 0,
+    "Bytes": 752.3
+  },
+  "walk: down a window again (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 3.7
+  },
+  "walk: down a window again (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0.4
+  },
+  "walk: down a window again, in the logical tree (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 3.7
+  },
+  "walk: down a window again, in the logical tree (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0.4
+  },
+  "walk: down a window, by type (100)": {
+    "Calls": 0.01,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: down a window, by type (1000)": {
+    "Calls": 0.001,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: effectively enabled (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: effectively enabled (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: effectively visible (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: effectively visible (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: the children of an element (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 48
+  },
+  "walk: the children of an element (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 48
+  },
+  "walk: the parent (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: the parent (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: the pointer is over it (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: the pointer is over it (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: the visual parent (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: the visual parent (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: the window of an element (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: the window of an element (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: up to the window, all above (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 96
+  },
+  "walk: up to the window, all above (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 96
+  },
+  "walk: up to the window, by type (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: up to the window, by type (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: up to the window, by type in the logical tree (100)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: up to the window, by type in the logical tree (1000)": {
+    "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: what has two elements in it (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: what has two elements in it (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: whether the window is above (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "walk: whether the window is above (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  }
+}

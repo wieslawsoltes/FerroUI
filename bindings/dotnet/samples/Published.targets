@@ -1,0 +1,9 @@
+<Project>
+  <!-- As a package brings them. -->
+  <Import Project="$(MSBuildThisFileDirectory)../packages/buildTransitive/FerroUI.DotNet.Deploy.targets" Condition="'$(Official)' != 'true'" />
+  <!-- What is in a program compiled ahead of time, by function: -p:LinkMap=<file>. -->
+  <ItemGroup Condition="'$(LinkMap)' != ''">
+    <LinkerArg Include="-Wl,-map,$(LinkMap)" Condition="$(RuntimeIdentifier.StartsWith('osx')) or $(RuntimeIdentifier.StartsWith('ios'))" />
+    <LinkerArg Include="-Wl,-Map=$(LinkMap)" Condition="$(RuntimeIdentifier.StartsWith('linux'))" />
+  </ItemGroup>
+</Project>

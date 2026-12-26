@@ -40,7 +40,7 @@ impl<TKey: Eq + Hash> RefTrackingDictionary<TKey> {
             }
             None => {
                 if cfg!(debug_assertions) {
-                    panic!("Attempting to release a non-referenced object");
+                    crate::refuse!(State, return false, "Attempting to release a non-referenced object");
                 }
                 return false;
             }

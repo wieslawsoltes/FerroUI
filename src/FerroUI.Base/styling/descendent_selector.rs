@@ -15,7 +15,7 @@ impl DescendantSelector {
     pub fn new(parent: Option<Selector>) -> Self {
         match parent {
             Some(parent) => Self { parent, selector_string: OnceCell::new() },
-            None => panic!("Descendant selector must be preceded by a selector."),
+            None => crate::refuse!(State, Self::new(Some(crate::styling::Selector::new(crate::styling::nesting_selector::NestingSelector))), "Descendant selector must be preceded by a selector."),
         }
     }
 }

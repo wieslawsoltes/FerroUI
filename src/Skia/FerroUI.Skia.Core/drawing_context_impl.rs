@@ -1,6 +1,9 @@
+use crate::context_canvas::{ContextCanvas, Reach, TextPaint};
+pub use crate::context_canvas::CanvasSource;
 use crate::geometry_impl::{try_get_geometry_impl, GeometryImpl};
 use crate::glyph_run_impl::GlyphRunImpl;
 use crate::gpu::{ISkiaGpu, ISkiaGpuRenderSession, ISkiaGrContext};
+use crate::held_clips::ClipShape;
 use crate::helpers::drawing_context_helper;
 use crate::i_drawable_bitmap_impl::try_get_drawable_bitmap;
 use crate::i_skia_api_lease_feature::{ISkiaApiLease, ISkiaApiLeaseFeature, ISkiaPlatformGraphicsApiLease};
@@ -35,167 +38,7 @@ use skia_safe as sk;
 use skia_safe::canvas::SaveLayerRec;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
-use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
-
-/// What a drawing context draws to.
-pub enum CanvasSource {
-    /// The canvas of a surface.
-    Surface(sk::Surface),
-    /// The canvas of a picture recorder. `on_finished` receives the recorded
-    /// picture when the drawing context is disposed.
-    ///
-    /// With `leases` the drawing context leases the Skia API although it draws to no surface
-    /// ([`RecordedLeases`]); `None` gives no lease, as a picture has none.
-    Recorder {
-        recorder: sk::PictureRecorder,
-        on_finished: Box<dyn FnOnce(Option<sk::Picture>)>,
-        leases: Option<Rc<RecordedLeases>>,
-    },
-    /// The drawing context has been disposed.
-    Finished,
-}
-
-impl CanvasSource {
-    /// The canvas.
-    ///
-    /// # Panics
-    /// Panics when the drawing context has been disposed.
-    #[inline]
-    fn get(&mut self) -> &sk::Canvas {
-        match self {
-            CanvasSource::Surface(surface) => surface.canvas(),
-            CanvasSource::Recorder { recorder, leases, .. } => {
-                let canvas =
-                    recorder.recording_canvas().unwrap_or_else(|| panic!("The picture recording has ended"));
-                if let Some(leases) = leases {
-                    leases.draw_pending(canvas);
-                }
-                canvas
-            }
-            CanvasSource::Finished => panic!("The drawing context has been disposed"),
-        }
-    }
-}
-
-/// The canvas of a drawing context and the transform the context has for it
-/// that the canvas does not have yet.
-///
-/// Deviation (desktop-performance.md, 9.28): upstream sets the matrix of the
-/// canvas with every change of the transform of the context. The render walk
-/// changes the transform when it enters a visual and again when it leaves it,
-/// so most of the matrices set are replaced before anything is drawn with
-/// them. Here a transform reaches the canvas with the first use of the
-/// canvas after the change: [`get`](Self::get) is the only way to the canvas,
-/// so nothing is drawn, clipped, saved or read with a matrix other than the
-/// one upstream would have set.
-struct ContextCanvas {
-    source: CanvasSource,
-    /// The canvas of a recording source, for reading its matrix from `&self`
-    /// ([`local_to_device`](Self::local_to_device)).
-    recording_canvas: Option<NonNull<sk::Canvas>>,
-    /// The transform of the context the canvas does not have yet.
-    pending_transform: Option<Matrix>,
-    /// What a transform is multiplied with before it is set on the canvas
-    /// (the scale of a context that draws at another DPI).
-    post_transform: Option<Matrix>,
-    /// Whether transforms are set on the canvas at once: something outside
-    /// the context has the surface and can draw to its canvas (the API
-    /// lease), at a time the context does not learn about.
-    eager: bool,
-}
-
-impl ContextCanvas {
-    fn new(mut source: CanvasSource, post_transform: Option<Matrix>) -> Self {
-        let recording_canvas = match &mut source {
-            CanvasSource::Recorder { recorder, .. } => recorder.recording_canvas().map(NonNull::from),
-            _ => None,
-        };
-        Self { source, recording_canvas, pending_transform: None, post_transform, eager: false }
-    }
-
-    /// The matrix the canvas has now, without a pending transform; `None`
-    /// when the drawing has ended.
-    fn local_to_device(&self) -> Option<sk::M44> {
-        match &self.source {
-            // A clone of the surface is a reference to it; its canvas is the surface's one.
-            CanvasSource::Surface(surface) => Some(surface.clone().canvas().local_to_device()),
-            CanvasSource::Recorder { .. } => {
-                let canvas = self.recording_canvas?;
-                // SAFETY: the pointer is the recording canvas of the recorder that `source` owns, taken when the
-                // context was made; the recorder keeps that canvas, at the same address, until the recording is
-                // finished, and finishing replaces `source` with `Finished` first. The canvas is only read here
-                // (`Canvas` methods take `&self`).
-                Some(unsafe { canvas.as_ref() }.local_to_device())
-            }
-            CanvasSource::Finished => None,
-        }
-    }
-
-    /// The canvas, with the transform of the context on it.
-    ///
-    /// # Panics
-    /// Panics when the drawing context has been disposed.
-    #[inline]
-    fn get(&mut self) -> &sk::Canvas {
-        if self.pending_transform.is_some() {
-            self.apply_pending_transform();
-        }
-        self.source.get()
-    }
-
-    /// Records the transform the canvas takes with its next use.
-    #[inline]
-    fn set_transform(&mut self, value: Matrix) {
-        self.pending_transform = Some(value);
-        if self.eager {
-            self.apply_pending_transform();
-        }
-    }
-
-    fn apply_pending_transform(&mut self) {
-        let Some(mut transform) = self.pending_transform.take() else { return };
-        if let Some(post_transform) = self.post_transform {
-            transform *= post_transform;
-        }
-        ferroui_base::perf_count!(RenderCanvasTransformsApplied);
-        // The canvas internally uses a 4x4 matrix; convert directly.
-        self.source.get().set_matrix(&to_sk_matrix44(transform));
-    }
-
-    /// Restores the canvas to its last save. The restore replaces the matrix
-    /// of the canvas, so a transform that was not applied yet is dropped
-    /// without being set. (A restore without a save changes nothing: the
-    /// canvas takes the transform then.)
-    fn restore(&mut self) -> &sk::Canvas {
-        if self.pending_transform.is_some() {
-            if self.source.get().save_count() > 1 {
-                self.pending_transform = None;
-            } else {
-                self.apply_pending_transform();
-            }
-        }
-        let canvas = self.source.get();
-        canvas.restore();
-        canvas
-    }
-
-    /// The end of the drawing: a surface is left with the transform of the
-    /// context, as with every transform set at once; a recording ends
-    /// without a transform nothing was drawn with.
-    fn finish_transform(&mut self) {
-        if matches!(self.source, CanvasSource::Surface(_)) {
-            self.apply_pending_transform();
-        }
-        self.pending_transform = None;
-    }
-
-    /// Sets transforms on the canvas at once from now on (see `eager`).
-    fn set_eager(&mut self) {
-        self.eager = true;
-        self.apply_pending_transform();
-    }
-}
 
 ferroui_base::ferro_thread_local! {
     /// The device rows of the draws of the recorded frames of pipelined layers on this thread,
@@ -275,13 +118,26 @@ pub struct RecordedLeases {
     has_pending: Cell<bool>,
     /// Whether the Skia API was leased in the frame.
     used: Cell<bool>,
+    /// Whether the recording is the frame of a layer, whose drawing may wait, and not a picture for an export.
+    of_frame: bool,
 }
 
 impl RecordedLeases {
-    /// The leases of a recording with the given bounds.
+    /// The leases of a frame with the given bounds, which begin at zero.
     #[doc(hidden)]
     pub fn new(bounds: sk::Rect) -> Self {
-        Self { bounds, pending: RefCell::new(Vec::new()), has_pending: Cell::new(false), used: Cell::new(false) }
+        Self { bounds, pending: RefCell::new(Vec::new()), has_pending: Cell::new(false), used: Cell::new(false), of_frame: true }
+    }
+
+    /// The leases of a recording for an export: it may begin anywhere and has every draw and every clip in the order they are given.
+    #[doc(hidden)]
+    pub fn of_export(bounds: sk::Rect) -> Self {
+        Self { of_frame: false, ..Self::new(bounds) }
+    }
+
+    /// Whether the recording is the frame of a layer.
+    pub(crate) fn of_frame(&self) -> bool {
+        self.of_frame
     }
 
     /// Makes the leases of an ended recording those of a new one over the same bounds, keeping the
@@ -291,6 +147,11 @@ impl RecordedLeases {
         self.pending.borrow_mut().clear();
         self.has_pending.set(false);
         self.used.set(false);
+    }
+
+    /// The size of the recording in pixels.
+    pub(crate) fn size(&self) -> (i32, i32) {
+        (self.bounds.width().ceil() as i32, self.bounds.height().ceil() as i32)
     }
 
     /// Whether the Skia API was leased since the recording began.
@@ -307,7 +168,7 @@ impl RecordedLeases {
     /// Draws the pictures of the leases that ended into the recording. A picture holds the
     /// transform its drawing was recorded with, so it is drawn without the one of the canvas.
     #[inline]
-    fn draw_pending(&self, canvas: &sk::Canvas) {
+    pub(crate) fn draw_pending(&self, canvas: &sk::Canvas) {
         if !self.has_pending.get() {
             return;
         }
@@ -317,6 +178,25 @@ impl RecordedLeases {
             canvas.reset_matrix();
             canvas.draw_picture(&picture, None, None);
             canvas.restore();
+        }
+    }
+
+    #[inline]
+    pub(crate) fn draw_pending_all(&self, recorders: &mut [sk::PictureRecorder]) {
+        if !self.has_pending.get() {
+            return;
+        }
+        self.has_pending.set(false);
+        let pictures = self.pending.take();
+        for recorder in recorders.iter_mut() {
+            if let Some(canvas) = recorder.recording_canvas() {
+                for picture in &pictures {
+                    canvas.save();
+                    canvas.reset_matrix();
+                    canvas.draw_picture(picture, None, None);
+                    canvas.restore();
+                }
+            }
         }
     }
 }
@@ -408,6 +288,8 @@ impl ISkiaApiLeaseFeature for SkiaLeaseFeature {
             gpu: self.gpu.clone(),
             current_opacity: state.opacity.get(),
             revert_transform,
+            #[cfg(feature = "language-binding")]
+            states_before: Cell::new(None),
             is_disposed: Cell::new(false),
             leased: Rc::new(Cell::new(false)),
         })
@@ -422,6 +304,9 @@ struct ApiLease {
     gpu: Option<Rc<dyn ISkiaGpu>>,
     current_opacity: f64,
     revert_transform: sk::M44,
+    /// The states the canvas had before a caller got it until the lease ends.
+    #[cfg(feature = "language-binding")]
+    states_before: Cell<Option<usize>>,
     is_disposed: Cell<bool>,
     /// Whether the platform graphics API is leased.
     leased: Rc<Cell<bool>>,
@@ -445,6 +330,18 @@ impl ISkiaApiLease for ApiLease {
     fn with_sk_canvas(&self, action: &mut dyn FnMut(&sk::Canvas)) {
         self.check_lease();
         action(self.surface.clone().canvas());
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn lent_canvas(&self) -> std::ptr::NonNull<sk::Canvas> {
+        self.check_lease();
+        // The canvas is the surface's, which the lease keeps.
+        let mut surface = self.surface.clone();
+        let canvas = surface.canvas();
+        if self.states_before.get().is_none() {
+            self.states_before.set(Some(canvas.save()));
+        }
+        std::ptr::NonNull::from(canvas)
     }
 
     fn gr_context(&self) -> Option<Rc<dyn ISkiaGrContext>> {
@@ -486,6 +383,10 @@ impl ISkiaApiLease for ApiLease {
             // A later drawing context may already be using the same surface.
             // Cleanup of an orphaned lease must not restore an earlier frame's matrix.
             if self.state.upgrade().is_some_and(|state| !state.disposed.get()) {
+                #[cfg(feature = "language-binding")]
+                if let Some(before) = self.states_before.get() {
+                    self.surface.clone().canvas().restore_to_count(before);
+                }
                 self.surface.clone().canvas().set_matrix(&self.revert_transform);
             }
             self.context_leased.set(false);
@@ -526,6 +427,8 @@ impl ISkiaApiLeaseFeature for RecordedLeaseFeature {
             gr_context: self.gr_context.clone(),
             gpu: self.gpu.clone(),
             current_opacity: state.opacity.get(),
+            #[cfg(feature = "language-binding")]
+            lent: RefCell::new(None),
             is_disposed: Cell::new(false),
             leased: Rc::new(Cell::new(false)),
         })
@@ -541,6 +444,9 @@ struct RecordedApiLease {
     gr_context: Option<Rc<dyn ISkiaGrContext>>,
     gpu: Option<Rc<dyn ISkiaGpu>>,
     current_opacity: f64,
+    /// The recording of the canvas a caller has until the lease ends.
+    #[cfg(feature = "language-binding")]
+    lent: RefCell<Option<sk::PictureRecorder>>,
     is_disposed: Cell<bool>,
     /// Whether the platform graphics API is leased.
     leased: Rc<Cell<bool>>,
@@ -572,6 +478,21 @@ impl ISkiaApiLease for RecordedApiLease {
         if let Some(picture) = recorder.finish_recording_as_picture(None) {
             self.leases.push(picture);
         }
+    }
+
+    #[cfg(feature = "language-binding")]
+    fn lent_canvas(&self) -> std::ptr::NonNull<sk::Canvas> {
+        self.check_lease();
+        let mut lent = self.lent.borrow_mut();
+        let canvas = match &mut *lent {
+            Some(recorder) => recorder.recording_canvas().expect("the lease records until it ends"),
+            none => {
+                let canvas = none.insert(sk::PictureRecorder::new()).begin_recording(self.leases.bounds, false);
+                canvas.set_matrix(&self.transform);
+                canvas
+            }
+        };
+        std::ptr::NonNull::from(canvas)
     }
 
     fn gr_context(&self) -> Option<Rc<dyn ISkiaGrContext>> {
@@ -610,6 +531,10 @@ impl ISkiaApiLease for RecordedApiLease {
     fn dispose(&self) {
         if !self.is_disposed.get() {
             assert!(!self.leased.get(), "The platform graphics API is currently leased");
+            #[cfg(feature = "language-binding")]
+            if let Some(picture) = self.lent.take().and_then(|mut lent| lent.finish_recording_as_picture(None)) {
+                self.leases.push(picture);
+            }
             self.context_leased.set(false);
             self.is_disposed.set(true);
         }
@@ -720,9 +645,6 @@ pub struct DrawingContextImpl {
     /// The effects that are pushed (`push_effect`), with what popping each
     /// restores and draws.
     effect_stack: Vec<PushedEffect>,
-    /// The save counts of the canvas at which a rounded rectangle is in the
-    /// clip stack of the canvas as a clip of its own (not a shader).
-    rounded_clip_elements: Vec<usize>,
     opacity_stack: Vec<(f64, bool)>,
     compositing_opacity_stack: Vec<f64>,
     render_options_stack: Vec<RenderOptions>,
@@ -738,14 +660,10 @@ pub struct DrawingContextImpl {
     disposed: bool,
     gr_context: Option<Rc<dyn ISkiaGrContext>>,
     gpu: Option<Rc<dyn ISkiaGpu>>,
-    stroke_paint: Option<sk::Paint>,
-    /// The values of `stroke_paint` when it is the paint of an undashed solid stroke that nothing else changed
-    /// since (`PaintWrapper::release_stroke`): the next solid stroke sets only the values that differ.
-    stroke_state: Option<SolidStrokeState>,
-    fill_paint: Option<sk::Paint>,
-    /// The values of `fill_paint` when it is the paint of a solid fill that nothing else changed since
-    /// (`PaintWrapper::release_fill`): the next solid fill sets only the values that differ.
-    fill_state: Option<SolidFillState>,
+    /// The paint of the solid fills.
+    solid_fill: KeptPaint<SolidFillState>,
+    /// The paint of the undashed solid strokes.
+    solid_stroke: KeptPaint<SolidStrokeState>,
     box_shadow_paint: Option<sk::Paint>,
     session: Option<Rc<dyn ISkiaGpuRenderSession>>,
     leased: Rc<Cell<bool>>,
@@ -801,6 +719,11 @@ impl DrawingContextImpl {
         // (#455, E6) go with this frame, and their textures with its flush.
         crate::custom_shader_effects::release_dropped_images();
 
+        let mut canvas = ContextCanvas::new(canvas, post_transform);
+        if frame_end.as_ref().is_some_and(FrameEnd::shows_the_surface) {
+            canvas.merge_text();
+        }
+
         let mut context = Self {
             disposables,
             frame_end,
@@ -811,7 +734,6 @@ impl DrawingContextImpl {
             multiply_stack: Vec::new(),
             pixel_operation_stack: Vec::new(),
             effect_stack: Vec::new(),
-            rounded_clip_elements: Vec::new(),
             opacity_stack: Vec::new(),
             compositing_opacity_stack: Vec::new(),
             render_options_stack: Vec::new(),
@@ -826,16 +748,14 @@ impl DrawingContextImpl {
             disposed: false,
             gr_context: create_info.gr_context,
             gpu: create_info.gpu,
-            stroke_paint: Some(SkPaintCache::get()),
-            stroke_state: None,
-            fill_paint: Some(SkPaintCache::get()),
-            fill_state: None,
+            solid_fill: KeptPaint::new(SkPaintCache::get()),
+            solid_stroke: KeptPaint::new(SkPaintCache::get()),
             box_shadow_paint: Some(SkPaintCache::get()),
             session: create_info.current_session,
             leased: Rc::new(Cell::new(false)),
             native_lease_state: None,
             use_opacity_save_layer,
-            canvas: ContextCanvas::new(canvas, post_transform),
+            canvas,
             surface: create_info.surface,
             render_options: RenderOptions::default(),
             text_options: TextOptions::default(),
@@ -940,7 +860,15 @@ impl DrawingContextImpl {
     /// same Gaussian of the shape's coverage, without a layer per shadow, and
     /// Skia draws a blurred rounded rectangle from a cached nine-patch on the
     /// CPU and with an analytic shader on the GPU.
-    fn create_box_shadow_filter(mut paint: sk::Paint, shadow: &BoxShadow, opacity: f64) -> (sk::Paint, sk::ClipOp) {
+    ///
+    /// `scale` is what the blur is multiplied with: 1 for a shape in the space of the context, and the scale of
+    /// the transform for one in pixels of the device ([`round_shadow_in_pixels`]).
+    fn create_box_shadow_filter(
+        mut paint: sk::Paint,
+        shadow: &BoxShadow,
+        opacity: f64,
+        scale: f32,
+    ) -> (sk::Paint, sk::ClipOp) {
         ferroui_base::ferro_thread_local! {
             static BLUR_MASK_CACHE: RefCell<Vec<(u32, sk::MaskFilter)>> = const { RefCell::new(Vec::new()) };
         }
@@ -961,7 +889,7 @@ impl DrawingContextImpl {
         };
         let ac = shadow.color;
 
-        let sigma = Self::sk_blur_radius_to_sigma(shadow.blur);
+        let sigma = Self::sk_blur_radius_to_sigma(shadow.blur) * scale;
         let color = sk::Color::from_argb((ac.a as f64 * opacity) as u8, ac.r, ac.g, ac.b);
 
         paint.reset();
@@ -1009,7 +937,7 @@ impl DrawingContextImpl {
         if !ferroui_base::diagnostics::perf_counters::ENABLED {
             return;
         }
-        if !matches!(self.canvas.source, CanvasSource::Recorder { leases: Some(_), .. }) {
+        if !self.canvas.source.records_frame() {
             return;
         }
         let mut device = self.transform();
@@ -1020,17 +948,72 @@ impl DrawingContextImpl {
         BAND_DRAW_ROWS.with(|rows| rows.borrow_mut().push((bounds.y as f32, (bounds.y + bounds.height) as f32)));
     }
 
-    /// Restores the canvas state. The transform of the context is what the
-    /// canvas has afterwards, less the post transform of a scaled context,
-    /// read when it is asked for ([`ContextTransform::Restored`]).
+    /// Ends the last clip or layer. After a clip the transform of the context is the one it had when the clip was
+    /// pushed; after a layer it is what the canvas has, less the post transform of a scaled context, read when it
+    /// is asked for ([`ContextTransform::Restored`]).
     fn restore_canvas(&mut self) {
-        let canvas = self.canvas.restore();
-        let level = canvas.save_count();
-        self.rounded_clip_elements.retain(|saved| *saved <= level);
+        let transform = self.canvas.pop().map_or(ContextTransform::Restored, ContextTransform::Known);
+        self.current_transform.set(transform);
         if let Some(state) = &self.native_lease_state {
-            state.transform.set(matrix44_to_matrix(&canvas.local_to_device()));
+            state.transform.set(match transform {
+                ContextTransform::Known(transform) => self.post_transform.map_or(transform, |post| transform * post),
+                _ => matrix44_to_matrix(&self.canvas.get().local_to_device()),
+            });
         }
-        self.current_transform.set(ContextTransform::Restored);
+    }
+
+    /// Pushes a clip under the transform of the context.
+    #[inline]
+    fn push_clip_shape(&mut self, shape: ClipShape) {
+        let transform = self.transform();
+        self.canvas.push_clip(shape, transform);
+    }
+
+    /// What a shape within `bounds` can touch when it is filled.
+    #[inline]
+    fn fill_reach(&mut self, bounds: Rect) -> Reach {
+        self.canvas.reach(!self.effect_stack.is_empty(), bounds, 0.0)
+    }
+
+    /// What the stroke of a shape within `bounds` can touch. `corner` is how many times half its thickness a stroke
+    /// reaches beyond the shape. The pixel around it is for a stroke thinner than one, which is drawn as wide.
+    fn stroke_reach(&mut self, bounds: Rect, pen: &dyn IPen, corner: f64) -> Reach {
+        if !self.canvas.asks_for_pixels() {
+            return Reach::unknown(!self.effect_stack.is_empty());
+        }
+        let bounds = bounds.inflate(pen.thickness().abs() / 2.0 * corner);
+        self.canvas.reach(!self.effect_stack.is_empty(), bounds, 1.0)
+    }
+
+    /// What a path can touch when it is filled, or stroked with `pen`: its bounds are those of its points, and
+    /// its joins may be as long as the miter limit.
+    fn path_reach(&mut self, path: &sk::Path, pen: Option<&dyn IPen>) -> Reach {
+        if !self.canvas.asks_for_pixels() {
+            return Reach::unknown(!self.effect_stack.is_empty());
+        }
+        let bounds = path.bounds();
+        let bounds = Rect::new(
+            f64::from(bounds.left),
+            f64::from(bounds.top),
+            f64::from(bounds.width()),
+            f64::from(bounds.height()),
+        );
+        match pen {
+            Some(pen) => self.stroke_reach(bounds, pen, pen.miter_limit().max(std::f64::consts::SQRT_2)),
+            None => self.canvas.reach(!self.effect_stack.is_empty(), bounds, 1.0),
+        }
+    }
+
+    /// What a box shadow of the shape within `bounds` can touch: three times the deviation of its blur around it.
+    fn shadow_reach(&mut self, bounds: &sk::Rect, blur: f64) -> Reach {
+        let blurred = 3.0 * f64::from(Self::sk_blur_radius_to_sigma(blur));
+        let bounds = Rect::new(
+            f64::from(bounds.left),
+            f64::from(bounds.top),
+            f64::from(bounds.width()),
+            f64::from(bounds.height()),
+        );
+        self.canvas.reach(!self.effect_stack.is_empty(), bounds.inflate(blurred), 1.0)
     }
 
     /// The transform of the context after a restore: the matrix of the
@@ -1752,12 +1735,14 @@ impl DrawingContextImpl {
 
         let program = program(effect)?;
         let inherited_opacity = self.current_opacity;
-        let canvas = self.canvas.get();
-        let bounds = match clip_rect {
-            Some(clip_rect) => to_sk_rect(clip_rect),
-            None => canvas.local_clip_bounds()?,
+        let (bounds, matrix) = {
+            let canvas = self.canvas.get();
+            let bounds = match clip_rect {
+                Some(clip_rect) => to_sk_rect(clip_rect),
+                None => canvas.local_clip_bounds()?,
+            };
+            (bounds, canvas.local_to_device())
         };
-        let matrix = canvas.local_to_device();
         let layer = ShaderLayer::new(&matrix, bounds)?;
         let mut paint = SkPaintCache::get();
         paint.set_alpha_f(inherited_opacity.clamp(0.0, 1.0) as f32);
@@ -1767,7 +1752,6 @@ impl DrawingContextImpl {
                 return None;
             };
             paint.set_image_filter(filter);
-            // The fields apart: the canvas is still borrowed from the drawing context.
             if let Some(gr_context) = &self.gr_context {
                 gr_context.note_direct_only_draw();
             }
@@ -1785,43 +1769,48 @@ impl DrawingContextImpl {
                 inherited_opacity,
             }
         };
-        canvas.save();
-        canvas.set_matrix(&layer.to_device);
-        canvas.clip_rect(layer.bounds, sk::ClipOp::Intersect, false);
-        canvas.save_layer(&SaveLayerRec::default().bounds(&layer.bounds).paint(&paint));
-        // The content is drawn with its own transform.
-        canvas.set_matrix(&matrix);
+        let layer_to_device = layer.to_device.clone();
+        let layer_bounds = layer.bounds;
+        self.canvas.for_each_state(|canvas| {
+            canvas.save();
+            canvas.set_matrix(&layer_to_device);
+            canvas.clip_rect(layer_bounds, sk::ClipOp::Intersect, false);
+            canvas.save_layer(&SaveLayerRec::default().bounds(&layer_bounds).paint(&paint));
+            // The content is drawn with its own transform.
+            canvas.set_matrix(&matrix);
+        });
         SkPaintCache::return_reset(paint);
         self.set_current_opacity(1.0);
         Some(pushed)
     }
 
-    /// Creates a paint wrapper for the given brush.
-    ///
-    /// `paint` is a reset paint, or the paint of an earlier solid colour fill
-    /// ([`PaintWrapper::release_fill`]): the anti-aliasing and the colour are set on every
-    /// path. It travels in the wrapper and comes back from [`PaintWrapper::dispose`].
-    /// Configures `paint` for `brush`. `known` is what a kept solid paint has (see `fill_state`); a solid brush
-    /// then sets only the values that differ, any other brush sets every value it needs.
-    fn create_paint(
-        &mut self,
-        mut paint: sk::Paint,
-        known: Option<SolidFillState>,
-        brush: &dyn IBrush,
-        target_rect: Rect,
-    ) -> PaintWrapper {
-        let anti_alias = self.render_options.edge_mode != EdgeMode::Aliased;
-        let opacity = brush.opacity() * if self.use_opacity_save_layer { 1.0 } else { self.current_opacity };
-
-        if let Some(solid) = brush.as_solid_color_brush() {
-            let color = solid.color();
-            let wanted = SolidFillState {
-                anti_alias,
-                color: sk::Color::from_argb((color.a as f64 * opacity) as u8, color.r, color.g, color.b),
-            };
-            wanted.apply(&mut paint, known);
-            return PaintWrapper::solid_fill(paint, wanted);
+    /// The alpha of a brush is multiplied with this: with an opacity that takes no layer.
+    fn paint_opacity(&self) -> f64 {
+        if self.use_opacity_save_layer {
+            1.0
+        } else {
+            self.current_opacity
         }
+    }
+
+    /// What a solid brush sets on a paint.
+    fn solid_state(&self, brush: &dyn IBrush, color: Color) -> SolidFillState {
+        let opacity = brush.opacity() * self.paint_opacity();
+        SolidFillState {
+            anti_alias: self.render_options.edge_mode != EdgeMode::Aliased,
+            color: sk::Color::from_argb((color.a as f64 * opacity) as u8, color.r, color.g, color.b),
+        }
+    }
+
+    /// Configures a reset paint for the given brush, with what has to live as long as it.
+    fn create_paint(&mut self, mut paint: sk::Paint, brush: &dyn IBrush, target_rect: Rect) -> PaintWrapper {
+        if let Some(solid) = brush.as_solid_color_brush() {
+            self.solid_state(brush, solid.color()).apply(&mut paint, None);
+            return PaintWrapper::new(paint);
+        }
+
+        let anti_alias = self.render_options.edge_mode != EdgeMode::Aliased;
+        let opacity = brush.opacity() * self.paint_opacity();
 
         paint.set_anti_alias(anti_alias);
         paint.set_color(sk::Color::from_argb((255.0 * opacity) as u8, 255, 255, 255));
@@ -1867,43 +1856,9 @@ impl DrawingContextImpl {
         paint_wrapper
     }
 
-    /// Creates a paint wrapper for the given pen, or hands the paint back
-    /// when the pen draws nothing.
-    fn try_create_paint(
-        &mut self,
-        paint: sk::Paint,
-        known: Option<SolidStrokeState>,
-        pen: &dyn IPen,
-        target_rect: Rect,
-    ) -> Result<PaintWrapper, sk::Paint> {
-        // In Skia 0 thickness means - use hairline rendering - and for us it
-        // means - there is nothing rendered.
-        let Some(brush) = pen.brush() else {
-            return Err(paint);
-        };
-        if pen.thickness() == 0.0 {
-            return Err(paint);
-        }
-
-        if brush.as_solid_color_brush().is_some() && !has_dashes(pen) {
-            // An undashed solid stroke: only the values that differ from the kept stroke paint are set.
-            let mut rv = self.create_paint(paint, known.map(|known| known.fill), &*brush, target_rect);
-            let fill = rv.solid.take().expect("a solid brush makes a solid paint");
-            let wanted = SolidStrokeState {
-                fill,
-                width: pen.thickness() as f32,
-                cap: to_sk_stroke_cap(pen.line_cap()),
-                join: to_sk_stroke_join(pen.line_join()),
-                miter: pen.miter_limit() as f32,
-            };
-            wanted.apply(&mut rv.paint, known);
-            rv.stroke = Some(wanted);
-            return Ok(rv);
-        }
-
-        // Any other stroke starts from a reset paint, as every stroke did before solid strokes were kept.
-        let paint = if known.is_some() { reset_paint(paint) } else { paint };
-        let mut rv = self.create_paint(paint, None, &*brush, target_rect);
+    /// Configures a reset paint for a pen of `brush` that is not an undashed solid one.
+    fn create_pen_paint(&mut self, pen: &dyn IPen, brush: &dyn IBrush, target_rect: Rect) -> PaintWrapper {
+        let mut rv = self.create_paint(SkPaintCache::get(), brush, target_rect);
         let paint = rv.paint_mut();
 
         paint.set_stroke(true);
@@ -1922,56 +1877,56 @@ impl DrawingContextImpl {
             paint.set_path_effect(dash_effect);
         }
 
-        Ok(rv)
+        rv
+    }
+
+    /// The canvas of the context, for the tests of what waits for it.
+    #[cfg(test)]
+    pub(crate) fn context_canvas_for_tests(&mut self) -> &mut ContextCanvas {
+        &mut self.canvas
     }
 
     /// Replaces the kept fill and stroke paints with new ones, so that the next draw has paints no draw before
     /// it has used.
     #[cfg(test)]
     pub(crate) fn reset_kept_paints_for_tests(&mut self) {
-        self.fill_paint = Some(sk::Paint::default());
-        self.fill_state = None;
-        self.stroke_paint = Some(sk::Paint::default());
-        self.stroke_state = None;
+        self.solid_fill = KeptPaint::new(sk::Paint::default());
+        self.solid_stroke = KeptPaint::new(sk::Paint::default());
     }
 
-    fn create_fill(&mut self, brush: &dyn IBrush, target_rect: Rect) -> PaintWrapper {
-        // The state goes with the paint: a paint that is not the kept one has no known values.
-        let known = self.fill_state.take();
-        let (paint, known) = match self.fill_paint.take() {
-            Some(paint) => (paint, known),
-            None => (sk::Paint::default(), None),
+    /// What a fill with `brush` is painted with: a solid one with the kept paint, which is given the values that
+    /// differ from those of the solid fill before.
+    fn create_fill(&mut self, brush: &dyn IBrush, target_rect: Rect) -> DrawPaint {
+        let Some(solid) = brush.as_solid_color_brush() else {
+            return DrawPaint::Own(self.create_paint(SkPaintCache::get(), brush, target_rect));
         };
-        self.create_paint(paint, known, brush, target_rect)
+        let wanted = self.solid_state(brush, solid.color());
+        self.solid_fill.set(wanted);
+        DrawPaint::Kept
     }
 
-    fn release_fill(&mut self, fill: PaintWrapper) {
-        let (paint, state) = fill.release_fill();
-        self.fill_paint = Some(paint);
-        self.fill_state = state;
-    }
-
-    fn create_stroke(&mut self, pen: &dyn IPen, target_rect: Rect) -> Option<PaintWrapper> {
-        let known = self.stroke_state.take();
-        let (paint, known) = match self.stroke_paint.take() {
-            Some(paint) => (paint, known),
-            None => (sk::Paint::default(), None),
-        };
-        match self.try_create_paint(paint, known, pen, target_rect) {
-            Ok(stroke) => Some(stroke),
-            Err(paint) => {
-                // Not configured: the paint keeps its values.
-                self.stroke_paint = Some(paint);
-                self.stroke_state = known;
-                None
-            }
+    /// What a stroke with `pen` is painted with, as [`create_fill`](Self::create_fill): an undashed solid one with
+    /// the kept paint. `None` for a pen that draws nothing.
+    fn create_stroke(&mut self, pen: &dyn IPen, target_rect: Rect) -> Option<DrawPaint> {
+        let brush = pen.brush()?;
+        // In Skia 0 thickness means - use hairline rendering - and for us it
+        // means - there is nothing rendered.
+        if pen.thickness() == 0.0 {
+            return None;
         }
-    }
-
-    fn release_stroke(&mut self, stroke: PaintWrapper) {
-        let (paint, state) = stroke.release_stroke();
-        self.stroke_paint = Some(paint);
-        self.stroke_state = state;
+        let solid = brush.as_solid_color_brush().filter(|_| !has_dashes(pen));
+        let Some(solid) = solid else {
+            return Some(DrawPaint::Own(self.create_pen_paint(pen, &*brush, target_rect)));
+        };
+        let wanted = SolidStrokeState {
+            fill: self.solid_state(&*brush, solid.color()),
+            width: pen.thickness() as f32,
+            cap: to_sk_stroke_cap(pen.line_cap()),
+            join: to_sk_stroke_join(pen.line_join()),
+            miter: pen.miter_limit() as f32,
+        };
+        self.solid_stroke.set(wanted);
+        Some(DrawPaint::Kept)
     }
 
     /// Creates a new render target compatible with this drawing context.
@@ -2050,7 +2005,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
     fn clear(&mut self, color: Color) {
         self.check_lease();
-        self.canvas.get().clear(to_sk_color(color));
+        self.canvas.clear(to_sk_color(color));
     }
 
     fn draw_color(
@@ -2060,10 +2015,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
     ) {
         self.check_lease();
         let alpha = (f64::from(color.a) * self.current_opacity) as u8;
-        self.canvas.get().draw_color(
-            sk::Color::from_argb(alpha, color.r, color.g, color.b),
-            to_sk_blend_mode(blend),
-        );
+        let sk_color = sk::Color::from_argb(alpha, color.r, color.g, color.b);
+        let sk_blend = to_sk_blend_mode(blend);
+        let force_all = !self.effect_stack.is_empty();
+        self.canvas.for_each_draw(force_all, |c| {
+            c.draw_color(sk_color, sk_blend);
+        });
     }
 
     fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
@@ -2086,11 +2043,15 @@ impl IDrawingContextImpl for DrawingContextImpl {
         wanted.apply(&mut self.image_paint, self.image_state);
         self.image_state = Some(wanted);
 
-        let canvas = self.canvas.get();
-        if sk::QuickReject::quick_reject(canvas, &d) {
-            return;
-        }
-        drawable_image.draw(self.gr_context.as_deref(), canvas, &s, &d, sampling_options, &self.image_paint);
+        let reach = self.fill_reach(dest_rect);
+        let gr_context = self.gr_context.as_deref();
+        let image_paint = &self.image_paint;
+        self.canvas.draw(&reach, None, |canvas| {
+            if sk::QuickReject::quick_reject(canvas, &d) {
+                return;
+            }
+            drawable_image.draw(gr_context, canvas, &s, &d, sampling_options, image_paint);
+        });
     }
 
     fn draw_bitmap_with_mask(
@@ -2121,8 +2082,13 @@ impl IDrawingContextImpl for DrawingContextImpl {
         };
 
         if let Some(stroke) = self.create_stroke(pen, Rect::from_points(p1, p2).normalize()) {
-            self.canvas.get().draw_line(to_sk_point(p1), to_sk_point(p2), stroke.paint());
-            self.release_stroke(stroke);
+            let reach = self.stroke_reach(Rect::from_points(p1, p2).normalize(), pen, std::f64::consts::SQRT_2);
+            let sp1 = to_sk_point(p1);
+            let sp2 = to_sk_point(p2);
+            self.canvas.draw(&reach, None, |c| {
+                c.draw_line(sp1, sp2, stroke.paint(&self.solid_stroke));
+            });
+            stroke.release();
         }
     }
 
@@ -2134,14 +2100,20 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let (Some(brush), Some(fill_path)) = (brush, geometry_impl.fill_path()) {
             let fill = self.create_fill(brush, rect);
-            self.canvas.get().draw_path(&fill_path, fill.paint());
-            self.release_fill(fill);
+            let reach = self.path_reach(&fill_path, None);
+            self.canvas.draw(&reach, None, |c| {
+                c.draw_path(&fill_path, fill.paint(&self.solid_fill));
+            });
+            fill.release();
         }
 
         if let (Some(pen), Some(stroke_path)) = (pen, geometry_impl.stroke_path()) {
             if let Some(stroke) = self.create_stroke(pen, rect.inflate(pen.thickness() / 2.0)) {
-                self.canvas.get().draw_path(&stroke_path, stroke.paint());
-                self.release_stroke(stroke);
+                let reach = self.path_reach(&stroke_path, Some(pen));
+                self.canvas.draw(&reach, None, |c| {
+                    c.draw_path(&stroke_path, stroke.paint(&self.solid_stroke));
+                });
+                stroke.release();
             }
         }
     }
@@ -2168,6 +2140,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         let rc = to_sk_rect(rect.rect);
         let is_rounded = rect.is_rounded();
+        let anti_alias = self.render_options.edge_mode != EdgeMode::Aliased;
         // The shadow loops below do nothing for an empty collection: their iterator is the range of its count.
         let has_shadows = box_shadows.count() > 0;
         // Four equal corners and no shadow: Skia's call for a rectangle with one pair of radii.
@@ -2183,58 +2156,70 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         for box_shadow in box_shadows.iter() {
             if box_shadow != BoxShadow::default() && !box_shadow.is_inset {
-                let paint = self.box_shadow_paint.take().unwrap_or_default();
-                let (shadow_paint, clip_operation) =
-                    Self::create_box_shadow_filter(paint, &box_shadow, self.current_opacity);
-
                 let mut spread = box_shadow.spread as f32;
                 if box_shadow.is_inset {
                     spread = -spread;
                 }
 
+                let rounded_shadow = match (is_rounded, &sk_round_rect) {
+                    (true, Some(sk_round_rect)) => Some(*sk_round_rect),
+                    _ => None,
+                };
+                let mut shadow_rrect = rounded_shadow;
+                let mut shadow_rect = rc;
+                if spread != 0.0 {
+                    if let Some(shadow_rrect) = &mut shadow_rrect {
+                        shadow_rrect.outset((spread, spread));
+                    }
+                    shadow_rect = shadow_rect.with_outset((spread, spread));
+                }
                 let has_offset = box_shadow.offset_x != 0.0 || box_shadow.offset_y != 0.0;
-                self.canvas.get().save();
-                if let (true, Some(sk_round_rect)) = (is_rounded, &sk_round_rect) {
-                    let mut shadow_rect = *sk_round_rect;
-                    if spread != 0.0 {
-                        shadow_rect.outset((spread, spread));
+                let offset = (box_shadow.offset_x as f32, box_shadow.offset_y as f32);
+                // A transform that only moves leaves the offset to the shape, any other takes it.
+                let offset_transform = (has_offset && !transform_is_translation_only)
+                    .then(|| shadow_offset_transform(cur_xform, box_shadow.offset_x, box_shadow.offset_y));
+                if has_offset && offset_transform.is_none() {
+                    if let Some(shadow_rrect) = &mut shadow_rrect {
+                        shadow_rrect.offset(offset);
                     }
-                    self.clip_rounded_rect(sk_round_rect, clip_operation);
-                    if !has_offset {
-                        self.canvas.get().draw_rrect(shadow_rect, &shadow_paint);
-                    } else if transform_is_translation_only {
-                        shadow_rect.offset((box_shadow.offset_x as f32, box_shadow.offset_y as f32));
-                        self.canvas.get().draw_rrect(shadow_rect, &shadow_paint);
-                    } else {
-                        let old_transform = self.transform();
-                        self.set_transform(shadow_offset_transform(
-                            old_transform,
-                            box_shadow.offset_x,
-                            box_shadow.offset_y,
-                        ));
-                        self.canvas.get().draw_rrect(shadow_rect, &shadow_paint);
-                        self.set_transform(old_transform);
-                    }
+                    shadow_rect.offset(offset);
+                }
+                let transform = offset_transform.unwrap_or(cur_xform);
+                let to_device = self.post_transform.map_or(transform, |post_transform| transform * post_transform);
+                let in_pixels = shadow_rrect.as_ref().and_then(|shadow| round_shadow_in_pixels(shadow, to_device));
+
+                let paint = self.box_shadow_paint.take().unwrap_or_default();
+                let scale = in_pixels.map_or(1.0, |(_, scale)| scale);
+                let (shadow_paint, clip_operation) =
+                    Self::create_box_shadow_filter(paint, &box_shadow, self.current_opacity, scale);
+                match &rounded_shadow {
+                    Some(sk_round_rect) => self.push_rounded_clip(sk_round_rect, clip_operation),
+                    None => self.push_clip_shape(ClipShape::Rect { rect: rc, op: clip_operation, anti_alias: false }),
+                }
+
+                if let Some((shadow, _)) = in_pixels {
+                    // The transform of the context has no offset here.
+                    let place = if offset_transform.is_some() { shadow_rect.with_offset(offset) } else { shadow_rect };
+                    let reach = self.shadow_reach(&place, box_shadow.blur);
+                    self.canvas.draw(&reach, None, |c| {
+                        let transform = c.local_to_device();
+                        c.reset_matrix();
+                        c.draw_rrect(shadow, &shadow_paint);
+                        c.set_matrix(&transform);
+                    });
                 } else {
-                    let mut shadow_rect = rc;
-                    if spread != 0.0 {
-                        shadow_rect = shadow_rect.with_outset((spread, spread));
+                    if let Some(offset_transform) = offset_transform {
+                        self.set_transform(offset_transform);
                     }
-                    self.canvas.get().clip_rect(rc, clip_operation, None);
-                    if !has_offset {
-                        self.canvas.get().draw_rect(shadow_rect, &shadow_paint);
-                    } else if transform_is_translation_only {
-                        shadow_rect.offset((box_shadow.offset_x as f32, box_shadow.offset_y as f32));
-                        self.canvas.get().draw_rect(shadow_rect, &shadow_paint);
-                    } else {
-                        let old_transform = self.transform();
-                        self.set_transform(shadow_offset_transform(
-                            old_transform,
-                            box_shadow.offset_x,
-                            box_shadow.offset_y,
-                        ));
-                        self.canvas.get().draw_rect(shadow_rect, &shadow_paint);
-                        self.set_transform(old_transform);
+                    let reach = self.shadow_reach(&shadow_rect, box_shadow.blur);
+                    self.canvas.draw(&reach, None, |c| {
+                        match &shadow_rrect {
+                            Some(shadow_rrect) => c.draw_rrect(shadow_rrect, &shadow_paint),
+                            None => c.draw_rect(shadow_rect, &shadow_paint),
+                        };
+                    });
+                    if offset_transform.is_some() {
+                        self.set_transform(cur_xform);
                     }
                 }
 
@@ -2245,12 +2230,20 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let Some(brush) = brush {
             let fill = self.create_fill(brush, rect.rect);
+            let reach = self.fill_reach(rect.rect);
+            let shape = (is_rounded && anti_alias).then_some(&rect);
             match (uniform, is_rounded, &sk_round_rect) {
-                (Some((rx, ry)), ..) => self.canvas.get().draw_round_rect(rc, rx, ry, fill.paint()),
-                (None, true, Some(sk_round_rect)) => self.canvas.get().draw_rrect(sk_round_rect, fill.paint()),
-                _ => self.canvas.get().draw_rect(rc, fill.paint()),
+                (Some((rx, ry)), ..) => self.canvas.draw(&reach, shape, |c| {
+                    c.draw_round_rect(rc, rx, ry, fill.paint(&self.solid_fill));
+                }),
+                (None, true, Some(sk_round_rect)) => self.canvas.draw(&reach, shape, |c| {
+                    c.draw_rrect(sk_round_rect, fill.paint(&self.solid_fill));
+                }),
+                _ => self.canvas.draw(&reach, None, |c| {
+                    c.draw_rect(rc, fill.paint(&self.solid_fill));
+                }),
             };
-            self.release_fill(fill);
+            fill.release();
         }
 
         for box_shadow in box_shadows.iter() {
@@ -2261,7 +2254,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
                 let paint = self.box_shadow_paint.take().unwrap_or_default();
                 let (shadow_paint, clip_operation) =
-                    Self::create_box_shadow_filter(paint, &box_shadow, self.current_opacity);
+                    Self::create_box_shadow_filter(paint, &box_shadow, self.current_opacity, 1.0);
 
                 let spread = box_shadow.spread as f32;
                 let offset_x = box_shadow.offset_x as f32;
@@ -2269,31 +2262,30 @@ impl IDrawingContextImpl for DrawingContextImpl {
                 let outer_rect =
                     Self::area_casting_shadow_in_hole(rc, box_shadow.blur as f32, spread, offset_x, offset_y);
 
-                self.canvas.get().save();
                 let mut shadow_rect = *sk_round_rect;
                 if spread != 0.0 {
                     shadow_rect.inset((spread, spread));
                 }
                 let mut outer_rect = outer_rect;
-                self.clip_rounded_rect(sk_round_rect, clip_operation);
+                self.push_rounded_clip(sk_round_rect, clip_operation);
                 let has_offset = offset_x != 0.0 || offset_y != 0.0;
-                if !has_offset {
-                    let outer_rrect = sk::RRect::new_rect(outer_rect);
-                    self.canvas.get().draw_drrect(outer_rrect, shadow_rect, &shadow_paint);
-                } else if transform_is_translation_only {
-                    shadow_rect.offset((offset_x, offset_y));
-                    outer_rect.offset((offset_x, offset_y));
-                    let outer_rrect = sk::RRect::new_rect(outer_rect);
-                    self.canvas.get().draw_drrect(outer_rrect, shadow_rect, &shadow_paint);
-                } else {
-                    let old_transform = self.transform();
+                let old_transform = (has_offset && !transform_is_translation_only).then(|| self.transform());
+                if let Some(old_transform) = old_transform {
                     self.set_transform(shadow_offset_transform(
                         old_transform,
                         box_shadow.offset_x,
                         box_shadow.offset_y,
                     ));
-                    let outer_rrect = sk::RRect::new_rect(outer_rect);
-                    self.canvas.get().draw_drrect(outer_rrect, shadow_rect, &shadow_paint);
+                } else if has_offset {
+                    shadow_rect.offset((offset_x, offset_y));
+                    outer_rect.offset((offset_x, offset_y));
+                }
+                let outer_rrect = sk::RRect::new_rect(outer_rect);
+                let reach = self.shadow_reach(&outer_rect, box_shadow.blur);
+                self.canvas.draw(&reach, None, |c| {
+                    c.draw_drrect(outer_rrect, shadow_rect, &shadow_paint);
+                });
+                if let Some(old_transform) = old_transform {
                     self.set_transform(old_transform);
                 }
                 self.restore_canvas();
@@ -2303,12 +2295,19 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let Some(pen) = pen {
             if let Some(stroke) = self.create_stroke(pen, rect.rect.inflate(pen.thickness() / 2.0)) {
+                let reach = self.stroke_reach(rect.rect, pen, 1.0);
                 match (uniform, is_rounded, &sk_round_rect) {
-                    (Some((rx, ry)), ..) => self.canvas.get().draw_round_rect(rc, rx, ry, stroke.paint()),
-                    (None, true, Some(sk_round_rect)) => self.canvas.get().draw_rrect(sk_round_rect, stroke.paint()),
-                    _ => self.canvas.get().draw_rect(rc, stroke.paint()),
+                    (Some((rx, ry)), ..) => self.canvas.draw(&reach, None, |c| {
+                        c.draw_round_rect(rc, rx, ry, stroke.paint(&self.solid_stroke));
+                    }),
+                    (None, true, Some(sk_round_rect)) => self.canvas.draw(&reach, None, |c| {
+                        c.draw_rrect(sk_round_rect, stroke.paint(&self.solid_stroke));
+                    }),
+                    _ => self.canvas.draw(&reach, None, |c| {
+                        c.draw_rect(rc, stroke.paint(&self.solid_stroke));
+                    }),
                 };
-                self.release_stroke(stroke);
+                stroke.release();
             }
         }
     }
@@ -2329,14 +2328,20 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let Some(brush) = brush {
             let fill = self.create_fill(brush, bounds);
-            self.canvas.get().draw_region(&r.region(), fill.paint());
-            self.release_fill(fill);
+            let reach = self.fill_reach(bounds);
+            self.canvas.draw(&reach, None, |c| {
+                c.draw_region(&r.region(), fill.paint(&self.solid_fill));
+            });
+            fill.release();
         }
 
         if let Some(pen) = pen {
             if let Some(stroke) = self.create_stroke(pen, bounds.inflate(pen.thickness() / 2.0)) {
-                self.canvas.get().draw_region(&r.region(), stroke.paint());
-                self.release_stroke(stroke);
+                let reach = self.stroke_reach(bounds, pen, pen.miter_limit().max(std::f64::consts::SQRT_2));
+                self.canvas.draw(&reach, None, |c| {
+                    c.draw_region(&r.region(), stroke.paint(&self.solid_stroke));
+                });
+                stroke.release();
             }
         }
     }
@@ -2352,14 +2357,20 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         if let Some(brush) = brush {
             let fill = self.create_fill(brush, rect);
-            self.canvas.get().draw_oval(rc, fill.paint());
-            self.release_fill(fill);
+            let reach = self.fill_reach(rect);
+            self.canvas.draw(&reach, None, |c| {
+                c.draw_oval(rc, fill.paint(&self.solid_fill));
+            });
+            fill.release();
         }
 
         if let Some(pen) = pen {
             if let Some(stroke) = self.create_stroke(pen, rect.inflate(pen.thickness() / 2.0)) {
-                self.canvas.get().draw_oval(rc, stroke.paint());
-                self.release_stroke(stroke);
+                let reach = self.stroke_reach(rect, pen, 1.0);
+                self.canvas.draw(&reach, None, |c| {
+                    c.draw_oval(rc, stroke.paint(&self.solid_stroke));
+                });
+                stroke.release();
             }
         }
     }
@@ -2378,8 +2389,14 @@ impl IDrawingContextImpl for DrawingContextImpl {
             .unwrap_or_else(|| panic!("The glyph run was not created by the Skia backend"));
 
         // A solid fill needs no bounds; the run's bounds are read only for a brush that maps onto them.
-        let bounds = if foreground.as_solid_color_brush().is_some() { Rect::default() } else { glyph_run.bounds() };
-        let paint_wrapper = self.create_fill(foreground, bounds);
+        let mut own = None;
+        let paint = match foreground.as_solid_color_brush() {
+            Some(solid) => TextPaint::Solid(self.solid_state(foreground, solid.color()), &mut self.solid_fill),
+            None => {
+                let wrapper = self.create_paint(SkPaintCache::get(), foreground, glyph_run.bounds());
+                TextPaint::Paint(own.insert(wrapper).paint())
+            }
+        };
 
         let effective_text_options = effective_text_options(
             self.text_options,
@@ -2388,22 +2405,23 @@ impl IDrawingContextImpl for DrawingContextImpl {
             &self.text_rendering,
         );
         // Hinting and baseline alignment nothing asked for follow the transform to the device (#2217):
-        // the matrix of the canvas (the context's transform and its DPI scale), one read per draw.
+        // the context's transform and its DPI scale.
         // The resolved options are the key of the run's blob cache.
-        let canvas = self.canvas.get();
-        let m = canvas.local_to_device_as_3x3();
-        let effective_text_options =
-            effective_text_options.for_device_transform(m.scale_x(), m.skew_y(), m.skew_x(), m.scale_y());
+        let [m11, m12, m21, m22] = self.canvas.linear();
+        let effective_text_options = effective_text_options.for_device_transform(m11, m12, m21, m22);
 
-        glyph_run_impl.draw(
-            canvas,
+        self.canvas.draw_text(
+            !self.effect_stack.is_empty(),
+            glyph_run_impl,
             effective_text_options,
             self.render_options,
             glyph_run.baseline_origin(),
-            paint_wrapper.paint(),
+            paint,
         );
 
-        self.release_fill(paint_wrapper);
+        if let Some(own) = own {
+            own.release();
+        }
     }
 
     fn create_layer(&mut self, size: PixelSize) -> Rc<dyn IDrawingContextLayerImpl> {
@@ -2420,9 +2438,8 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
     fn push_clip(&mut self, clip: Rect) {
         self.check_lease();
-        let canvas = self.canvas.get();
-        canvas.save();
-        canvas.clip_rect(to_sk_rect(clip), None, None);
+        let rect = to_sk_rect(clip);
+        self.push_clip_shape(ClipShape::Rect { rect, op: sk::ClipOp::Intersect, anti_alias: false });
     }
 
     fn push_clip_rounded(&mut self, clip: RoundedRect) {
@@ -2432,25 +2449,21 @@ impl IDrawingContextImpl for DrawingContextImpl {
         if !clip.is_rounded() {
             // No corner is rounded: the rectangle clip a rounded rectangle of that type is in Skia, antialiased as
             // the rounded clip is.
-            let canvas = self.canvas.get();
-            canvas.save();
-            canvas.clip_rect(rc, sk::ClipOp::Intersect, true);
+            self.push_clip_shape(ClipShape::Rect { rect: rc, op: sk::ClipOp::Intersect, anti_alias: true });
             return;
         }
         let round_rect = match uniform_radii(&rc, &clip) {
             Some((rx, ry)) => sk::RRect::new_rect_xy(rc, rx, ry),
             None => sk_round_rect(&rc, &clip),
         };
-        self.canvas.get().save();
-        self.clip_rounded_rect(&round_rect, sk::ClipOp::Intersect);
+        self.push_rounded_clip(&round_rect, sk::ClipOp::Intersect);
     }
 
     fn push_clip_region(&mut self, region: &dyn IPlatformRenderInterfaceRegion) {
         let r = Self::region_impl(region);
         self.check_lease();
-        let canvas = self.canvas.get();
-        canvas.save();
-        canvas.clip_region(&r.region(), None);
+        let sk_region = r.region().clone();
+        self.push_clip_shape(ClipShape::Region(sk_region));
     }
 
     fn pop_clip(&mut self) {
@@ -2461,7 +2474,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
     fn push_layer(&mut self, bounds: Rect) {
         self.check_lease();
         let bounds = to_sk_rect(bounds);
-        self.canvas.get().save_layer(&SaveLayerRec::default().bounds(&bounds));
+        self.canvas.for_each_state(|canvas| {
+            canvas.save_layer(&SaveLayerRec::default().bounds(&bounds));
+        });
     }
 
     fn pop_layer(&mut self) {
@@ -2484,7 +2499,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         paint.set_color4f(sk::Color4f::new(0.0, 0.0, 0.0, (inherited_opacity * opacity).clamp(0.0, 1.0) as f32), None);
         // Bounds are advisory in the FerroUI contract. Keep the existing clip
         // as the allocation limit rather than trimming content to this hint.
-        self.canvas.get().save_layer(&SaveLayerRec::default().paint(&paint));
+        self.canvas.for_each_state(|canvas| {
+            canvas.save_layer(&SaveLayerRec::default().paint(&paint));
+        });
         SkPaintCache::return_reset(paint);
         self.compositing_opacity_stack.push(inherited_opacity);
         self.set_current_opacity(1.0);
@@ -2522,10 +2539,14 @@ impl IDrawingContextImpl for DrawingContextImpl {
             match bounds {
                 Some(bounds) => {
                     let rect = to_sk_rect(bounds);
-                    self.canvas.get().save_layer(&SaveLayerRec::default().bounds(&rect).paint(&paint));
+                    self.canvas.for_each_state(|canvas| {
+                        canvas.save_layer(&SaveLayerRec::default().bounds(&rect).paint(&paint));
+                    });
                 }
                 None => {
-                    self.canvas.get().save_layer(&SaveLayerRec::default().paint(&paint));
+                    self.canvas.for_each_state(|canvas| {
+                        canvas.save_layer(&SaveLayerRec::default().paint(&paint));
+                    });
                 }
             }
             SkPaintCache::return_reset(paint);
@@ -2550,15 +2571,16 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.check_lease();
 
         let sk_bounds = to_sk_rect(bounds);
-        let canvas = self.canvas.get();
-        canvas.save_layer(&SaveLayerRec::default().bounds(&sk_bounds));
-        let total_matrix = canvas.local_to_device();
+        self.canvas.for_each_state(|canvas| {
+            canvas.save_layer(&SaveLayerRec::default().bounds(&sk_bounds));
+        });
+        let total_matrix = self.canvas.get().local_to_device();
 
         // The content of the layer takes the multiply opacity when it is drawn, so the mask must
         // not apply it a second time.
         let content_opacity = std::mem::replace(&mut self.current_opacity, 1.0);
-        let mut mask_paint = self.create_paint(SkPaintCache::get(), None, mask, bounds);
-        self.current_opacity = content_opacity;
+        let mut mask_paint = self.create_paint(SkPaintCache::get(), mask, bounds);
+        self.set_current_opacity(content_opacity);
 
         // Mask paints are a plain color or a shader, so DstIn applies the mask straight to the
         // layer: one layer less for each opacity mask.
@@ -2572,12 +2594,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
         let (transform, paint_wrapper) =
             self.mask_stack.pop().unwrap_or_else(|| panic!("The opacity mask stack is empty"));
 
-        let canvas = self.canvas.get();
-        canvas.set_matrix(&transform);
-        canvas.draw_paint(paint_wrapper.paint());
+        self.canvas.for_each_state(|canvas| {
+            canvas.set_matrix(&transform);
+            canvas.draw_paint(paint_wrapper.paint());
+        });
 
-        // The wrapper resets the paint when it is disposed.
-        SkPaintCache::return_item(paint_wrapper.dispose());
+        paint_wrapper.release();
 
         self.restore_canvas();
     }
@@ -2585,11 +2607,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
     fn push_geometry_clip(&mut self, clip: &dyn IGeometryImpl) {
         self.check_lease();
         let fill_path = Self::geometry_impl(clip).fill_path();
-        let canvas = self.canvas.get();
-        canvas.save();
-        if let Some(fill_path) = fill_path {
-            canvas.clip_path(&fill_path, sk::ClipOp::Intersect, true);
-        }
+        self.push_clip_shape(ClipShape::Path(fill_path));
     }
 
     fn pop_geometry_clip(&mut self) {
@@ -2623,6 +2641,274 @@ impl IDrawingContextImpl for DrawingContextImpl {
             self.text_options_stack.pop().unwrap_or_else(|| panic!("The text options stack is empty"));
     }
 
+    fn band_y_bounds(&self) -> Option<&[(i32, i32)]> {
+        self.canvas.band_y_bounds()
+    }
+
+    fn set_active_band_mask(&mut self, mask: u8) {
+        self.canvas.set_active_band_mask(mask);
+    }
+
+    fn prefers_primitive_batches(&self) -> bool {
+        false
+    }
+
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
+        use ferroui_base::rendering::{
+            rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
+        };
+
+        if batches.is_empty() {
+            return;
+        }
+        self.check_lease();
+
+        let saved_transform = self.transform();
+        let mut current_transform = saved_transform;
+        let force_all = !self.effect_stack.is_empty();
+        let anti_alias = self.render_options.edge_mode != EdgeMode::Aliased;
+        let ctx_opacity = if self.use_opacity_save_layer { 1.0 } else { self.current_opacity };
+
+        for batch in batches {
+            match batch {
+                UiPrimitiveBatch::Quads(quads) => {
+                    for quad in *quads {
+                        let w = quad.bounds[2] as f64;
+                        let h = quad.bounds[3] as f64;
+                        if w <= 0.0 || h <= 0.0 {
+                            continue;
+                        }
+                        let m = quad.matrix();
+                        if m != current_transform {
+                            self.set_transform(m);
+                            current_transform = m;
+                        }
+                        let clip = quad.local_clip();
+                        if let Some(clip_rect) = clip {
+                            self.push_clip(clip_rect);
+                        }
+                        let local_rect = Rect::new(quad.bounds[0] as f64, quad.bounds[1] as f64, w, h);
+                        self.note_band_draw(local_rect);
+                        let item_mask = self.item_band_mask(local_rect, m, force_all);
+                        let rc = sk::Rect::from_xywh(quad.bounds[0], quad.bounds[1], quad.bounds[2], quad.bounds[3]);
+                        let is_rounded = (quad.flags & UI_QUAD_IS_ROUNDED) != 0;
+                        let rrect = is_rounded.then(|| {
+                            let c = quad.corner_radii;
+                            if c[0] == c[1] && c[1] == c[2] && c[2] == c[3] {
+                                sk::RRect::new_rect_xy(rc, c[0], c[0])
+                            } else {
+                                sk::RRect::new_rect_radii(
+                                    rc,
+                                    &[
+                                        sk::Vector::new(c[0], c[0]),
+                                        sk::Vector::new(c[1], c[1]),
+                                        sk::Vector::new(c[2], c[2]),
+                                        sk::Vector::new(c[3], c[3]),
+                                    ],
+                                )
+                            }
+                        });
+
+                        if (quad.flags & UI_QUAD_HAS_FILL) != 0 {
+                            let c = rgba_f32_to_color(quad.fill_rgba);
+                            let sk_color = sk::Color::from_argb(
+                                (c.a as f64 * (quad.opacity as f64) * ctx_opacity) as u8,
+                                c.r,
+                                c.g,
+                                c.b,
+                            );
+                            let wanted = SolidFillState { anti_alias, color: sk_color };
+                            let paint = self.solid_fill.set(wanted);
+                            match (&rrect, item_mask) {
+                                (Some(rr), Some(mask)) => self.canvas.for_each_draw_mask(mask, |canvas| {
+                                    canvas.draw_rrect(rr, paint);
+                                }),
+                                (Some(rr), None) => self.canvas.for_each_draw(force_all, |canvas| {
+                                    canvas.draw_rrect(rr, paint);
+                                }),
+                                (None, Some(mask)) => self.canvas.for_each_draw_mask(mask, |canvas| {
+                                    canvas.draw_rect(rc, paint);
+                                }),
+                                (None, None) => self.canvas.for_each_draw(force_all, |canvas| {
+                                    canvas.draw_rect(rc, paint);
+                                }),
+                            }
+                        }
+
+                        if (quad.flags & UI_QUAD_HAS_BORDER) != 0 && quad.border_width > 0.0 {
+                            let c = rgba_f32_to_color(quad.border_rgba);
+                            let sk_color = sk::Color::from_argb(
+                                (c.a as f64 * (quad.opacity as f64) * ctx_opacity) as u8,
+                                c.r,
+                                c.g,
+                                c.b,
+                            );
+                            let wanted = SolidStrokeState {
+                                fill: SolidFillState { anti_alias, color: sk_color },
+                                width: quad.border_width,
+                                cap: sk::PaintCap::Butt,
+                                join: sk::PaintJoin::Miter,
+                                miter: 10.0,
+                            };
+                            let paint = self.solid_stroke.set(wanted);
+                            match (&rrect, item_mask) {
+                                (Some(rr), Some(mask)) => self.canvas.for_each_draw_mask(mask, |canvas| {
+                                    canvas.draw_rrect(rr, paint);
+                                }),
+                                (Some(rr), None) => self.canvas.for_each_draw(force_all, |canvas| {
+                                    canvas.draw_rrect(rr, paint);
+                                }),
+                                (None, Some(mask)) => self.canvas.for_each_draw_mask(mask, |canvas| {
+                                    canvas.draw_rect(rc, paint);
+                                }),
+                                (None, None) => self.canvas.for_each_draw(force_all, |canvas| {
+                                    canvas.draw_rect(rc, paint);
+                                }),
+                            }
+                        }
+
+                        if clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+                UiPrimitiveBatch::Shadows(shadows) => {
+                    for shadow in *shadows {
+                        let m = shadow.matrix();
+                        if m != current_transform {
+                            self.set_transform(m);
+                            current_transform = m;
+                        }
+                        let clip = shadow.local_clip();
+                        if let Some(clip_rect) = clip {
+                            self.push_clip(clip_rect);
+                        }
+                        let rect = Rect::new(
+                            shadow.bounds[0] as f64,
+                            shadow.bounds[1] as f64,
+                            shadow.bounds[2] as f64,
+                            shadow.bounds[3] as f64,
+                        );
+                        let inflate = (shadow.blur_radius.abs() + shadow.spread.abs()
+                            + shadow.offset[0].abs().max(shadow.offset[1].abs())) as f64;
+                        let saved_band_mask = self.override_item_band_mask(rect.inflate(inflate), m, force_all);
+                        let rrect = if shadow.corner_radii.iter().any(|&r| r > 0.0) {
+                            RoundedRect::new(
+                                rect,
+                                Vector::new(shadow.corner_radii[0] as f64, shadow.corner_radii[0] as f64),
+                                Vector::new(shadow.corner_radii[1] as f64, shadow.corner_radii[1] as f64),
+                                Vector::new(shadow.corner_radii[2] as f64, shadow.corner_radii[2] as f64),
+                                Vector::new(shadow.corner_radii[3] as f64, shadow.corner_radii[3] as f64),
+                            )
+                        } else {
+                            RoundedRect::from_rect(rect)
+                        };
+                        let box_shadow = BoxShadow {
+                            offset_x: shadow.offset[0] as f64,
+                            offset_y: shadow.offset[1] as f64,
+                            blur: shadow.blur_radius as f64,
+                            spread: shadow.spread as f64,
+                            color: rgba_f32_to_color(shadow.color_rgba),
+                            is_inset: shadow.is_inset.as_bool(),
+                        };
+                        let box_shadows = BoxShadows::new(box_shadow);
+                        self.draw_rectangle(None, None, rrect, &box_shadows);
+                        if let Some(prev) = saved_band_mask {
+                            self.canvas.set_active_band_mask(prev);
+                        }
+                        if clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+                UiPrimitiveBatch::GlyphRuns { items, .. } => {
+                    let effective_opts = effective_text_options(
+                        self.text_options,
+                        self.render_options,
+                        self.disable_subpixel_text_rendering,
+                        &self.text_rendering,
+                    );
+                    let render_options = self.render_options;
+                    for item in *items {
+                        let Some(foreground) = item.foreground else {
+                            continue;
+                        };
+                        if item.transform != current_transform {
+                            self.set_transform(item.transform);
+                            current_transform = item.transform;
+                        }
+                        if let Some(clip_rect) = item.local_clip {
+                            self.push_clip(clip_rect);
+                        }
+                        let run_bounds = item.glyph_run.bounds();
+                        self.note_band_draw(run_bounds);
+                        let glyph_run_impl = item
+                            .glyph_run
+                            .as_any()
+                            .downcast_ref::<GlyphRunImpl>()
+                            .unwrap_or_else(|| panic!("The glyph run was not created by the Skia backend"));
+                        let paint_bounds = if foreground.as_solid_color_brush().is_some() {
+                            Rect::default()
+                        } else {
+                            run_bounds
+                        };
+                        let fill = self.create_fill(foreground, paint_bounds);
+                        let baseline = item.glyph_run.baseline_origin();
+                        if let Some(mask) = self.item_band_mask(run_bounds, item.transform, force_all) {
+                            self.canvas.for_each_draw_mask(mask, |canvas| {
+                                glyph_run_impl.draw(
+                                    canvas,
+                                    effective_opts,
+                                    render_options,
+                                    baseline,
+                                    fill.paint(&self.solid_fill),
+                                );
+                            });
+                        } else {
+                            self.canvas.for_each_draw(force_all, |canvas| {
+                                glyph_run_impl.draw(
+                                    canvas,
+                                    effective_opts,
+                                    render_options,
+                                    baseline,
+                                    fill.paint(&self.solid_fill),
+                                );
+                            });
+                        }
+                        fill.release();
+                        if item.local_clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+                UiPrimitiveBatch::Sprites { items, .. } => {
+                    for item in *items {
+                        if item.transform != current_transform {
+                            self.set_transform(item.transform);
+                            current_transform = item.transform;
+                        }
+                        if let Some(clip_rect) = item.local_clip {
+                            self.push_clip(clip_rect);
+                        }
+                        let saved_band_mask =
+                            self.override_item_band_mask(item.dest_rect, item.transform, force_all);
+                        self.draw_bitmap(item.bitmap, item.opacity, item.source_rect, item.dest_rect);
+                        if let Some(prev) = saved_band_mask {
+                            self.canvas.set_active_band_mask(prev);
+                        }
+                        if item.local_clip.is_some() {
+                            self.pop_clip();
+                        }
+                    }
+                }
+            }
+        }
+
+        if current_transform != saved_transform {
+            self.set_transform(saved_transform);
+        }
+    }
+
     fn as_drawing_context_impl_with_effects(&mut self) -> Option<&mut dyn IDrawingContextImplWithEffects> {
         Some(self)
     }
@@ -2653,8 +2939,14 @@ impl IDrawingContextImpl for DrawingContextImpl {
             return Some(Rc::new(feature));
         }
         if feature_type == TypeId::of::<dyn ISkiaApiLeaseFeature>() {
-            if let CanvasSource::Recorder { leases: Some(leases), .. } = &self.canvas.source {
-                let leases = leases.clone();
+            let recorded_leases = match &self.canvas.source {
+                CanvasSource::Recorder { leases: Some(leases), .. }
+                | CanvasSource::BandedRecorders { leases: Some(leases), .. } => Some(leases.clone()),
+                _ => None,
+            };
+            if let Some(leases) = recorded_leases {
+                // What a lease draws is drawn between the draws of the context, under its clips.
+                self.canvas.hold_nothing();
                 let state = self.native_lease_state();
                 let feature: Rc<dyn ISkiaApiLeaseFeature> = Rc::new(RecordedLeaseFeature {
                     context_leased: self.leased.clone(),
@@ -2700,13 +2992,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
         }
 
         // Before the disposables, which may read the surface.
-        self.canvas.finish_transform();
+        self.canvas.finish();
 
         // Return leased paints.
-        for paint in [self.stroke_paint.take(), self.fill_paint.take(), self.box_shadow_paint.take()]
-            .into_iter()
-            .flatten()
-        {
+        SkPaintCache::return_reset(std::mem::take(&mut self.solid_fill.paint));
+        SkPaintCache::return_reset(std::mem::take(&mut self.solid_stroke.paint));
+        if let Some(paint) = self.box_shadow_paint.take() {
             SkPaintCache::return_reset(paint);
         }
 
@@ -2719,21 +3010,34 @@ impl IDrawingContextImpl for DrawingContextImpl {
             disposable();
         }
 
-        if let CanvasSource::Recorder { mut recorder, on_finished, leases } =
-            std::mem::replace(&mut self.canvas.source, CanvasSource::Finished)
-        {
-            // What the last lease drew is still to be drawn into the recording.
-            if let (Some(leases), Some(canvas)) = (&leases, recorder.recording_canvas()) {
-                leases.draw_pending(canvas);
+        match std::mem::replace(&mut self.canvas.source, CanvasSource::Finished) {
+            CanvasSource::Recorder { mut recorder, on_finished, leases } => {
+                // What the last lease drew is still to be drawn into the recording.
+                if let (Some(leases), Some(canvas)) = (&leases, recorder.recording_canvas()) {
+                    leases.draw_pending(canvas);
+                }
+                on_finished(recorder.finish_recording_as_picture(None));
+                recycle_picture_recorder(recorder);
             }
-            on_finished(recorder.finish_recording_as_picture(None));
-            recycle_picture_recorder(recorder);
+            CanvasSource::BandedRecorders { mut recorders, any_narrowed, on_finished, leases, .. } => {
+                if let Some(leases) = &leases {
+                    leases.draw_pending_all(&mut recorders);
+                }
+                let mut pictures = Vec::with_capacity(recorders.len());
+                for mut recorder in recorders.drain(..) {
+                    pictures.push(recorder.finish_recording_as_picture(None));
+                    recycle_picture_recorder(recorder);
+                }
+                on_finished(pictures, any_narrowed);
+            }
+            CanvasSource::Surface(_) | CanvasSource::Finished => {}
         }
     }
 }
 
-/// How many ended picture recorders a thread keeps for the next recordings.
-const KEPT_PICTURE_RECORDERS: usize = 2;
+/// How many ended picture recorders a thread keeps for the next recordings
+/// (up to 8 banded recorders + 2 spare).
+const KEPT_PICTURE_RECORDERS: usize = 10;
 
 ferroui_base::ferro_thread_local! {
     static PICTURE_RECORDERS: RefCell<Vec<sk::PictureRecorder>> = const { RefCell::new(Vec::new()) };
@@ -2742,6 +3046,7 @@ ferroui_base::ferro_thread_local! {
 /// A picture recorder for a new recording: one an ended recording left (`recycle_picture_recorder`),
 /// or a new one. A frame that records its drawing allocates no recorder then.
 #[doc(hidden)]
+// Only the surface of a pipelined frame layer takes them (Graphite on Metal/Vulkan).
 pub fn take_picture_recorder() -> sk::PictureRecorder {
     PICTURE_RECORDERS.with(|recorders| recorders.borrow_mut().pop()).unwrap_or_else(sk::PictureRecorder::new)
 }
@@ -2770,8 +3075,20 @@ impl ferroui_base::platform::IDrawingContextImplWithScene3D for DrawingContextIm
         let opacity = self.current_opacity;
         let gr_context = self.gr_context.clone();
         let gpu = self.gpu.clone();
-        let canvas = self.canvas.get();
-        crate::scene3d::draw_scene_3d(canvas, gr_context.as_ref(), gpu.as_ref(), device, opacity, antialiased, frame)
+        let force_all = !self.effect_stack.is_empty();
+        let mut drew = false;
+        self.canvas.for_each_draw(force_all, |canvas| {
+            drew |= crate::scene3d::draw_scene_3d(
+                canvas,
+                gr_context.as_ref(),
+                gpu.as_ref(),
+                device,
+                opacity,
+                antialiased,
+                frame,
+            );
+        });
+        drew
     }
 }
 
@@ -2794,10 +3111,14 @@ impl IDrawingContextImplWithEffects for DrawingContextImpl {
         match clip_rect {
             Some(clip_rect) => {
                 let bounds = to_sk_rect(clip_rect);
-                self.canvas.get().save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+                self.canvas.for_each_state(|canvas| {
+                    canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+                });
             }
             None => {
-                self.canvas.get().save_layer(&SaveLayerRec::default().paint(&paint));
+                self.canvas.for_each_state(|canvas| {
+                    canvas.save_layer(&SaveLayerRec::default().paint(&paint));
+                });
             }
         }
 
@@ -2821,9 +3142,10 @@ impl IDrawingContextImplWithEffects for DrawingContextImpl {
                 let mut paint = SkPaintCache::get();
                 paint.set_shader(shader);
                 paint.set_blender(blender);
-                let canvas = self.canvas.get();
-                canvas.set_matrix(&to_device);
-                canvas.draw_rect(bounds, &paint);
+                self.canvas.for_each_state(|canvas| {
+                    canvas.set_matrix(&to_device);
+                    canvas.draw_rect(bounds, &paint);
+                });
                 SkPaintCache::return_reset(paint);
                 self.restore_canvas();
                 self.restore_canvas();
@@ -2864,7 +3186,9 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         let mut paint = SkPaintCache::get();
         paint.set_blend_mode(crate::skia_sharp_extensions::to_sk_blend_mode(mode));
         let bounds = to_sk_rect(bounds);
-        self.canvas.get().save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        self.canvas.for_each_state(|canvas| {
+            canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        });
         SkPaintCache::return_reset(paint);
     }
 
@@ -2883,12 +3207,13 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         let mut paint = SkPaintCache::get();
         paint.set_color_filter(color_matrix_filter(matrix, alpha_mode));
         let bounds = to_sk_rect(bounds);
-        let canvas = self.canvas.get();
-        canvas.save();
-        // A colour matrix can make transparent pixels visible: nothing
-        // outside the bounds is kept.
-        canvas.clip_rect(bounds, sk::ClipOp::Intersect, false);
-        canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        self.canvas.for_each_state(|canvas| {
+            canvas.save();
+            // A colour matrix can make transparent pixels visible: nothing
+            // outside the bounds is kept.
+            canvas.clip_rect(bounds, sk::ClipOp::Intersect, false);
+            canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        });
         SkPaintCache::return_reset(paint);
     }
 
@@ -2906,23 +3231,26 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         crate::composition_effects::note_pixel_image();
         let image = sk::images::raster_from_data(&info, sk::Data::new_copy(&factors.rgba), width as usize * 4);
         let bounds = to_sk_rect(bounds);
-        let canvas = self.canvas.get();
-        canvas.save();
-        // Nothing outside the bounds is kept.
-        canvas.clip_rect(bounds, sk::ClipOp::Intersect, false);
-        // Factors above 1: the product of the content and the factors over
-        // the scale is scaled back up by a colour matrix (premultiplied, so
-        // the result is clamped to the alpha).
         let scaled = factors.scale > 1.0;
-        if scaled {
+        let scaled_paint = scaled.then(|| {
             let scale = factors.scale;
             let matrix = ferroui_base::media::ColorMatrix::scale_and_offset([scale, scale, scale, 1.0], [0.0; 4]);
             let mut paint = SkPaintCache::get();
             paint.set_color_filter(color_matrix_filter(&matrix, ferroui_base::media::ColorMatrixAlphaMode::Premultiplied));
-            canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+            paint
+        });
+        self.canvas.for_each_state(|canvas| {
+            canvas.save();
+            // Nothing outside the bounds is kept.
+            canvas.clip_rect(bounds, sk::ClipOp::Intersect, false);
+            if let Some(paint) = &scaled_paint {
+                canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(paint));
+            }
+            canvas.save_layer(&SaveLayerRec::default().bounds(&bounds));
+        });
+        if let Some(paint) = scaled_paint {
             SkPaintCache::return_reset(paint);
         }
-        canvas.save_layer(&SaveLayerRec::default().bounds(&bounds));
         // No image of the factors: the content is drawn unchanged.
         self.multiply_stack.push(MultiplyLayer::Factors { image, bounds, scaled });
     }
@@ -2940,7 +3268,9 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
                     paint.set_blend_mode(sk::BlendMode::Modulate);
                     let sampling = sk::SamplingOptions::new(sk::FilterMode::Linear, sk::MipmapMode::None);
                     let image = crate::gpu::drawable_image(self.gr_context.as_deref(), image, false);
-                    self.canvas.get().draw_image_rect_with_sampling_options(&image, None, bounds, sampling, &paint);
+                    self.canvas.for_each_state(|canvas| {
+                        canvas.draw_image_rect_with_sampling_options(&image, None, bounds, sampling, &paint);
+                    });
                     SkPaintCache::return_reset(paint);
                 }
                 self.restore_canvas();
@@ -2955,7 +3285,9 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
                 let mut paint = SkPaintCache::get();
                 paint.set_shader(shader);
                 paint.set_blender(blender);
-                self.canvas.get().draw_rect(bounds, &paint);
+                self.canvas.for_each_state(|canvas| {
+                    canvas.draw_rect(bounds, &paint);
+                });
                 SkPaintCache::return_reset(paint);
                 self.restore_canvas();
                 self.restore_canvas();
@@ -2996,11 +3328,12 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         let mut paint = SkPaintCache::get();
         paint.set_image_filter(filter);
         self.note_image_filter();
-        let canvas = self.canvas.get();
-        canvas.save();
-        // Nothing outside the bounds is kept.
-        canvas.clip_rect(bounds, sk::ClipOp::Intersect, false);
-        canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        self.canvas.for_each_state(|canvas| {
+            canvas.save();
+            // Nothing outside the bounds is kept.
+            canvas.clip_rect(bounds, sk::ClipOp::Intersect, false);
+            canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        });
         SkPaintCache::return_reset(paint);
     }
 
@@ -3023,7 +3356,11 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         paint.set_alpha((255.0 * self.current_opacity) as u8);
         paint.set_blend_mode(to_sk_blend_mode(self.render_options.bitmap_blending_mode));
         paint.set_anti_alias(self.render_options.edge_mode != EdgeMode::Aliased);
-        self.canvas.get().draw_rect(to_sk_rect(rect), &paint);
+        let reach = self.fill_reach(rect);
+        let rc = to_sk_rect(rect);
+        self.canvas.draw(&reach, None, |canvas| {
+            canvas.draw_rect(rc, &paint);
+        });
         SkPaintCache::return_reset(paint);
         true
     }
@@ -3040,11 +3377,12 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         };
         let Some(blender) = crate::composition_effects::light_multiply_blender() else { return false };
         let bounds = to_sk_rect(bounds);
-        let canvas = self.canvas.get();
-        canvas.save();
-        // Nothing outside the bounds is kept.
-        canvas.clip_rect(bounds, sk::ClipOp::Intersect, false);
-        canvas.save_layer(&SaveLayerRec::default().bounds(&bounds));
+        self.canvas.for_each_state(|canvas| {
+            canvas.save();
+            // Nothing outside the bounds is kept.
+            canvas.clip_rect(bounds, sk::ClipOp::Intersect, false);
+            canvas.save_layer(&SaveLayerRec::default().bounds(&bounds));
+        });
         self.multiply_stack.push(MultiplyLayer::Lighting { shader, blender, bounds });
         true
     }
@@ -3064,12 +3402,13 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         let mut paint = SkPaintCache::get();
         paint.set_alpha((255.0 * inherited_opacity) as u8);
         paint.set_blend_mode(to_sk_blend_mode(self.render_options.bitmap_blending_mode));
-        let canvas = self.canvas.get();
-        canvas.save();
-        // Nothing outside the bounds is kept (an offset of the arithmetic
-        // composite would show everywhere else).
-        canvas.clip_rect(bounds, sk::ClipOp::Intersect, true);
-        canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        self.canvas.for_each_state(|canvas| {
+            canvas.save();
+            // Nothing outside the bounds is kept (an offset of the arithmetic
+            // composite would show everywhere else).
+            canvas.clip_rect(bounds, sk::ClipOp::Intersect, true);
+            canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        });
         SkPaintCache::return_reset(paint);
         self.set_current_opacity(1.0);
         self.pixel_operation_stack.push(PixelOperationLayer { programs, bounds, source_open: false, inherited_opacity });
@@ -3088,7 +3427,9 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         }
         let bounds = layer.bounds;
         layer.source_open = true;
-        self.canvas.get().save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        self.canvas.for_each_state(|canvas| {
+            canvas.save_layer(&SaveLayerRec::default().bounds(&bounds).paint(&paint));
+        });
         SkPaintCache::return_reset(paint);
     }
 
@@ -3149,7 +3490,46 @@ pub fn rounded_clip_counts() -> (u64, u64) {
 }
 
 impl DrawingContextImpl {
-    /// Clips to `rrect` (anti-aliased) with `op`.
+    /// Computes the per-item Y-strip band mask (`#1364`) when recording into
+    /// [`CanvasSource::BandedRecorders`], returning `None` when unbanded or when `force_all`.
+    #[inline]
+    fn item_band_mask(&self, local_rect: Rect, item_transform: Matrix, force_all: bool) -> Option<u8> {
+        if force_all {
+            return None;
+        }
+        let bands = self.canvas.band_y_bounds()?;
+        let mut device = item_transform;
+        if let Some(post_transform) = self.post_transform {
+            device *= post_transform;
+        }
+        let world = local_rect.transform_to_aabb(device);
+        let ltrb = ferroui_base::platform::LtrbRect::new(
+            world.x,
+            world.y,
+            world.x + world.width,
+            world.y + world.height,
+        );
+        Some(ferroui_base::rendering::composition::server::compute_band_mask(ltrb, bands))
+    }
+
+    /// Temporarily overrides `active_mask` on [`CanvasSource::BandedRecorders`] for a batched
+    /// item delegated to `draw_rectangle`/`draw_bitmap`, returning the previous mask to restore.
+    #[inline]
+    fn override_item_band_mask(&mut self, local_rect: Rect, item_transform: Matrix, force_all: bool) -> Option<u8> {
+        let mask = self.item_band_mask(local_rect, item_transform, force_all)?;
+        if let CanvasSource::BandedRecorders { recorders, active_mask, any_narrowed, .. } = &mut self.canvas.source {
+            let full_mask = ((1u16 << recorders.len().min(8)) - 1) as u8;
+            if (mask & full_mask) != full_mask {
+                *any_narrowed = true;
+            }
+            let prev = *active_mask;
+            *active_mask = mask;
+            return Some(prev);
+        }
+        None
+    }
+
+    /// Clips to `rrect` (anti-aliased) with `op` until the matching [`restore_canvas`](Self::restore_canvas).
     ///
     /// Ganesh applies a rounded rectangle of its clip stack analytically
     /// only in device space and only for the radii its effects take, at most
@@ -3168,30 +3548,26 @@ impl DrawingContextImpl {
     /// it programs of their own, so the single upright clips, the common
     /// case, stay elements. The raster backend keeps Skia's clip, the
     /// reference.
-    fn clip_rounded_rect(&mut self, rrect: &sk::RRect, op: sk::ClipOp) {
-        let canvas = self.canvas.get();
-        let level = canvas.save_count();
-        self.rounded_clip_elements.retain(|saved| *saved <= level);
-        let matrix = canvas.local_to_device_as_3x3();
-        let rounded = !matches!(rrect.get_type(), sk::rrect::Type::Empty | sk::rrect::Type::Rect);
-        let element = matrix.rect_stays_rect()
-            && rrect.get_type() != sk::rrect::Type::Complex
-            && self.rounded_clip_elements.is_empty();
+    fn push_rounded_clip(&mut self, rrect: &sk::RRect, op: sk::ClipOp) {
+        let is_rounded = !matches!(rrect.get_type(), sk::rrect::Type::Empty | sk::rrect::Type::Rect);
         let gpu = self.gr_context.is_some();
-        if rounded && !element && (gpu || COVERAGE_CLIPS_ON_RASTER.with(Cell::get)) {
-            if let Some(shader) = crate::composition_effects::rounded_rect_coverage(rrect, &matrix) {
-                canvas.clip_shader(shader, op);
-                ROUNDED_CLIPS.with(|counts| counts.set((counts.get().0 + 1, counts.get().1)));
-                return;
-            }
-            if gpu {
-                ROUNDED_CLIPS.with(|counts| counts.set((counts.get().0, counts.get().1 + 1)));
+        if is_rounded && (gpu || COVERAGE_CLIPS_ON_RASTER.with(Cell::get)) {
+            let matrix = self.canvas.device().matrix().to_m33();
+            let element = matrix.rect_stays_rect()
+                && rrect.get_type() != sk::rrect::Type::Complex
+                && !self.canvas.has_rounded_clip();
+            if !element {
+                if crate::composition_effects::has_rounded_rect_coverage(&matrix) {
+                    self.push_clip_shape(ClipShape::Coverage { rrect: *rrect, op });
+                    ROUNDED_CLIPS.with(|counts| counts.set((counts.get().0 + 1, counts.get().1)));
+                    return;
+                }
+                if gpu {
+                    ROUNDED_CLIPS.with(|counts| counts.set((counts.get().0, counts.get().1 + 1)));
+                }
             }
         }
-        canvas.clip_rrect(rrect, op, true);
-        if rounded {
-            self.rounded_clip_elements.push(level);
-        }
+        self.push_clip_shape(ClipShape::Rounded { rrect: *rrect, op });
     }
 
     /// How many stages [`prewarm_runtime_effects_stage`](Self::prewarm_runtime_effects_stage) has.
@@ -3245,9 +3621,15 @@ impl DrawingContextImpl {
         }
         let saved_opacity = std::mem::replace(&mut self.current_opacity, 1.0);
         let corner = sk::Rect::from_wh(4.0, 4.0);
-        self.canvas.get().save();
-        self.canvas.get().reset_matrix();
-        self.canvas.get().clip_rect(corner, sk::ClipOp::Intersect, false);
+        // The stage makes the programs of the clips and the draws under them: nothing waits.
+        let holding = self.canvas.pause_holding();
+        self.canvas.for_each_state(|canvas| {
+            canvas.save();
+            canvas.reset_matrix();
+            canvas.clip_rect(corner, sk::ClipOp::Intersect, false);
+        });
+        self.canvas.read_transform();
+        self.current_transform.set(ContextTransform::Restored);
 
         let pixel = Rect::new(0.0, 0.0, 1.0, 1.0);
         let brush = ImmutableSolidColorBrush::new(Color::from_rgb(255, 255, 255));
@@ -3331,6 +3713,7 @@ impl DrawingContextImpl {
         self.canvas.get().clear(sk::Color::TRANSPARENT);
         // The transform of the context is read back from the canvas.
         self.restore_canvas();
+        self.canvas.resume_holding(holding);
         self.set_current_opacity(saved_opacity);
     }
 
@@ -3348,7 +3731,9 @@ impl DrawingContextImpl {
             paint.set_shader(noise.clone());
             paint.set_blender(select.clone());
             let bounds = layer.bounds;
-            self.canvas.get().draw_rect(bounds, &paint);
+            self.canvas.for_each_state(|canvas| {
+                canvas.draw_rect(bounds, &paint);
+            });
             SkPaintCache::return_reset(paint);
         }
         self.restore_canvas();
@@ -3364,18 +3749,17 @@ impl IDrawingContextWithAcrylicLikeSupport for DrawingContextImpl {
 
         let rc = to_sk_rect(rect.rect);
 
-        // The kept fill paint may carry the colour of a solid fill.
-        self.fill_state = None;
-        let paint = self.fill_paint.take().map(reset_paint).unwrap_or_default();
-        let fill = self.create_acrylic_paint(paint, material);
+        let fill = self.create_acrylic_paint(SkPaintCache::get(), material);
+        let reach = self.fill_reach(rect.rect);
+        let rrect = rect.is_rounded().then(|| sk_round_rect(&rc, &rect));
+        self.canvas.draw(&reach, None, |canvas| {
+            match &rrect {
+                Some(rrect) => canvas.draw_rrect(rrect, fill.paint()),
+                None => canvas.draw_rect(rc, fill.paint()),
+            };
+        });
 
-        if rect.is_rounded() {
-            self.canvas.get().draw_rrect(sk_round_rect(&rc, &rect), fill.paint());
-        } else {
-            self.canvas.get().draw_rect(rc, fill.paint());
-        }
-
-        self.release_fill(fill);
+        fill.release();
     }
 }
 
@@ -3458,6 +3842,13 @@ pub(crate) enum FrameEnd {
 }
 
 impl FrameEnd {
+    /// Whether the surface of the frame is first read when the frame has ended: that of a window or of a layer. An
+    /// offscreen render target of an application can be read while a context draws on it, and shows what was drawn
+    /// until then.
+    pub(crate) fn shows_the_surface(&self) -> bool {
+        matches!(self, Self::Session(_) | Self::Surface { flush_gpu: None, .. })
+    }
+
     fn run(self) {
         match self {
             Self::Surface { version, drawn, flush_gpu } => {
@@ -3484,8 +3875,63 @@ pub(crate) struct SolidFillState {
     color: sk::Color,
 }
 
-impl SolidFillState {
+/// The paint of the draws of one kind, kept from draw to draw where it is: a draw neither moves a paint nor gives one
+/// back (desktop-performance.md, sections 9.31 and 9.115).
+pub(crate) struct KeptPaint<S> {
+    paint: sk::Paint,
+    /// The values in which the paint differs from a reset one: a draw sets those that are others.
+    state: Option<S>,
+}
+
+impl<S: SolidState> KeptPaint<S> {
+    /// Keeps a reset paint.
+    fn new(paint: sk::Paint) -> Self {
+        Self { paint, state: None }
+    }
+
+    /// Gives the paint the values of a draw.
+    #[inline]
+    pub(crate) fn set(&mut self, wanted: S) -> &sk::Paint {
+        wanted.apply(&mut self.paint, self.state);
+        self.state = Some(wanted);
+        &self.paint
+    }
+}
+
+/// The values a draw with one colour sets on a paint that is otherwise a reset paint.
+pub(crate) trait SolidState: Copy {
     /// Sets the values on `paint` whose values are `known` (none known: every value).
+    fn apply(self, paint: &mut sk::Paint, known: Option<Self>);
+}
+
+/// What a draw is painted with.
+enum DrawPaint {
+    /// The kept paint of its kind, which has the values of the draw.
+    Kept,
+    /// A paint of its own, with a shader or dashes.
+    Own(PaintWrapper),
+}
+
+impl DrawPaint {
+    #[inline]
+    fn paint<'a, S>(&'a self, kept: &'a KeptPaint<S>) -> &'a sk::Paint {
+        match self {
+            Self::Kept => &kept.paint,
+            Self::Own(paint) => paint.paint(),
+        }
+    }
+
+    /// The draw is done.
+    #[inline]
+    fn release(self) {
+        if let Self::Own(paint) = self {
+            paint.release();
+        }
+    }
+}
+
+impl SolidState for SolidFillState {
+    #[inline]
     fn apply(self, paint: &mut sk::Paint, known: Option<Self>) {
         if known.map(|known| known.anti_alias) != Some(self.anti_alias) {
             paint.set_anti_alias(self.anti_alias);
@@ -3506,10 +3952,9 @@ pub(crate) struct SolidStrokeState {
     miter: f32,
 }
 
-impl SolidStrokeState {
-    /// Sets the stroke values on `paint` whose values are `known` (none known: every value, the
-    /// style too). The fill values were set by [`SolidFillState::apply`].
+impl SolidState for SolidStrokeState {
     fn apply(self, paint: &mut sk::Paint, known: Option<Self>) {
+        self.fill.apply(paint, known.map(|known| known.fill));
         let Some(known) = known else {
             paint.set_stroke(true);
             paint.set_stroke_width(self.width);
@@ -3548,12 +3993,6 @@ fn reset_paint(mut paint: sk::Paint) -> sk::Paint {
 /// released) with it.
 pub(crate) struct PaintWrapper {
     paint: sk::Paint,
-    /// The paint differs from a reset paint in its anti-aliasing and its colour only, which are
-    /// these: the paint of a solid colour fill that nothing changed since ([`Self::release_fill`]).
-    solid: Option<SolidFillState>,
-    /// The paint differs from a reset paint in these values only: the paint of an undashed solid
-    /// stroke that nothing changed since ([`Self::release_stroke`]).
-    stroke: Option<SolidStrokeState>,
     // We are saving memory allocations here: up to three disposables without
     // a collection.
     disposable1: Option<Box<dyn FnOnce()>>,
@@ -3563,13 +4002,7 @@ pub(crate) struct PaintWrapper {
 
 impl PaintWrapper {
     pub fn new(paint: sk::Paint) -> Self {
-        Self { paint, solid: None, stroke: None, disposable1: None, disposable2: None, disposable3: None }
-    }
-
-    /// The wrapper of a paint whose anti-aliasing and colour are `state`, and that differs from a
-    /// reset paint in nothing else.
-    fn solid_fill(paint: sk::Paint, state: SolidFillState) -> Self {
-        Self { paint, solid: Some(state), stroke: None, disposable1: None, disposable2: None, disposable3: None }
+        Self { paint, disposable1: None, disposable2: None, disposable3: None }
     }
 
     /// The configured paint.
@@ -3578,11 +4011,7 @@ impl PaintWrapper {
     }
 
     /// The paint, to configure further.
-    /// Anything set through it (a shader, a blend mode, a filter, a path effect) makes the paint
-    /// one whose values are not known: it is reset when it is released.
     pub fn paint_mut(&mut self) -> &mut sk::Paint {
-        self.solid = None;
-        self.stroke = None;
         &mut self.paint
     }
 
@@ -3604,44 +4033,15 @@ impl PaintWrapper {
         }
     }
 
-    /// Releases the disposables and hands back the paint, reset.
-    pub fn dispose(mut self) -> sk::Paint {
+    /// Gives the paint back to the cache, reset, and runs the disposables.
+    pub fn release(mut self) {
         self.paint.reset();
-        self.release_disposables();
-        self.paint
-    }
-
-    /// Releases the disposables and hands back the paint for the next fill: reset, unless it
-    /// is the paint of a solid colour fill, which differs from a reset paint in the two
-    /// values that every fill sets first (FerroUI addition, desktop-performance.md,
-    /// section 9.31). A paint from here is given to [`DrawingContextImpl::create_paint`] only,
-    /// or reset.
-    pub fn release_fill(mut self) -> (sk::Paint, Option<SolidFillState>) {
-        if self.solid.is_none() {
-            self.paint.reset();
-        }
-        self.release_disposables();
-        (self.paint, self.solid)
-    }
-
-    /// Releases the disposables and hands back the paint for the next stroke: reset, unless it
-    /// is the paint of an undashed solid stroke, whose values are handed back with it, so that
-    /// the next stroke sets only those that differ.
-    pub fn release_stroke(mut self) -> (sk::Paint, Option<SolidStrokeState>) {
-        if self.stroke.is_none() {
-            self.paint.reset();
-        }
-        self.release_disposables();
-        (self.paint, self.stroke)
-    }
-
-    fn release_disposables(&mut self) {
-        for disposable in [self.disposable1.take(), self.disposable2.take(), self.disposable3.take()]
-            .into_iter()
-            .flatten()
+        for disposable in
+            [self.disposable1.take(), self.disposable2.take(), self.disposable3.take()].into_iter().flatten()
         {
             disposable();
         }
+        SkPaintCache::return_item(self.paint);
     }
 }
 
@@ -3653,10 +4053,83 @@ pub(crate) fn shadow_offset_transform(old_transform: Matrix, offset_x: f64, offs
     Matrix::create_translation(offset_x, offset_y) * old_transform
 }
 
+/// The shape of a box shadow with four equal round corners, in pixels of the device, and the scale of `to_device`,
+/// where that transform scales both ways the same and moves, and does no more.
+///
+/// Skia blurs such a shape with a mask it keeps, for as many shadows as have the same radius and the same blur. It takes the
+/// radii for equal when they are the same number once the transform is applied, and it reads them from the points of the
+/// outline then: each is rounded by itself, by where the shape is. So at some places the same shadow was blurred
+/// in passes of its own, or with the mask of the next larger radius. A shape that no transform is left for has the radii it is given.
+fn round_shadow_in_pixels(shadow: &sk::RRect, to_device: Matrix) -> Option<(sk::RRect, f32)> {
+    let scale = to_device.m11;
+    let is_even = scale > 0.0
+        && scale == to_device.m22
+        && to_device.m12 == 0.0
+        && to_device.m21 == 0.0
+        && !to_device.contains_perspective();
+    if !is_even || !shadow.is_simple() {
+        return None;
+    }
+    let (scale, radii) = (scale as f32, shadow.simple_radii());
+    if radii.x != radii.y {
+        return None;
+    }
+    let (rect, _) = to_sk_matrix(to_device).map_rect(shadow.rect());
+    Some((sk::RRect::new_rect_xy(rect, radii.x * scale, radii.y * scale), scale))
+}
+
 #[cfg(test)]
 mod shadow_offset_tests {
-    use super::shadow_offset_transform;
+    use super::{round_shadow_in_pixels, shadow_offset_transform, to_sk_matrix};
     use ferroui_base::Matrix;
+    use skia_safe as sk;
+
+    fn card() -> sk::RRect {
+        sk::RRect::new_rect_xy(sk::Rect::from_xywh(0.0, 0.0, 80.4, 50.3), 8.0, 8.0)
+    }
+
+    /// Wherever a shadow is, its radii are one number and its rectangle is the one Skia maps it to. Skia by itself finds other radii at some
+    /// of the places, which is what this is for.
+    #[test]
+    fn a_round_shadow_has_equal_radii_at_every_place() {
+        let mut unequal = 0;
+        for scale in [1.0, 1.25, 1.5, 2.0] {
+            for step in (0..400).map(f64::from) {
+                let to_device = Matrix::create_scale(scale, scale) * Matrix::create_translation(20.3 + 3.0 * step, 30.7 + step);
+                let (shape, by) = round_shadow_in_pixels(&card(), to_device).expect("the transform scales and moves");
+                let radius = 8.0 * scale as f32;
+                assert!(shape.is_simple());
+                assert_eq!((scale as f32, sk::Vector::new(radius, radius)), (by, shape.simple_radii()));
+                let mapped = card().transform(&to_sk_matrix(to_device)).expect("a shape that is moved is a shape");
+                assert_eq!(mapped.rect(), shape.rect());
+                unequal += usize::from(!mapped.is_simple());
+            }
+        }
+        assert!(unequal > 0, "Skia finds the radii equal at all places");
+    }
+
+    /// Where the corners are not round in the pixels, or not the same, the shadow is drawn as it was.
+    #[test]
+    fn a_shadow_that_is_not_round_in_pixels_is_left_to_the_transform() {
+        let even = Matrix::create_translation(10.5, 3.25);
+        for to_device in [
+            Matrix::create_scale(1.0, 2.0) * even,
+            Matrix::create_scale(-1.0, -1.0) * even,
+            Matrix::create_rotation(0.5) * even,
+        ] {
+            assert!(round_shadow_in_pixels(&card(), to_device).is_none(), "{to_device:?}");
+        }
+        let rect = *card().rect();
+        let radii = [(8.0, 8.0), (8.0, 8.0), (4.0, 4.0), (8.0, 8.0)].map(|(x, y)| sk::Vector::new(x, y));
+        for shadow in [
+            sk::RRect::new_rect(rect),
+            sk::RRect::new_oval(rect),
+            sk::RRect::new_rect_xy(rect, 8.0, 6.0),
+            sk::RRect::new_rect_radii(rect, &radii),
+        ] {
+            assert!(round_shadow_in_pixels(&shadow, even).is_none(), "{shadow:?}");
+        }
+    }
 
     #[test]
     fn shadow_offset_scales_with_dpi_transform() {

@@ -11,6 +11,7 @@ pub mod skia_sharp_extensions;
 
 mod combined_geometry_impl;
 mod composition_effects;
+mod context_canvas;
 mod custom_shader_effects;
 mod drawing_context_impl;
 mod ellipse_geometry_impl;
@@ -19,7 +20,10 @@ mod framebuffer_render_target;
 mod geometry_group_impl;
 mod geometry_impl;
 mod glyph_bounds_cache;
+mod glyph_caches;
+mod glyph_ink;
 mod glyph_run_impl;
+mod held_clips;
 mod i_drawable_bitmap_impl;
 mod i_skia_api_lease_feature;
 #[doc(hidden)]
@@ -29,6 +33,7 @@ mod immutable_bitmap;
 pub mod leased_gpu_bitmap;
 mod line_geometry_impl;
 mod locked_framebuffer;
+mod merged_text;
 #[cfg(ferro_memory_diagnostics)]
 #[doc(hidden)]
 pub mod memory_counters;
@@ -68,6 +73,9 @@ pub use drawing_context_impl::{
 pub use drawing_context_impl::{CanvasSource, CreateInfo, DrawingContextImpl};
 pub use ellipse_geometry_impl::EllipseGeometryImpl;
 pub use font_manager_impl::FontManagerImpl;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use font_manager_impl::read_system_fonts;
 pub use framebuffer_render_target::FramebufferRenderTarget;
 pub use geometry_group_impl::GeometryGroupImpl;
 pub use geometry_impl::{try_get_geometry_impl, GeometryImpl, GeometryImplBase};
@@ -102,6 +110,8 @@ pub use skia_platform::SkiaPlatform;
 pub use skia_region_impl::SkiaRegionImpl;
 pub use skia_typeface::{typeface_simulator_of, SkiaTypeface};
 pub use stream_geometry_builder::StreamGeometryBuilder;
+#[doc(hidden)]
+pub use surface_render_target::move_pixels_by_copy;
 pub use surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 pub use text_rendering_override::{
     set_text_rendering_override, startup_text_rendering_override, text_rendering_override,
@@ -117,6 +127,7 @@ pub use writeable_bitmap_impl::WriteableBitmapImpl;
 pub mod __internal {
     pub use crate::composition_effects::note_pixel_image;
     pub use crate::custom_shader_effects::failure_reports as custom_shader_failure_reports;
+    pub use crate::glyph_caches::{keep_glyphs_by_thread, thread_draws_text, trim_glyphs_of_thread};
     pub use crate::gpu::skia_gpu_render_target::prewarm_animation_pipelines;
     pub use crate::runtime_effects::compilation_count as runtime_effect_compilation_count;
     pub use crate::skia_options::SkiaOptions;

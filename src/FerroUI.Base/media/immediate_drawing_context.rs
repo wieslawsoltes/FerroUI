@@ -212,10 +212,10 @@ impl<'a> ImmediateDrawingContext<'a> {
             return;
         }
         let (Some(states), Some(_)) = (self.states.as_mut(), self.transform_containers.as_ref()) else {
-            panic!("the drawing context has been disposed");
+            crate::refuse!(State, return, "the drawing context has been disposed");
         };
         if states.len() != state.level {
-            panic!("Wrong Push/Pop state order");
+            crate::refuse!(State, return, "Wrong Push/Pop state order");
         }
         let restored = states.pop().expect("level is non-zero");
         self.restore(restored);
@@ -318,7 +318,7 @@ impl<'a> ImmediateDrawingContext<'a> {
             }
         });
         if !containers.is_empty() {
-            panic!("Transform container stack is non-empty");
+            crate::refuse!(State, return, "Transform container stack is non-empty");
         }
         TRANSFORM_STACK_POOL.with(|pool| {
             let mut pool = pool.borrow_mut();

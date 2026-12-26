@@ -21,8 +21,10 @@ use ferroui_base::{
 use ferroui_base::platform::IRuntimePlatform;
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::Application;
+use ferroui_base::{FerroObject, Ref};
+use smallvec::SmallVec;
 use std::any::{Any, TypeId};
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
 #[cfg(all(feature = "hot-reload", debug_assertions))]
@@ -185,7 +187,7 @@ impl DeferredCapture {
             Some(parent) => NameScopeRef::new(ChildNameScope::new(NameScopeRef(parent))),
         };
         let provider: Rc<dyn IServiceProvider> = DeferredParentServiceProvider::new(
-            service_provider.cloned(), self.parent_resource_nodes.alive(),
+            service_provider.cloned(), self.parent_resource_nodes.clone(),
             self.root_object.as_ref().and_then(WeakValue::upgrade), scope.clone(),
         );
         let result = builder(&provider)?;
@@ -204,7 +206,19 @@ struct CapturedResourceNodes {
     alive: RefCell<Weak<Vec<BoxedValue>>>,
 }
 
+/// A node held for the time of an instantiation, as the object or as the value it is.
+type HeldNode = (Option<Ref<FerroObject>>, Option<BoxedValue>);
+
 impl CapturedResourceNodes {
+    /// The nodes that are alive, held without the boxes of their stack, which few instantiations ask for.
+    fn hold(&self) -> SmallVec<[HeldNode; 4]> {
+        let hold = |node: &WeakValue| match node {
+            WeakValue::Object(object, _) => object.upgrade().map(|object| (Some(object), None)),
+            node => node.upgrade().map(|value| (None, Some(value))),
+        };
+        self.nodes.iter().filter_map(hold).collect()
+    }
+
     fn alive(&self) -> Rc<Vec<BoxedValue>> {
         if let Some(alive) = self.alive.borrow().upgrade() {
             return alive;
@@ -302,7 +316,7 @@ impl DeferredContent {
             .unwrap_or((nodes, root));
         let provider: Rc<dyn IServiceProvider> = DeferredParentServiceProvider::new(
             service_provider.cloned(),
-            nodes.alive(),
+            nodes,
             root.as_ref().and_then(WeakValue::upgrade),
             scope.clone(),
             #[cfg(all(feature = "hot-reload", debug_assertions))]
@@ -373,7 +387,11 @@ impl PartialEq for DeferredContent {
 struct DeferredParentServiceProvider {
     this: Weak<DeferredParentServiceProvider>,
     parent_provider: Option<Rc<dyn IServiceProvider>>,
-    parent_resource_nodes: Rc<Vec<BoxedValue>>,
+    parent_resource_nodes: Rc<CapturedResourceNodes>,
+    /// The nodes that were alive when the instantiation began stay so while it uses this.
+    _held: SmallVec<[HeldNode; 4]>,
+    /// Their stack, once it is asked for.
+    stack: OnceCell<Rc<Vec<BoxedValue>>>,
     name_scope: NameScopeRef,
     root_object: Option<BoxedValue>,
     runtime_platform: RefCell<Option<Rc<dyn IRuntimePlatform>>>,
@@ -385,7 +403,7 @@ struct DeferredParentServiceProvider {
 impl DeferredParentServiceProvider {
     fn new(
         parent_provider: Option<Rc<dyn IServiceProvider>>,
-        parent_resource_nodes: Rc<Vec<BoxedValue>>,
+        parent_resource_nodes: Rc<CapturedResourceNodes>,
         root_object: Option<BoxedValue>,
         name_scope: NameScopeRef,
         #[cfg(all(feature = "hot-reload", debug_assertions))]
@@ -394,7 +412,9 @@ impl DeferredParentServiceProvider {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             parent_provider,
+            _held: parent_resource_nodes.hold(),
             parent_resource_nodes,
+            stack: OnceCell::new(),
             name_scope,
             root_object,
             runtime_platform: RefCell::new(None),
@@ -406,6 +426,10 @@ impl DeferredParentServiceProvider {
 
     fn this(&self) -> Rc<Self> {
         self.this.upgrade().expect("the service provider is alive while it is used")
+    }
+
+    fn stack(&self) -> &Rc<Vec<BoxedValue>> {
+        self.stack.get_or_init(|| self.parent_resource_nodes.alive())
     }
 
     fn get_parent_stack_provider_from_services(&self) -> Option<Rc<dyn IFerroXamlIlEagerParentStackProvider>> {
@@ -430,7 +454,7 @@ impl IFerroXamlIlControlTemplateProvider for DeferredParentServiceProvider {}
 
 impl IFerroXamlIlParentStackProvider for DeferredParentServiceProvider {
     fn parents(&self) -> Vec<BoxedValue> {
-        self.parent_resource_nodes.iter().rev().cloned().collect()
+        self.stack().iter().rev().cloned().collect()
     }
 
     fn as_eager_parent_stack_provider(self: Rc<Self>) -> Option<Rc<dyn IFerroXamlIlEagerParentStackProvider>> {
@@ -440,7 +464,7 @@ impl IFerroXamlIlParentStackProvider for DeferredParentServiceProvider {
 
 impl IFerroXamlIlEagerParentStackProvider for DeferredParentServiceProvider {
     fn direct_parents_stack(&self) -> Rc<Vec<BoxedValue>> {
-        self.parent_resource_nodes.clone()
+        self.stack().clone()
     }
 
     fn parent_provider(&self) -> Option<Rc<dyn IFerroXamlIlEagerParentStackProvider>> {

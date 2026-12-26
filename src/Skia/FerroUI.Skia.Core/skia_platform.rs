@@ -17,14 +17,19 @@ impl SkiaPlatform {
         Self::initialize_with_options(SkiaOptions::default());
     }
 
-    /// Initializes the Skia platform: registers the render interface in the
-    /// service locator.
-    pub fn initialize_with_options(options: SkiaOptions) {
+    /// Constructs a standalone Skia render interface and font manager without touching [`FerroLocator`].
+    pub fn create_standalone(options: SkiaOptions) -> (Rc<dyn IPlatformRenderInterface>, Rc<dyn IFontManagerImpl>) {
         *OPTIONS.write().unwrap_or_else(|e| e.into_inner()) = Some(options);
         let render_interface: Rc<dyn IPlatformRenderInterface> =
             Rc::new(PlatformRenderInterface::new(options.max_gpu_resource_size_bytes, options.use_stencil_buffers));
-
         let font_manager: Rc<dyn IFontManagerImpl> = Rc::new(FontManagerImpl::new());
+        (render_interface, font_manager)
+    }
+
+    /// Initializes the Skia platform: registers the render interface in the
+    /// service locator.
+    pub fn initialize_with_options(options: SkiaOptions) {
+        let (render_interface, font_manager) = Self::create_standalone(options);
 
         FerroLocator::current_mutable()
             .bind::<dyn IPlatformRenderInterface>()

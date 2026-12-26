@@ -2883,6 +2883,14 @@ impl IPlatformHandle for SurfacePlatformHandle {
     fn as_any(&self) -> &dyn Any {
         self
     }
+
+    fn raw_display_handle(&self) -> Option<ferroui_base::platform::raw_window_handle::RawDisplayHandle> {
+        use ferroui_base::platform::raw_window_handle::{RawDisplayHandle, XlibDisplayHandle};
+        Some(RawDisplayHandle::Xlib(XlibDisplayHandle::new(
+            std::ptr::NonNull::new(self.display.as_ptr()),
+            0,
+        )))
+    }
 }
 
 impl IPlatformRenderSurface for SurfacePlatformHandle {
@@ -2932,6 +2940,14 @@ impl IPlatformHandle for RenderWindowHandle {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+
+    fn raw_display_handle(&self) -> Option<ferroui_base::platform::raw_window_handle::RawDisplayHandle> {
+        use ferroui_base::platform::raw_window_handle::{RawDisplayHandle, XlibDisplayHandle};
+        Some(RawDisplayHandle::Xlib(XlibDisplayHandle::new(
+            std::ptr::NonNull::new(self.display.as_ptr()),
+            0,
+        )))
     }
 }
 

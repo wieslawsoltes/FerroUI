@@ -203,3 +203,9 @@
 202	method ferroui_xaml_interactivity::EventTriggerBase::set_source_object
 203	method ferroui_xaml_interactivity::EventTriggerBase::resolved_source
 204	method ferroui_xaml_interactivity::InteractiveTriggerBase::execute
+205	method ferroui_xaml_interactivity::InteractiveBehaviorBase::routing_strategies
+206	method ferroui_xaml_interactivity::InteractiveBehaviorBase::set_routing_strategies
+207	method ferroui_xaml_interactivity::ComparisonConditionType::to_string
+208	method ferroui_xaml_interactivity::helpers::ConversionError::to_string
+209	method ferroui_xaml_interactivity::InteractiveTriggerBase::routing_strategies
+210	method ferroui_xaml_interactivity::InteractiveTriggerBase::set_routing_strategies

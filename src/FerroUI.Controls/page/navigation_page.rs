@@ -10,6 +10,7 @@ use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, Template
 use crate::{Decorator, Button, Control, ControlImpl, Panel, PathIcon, SizeChangedEventArgs, ToolTip};
 use ferroui_base::animation::IPageTransition;
 use ferroui_base::controls::ResourceKey;
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer;
 use ferroui_base::input::{
     FocusChangedEventArgs, FocusChangingEventArgs, FocusManager, InputElement, InputElementImpl, InputElementImplExt,
@@ -19,20 +20,20 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::media::{FlowDirection, Geometry, StreamGeometry};
+use ferroui_base::media::{FlowDirection, StreamGeometry};
 use ferroui_base::reactive::{Disposable, ObservableExt, Subscription};
 use ferroui_base::threading::{CancellationToken, Dispatcher, DispatcherPriority};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, AnyValue, AttachedProperty,
+    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, AttachedProperty,
     BoxedValue, DirectProperty, FerroObject, FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, IntoRef, Nullable, Point, Ref, Size, StaticType, StyledElement,
     StyledElementImpl, StyledProperty, Thickness, TypeInfo, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs, WeakRef,
 };
 use ferroui_system::task::{JoinError, JoinHandle};
-use std::any::Any;
-use std::cell::{Cell, RefCell};
+use ferroui_base::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 const EDGE_GESTURE_WIDTH: f64 = 20.0;
@@ -109,6 +110,8 @@ pub struct NavigationPage {
     modal_popped: HandlerList<dyn Fn(&ModalPoppedEventArgs)>,
 }
 
+ferroui_base::ferro_cells!(NavigationPage { can_go_back, effective_bar_height, is_back_button_effectively_visible, is_navigating });
+
 ferro_class!(NavigationPage: MultiPage);
 
 ferro_class_info!(NavigationPage {
@@ -184,7 +187,7 @@ impl FerroObjectImpl for NavigationPage {
                 this.set_current_value(MultiPage::pages_property(), Some(this.navigation_stack.clone()));
             }
 
-            panic!(
+            ferroui_base::refuse!(State, return,
                 "Direct assignment to NavigationPage.Pages is not supported. Use PushAsync, PopAsync, InsertPage, RemovePage, or ReplaceAsync to modify the navigation stack."
             );
         }
@@ -197,11 +200,11 @@ impl FerroObjectImpl for NavigationPage {
     }
 }
 
-impl StyledElementImpl for NavigationPage {
+ferroui_base::ferro_overrides! { impl StyledElementImpl for NavigationPage {
     fn style_key_override(_this: &Self) -> &'static TypeInfo {
         <NavigationPage as StaticType>::TYPE
     }
-}
+} }
 
 impl VisualImpl for NavigationPage {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -1075,6 +1078,7 @@ impl NavigationPage {
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    #[ferroui_base::constructor]
     pub fn construct() -> Self {
         Self {
             base: MultiPage::construct(),
@@ -1134,7 +1138,7 @@ impl NavigationPage {
 
     /// Initializes a new instance of the navigation page.
     pub fn new() -> Ref<Self> {
-        instantiate(Self::construct())
+        instantiate!(Self::construct())
     }
 
     /// The navigation page as the navigation service of the pages it hosts.
@@ -1626,18 +1630,18 @@ impl NavigationPage {
 
     fn throw_if_page_is_already_present(&self, page: &Page) {
         if self.page_set_contains(page) {
-            panic!("{ALREADY_HOSTED}");
+            ferroui_base::refuse!(State, return, "{ALREADY_HOSTED}");
         }
 
         if self.modal_stack.borrow().iter().any(|modal| std::ptr::eq::<Page>(&**modal, page)) {
-            panic!("{ALREADY_HOSTED}");
+            ferroui_base::refuse!(State, return, "{ALREADY_HOSTED}");
         }
     }
 
     /// Performs the stack mutation and lifecycle events for a push. The
     /// visual transition runs subsequently via the active page update.
     fn execute_push_core(&self, page: &Ref<Page>, _previous_page: Option<&Ref<Page>>) {
-        self.throw_if_page_is_already_present(page);
+        ferroui_base::unless_refused!(self.throw_if_page_is_already_present(page), return);
 
         self.navigation_stack.insert(0, page.clone());
         self.invalidate_navigation_stack_cache();
@@ -2075,7 +2079,7 @@ impl NavigationPage {
 
     async fn pop_to_page_async_core(this: Ref<Self>, page: Ref<Page>) {
         if !this.page_set_contains(&page) {
-            panic!("Page is not in the navigation stack. (Parameter 'page')");
+            ferroui_base::refuse!(Argument, return, "Page is not in the navigation stack. (Parameter 'page')");
         }
 
         if this.is_top_of_navigation_stack(&page) {
@@ -2212,7 +2216,7 @@ impl NavigationPage {
         let outcome = transition_outcome(task).await;
         if let TransitionOutcome::Faulted = outcome {
             if let Some(logger) = Logger::try_get(LogEventLevel::Error, LogArea::CONTROL) {
-                logger.log(Some(this as &dyn Any), "Modal transition threw an unhandled exception.");
+                logger.log(Some(this as &FerroObject), "Modal transition threw an unhandled exception.");
             }
         }
         outcome
@@ -2222,7 +2226,7 @@ impl NavigationPage {
         if this.is_navigating.get() {
             return;
         }
-        this.throw_if_page_is_already_present(&page);
+        ferroui_base::unless_refused!(this.throw_if_page_is_already_present(&page), return);
 
         this.set_is_navigating(true);
         let _navigating = NavigatingScope(this.clone());
@@ -2640,11 +2644,11 @@ impl NavigationPage {
             return;
         }
 
-        self.throw_if_page_is_already_present(&page);
+        ferroui_base::unless_refused!(self.throw_if_page_is_already_present(&page), return);
 
         let before_idx = self.navigation_stack.snapshot().iter().position(|p| p.ptr_eq(&before));
         let Some(before_idx) = before_idx else {
-            panic!("The 'before' page is not in the navigation stack.");
+            ferroui_base::refuse!(State, return, "The 'before' page is not in the navigation stack.");
         };
 
         // The page goes below `before`: right after it in the top-first order of the stack.
@@ -2673,7 +2677,7 @@ impl NavigationPage {
         if this.is_navigating.get() {
             return;
         }
-        this.throw_if_page_is_already_present(&page);
+        ferroui_base::unless_refused!(this.throw_if_page_is_already_present(&page), return);
 
         this.set_is_navigating(true);
         let _navigating = NavigatingScope(this.clone());
@@ -2777,7 +2781,7 @@ impl NavigationPage {
             TransitionOutcome::Canceled => return,
             TransitionOutcome::Faulted => {
                 if let Some(logger) = Logger::try_get(LogEventLevel::Error, LogArea::CONTROL) {
-                    logger.log(Some(&this as &dyn Any), "Page transition threw an unhandled exception.");
+                    logger.log(Some(&this as &FerroObject), "Page transition threw an unhandled exception.");
                 }
             }
             TransitionOutcome::Completed => {}
@@ -3086,9 +3090,5 @@ impl NavigationPage {
 
 /// The stream geometry held by a resource value, if it holds one.
 fn stream_geometry_of(value: &BoxedValue) -> Option<Ref<StreamGeometry>> {
-    let value: &dyn AnyValue = &**value;
-    if let Some(geometry) = value.downcast_ref::<Ref<StreamGeometry>>() {
-        return Some(geometry.clone());
-    }
-    value.downcast_ref::<Ref<Geometry>>().and_then(|geometry| geometry.clone().cast::<StreamGeometry>())
+    ValueTypes::as_object(&**value).and_then(|geometry| geometry.cast::<StreamGeometry>())
 }
