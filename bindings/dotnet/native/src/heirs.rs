@@ -393,8 +393,8 @@ impl Down<'_> {
             if !is_listed && changes.iter().all(Option::is_none) {
                 return true;
             }
-            // An update that has begun for the first of the two is the one for both.
-            let update = changes[0].or(changes[1]).filter(|_| self.is_data);
+            // An update that has begun for the first of the two is the one for both. Who has one of the two from somebody else shows that, and is in no update.
+            let update = changes[0].or(changes[1]).filter(|_| self.is_data && is_listed);
             if let Some(change) = update {
                 notify_data_context(child, change.property(), true);
             }
