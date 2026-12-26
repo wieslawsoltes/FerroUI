@@ -153,7 +153,13 @@ impl UntypedBindingExpressionBase {
     /// that it runs and without a copy of it.
     #[inline(never)]
     pub(crate) fn has_value(&self, value: Option<&BoxedValue>) -> bool {
-        self.value.with(|current| ValueTypes::identity_equals(value, current))
+        // The value stays in its place meanwhile: the comparison of a type of a program may read the binding or give it another value.
+        ValueTypes::identity_equals(value, self.value.handle().as_ref())
+    }
+
+    /// Whether the value of the expression is equal to `value`, which a property lends; without the check that it runs.
+    pub(crate) fn holds(&self, value: &dyn crate::AnyValue) -> bool {
+        self.value.handle().is_some_and(|current| current.value_eq(value))
     }
 
     /// Whether the value of the expression is the unset marker, without the check that it runs.

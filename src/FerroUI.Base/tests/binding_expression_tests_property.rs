@@ -238,13 +238,13 @@ binding_tests! {
         same.set_int(3);
         assert_eq!((data.int_value(), cultures()), (3, before));
 
-        // Every value that has another type is converted, on both ways.
+        // A value that has another type is converted, once for each way it goes. A change of the source goes out and not back.
         let text = create_target(f, &Path::of(ViewModel::int_step()), bind(TargetClass::string_property().as_property()));
         let before = cultures();
         data.set_int_value(4);
         assert_eq!((same.int(), text.string(), cultures()), (4, Some(s("4")), before + 1));
+        // A change of the text goes back, and the source tells of it, which goes out.
         text.set_string(Some("5"));
-        assert_eq!((same.int(), data.int_value()), (5, 5));
-        assert!(cultures() > before + 1);
+        assert_eq!((same.int(), text.string(), data.int_value(), cultures()), (5, Some(s("5")), 5, before + 3));
     }
 }

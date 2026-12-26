@@ -533,7 +533,14 @@ impl BindingExpression {
         if !self.base.is_running() {
             return false;
         }
-        self.base.has_unset_value() || self.target_value().is_some_and(|current| self.base.has_value(current.as_ref()))
+        if self.base.has_unset_value() {
+            return true;
+        }
+        let Some((target, property)) = self.base.try_get_target().zip(self.base.target_property()) else { return false };
+        // As the property has it: what was converted for a property that may be null is a nullable as well, which is not
+        // equal to the value in it. The value in it is compared for what was published as null.
+        target.with_value_untyped(property, |current| self.base.holds(current))
+            || self.target_value().is_some_and(|current| self.base.has_value(current.as_ref()))
     }
 
     /// The value of the target property, as the source is written with it; `None` without a
