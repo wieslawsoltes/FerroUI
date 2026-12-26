@@ -122,7 +122,7 @@ impl World {
     }
 
     fn anything(&self, at: usize) -> Anything {
-        let value: BoxedValue = match at % 7 {
+        let value: BoxedValue = match at % 11 {
             0 => return None,
             1 => Rc::new(1),
             2 => Rc::new("start".to_string()),
@@ -130,7 +130,12 @@ impl World {
             4 => Rc::new(Foreign(2)),
             // One in another: a binding opens it.
             5 => Rc::new(Rc::new(1) as BoxedValue),
-            _ => Rc::new(Some(Rc::new(Foreign(1)) as BoxedValue)),
+            6 => Rc::new(Some(Rc::new(Foreign(1)) as BoxedValue)),
+            // Nullables, which it opens too, and the marks that say something to it.
+            7 => Rc::new(Some(2.5)),
+            8 => Rc::new(None::<f64>),
+            9 => FerroProperty::unset_value(),
+            _ => crate::data::BindingOperations::do_nothing(),
         };
         Some(value)
     }
@@ -355,14 +360,39 @@ fn converted(kind: usize, always: bool) -> (u32, String) {
 
 #[test]
 fn a_value_between_two_properties_of_one_type_is_not_converted() {
-    // A number, a nullable one, a member, a text, a brush and a value of the program.
-    for kind in [0, 1, 2, 4, 6, 7] {
+    // A number, a nullable one, a member, a text, a brush, a value of the program, and one that is plain between two properties that take any value.
+    for kind in [0, 1, 2, 4, 6, 7, 8] {
         let ((as_it_is, has), (always, would_have)) = (converted(kind, false), converted(kind, true));
         assert_eq!((as_it_is, &has), (0, &would_have), "kind {kind}");
         assert!(always >= 2, "kind {kind}: when it starts, and when the parent changes ({always})");
     }
-    // A property that takes any value opens what it is given, and two types are converted.
-    assert!(converted(8, false).0 >= 2 && converted(16, false).0 >= 2);
+    // Two types are converted.
+    assert!(converted(16, false).0 >= 2);
+}
+
+#[test]
+fn a_value_of_any_type_is_opened_where_it_is_not_plain() {
+    let any = |value: BoxedValue| Some(value);
+    let values = [
+        ("Null", None, false),
+        ("Number", any(Rc::new(1)), false),
+        ("Foreign", any(Rc::new(Foreign(1))), false),
+        // A nullable, a value of any type in another one, and a mark.
+        ("Nullable", any(Rc::new(Some(2.5))), true),
+        ("Nested", any(Rc::new(Rc::new(1) as BoxedValue)), true),
+        ("Unset", any(FerroProperty::unset_value()), true),
+    ];
+    for (name, value, is_opened) in values {
+        let (source, target) = pair(&format!("Box{name}"), StyledPropertyOptions::new(value), StyledPropertyOptions::new(None));
+        let (parent, part) = (Class1::new(), Class1::new());
+        part.set_templated_parent(&parent);
+        CONVERTED.with(|count| count.set(0));
+        let expression = part.bind_binding(target, &TemplateBinding::new(source));
+        assert_eq!(is_opened, CONVERTED.with(Cell::get) > 0, "{name}");
+        // The default value of a property has one box for all objects, and one that goes on as it is stays in it.
+        let held = expression.as_untyped().expect("an expression of values of any type").base().get_value().expect("a value");
+        assert_eq!(!is_opened, Rc::ptr_eq(&held, &parent.values().shared_value(&parent, source)), "{name}");
+    }
 }
 
 #[test]

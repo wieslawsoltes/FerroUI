@@ -9,6 +9,7 @@ use crate::ferro_object::PropertyListener;
 use crate::logging::LogEventLevel;
 use crate::utilities::{CultureInfo, OptionCell};
 use crate::{BoxedValue, FerroObject, FerroPropertyChangedEventArgs, FerroProperty, Ref, StyledElement, WeakRef};
+use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell};
 use std::rc::{Rc, Weak};
 
@@ -18,7 +19,7 @@ mod tests;
 
 #[cfg(test)]
 crate::ferro_thread_local! {
-    /// For a comparison: every value is converted on its way, also one between two properties of one type.
+    /// For a comparison: an expression that begins now converts every value on its way, also between two properties of one type.
     static ALWAYS_CONVERTS: Cell<bool> = const { Cell::new(false) };
     /// How many values were opened, asked for their type and boxed again on their way to a part.
     static CONVERTED: Cell<u32> = const { Cell::new(0) };
@@ -35,6 +36,8 @@ pub struct TemplateBindingExpression {
     conversion: Option<Box<Conversion>>,
     mode: BindingMode,
     property: Option<&'static FerroProperty>,
+    /// Decided with the first value.
+    way: Cell<Option<Way>>,
     has_published_value: Cell<bool>,
     /// What an expression of a mode that writes to the source keeps for its target
     /// (`TargetLink`), made when such an expression starts for the first time.
@@ -43,6 +46,18 @@ pub struct TemplateBindingExpression {
     /// parent of the target is told by the store of the target
     /// (`UntypedBindingExpression::templated_parent_changed`).
     parent_subscription: OptionCell<Subscription>,
+}
+
+/// How a value goes between the property of the templated parent and the one of the target.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Way {
+    /// It is opened, converted, and boxed for the property it comes to.
+    Converted,
+    /// As it is: nothing converts it, and both properties are of one type.
+    AsItIs,
+    /// The same between two properties that take any value, for one that is plain ([`ValueTypes::is_plain`]). A binding opens a nullable, and a value of any
+    /// type in another one, and does what a mark says.
+    AsItIsIfPlain,
 }
 
 /// The converter of a template binding, its culture and its parameter.
@@ -93,6 +108,7 @@ impl TemplateBindingExpression {
             conversion,
             mode,
             property,
+            way: Cell::new(None),
             has_published_value: Cell::new(false),
             target_link: OnceCell::new(),
             parent_subscription: OptionCell::new(),
@@ -134,25 +150,42 @@ impl TemplateBindingExpression {
         target.downcast_ref::<StyledElement>()?.templated_parent()
     }
 
-    /// The property of the templated parent, where its value goes to the target and back as it is: nothing converts it, both properties are of one type, and
-    /// it is no type for values of any type, which a binding opens on their way.
     #[inline]
-    fn source_of_one_type(&self) -> Option<&'static FerroProperty> {
+    fn way(&self) -> Way {
+        self.way.get().unwrap_or_else(|| self.choose_way())
+    }
+
+    #[cold]
+    fn choose_way(&self) -> Way {
+        let source = self.property.filter(|_| self.conversion.is_none()).map(FerroProperty::property_type);
+        let way = match self.base.target_property().map(FerroProperty::property_type).filter(|type_| source == Some(*type_)) {
+            Some(type_) if type_ == TypeId::of::<Option<BoxedValue>>() => Way::AsItIsIfPlain,
+            Some(type_) if !ValueTypes::is_untyped(type_) => Way::AsItIs,
+            _ => Way::Converted,
+        };
         #[cfg(test)]
-        if ALWAYS_CONVERTS.with(Cell::get) {
-            return None;
+        let way = if ALWAYS_CONVERTS.with(Cell::get) { Way::Converted } else { way };
+        self.way.set(Some(way));
+        way
+    }
+
+    /// Whether `value`, that of one of the two properties, goes to the other one as it is.
+    fn goes_as_it_is(&self, value: &dyn Any) -> bool {
+        match self.way() {
+            Way::Converted => false,
+            Way::AsItIs => true,
+            Way::AsItIsIfPlain => {
+                value.downcast_ref::<Option<BoxedValue>>().is_some_and(|value| value.as_ref().is_none_or(ValueTypes::is_plain))
+            }
         }
-        let source = self.property.filter(|_| self.conversion.is_none())?;
-        let type_ = self.base.target_property()?.property_type();
-        (source.property_type() == type_ && !ValueTypes::is_untyped(type_)).then_some(source)
     }
 
     /// What the expression gives for `value`, the one of the property of the templated parent.
     fn handed_on(&self, value: BoxedValue) -> Option<BoxedValue> {
-        match self.source_of_one_type() {
-            Some(_) => Some(value),
-            None => self.convert_to_target_type(ValueTypes::normalize(value)),
+        if self.goes_as_it_is((*value).as_any()) {
+            return Some(value);
         }
+        self.convert_to_target_type(ValueTypes::normalize(value))
     }
 
     fn convert_to_target_type(&self, value: Option<BoxedValue>) -> Option<BoxedValue> {
@@ -241,17 +274,21 @@ impl TemplateBindingExpression {
     fn on_target_property_changed(&self, property_id: u32) {
         let Some(property) = self.base.target_property().filter(|property| property.id() == property_id) else { return };
         let Some(target) = self.base.try_get_target() else { return };
-        let Some(source) = self.source_of_one_type() else {
-            self.write_value_to_source(get_property_value(&target, property));
-            return;
-        };
-        if let Some(templated_parent) = self.try_get_templated_parent() {
-            target.with_value_untyped(property, |value| {
-                // As below: the bindings and styles of the templated parent stay in place.
-                if source.is_valid_value(value.as_any()) {
-                    templated_parent.set_current_value_untyped(source, value.as_any());
+        let is_written = self.way() != Way::Converted
+            && target.with_value_untyped(property, |value| {
+                if !self.goes_as_it_is(value.as_any()) {
+                    return false;
                 }
+                if let (Some(source), Some(templated_parent)) = (self.property, self.try_get_templated_parent()) {
+                    // As below: the bindings and styles of the templated parent stay in place.
+                    if source.is_valid_value(value.as_any()) {
+                        templated_parent.set_current_value_untyped(source, value.as_any());
+                    }
+                }
+                true
             });
+        if !is_written {
+            self.write_value_to_source(get_property_value(&target, property));
         }
     }
 }
