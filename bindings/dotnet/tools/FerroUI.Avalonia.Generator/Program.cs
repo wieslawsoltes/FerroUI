@@ -101,10 +101,18 @@ internal static partial class Program
         var factsPath = Path.Combine(repoRoot, "bindings", "dotnet", "model", "avalonia-properties.json");
         if (factsOnly)
         {
-            var read = PropertyFacts.Read(Path.GetFullPath(upstreamDir!), TargetAssemblies, PropertyFacts.Load(factsPath));
+            var known = PropertyFacts.Load(factsPath);
+            var read = In("en-US").Without(In("pl-PL"));
             File.WriteAllText(factsPath, read.ToJson());
+            File.WriteAllText(Path.Combine(repoRoot, "bindings", "dotnet", "tests", "FerroUI.Avalonia.Tests", "fresh.json"), read.FreshToJson());
             Console.WriteLine($"{read.Properties.Count} properties, {read.Overrides.Sum(o => o.Value.Count)} overridden defaults, {read.Unknown.Count} not known: {factsPath}");
             return 0;
+
+            PropertyFacts In(string culture)
+            {
+                System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+                return PropertyFacts.Read(Path.GetFullPath(upstreamDir!), TargetAssemblies, known);
+            }
         }
         if (attributesOf != null)
         {

@@ -2470,7 +2470,9 @@
     },
     "Avalonia.Controls.NavigationPage": {
       "Pages": {
-        "refuses": true
+        "refuses": true,
+        "reversed": "NavigationStack",
+        "of": "Page"
       },
       "NavigationStack": {
         "read": "",

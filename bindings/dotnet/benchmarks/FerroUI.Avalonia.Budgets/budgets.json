@@ -49,6 +49,16 @@
     "Callbacks": 0,
     "Bytes": 0
   },
+  "a state of the theme, where the application has set the value it gives (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "a state of the theme, where the application has set the value it gives (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
   "a text as another data context, for each who hears it (100)": {
     "Calls": 0.03,
     "Callbacks": 1.01,
@@ -455,7 +465,7 @@
     "Bytes": 0
   },
   "find a resource of the window from an element (1000)": {
-    "Calls": 0,
+    "Calls": 0.3,
     "Callbacks": 0,
     "Bytes": 0
   },
@@ -719,6 +729,46 @@
     "Callbacks": 0,
     "Bytes": 0
   },
+  "set a brush as a current value (100)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 80
+  },
+  "set a brush as a current value (1000)": {
+    "Calls": 3,
+    "Callbacks": 0,
+    "Bytes": 80
+  },
+  "set a brush, and take it away (100)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a brush, and take it away (1000)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a text (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a text (1000)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a text, and take it away (100)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a text, and take it away (1000)": {
+    "Calls": 2,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
   "set a value a listener hears (100)": {
     "Calls": 0,
     "Callbacks": 0,
@@ -736,6 +786,16 @@
   },
   "set a value nobody hears (1000)": {
     "Calls": 0,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a value, and take it away (100)": {
+    "Calls": 1,
+    "Callbacks": 0,
+    "Bytes": 0
+  },
+  "set a value, and take it away (1000)": {
+    "Calls": 1,
     "Callbacks": 0,
     "Bytes": 0
   },
@@ -760,12 +820,12 @@
     "Bytes": 0
   },
   "show a window and close it (100)": {
-    "Calls": 18.2,
+    "Calls": 18.3,
     "Callbacks": 2,
     "Bytes": 3568
   },
   "show a window and close it (1000)": {
-    "Calls": 18.17,
+    "Calls": 18.18,
     "Callbacks": 2,
     "Bytes": 3568
   },
@@ -822,7 +882,7 @@
   "text: a line that is laid out (100)": {
     "Calls": 3,
     "Callbacks": 0,
-    "Bytes": 1768
+    "Bytes": 1880
   },
   "text: a line that is laid out (1000)": {
     "Calls": 3,
@@ -920,24 +980,24 @@
     "Bytes": 0
   },
   "use: a frame of an application (100)": {
-    "Calls": 57.5,
-    "Callbacks": 92.5,
-    "Bytes": 13679.2
+    "Calls": 31.5,
+    "Callbacks": 39.3,
+    "Bytes": 6480.8
   },
   "use: a frame of an application (1000)": {
-    "Calls": 51.94,
-    "Callbacks": 87.13,
-    "Bytes": 12740.9
+    "Calls": 40.96,
+    "Callbacks": 62.67,
+    "Bytes": 9510.1
   },
   "use: a list turned by the wheel (100)": {
-    "Calls": 11.1,
-    "Callbacks": 18.3,
-    "Bytes": 563.2
+    "Calls": 7.5,
+    "Callbacks": 10.9,
+    "Bytes": 328
   },
   "use: a list turned by the wheel (1000)": {
-    "Calls": 7.64,
-    "Callbacks": 11.36,
-    "Bytes": 346.1
+    "Calls": 7.28,
+    "Callbacks": 10.6,
+    "Bytes": 320.6
   },
   "use: a press the window hears before and after the control (100)": {
     "Calls": 4,

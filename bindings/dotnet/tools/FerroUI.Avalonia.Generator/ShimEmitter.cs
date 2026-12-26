@@ -784,8 +784,10 @@ internal sealed partial class ShimEmitter
     /// <summary>What the classes of this assembly do before their first object, as in the original: they give properties of others another default.</summary>
     public string? EmitStarts(Assembly assembly)
     {
-        var defaults = _facts.Overrides.Values.SelectMany(static all => all).ToLookup(static one => one.Type);
-        var late = _facts.Properties.Keys.Concat(_table.Defaults.Keys).Distinct().Select(static key => (Type: key[..key.LastIndexOf('.')], Field: key[(key.LastIndexOf('.') + 1)..]))
+        // "Class: Property" says the default a class has for a property of another one.
+        var said = _table.Defaults.Where(static one => one.Key.Contains(": ", StringComparison.Ordinal)).Select(static one => new PropertyFacts.Override(one.Key.Split(": ")[0], one.Key.Split(": ")[1], one.Value));
+        var defaults = _facts.Overrides.Values.SelectMany(static all => all).Concat(said).ToLookup(static one => one.Type);
+        var late = _facts.Properties.Keys.Concat(_table.Defaults.Keys.Where(static key => !key.Contains(": ", StringComparison.Ordinal))).Distinct().Select(static key => (Type: key[..key.LastIndexOf('.')], Field: key[(key.LastIndexOf('.') + 1)..]))
             .Where(one => assembly.GetType(one.Type) is { } owner && IsLate(owner, one.Field)).ToLookup(static one => one.Type, static one => one.Field);
         var starts = defaults.Select(static of => of.Key).Concat(late.Select(static of => of.Key)).Distinct().Where(type => !_kernel.LinkedTypes.Contains(type) && assembly.GetType(type) != null)
             .Order(StringComparer.Ordinal).Select(Start).ToArray();
@@ -900,7 +902,8 @@ internal sealed partial class ShimEmitter
     private string DirectAccess(Type owner, string name)
     {
         if (!_kernel.ExplicitMembers.Contains($"{GetTypeKey(owner)}::P:{name}") && !_table.Trees.ContainsKey($"{owner.FullName}.{name}") && _table.Parts.GetValueOrDefault(owner.FullName ?? "") != name)
-            return $"static _ => {(_facts.Values.GetValueOrDefault($"{owner.FullName}.{name}") is { } value && !IsMade(value) ? value : "default!")}, null";
+            // No object of an abstract class says what a new one has: that is the value the property has where nobody set one.
+            return $"static _ => {(_facts.Values.GetValueOrDefault($"{owner.FullName}.{name}") ?? (owner.IsAbstract ? _facts.Properties.GetValueOrDefault($"{owner.FullName}.{name}Property")?.Default : null)) switch { { } value when !IsMade(value) => value, _ => "default!" }}, null";
         var property = owner.GetProperty(name, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly);
         if (property?.GetMethod is null) return "static _ => default!, null";
         return property.SetMethod is { IsPrivate: false, IsAssembly: false } ? $"static o => o.{Esc(name)}, static (o, v) => o.{Esc(name)} = v" : $"static o => o.{Esc(name)}, null";
@@ -1031,8 +1034,17 @@ internal sealed partial class ShimEmitter
         else
         {
             var baseCall = FormatCarryingBaseCall(owner.BaseType!, c);
-            sb.AppendLine($"{indent}{vis} {name}({pars}){baseCall} {{{Refused(owner, c)}{(carried.Contains($" {_table.Parts.GetValueOrDefault(owner.FullName ?? "")} = ", StringComparison.Ordinal) ? "" : FirstParts(owner))}{(IsBound(owner) ? "" : carried)} }}");
+            sb.AppendLine($"{indent}{vis} {name}({pars}){baseCall} {{{Refused(owner, c)}{(carried.Contains($" {_table.Parts.GetValueOrDefault(owner.FullName ?? "")} = ", StringComparison.Ordinal) ? "" : FirstParts(owner))}{Begun(owner)}{(IsBound(owner) ? "" : carried)} }}");
         }
+    }
+
+    /// <summary>The objects a class of the property system gives its own styled properties at the beginning. An element FerroUI has made has its values already.</summary>
+    private string Begun(Type owner)
+    {
+        var given = _facts.Given.Where(pair => pair.Key.StartsWith(owner.FullName + ".", StringComparison.Ordinal) && pair.Key.LastIndexOf('.') == owner.FullName!.Length)
+            .Select(pair => (Name: pair.Key[(owner.FullName!.Length + 1)..], Said: pair.Value.Split(' ', 2))).Where(one => _table.Parts.GetValueOrDefault(owner.FullName!) != one.Name)
+            .Select(static one => one.Said[0] == "Current" ? $"SetCurrentValue({one.Name}Property, {one.Said[1]});" : $"SetValue({one.Name}Property, {one.Said[1]}{(one.Said[0] == "LocalValue" ? "" : $", global::Avalonia.Data.BindingPriority.{one.Said[0]}")});").ToArray();
+        return given.Length == 0 ? "" : $" if (!global::Avalonia.FerroObjects.IsTaking) {(given.Length == 1 ? given[0] : $"{{ {string.Join(' ', given)} }}")}";
     }
 
     /// <summary>Whether a constructor gives a property of its class a value that is not said where the property is.</summary>

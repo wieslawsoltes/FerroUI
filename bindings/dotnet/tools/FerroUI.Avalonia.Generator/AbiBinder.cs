@@ -1220,9 +1220,10 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     private string? OneNumber(string c) => model.Structs.TryGetValue(c, out var fields) && fields is [var only] && Plain.TryGetValue(only.Type, out var number) ? number : null;
 
     /// <summary>The values FerroUI has for the members of an enumeration, by their names; null when it does not have all of them.</summary>
-    private Dictionary<string, long>? ValuesOf(Type t)
+    private Dictionary<string, long>? ValuesOf(Type t) => FormOf(t) is (Form.Enum, { } type) ? ValuesOf(t, type) : null;
+
+    private static Dictionary<string, long>? ValuesOf(Type t, AbiType type)
     {
-        if (FormOf(t) is not (Form.Enum, { } type)) return null;
         var theirs = type.Variants.DistinctBy(static v => Plainly(v.Name)).ToDictionary(static v => Plainly(v.Name), static v => v.Value, StringComparer.OrdinalIgnoreCase);
         var values = new Dictionary<string, long>(StringComparer.Ordinal);
         var ours = t.GetFields(BindingFlags.Public | BindingFlags.Static);
@@ -1237,8 +1238,9 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return values;
     }
 
-    /// <summary>Whether the members of an enumeration have the same values in FerroUI.</summary>
-    public bool Same(Type t) => ValuesOf(t) is { } values && t.GetFields(BindingFlags.Public | BindingFlags.Static).All(f => values[f.Name] == ValueOf(f));
+    /// <summary>Whether the members of an enumeration have the same values in FerroUI, which has one of the name for some of the runtime, as the days of a week.</summary>
+    public bool Same(Type t)
+        => (ValuesOf(t) ?? (t.IsEnum && t.Namespace?.StartsWith("System", StringComparison.Ordinal) == true && model.TypesByName.GetValueOrDefault(t.Name)?.Find(static one => one.Variants.Length > 0) is { } own ? ValuesOf(t, own) : null)) is { } values && t.GetFields(BindingFlags.Public | BindingFlags.Static).All(f => values[f.Name] == ValueOf(f));
 
     private static string Plainly(string name) => name.Replace("_", "", StringComparison.Ordinal);
     private static long ValueOf(FieldInfo f) => Convert.ToInt64(f.GetRawConstantValue(), System.Globalization.CultureInfo.InvariantCulture);

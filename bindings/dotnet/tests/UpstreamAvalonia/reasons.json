@@ -235,28 +235,14 @@
   "A difference on purpose (`docs/porting/DEVIATIONS.md`): the height a picker scrolls over has the space above its first and below its last item.": [
     "DatePickerTests.Selector_ItemHeight_Change_Should_Update_Layout_State"
   ],
+  "A difference on purpose (`docs/porting/DEVIATIONS.md`): the scheme and the host of an address are in lower case.": [
+    "FontFamilyTests.Should_Parse_FontFamily_With_BaseUri"
+  ],
   "Each reading of `Changed` gives another observable here. Who listens to one of them hears the same (own test 139).": [
     "DirectPropertyTests.AddOwnered_Properties_Should_Share_Observables"
   ],
-  "Open, in FerroUI: styles that are added to a text or to an inline at run time do not reach its inlines.": [
-    "TextBlockTests.Inline_Should_Apply_A_Style_Added_To_It_At_Runtime",
-    "TextBlockTests.Inline_Should_Apply_Styles_When_Its_Block_Is_Measured_Before_It_Is_Attached",
-    "TextBlockTests.Inline_Should_Keep_Its_Style_When_Another_Style_Is_Added_At_Runtime",
-    "TextBlockTests.Nested_Inline_Should_Apply_A_Style_Added_At_Runtime",
-    "TextBlockTests.Nested_Inline_Should_Apply_A_Style_Added_To_Its_Span_At_Runtime",
-    "TextBlockTests.Nested_Inline_Should_Keep_Its_Style_When_Another_Style_Is_Added_At_Runtime"
-  ],
-  "Open, in FerroUI: the level of an ancestor in markup is not checked when it is no number above 0.": [
-    "CompiledBindingExtensionTests.ThrowsOnInvalidRelativeSourceAncestorLevel"
-  ],
   "Open, in FerroUI: a style without setters has the elements it is for look for their styles again. Their values are the same (own test 46).": [
     "StyleTests.Adding_Style_With_No_Setters_Or_Animations_Should_Not_Invalidate_Styles"
-  ],
-  "Open: the message or the type of an exception, or a text for people, has other words.": [
-    "AutoCompleteBoxTests.Custom_FilterMode_Without_ItemFilter_Setting_Throws_Exception",
-    "FontFamilyTests.Should_Parse_FontFamily_With_BaseUri",
-    "PixelSizeTests.Parse",
-    "SelectorTests_PropertyEquals.PropertyEquals_Selector_Should_Have_Correct_String_Representation"
   ],
   "Open: the content of a brush that draws an element or a drawing (`ISceneBrush.CreateContent`) is not given to .NET.": [
     "RelativeTransformBrushTests.Scene_Brush_Content_Carries_Relative_Transform"

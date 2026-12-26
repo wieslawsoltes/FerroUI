@@ -53,10 +53,10 @@ internal sealed partial class ShimEmitter
     public static string Texts(Type t, string e) => $"{Asked}.Texts([{string.Join(", ", Said(t, $"FerroBound.NotNull({e})", e, null))}])";
 
     /// <summary>What a value is as texts. <paramref name="first"/> is the value where it is read first, and <paramref name="in"/> the object it is a
-    /// property of: one that is chosen from a list of the object goes as its place there.</summary>
+    /// property of: one that is chosen from a list of the object goes as its place there. A text is never one of a list: the name of a type of files is none of its patterns.</summary>
     private static IEnumerable<string> Said(Type t, string first, string again, (Type Type, string Name)? @in)
     {
-        if (@in is { } owner && PropertiesOf(owner.Type).FirstOrDefault(p => ItemsOf(p.PropertyType) == t) is { } among) return [$"{Asked}.PlaceOf({owner.Name}.{among.Name}, {first})"];
+        if (@in is { } owner && t.FullName != "System.String" && PropertiesOf(owner.Type).FirstOrDefault(p => ItemsOf(p.PropertyType) == t) is { } among) return [$"{Asked}.PlaceOf({owner.Name}.{among.Name}, {first})"];
         if (t.FullName == "System.String") return [first];
         if (t.IsValueType) return [t.IsEnum ? $"((int){first}).ToString()" : $"{first}{(IsOf(t, "System.Nullable`1") ? "?" : "")}.ToString()"];
         if (t.FullName == "System.Uri") return [$"{first}.IsAbsoluteUri ? {again}.AbsoluteUri : null"];

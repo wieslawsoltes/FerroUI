@@ -26,6 +26,9 @@
     <ProjectReference Include="../../src/FerroUI.Avalonia.Crates/FerroUI.Avalonia.Crates.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- What the official packages answer (written by the generator with the option facts), and why some answers are others here. -->
+    <EmbeddedResource Include="fresh.json" LogicalName="fresh.json" />
+    <EmbeddedResource Include="fresh-differs.json" LogicalName="fresh-differs.json" />
     <!-- The functions of the library whose bodies .NET has. -->
     <EmbeddedResource Include="../../native/src/computed.txt" LogicalName="computed.txt" />
   </ItemGroup>
