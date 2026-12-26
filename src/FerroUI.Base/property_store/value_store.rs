@@ -1590,7 +1590,7 @@ impl ValueStore {
         let bit = bloom_bit(id);
 
         // 1. Fast path: already stored in an inline slot.
-        if (self.bloom_mask.get() & bit) != 0 {
+        let known = if (self.bloom_mask.get() & bit) != 0 {
             if let Some(idx) = self.find_inline_index(id) {
                 // SAFETY: slot at `idx` holds an initialized `S`.
                 let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
@@ -1611,13 +1611,16 @@ impl ValueStore {
                 drop(previous);
                 return;
             }
-        }
+            self.get_rare_effective_value(prop)
+        } else {
+            None
+        };
 
         // 2. Brand-new property: store inline if eligible (zero EffectiveValue allocation). Nearly every one: the
         // store has nothing for the property, which its Bloom bit says, and a slot is free.
         let fits = can_store_in_compact_slot::<S>();
-        let at_once = fits && self.is_slot_free_at_once(id) && !prop.coerces(|| owner.get_type());
-        let effective = if at_once { None } else { self.effective_for_local(owner, prop, fits) };
+        let at_once = known.is_none() && fits && self.is_slot_free_at_once(id) && !prop.coerces(|| owner.get_type());
+        let effective = if at_once || known.is_some() { known } else { self.effective_for_local(owner, prop, fits) };
         let effective = match effective {
             Some(effective) => effective,
             None => {
@@ -1647,7 +1650,7 @@ impl ValueStore {
             }
         };
         // 3. Coerced, > 8 properties, > 128 B, or an active animation frame.
-        cast_effective_value::<S>(&*effective).set_local_value_and_raise(owner, value);
+        cast_effective_value::<S>(&*effective).take_local_value_and_raise(owner, value);
     }
 
     /// Whether a property gets a slot of its own without a look at what the store has: it has nothing for it, which the Bloom bit says, and a slot
@@ -1660,8 +1663,8 @@ impl ValueStore {
             && !self.has_higher_than_local_frames()
     }
 
-    /// The effective value a local value of a property without a slot goes to, for every type of value; `None` where the property gets a slot of
-    /// its own. `fits` says whether a value of the property fits in one.
+    /// The effective value a local value of a property goes to that has neither a slot nor an effective value, for every type of value; `None` where
+    /// the property gets a slot of its own. `fits` says whether a value of the property fits in one.
     #[inline(never)]
     fn effective_for_local(
         &self,
@@ -1669,12 +1672,6 @@ impl ValueStore {
         property: &'static FerroProperty,
         fits: bool,
     ) -> Option<EffectiveValueRef> {
-        if (self.bloom_mask.get() & bloom_bit(property.id())) != 0 {
-            if let Some(effective) = self.get_rare_effective_value(property) {
-                effective.takes_local_value();
-                return Some(effective);
-            }
-        }
         let has_slot = fits
             && self.inline_len() < INLINE_SLOTS
             && property.id() < u16::MAX as u32

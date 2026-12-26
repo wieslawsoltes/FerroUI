@@ -11812,6 +11812,14 @@ A number and a handle of a template are 4 and 6 instructions above main, and a b
 `a_value_of_a_style_or_a_template_is_read_in_the_box_it_is_in` compares the boxes. `a_clone_that_changes_the_object_it_is_read_from_still_gives_the_value` reads a value whose clone takes it away or replaces it and
 gives the object twelve more effective values, in a slot, in an effective value and at the parent, and `a_clone_that_lets_the_parent_go_still_gives_its_value` one whose clone lets the parent go. The framework gate has the reads of a default value and of one from a style, a template and the parent beside that of a local value (`UntypedRoutes`).
 
+### 9.r8-motion-12 A local value for a property without a slot
+
+A property with a coercion never has a slot, and one that has a value of a style or an animation as well has an effective value instead. The setter of a local value looked
+through the slots, asked whether the property could have one, and called a function that found the effective value and asked it for its state through a virtual call. After
+the slots it looks for the effective value itself now, and only a property without one goes on to the questions.
+
+The numbers are those of the next section: the two changes were counted together.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

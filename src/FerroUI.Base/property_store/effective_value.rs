@@ -150,6 +150,14 @@ impl EffectiveValueState {
         self.value_entry.set(entry.cloned());
     }
 
+    /// A local value comes, and does not take the place of a value that was set over that of an animation: the next look finds that of the animation again.
+    #[inline]
+    fn takes_local_value(&self) {
+        if self.is_overriden_current_value.get() && self.priority.get() <= BindingPriority::Animation {
+            self.took_current_value.set(true);
+        }
+    }
+
     fn update_value_entry(&self, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
         debug_assert!(priority != BindingPriority::LocalValue);
 
@@ -524,12 +532,8 @@ impl dyn EffectiveValueDyn {
         self.state().took_current_value.set(true);
     }
 
-    /// A local value comes, and does not take the place of a value that was set over that of an animation: the next look finds that of the animation again.
     pub(crate) fn takes_local_value(&self) {
-        let state = self.state();
-        if state.is_overriden_current_value.get() && state.priority.get() <= BindingPriority::Animation {
-            state.took_current_value.set(true);
-        }
+        self.state().takes_local_value();
     }
 
     /// Whether a look asks for the value anew ([`begin_reevaluation`](EffectiveValueState::begin_reevaluation)), as of every value but a local one and one
@@ -1112,6 +1116,12 @@ impl<T: StyledValue> EffectiveValue<T> {
             base_value: OptionCell::new(),
             uncommon,
         }
+    }
+
+    /// [`EffectiveValueState::takes_local_value`], and [`set_local_value_and_raise`](Self::set_local_value_and_raise).
+    pub fn take_local_value_and_raise(&self, owner: &FerroObject, value: T) {
+        self.state.takes_local_value();
+        self.set_local_value_and_raise(owner, value);
     }
 
     pub fn set_local_value_and_raise(&self, owner: &FerroObject, value: T) {
