@@ -118,7 +118,7 @@ namespace Avalonia.Threading
     internal sealed class FerroDispatcherImpl : IControlledDispatcherImpl
     {
         public bool CurrentThreadIsLoopThread => true;
-        public long Now => Environment.TickCount64;
+        public long Now => Jobs.Now;
         public void Signal() { }
         public event Action? Signaled { add { } remove { } }
         public event Action? Timer { add { } remove { } }

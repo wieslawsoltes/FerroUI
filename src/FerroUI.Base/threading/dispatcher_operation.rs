@@ -102,7 +102,7 @@ pub(crate) struct OperationCore {
     inner: Awaited<OperationInner>,
 }
 
-/// The items of the queue that stand for turns of a language binding.
+/// What a language binding asks of an operation, and the items of the queue that stand for its turns.
 #[cfg(feature = "language-binding")]
 impl OperationCore {
     /// An item for turns, for each of which the host of the dispatcher is called.
@@ -128,6 +128,11 @@ impl OperationCore {
     #[inline]
     pub(crate) fn set_turns(&self, turns: u32) {
         self.turns.store(turns, Ordering::Relaxed);
+    }
+
+    /// A higher number for each operation that is made.
+    pub(crate) fn number(&self) -> u64 {
+        self.id
     }
 }
 

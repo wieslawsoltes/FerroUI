@@ -85,6 +85,9 @@ LOOKED_AT |= {"managed_registry::with", "managed_resources::write", "slots::over
 # The priority the jobs of a thread go on with: on the thread of the dispatcher, in a turn, it is a field, and one of the schedules the dispatcher keeps takes the
 # place of another one it keeps.
 LOOKED_AT |= {"Dispatcher::set_current_priority", "DispatcherPriority::try_from"}
+# The clock of a dispatcher whose platform is one of FerroUI: each reads that of the system. `ferro_avalonia_jobs_now` is for those alone, as .NET asks a platform
+# that is an object of its own itself (`FerroDispatcherImpl.Now` is the only caller); a build with debug assertions ends where it is not so.
+LOOKED_AT |= {"Dispatcher::now"}
 
 
 COMMENT = re.compile(r"""//[^\n]*|/\*.*?\*/|b?r(#*)".*?"\1|b?"(?:\\.|[^"\\])*"|b?'(?:\\[^']+|[^\\'])'""", re.S)

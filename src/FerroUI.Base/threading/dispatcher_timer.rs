@@ -305,6 +305,13 @@ impl DispatcherTimer {
         self.due_time_in_ms.get()
     }
 
+    /// The place of the timer among those that run, a higher one for each that starts: of two that are due at the same look the lower one ticks first.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn place(&self) -> Option<u64> {
+        self.operation.borrow().as_ref().map(|operation| operation.core().number())
+    }
+
     /// Moves the due time when the dispatcher switches to another clock.
     pub(crate) fn shift_due_time(&self, shift: i64) {
         self.due_time_in_ms.set(self.due_time_in_ms.get().wrapping_add(shift));

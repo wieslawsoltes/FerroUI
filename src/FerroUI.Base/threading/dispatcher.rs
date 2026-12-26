@@ -389,6 +389,10 @@ impl Dispatcher {
             return;
         };
 
+        // A host noted its timers with the clock of before.
+        #[cfg(feature = "language-binding")]
+        self.take_what_waits_for_timers(&local);
+
         let mut time_shift = None;
         {
             let mut st = self.lock();

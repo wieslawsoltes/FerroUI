@@ -20,6 +20,9 @@ public abstract unsafe partial class FerroJobs
 
     ~FerroJobs() { if (FerroImports.JobsFree(_places.Jobs) is not 0 and var handle) GCHandle.FromIntPtr(handle).Free(); }
 
+    /// <summary>What the clock of FerroUI's platform shows, the time of the timers. The thread of the dispatcher only.</summary>
+    public long Now => FerroImports.JobsNow(_places.Jobs);
+
     /// <summary>Whether the loops of the dispatcher end before another job runs.</summary>
     protected abstract bool IsEnding { get; }
 
@@ -27,11 +30,7 @@ public abstract unsafe partial class FerroJobs
     protected abstract long Ask(FerroAsk what, long value);
 
     /// <summary>Gives a job its turn. Any thread.</summary>
-    public void Place(int priority)
-    {
-        FerroTurns.Add(in _places, priority);
-        GC.KeepAlive(this);
-    }
+    public void Place(int priority) { FerroTurns.Add(in _places, priority); GC.KeepAlive(this); }
 
     /// <summary>Runs the jobs of both sides down to a priority, a loop, or what the platform was asked for, until the token is canceled, and throws what a job of
     /// .NET threw. The thread of the dispatcher only.</summary>
