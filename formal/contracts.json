@@ -64105,7 +64105,7 @@
     {
       "id": "src.ferro_ui_base.style_turns_found_by_what_was_read",
       "file": "src/FerroUI.Base/styling/engine/mod.rs",
-      "pattern": "parts\\.get\\(\\&\\(key\\.keeping\\(\\*keep\\),\\ \\*keep,\\ role\\)\\)",
+      "pattern": "parts\\.get\\(\\&\\(key\\.keeping\\(keep\\),\\ keep,\\ role\\)\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleReads.a_list_found_by_what_it_read_is_the_list"
     },
     {

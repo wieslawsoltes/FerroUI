@@ -25,6 +25,8 @@ pub(super) mod compile;
 pub(crate) mod found;
 #[cfg(test)]
 mod attached_tests;
+#[cfg(test)]
+mod facts_tests;
 #[cfg(all(test, feature = "language-binding"))]
 mod found_tests;
 #[cfg(test)]
@@ -641,11 +643,13 @@ type Foreign = (Rc<dyn IStyle>, Rc<Vec<Rc<dyn IStyle>>>);
 /// What there is of one list of styles, all of which goes with a change of it.
 #[derive(Default)]
 struct OfList {
+    /// The [ways](way) in which there are sets of the list itself: nobody looks for the others.
+    ways: u16,
     /// Its sets for each kind of element, by the facts that making them read, and which those are: a list that read a name that is not there is not the
     /// list that read no name.
     parts: FxHashMap<(Facts, u8, Role), Found>,
     /// The joined sets it is in ([`Engine::joined`]).
-    joined: Vec<(Facts, Lists)>,
+    joined: Vec<Rc<(Facts, Lists)>>,
     /// The themes that are based on it.
     based_on: SmallVec<[u32; 2]>,
     /// Sets that know others, which they were joined with or are a part of, where one of their rules comes from the list.
@@ -666,7 +670,7 @@ struct Engine {
     /// What there is of each list, by its number. That of 0 has what is linked by a style that is in no list or in several.
     lists: FxHashMap<u32, OfList>,
     /// The joined sets of the lists above an element.
-    joined: FxHashMap<(Facts, Lists), Found>,
+    joined: FxHashMap<Rc<(Facts, Lists)>, Found>,
     /// The sets by their rules: equal rules are one set.
     by_rules: FxHashMap<usize, SmallVec<[Weak<StyleSet>; 1]>>,
     /// The rules of a style beside the one it knows itself, by the address of the style.
@@ -748,6 +752,8 @@ crate::ferro_thread_local! {
     static LISTS_TAKEN: Cell<u32> = const { Cell::new(0) };
     /// How often a part of a template was told of a class of its control.
     static PARTS_TOLD: Cell<u32> = const { Cell::new(0) };
+    /// How often the facts of an element were worked out.
+    static FACTS_ASKED: Cell<u32> = const { Cell::new(0) };
     /// How often the state of an element was looked for by its classes.
     static STATES_ASKED: Cell<u32> = const { Cell::new(0) };
 }
@@ -1073,10 +1079,11 @@ pub(crate) fn find(
     above: &[StyleHostRef],
     has_own: bool,
 ) -> Result<(Option<Rc<StyleSet>>, ActivatedRules), OneByOne> {
-    let asks = Asks::new(facts(element), theme_number(theme), theme_number(parent_theme), above);
+    let mut own = facts(element);
+    let asks = Asks::new(own, theme_number(theme), theme_number(parent_theme), above);
     let list = match asks.as_ref().and_then(last_found) {
         Some(list) => list,
-        None => find_joined(element, theme, parent_theme, above)?,
+        None => find_joined(element, &mut own, theme, parent_theme, above)?,
     };
     let mut activated = ActivatedRules::new();
     let found = if list.items.is_empty() { None } else { list.resolve(element, &mut activated)? };
@@ -1084,15 +1091,22 @@ pub(crate) fn find(
         return Ok((found, activated));
     }
     let number = element.styles().known().number();
-    let own = part(element, number, Role::Own, |making| making.host(&StyleHostRef::Element(element.to_ref())))?;
+    // Selectors of the other lists were asked meanwhile, and values of setters made.
+    own = facts(element);
+    let own = part(element, &mut own, number, Role::Own, |making| making.host(&StyleHostRef::Element(element.to_ref())))?;
     let own = own.resolve(element, &mut activated)?;
     own.iter().for_each(|own| own.is_single.set(true));
     Ok((union(found, own), activated))
 }
 
+/// The rules of the lists together. `own`: the [facts](Facts) of the element, which are worked out once for a question and handed on from list to list: a
+/// list that is known runs no code that is not of the engine. One that has to be made does: a selector that is met for the first time gives the name of the
+/// element a number, and a style, a value or a class of a program can do anything, also to the name, the templated parent and the style key. So that list
+/// throws the facts away, and works them out for what comes behind it ([`part`]).
 #[inline(never)]
 fn find_joined(
     element: &StyledElement,
+    own: &mut Facts,
     theme: Option<&Ref<ControlTheme>>,
     parent_theme: Option<&Ref<ControlTheme>>,
     above: &[StyleHostRef],
@@ -1102,19 +1116,20 @@ fn find_joined(
         parent_theme: theme_number(parent_theme),
         hosts: above.iter().map(|host| host.styles().known().number()).collect(),
     };
-    let mut key = (facts(element), lists);
+    let mut key = (*own, lists);
     let known = with_engine(|engine| engine.joined.get(&key).cloned());
     let found = match known {
         Some(found) => found?,
         None => {
             let before = changes();
-            let found = join(element, theme, parent_theme, above);
-            // A selector that was met for the first time may name this element.
-            key.0 = facts(element);
-            if changes() != before || key.0.style_key != element.style_key() as *const TypeInfo as usize {
+            let found = join(element, own, theme, parent_theme, above);
+            if changes() != before || key.0.style_key != own.style_key {
                 // Code of a style ran and changed one: the next element asks again.
                 return Err(OneByOne);
             }
+            // A selector that was met for the first time may name this element.
+            key.0 = *own;
+            let key = Rc::new(key.clone());
             with_engine(|engine| {
                 if engine.joined.len() >= 8192 {
                     engine.joined.clear();
@@ -1268,6 +1283,7 @@ fn can_share(style: &StyleBase) -> bool {
 /// The rules of the lists above an element, in the order their frames would be added in.
 fn join(
     element: &StyledElement,
+    own: &mut Facts,
     theme: Option<&Ref<ControlTheme>>,
     parent_theme: Option<&Ref<ControlTheme>>,
     above: &[StyleHostRef],
@@ -1275,14 +1291,14 @@ fn join(
     let mut parts: SmallVec<[Rc<RuleList>; 6]> = SmallVec::new();
     let mut add = |list: Rc<RuleList>| parts.push(list);
     if let Some(theme) = theme {
-        add(part(element, theme.known().number(), Role::Theme, |making| making.theme(theme, FrameType::Theme, &mut Vec::new()))?);
+        add(part(element, own, theme.known().number(), Role::Theme, |making| making.theme(theme, FrameType::Theme, &mut Vec::new()))?);
     }
     if let Some(theme) = parent_theme {
         let of = FrameType::TemplatedParentTheme;
-        add(part(element, theme.known().number(), Role::ParentTheme, |making| making.theme(theme, of, &mut Vec::new()))?);
+        add(part(element, own, theme.known().number(), Role::ParentTheme, |making| making.theme(theme, of, &mut Vec::new()))?);
     }
     for host in above {
-        add(part(element, host.styles().known().number(), Role::Host, |making| making.host(host))?);
+        add(part(element, own, host.styles().known().number(), Role::Host, |making| making.host(host))?);
     }
     if parts.len() > 1 {
         parts.retain(|part| !part.items.is_empty());
@@ -1295,14 +1311,14 @@ fn join(
     Ok(RuleList::new(all, element.get_type()))
 }
 
-/// The rules one list has for an element.
-fn part(element: &StyledElement, list: u32, role: Role, make: impl FnOnce(&mut Making) -> Result<(), Open>) -> Found {
-    let key = facts(element);
+/// The rules one list has for an element with the facts `own`, which are worked out anew where the list has to be made.
+fn part(element: &StyledElement, own: &mut Facts, list: u32, role: Role, make: impl FnOnce(&mut Making) -> Result<(), Open>) -> Found {
+    let key = *own;
     // A list made without reading the name or the templated parent of an element is kept without them.
-    let keeps: &[u8] = if role == Role::Own { &[compile::READ_ALL] } else { &[0, compile::READ_PARENT, compile::READ_NAME, compile::READ_ALL] };
     let known = with_engine(|engine| {
         let of = engine.lists.get(&list)?;
-        keeps.iter().find_map(|keep| of.parts.get(&(key.keeping(*keep), *keep, role)).cloned())
+        let kept = [0, compile::READ_PARENT, compile::READ_NAME, compile::READ_ALL].into_iter().filter(|keep| of.ways & way(role, *keep) != 0);
+        kept.into_iter().find_map(|keep| of.parts.get(&(key.keeping(keep), keep, role)).cloned())
     });
     if let Some(found) = known {
         return found;
@@ -1315,6 +1331,7 @@ fn part(element: &StyledElement, list: u32, role: Role, make: impl FnOnce(&mut M
     // Styles of other code can read anything of the element.
     let read = if role == Role::Own || !making.foreign.is_empty() { compile::READ_ALL } else { counted };
     let after = facts(element);
+    *own = after;
     if changes() != before || after.style_key != key.style_key {
         return Err(OneByOne);
     }
@@ -1335,9 +1352,17 @@ fn part(element: &StyledElement, list: u32, role: Role, make: impl FnOnce(&mut M
                 of.push(list);
             }
         }
-        engine.of_list(list).parts.insert((after.keeping(read), read, role), found.clone());
+        let of = engine.of_list(list);
+        of.ways |= way(role, read);
+        of.parts.insert((after.keeping(read), read, role), found.clone());
         found
     })
+}
+
+/// The bit in [`OfList::ways`] for lists of this role that were made reading `read`.
+#[inline]
+fn way(role: Role, read: u8) -> u16 {
+    1 << (role as u16 * u16::from(compile::READ_ALL + 1) + u16::from(read))
 }
 
 #[inline]
@@ -1366,6 +1391,8 @@ impl Facts {
 }
 
 fn facts(element: &StyledElement) -> Facts {
+    #[cfg(test)]
+    FACTS_ASKED.set(FACTS_ASKED.get() + 1);
     let (parent_key, parent_name) = match parent(element) {
         Some(parent) => (parent.style_key() as *const TypeInfo as usize, element_name(&parent)),
         None => (0, 0),
