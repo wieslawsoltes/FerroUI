@@ -23,13 +23,18 @@ internal static class Retired
     private const int InstructionsAndCycles = 1;
     private static readonly ulong[] s_counts = new ulong[2];
     private static readonly bool s_isCounted = OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
-    /// <summary>What asking takes itself.</summary>
-    private static readonly ulong s_own = Enumerable.Range(0, 200).Min(static _ => { ulong before = Now(); return Now() - before; });
 
     [DllImport("libSystem.dylib")] private static extern int thread_selfcounts(int kind, [Out] ulong[] counts, nint bytes);
 
     public static ulong Now() => s_isCounted && thread_selfcounts(InstructionsAndCycles, s_counts, 2 * sizeof(ulong)) == 0 ? s_counts[0] : 0;
-    public static double Since(ulong before) => Now() is not 0 and var now ? Math.Max(0, (double)(now - before) - s_own) : 0;
+    /// <summary>The instructions since a count, without what asking takes itself. That is asked for here each time, with nothing between two questions: at the start of the
+    /// program it would be the share of code the run time has not optimized yet, thousands of instructions more than the questions of a measurement take.</summary>
+    public static double Since(ulong before)
+    {
+        ulong now = Now(), own = ulong.MaxValue;
+        for (int i = 0; i < 3; i++) { ulong from = Now(); own = Math.Min(own, Now() - from); }
+        return Math.Max(0, (double)(now - before) - own);
+    }
 }
 
 /// <summary>Times each operation in turns and compares it with the times of a file. A difference counts when the middle halves do not meet and the
@@ -95,7 +100,8 @@ internal static class Times
                     ulong instructions = Retired.Now();
                     long from = Stopwatch.GetTimestamp();
                     made.Run();
-                    double took = Stopwatch.GetElapsedTime(from).TotalNanoseconds;
+                    // Not as a TimeSpan: that has steps of 100 ns, a tenth of one for each of a thousand things.
+                    double took = (Stopwatch.GetTimestamp() - from) * 1e9 / Stopwatch.Frequency;
                     results[operation.Name].Instructions.Add(Retired.Since(instructions) / (Size * operation.Per));
                     results[operation.Name].Times.Add(took / (Size * operation.Per));
                     results[operation.Name].Bytes.Add((GC.GetAllocatedBytesForCurrentThread() - bytes) / (Size * operation.Per));
