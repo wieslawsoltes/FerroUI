@@ -730,6 +730,12 @@ pub(crate) fn use_begins(object: &FerroObject) {
     }
 }
 
+/// Whether nothing happens with the values of an object of a class before something is drawn with it, or listens to it: the binding may have some that
+/// nobody has asked for yet.
+pub fn is_idle_until_used(class: &TypeInfo) -> bool {
+    [crate::media::Brush::IDENTITY, crate::media::Pen::IDENTITY, crate::media::Transform::IDENTITY].iter().any(|known| class.derives_from(*known))
+}
+
 /// Has the binding give the effects of what it wrote.
 #[inline]
 pub(crate) fn look() {
