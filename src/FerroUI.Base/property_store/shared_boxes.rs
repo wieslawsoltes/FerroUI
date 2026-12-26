@@ -1,11 +1,12 @@
 //! Boxes of values that many objects have, one for all of them.
 //!
-//! What follows a property holds its value in a box, and so does what a template or a style gives. Two kinds of values are the same for every object that has
-//! them: the default value of a property, and a member of an enumeration. Each of these has one box for the thread, made when it is asked for the first time.
+//! What follows a property holds its value in a box, and so does what a template or a style gives. Three kinds of values are the same for every object that has
+//! them: the default value of a property, a member of an enumeration, and a truth. Each of these has one box for the thread, made when it is asked for the first time.
 
 use super::hot_value::metadata_generation;
 use crate::{BoxedValue, FerroProperty, TypeInfo};
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
+use std::rc::Rc;
 
 /// Boxes by two numbers, in their order.
 type Boxes = Vec<((usize, usize), BoxedValue)>;
@@ -18,6 +19,7 @@ struct Defaults {
 
 crate::ferro_thread_local! {
     static MEMBERS: RefCell<Boxes> = const { RefCell::new(Vec::new()) };
+    static TRUTHS: [OnceCell<BoxedValue>; 2] = const { [const { OnceCell::new() }; 2] };
     static DEFAULTS: RefCell<Defaults> = const { RefCell::new(Defaults { generation: 0, boxes: Vec::new() }) };
 }
 
@@ -40,6 +42,12 @@ pub(crate) fn enum_member(members: usize, index: u32, make: impl FnOnce() -> Box
     });
     // At the end of the thread there are none any more.
     found.unwrap_or_else(|_| made())
+}
+
+/// The box of `value`.
+pub(crate) fn truth(value: bool) -> BoxedValue {
+    let make = || Rc::new(value) as BoxedValue;
+    TRUTHS.try_with(|truths| truths[usize::from(value)].get_or_init(make).clone()).unwrap_or_else(|_| make())
 }
 
 /// The default value of a styled property for a class.
@@ -76,7 +84,6 @@ pub(crate) fn default_value(property: &'static FerroProperty, class: &'static Ty
 mod tests {
     use super::*;
     use crate::layout::{HorizontalAlignment, Layoutable};
-    use std::rc::Rc;
 
     #[test]
     fn a_default_value_has_one_box_until_the_metadata_changes() {
