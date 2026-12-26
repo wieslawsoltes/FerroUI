@@ -170,7 +170,7 @@ impl Net {
                 4 => self.end(element, property, ferro_avalonia_slot_write(at, of.address, of.kind, from, 1, told), &room),
                 5 => self.end(element, property, ferro_avalonia_slot_clear(at, of.address, told), &room),
                 6 => {
-                    let number = ferro_avalonia_store_open(at, of.address, of.kind, priority);
+                    let number = ferro_avalonia_store_open(at, of.address, of.kind, priority, &Form::default());
                     assert_ne!(number, 0);
                     self.sources.borrow_mut().push((number, element * self.properties.len() + property));
                 }
@@ -297,7 +297,7 @@ pub(crate) fn a_member_of_an_enumeration_is_its_number() {
     // SAFETY: the addresses are those of an object and a property, and each value is a number.
     unsafe {
         let sources = [(BindingPriority::Style, 3i64), (BindingPriority::Template, 1)].map(|(priority, value)| {
-            let source = ferro_avalonia_store_open(object, of.address, of.kind, priority as i32);
+            let source = ferro_avalonia_store_open(object, of.address, of.kind, priority as i32, &Form::default());
             assert_eq!(ferro_avalonia_store_next(source, 2, (&raw const value).cast(), std::ptr::null_mut()), FERRO_OK);
             assert_eq!(read(), value);
             source

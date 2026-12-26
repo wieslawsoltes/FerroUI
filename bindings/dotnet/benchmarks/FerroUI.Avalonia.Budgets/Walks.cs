@@ -2,14 +2,18 @@ using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace FerroUI.Avalonia.Budgets;
 
-/// <summary>What an application reads of the trees of a window: the ways up and down, and what holds for an element and those above it.</summary>
+/// <summary>What an application reads of the trees of a window: the ways up and down, and what holds for an element and those above it. And what it makes, from
+/// one element to the window of a whole program.</summary>
 internal static partial class Operations
 {
     /// <summary>A window with rows of ten borders, and in the last place what is looked for. All are laid out.</summary>
@@ -47,8 +51,57 @@ internal static partial class Operations
         return new(() => run(window!), End) { Before = () => { End(); (window, _) = Show(Made(n / 10, OfPage)); } };
     }
 
+    /// <summary>Elements nobody shows, which a collection finds.</summary>
+    private static Case New<T>(int n, Func<T> make) where T : Control
+    {
+        var made = new T[n];
+        return new(() => { for (int i = 0; i < n; i++) made[i] = make(); }, () => Array.Clear(made));
+    }
+
+    /// <summary>The window of a program as many are: a menu, a list with a search, and fields for what is selected.</summary>
+    private static Window OfProgram(Model[] all)
+    {
+        var menu = new Menu { ItemsSource = (Control[])[new MenuItem { Header = "_File", ItemsSource = (Control[])[new MenuItem { Header = "_New..." }, new MenuItem { Header = "_Remove" }, new Separator(), new MenuItem { Header = "_Quit" }] }] };
+        var status = new TextBlock { Margin = new Thickness(12, 4), FontSize = 12, Opacity = .7, Text = "200 of 200" };
+        var search = new TextBox { Margin = new Thickness(0, 0, 0, 8) };
+        var list = new ListBox
+        {
+            ItemsSource = all,
+            SelectedIndex = 0,
+            ItemTemplate = new FuncDataTemplate<Model>(static (_, _) => new StackPanel
+            {
+                Children = { new TextBlock { [!TextBlock.TextProperty] = new Binding("Name") }, new TextBlock { FontSize = 12, Opacity = .7, [!TextBlock.TextProperty] = new Binding("Name") } },
+            }),
+        };
+        var fields = new StackPanel { Margin = new Thickness(12), Spacing = 8, DataContext = all[0] };
+        fields.Children.Add(new Border { Width = 96, Height = 96, CornerRadius = new CornerRadius(48), ClipToBounds = true, HorizontalAlignment = HorizontalAlignment.Left });
+        foreach (var name in (string[])["Name", "Mail", "Phone"])
+        {
+            fields.Children.Add(new TextBlock { Text = name });
+            fields.Children.Add(new TextBox { [!TextBox.TextProperty] = new Binding("Name") });
+        }
+        fields.Children.Add(new CheckBox { Content = "Favorite" });
+        Grid.SetColumn(fields, 1);
+        DockPanel.SetDock(menu, Dock.Top);
+        DockPanel.SetDock(status, Dock.Bottom);
+        DockPanel.SetDock(search, Dock.Top);
+        var content = new Grid { ColumnDefinitions = new ColumnDefinitions("260,*"), Children = { new DockPanel { Margin = new Thickness(12), Children = { search, list } }, fields } };
+        return new Window { Width = 760, Height = 480, Content = new DockPanel { Children = { menu, status, content } } };
+    }
+
+    /// <summary>Elements whose value comes from a model, at the priority of a style.</summary>
+    private static Case Bound(int n, Func<Model, Border[], Action> run) => InRows(n, (_, borders) =>
+    {
+        var model = new Model();
+        foreach (var b in borders) b.Bind(Layoutable.MinWidthProperty, new Binding("Size") { Source = model, Priority = BindingPriority.Style });
+        return run(model, borders);
+    });
+
     /// <summary>All operations, some of which are in more than one group.</summary>
     public static Operation[] Every => [.. new[] { All, Styles, s_walks, s_uses, s_media }.SelectMany(static group => group).DistinctBy(static one => one.Name)];
+
+    /// <summary>Those with a text in their name, which is the whole name where the text ends with <c>$</c>.</summary>
+    public static Operation[] Find(string? text) => [.. Every.Where(one => text is null || one.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || text.EndsWith('$') && one.Name.Equals(text[..^1], StringComparison.OrdinalIgnoreCase))];
 
     private static readonly Operation[] s_walks =
     [
@@ -69,6 +122,20 @@ internal static partial class Operations
         new("walk: the pointer is over it", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.IsPointerOver) s_sink++; })),
         new("walk: whether the window is above", static n => InRows(n, static (window, borders) => () => { foreach (var b in borders) if (window.IsVisualAncestorOf(b)) s_sink++; })),
         new("walk: what has two elements in it", static n => InRows(n, static (_, borders) => () => { var last = borders[^1]; foreach (var b in borders) if (b.FindCommonVisualAncestor(last) != null) s_sink++; })),
+        new("make a control", static n => New(n, static () => new Control())),
+        new("make a text block", static n => New(n, static () => new TextBlock())),
+        new("make a button", static n => New(n, static () => new Button())),
+        new("make the window of a program, show it and close it", static n =>
+        {
+            var all = Enumerable.Range(1, 200).Select(static i => new Model { Name = $"Person {i:000}" }).ToArray();
+            return new(() => { for (int i = 0; i < n / 100; i++) { var window = OfProgram(all); window.Show(); window.UpdateLayout(); Close(window)(); } }, static () => { });
+        }, .01),
+        new("bind: a stronger value over a bound one, and away again", static n => Bound(n, static (_, borders) => () => { foreach (var b in borders) b.SetValue(Layoutable.MinWidthProperty, 20d, BindingPriority.StyleTrigger)!.Dispose(); })),
+        new("bind: the model changes under a stronger value", static n => Bound(n, static (model, borders) =>
+        {
+            foreach (var b in borders) b.SetValue(Layoutable.MinWidthProperty, 20d, BindingPriority.StyleTrigger);
+            return () => model.Size = ++s_value % 50;
+        })),
         new("read: what a scroll viewer shows", static n => Reading<ScrollViewer>(n, static viewer => { if (viewer.Viewport.Width <= viewer.Extent.Width) s_sink++; })),
         new("read: whether a button is pressed", static n => Reading<Button>(n, static button => { if (!button.IsPressed) s_sink++; })),
     ];

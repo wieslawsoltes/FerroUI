@@ -503,7 +503,7 @@
     },
     "Avalonia.Base/Styling/StyleBase.cs": {
       "only": {
-        "StyleBase": "_children _resources _setters _animations Children Setters Animations IStyle.Children Add(SetterBase) Add(IStyle) IAddChild.AddChild(object)"
+        "StyleBase": "_children _resources _setters _animations HasSettersOrAnimations Children Setters Animations IStyle.Children Add(SetterBase) Add(IStyle) IAddChild.AddChild(object)"
       },
       "replace": {
         "private StyleChildren? _children;": "private AvaloniaList<IStyle>? _children;",

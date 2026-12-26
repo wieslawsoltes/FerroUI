@@ -41,7 +41,7 @@ internal static class Times
     public static int Measure(string file, string? only, double seconds, bool write)
     {
         var known = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Timed>>(File.ReadAllText(file))! : [];
-        var results = Sample((only is null ? Operations.All : Operations.Every.Where(o => o.Name.Contains(only, StringComparison.OrdinalIgnoreCase))).ToArray(), seconds);
+        var results = Sample(only is null ? Operations.All : Operations.Find(only), seconds);
         Console.WriteLine($"{"ns for each thing, of " + Size,-66} {"least",10} {"middle",10} {"middle half",20} {"bytes",8} {"instructions",13} {"in all",9}   before");
         foreach (var (name, samples) in results)
         {
@@ -112,7 +112,7 @@ internal static class Times
     public static int AddSamples(string file, string? only, double seconds)
     {
         var all = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Samples>>(File.ReadAllText(file))! : [];
-        foreach (var (name, samples) in Sample(Operations.Every.Where(o => only is null || o.Name.Contains(only, StringComparison.OrdinalIgnoreCase)).ToArray(), seconds))
+        foreach (var (name, samples) in Sample(Operations.Find(only), seconds))
             if (all.TryGetValue(name, out var before)) { before.Times.AddRange(samples.Times); before.Bytes.AddRange(samples.Bytes); before.Instructions.AddRange(samples.Instructions); }
             else all[name] = samples;
         File.WriteAllText(file, JsonSerializer.Serialize(all));

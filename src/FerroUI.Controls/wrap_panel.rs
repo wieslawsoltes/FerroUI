@@ -170,21 +170,22 @@ impl LayoutableImpl for WrapPanel {
                 if item_height_set { item_height } else { child.desired_size().height },
             );
 
-            let next_spacing = if item_exists && child.is_visible() { item_spacing } else { 0.0 };
+            let spaced = is_spaced(child, item_spacing);
+            let next_spacing = if item_exists && spaced { item_spacing } else { 0.0 };
             if greater_than(use_layout_rounding, cur_line_size.u + child_size.u + next_spacing, uv_constraint.u) {
                 // Need to switch to another line
                 panel_size.u = max(cur_line_size.u, panel_size.u);
                 panel_size.v += cur_line_size.v + (if line_exists { line_spacing } else { 0.0 });
                 cur_line_size = child_size;
 
-                item_exists = child.is_visible();
+                item_exists = spaced;
                 line_exists = true;
             } else {
                 // Continue to accumulate a line
                 cur_line_size.u += child_size.u + next_spacing;
                 cur_line_size.v = max(child_size.v, cur_line_size.v);
 
-                item_exists |= child.is_visible(); // keep true
+                item_exists |= spaced; // keep true
             }
         }
 
@@ -252,7 +253,8 @@ impl LayoutableImpl for WrapPanel {
                 if item_height_set { item_height } else { child.desired_size().height },
             );
 
-            let next_spacing = if item_exists && child.is_visible() { item_spacing } else { 0.0 };
+            let spaced = is_spaced(child, item_spacing);
+            let next_spacing = if item_exists && spaced { item_spacing } else { 0.0 };
             if greater_than(use_layout_rounding, cur_line_size.u + child_size.u + next_spacing, uv_final_size.u) {
                 // Need to switch to another line
                 accumulated_v += if line_exists { line_spacing } else { 0.0 }; // add spacing to arrange line first
@@ -262,14 +264,16 @@ impl LayoutableImpl for WrapPanel {
 
                 first_in_line = i;
 
-                item_exists = child.is_visible();
+                // Asked again: the code of a program that runs while the line above is arranged
+                // can show or hide the item.
+                item_exists = is_spaced(child, item_spacing);
                 line_exists = true;
             } else {
                 // Continue to accumulate a line
                 cur_line_size.u += child_size.u + next_spacing;
                 cur_line_size.v = max(child_size.v, cur_line_size.v);
 
-                item_exists |= child.is_visible(); // keep true
+                item_exists |= spaced; // keep true
             }
         }
 
@@ -385,8 +389,26 @@ impl LineArrangement<'_> {
         } else {
             Rect::new(accumulated_v, u, line_v, layout_slot_u)
         });
-        u + layout_slot_u + (if child.is_visible() { spacing } else { 0.0 })
+        u + layout_slot_u + (if is_spaced(child, spacing) { spacing } else { 0.0 })
     }
+}
+
+/// Whether `spacing` goes between the item and its neighbours: a visible item has it, a hidden one
+/// does not. Without a spacing the answer changes nothing, and the item is not asked.
+#[inline]
+fn is_spaced(child: &Control, spacing: f64) -> bool {
+    if spacing == 0.0 {
+        return false;
+    }
+    #[cfg(test)]
+    ITEMS_ASKED.with(|asked| asked.set(asked.get() + 1));
+    child.is_visible()
+}
+
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How often an item was asked whether it is visible, for the spacing beside it.
+    pub(crate) static ITEMS_ASKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 fn greater_than(use_layout_rounding: bool, value1: f64, value2: f64) -> bool {

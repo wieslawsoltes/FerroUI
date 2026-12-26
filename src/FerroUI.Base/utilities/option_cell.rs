@@ -1,6 +1,31 @@
+use crate::rendering::composition::CompositionDrawListVisual;
 use crate::type_system::{ObjectType, Ref, WeakRef};
 use std::cell::Cell;
 use std::fmt;
+use std::rc::{Rc, Weak};
+use std::sync::Arc;
+
+/// A handle to something counted: a clone of it raises a count of what it points to.
+///
+/// The list below is the whole of it. A type a program names is never in it, so what
+/// [`OptionCell::get`] does for a clone that reads its own cell holds for every such type.
+///
+/// # Safety
+/// The clone runs no code but that, so it reaches no [`OptionCell`].
+pub(crate) unsafe trait CountedHandle: Clone {}
+
+// SAFETY: the clone of each is the one of the standard library, which raises a count.
+unsafe impl<T: ?Sized> CountedHandle for Rc<T> {}
+// SAFETY: as above.
+unsafe impl<T: ?Sized> CountedHandle for Weak<T> {}
+// SAFETY: as above.
+unsafe impl<T: ?Sized> CountedHandle for Arc<T> {}
+// SAFETY: an `Rc` and markers without a size or a value of their own.
+unsafe impl<T: ObjectType> CountedHandle for Ref<T> {}
+// SAFETY: a `Weak` and markers.
+unsafe impl<T: ObjectType> CountedHandle for WeakRef<T> {}
+// SAFETY: an `Rc`.
+unsafe impl CountedHandle for CompositionDrawListVisual {}
 
 /// A field that holds an optional handle (an `Rc`, an `Arc`, or a value made
 /// of them) and is read by cloning it.
@@ -96,10 +121,32 @@ impl<T: ObjectType> OptionCell<WeakRef<T>> {
     }
 }
 
+impl<T> OptionCell<T> {
+    /// What [`get`](Self::get) gives, of a handle: it is cloned where it is, not taken out and
+    /// put back. This is the read for a cell every element is asked for in a layout pass.
+    #[inline]
+    pub(crate) fn handle(&self) -> Option<T>
+    where
+        T: CountedHandle,
+    {
+        // SAFETY: the clone of a counted handle reaches no cell, so nothing writes this one while
+        // the handle is read.
+        unsafe { self.peek() }.cloned()
+    }
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How often a read took the value out of its cell and put it back.
+    pub(crate) static READ_BY_TAKING: Cell<u32> = const { Cell::new(0) };
+}
+
 impl<T: Clone> OptionCell<T> {
     /// A clone of the value.
     #[inline]
     pub fn get(&self) -> Option<T> {
+        #[cfg(test)]
+        READ_BY_TAKING.with(|reads| reads.set(reads.get() + 1));
         let value = self.value.take();
         let result = value.clone();
         self.value.set(value);
@@ -123,6 +170,9 @@ impl<T: Clone + fmt::Debug> fmt::Debug for OptionCell<T> {
 #[cfg(test)]
 mod tests {
     use super::OptionCell;
+    use crate::layout::{LayoutHelper, Layoutable};
+    use crate::threading::Dispatcher;
+    use crate::tree_tests::{TestRoot, TestSource};
     use crate::{FerroObject, WeakRef};
     use std::cell::RefCell;
     use std::mem::size_of;
@@ -159,6 +209,71 @@ mod tests {
         drop(read);
         assert_eq!(cell.get().map(|value| value.name().to_string()).as_deref(), Some("first"));
         assert_eq!(Rc::strong_count(&item), 2);
+    }
+
+    /// A value whose clone reads the cell it is in finds nothing there: it is taken out for the read.
+    #[test]
+    fn a_value_whose_clone_reads_its_cell_finds_the_cell_empty() {
+        struct ReadsItsCell {
+            cell: Rc<OptionCell<ReadsItsCell>>,
+            found: Rc<RefCell<Vec<bool>>>,
+        }
+
+        impl Clone for ReadsItsCell {
+            fn clone(&self) -> Self {
+                self.found.borrow_mut().push(self.cell.is_some());
+                Self { cell: self.cell.clone(), found: self.found.clone() }
+            }
+        }
+
+        let cell = Rc::new(OptionCell::new());
+        let found = Rc::new(RefCell::new(Vec::new()));
+        cell.set(Some(ReadsItsCell { cell: cell.clone(), found: found.clone() }));
+
+        assert!(cell.get().is_some());
+        assert_eq!(*found.borrow(), [false]);
+        assert!(cell.is_some());
+
+        cell.set(None);
+    }
+
+    #[test]
+    fn a_handle_is_cloned_where_it_is() {
+        let read_by_taking = || super::READ_BY_TAKING.with(|reads| reads.replace(0));
+        let item: Rc<dyn Named> = Rc::new(Item("first"));
+        let cell = OptionCell::new();
+        assert!(cell.handle().is_none());
+        cell.set(Some(item.clone()));
+        read_by_taking();
+
+        let read = cell.handle().expect("the handle that was set");
+        assert!(Rc::ptr_eq(&read, &item));
+        assert_eq!(Rc::strong_count(&item), 3);
+        assert_eq!(read_by_taking(), 0);
+        assert!(cell.get().is_some());
+        assert_eq!(read_by_taking(), 1);
+
+        drop(read);
+        assert_eq!(Rc::strong_count(&item), 2);
+        assert!(cell.is_some());
+    }
+
+    /// Layout and the renderer ask every element for these.
+    #[test]
+    fn the_handles_of_an_element_are_read_where_they_are() {
+        let _scope = Dispatcher::unit_test_scope();
+        let root = TestRoot::new();
+        let source = TestSource::new(root.clone(), 1.5);
+        let element = Layoutable::new();
+        root.visual_children().add(element.clone().upcast());
+        root.set_presentation_source_for_root_visual(Some(source.clone()));
+        super::READ_BY_TAKING.with(|reads| reads.set(0));
+
+        assert_eq!(LayoutHelper::get_layout_scale(&element), 1.5);
+        assert!(!element.has_composition_visual() && element.own_composition_visual().is_none());
+        assert!(!element.has_composition_item() && element.composition_item().is_none());
+        assert!(element.child_composition_visual().is_none());
+        assert_eq!(super::READ_BY_TAKING.with(|reads| reads.get()), 0);
     }
 
     #[test]

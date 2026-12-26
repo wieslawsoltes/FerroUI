@@ -33,10 +33,10 @@ mod names;
 mod set;
 pub(super) mod table;
 
-pub(crate) use names::{bit, class_number, epoch as names_epoch, Mask};
+pub(crate) use names::{bit, class_number, epoch as names_epoch, text_mark, Mask};
 use set::Key;
 use set::RuleEntry;
-pub(crate) use set::{is_on, set_on, By, Change, Edge, EntryKind, On, Place, Rule, StateRef, StyleSet, StyleState, Winner};
+pub(crate) use set::{is_on, set_on, AskedClasses, By, Change, Edge, EntryKind, On, Place, Rule, StateRef, StyleSet, StyleState, Winner};
 
 use super::activators::IStyleActivator;
 use super::{
@@ -164,6 +164,9 @@ type RuleSet = (Option<Rc<StyleSet>>, SmallVec<[Rc<Rule>; 2]>);
 
 /// The rules of an element that turn by an activator of its own.
 pub(crate) type Activated = (Rc<Rule>, Rc<dyn IStyleActivator>);
+
+/// Those of one element: few have more than one.
+pub(crate) type ActivatedRules = SmallVec<[Activated; 1]>;
 
 /// What an element asks for, in a form that is compared at once: the facts, the themes and the hosts.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -552,7 +555,7 @@ pub(crate) enum Given {
     NothingForItsKind,
     /// The rules there are for elements like it are not for this one.
     Nothing,
-    Rules(Rc<StyleSet>, Vec<Activated>),
+    Rules(Rc<StyleSet>, ActivatedRules),
 }
 
 /// The rules for an element, where one like it asked for them before. `lists`: the lists above it that have styles for its kind.
@@ -1016,13 +1019,13 @@ pub(crate) fn find(
     parent_theme: Option<&Ref<ControlTheme>>,
     above: &[StyleHostRef],
     has_own: bool,
-) -> Result<(Option<Rc<StyleSet>>, Vec<Activated>), OneByOne> {
+) -> Result<(Option<Rc<StyleSet>>, ActivatedRules), OneByOne> {
     let asks = Asks::new(facts(element), theme_number(theme), theme_number(parent_theme), above);
     let list = match asks.as_ref().and_then(last_found) {
         Some(list) => list,
         None => find_joined(element, theme, parent_theme, above)?,
     };
-    let mut activated = Vec::new();
+    let mut activated = ActivatedRules::new();
     let found = if list.items.is_empty() { None } else { list.resolve(element, &mut activated)? };
     if !has_own {
         return Ok((found, activated));
@@ -1094,7 +1097,7 @@ impl RuleList {
         if self.open.is_empty() {
             // Without open styles there is one set, made for the first element.
             if let Some((_, (set, _))) = self.sets.borrow().first() {
-                return Some(set.as_ref().map_or(Given::Nothing, |set| Given::Rules(set.clone(), Vec::new())));
+                return Some(set.as_ref().map_or(Given::Nothing, |set| Given::Rules(set.clone(), ActivatedRules::new())));
             }
         } else if self.open.len() == self.items.len() && self.open.iter().all(|open| open.above_test.is_some() && open.style.upgrade().is_some()) {
             // Rules that ask for classes above have a rule here exactly where one could match: no activator is made to know.
@@ -1105,13 +1108,13 @@ impl RuleList {
                 return Some(Given::Nothing);
             }
         }
-        let mut activated = Vec::new();
+        let mut activated = ActivatedRules::new();
         let set = self.resolve(element, &mut activated).ok()?;
         Some(set.map_or(Given::Nothing, |set| Given::Rules(set, activated)))
     }
 
     /// The set of an element: the open styles are matched, in their order.
-    fn resolve(&self, element: &StyledElement, activated: &mut Vec<Activated>) -> Result<Option<Rc<StyleSet>>, OneByOne> {
+    fn resolve(&self, element: &StyledElement, activated: &mut ActivatedRules) -> Result<Option<Rc<StyleSet>>, OneByOne> {
         let mut key: SmallVec<[u8; 8]> = SmallVec::new();
         let mut activators: SmallVec<[Rc<dyn IStyleActivator>; 2]> = SmallVec::new();
         for open in self.open.iter() {
@@ -1779,13 +1782,13 @@ impl IClassesChangedListener for ParentClasses {
 pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&ParentClasses>, open: SmallVec<[u64; 1]>) -> StateRef {
     #[cfg(test)]
     STATES_ASKED.set(STATES_ASKED.get() + 1);
-    let own = owner.downcast_ref::<StyledElement>().filter(|_| set.asked() != 0).and_then(StyledElement::classes_if_created);
+    let own = owner.downcast_ref::<StyledElement>().filter(|_| !set.asked().is_none()).and_then(StyledElement::classes_if_created);
     let parent = parent.filter(|_| set.asks_parent());
     let mut key = Key { open, ..Key::default() };
     let mut is_twice = parent.is_some_and(|parent| parent.former.is_some());
     for (is_parent, classes) in [(false, own), (true, parent.map(|parent| &parent.classes))] {
         if let Some(classes) = classes {
-            let (mask, has_twice) = classes.mask();
+            let (mask, has_twice) = classes.mask_for(if is_parent { u64::MAX } else { set.asked().marks });
             is_twice |= has_twice;
             set.add_classes(&mut key, is_parent, mask, &classes.high());
         }

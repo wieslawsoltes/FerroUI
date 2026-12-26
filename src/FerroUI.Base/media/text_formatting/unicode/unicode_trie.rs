@@ -16,7 +16,7 @@
 // Copied from: https://github.com/toptensoftware/RichTextKit
 
 use super::unicode_trie_builder_constants::{
-    DATA_GRANULARITY, DATA_MASK, INDEX_1_OFFSET, INDEX_2_BLOCK_LENGTH, INDEX_2_BMP_LENGTH, INDEX_2_MASK, INDEX_SHIFT, LSCP_INDEX_2_OFFSET,
+    DATA_GRANULARITY, DATA_MASK, INDEX_1_OFFSET, INDEX_2_BLOCK_LENGTH, INDEX_2_BMP_LENGTH, INDEX_2_MASK, INDEX_SHIFT,
     OMITTED_BMP_INDEX_1_LENGTH, SHIFT_1, SHIFT_2,
 };
 
@@ -24,6 +24,10 @@ use super::unicode_trie_builder_constants::{
 ///
 /// The index and the data are one array, as in the original, of 16 bits here: the index has places in the array, and the data the numbers of
 /// `values`, of which a table has a few hundred. The values themselves for each place would take twice the memory (docs/binary-size.md, section 4.44).
+///
+/// The original keeps two values for a lead surrogate: at its place in the index that of the code unit, which only a reader of UTF-16 could ask
+/// for, and that of the code point in a section of its own, which it tests every code point for. Here the code point's is at its place
+/// (`scripts/convert-unicode-tries.py`, `UnicodeTrieBuilder::freeze`), so all of the BMP is looked up in one way.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct UnicodeTrie<'a> {
     entries: &'a [u16],
@@ -61,22 +65,19 @@ impl<'a> UnicodeTrie<'a> {
         Self { entries, values, high_start, error_value }
     }
 
+    /// The entries, the values and the first code point of those at the end that have one value.
+    #[cfg(test)]
+    pub(super) fn parts(&self) -> (&'a [u16], &'a [u32], u32) {
+        (self.entries, self.values, self.high_start as u32)
+    }
+
     /// Get the value for a code point as stored in the trie.
     #[inline(always)]
     pub(crate) fn get(&self, code_point: u32) -> u32 {
         // Every place read here was checked by `new`, for all code points.
-        let block = if code_point < 0x0d800 || (code_point > 0x0dbff && code_point <= 0x0ffff) {
-            // Ordinary BMP code point, excluding leading surrogates.
+        let block = if code_point <= 0xffff {
             // BMP uses a single level lookup.  BMP index starts at offset 0 in the Trie2 index.
             code_point >> SHIFT_2
-        } else if code_point <= 0xffff {
-            // Lead Surrogate Code Point.  A Separate index section is stored for
-            // lead surrogate code units and code points.
-            //   The main index has the code unit data.
-            //   For this function, we need the code point data.
-            // Note: this expression could be refactored for slightly improved efficiency, but
-            //       surrogate code points will be so rare in practice that it's not worth it.
-            LSCP_INDEX_2_OFFSET as u32 + ((code_point - 0xd800) >> SHIFT_2)
         } else if code_point < self.high_start as u32 {
             // Supplemental code point, use two-level lookup.
             let index_1 = (INDEX_1_OFFSET - OMITTED_BMP_INDEX_1_LENGTH) as u32 + (code_point >> SHIFT_1);

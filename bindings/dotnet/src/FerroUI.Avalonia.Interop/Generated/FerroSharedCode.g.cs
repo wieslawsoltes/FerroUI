@@ -46,8 +46,7 @@ public static unsafe class FerroWays
 {
     private static readonly TreePlaces s_places = Read();
     private static readonly nint s_object = (nint)s_places.Object;
-    private static readonly nint s_isRoot = (nint)s_places.IsRoot;
-    private static readonly nint s_isAboveKnown = (nint)s_places.IsAboveKnown;
+    private static readonly nint s_treeMarks = (nint)s_places.TreeMarks;
     private static readonly nint s_visualParent = (nint)s_places.VisualParent;
     private static readonly nint s_parent = (nint)s_places.Parent;
 
@@ -73,7 +72,7 @@ public static unsafe class FerroWays
     /// <summary>Whether what is above a root is the host FerroUI has a window in: for .NET nothing is above
     /// a root but what it put it into itself.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool IsHost(byte* element, byte* above) => *((byte*)element + s_isRoot) != 0 && FerroTrees.Record((nint)above)->Class == 0;
+    private static bool IsHost(byte* element, byte* above) => (*((byte*)element + s_treeMarks) & 8) != 0 && FerroTrees.Record((nint)above)->Class == 0;
 
     /// <summary>The next one on the way, null at its end.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -84,8 +83,13 @@ public static unsafe class FerroWays
     }
 
     /// <summary>.NET has a reference to what is above an element from now on, until FerroUI says that it is
-    /// another one (<c>moved</c>).</summary>
-    public static void Know(byte* element) => *((byte*)element + s_isAboveKnown) = 1;
+    /// another one (<c>moved</c>). Only the thread of the interface may say so: the byte is part of a word
+    /// FerroUI writes there.</summary>
+    public static void Know(byte* element)
+    {
+        var marks = (byte*)element + s_treeMarks;
+        *marks = (byte)((uint)*marks | 4);
+    }
 
     /// <summary>How many steps up the visual tree or the logical one it is from an element to another one: 0
     /// to itself, and -1 where that is not above it.</summary>

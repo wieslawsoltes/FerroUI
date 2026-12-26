@@ -484,6 +484,13 @@ impl Animatable {
         }
     }
 
+    /// [`disable_transitions`](Self::disable_transitions) for an object that is being made: it has none yet, so there is nothing to end.
+    #[inline]
+    pub(crate) fn start_without_transitions(&self) {
+        debug_assert!(self.transition_data().is_none(), "an object that is made has no transitions");
+        self.transitions_enabled.set(false);
+    }
+
     /// Disables transitions for the object.
     ///
     /// This is called when the object is detached from the visual tree.
@@ -491,7 +498,6 @@ impl Animatable {
         if self.transitions_enabled.get() {
             self.transitions_enabled.set(false);
 
-            // Every element is here once when it is made, without any.
             let Some(data) = self.transition_data() else { return };
             let subscriptions = data.collection_subscriptions.take();
             for (transitions, token) in &subscriptions {

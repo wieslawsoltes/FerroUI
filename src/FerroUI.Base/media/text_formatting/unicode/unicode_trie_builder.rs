@@ -366,7 +366,11 @@ impl UnicodeTrieBuilder {
         // write the index-2 array values shifted right by INDEX_SHIFT, after adding dataMove
         let mut i: i32 = 0;
         while i < INDEX_2_BMP_LENGTH {
-            data.push(((self.index2[ix(i)] + data_move) >> INDEX_SHIFT) as u32);
+            // Upstream has the code units of the lead surrogates here, and their code points in the section after the BMP. `get` asks for
+            // code points alone: they are at their own place.
+            let is_lead = (0xd800 >> SHIFT_2..0xdc00 >> SHIFT_2).contains(&i);
+            let from = if is_lead { LSCP_INDEX_2_OFFSET - (0xd800 >> SHIFT_2) + i } else { i };
+            data.push(((self.index2[ix(from)] + data_move) >> INDEX_SHIFT) as u32);
             i += 1;
         }
 

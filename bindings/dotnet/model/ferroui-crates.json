@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
-  "total_public_types": 13117,
-  "total_public_functions": 75568,
+  "total_public_types": 13134,
+  "total_public_functions": 75666,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -129,9 +129,9 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 8,
-      "source_lines": 2226,
+      "source_lines": 2311,
       "public_type_count": 11,
-      "public_fn_count": 35,
+      "public_fn_count": 37,
       "sample_types": [
         "BuildTarget",
         "CacheOptions",
@@ -149,6 +149,7 @@
         "as_array",
         "as_str",
         "build_cargo_plan",
+        "check_android_apk_vrooom_guardrail",
         "check_host_preservation",
         "check_single_root_unit",
         "check_target_normal_coherence",
@@ -162,14 +163,13 @@
         "find_on_path",
         "format_shell_invocation",
         "get",
+        "is_forbidden_android_apk_vrooom_library",
         "label",
         "locate_browser_tools_dir",
         "merge_basedirs",
         "normalize_args",
         "parse",
-        "parse_cargo_command",
-        "parse_group_spec",
-        "parse_metadata_json"
+        "parse_cargo_command"
       ]
     },
     {
@@ -685,9 +685,9 @@
         "vulkan"
       ],
       "rs_files": 102,
-      "source_lines": 31763,
+      "source_lines": 31809,
       "public_type_count": 70,
-      "public_fn_count": 176,
+      "public_fn_count": 177,
       "sample_types": [
         "ActivityResultHandler",
         "AndroidActivatableLifetime",
@@ -945,9 +945,9 @@
         "values-on-any-thread"
       ],
       "rs_files": 1847,
-      "source_lines": 533951,
+      "source_lines": 534926,
       "public_type_count": 2573,
-      "public_fn_count": 5498,
+      "public_fn_count": 5502,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1607,7 +1607,7 @@
         "region"
       ],
       "rs_files": 8,
-      "source_lines": 174874,
+      "source_lines": 174870,
       "public_type_count": 211,
       "public_fn_count": 11998,
       "sample_types": [
@@ -1790,9 +1790,9 @@
         "wizard"
       ],
       "rs_files": 69,
-      "source_lines": 110784,
+      "source_lines": 110858,
       "public_type_count": 71,
-      "public_fn_count": 7848,
+      "public_fn_count": 7854,
       "sample_types": [
         "ColumnarTable",
         "FerroChartsNumericRange",
@@ -2143,9 +2143,9 @@
         "x11"
       ],
       "rs_files": 130,
-      "source_lines": 129658,
-      "public_type_count": 202,
-      "public_fn_count": 9142,
+      "source_lines": 130341,
+      "public_type_count": 203,
+      "public_fn_count": 9192,
       "sample_types": [
         "FerroAndroidAndroidBackEvent",
         "FerroAndroidAndroidOverlayLayoutParams",
@@ -2197,6 +2197,8 @@
         "accessibility_scroll_direction_to",
         "advanced_feature_flags_from",
         "advanced_feature_flags_to",
+        "ahb_ref_count_state_from",
+        "ahb_ref_count_state_to",
         "alignment_from",
         "alignment_to",
         "android_back_gesture_phase_from",
@@ -2210,9 +2212,7 @@
         "attribute_layout_from",
         "attribute_layout_to",
         "authentication_method_from",
-        "authentication_method_to",
-        "autofill_text_content_type_from",
-        "autofill_text_content_type_to"
+        "authentication_method_to"
       ]
     },
     {
@@ -2232,7 +2232,7 @@
         "text-menu"
       ],
       "rs_files": 1251,
-      "source_lines": 451545,
+      "source_lines": 451618,
       "public_type_count": 1154,
       "public_fn_count": 4997,
       "sample_types": [
@@ -6120,9 +6120,9 @@
         "hot-reload"
       ],
       "rs_files": 19,
-      "source_lines": 2016,
+      "source_lines": 2055,
       "public_type_count": 14,
-      "public_fn_count": 20,
+      "public_fn_count": 21,
       "sample_types": [
         "Binding",
         "ContainerQueryGrammar",
@@ -6141,6 +6141,7 @@
       ],
       "sample_functions": [
         "add",
+        "add_resource",
         "add_value",
         "apply_bindings",
         "encode",
@@ -6228,9 +6229,9 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 30466,
+      "source_lines": 30620,
       "public_type_count": 157,
-      "public_fn_count": 431,
+      "public_fn_count": 439,
       "sample_types": [
         "AddChildOfOn",
         "BindingPathImport",
@@ -6275,6 +6276,7 @@
       ],
       "sample_functions": [
         "active_theme_units",
+        "actual_theme_variant",
         "add",
         "add_color_resources",
         "add_corner_radius_resources",
@@ -6296,8 +6298,7 @@
         "add_packed_static_brushes",
         "add_packed_string_resources",
         "add_packed_thickness_resources",
-        "add_resource_aliases",
-        "add_setter"
+        "add_resource_aliases"
       ]
     },
     {
@@ -6542,12 +6543,13 @@
         "controls"
       ],
       "rs_files": 1,
-      "source_lines": 770,
-      "public_type_count": 5,
+      "source_lines": 810,
+      "public_type_count": 6,
       "public_fn_count": 26,
       "sample_types": [
         "AndroidFrameStream",
         "AndroidHardwareBufferFrame",
+        "AndroidHardwareBufferFrameDescriptor",
         "AndroidHardwareBufferImporter",
         "AndroidHardwareBufferSource",
         "AndroidSurfaceSource"
@@ -6734,7 +6736,7 @@
         "controls"
       ],
       "rs_files": 1,
-      "source_lines": 546,
+      "source_lines": 550,
       "public_type_count": 2,
       "public_fn_count": 5,
       "sample_types": [
@@ -8172,7 +8174,7 @@
         "simd"
       ],
       "rs_files": 46,
-      "source_lines": 27878,
+      "source_lines": 27942,
       "public_type_count": 90,
       "public_fn_count": 386,
       "sample_types": [
@@ -8533,16 +8535,17 @@
         "default",
         "text-quality-example"
       ],
-      "rs_files": 52,
-      "source_lines": 40990,
-      "public_type_count": 41,
-      "public_fn_count": 151,
+      "rs_files": 53,
+      "source_lines": 41262,
+      "public_type_count": 42,
+      "public_fn_count": 156,
       "sample_types": [
         "DirectOpenTypeTextShaper",
         "DirectOtStats",
         "ExternalImage",
         "PathBuilder",
         "PathData",
+        "ProGpuAndroidHardwareBufferContract",
         "ProGpuApplicationExtensions",
         "ProGpuBitmap",
         "ProGpuBrowserExternalObjectsFeature",
@@ -8576,8 +8579,7 @@
         "ProGpuTypeface",
         "RunGlyph",
         "SceneBuildError",
-        "SceneBuilder",
-        "SceneCompleteCallback"
+        "SceneBuilder"
       ],
       "sample_functions": [
         "add_analytic_mask_chain",
@@ -8618,7 +8620,7 @@
         "default"
       ],
       "rs_files": 46,
-      "source_lines": 40256,
+      "source_lines": 40291,
       "public_type_count": 29,
       "public_fn_count": 136,
       "sample_types": [
@@ -9552,9 +9554,9 @@
         "wgpu31"
       ],
       "rs_files": 21,
-      "source_lines": 7816,
-      "public_type_count": 34,
-      "public_fn_count": 74,
+      "source_lines": 7901,
+      "public_type_count": 36,
+      "public_fn_count": 75,
       "sample_types": [
         "BrushSampling",
         "BrushShader",
@@ -9579,11 +9581,13 @@
         "Scene3DBlend",
         "Scene3DDeviceTexture",
         "Scene3DDeviceTextures",
+        "Scene3DExecutionTier",
         "Scene3DGpuCounters",
         "Scene3DImage",
         "Scene3DOutputCache",
         "Scene3DPipelineKey",
         "Scene3DRenderReport",
+        "Scene3DSoftwareGpuDriver",
         "Scene3DTarget",
         "Scene3DTextureCounters",
         "Scene3DViewport",
@@ -9598,6 +9602,7 @@
         "brush_point",
         "brush_textures_read",
         "brush_uniforms_stride",
+        "classify_scene3d_adapter",
         "clear",
         "clear_caches",
         "color_uniform",
@@ -9614,8 +9619,7 @@
         "gpu_counters",
         "gradient_t",
         "gradient_texture_coordinate",
-        "identity",
-        "image_coordinate"
+        "identity"
       ]
     },
     {
@@ -10955,10 +10959,10 @@
         "media3d",
         "wgpu-device"
       ],
-      "rs_files": 98,
-      "source_lines": 52487,
-      "public_type_count": 95,
-      "public_fn_count": 190,
+      "rs_files": 99,
+      "source_lines": 52823,
+      "public_type_count": 97,
+      "public_fn_count": 199,
       "sample_types": [
         "CombinedGeometryImpl",
         "CreateInfo",
@@ -10997,9 +11001,9 @@
         "SurfaceRenderTargetCreateInfo",
         "TransformedGeometryImpl",
         "VelloActiveTileMask",
+        "VelloAndroidHardwareBufferContract",
         "VelloApplicationExtensions",
-        "VelloBackdrop",
-        "VelloContext"
+        "VelloBackdrop"
       ],
       "sample_functions": [
         "active_tile_ratio",
@@ -11190,10 +11194,13 @@
         "scene3d"
       ],
       "rs_files": 40,
-      "source_lines": 13364,
-      "public_type_count": 155,
-      "public_fn_count": 199,
+      "source_lines": 14279,
+      "public_type_count": 163,
+      "public_fn_count": 210,
       "sample_types": [
+        "AhbRefCountState",
+        "AndroidHardwareBufferCapabilities",
+        "AndroidHardwareBufferImageSpec",
         "IVulkanContextExternalObjectsFeature",
         "IVulkanDevice",
         "IVulkanDeviceFactory",
@@ -11206,6 +11213,7 @@
         "IVulkanRenderSession",
         "IVulkanRenderTarget",
         "IVulkanRenderTargetPlatformSurface",
+        "ImportedAndroidHardwareBuffer",
         "OffscreenFramePresentation",
         "OffscreenVulkanGraphics",
         "OffscreenVulkanOptions",
@@ -11218,6 +11226,7 @@
         "Scene3DVkTarget",
         "Scene3DVkTexture",
         "Scene3DVkViewport",
+        "SyncFdOwnership",
         "Utf8BufferArray",
         "Version",
         "VkAccessFlags",
@@ -11228,12 +11237,7 @@
         "VkBufferUsageFlags",
         "VkColorSpaceKHR",
         "VkCommandBuffer",
-        "VkCommandBufferAllocateInfo",
-        "VkCommandBufferBeginInfo",
-        "VkCommandBufferLevel",
-        "VkCommandBufferUsageFlags",
-        "VkCommandPool",
-        "VkCommandPoolCreateFlags"
+        "VkCommandBufferAllocateInfo"
       ],
       "sample_functions": [
         "abandon",
@@ -11276,8 +11280,8 @@
         "printing"
       ],
       "rs_files": 98,
-      "source_lines": 26079,
-      "public_type_count": 172,
+      "source_lines": 26257,
+      "public_type_count": 174,
       "public_fn_count": 394,
       "sample_types": [
         "Anchors",
@@ -12361,5 +12365,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "289037f0fe6642ee"
+  "catalog_fingerprint": "7553becd16e2748d"
 }

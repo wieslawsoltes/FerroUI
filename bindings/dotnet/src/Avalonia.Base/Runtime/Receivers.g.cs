@@ -700,7 +700,7 @@ namespace Avalonia.Styling
     {
         static NativeStyles()
         {
-            var calls = new StyleCalls { Setters = &GiveCalled, Build = &BuildCalled, Apply = &ApplyToCalled };
+            var calls = new StyleCalls { Setters = &GiveCalled, HasAny = &HasSettersOrAnimationsCalled, Build = &BuildCalled, Apply = &ApplyToCalled };
             FerroImports.StyleCalls(&calls);
             Started();
         }
@@ -711,6 +711,12 @@ namespace Avalonia.Styling
         private static byte GiveCalled(void* p0, void* p1)
         {
             try { return FerroReceivers.At((nint)p0) is StyleBase o0 ? (o0.Give(p1) ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte HasSettersOrAnimationsCalled(void* p0)
+        {
+            try { return FerroReceivers.At((nint)p0) is StyleBase o0 ? (o0.HasSettersOrAnimations ? (byte)1 : (byte)0) : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -734,7 +740,7 @@ namespace Avalonia
     {
         static KeptValues()
         {
-            var calls = new KeptCalls { Known = &KnownCalled, Equal = &IsEqualCalled };
+            var calls = new KeptCalls { Known = &KnownCalled, Go = &GoCalled, Equal = &IsEqualCalled };
             FerroImports.KeptCalls(&calls);
             Started();
         }
@@ -745,6 +751,12 @@ namespace Avalonia
         private static void KnownCalled(void* p0)
         {
             try { Known(AvaloniaObject.At((nint)p0)!); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void GoCalled(FerroObjectForm* p0, byte p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is object o0) Go(o0, p1 != 0); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
