@@ -127,6 +127,17 @@ impl WriteableBitmap {
         })
     }
 
+    /// Who has the pixels, where a language binding may lock them itself ([`IReadableBitmapImpl::held_pixels`](platform::IReadableBitmapImpl::held_pixels)).
+    /// Not where they are converted when they are given back.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn pixel_place(&self) -> Option<&'static platform::PixelPlace> {
+        if self.pixel_format_memory.is_some() {
+            return None;
+        }
+        Some(self.base.platform_impl().item().as_readable_bitmap()?.held_pixels()?.place())
+    }
+
     /// Copies the pixels of `source_rect` into `buffer`, whose rows are
     /// `stride` bytes apart. An empty `source_rect` selects the whole
     /// bitmap.

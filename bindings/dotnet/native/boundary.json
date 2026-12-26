@@ -348,8 +348,9 @@
     "drawing": {
       "what": "pictures in memory, cursors, geometry and text",
       "functions": [
-        "ferro_avalonia_bitmap_alpha_format", "ferro_avalonia_bitmap_create_scaled_bitmap", "ferro_avalonia_bitmap_decode_to_height",
-        "ferro_avalonia_bitmap_decode_to_width", "ferro_avalonia_bitmap_dpi", "ferro_avalonia_bitmap_format", "ferro_avalonia_bitmap_new",
+        "ferro_avalonia_bitmap_alpha_format", "ferro_avalonia_bitmap_changed", "ferro_avalonia_bitmap_create_scaled_bitmap",
+        "ferro_avalonia_bitmap_decode_to_height", "ferro_avalonia_bitmap_decode_to_width", "ferro_avalonia_bitmap_dpi",
+        "ferro_avalonia_bitmap_format", "ferro_avalonia_bitmap_lock", "ferro_avalonia_bitmap_new",
         "ferro_avalonia_bitmap_pixel_size", "ferro_avalonia_bitmap_save", "ferro_avalonia_bitmap_shown", "ferro_avalonia_bitmap_size",
         "ferro_avalonia_brush_parse", "ferro_avalonia_bson_read", "ferro_avalonia_bson_write",
         "ferro_avalonia_character_to_glyph_map_as_read_only_dictionary", "ferro_avalonia_character_to_glyph_map_get_mapped_ranges",
@@ -383,10 +384,10 @@
         "ferro_avalonia_text_bounds", "ferro_avalonia_text_breaks", "ferro_avalonia_text_create", "ferro_avalonia_text_decoration_collection_parse",
         "ferro_avalonia_text_draw", "ferro_avalonia_text_justify", "ferro_avalonia_text_layout_height", "ferro_avalonia_text_layout_width",
         "ferro_avalonia_text_line_end", "ferro_avalonia_text_look", "ferro_avalonia_text_parts", "ferro_avalonia_text_runs",
-        "ferro_avalonia_text_shaper_shape_text", "ferro_avalonia_transform_group_value", "ferro_avalonia_typeface_glyphs",
+        "ferro_avalonia_text_shaper_shape_text", "ferro_avalonia_thread_number", "ferro_avalonia_transform_group_value", "ferro_avalonia_typeface_glyphs",
         "ferro_avalonia_typeface_of", "ferro_avalonia_typeface_take", "ferro_avalonia_window_icon_new", "ferro_avalonia_window_icon_new_bitmap",
         "ferro_avalonia_window_icon_save", "ferro_avalonia_writeable_bitmap_decode", "ferro_avalonia_writeable_bitmap_decode_to_height",
-        "ferro_avalonia_writeable_bitmap_decode_to_width", "ferro_avalonia_writeable_bitmap_lock", "ferro_avalonia_writeable_bitmap_new"
+        "ferro_avalonia_writeable_bitmap_decode_to_width", "ferro_avalonia_writeable_bitmap_new"
       ]
     },
     "c abi": {
@@ -488,7 +489,7 @@
     ],
     "answers a call of the library, with the place that call gave": [
       "ferro_avalonia_assembly_is", "ferro_avalonia_font_faces_give", "ferro_avalonia_immediate_flush", "ferro_avalonia_immediate_lease", "ferro_avalonia_immediate_lease_end",
-      "ferro_avalonia_immediate_lends", "ferro_avalonia_transition_start"
+      "ferro_avalonia_immediate_lends", "ferro_avalonia_pixels_give", "ferro_avalonia_pixels_wait", "ferro_avalonia_transition_start"
     ],
     "takes a dispatcher or a timer by an address that .NET alone has, and gives back itself": [
       "ferro_avalonia_jobs_fire", "ferro_avalonia_jobs_free", "ferro_avalonia_jobs_has_loops", "ferro_avalonia_jobs_new", "ferro_avalonia_jobs_post", "ferro_avalonia_jobs_run",

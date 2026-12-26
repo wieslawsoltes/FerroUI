@@ -9,7 +9,7 @@ use crate::skia_sharp_extensions::{
 };
 use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
 use ferroui_base::platform::{
-    AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, PixelFormat,
+    AlphaFormat, Held, HeldPixels, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, PixelFormat,
 };
 use ferroui_base::{PixelSize, Vector};
 use skia_safe::canvas::SrcRectConstraint;
@@ -24,13 +24,16 @@ use std::sync::{Arc, Mutex, Weak};
 /// Skia based writeable bitmap.
 ///
 /// The UI thread writes the pixels and the render thread draws them: the
-/// pixels and the image drawn from them are under one lock.
+/// pixels and the image drawn from them are under one lock. With a language
+/// binding a thread has the pixels for as long as it writes them, and the
+/// others wait ([`HeldPixels`]).
 pub struct WriteableBitmapImpl {
     weak_self: Weak<WriteableBitmapImpl>,
     pixels: Mutex<Pixels>,
     dpi: Vector,
     pixel_size: PixelSize,
     version: AtomicI32,
+    held: HeldPixels,
 }
 
 struct Pixels {
@@ -56,6 +59,7 @@ impl WriteableBitmapImpl {
             dpi,
             pixel_size,
             version: AtomicI32::new(1),
+            held: HeldPixels::default(),
         })
     }
 
@@ -102,6 +106,43 @@ impl WriteableBitmapImpl {
         Self::from_bitmap(bitmap, size, dpi)
     }
 
+    /// Has the pixels until the result is dropped. What was drawn from them goes where a language binding has written them since.
+    #[inline]
+    fn enter(&self) -> Held {
+        let held = self.held.enter();
+        if self.held.were_written() {
+            self.pixels_changed();
+        }
+        held
+    }
+
+    /// What was drawn from the pixels goes: they are other ones now.
+    #[inline]
+    fn pixels_changed(&self) {
+        let (retired_raster, retired_gpu) = {
+            let mut pixels = self.pixels.lock().unwrap();
+            if let Some(bitmap) = pixels.bitmap.as_ref() {
+                bitmap.notify_pixels_changed();
+            }
+            let raster = pixels.image.take().map(|image| image.unique_id());
+            let old_gpu = if pixels.version_token.is_some() {
+                let old_id = pixels.cache_id;
+                pixels.cache_id = next_managed_image_id();
+                pixels.version_token = Some(Arc::new(()));
+                Some(old_id)
+            } else {
+                None
+            };
+            (raster, old_gpu)
+        };
+        if let Some(id) = retired_raster {
+            crate::gpu::retire_image_id(id);
+        }
+        if let Some(id) = retired_gpu {
+            crate::gpu::retire_image_id(id);
+        }
+    }
+
     fn with_bitmap<R>(&self, f: impl FnOnce(&Bitmap) -> R) -> R {
         let pixels = self.pixels.lock().unwrap();
         f(pixels.bitmap.as_ref().expect("WriteableBitmapImpl has been disposed"))
@@ -117,6 +158,7 @@ impl WriteableBitmapImpl {
     /// Gets a snapshot of the bitmap: an image holding a copy of the current
     /// pixels.
     pub fn get_snapshot(&self) -> Image {
+        let _held = self.held.enter();
         self.with_bitmap(Self::snapshot_of)
     }
 }
@@ -131,7 +173,7 @@ impl IBitmapImpl for WriteableBitmapImpl {
     }
 
     fn version(&self) -> i32 {
-        self.version.load(Ordering::SeqCst)
+        self.version.load(Ordering::SeqCst).wrapping_add(self.held.version())
     }
 
     fn save(&self, stream: &mut dyn Write, options: &BitmapEncoderOptions) -> io::Result<()> {
@@ -180,6 +222,7 @@ impl IDrawableBitmapImpl for WriteableBitmapImpl {
         sampling_options: SamplingOptions,
         paint: &Paint,
     ) {
+        let _held = self.enter();
         let mipmapped = needs_mipmaps(&sampling_options);
         if gr_context.is_some() {
             let Some((cache_id, token)) = ({
@@ -240,21 +283,24 @@ impl IReadableBitmapImpl for WriteableBitmapImpl {
 
     fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
         let parent = self.weak_self.upgrade().expect("WriteableBitmapImpl is alive while it is used");
-        Rc::new(BitmapFramebuffer { parent: RefCell::new(Some(parent)) })
+        let held = self.held.enter();
+        Rc::new(BitmapFramebuffer { parent: RefCell::new(Some((parent, held))) })
     }
+
+    ferroui_base::pixels_stay!(held);
 }
 
 impl IWriteableBitmapImpl for WriteableBitmapImpl {}
 
 /// Framebuffer for a bitmap.
 struct BitmapFramebuffer {
-    parent: RefCell<Option<Arc<WriteableBitmapImpl>>>,
+    parent: RefCell<Option<(Arc<WriteableBitmapImpl>, Held)>>,
 }
 
 impl BitmapFramebuffer {
     fn with_bitmap<R>(&self, f: impl FnOnce(&WriteableBitmapImpl, &Bitmap) -> R) -> R {
         let parent = self.parent.borrow();
-        let parent = parent.as_ref().expect("the framebuffer has been unlocked");
+        let (parent, _) = parent.as_ref().expect("the framebuffer has been unlocked");
         parent.with_bitmap(|bitmap| f(parent, bitmap))
     }
 }
@@ -292,30 +338,10 @@ impl ILockedFramebuffer for BitmapFramebuffer {
     }
 
     fn dispose(&self) {
-        if let Some(parent) = self.parent.borrow_mut().take() {
-            let (retired_raster, retired_gpu) = {
-                let mut pixels = parent.pixels.lock().unwrap();
-                if let Some(bitmap) = pixels.bitmap.as_ref() {
-                    bitmap.notify_pixels_changed();
-                }
-                parent.version.fetch_add(1, Ordering::SeqCst);
-                let raster = pixels.image.take().map(|image| image.unique_id());
-                let old_gpu = if pixels.version_token.is_some() {
-                    let old_id = pixels.cache_id;
-                    pixels.cache_id = next_managed_image_id();
-                    pixels.version_token = Some(Arc::new(()));
-                    Some(old_id)
-                } else {
-                    None
-                };
-                (raster, old_gpu)
-            };
-            if let Some(id) = retired_raster {
-                crate::gpu::retire_image_id(id);
-            }
-            if let Some(id) = retired_gpu {
-                crate::gpu::retire_image_id(id);
-            }
+        if let Some((parent, _held)) = self.parent.borrow_mut().take() {
+            parent.pixels_changed();
+            // A reader that sees the new number finds the new pixels.
+            parent.version.fetch_add(1, Ordering::SeqCst);
         }
     }
 }

@@ -10,9 +10,11 @@ use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_
 use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_priority, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_until, ferro_avalonia_jobs_wake, ticks, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
 use crate::managed_resources::ResourceAnswers;
+use crate::members_bitmaps::{ferro_avalonia_pixels_give, ferro_avalonia_pixels_wait};
 use crate::records::{ferro_avalonia_record_blocks, Record};
 use crate::slots::{ferro_avalonia_inherited_version, ferro_avalonia_slot_over, ferro_avalonia_slot_read, SlotProperty};
 use ferroui_base::language_binding::TreePlaces;
+use ferroui_base::platform::PixelPlace;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::FerroObject;
 use ferroui_capi::{FerroSignalTable, FerroStatus, FERRO_OK};
@@ -453,6 +455,44 @@ pub mod answers {
     #[inline]
     pub unsafe fn of(answers: *const Answers, number: u32) -> i64 {
         if !answers.is_null() && number < (*answers).count.get() && (*answers).version.load(Ordering::Relaxed) == changes::version() { (*answers).all.get().add(number as usize).read() } else { 0 }
+    }
+}
+
+/// Who has the pixels of a bitmap a program writes into (`ferroui_base::platform::PixelPlace`). Any thread.
+pub mod pixels {
+    use super::*;
+
+    /// Has the pixels for the thread with a number, which waits while another one has them. Not where the place is one of another bitmap, or of none.
+    pub unsafe fn take(place: *const PixelPlace, bitmap: u64, thread: u32) -> bool {
+        if place.is_null() || (*place).bitmap.load(Ordering::Acquire) != bitmap {
+            return false;
+        }
+        if (*place).holder.load(Ordering::Relaxed) & 0x3fff_ffff == thread {
+            (*place).depth.set((*place).depth.get() + 1);
+        } else if (*place).holder.compare_exchange(0, thread, Ordering::Acquire, Ordering::Relaxed).is_err() {
+            ferro_avalonia_pixels_wait(place, thread);
+        }
+        // The bitmap may have gone before this thread had them.
+        if (*place).bitmap.load(Ordering::Acquire) == bitmap {
+            return true;
+        }
+        give(place, thread);
+        false
+    }
+
+    /// Gives the pixels back as often as they were taken, by the thread that has them. Not by another one, except where nobody has to wait for them.
+    pub unsafe fn give(place: *const PixelPlace, thread: u32) -> bool {
+        let seen = (*place).holder.load(Ordering::Relaxed);
+        if seen & 0x3fff_ffff != thread && seen & 0x7fff_ffff != 0x4000_0000 {
+            return false;
+        }
+        (*place).version.store((*place).version.load(Ordering::Relaxed).wrapping_add(1), Ordering::Relaxed);
+        if (*place).depth.get() > 0 {
+            (*place).depth.set((*place).depth.get() - 1);
+        } else if (*place).holder.compare_exchange(thread, 0, Ordering::Release, Ordering::Relaxed).is_err() {
+            ferro_avalonia_pixels_give(place);
+        }
+        true
     }
 }
 

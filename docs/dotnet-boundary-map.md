@@ -482,14 +482,14 @@ Brushes, geometries, pens and effects are objects of FerroUI. .NET has a counted
 
 ### Pixels
 
-The pixels of a bitmap or a rendered frame are in the memory of FerroUI. .NET locks them and reads or writes them there.
+The pixels of a bitmap or a rendered frame are in the memory of FerroUI. .NET locks them in a word both sides see, reads or writes them there, and gives them back: until then the renderer and every other thread wait.
 
 - **Who has it:** FerroUI. **Who writes it:** FerroUI, .NET. **Thread:** UI thread. **Kept alive by:** a counted handle of .NET.
 - **Form:** rows of bytes, read as a span or copied into a buffer of .NET.
 - **Laws:** none yet.
-- **Code:** [`ferro_avalonia_bitmap_copy_pixels`](../bindings/dotnet/native/src/members_bitmaps.rs), [`ferro_avalonia_writeable_bitmap_lock`](../bindings/dotnet/native/src/members_bitmaps.rs).
+- **Code:** [`ferro_avalonia_bitmap_copy_pixels`](../bindings/dotnet/native/src/members_bitmaps.rs), [`ferro_avalonia_bitmap_lock`](../bindings/dotnet/native/src/members_bitmaps.rs), [`take`](../bindings/dotnet/native/src/shared.rs).
 - **Tests:** [`TestHeadlessCaptureAndInput`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs), [`TestMediaTransformsAndBitmaps`](../bindings/dotnet/tests/FerroUI.Avalonia.Tests/Program.cs).
-- **Source contracts:** `dotnet.pixels.locked_in_place` in [contracts.json](../formal/contracts.json).
+- **Source contracts:** `dotnet.pixels.locked_in_place`, `dotnet.pixels.for_one_thread_at_a_time` in [contracts.json](../formal/contracts.json).
 - **Open:** proven.
 
 ### Text

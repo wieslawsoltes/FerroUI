@@ -2,6 +2,7 @@
 //! draws nothing. Its geometries behave like their bounding rectangles, its
 //! bitmaps have a size and no content.
 
+use crate::headless_bitmap_memory::{KeptMemory, LentMemory};
 use crate::headless_platform_stubs::HeadlessFontManagerStub;
 use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
 use ferroui_base::media::text_formatting::GlyphInfo;
@@ -908,6 +909,7 @@ struct HeadlessBitmapStub {
     dpi: Vector,
     pixel_size: PixelSize,
     version: std::sync::atomic::AtomicI32,
+    kept: KeptMemory,
 }
 
 impl HeadlessBitmapStub {
@@ -918,11 +920,18 @@ impl HeadlessBitmapStub {
             dpi,
             pixel_size: PixelSize::new((pixel.width as i32).max(1), (pixel.height as i32).max(1)),
             version: std::sync::atomic::AtomicI32::new(0),
+            kept: KeptMemory::default(),
         }
     }
 
     fn from_pixel_size(size: PixelSize, dpi: Vector) -> HeadlessBitmapStub {
-        HeadlessBitmapStub { pixel_size: size, dpi, size: size.to_size_with_dpi_vector(dpi), version: std::sync::atomic::AtomicI32::new(0) }
+        HeadlessBitmapStub {
+            pixel_size: size,
+            dpi,
+            size: size.to_size_with_dpi_vector(dpi),
+            version: std::sync::atomic::AtomicI32::new(0),
+            kept: KeptMemory::default(),
+        }
     }
 }
 
@@ -936,7 +945,7 @@ impl IBitmapImpl for HeadlessBitmapStub {
     }
 
     fn version(&self) -> i32 {
-        self.version.load(std::sync::atomic::Ordering::SeqCst)
+        self.version.load(std::sync::atomic::Ordering::SeqCst).wrapping_add(self.kept.version())
     }
 
     fn save(&self, _stream: &mut dyn Write, _options: &BitmapEncoderOptions) -> std::io::Result<()> {
@@ -969,12 +978,14 @@ impl IReadableBitmapImpl for HeadlessBitmapStub {
         let height = self.pixel_size.height.max(0) as usize;
         Rc::new(HeadlessLockedFramebuffer {
             // Upstream allocates unmanaged memory and frees it when the framebuffer is disposed.
-            memory: RefCell::new(vec![0u8; width * height * 4]),
+            memory: self.kept.lend(width * height * 4),
             size: self.pixel_size,
             row_bytes: self.pixel_size.width * 4,
             dpi: self.dpi,
         })
     }
+
+    ferroui_base::pixels_stay!(kept.held);
 }
 
 impl IWriteableBitmapImpl for HeadlessBitmapStub {}
@@ -1008,7 +1019,7 @@ impl IDrawingContextLayerImpl for HeadlessBitmapStub {
 /// The memory a headless bitmap hands out when it is locked
 /// (`LockedFramebuffer` over memory of its own).
 struct HeadlessLockedFramebuffer {
-    memory: RefCell<Vec<u8>>,
+    memory: LentMemory,
     size: PixelSize,
     row_bytes: i32,
     dpi: Vector,
@@ -1016,11 +1027,11 @@ struct HeadlessLockedFramebuffer {
 
 impl ILockedFramebuffer for HeadlessLockedFramebuffer {
     fn address(&self) -> *mut u8 {
-        self.memory.borrow_mut().as_mut_ptr()
+        self.memory.address()
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        access(&mut self.memory.borrow_mut());
+        self.memory.with_data(access);
     }
 
     fn size(&self) -> PixelSize {
@@ -1043,7 +1054,9 @@ impl ILockedFramebuffer for HeadlessLockedFramebuffer {
         AlphaFormat::Premul
     }
 
-    fn dispose(&self) {}
+    fn dispose(&self) {
+        self.memory.give_back();
+    }
 }
 
 pub(crate) struct HeadlessDrawingContextStub {

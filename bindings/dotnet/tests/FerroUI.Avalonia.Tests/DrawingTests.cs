@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
@@ -153,6 +155,7 @@ internal static partial class Program
             ("a pen", new Painted(context => context.DrawLine(new Pen(brush, 40), new Point(0, 20), new Point(40, 20)))),
             ("a gradient", new Border { Background = new LinearGradientBrush { GradientStops = { start, end } } }),
             ("a brush that is looked up", new Border { [!Border.BackgroundProperty] = new DynamicResourceExtension("Paint") }),
+            // Not as the official packages: the surface keeps the old color there (DEVIATIONS.md, "A visual with a `BitmapCache`").
             ("a surface that is kept", new Border { Background = brush, CacheMode = new BitmapCache() }),
             ("a visual that was hidden", hidden),
             ("rows that move", new Canvas { ClipToBounds = true, Children = { moved } }),
@@ -166,6 +169,7 @@ internal static partial class Program
             Canvas.SetLeft(shown, index * 40);
             places.Children.Add(shown);
         }
+        // Not as the official packages: what is masked stays as it was drawn there (DEVIATIONS.md, "A server visual keeps the brush of `OpacityMaskBrush`").
         var masked = new Border { Width = 40, Height = 40, Background = Brushes.Purple, OpacityMask = mask };
         Canvas.SetTop(masked, 40);
         places.Children.Add(masked);
@@ -397,6 +401,61 @@ internal static partial class Program
             if (new ReadOnlySpan<uint>((byte*)locked.Address + y * locked.RowBytes + part.X * 4, part.Width).Contains(wanted))
                 return true;
         return false;
+    }
+
+    /// <summary>One thread has the pixels of a bitmap from the lock until it gives them back: the others wait, and what it wrote is drawn.</summary>
+    private static unsafe void TestPixelsOfOneThread()
+    {
+        static WriteableBitmap New() => new(new PixelSize(16, 16), new Vector(96, 96), PixelFormats.Bgra8888, AlphaFormat.Premul);
+        static void Fill(ILockedFramebuffer held, Color color) => new Span<uint>((void*)held.Address, held.RowBytes / 4 * held.Size.Height).Fill(color.ToUInt32());
+
+        using (var bitmap = New())
+        {
+            ILockedFramebuffer first = bitmap.Lock(), second = bitmap.Lock();
+            Assert(first.Address != 0 && first.Address == second.Address && (first.Size, first.RowBytes, first.Dpi) == (new PixelSize(16, 16), 64, new Vector(96, 96))
+                && (first.Format, first.AlphaFormat) == (PixelFormats.Bgra8888, AlphaFormat.Premul), $"Where the pixels are: {first.Address}, {second.Address}, {first.Size}, {first.RowBytes}, {first.Dpi}, {first.Format}");
+            uint seen = 0;
+            var other = Task.Run(() => { using var held = bitmap.Lock(); seen = *(uint*)held.Address; });
+            var copy = Task.Run(() => { var pixels = new uint[256]; fixed (uint* start = pixels) bitmap.CopyPixels(new PixelRect(0, 0, 16, 16), (nint)start, 1024, 64); return pixels[255]; });
+            first.Dispose();
+            Assert(!other.Wait(100) && !copy.Wait(0), "Other threads wait until the pixels are given back as often as they were locked");
+            Fill(second, Colors.Blue);
+            second.Dispose();
+            Assert(other.Wait(10_000) && copy.Wait(10_000), "Then they go on");
+            Assert(seen == Colors.Blue.ToUInt32() && copy.Result == seen, $"And find what was written: {seen:x}, {copy.Result:x}");
+        }
+
+        using (var bitmap = New())
+        {
+            var held = bitmap.Lock();
+            Assert(Task.Run(() => Refuses<SynchronizationLockException>(held.Dispose)).Result, "Another thread gives the pixels back");
+            held.Dispose();
+            Assert(Refuses<NullReferenceException>(held.Dispose) && Task.Run(() => { using var _ = bitmap.Lock(); }).Wait(10_000), "Its own thread cannot, or can twice");
+        }
+
+        // Drawn, drawn into a bitmap and shown in a window that closes, while this thread has the pixels.
+        var shown = New();
+        var image = new Image { Source = shown, Width = 16, Height = 16 };
+        var window = new Window { Width = 16, Height = 16, Background = Brushes.White, Content = image };
+        window.Show();
+        Assert(PixelAt(window, 8, 8) == Colors.White, $"Nothing was written: {PixelAt(window, 8, 8)}");
+        using (var held = shown.Lock()) Fill(held, Colors.Red);
+        Assert(PixelAt(window, 8, 8) == Colors.Red, $"What was written is drawn without another word: {PixelAt(window, 8, 8)}");
+        var again = shown.Lock();
+        Fill(again, Colors.Blue);
+        image.InvalidateVisual();
+        _ = PixelAt(window, 8, 8);
+        using (var target = new RenderTargetBitmap(new PixelSize(16, 16))) target.Render(image);
+        window.Close();
+        again.Dispose();
+
+        // The pixels stay until they are given back, also those of a bitmap that has gone: not as the official packages, whose program ends when it reads them
+        // (DEVIATIONS.md, "The pixels of a `WriteableBitmap`"). That a lock is refused after that is read in the official code (Ref.Item), and not run there.
+        var last = shown.Lock();
+        shown.Dispose();
+        Fill(last, Colors.Lime);
+        last.Dispose();
+        Assert(Refuses<ObjectDisposedException>(() => shown.Lock()), "A bitmap that has gone is locked");
     }
 
     /// <summary>What an operation of an application draws, with the calls of its context and on the canvas it leases.</summary>

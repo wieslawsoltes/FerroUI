@@ -5,7 +5,7 @@ use crate::immutable_bitmap::{decode_bitmap, decode_bitmap_to_size};
 use crate::vello_platform::VelloPlatform;
 use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
 use ferroui_base::platform::{
-    AlphaFormat, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, PixelFormat,
+    AlphaFormat, Held, HeldPixels, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, PixelFormat,
 };
 use ferroui_base::{PixelSize, Vector};
 use peniko::ImageData;
@@ -20,7 +20,9 @@ use std::sync::{Arc, Mutex, Weak};
 /// contract.
 ///
 /// The UI thread writes the pixels and the render thread draws them: the
-/// pixels and the image drawn from them are under one lock.
+/// pixels and the image drawn from them are under one lock. With a language
+/// binding a thread has the pixels for as long as it writes them, and the
+/// others wait ([`HeldPixels`]).
 pub struct WriteableBitmapImpl {
     weak_self: Weak<WriteableBitmapImpl>,
     pixels: Mutex<Pixels>,
@@ -29,6 +31,7 @@ pub struct WriteableBitmapImpl {
     format: PixelFormat,
     alpha_format: AlphaFormat,
     version: AtomicI32,
+    held: HeldPixels,
 }
 
 struct Pixels {
@@ -50,6 +53,7 @@ impl WriteableBitmapImpl {
             format,
             alpha_format,
             version: AtomicI32::new(1),
+            held: HeldPixels::default(),
         })
     }
 
@@ -104,6 +108,14 @@ impl WriteableBitmapImpl {
         f(Arc::make_mut(data))
     }
 
+    /// What was drawn from the pixels goes: they are other ones now.
+    fn pixels_changed(&self) {
+        let retired = self.pixels.lock().unwrap_or_else(|e| e.into_inner()).image.take().map(|image| image.data.id());
+        if let Some(id) = retired {
+            crate::scene::image_textures::retire_bitmap_blob_id(id);
+        }
+    }
+
     fn row_bytes(&self) -> usize {
         self.pixel_size.width as usize * pixel_format_helper::bytes_per_pixel(self.format)
     }
@@ -119,7 +131,7 @@ impl IBitmapImpl for WriteableBitmapImpl {
     }
 
     fn version(&self) -> i32 {
-        self.version.load(Ordering::SeqCst)
+        self.version.load(Ordering::SeqCst).wrapping_add(self.held.version())
     }
 
     fn save(&self, stream: &mut dyn Write, options: &BitmapEncoderOptions) -> io::Result<()> {
@@ -156,11 +168,15 @@ impl Drop for WriteableBitmapImpl {
 
 impl IDrawableBitmapImpl for WriteableBitmapImpl {
     fn image(&self) -> Option<ImageData> {
+        let _held = self.held.enter();
+        if self.held.were_written() {
+            self.pixels_changed();
+        }
         let mut pixels = self.pixels.lock().unwrap_or_else(|e| e.into_inner());
         if pixels.image.is_none() {
             let data = pixels.data.as_ref()?;
             let image = if self.format == PixelFormat::RGBA8888 && self.alpha_format == AlphaFormat::Premul {
-                let shared: Arc<Vec<u8>> = Arc::clone(data);
+                let shared: Arc<Vec<u8>> = self.held.drawn(data);
                 ImageData {
                     data: peniko::Blob::new(shared),
                     format: peniko::ImageFormat::Rgba8,
@@ -189,21 +205,25 @@ impl IReadableBitmapImpl for WriteableBitmapImpl {
 
     fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
         let parent = self.weak_self.upgrade().expect("WriteableBitmapImpl is alive while it is used");
-        Rc::new(BitmapFramebuffer { parent: RefCell::new(Some(parent)) })
+        let held = self.held.enter();
+        Rc::new(BitmapFramebuffer { parent: RefCell::new(Some((parent, held))) })
     }
+
+    ferroui_base::pixels_stay!(held);
 }
 
 impl IWriteableBitmapImpl for WriteableBitmapImpl {}
 
 /// Framebuffer for a bitmap.
 struct BitmapFramebuffer {
-    parent: RefCell<Option<Arc<WriteableBitmapImpl>>>,
+    parent: RefCell<Option<(Arc<WriteableBitmapImpl>, Held)>>,
 }
 
 impl BitmapFramebuffer {
     fn with_parent<R>(&self, f: impl FnOnce(&WriteableBitmapImpl) -> R) -> R {
         let parent = self.parent.borrow();
-        f(parent.as_ref().expect("the framebuffer has been unlocked"))
+        let (parent, _) = parent.as_ref().expect("the framebuffer has been unlocked");
+        f(parent)
     }
 }
 
@@ -240,16 +260,11 @@ impl ILockedFramebuffer for BitmapFramebuffer {
     }
 
     fn dispose(&self) {
-        if let Some(parent) = self.parent.borrow_mut().take() {
-            let retired = {
-                let mut pixels = parent.pixels.lock().unwrap_or_else(|e| e.into_inner());
-                parent.version.fetch_add(1, Ordering::SeqCst);
-                // The image is taken again from the new pixels when drawn.
-                pixels.image.take().map(|img| img.data.id())
-            };
-            if let Some(id) = retired {
-                crate::scene::image_textures::retire_bitmap_blob_id(id);
-            }
+        if let Some((parent, _held)) = self.parent.borrow_mut().take() {
+            // The image is taken again from the new pixels when drawn.
+            parent.pixels_changed();
+            // A reader that sees the new number finds the new pixels.
+            parent.version.fetch_add(1, Ordering::SeqCst);
         }
     }
 }

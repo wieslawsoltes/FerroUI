@@ -9,7 +9,7 @@ use crate::custom_draw::begin_drawing;
 use crate::managed_released::ferro_avalonia_release_later;
 use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, JpegBitmapEncoderOptions, PngBitmapEncoderOptions, RenderTargetBitmap, WriteableBitmap};
 use ferroui_base::media::IImage;
-use ferroui_base::platform::{self, AlphaFormat, ILockedFramebuffer, PixelFormat};
+use ferroui_base::platform::{self, AlphaFormat, HeldPixels, ILockedFramebuffer, PixelFormat, PixelPlace};
 use ferroui_base::{refusal, PixelRect, PixelSize, Rect, Vector, Visual};
 use ferroui_capi::images::{invalidate_bitmap, issue_bitmap};
 use ferroui_capi::shim::{self, Outcome};
@@ -17,6 +17,7 @@ use ferroui_capi::{ferro_is_ui_thread, ferro_post, FerroHandle, FerroStatus, FER
 use ferroui_capi_base::{enums, memory, opaque, FerroBasePixelFormat, FerroBasePixelRect, FerroBasePixelSize, FerroBaseSize, FerroBaseVector, FerroSlice};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::OnceLock;
 
 /// The bitmap of an object of .NET.
 struct ManagedBitmap {
@@ -25,6 +26,8 @@ struct ManagedBitmap {
     is_transcoded: bool,
     /// The object that shows it, 0 for one that was not shown yet.
     shown: AtomicU64,
+    /// Where .NET locks the pixels itself.
+    place: OnceLock<&'static PixelPlace>,
 }
 
 enum Pixels {
@@ -35,7 +38,7 @@ enum Pixels {
 
 impl ManagedBitmap {
     fn new(pixels: Pixels, is_transcoded: bool) -> Self {
-        Self { pixels, is_transcoded, shown: AtomicU64::new(0) }
+        Self { pixels, is_transcoded, shown: AtomicU64::new(0), place: OnceLock::new() }
     }
 
     fn bitmap(&self) -> &Bitmap {
@@ -70,6 +73,10 @@ impl ManagedBitmap {
 
 impl Drop for ManagedBitmap {
     fn drop(&mut self) {
+        if let Some(place) = self.place.get() {
+            // Who has the pixels has them until it gives them back.
+            place.release(|| Box::new(Bitmap::from_ref(self.bitmap().platform_impl())));
+        }
         ferro_avalonia_release_later(*self.shown.get_mut(), 0);
     }
 }
@@ -577,57 +584,110 @@ pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_decode_to_height(stream
     }
 }
 
-/// The pixels of a bitmap while .NET writes them. They are the bitmap's again when the handle is released, and what shows it draws it then.
-struct Locked {
-    buffer: Rc<dyn ILockedFramebuffer>,
-    bitmap: FerroHandle,
+/// The pixels of a bitmap for one lock, where they do not stay at one place: they are the bitmap's again when this goes, on the thread that locked it.
+struct LockedOnce {
+    buffer: FerroHandle,
+    _place: HeldPixels,
 }
 
-impl Drop for Locked {
+impl Drop for LockedOnce {
     fn drop(&mut self) {
-        self.buffer.dispose();
-        // One that was released in between is not shown by this handle any more.
-        let _ = with(self.bitmap, |known| {
-            known.changed();
-            Ok(())
-        });
+        let _ = opaque::ferro_opaque_release(self.buffer);
     }
 }
 
-/// Gives out the memory of a bitmap itself, until the handle `on_dispose` is released: on this thread, or on another one, which gives it back to
-/// this one. Any thread.
+/// The framebuffer of such a lock.
+struct Buffer(Rc<dyn ILockedFramebuffer>);
+
+impl Drop for Buffer {
+    fn drop(&mut self) {
+        self.0.dispose();
+    }
+}
+
+/// Locks a bitmap for this thread, which gives the pixels back at the place `out` gets (`shared.rs`). Where the pixels stay at one place as long as the bitmap
+/// lives, the place has its handle, and .NET takes them there itself the next time. Waits while another thread has them. Any thread.
 ///
 /// # Safety
-/// All of the results can be written.
+/// `out` can be written.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_writeable_bitmap_lock(
-    this: FerroHandle,
-    address: *mut isize,
-    size: *mut FerroBasePixelSize,
-    row_bytes: *mut i32,
-    dpi: *mut FerroBaseVector,
-    format: *mut FerroBasePixelFormat,
-    alpha_format: *mut i32,
-    on_dispose: *mut FerroHandle,
-) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_bitmap_lock(this: FerroHandle, out: *mut *const PixelPlace) -> FerroStatus {
     shim::run(|| {
-        // SAFETY: the caller's, for each of them.
-        let (address, size, row_bytes, dpi) = unsafe { (shim::out(address)?, shim::out(size)?, shim::out(row_bytes)?, shim::out(dpi)?) };
-        // SAFETY: as above.
-        let (format, alpha_format, on_dispose) = unsafe { (shim::out(format)?, shim::out(alpha_format)?, shim::out(on_dispose)?) };
-        let buffer = with(this, |known| match &known.pixels {
-            Pixels::Writeable(bitmap) => Ok(bitmap.lock()),
-            _ => Err(shim::fault(FERRO_TYPE_MISMATCH, "the bitmap is none to write into")),
+        // SAFETY: the caller's.
+        let out = unsafe { shim::out(out)? };
+        let place = with(this, |known| {
+            let Pixels::Writeable(bitmap) = &known.pixels else {
+                return Err(shim::fault(FERRO_TYPE_MISMATCH, "the bitmap is none to write into"));
+            };
+            let buffer = bitmap.lock();
+            let Some(place) = bitmap.pixel_place() else {
+                let once = HeldPixels::default();
+                let place = once.place();
+                describe(place, &*buffer);
+                place.lend_once(Box::new(LockedOnce { buffer: opaque::insert(Buffer(buffer)), _place: once }));
+                return Ok(place);
+            };
+            if known.place.set(place).is_ok() {
+                describe(place, &*buffer);
+                place.bitmap.store(this, Ordering::Release);
+            }
+            // This thread has them already, and has them on when the buffer goes.
+            place.take(ferroui_base::platform::thread_number());
+            buffer.dispose();
+            Ok(place)
         })?;
-        address.set(buffer.address() as isize);
-        size.set(FerroBasePixelSize::from_rust(&buffer.size()));
-        row_bytes.set(buffer.row_bytes());
-        dpi.set(FerroBaseVector::from_rust(&buffer.dpi()));
-        format.set(FerroBasePixelFormat::from_rust(&buffer.format()));
-        alpha_format.set(enums::alpha_format_to(buffer.alpha_format()));
-        on_dispose.set(opaque::insert(Locked { buffer, bitmap: this }));
+        out.set(place);
         Ok(())
     })
+}
+
+/// Writes down where the pixels are. This thread has them.
+fn describe(place: &PixelPlace, buffer: &dyn ILockedFramebuffer) {
+    let (size, dpi) = (buffer.size(), buffer.dpi());
+    place.address.set(buffer.address() as isize);
+    place.row_bytes.set(buffer.row_bytes());
+    place.width.set(size.width);
+    place.height.set(size.height);
+    place.dpi_x.set(dpi.x);
+    place.dpi_y.set(dpi.y);
+    place.format.set(FerroBasePixelFormat::from_rust(&buffer.format()).format);
+    place.alpha_format.set(enums::alpha_format_to(buffer.alpha_format()));
+}
+
+/// Sleeps until no other thread has the pixels, and has them then for this one, whose number is `thread`. Any thread.
+///
+/// # Safety
+/// `place` is one [`ferro_avalonia_bitmap_lock`] gave.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_pixels_wait(place: *const PixelPlace, thread: u32) {
+    // SAFETY: a place is never freed.
+    unsafe { &*place }.wait(thread);
+}
+
+/// Gives the pixels back where another thread waits for them, or something goes with them. The thread that has them.
+///
+/// # Safety
+/// `place` is one [`ferro_avalonia_bitmap_lock`] gave.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_pixels_give(place: *const PixelPlace) {
+    // SAFETY: a place is never freed.
+    unsafe { &*place }.give_back();
+}
+
+/// The number this thread has the pixels of a bitmap with: the same each time, and that of no other thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_thread_number() -> u32 {
+    ferroui_base::platform::thread_number()
+}
+
+/// What shows the bitmap draws it again: its pixels are other ones. Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_bitmap_changed(this: FerroHandle) {
+    // One that was released in between is not shown by this handle any more.
+    let _ = with(this, |known| {
+        known.changed();
+        Ok(())
+    });
 }
 
 // ---- bitmaps to draw into -----------------------------------------------------------------------
@@ -707,4 +767,132 @@ pub unsafe extern "C" fn ferro_avalonia_window_icon_new_bitmap(bitmap: FerroHand
 pub unsafe extern "C" fn ferro_avalonia_window_icon_save(this: FerroHandle, stream: *mut FerroSlice) -> FerroStatus {
     // SAFETY: the caller's.
     unsafe { ferro_avalonia_bitmap_save(this, false, 0, stream) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::describe;
+    use crate::backend::{FERRO_RENDERER_PROGPU, FERRO_RENDERER_PROGPU_RUST};
+    use crate::offered::{self, RENDERERS};
+    use crate::shared::pixels;
+    use ferroui_base::media::Colors;
+    use ferroui_base::platform::{thread_number, AlphaFormat, IReadableBitmapImpl, PixelFormat, PixelPlace};
+    use ferroui_base::{PixelSize, Rect, Vector};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::mpsc;
+    use std::thread;
+    use std::time::Duration;
+
+    /// The handle .NET would have for the bitmap.
+    const BITMAP: u64 = 7;
+    const SIDE: i32 = 8;
+    const WHITE: [u8; 4] = [255; 4];
+    const BLACK: [u8; 4] = [0, 0, 0, 255];
+
+    /// Writes some of the rows as .NET does, without FerroUI. This thread has the pixels.
+    fn write(place: &PixelPlace, rows: std::ops::Range<i32>, pixel: [u8; 4]) {
+        for row in rows {
+            // SAFETY: the pixels are where the place says, for the thread that has them.
+            let row = unsafe { std::slice::from_raw_parts_mut((place.address.get() as *mut u8).add((row * place.row_bytes.get()) as usize), SIDE as usize * 4) };
+            row.chunks_exact_mut(4).for_each(|one| one.copy_from_slice(&pixel));
+        }
+    }
+
+    /// Runs a test that would never end where one waits for itself.
+    fn within(limit: Duration, test: fn()) {
+        let (ends, is_over) = mpsc::channel();
+        let runs = thread::spawn(move || {
+            test();
+            let _ = ends.send(());
+        });
+        assert_ne!(is_over.recv_timeout(limit), Err(mpsc::RecvTimeoutError::Timeout), "somebody waits for what is never given back");
+        if let Err(panic) = runs.join() {
+            std::panic::resume_unwind(panic);
+        }
+    }
+
+    /// Whatever the pixels of a renderer are in, the rule is the same. ProGPU, which is made elsewhere, lends them for one lock each time.
+    #[test]
+    fn every_renderer_waits_for_who_writes_the_pixels_and_draws_what_was_written() {
+        within(Duration::from_secs(120), waits_and_draws);
+    }
+
+    fn waits_and_draws() {
+        offered::all();
+        let (size, dpi, all) = (PixelSize::new(SIDE, SIDE), Vector::new(96.0, 96.0), Rect::new(0.0, 0.0, f64::from(SIDE), f64::from(SIDE)));
+        let mut count = 0;
+        for renderer in RENDERERS.iter().filter(|one| !one.numbers.contains(&FERRO_RENDERER_PROGPU) && !one.numbers.contains(&FERRO_RENDERER_PROGPU_RUST)) {
+            let interface = (renderer.on_thread)();
+            for format in [PixelFormat::BGRA8888, PixelFormat::RGBA8888] {
+                let name = format!("renderer {:?} with {format}", renderer.numbers);
+                let bitmap = interface.create_writeable_bitmap(size, dpi, format, AlphaFormat::Premul);
+                let target = interface.create_render_target_bitmap(size, dpi);
+                let shows = |pixel: [u8; 4]| {
+                    let mut context = target.create_drawing_context();
+                    context.clear(Colors::TRANSPARENT);
+                    context.draw_bitmap(&*bitmap, 1.0, all, all);
+                    context.dispose();
+                    let lock = target.lock();
+                    let (row_bytes, mut is_all) = (lock.row_bytes() as usize, true);
+                    lock.with_data(&mut |bytes| is_all = bytes.chunks_exact(row_bytes).all(|row| row[..SIDE as usize * 4].chunks_exact(4).all(|one| one == pixel)));
+                    lock.dispose();
+                    is_all
+                };
+                let place = bitmap.held_pixels().unwrap_or_else(|| panic!("the pixels of {name} have no place")).place();
+                let me = thread_number();
+                // Drawn before anybody knows where the pixels are.
+                assert!(shows([0; 4]), "{name}");
+                // SAFETY: a place is never freed, and this is what .NET calls.
+                let (take, give) = (|thread| unsafe { pixels::take(place, BITMAP, thread) }, |thread| unsafe { pixels::give(place, thread) });
+                assert!(!take(me), "the place of {name} belongs to nobody yet");
+                // The first lock, which tells .NET the place.
+                let first = bitmap.lock();
+                describe(place, &*first);
+                place.bitmap.store(BITMAP, Ordering::Release);
+                first.dispose();
+
+                // Without a call from here on, one lock inside the other, and the picture of the thread that has the pixels.
+                assert!(take(me) && take(me), "{name}");
+                write(place, 0..SIDE, WHITE);
+                assert!(give(me), "{name}");
+                shows(WHITE);
+                assert!(give(me), "{name}");
+                assert!(shows(WHITE), "{name} draws what was written");
+                assert!(shows(WHITE), "{name} draws it again");
+
+                // The picture waits for another thread that is about to write the second half.
+                let is_drawn = AtomicBool::new(false);
+                thread::scope(|scope| {
+                    let (has, begins) = mpsc::channel();
+                    let is_drawn = &is_drawn;
+                    scope.spawn(move || {
+                        let other = thread_number();
+                        // SAFETY: as above.
+                        assert!(unsafe { pixels::take(place, BITMAP, other) });
+                        write(place, 0..SIDE / 2, BLACK);
+                        has.send(()).expect("the other thread waits");
+                        // Bit 31: somebody waits.
+                        while place.holder.load(Ordering::Acquire) >> 31 == 0 && !is_drawn.load(Ordering::Acquire) {
+                            thread::yield_now();
+                        }
+                        write(place, SIDE / 2..SIDE, BLACK);
+                        // SAFETY: as above.
+                        assert!(unsafe { pixels::give(place, other) });
+                    });
+                    begins.recv().expect("the other thread has the pixels");
+                    let is_black = shows(BLACK);
+                    is_drawn.store(true, Ordering::Release);
+                    assert!(is_black, "{name} draws no half of a picture");
+                });
+
+                // A program may know the address for as long as the bitmap lives.
+                let last = bitmap.lock();
+                assert_eq!(last.address() as isize, place.address.get(), "the pixels of {name} stay where they are");
+                last.dispose();
+                assert_eq!(place.holder.load(Ordering::Acquire), 0, "{name}");
+                count += 1;
+            }
+        }
+        assert!(count > 0, "a renderer is in the library");
+    }
 }

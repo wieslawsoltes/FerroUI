@@ -1,5 +1,6 @@
 //! Writable inputs retain their declared CPU format. A private premultiplied GPU
 //! image is refreshed only when a lock commits changes; drawing never reads it back.
+//! A language binding locks the memory itself, and the image follows when it is drawn next.
 use crate::{bitmap::Bitmap, ffi};
 use ferroui_base::{
     media::imaging::{BitmapEncoderOptions, BitmapMemory},
@@ -8,12 +9,12 @@ use ferroui_base::{
 };
 use std::{
     any::Any,
-    cell::{Cell, RefCell},
+    cell::RefCell,
     io::{self, Write},
     rc::Rc,
     sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
+        atomic::{AtomicBool, AtomicI32, Ordering},
+        Arc, Mutex, MutexGuard, PoisonError,
     },
 };
 
@@ -21,6 +22,8 @@ struct Inner {
     bitmap: Bitmap,
     memory: Mutex<BitmapMemory>,
     locked: AtomicBool,
+    held: HeldPixels,
+    version: AtomicI32,
     format: PixelFormat,
     alpha: AlphaFormat,
     stride: i32,
@@ -53,34 +56,57 @@ impl WriteableBitmap {
             bitmap,
             memory: Mutex::new(memory),
             locked: AtomicBool::new(false),
+            held: HeldPixels::default(),
+            version: AtomicI32::new(0),
             format,
             alpha,
             stride,
         }))
     }
+    /// The image that is drawn, with the pixels as they are now.
     pub fn bitmap(&self) -> &Bitmap {
+        let _held = self.0.held.enter();
+        if self.0.held.were_written() {
+            self.refresh(&self.memory());
+        }
         &self.0.bitmap
+    }
+    fn memory(&self) -> MutexGuard<'_, BitmapMemory> {
+        self.0.memory.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+    fn refresh(&self, memory: &BitmapMemory) {
+        // The memory of a disposed bitmap has gone.
+        if memory.data().is_empty() {
+            return;
+        }
+        let size = self.pixel_size();
+        let stride = size.width * 4;
+        let mut rgba = vec![0; stride as usize * size.height as usize];
+        memory.copy_to_rgba(AlphaFormat::Premul, &mut rgba, stride);
+        for p in rgba.chunks_exact_mut(4) {
+            p.swap(0, 2);
+        }
+        self.0.bitmap.write(&rgba);
     }
 }
 impl IBitmapImpl for WriteableBitmap {
     fn dpi(&self) -> Vector {
-        self.bitmap().dpi()
+        self.0.bitmap.dpi()
     }
     fn pixel_size(&self) -> PixelSize {
-        self.bitmap().pixel_size()
+        self.0.bitmap.pixel_size()
     }
     fn version(&self) -> i32 {
-        self.bitmap().version()
+        self.0
+            .version
+            .load(Ordering::Acquire)
+            .wrapping_add(self.0.held.version())
     }
     fn save(&self, stream: &mut dyn Write, options: &BitmapEncoderOptions) -> io::Result<()> {
         self.bitmap().save(stream, options)
     }
     fn dispose(&self) {
-        self.0
-            .memory
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .dispose();
+        self.memory().dispose();
         self.0.bitmap.dispose();
     }
     fn as_any(&self) -> &dyn Any {
@@ -98,34 +124,35 @@ impl IReadableBitmapImpl for WriteableBitmap {
         Some(self.0.alpha)
     }
     fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
+        let held = self.0.held.enter();
         assert!(
             !self.0.locked.swap(true, Ordering::Acquire),
             "Direct2D writable bitmap is already locked"
         );
-        let original = self.0.memory.lock().unwrap().data().to_vec();
+        let original = self.memory().data().to_vec();
         Rc::new(Framebuffer {
             owner: self.clone(),
-            bytes: RefCell::new(original.clone()),
             original,
-            done: Cell::new(false),
+            held: RefCell::new(Some(held)),
         })
     }
+    ferroui_base::pixels_stay!(0.held);
 }
 impl IWriteableBitmapImpl for WriteableBitmap {}
+/// The memory of the bitmap for one lock, and what was in it before.
 struct Framebuffer {
     owner: WriteableBitmap,
-    bytes: RefCell<Vec<u8>>,
     original: Vec<u8>,
-    done: Cell<bool>,
+    held: RefCell<Option<Held>>,
 }
 impl ILockedFramebuffer for Framebuffer {
     fn address(&self) -> *mut u8 {
-        assert!(!self.done.get());
-        self.bytes.borrow_mut().as_mut_ptr()
+        assert!(self.held.borrow().is_some());
+        self.owner.memory().data_mut().as_mut_ptr()
     }
     fn with_data(&self, f: &mut dyn FnMut(&mut [u8])) {
-        assert!(!self.done.get());
-        f(&mut self.bytes.borrow_mut());
+        assert!(self.held.borrow().is_some());
+        f(self.owner.memory().data_mut());
     }
     fn size(&self) -> PixelSize {
         self.owner.pixel_size()
@@ -143,22 +170,15 @@ impl ILockedFramebuffer for Framebuffer {
         self.owner.0.alpha
     }
     fn dispose(&self) {
-        if self.done.replace(true) {
+        let Some(_held) = self.held.take() else {
             return;
+        };
+        let memory = self.owner.memory();
+        if memory.data() != self.original {
+            self.owner.refresh(&memory);
+            self.owner.0.version.fetch_add(1, Ordering::Release);
         }
-        let bytes = self.bytes.borrow();
-        if *bytes != self.original {
-            let mut memory = self.owner.0.memory.lock().unwrap();
-            memory.data_mut().copy_from_slice(&bytes);
-            let size = self.owner.pixel_size();
-            let stride = size.width * 4;
-            let mut rgba = vec![0; stride as usize * size.height as usize];
-            memory.copy_to_rgba(AlphaFormat::Premul, &mut rgba, stride);
-            for p in rgba.chunks_exact_mut(4) {
-                p.swap(0, 2);
-            }
-            self.owner.bitmap().write(&rgba);
-        }
+        drop(memory);
         self.owner.0.locked.store(false, Ordering::Release);
     }
 }

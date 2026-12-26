@@ -3,6 +3,11 @@
 pub mod surfaces;
 
 mod alpha_format;
+#[cfg(feature = "language-binding")]
+mod held_pixels;
+#[cfg(not(feature = "language-binding"))]
+#[path = "not_held_pixels.rs"]
+mod held_pixels;
 mod i_bitmap_decoder;
 mod i_bitmap_impl;
 mod i_credential_impl;
@@ -43,6 +48,9 @@ pub use i_bitmap_decoder::{
 pub(crate) use i_bitmap_decoder::{current_async_bitmap_decoder, current_backend_bitmap_decoder, load_to_size};
 #[cfg(test)]
 pub(crate) use i_bitmap_decoder::set_test_backend_bitmap_decoder;
+#[cfg(feature = "language-binding")]
+pub use held_pixels::{thread_number, PixelPlace};
+pub use held_pixels::{Held, HeldPixels};
 pub use i_bitmap_impl::{
     IBitmapImpl, IReadableBitmapImpl, IRenderTargetBitmapImpl, IWriteableBitmapImpl,
     SharedBitmapImpl,
