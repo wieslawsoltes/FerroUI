@@ -17,6 +17,9 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_x11_x11_stack_rects(std::ptr::null_mut()) } < 0, "ferro_x11_x11_stack_rects");
+    assert!(unsafe { ferro_x11_build_csd_input_region(zeroed(), zeroed(), 0, std::ptr::null_mut()) } < 0, "ferro_x11_build_csd_input_region");
+    assert!(unsafe { ferro_x11_normalize_damage_region(std::ptr::null(), 0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_x11_normalize_damage_region");
     assert!(unsafe { ferro_x11_key_void_symbol(std::ptr::null_mut()) } < 0, "ferro_x11_key_void_symbol");
     assert!(unsafe { ferro_x11_key_back_space(std::ptr::null_mut()) } < 0, "ferro_x11_key_back_space");
     assert!(unsafe { ferro_x11_key_tab(std::ptr::null_mut()) } < 0, "ferro_x11_key_tab");
@@ -78,13 +81,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_x11_key_mode_switch(std::ptr::null_mut()) } < 0, "ferro_x11_key_mode_switch");
     assert!(unsafe { ferro_x11_key_script_switch(std::ptr::null_mut()) } < 0, "ferro_x11_key_script_switch");
     assert!(unsafe { ferro_x11_key_num_lock(std::ptr::null_mut()) } < 0, "ferro_x11_key_num_lock");
-    assert!(unsafe { ferro_x11_key_kp_space(std::ptr::null_mut()) } < 0, "ferro_x11_key_kp_space");
-    assert!(unsafe { ferro_x11_key_kp_tab(std::ptr::null_mut()) } < 0, "ferro_x11_key_kp_tab");
-    assert!(unsafe { ferro_x11_key_kp_enter(std::ptr::null_mut()) } < 0, "ferro_x11_key_kp_enter");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_x11_key_kp_space(std::ptr::null_mut()) } < 0, "ferro_x11_key_kp_space");
+    assert!(unsafe { ferro_x11_key_kp_tab(std::ptr::null_mut()) } < 0, "ferro_x11_key_kp_tab");
+    assert!(unsafe { ferro_x11_key_kp_enter(std::ptr::null_mut()) } < 0, "ferro_x11_key_kp_enter");
     assert!(unsafe { ferro_x11_key_kp_f1(std::ptr::null_mut()) } < 0, "ferro_x11_key_kp_f1");
     assert!(unsafe { ferro_x11_key_kp_f2(std::ptr::null_mut()) } < 0, "ferro_x11_key_kp_f2");
     assert!(unsafe { ferro_x11_key_kp_f3(std::ptr::null_mut()) } < 0, "ferro_x11_key_kp_f3");
@@ -146,13 +149,13 @@ fn generated_functions_1() {
     assert!(unsafe { ferro_x11_key_f18(std::ptr::null_mut()) } < 0, "ferro_x11_key_f18");
     assert!(unsafe { ferro_x11_key_l8(std::ptr::null_mut()) } < 0, "ferro_x11_key_l8");
     assert!(unsafe { ferro_x11_key_f19(std::ptr::null_mut()) } < 0, "ferro_x11_key_f19");
-    assert!(unsafe { ferro_x11_key_l9(std::ptr::null_mut()) } < 0, "ferro_x11_key_l9");
-    assert!(unsafe { ferro_x11_key_f20(std::ptr::null_mut()) } < 0, "ferro_x11_key_f20");
-    assert!(unsafe { ferro_x11_key_l10(std::ptr::null_mut()) } < 0, "ferro_x11_key_l10");
 }
 
 #[test]
 fn generated_functions_2() {
+    assert!(unsafe { ferro_x11_key_l9(std::ptr::null_mut()) } < 0, "ferro_x11_key_l9");
+    assert!(unsafe { ferro_x11_key_f20(std::ptr::null_mut()) } < 0, "ferro_x11_key_f20");
+    assert!(unsafe { ferro_x11_key_l10(std::ptr::null_mut()) } < 0, "ferro_x11_key_l10");
     assert!(unsafe { ferro_x11_key_f21(std::ptr::null_mut()) } < 0, "ferro_x11_key_f21");
     assert!(unsafe { ferro_x11_key_r1(std::ptr::null_mut()) } < 0, "ferro_x11_key_r1");
     assert!(unsafe { ferro_x11_key_f22(std::ptr::null_mut()) } < 0, "ferro_x11_key_f22");
@@ -214,13 +217,13 @@ fn generated_functions_2() {
     assert!(unsafe { ferro_x11_key_iso_prev_group_lock(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_prev_group_lock");
     assert!(unsafe { ferro_x11_key_iso_first_group(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_first_group");
     assert!(unsafe { ferro_x11_key_iso_first_group_lock(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_first_group_lock");
-    assert!(unsafe { ferro_x11_key_iso_last_group(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_last_group");
-    assert!(unsafe { ferro_x11_key_iso_last_group_lock(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_last_group_lock");
-    assert!(unsafe { ferro_x11_key_iso_left_tab(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_left_tab");
 }
 
 #[test]
 fn generated_functions_3() {
+    assert!(unsafe { ferro_x11_key_iso_last_group(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_last_group");
+    assert!(unsafe { ferro_x11_key_iso_last_group_lock(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_last_group_lock");
+    assert!(unsafe { ferro_x11_key_iso_left_tab(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_left_tab");
     assert!(unsafe { ferro_x11_key_iso_move_line_up(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_move_line_up");
     assert!(unsafe { ferro_x11_key_iso_move_line_down(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_move_line_down");
     assert!(unsafe { ferro_x11_key_iso_partial_line_up(std::ptr::null_mut()) } < 0, "ferro_x11_key_iso_partial_line_up");
@@ -282,13 +285,13 @@ fn generated_functions_3() {
     assert!(unsafe { ferro_x11_key_dead_longsolidusoverlay(std::ptr::null_mut()) } < 0, "ferro_x11_key_dead_longsolidusoverlay");
     assert!(unsafe { ferro_x11_key_dead_a(std::ptr::null_mut()) } < 0, "ferro_x11_key_dead_a");
     assert!(unsafe { ferro_x11_x11_key_dead_a(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_dead_a");
-    assert!(unsafe { ferro_x11_key_dead_e(std::ptr::null_mut()) } < 0, "ferro_x11_key_dead_e");
-    assert!(unsafe { ferro_x11_x11_key_dead_e(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_dead_e");
-    assert!(unsafe { ferro_x11_key_dead_i(std::ptr::null_mut()) } < 0, "ferro_x11_key_dead_i");
 }
 
 #[test]
 fn generated_functions_4() {
+    assert!(unsafe { ferro_x11_key_dead_e(std::ptr::null_mut()) } < 0, "ferro_x11_key_dead_e");
+    assert!(unsafe { ferro_x11_x11_key_dead_e(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_dead_e");
+    assert!(unsafe { ferro_x11_key_dead_i(std::ptr::null_mut()) } < 0, "ferro_x11_key_dead_i");
     assert!(unsafe { ferro_x11_x11_key_dead_i(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_dead_i");
     assert!(unsafe { ferro_x11_key_dead_o(std::ptr::null_mut()) } < 0, "ferro_x11_key_dead_o");
     assert!(unsafe { ferro_x11_x11_key_dead_o(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_dead_o");
@@ -350,13 +353,13 @@ fn generated_functions_4() {
     assert!(unsafe { ferro_x11_key_xk_3270_duplicate(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_duplicate");
     assert!(unsafe { ferro_x11_key_xk_3270_field_mark(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_field_mark");
     assert!(unsafe { ferro_x11_key_xk_3270_right2(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_right2");
-    assert!(unsafe { ferro_x11_key_xk_3270_left2(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_left2");
-    assert!(unsafe { ferro_x11_key_xk_3270_back_tab(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_back_tab");
-    assert!(unsafe { ferro_x11_key_xk_3270_erase_eof(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_erase_eof");
 }
 
 #[test]
 fn generated_functions_5() {
+    assert!(unsafe { ferro_x11_key_xk_3270_left2(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_left2");
+    assert!(unsafe { ferro_x11_key_xk_3270_back_tab(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_back_tab");
+    assert!(unsafe { ferro_x11_key_xk_3270_erase_eof(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_erase_eof");
     assert!(unsafe { ferro_x11_key_xk_3270_erase_input(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_erase_input");
     assert!(unsafe { ferro_x11_key_xk_3270_reset(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_reset");
     assert!(unsafe { ferro_x11_key_xk_3270_quit(std::ptr::null_mut()) } < 0, "ferro_x11_key_xk_3270_quit");
@@ -418,13 +421,13 @@ fn generated_functions_5() {
     assert!(unsafe { ferro_x11_key_a(std::ptr::null_mut()) } < 0, "ferro_x11_key_a");
     assert!(unsafe { ferro_x11_key_b(std::ptr::null_mut()) } < 0, "ferro_x11_key_b");
     assert!(unsafe { ferro_x11_key_c(std::ptr::null_mut()) } < 0, "ferro_x11_key_c");
-    assert!(unsafe { ferro_x11_key_d(std::ptr::null_mut()) } < 0, "ferro_x11_key_d");
-    assert!(unsafe { ferro_x11_key_e(std::ptr::null_mut()) } < 0, "ferro_x11_key_e");
-    assert!(unsafe { ferro_x11_key_f(std::ptr::null_mut()) } < 0, "ferro_x11_key_f");
 }
 
 #[test]
 fn generated_functions_6() {
+    assert!(unsafe { ferro_x11_key_d(std::ptr::null_mut()) } < 0, "ferro_x11_key_d");
+    assert!(unsafe { ferro_x11_key_e(std::ptr::null_mut()) } < 0, "ferro_x11_key_e");
+    assert!(unsafe { ferro_x11_key_f(std::ptr::null_mut()) } < 0, "ferro_x11_key_f");
     assert!(unsafe { ferro_x11_key_g(std::ptr::null_mut()) } < 0, "ferro_x11_key_g");
     assert!(unsafe { ferro_x11_key_h(std::ptr::null_mut()) } < 0, "ferro_x11_key_h");
     assert!(unsafe { ferro_x11_key_i(std::ptr::null_mut()) } < 0, "ferro_x11_key_i");
@@ -486,13 +489,13 @@ fn generated_functions_6() {
     assert!(unsafe { ferro_x11_key_exclamdown(std::ptr::null_mut()) } < 0, "ferro_x11_key_exclamdown");
     assert!(unsafe { ferro_x11_key_cent(std::ptr::null_mut()) } < 0, "ferro_x11_key_cent");
     assert!(unsafe { ferro_x11_key_sterling(std::ptr::null_mut()) } < 0, "ferro_x11_key_sterling");
-    assert!(unsafe { ferro_x11_key_currency(std::ptr::null_mut()) } < 0, "ferro_x11_key_currency");
-    assert!(unsafe { ferro_x11_key_yen(std::ptr::null_mut()) } < 0, "ferro_x11_key_yen");
-    assert!(unsafe { ferro_x11_key_brokenbar(std::ptr::null_mut()) } < 0, "ferro_x11_key_brokenbar");
 }
 
 #[test]
 fn generated_functions_7() {
+    assert!(unsafe { ferro_x11_key_currency(std::ptr::null_mut()) } < 0, "ferro_x11_key_currency");
+    assert!(unsafe { ferro_x11_key_yen(std::ptr::null_mut()) } < 0, "ferro_x11_key_yen");
+    assert!(unsafe { ferro_x11_key_brokenbar(std::ptr::null_mut()) } < 0, "ferro_x11_key_brokenbar");
     assert!(unsafe { ferro_x11_key_section(std::ptr::null_mut()) } < 0, "ferro_x11_key_section");
     assert!(unsafe { ferro_x11_key_diaeresis(std::ptr::null_mut()) } < 0, "ferro_x11_key_diaeresis");
     assert!(unsafe { ferro_x11_key_copyright(std::ptr::null_mut()) } < 0, "ferro_x11_key_copyright");
@@ -554,13 +557,13 @@ fn generated_functions_7() {
     assert!(unsafe { ferro_x11_x11_key_thorn(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_thorn");
     assert!(unsafe { ferro_x11_key_ssharp(std::ptr::null_mut()) } < 0, "ferro_x11_key_ssharp");
     assert!(unsafe { ferro_x11_x11_key_agrave(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_agrave");
-    assert!(unsafe { ferro_x11_x11_key_aacute(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_aacute");
-    assert!(unsafe { ferro_x11_x11_key_acircumflex(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_acircumflex");
-    assert!(unsafe { ferro_x11_x11_key_atilde(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_atilde");
 }
 
 #[test]
 fn generated_functions_8() {
+    assert!(unsafe { ferro_x11_x11_key_aacute(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_aacute");
+    assert!(unsafe { ferro_x11_x11_key_acircumflex(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_acircumflex");
+    assert!(unsafe { ferro_x11_x11_key_atilde(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_atilde");
     assert!(unsafe { ferro_x11_x11_key_adiaeresis(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_adiaeresis");
     assert!(unsafe { ferro_x11_x11_key_aring(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_aring");
     assert!(unsafe { ferro_x11_x11_key_ae(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_ae");
@@ -622,13 +625,13 @@ fn generated_functions_8() {
     assert!(unsafe { ferro_x11_key_dcaron(std::ptr::null_mut()) } < 0, "ferro_x11_key_dcaron");
     assert!(unsafe { ferro_x11_key_dstroke(std::ptr::null_mut()) } < 0, "ferro_x11_key_dstroke");
     assert!(unsafe { ferro_x11_key_nacute(std::ptr::null_mut()) } < 0, "ferro_x11_key_nacute");
-    assert!(unsafe { ferro_x11_key_ncaron(std::ptr::null_mut()) } < 0, "ferro_x11_key_ncaron");
-    assert!(unsafe { ferro_x11_key_odoubleacute(std::ptr::null_mut()) } < 0, "ferro_x11_key_odoubleacute");
-    assert!(unsafe { ferro_x11_key_rcaron(std::ptr::null_mut()) } < 0, "ferro_x11_key_rcaron");
 }
 
 #[test]
 fn generated_functions_9() {
+    assert!(unsafe { ferro_x11_key_ncaron(std::ptr::null_mut()) } < 0, "ferro_x11_key_ncaron");
+    assert!(unsafe { ferro_x11_key_odoubleacute(std::ptr::null_mut()) } < 0, "ferro_x11_key_odoubleacute");
+    assert!(unsafe { ferro_x11_key_rcaron(std::ptr::null_mut()) } < 0, "ferro_x11_key_rcaron");
     assert!(unsafe { ferro_x11_key_uring(std::ptr::null_mut()) } < 0, "ferro_x11_key_uring");
     assert!(unsafe { ferro_x11_key_udoubleacute(std::ptr::null_mut()) } < 0, "ferro_x11_key_udoubleacute");
     assert!(unsafe { ferro_x11_key_tcedilla(std::ptr::null_mut()) } < 0, "ferro_x11_key_tcedilla");
@@ -690,13 +693,13 @@ fn generated_functions_9() {
     assert!(unsafe { ferro_x11_key_amacron(std::ptr::null_mut()) } < 0, "ferro_x11_key_amacron");
     assert!(unsafe { ferro_x11_key_iogonek(std::ptr::null_mut()) } < 0, "ferro_x11_key_iogonek");
     assert!(unsafe { ferro_x11_key_eabovedot(std::ptr::null_mut()) } < 0, "ferro_x11_key_eabovedot");
-    assert!(unsafe { ferro_x11_key_imacron(std::ptr::null_mut()) } < 0, "ferro_x11_key_imacron");
-    assert!(unsafe { ferro_x11_key_ncedilla(std::ptr::null_mut()) } < 0, "ferro_x11_key_ncedilla");
-    assert!(unsafe { ferro_x11_key_omacron(std::ptr::null_mut()) } < 0, "ferro_x11_key_omacron");
 }
 
 #[test]
 fn generated_functions_10() {
+    assert!(unsafe { ferro_x11_key_imacron(std::ptr::null_mut()) } < 0, "ferro_x11_key_imacron");
+    assert!(unsafe { ferro_x11_key_ncedilla(std::ptr::null_mut()) } < 0, "ferro_x11_key_ncedilla");
+    assert!(unsafe { ferro_x11_key_omacron(std::ptr::null_mut()) } < 0, "ferro_x11_key_omacron");
     assert!(unsafe { ferro_x11_key_kcedilla(std::ptr::null_mut()) } < 0, "ferro_x11_key_kcedilla");
     assert!(unsafe { ferro_x11_key_uogonek(std::ptr::null_mut()) } < 0, "ferro_x11_key_uogonek");
     assert!(unsafe { ferro_x11_key_utilde(std::ptr::null_mut()) } < 0, "ferro_x11_key_utilde");
@@ -758,13 +761,13 @@ fn generated_functions_10() {
     assert!(unsafe { ferro_x11_key_kana_yo(std::ptr::null_mut()) } < 0, "ferro_x11_key_kana_yo");
     assert!(unsafe { ferro_x11_key_kana_tsu(std::ptr::null_mut()) } < 0, "ferro_x11_key_kana_tsu");
     assert!(unsafe { ferro_x11_key_kana_tu(std::ptr::null_mut()) } < 0, "ferro_x11_key_kana_tu");
-    assert!(unsafe { ferro_x11_key_prolongedsound(std::ptr::null_mut()) } < 0, "ferro_x11_key_prolongedsound");
-    assert!(unsafe { ferro_x11_x11_key_kana_a(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_kana_a");
-    assert!(unsafe { ferro_x11_x11_key_kana_i(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_kana_i");
 }
 
 #[test]
 fn generated_functions_11() {
+    assert!(unsafe { ferro_x11_key_prolongedsound(std::ptr::null_mut()) } < 0, "ferro_x11_key_prolongedsound");
+    assert!(unsafe { ferro_x11_x11_key_kana_a(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_kana_a");
+    assert!(unsafe { ferro_x11_x11_key_kana_i(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_kana_i");
     assert!(unsafe { ferro_x11_x11_key_kana_u(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_kana_u");
     assert!(unsafe { ferro_x11_x11_key_kana_e(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_kana_e");
     assert!(unsafe { ferro_x11_x11_key_kana_o(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_kana_o");
@@ -826,13 +829,13 @@ fn generated_functions_11() {
     assert!(unsafe { ferro_x11_key_farsi_9(std::ptr::null_mut()) } < 0, "ferro_x11_key_farsi_9");
     assert!(unsafe { ferro_x11_key_arabic_percent(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_percent");
     assert!(unsafe { ferro_x11_key_arabic_superscript_alef(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_superscript_alef");
-    assert!(unsafe { ferro_x11_key_arabic_tteh(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_tteh");
-    assert!(unsafe { ferro_x11_key_arabic_peh(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_peh");
-    assert!(unsafe { ferro_x11_key_arabic_tcheh(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_tcheh");
 }
 
 #[test]
 fn generated_functions_12() {
+    assert!(unsafe { ferro_x11_key_arabic_tteh(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_tteh");
+    assert!(unsafe { ferro_x11_key_arabic_peh(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_peh");
+    assert!(unsafe { ferro_x11_key_arabic_tcheh(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_tcheh");
     assert!(unsafe { ferro_x11_key_arabic_ddal(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_ddal");
     assert!(unsafe { ferro_x11_key_arabic_rreh(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_rreh");
     assert!(unsafe { ferro_x11_key_arabic_comma(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_comma");
@@ -894,13 +897,13 @@ fn generated_functions_12() {
     assert!(unsafe { ferro_x11_key_arabic_damma(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_damma");
     assert!(unsafe { ferro_x11_key_arabic_kasra(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_kasra");
     assert!(unsafe { ferro_x11_key_arabic_shadda(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_shadda");
-    assert!(unsafe { ferro_x11_key_arabic_sukun(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_sukun");
-    assert!(unsafe { ferro_x11_key_arabic_madda_above(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_madda_above");
-    assert!(unsafe { ferro_x11_key_arabic_hamza_above(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_hamza_above");
 }
 
 #[test]
 fn generated_functions_13() {
+    assert!(unsafe { ferro_x11_key_arabic_sukun(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_sukun");
+    assert!(unsafe { ferro_x11_key_arabic_madda_above(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_madda_above");
+    assert!(unsafe { ferro_x11_key_arabic_hamza_above(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_hamza_above");
     assert!(unsafe { ferro_x11_key_arabic_hamza_below(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_hamza_below");
     assert!(unsafe { ferro_x11_key_arabic_jeh(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_jeh");
     assert!(unsafe { ferro_x11_key_arabic_veh(std::ptr::null_mut()) } < 0, "ferro_x11_key_arabic_veh");
@@ -962,13 +965,13 @@ fn generated_functions_13() {
     assert!(unsafe { ferro_x11_key_serbian_tshe(std::ptr::null_mut()) } < 0, "ferro_x11_key_serbian_tshe");
     assert!(unsafe { ferro_x11_key_macedonia_kje(std::ptr::null_mut()) } < 0, "ferro_x11_key_macedonia_kje");
     assert!(unsafe { ferro_x11_key_ukrainian_ghe_with_upturn(std::ptr::null_mut()) } < 0, "ferro_x11_key_ukrainian_ghe_with_upturn");
-    assert!(unsafe { ferro_x11_key_byelorussian_shortu(std::ptr::null_mut()) } < 0, "ferro_x11_key_byelorussian_shortu");
-    assert!(unsafe { ferro_x11_key_cyrillic_dzhe(std::ptr::null_mut()) } < 0, "ferro_x11_key_cyrillic_dzhe");
-    assert!(unsafe { ferro_x11_key_serbian_dze(std::ptr::null_mut()) } < 0, "ferro_x11_key_serbian_dze");
 }
 
 #[test]
 fn generated_functions_14() {
+    assert!(unsafe { ferro_x11_key_byelorussian_shortu(std::ptr::null_mut()) } < 0, "ferro_x11_key_byelorussian_shortu");
+    assert!(unsafe { ferro_x11_key_cyrillic_dzhe(std::ptr::null_mut()) } < 0, "ferro_x11_key_cyrillic_dzhe");
+    assert!(unsafe { ferro_x11_key_serbian_dze(std::ptr::null_mut()) } < 0, "ferro_x11_key_serbian_dze");
     assert!(unsafe { ferro_x11_key_numerosign(std::ptr::null_mut()) } < 0, "ferro_x11_key_numerosign");
     assert!(unsafe { ferro_x11_x11_key_serbian_dje(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_serbian_dje");
     assert!(unsafe { ferro_x11_x11_key_macedonia_gje(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_macedonia_gje");
@@ -1030,13 +1033,13 @@ fn generated_functions_14() {
     assert!(unsafe { ferro_x11_x11_key_cyrillic_tse(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_tse");
     assert!(unsafe { ferro_x11_x11_key_cyrillic_de(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_de");
     assert!(unsafe { ferro_x11_x11_key_cyrillic_ie(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_ie");
-    assert!(unsafe { ferro_x11_x11_key_cyrillic_ef(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_ef");
-    assert!(unsafe { ferro_x11_x11_key_cyrillic_ghe(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_ghe");
-    assert!(unsafe { ferro_x11_x11_key_cyrillic_ha(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_ha");
 }
 
 #[test]
 fn generated_functions_15() {
+    assert!(unsafe { ferro_x11_x11_key_cyrillic_ef(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_ef");
+    assert!(unsafe { ferro_x11_x11_key_cyrillic_ghe(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_ghe");
+    assert!(unsafe { ferro_x11_x11_key_cyrillic_ha(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_ha");
     assert!(unsafe { ferro_x11_x11_key_cyrillic_i(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_i");
     assert!(unsafe { ferro_x11_x11_key_cyrillic_shorti(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_shorti");
     assert!(unsafe { ferro_x11_x11_key_cyrillic_ka(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_cyrillic_ka");
@@ -1098,13 +1101,13 @@ fn generated_functions_15() {
     assert!(unsafe { ferro_x11_key_greek_mu(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_mu");
     assert!(unsafe { ferro_x11_key_greek_nu(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_nu");
     assert!(unsafe { ferro_x11_key_greek_xi(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_xi");
-    assert!(unsafe { ferro_x11_key_greek_omicron(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_omicron");
-    assert!(unsafe { ferro_x11_key_greek_pi(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_pi");
-    assert!(unsafe { ferro_x11_key_greek_rho(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_rho");
 }
 
 #[test]
 fn generated_functions_16() {
+    assert!(unsafe { ferro_x11_key_greek_omicron(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_omicron");
+    assert!(unsafe { ferro_x11_key_greek_pi(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_pi");
+    assert!(unsafe { ferro_x11_key_greek_rho(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_rho");
     assert!(unsafe { ferro_x11_key_greek_sigma(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_sigma");
     assert!(unsafe { ferro_x11_key_greek_tau(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_tau");
     assert!(unsafe { ferro_x11_key_greek_upsilon(std::ptr::null_mut()) } < 0, "ferro_x11_key_greek_upsilon");
@@ -1166,13 +1169,13 @@ fn generated_functions_16() {
     assert!(unsafe { ferro_x11_key_notequal(std::ptr::null_mut()) } < 0, "ferro_x11_key_notequal");
     assert!(unsafe { ferro_x11_key_greaterthanequal(std::ptr::null_mut()) } < 0, "ferro_x11_key_greaterthanequal");
     assert!(unsafe { ferro_x11_key_integral(std::ptr::null_mut()) } < 0, "ferro_x11_key_integral");
-    assert!(unsafe { ferro_x11_key_therefore(std::ptr::null_mut()) } < 0, "ferro_x11_key_therefore");
-    assert!(unsafe { ferro_x11_key_variation(std::ptr::null_mut()) } < 0, "ferro_x11_key_variation");
-    assert!(unsafe { ferro_x11_key_infinity(std::ptr::null_mut()) } < 0, "ferro_x11_key_infinity");
 }
 
 #[test]
 fn generated_functions_17() {
+    assert!(unsafe { ferro_x11_key_therefore(std::ptr::null_mut()) } < 0, "ferro_x11_key_therefore");
+    assert!(unsafe { ferro_x11_key_variation(std::ptr::null_mut()) } < 0, "ferro_x11_key_variation");
+    assert!(unsafe { ferro_x11_key_infinity(std::ptr::null_mut()) } < 0, "ferro_x11_key_infinity");
     assert!(unsafe { ferro_x11_key_nabla(std::ptr::null_mut()) } < 0, "ferro_x11_key_nabla");
     assert!(unsafe { ferro_x11_key_approximate(std::ptr::null_mut()) } < 0, "ferro_x11_key_approximate");
     assert!(unsafe { ferro_x11_key_similarequal(std::ptr::null_mut()) } < 0, "ferro_x11_key_similarequal");
@@ -1234,13 +1237,13 @@ fn generated_functions_17() {
     assert!(unsafe { ferro_x11_key_onefifth(std::ptr::null_mut()) } < 0, "ferro_x11_key_onefifth");
     assert!(unsafe { ferro_x11_key_twofifths(std::ptr::null_mut()) } < 0, "ferro_x11_key_twofifths");
     assert!(unsafe { ferro_x11_key_threefifths(std::ptr::null_mut()) } < 0, "ferro_x11_key_threefifths");
-    assert!(unsafe { ferro_x11_key_fourfifths(std::ptr::null_mut()) } < 0, "ferro_x11_key_fourfifths");
-    assert!(unsafe { ferro_x11_key_onesixth(std::ptr::null_mut()) } < 0, "ferro_x11_key_onesixth");
-    assert!(unsafe { ferro_x11_key_fivesixths(std::ptr::null_mut()) } < 0, "ferro_x11_key_fivesixths");
 }
 
 #[test]
 fn generated_functions_18() {
+    assert!(unsafe { ferro_x11_key_fourfifths(std::ptr::null_mut()) } < 0, "ferro_x11_key_fourfifths");
+    assert!(unsafe { ferro_x11_key_onesixth(std::ptr::null_mut()) } < 0, "ferro_x11_key_onesixth");
+    assert!(unsafe { ferro_x11_key_fivesixths(std::ptr::null_mut()) } < 0, "ferro_x11_key_fivesixths");
     assert!(unsafe { ferro_x11_key_careof(std::ptr::null_mut()) } < 0, "ferro_x11_key_careof");
     assert!(unsafe { ferro_x11_key_figdash(std::ptr::null_mut()) } < 0, "ferro_x11_key_figdash");
     assert!(unsafe { ferro_x11_key_leftanglebracket(std::ptr::null_mut()) } < 0, "ferro_x11_key_leftanglebracket");
@@ -1302,13 +1305,13 @@ fn generated_functions_18() {
     assert!(unsafe { ferro_x11_key_phonographcopyright(std::ptr::null_mut()) } < 0, "ferro_x11_key_phonographcopyright");
     assert!(unsafe { ferro_x11_key_caret(std::ptr::null_mut()) } < 0, "ferro_x11_key_caret");
     assert!(unsafe { ferro_x11_key_singlelowquotemark(std::ptr::null_mut()) } < 0, "ferro_x11_key_singlelowquotemark");
-    assert!(unsafe { ferro_x11_key_doublelowquotemark(std::ptr::null_mut()) } < 0, "ferro_x11_key_doublelowquotemark");
-    assert!(unsafe { ferro_x11_key_cursor(std::ptr::null_mut()) } < 0, "ferro_x11_key_cursor");
-    assert!(unsafe { ferro_x11_key_leftcaret(std::ptr::null_mut()) } < 0, "ferro_x11_key_leftcaret");
 }
 
 #[test]
 fn generated_functions_19() {
+    assert!(unsafe { ferro_x11_key_doublelowquotemark(std::ptr::null_mut()) } < 0, "ferro_x11_key_doublelowquotemark");
+    assert!(unsafe { ferro_x11_key_cursor(std::ptr::null_mut()) } < 0, "ferro_x11_key_cursor");
+    assert!(unsafe { ferro_x11_key_leftcaret(std::ptr::null_mut()) } < 0, "ferro_x11_key_leftcaret");
     assert!(unsafe { ferro_x11_key_rightcaret(std::ptr::null_mut()) } < 0, "ferro_x11_key_rightcaret");
     assert!(unsafe { ferro_x11_key_downcaret(std::ptr::null_mut()) } < 0, "ferro_x11_key_downcaret");
     assert!(unsafe { ferro_x11_key_upcaret(std::ptr::null_mut()) } < 0, "ferro_x11_key_upcaret");
@@ -1370,13 +1373,13 @@ fn generated_functions_19() {
     assert!(unsafe { ferro_x11_key_thai_kokai(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_kokai");
     assert!(unsafe { ferro_x11_key_thai_khokhai(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_khokhai");
     assert!(unsafe { ferro_x11_key_thai_khokhuat(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_khokhuat");
-    assert!(unsafe { ferro_x11_key_thai_khokhwai(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_khokhwai");
-    assert!(unsafe { ferro_x11_key_thai_khokhon(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_khokhon");
-    assert!(unsafe { ferro_x11_key_thai_khorakhang(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_khorakhang");
 }
 
 #[test]
 fn generated_functions_20() {
+    assert!(unsafe { ferro_x11_key_thai_khokhwai(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_khokhwai");
+    assert!(unsafe { ferro_x11_key_thai_khokhon(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_khokhon");
+    assert!(unsafe { ferro_x11_key_thai_khorakhang(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_khorakhang");
     assert!(unsafe { ferro_x11_key_thai_ngongu(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_ngongu");
     assert!(unsafe { ferro_x11_key_thai_chochan(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_chochan");
     assert!(unsafe { ferro_x11_key_thai_choching(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_choching");
@@ -1438,13 +1441,13 @@ fn generated_functions_20() {
     assert!(unsafe { ferro_x11_key_thai_saraaimaimalai(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_saraaimaimalai");
     assert!(unsafe { ferro_x11_key_thai_lakkhangyao(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_lakkhangyao");
     assert!(unsafe { ferro_x11_key_thai_maiyamok(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_maiyamok");
-    assert!(unsafe { ferro_x11_key_thai_maitaikhu(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_maitaikhu");
-    assert!(unsafe { ferro_x11_key_thai_maiek(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_maiek");
-    assert!(unsafe { ferro_x11_key_thai_maitho(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_maitho");
 }
 
 #[test]
 fn generated_functions_21() {
+    assert!(unsafe { ferro_x11_key_thai_maitaikhu(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_maitaikhu");
+    assert!(unsafe { ferro_x11_key_thai_maiek(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_maiek");
+    assert!(unsafe { ferro_x11_key_thai_maitho(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_maitho");
     assert!(unsafe { ferro_x11_key_thai_maitri(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_maitri");
     assert!(unsafe { ferro_x11_key_thai_maichattawa(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_maichattawa");
     assert!(unsafe { ferro_x11_key_thai_thanthakhat(std::ptr::null_mut()) } < 0, "ferro_x11_key_thai_thanthakhat");
@@ -1506,13 +1509,13 @@ fn generated_functions_21() {
     assert!(unsafe { ferro_x11_key_hangul_phieuf(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_phieuf");
     assert!(unsafe { ferro_x11_key_hangul_hieuh(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_hieuh");
     assert!(unsafe { ferro_x11_key_hangul_a(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_a");
-    assert!(unsafe { ferro_x11_key_hangul_ae(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_ae");
-    assert!(unsafe { ferro_x11_key_hangul_ya(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_ya");
-    assert!(unsafe { ferro_x11_key_hangul_yae(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_yae");
 }
 
 #[test]
 fn generated_functions_22() {
+    assert!(unsafe { ferro_x11_key_hangul_ae(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_ae");
+    assert!(unsafe { ferro_x11_key_hangul_ya(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_ya");
+    assert!(unsafe { ferro_x11_key_hangul_yae(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_yae");
     assert!(unsafe { ferro_x11_key_hangul_eo(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_eo");
     assert!(unsafe { ferro_x11_key_hangul_e(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_e");
     assert!(unsafe { ferro_x11_key_hangul_yeo(std::ptr::null_mut()) } < 0, "ferro_x11_key_hangul_yeo");
@@ -1574,13 +1577,13 @@ fn generated_functions_22() {
     assert!(unsafe { ferro_x11_key_armenian_full_stop(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_full_stop");
     assert!(unsafe { ferro_x11_key_armenian_verjaket(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_verjaket");
     assert!(unsafe { ferro_x11_key_armenian_separation_mark(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_separation_mark");
-    assert!(unsafe { ferro_x11_key_armenian_but(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_but");
-    assert!(unsafe { ferro_x11_key_armenian_hyphen(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_hyphen");
-    assert!(unsafe { ferro_x11_key_armenian_yentamna(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_yentamna");
 }
 
 #[test]
 fn generated_functions_23() {
+    assert!(unsafe { ferro_x11_key_armenian_but(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_but");
+    assert!(unsafe { ferro_x11_key_armenian_hyphen(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_hyphen");
+    assert!(unsafe { ferro_x11_key_armenian_yentamna(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_yentamna");
     assert!(unsafe { ferro_x11_key_armenian_exclam(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_exclam");
     assert!(unsafe { ferro_x11_key_armenian_amanak(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_amanak");
     assert!(unsafe { ferro_x11_key_armenian_accent(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_accent");
@@ -1642,13 +1645,13 @@ fn generated_functions_23() {
     assert!(unsafe { ferro_x11_key_armenian_je(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_je");
     assert!(unsafe { ferro_x11_x11_key_armenian_je(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_armenian_je");
     assert!(unsafe { ferro_x11_key_armenian_ra(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_ra");
-    assert!(unsafe { ferro_x11_x11_key_armenian_ra(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_armenian_ra");
-    assert!(unsafe { ferro_x11_key_armenian_se(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_se");
-    assert!(unsafe { ferro_x11_x11_key_armenian_se(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_armenian_se");
 }
 
 #[test]
 fn generated_functions_24() {
+    assert!(unsafe { ferro_x11_x11_key_armenian_ra(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_armenian_ra");
+    assert!(unsafe { ferro_x11_key_armenian_se(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_se");
+    assert!(unsafe { ferro_x11_x11_key_armenian_se(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_armenian_se");
     assert!(unsafe { ferro_x11_key_armenian_vev(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_vev");
     assert!(unsafe { ferro_x11_x11_key_armenian_vev(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_armenian_vev");
     assert!(unsafe { ferro_x11_key_armenian_tyun(std::ptr::null_mut()) } < 0, "ferro_x11_key_armenian_tyun");
@@ -1710,13 +1713,13 @@ fn generated_functions_24() {
     assert!(unsafe { ferro_x11_key_xabovedot(std::ptr::null_mut()) } < 0, "ferro_x11_key_xabovedot");
     assert!(unsafe { ferro_x11_key_ibreve(std::ptr::null_mut()) } < 0, "ferro_x11_key_ibreve");
     assert!(unsafe { ferro_x11_key_zstroke(std::ptr::null_mut()) } < 0, "ferro_x11_key_zstroke");
-    assert!(unsafe { ferro_x11_key_gcaron(std::ptr::null_mut()) } < 0, "ferro_x11_key_gcaron");
-    assert!(unsafe { ferro_x11_key_ocaron(std::ptr::null_mut()) } < 0, "ferro_x11_key_ocaron");
-    assert!(unsafe { ferro_x11_key_obarred(std::ptr::null_mut()) } < 0, "ferro_x11_key_obarred");
 }
 
 #[test]
 fn generated_functions_25() {
+    assert!(unsafe { ferro_x11_key_gcaron(std::ptr::null_mut()) } < 0, "ferro_x11_key_gcaron");
+    assert!(unsafe { ferro_x11_key_ocaron(std::ptr::null_mut()) } < 0, "ferro_x11_key_ocaron");
+    assert!(unsafe { ferro_x11_key_obarred(std::ptr::null_mut()) } < 0, "ferro_x11_key_obarred");
     assert!(unsafe { ferro_x11_x11_key_xabovedot(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_xabovedot");
     assert!(unsafe { ferro_x11_x11_key_ibreve(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_ibreve");
     assert!(unsafe { ferro_x11_x11_key_zstroke(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_zstroke");
@@ -1778,13 +1781,13 @@ fn generated_functions_25() {
     assert!(unsafe { ferro_x11_key_ohook(std::ptr::null_mut()) } < 0, "ferro_x11_key_ohook");
     assert!(unsafe { ferro_x11_x11_key_ohook(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_ohook");
     assert!(unsafe { ferro_x11_key_ocircumflexacute(std::ptr::null_mut()) } < 0, "ferro_x11_key_ocircumflexacute");
-    assert!(unsafe { ferro_x11_x11_key_ocircumflexacute(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_ocircumflexacute");
-    assert!(unsafe { ferro_x11_key_ocircumflexgrave(std::ptr::null_mut()) } < 0, "ferro_x11_key_ocircumflexgrave");
-    assert!(unsafe { ferro_x11_x11_key_ocircumflexgrave(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_ocircumflexgrave");
 }
 
 #[test]
 fn generated_functions_26() {
+    assert!(unsafe { ferro_x11_x11_key_ocircumflexacute(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_ocircumflexacute");
+    assert!(unsafe { ferro_x11_key_ocircumflexgrave(std::ptr::null_mut()) } < 0, "ferro_x11_key_ocircumflexgrave");
+    assert!(unsafe { ferro_x11_x11_key_ocircumflexgrave(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_ocircumflexgrave");
     assert!(unsafe { ferro_x11_key_ocircumflexhook(std::ptr::null_mut()) } < 0, "ferro_x11_key_ocircumflexhook");
     assert!(unsafe { ferro_x11_x11_key_ocircumflexhook(std::ptr::null_mut()) } < 0, "ferro_x11_x11_key_ocircumflexhook");
     assert!(unsafe { ferro_x11_key_ocircumflextilde(std::ptr::null_mut()) } < 0, "ferro_x11_key_ocircumflextilde");
@@ -1846,13 +1849,13 @@ fn generated_functions_26() {
     assert!(unsafe { ferro_x11_key_eightsuperior(std::ptr::null_mut()) } < 0, "ferro_x11_key_eightsuperior");
     assert!(unsafe { ferro_x11_key_ninesuperior(std::ptr::null_mut()) } < 0, "ferro_x11_key_ninesuperior");
     assert!(unsafe { ferro_x11_key_zerosubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_zerosubscript");
-    assert!(unsafe { ferro_x11_key_onesubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_onesubscript");
-    assert!(unsafe { ferro_x11_key_twosubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_twosubscript");
-    assert!(unsafe { ferro_x11_key_threesubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_threesubscript");
 }
 
 #[test]
 fn generated_functions_27() {
+    assert!(unsafe { ferro_x11_key_onesubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_onesubscript");
+    assert!(unsafe { ferro_x11_key_twosubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_twosubscript");
+    assert!(unsafe { ferro_x11_key_threesubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_threesubscript");
     assert!(unsafe { ferro_x11_key_foursubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_foursubscript");
     assert!(unsafe { ferro_x11_key_fivesubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_fivesubscript");
     assert!(unsafe { ferro_x11_key_sixsubscript(std::ptr::null_mut()) } < 0, "ferro_x11_key_sixsubscript");
@@ -1914,13 +1917,13 @@ fn generated_functions_27() {
     assert!(unsafe { ferro_x11_key_braille_dots_1245(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_1245");
     assert!(unsafe { ferro_x11_key_braille_dots_345(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_345");
     assert!(unsafe { ferro_x11_key_braille_dots_1345(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_1345");
-    assert!(unsafe { ferro_x11_key_braille_dots_2345(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_2345");
-    assert!(unsafe { ferro_x11_key_braille_dots_12345(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_12345");
-    assert!(unsafe { ferro_x11_key_braille_dots_6(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_6");
 }
 
 #[test]
 fn generated_functions_28() {
+    assert!(unsafe { ferro_x11_key_braille_dots_2345(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_2345");
+    assert!(unsafe { ferro_x11_key_braille_dots_12345(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_12345");
+    assert!(unsafe { ferro_x11_key_braille_dots_6(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_6");
     assert!(unsafe { ferro_x11_key_braille_dots_16(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_16");
     assert!(unsafe { ferro_x11_key_braille_dots_26(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_26");
     assert!(unsafe { ferro_x11_key_braille_dots_126(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_126");
@@ -1982,13 +1985,13 @@ fn generated_functions_28() {
     assert!(unsafe { ferro_x11_key_braille_dots_12457(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_12457");
     assert!(unsafe { ferro_x11_key_braille_dots_3457(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_3457");
     assert!(unsafe { ferro_x11_key_braille_dots_13457(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_13457");
-    assert!(unsafe { ferro_x11_key_braille_dots_23457(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_23457");
-    assert!(unsafe { ferro_x11_key_braille_dots_123457(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_123457");
-    assert!(unsafe { ferro_x11_key_braille_dots_67(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_67");
 }
 
 #[test]
 fn generated_functions_29() {
+    assert!(unsafe { ferro_x11_key_braille_dots_23457(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_23457");
+    assert!(unsafe { ferro_x11_key_braille_dots_123457(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_123457");
+    assert!(unsafe { ferro_x11_key_braille_dots_67(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_67");
     assert!(unsafe { ferro_x11_key_braille_dots_167(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_167");
     assert!(unsafe { ferro_x11_key_braille_dots_267(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_267");
     assert!(unsafe { ferro_x11_key_braille_dots_1267(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_1267");
@@ -2050,13 +2053,13 @@ fn generated_functions_29() {
     assert!(unsafe { ferro_x11_key_braille_dots_12458(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_12458");
     assert!(unsafe { ferro_x11_key_braille_dots_3458(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_3458");
     assert!(unsafe { ferro_x11_key_braille_dots_13458(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_13458");
-    assert!(unsafe { ferro_x11_key_braille_dots_23458(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_23458");
-    assert!(unsafe { ferro_x11_key_braille_dots_123458(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_123458");
-    assert!(unsafe { ferro_x11_key_braille_dots_68(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_68");
 }
 
 #[test]
 fn generated_functions_30() {
+    assert!(unsafe { ferro_x11_key_braille_dots_23458(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_23458");
+    assert!(unsafe { ferro_x11_key_braille_dots_123458(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_123458");
+    assert!(unsafe { ferro_x11_key_braille_dots_68(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_68");
     assert!(unsafe { ferro_x11_key_braille_dots_168(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_168");
     assert!(unsafe { ferro_x11_key_braille_dots_268(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_268");
     assert!(unsafe { ferro_x11_key_braille_dots_1268(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_1268");
@@ -2118,13 +2121,13 @@ fn generated_functions_30() {
     assert!(unsafe { ferro_x11_key_braille_dots_124578(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_124578");
     assert!(unsafe { ferro_x11_key_braille_dots_34578(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_34578");
     assert!(unsafe { ferro_x11_key_braille_dots_134578(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_134578");
-    assert!(unsafe { ferro_x11_key_braille_dots_234578(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_234578");
-    assert!(unsafe { ferro_x11_key_braille_dots_1234578(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_1234578");
-    assert!(unsafe { ferro_x11_key_braille_dots_678(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_678");
 }
 
 #[test]
 fn generated_functions_31() {
+    assert!(unsafe { ferro_x11_key_braille_dots_234578(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_234578");
+    assert!(unsafe { ferro_x11_key_braille_dots_1234578(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_1234578");
+    assert!(unsafe { ferro_x11_key_braille_dots_678(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_678");
     assert!(unsafe { ferro_x11_key_braille_dots_1678(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_1678");
     assert!(unsafe { ferro_x11_key_braille_dots_2678(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_2678");
     assert!(unsafe { ferro_x11_key_braille_dots_12678(std::ptr::null_mut()) } < 0, "ferro_x11_key_braille_dots_12678");
@@ -2186,13 +2189,13 @@ fn generated_functions_31() {
     assert!(unsafe { ferro_x11_key_sinh_cha(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_cha");
     assert!(unsafe { ferro_x11_key_sinh_ja(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_ja");
     assert!(unsafe { ferro_x11_key_sinh_jha(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_jha");
-    assert!(unsafe { ferro_x11_key_sinh_nya(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_nya");
-    assert!(unsafe { ferro_x11_key_sinh_jnya(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_jnya");
-    assert!(unsafe { ferro_x11_key_sinh_nja(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_nja");
 }
 
 #[test]
 fn generated_functions_32() {
+    assert!(unsafe { ferro_x11_key_sinh_nya(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_nya");
+    assert!(unsafe { ferro_x11_key_sinh_jnya(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_jnya");
+    assert!(unsafe { ferro_x11_key_sinh_nja(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_nja");
     assert!(unsafe { ferro_x11_key_sinh_tta(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_tta");
     assert!(unsafe { ferro_x11_key_sinh_ttha(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_ttha");
     assert!(unsafe { ferro_x11_key_sinh_dda(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_dda");
@@ -2242,5 +2245,12 @@ fn generated_functions_32() {
     assert!(unsafe { ferro_x11_key_sinh_kunddaliya(std::ptr::null_mut()) } < 0, "ferro_x11_key_sinh_kunddaliya");
     assert!(unsafe { ferro_x11_key_transform_physical_key_from_scan_code(0, std::ptr::null_mut()) } < 0, "ferro_x11_key_transform_physical_key_from_scan_code");
     assert!(unsafe { ferro_x11_key_transform_key_from_x11_key(zeroed(), std::ptr::null_mut()) } < 0, "ferro_x11_key_transform_key_from_x11_key");
+    assert!(unsafe { ferro_x11_overlay_child_tile_local_xfixes_input_rects(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_x11_overlay_child_tile_local_xfixes_input_rects");
+    assert!(unsafe { ferro_x11_overlay_child_tile_local_xfixes_input_rects_view(0, std::ptr::null_mut()) } < 0, "ferro_x11_overlay_child_tile_local_xfixes_input_rects_view");
+    assert!(unsafe { ferro_x11_overlay_child_tile_is_visible(0, std::ptr::null_mut()) } < 0, "ferro_x11_overlay_child_tile_is_visible");
+    assert!(unsafe { ferro_x11_overlay_child_tile_contains_window_pixel(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_x11_overlay_child_tile_contains_window_pixel");
+    assert!(unsafe { ferro_x11_overlay_surface_provider_active_tile_count(0, std::ptr::null_mut()) } < 0, "ferro_x11_overlay_surface_provider_active_tile_count");
+    assert!(unsafe { ferro_x11_overlay_surface_provider_tile_slot(0, 0, std::ptr::null_mut()) } < 0, "ferro_x11_overlay_surface_provider_tile_slot");
+    assert!(unsafe { ferro_wire_x_rect_from_pixel_rect(zeroed(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_wire_x_rect_from_pixel_rect");
 }
 

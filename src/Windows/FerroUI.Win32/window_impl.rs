@@ -476,6 +476,7 @@ mod imp {
         icon_cache: RefCell<HashMap<(i32, u32), Win32Icon>>,
         storage_provider: RefCell<Option<Rc<crate::win32_storage_provider::Win32StorageProvider>>>,
         native_control_host: RefCell<Option<Rc<crate::win32_native_control_host::Win32NativeControlHost>>>,
+        overlay_surface_provider: RefCell<Option<Rc<crate::win32_overlay_surface_provider::Win32OverlaySurfaceProvider>>>,
         show_window_state: Cell<WindowState>,
         last_window_state: Cell<WindowState>,
         min_size: Cell<Size>,
@@ -647,6 +648,7 @@ mod imp {
                 icon_cache: RefCell::new(HashMap::new()),
                 storage_provider: RefCell::new(None),
                 native_control_host: RefCell::new(None),
+                overlay_surface_provider: RefCell::new(None),
                 show_window_state: Cell::new(WindowState::Normal),
                 last_window_state: Cell::new(WindowState::Normal),
                 min_size: Cell::new(Size::default()),
@@ -2325,6 +2327,19 @@ mod imp {
                     })
                     .clone();
                 return Some(Rc::new(native_control_host));
+            }
+
+            if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
+                let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+                    .overlay_surface_provider
+                    .borrow_mut()
+                    .get_or_insert_with(|| {
+                        crate::win32_overlay_surface_provider::Win32OverlaySurfaceProvider::new(
+                            !self.use_redirection_bitmap,
+                        )
+                    })
+                    .clone();
+                return Some(Rc::new(provider));
             }
 
             if feature_type == TypeId::of::<dyn IClipboard>() {

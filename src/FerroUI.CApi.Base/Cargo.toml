@@ -15,6 +15,11 @@ autobenches = false
 [lib]
 path = "lib.rs"
 
+[features]
+default = []
+# Area-gated PixelRegion C ABI shim (#2495): opt-in so unselected applications link +0 B.
+region = []
+
 # The memory shapes against the copying form of the same data (#2097).
 [[bench]]
 name = "memory_shapes"

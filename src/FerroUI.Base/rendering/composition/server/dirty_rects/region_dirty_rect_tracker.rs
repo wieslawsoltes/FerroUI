@@ -1,5 +1,6 @@
 use super::i_dirty_rect_tracker::{
-    pixel_rect_from_rect_unscaled, pixel_rect_to_ltrb_rect_unscaled, separate_dirty_rects, VisualizeRandom,
+    pixel_rect_from_rect_unscaled, pixel_rect_to_ltrb_rect_unscaled, separate_dirty_rects,
+    separate_pixel_region_rects, VisualizeRandom, SEPARATE_RECTS,
 };
 use super::{IDirtyRectCollector, IDirtyRectTracker};
 use crate::media::immutable::ImmutableSolidColorBrush;
@@ -7,7 +8,7 @@ use crate::media::Color;
 use crate::platform::{
     IDrawingContextImpl, IPlatformRenderInterface, IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect,
 };
-use crate::{PixelRect, Thickness};
+use crate::{PixelRect, PixelRegion, Thickness};
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -16,6 +17,7 @@ use std::rc::Rc;
 /// rectangle.
 pub struct RegionDirtyRectTracker {
     region: Rc<dyn IPlatformRenderInterfaceRegion>,
+    pixel_region: RefCell<PixelRegion>,
     rects: RefCell<Vec<LtrbRect>>,
     random: VisualizeRandom,
     combined_rect: Cell<LtrbRect>,
@@ -27,6 +29,7 @@ impl RegionDirtyRectTracker {
     pub fn new(platform_render: &dyn IPlatformRenderInterface) -> Self {
         Self {
             region: platform_render.create_region(),
+            pixel_region: RefCell::new(PixelRegion::new()),
             rects: RefCell::new(Vec::new()),
             random: VisualizeRandom::new(),
             combined_rect: Cell::new(LtrbRect::default()),
@@ -58,16 +61,23 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
     fn finalize_frame(&self, bounds: LtrbRect) {
         self.bounds.set(bounds);
         self.region.reset();
-        for rc in self.rects.borrow().iter() {
-            self.region.add_rect(Self::get_inflated_pixel_rect(*rc, bounds));
+        let added = self.rects.borrow();
+        let mut inflated: SmallVec<[LtrbPixelRect; 16]> = SmallVec::with_capacity(added.len());
+        for rc in added.iter() {
+            let px = Self::get_inflated_pixel_rect(*rc, bounds);
+            self.region.add_rect(px);
+            inflated.push(px);
         }
+        self.pixel_region.borrow_mut().set_ltrb_rects(&inflated);
         self.publish();
     }
 
     fn include(&self, rect: LtrbRect, bounds: LtrbRect) {
         self.bounds.set(bounds);
         self.rects.borrow_mut().push(rect);
-        self.region.add_rect(Self::get_inflated_pixel_rect(rect, bounds));
+        let px = Self::get_inflated_pixel_rect(rect, bounds);
+        self.region.add_rect(px);
+        self.pixel_region.borrow_mut().add_ltrb(px);
         self.publish();
     }
 
@@ -76,6 +86,17 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
     }
 
     fn separate_rects(&self, rects: &mut Vec<LtrbRect>) {
+        let px_reg = self.pixel_region.borrow();
+        if px_reg.rect_count() > SEPARATE_RECTS {
+            // Budgeted PixelRegion mode (#2496): when a high-rect-count frame
+            // exceeds `SEPARATE_RECTS` (e.g. scattered TreeDataGrid cells),
+            // merge lowest-area-waste adjacent bands down to `SEPARATE_RECTS`
+            // so `draws_rects_apart` backends avoid both diagonal fullscreen
+            // AABB collapse AND unbounded N-pass tree walks.
+            separate_pixel_region_rects(&px_reg, SEPARATE_RECTS, rects);
+            return;
+        }
+        drop(px_reg);
         rects.clear();
         let region_rects = self.region.rects();
         if !region_rects.is_empty() {
@@ -132,6 +153,12 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
 
     fn collect_dirty_rects(&self, out: &mut SmallVec<[LtrbRect; 16]>) {
         out.clear();
+        let px_reg = self.pixel_region.borrow();
+        if !px_reg.is_empty() {
+            out.extend(px_reg.ltrb_rects().map(pixel_rect_to_ltrb_rect_unscaled));
+            return;
+        }
+        drop(px_reg);
         let region_rects = self.region.rects();
         if !region_rects.is_empty() {
             out.extend(region_rects.into_iter().map(pixel_rect_to_ltrb_rect_unscaled));
@@ -141,6 +168,10 @@ impl IDirtyRectTracker for RegionDirtyRectTracker {
                 out.push(all);
             }
         }
+    }
+
+    fn dirty_pixel_region(&self) -> PixelRegion {
+        self.pixel_region.borrow().clone()
     }
 }
 
@@ -289,5 +320,40 @@ mod tests {
             ],
             ctx.log
         );
+    }
+
+    #[test]
+    fn exact_pixel_region_mode_avoids_diagonal_viewport_collapse_on_many_scattered_cells() {
+        let platform = MockRenderInterface::default();
+        let tracker = RegionDirtyRectTracker::new(&platform);
+        let viewport = LtrbRect::new(0.0, 0.0, 1920.0, 1080.0);
+
+        // 20 scattered tiny cells across opposite corners (exceeds SEPARATE_RECTS=16).
+        for i in 0..10 {
+            let x = 10.0 + i as f64 * 40.0;
+            tracker.add_rect(LtrbRect::new(x, 10.0, x + 16.0, 26.0));
+            let bx = 1400.0 + i as f64 * 40.0;
+            tracker.add_rect(LtrbRect::new(bx, 1040.0, bx + 16.0, 1056.0));
+        }
+        tracker.finalize_frame(viewport);
+
+        let region = tracker.dirty_pixel_region();
+        assert_eq!(region.rect_count(), 20);
+        // Exact dirty area: 20 inflated 18x18 cells = 6,480 px (vs. 1920x1080 = 2,073,600 px AABB).
+        assert_eq!(region.pixel_area(), 20 * 18 * 18);
+
+        let mut separate = Vec::new();
+        tracker.separate_rects(&mut separate);
+        assert!(
+            separate.len() <= SEPARATE_RECTS && separate.len() >= 2,
+            "budgeted PixelRegion mode must stay bounded <= {SEPARATE_RECTS} without diagonal collapse, got {}",
+            separate.len()
+        );
+        let drawn_area: f64 = separate
+            .iter()
+            .map(|r| (r.right - r.left) * (r.bottom - r.top))
+            .sum();
+        // Merging only 4 adjacent 40px-spaced corner pairs keeps drawn area < 1% of the 1920x1080 viewport.
+        assert!(drawn_area < 20_000.0, "drawn area must stay localized (got {drawn_area})");
     }
 }

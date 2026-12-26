@@ -1,6 +1,6 @@
 use super::effective_value::cast_effective_value;
 use super::{
-    entry_ptr_eq, frame_ptr_eq, BindingSource, BoxedLocalValueBindingObserver, DirectBindingObserver,
+    entry_ptr_eq, frame_ptr_eq, AnimValue, BindingSource, BoxedLocalValueBindingObserver, DirectBindingObserver,
     DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType, ImmediateValueFrame,
     IValueEntry, LocalValueBindingObserver, ValueFrame,
 };
@@ -310,6 +310,24 @@ impl ValueStore {
             }
             result
         }
+    }
+
+    /// Installs an animation binding whose source always produces [`AnimValue`]
+    /// payloads of `property`'s exact value type, without specializing per value type.
+    pub(crate) fn add_animation_binding(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+        source: Rc<dyn IObservable<AnimValue>>,
+    ) -> Rc<dyn IDisposable> {
+        let priority = BindingPriority::Animation;
+        let effective = self.get_effective_value(property);
+        let frame = self.get_or_create_immediate_value_frame(owner, property, priority);
+        let result = frame.add_animation_binding(property, source);
+        if effective.is_none_or(|e| priority <= e.priority()) {
+            result.start();
+        }
+        result
     }
 
     /// Adds a binding to a direct property.
@@ -919,6 +937,24 @@ impl ValueStore {
                 property.get_default_value_for(owner)
             }
         })
+    }
+
+    /// Non-generic form of [`unanimated_value`](Self::unanimated_value): the base
+    /// value, or the inherited / default value if there is no stored base.
+    pub(crate) fn unanimated_value_boxed(
+        &self,
+        owner: &FerroObject,
+        property: &'static FerroProperty,
+    ) -> BoxedValue {
+        if let Some(base) = self.get_effective_value(property).and_then(|effective| effective.boxed_base_value()) {
+            return base;
+        }
+        if property.inherits() {
+            if let Some(inherited) = self.try_get_inherited_value(property) {
+                return inherited.boxed_value();
+            }
+        }
+        property.routes().route_get_default_value(owner.get_type())
     }
 
     fn get_stored_base_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {

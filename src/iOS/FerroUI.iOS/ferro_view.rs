@@ -825,6 +825,7 @@ pub struct TopLevelImpl {
     storage_provider: Rc<dyn IStorageProvider>,
     clipboard: Rc<dyn IClipboard>,
     native_control_host: Rc<dyn INativeControlHostImpl>,
+    overlay_surface_provider: RefCell<Option<Rc<crate::overlay_surface_provider::IosOverlaySurfaceProvider>>>,
     pub(crate) shared: Arc<SurfaceShared>,
     top_level: RefCell<Option<ferroui_base::WeakRef<EmbeddableControlRoot>>>,
     padding_insets: Rc<RefCell<Option<Rc<dyn IDisposable>>>>,
@@ -869,6 +870,7 @@ impl TopLevelImpl {
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
             native_control_host: NativeControlHostImpl::new(Weak::from_retained(view)),
+            overlay_surface_provider: RefCell::new(None),
             clipboard: Clipboard::new(Rc::new(ClipboardImpl::new(UIPasteboard::generalPasteboard()))),
             shared: SurfaceShared::new(),
             top_level: RefCell::new(None),
@@ -970,6 +972,19 @@ impl IOptionalFeatureProvider for TopLevelImpl {
 
         if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             return Some(Rc::new(self.native_control_host.clone()));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+                .overlay_surface_provider
+                .borrow_mut()
+                .get_or_insert_with(|| {
+                    crate::overlay_surface_provider::IosOverlaySurfaceProvider::new(
+                        crate::overlay_surface_provider::IosOverlayLayerKind::CaMetalLayer,
+                    )
+                })
+                .clone();
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IInsetsManager>() {

@@ -1231,6 +1231,12 @@ impl FerroProperty {
         self.routes().route_unregister(type_)
     }
 
+    /// Whether the property has a validation callback (`validates` flag).
+    #[inline]
+    pub(crate) fn has_validation(&self) -> bool {
+        self.validates
+    }
+
     /// Checks whether `value` is valid for the property: of the property's
     /// value type and accepted by its validation callback.
     pub fn is_valid_value(&self, value: &dyn Any) -> bool {

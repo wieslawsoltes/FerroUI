@@ -67,7 +67,7 @@ pub use i_platform_render_interface::{
     render_interface_supports_dawn, render_interface_supports_open_gl, render_interface_supports_vulkan,
     IPlatformRenderInterface, IPlatformRenderInterfaceContext, MemoryTrimLevel,
 };
-pub use i_platform_render_interface_region::IPlatformRenderInterfaceRegion;
+pub use i_platform_render_interface_region::{IPlatformRenderInterfaceRegion, PlatformPixelRegion};
 pub use i_platform_threading_interface::{IPlatformThreadingInterface, PlatformTimerHandle};
 pub use i_partial_presentation_feature::{IPartialPresentationBuffer, IPartialPresentationFeature};
 pub use i_render_target::{

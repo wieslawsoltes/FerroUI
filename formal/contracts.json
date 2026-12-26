@@ -18360,7 +18360,7 @@
       "id": "src.ferro_ui_base.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
       "file": "src/FerroUI.Base/animation/dispose_animation_instance_subject.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
-      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject<A:\\ Animator>\\ \\{"
+      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_back_ease_in_back_ease_in_type_contract",
@@ -63712,6 +63712,122 @@
       "dotall": true
     },
     {
+      "id": "src.ferro_ui_base.pixel_region_sentinel_and_ops",
+      "file": "src/FerroUI.Base/pixel_region.rs",
+      "pattern": "const\\s+RUN_SENTINEL:\\s*i32\\s*=\\s*(i32::MAX);",
+      "expected": "i32::MAX",
+      "law": "FerroLean.Src.FerroUIBase.PixelRegionAndOverlaySlicing.pixel_region_boolean_truth_masks_exact"
+    },
+    {
+      "id": "src.ferro_ui_controls.native_control_host_overlay_mode_default",
+      "file": "src/FerroUI.Controls/native_control_host.rs",
+      "pattern": "pub fn overlay_mode\\(&self\\) -> NativeOverlayMode",
+      "law": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.region_area_gated_export",
+      "file": "src/FerroUI.CApi.Base/region.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_pixel_region_create\\(",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"
+    },
+    {
+      "id": "src.ferro_ui_capi_app.area_region_feature_gate",
+      "file": "src/FerroUI.CApi.App/Cargo.toml",
+      "pattern": "area-region\\s*=\\s*\\[\"area-base\",\\s*\"ferroui-capi-base/region\"\\]",
+      "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_feature_gated_pay_for_use"
+    },
+    {
+      "id": "src.vello.ferro_ui_vello.active_tile_region_16x16_size",
+      "file": "src/Vello/FerroUI.Vello/active_tile_region.rs",
+      "pattern": "pub const VELLO_TILE_SIZE:\\s*i32\\s*=\\s*(16);",
+      "expected": "16",
+      "law": "FerroLean.Src.Vello.FerroUIVello.ActiveTileRegion.vello_active_tile_mask_covers_every_dirty_pixel"
+    },
+    {
+      "id": "src.quartz.ferro_ui_quartz.region_pixel_region_backing",
+      "file": "src/Quartz/FerroUI.Quartz/region.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"
+    },
+    {
+      "id": "src.skia.ferro_ui_skia_core.region_lazy_sk_region_backing",
+      "file": "src/Skia/FerroUI.Skia.Core/skia_region_impl.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"
+    },
+    {
+      "id": "src.windows.ferro_ui_direct2d.region_pixel_region_backing",
+      "file": "src/Windows/FerroUI.Direct2D/region.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
+    },
+    {
+      "id": "src.progpu.ferro_ui_progpu.region_pixel_region_backing",
+      "file": "src/ProGPU/FerroUI.ProGPU/region.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"
+    },
+    {
+      "id": "src.progpu.ferro_ui_progpu_rust.region_pixel_region_backing",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/region.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"
+    },
+    {
+      "id": "src.ferro_ui_native.mac_overlay_surface_provider_contract",
+      "file": "src/FerroUI.Native/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for MacOverlaySurfaceProvider",
+      "law": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"
+    },
+    {
+      "id": "src.ios.ferro_ui_ios.ios_overlay_surface_provider_contract",
+      "file": "src/iOS/FerroUI.iOS/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for IosOverlaySurfaceProvider",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"
+    },
+    {
+      "id": "src.android.ferro_ui_android.android_overlay_surface_provider_contract",
+      "file": "src/Android/FerroUI.Android/platform/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for AndroidOverlaySurfaceProvider",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart01.android_buffer_stride_exact"
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.browser_overlay_surface_provider_contract",
+      "file": "src/Browser/FerroUI.Browser/browser_overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for BrowserOverlaySurfaceProvider",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
+    },
+    {
+      "id": "src.windows.ferro_ui_win32.win32_overlay_surface_provider_contract",
+      "file": "src/Windows/FerroUI.Win32/win32_overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for Win32OverlaySurfaceProvider",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
+    },
+    {
+      "id": "src.ferro_ui_wayland.wayland_overlay_surface_provider_contract",
+      "file": "src/FerroUI.Wayland/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for WaylandOverlaySurfaceProvider",
+      "law": "FerroLean.Src.FerroUIWayland.Root.wayland_window_geom_in_bounds_and_nonempty"
+    },
+    {
+      "id": "src.ferro_ui_x11.x11_overlay_surface_provider_contract",
+      "file": "src/FerroUI.X11/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for X11OverlaySurfaceProvider",
+      "law": "FerroLean.Src.FerroUIX11.RootPart01.x11_pixel_density_in_sane_set_and_resets_absurd"
+    },
+    {
+      "id": "src.ferro_ui_capi_controls.native_control_host_overlay_mode_capi_shim",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_native_control_host_overlay_mode\\(",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.overlay_surface_provider_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/android.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_android_select_android_overlay_backend\\(",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
       "id": "src.ferro_ui_rendering3d.hlsl_sm50_build_lowering",
       "file": "src/FerroUI.Rendering3D/build.rs",
       "law": "FerroLean.Src.FerroUIRendering3D.RootFiles.hlsl_sm50_slot_bindings_distinct_and_complete",
@@ -63736,6 +63852,18 @@
       "file": "src/FerroUI/Cargo.toml",
       "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_media3d_weak_backend_propagation",
       "pattern": "media3d = \\[\"dep:ferroui-media3d\", \"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-desktop\\?/media3d\"\\]"
+    },
+    {
+      "id": "src.ferro_ui_base.animation_lazy_animator_registry_precedence_and_cache_equiv",
+      "file": "src/FerroUI.Base/animation/animation_animator_registry.rs",
+      "law": "FerroLean.Src.FerroUIBase.Animation.lazy_animator_registry_precedence_and_cache_equiv",
+      "pattern": "fn build_built_in_animator\\(value_type: TypeId, is_transform: bool\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.animation_select_key_frame_segment_indices_in_bounds",
+      "file": "src/FerroUI.Base/animation/animators/animator.rs",
+      "law": "FerroLean.Src.FerroUIBase.Animation.select_key_frame_segment_indices_in_bounds",
+      "pattern": "fn select_key_frame_segment\\(key_frames: &\\[Ref<AnimatorKeyFrame>\\], time: f64\\)"
     },
     {
       "id": "src.ferro_ui_vulkan.software_driver_policy_and_telemetry",

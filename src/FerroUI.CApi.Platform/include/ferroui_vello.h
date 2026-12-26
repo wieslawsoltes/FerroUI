@@ -86,6 +86,32 @@ typedef struct FerroVelloVelloScenePixelRect {
 extern "C" {
 #endif
 
+// Tile edge length in device pixels matching Vello's 16×16 compute tile grid. Any thread.
+//
+// Calls `ferroui_vello::VELLO_TILE_SIZE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_vello_tile_size(int32_t* out);
+
+// Calls `ferroui_vello::pixel_region_from_scene_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_pixel_region_from_scene_rects(const FerroVelloVelloScenePixelRect* rects, int64_t rects_count, uint16_t width, uint16_t height, FerroHandle* out);
+
+// Calls `ferroui_vello::debanded_clear_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_debanded_clear_rects(FerroHandle region, uint16_t width, uint16_t height, FerroVelloVelloScenePixelRect* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_vello::debanded_clear_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_debanded_clear_rects_view(FerroHandle region, uint16_t width, uint16_t height, FerroSlice* out);
+
+// Calls `ferroui_vello::dirty_tile_clusters`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_dirty_tile_clusters(FerroHandle region, uint16_t width, uint16_t height, int64_t max_clusters, FerroVelloVelloScenePixelRect* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_vello::dirty_tile_clusters`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vello_dirty_tile_clusters_view(FerroHandle region, uint16_t width, uint16_t height, int64_t max_clusters, FerroSlice* out);
+
 // Calls `ferroui_vello::helpers::image_decoding_helper::encoded_format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vello_encoded_format(const uint8_t* bytes, int64_t bytes_count, int32_t* out, bool* present);
@@ -222,6 +248,10 @@ FerroStatus ferro_i_vello_scene_sink_render_to_pixels(FerroHandle this, uint8_t*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_vello_scene_sink_retain_target(FerroHandle this, const FerroVelloVelloScenePixelRect* cleared, int64_t cleared_count);
 
+// Calls `ferroui_vello::scene::IVelloSceneSink::active_tile_mask`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_vello_scene_sink_active_tile_mask(FerroHandle this, FerroHandle* out);
+
 // Calls `ferroui_vello::scene::IVelloSceneSink::draw_retained_backdrop`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_vello_scene_sink_draw_retained_backdrop(FerroHandle this, bool* out);
@@ -267,6 +297,46 @@ FerroStatus ferro_vello_oblique_skew(double* out);
 // Calls `ferroui_vello::bold_simulation_outline_width`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vello_bold_simulation_outline_width(double em_size, double* out);
+
+// Calls `ferroui_vello::VelloActiveTileMask::from_pixel_region`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_from_pixel_region(FerroHandle region, uint16_t width, uint16_t height, FerroHandle* out);
+
+// Calls `ferroui_vello::VelloActiveTileMask::from_scene_rects`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_from_scene_rects(const FerroVelloVelloScenePixelRect* rects, int64_t rects_count, uint16_t width, uint16_t height, FerroHandle* out);
+
+// Calls `ferroui_vello::VelloActiveTileMask::tiles_x`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_tiles_x(FerroHandle this, uint16_t* out);
+
+// Calls `ferroui_vello::VelloActiveTileMask::tiles_y`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_tiles_y(FerroHandle this, uint16_t* out);
+
+// Calls `ferroui_vello::VelloActiveTileMask::total_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_total_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_vello::VelloActiveTileMask::active_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_active_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_vello::VelloActiveTileMask::active_tile_ratio`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_active_tile_ratio(FerroHandle this, double* out);
+
+// Calls `ferroui_vello::VelloActiveTileMask::is_tile_active`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_is_tile_active(FerroHandle this, uint16_t tx, uint16_t ty, bool* out);
+
+// Calls `ferroui_vello::VelloActiveTileMask::words`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_words(FerroHandle this, uint64_t* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_vello::VelloActiveTileMask::words`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vello_active_tile_mask_words_view(FerroHandle this, FerroSlice* out);
 
 // Calls `ferroui_vello::helpers::mipmap_helper::MipLevels::blended`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

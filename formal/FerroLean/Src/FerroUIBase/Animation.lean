@@ -187,4 +187,113 @@ def stopIndexSafe (oldLen newLen : Nat) : Bool := oldLen > 0 && newLen > 0
 theorem gradient_brush_animator_empty_stops_unsafe :
     stopIndexSafe 0 2 = false ∧ stopIndexSafe 2 0 = false ∧ stopIndexSafe 2 3 = true := by decide
 
+/-- Models the lazy built-in animator cache and lookup precedence of
+    `Animation::get_animator_type` (`animation_animator_registry.rs`, #2248):
+    custom registrations (head = most recent) always shadow built-in animators
+    (both normal and transform component), and a consistent built-in cache
+    agrees with uncached resolution while growing by at most 1 entry per miss. -/
+structure RegistryLookup where
+  custom : List (Nat × Nat)
+  cache : List ((Nat × Bool) × Nat)
+  deriving Repr, DecidableEq
+
+def findCustom (custom : List (Nat × Nat)) (vty : Nat) : Option Nat :=
+  match custom with
+  | [] => none
+  | (k, a) :: rest => if k == vty then some a else findCustom rest vty
+
+def findCached (cache : List ((Nat × Bool) × Nat)) (key : Nat × Bool) : Option Nat :=
+  match cache with
+  | [] => none
+  | (k, a) :: rest => if k == key then some a else findCached rest key
+
+def cacheConsistent (builtIn : Nat → Bool → Option Nat) (cache : List ((Nat × Bool) × Nat)) : Prop :=
+  ∀ k a, findCached cache k = some a → builtIn k.1 k.2 = some a
+
+def resolveEager (builtIn : Nat → Bool → Option Nat) (custom : List (Nat × Nat)) (vty : Nat) (isTr : Bool) : Option Nat :=
+  match findCustom custom vty with
+  | some a => some a
+  | none => builtIn vty isTr
+
+def resolveLazy (builtIn : Nat → Bool → Option Nat) (reg : RegistryLookup) (vty : Nat) (isTr : Bool) :
+    Option Nat × List ((Nat × Bool) × Nat) :=
+  match findCustom reg.custom vty with
+  | some a => (some a, reg.cache)
+  | none =>
+    match findCached reg.cache (vty, isTr) with
+    | some a => (some a, reg.cache)
+    | none =>
+      match builtIn vty isTr with
+      | some a => (some a, reg.cache ++ [((vty, isTr), a)])
+      | none => (none, reg.cache)
+
+theorem lazy_animator_registry_precedence_and_cache_equiv
+    (builtIn : Nat → Bool → Option Nat)
+    (reg : RegistryLookup)
+    (hcons : cacheConsistent builtIn reg.cache)
+    (vty : Nat) (isTr : Bool) (newAnim : Nat) :
+    (resolveLazy builtIn reg vty isTr).1 = resolveEager builtIn reg.custom vty isTr ∧
+    (resolveLazy builtIn { reg with custom := (vty, newAnim) :: reg.custom } vty isTr).1 = some newAnim ∧
+    (resolveLazy builtIn reg vty isTr).2.length ≤ reg.cache.length + 1 := by
+  refine ⟨?_, ?_, ?_⟩
+  · unfold resolveLazy resolveEager
+    cases hcust : findCustom reg.custom vty with
+    | some a => rfl
+    | none =>
+      cases hhit : findCached reg.cache (vty, isTr) with
+      | some a => exact (hcons (vty, isTr) a hhit).symm
+      | none =>
+        cases builtIn vty isTr <;> rfl
+  · unfold resolveLazy findCustom
+    simp
+  · unfold resolveLazy
+    cases findCustom reg.custom vty with
+    | some _ => exact Nat.le_succ _
+    | none =>
+      cases findCached reg.cache (vty, isTr) with
+      | some _ => exact Nat.le_succ _
+      | none =>
+        cases builtIn vty isTr with
+        | none => exact Nat.le_succ _
+        | some _ => simp
+
+/-- Models all branch index outputs of `select_key_frame_segment` (`animators/animator.rs`, #2248)
+    for a non-empty key-frame slice of length `count > 0`. -/
+inductive SegmentBranch (count : Nat)
+  | beforeFirst (fillBefore : Bool)
+  | between (i : Nat) (hi1 : 1 ≤ i) (hi2 : i < count)
+  | pastEndSingle (fillBefore : Bool)
+  | pastEndMulti (h2 : 2 ≤ count)
+  | afterLast (fillAfter : Bool)
+
+def segmentFromIdx (count : Nat) : SegmentBranch count → Option Nat
+  | .beforeFirst fb => if fb then some 0 else none
+  | .between i _ _ => some (i - 1)
+  | .pastEndSingle fb => if fb then some 0 else none
+  | .pastEndMulti _ => some (count - 2)
+  | .afterLast _ => some (count - 1)
+
+def segmentToIdx (count : Nat) : SegmentBranch count → Option Nat
+  | .beforeFirst _ => some 0
+  | .between i _ _ => some i
+  | .pastEndSingle _ => some 0
+  | .pastEndMulti _ => some (count - 1)
+  | .afterLast fa => if fa then some (count - 1) else none
+
+theorem select_key_frame_segment_indices_in_bounds
+    (count : Nat) (hpos : 0 < count) (branch : SegmentBranch count) :
+    (∀ idx, segmentFromIdx count branch = some idx → idx < count) ∧
+    (∀ idx, segmentToIdx count branch = some idx → idx < count) := by
+  cases branch with
+  | beforeFirst fb =>
+    cases fb <;> simp [segmentFromIdx, segmentToIdx] <;> omega
+  | between i hi1 hi2 =>
+    simp [segmentFromIdx, segmentToIdx]; omega
+  | pastEndSingle fb =>
+    cases fb <;> simp [segmentFromIdx, segmentToIdx] <;> omega
+  | pastEndMulti h2 =>
+    simp [segmentFromIdx, segmentToIdx]; omega
+  | afterLast fa =>
+    cases fa <;> simp [segmentFromIdx, segmentToIdx] <;> omega
+
 end FerroLean.Src.FerroUIBase.Animation
