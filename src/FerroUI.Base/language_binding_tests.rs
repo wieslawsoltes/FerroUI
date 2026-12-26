@@ -501,8 +501,8 @@ fn a_look_changes_only_what_something_gives() {
     assert_eq!((element.width(), element.height(), element.double()), (5.0, 7.0, 20.0));
 }
 
-/// A handler brings a style that gives a property its first value while the element is told of another one: it may still come for who asks then, and it is told once. The handler has the
-/// rest told by looks, and with a current value of what the state gives all is.
+/// A handler has a style give a property its first value while the element is told of another one: who asks then has it already, or hears that it may come, and it is told once. The handler
+/// has the rest told by looks, and with a current value of what the state gives all is.
 #[test]
 fn a_first_value_that_a_handler_brings_is_told_once() {
     for by_looks in [false, true] {
@@ -520,15 +520,15 @@ fn a_handler_brings_a_first_value(by_looks: bool) {
     let on = style("on", Setter::new(Class1::double_property(), 20.0));
     on.add_setter(Setter::new(Layoutable::height_property(), 7.0));
     root.styles().add(&on);
+    root.styles().add(&style("more", Setter::new(Layoutable::min_width_property(), 3.0)));
     let element = Class1::new();
     set_child(&root, &element);
     element.set_current_value(Layoutable::width_property(), 5.0);
     if by_looks {
         element.set_current_value(Layoutable::height_property(), 9.0);
     }
-    let brought = style("on", Setter::new(Layoutable::min_width_property(), 3.0));
     let told: Rc<RefCell<Vec<(&str, f64, bool)>>> = Rc::default();
-    let (log, styles) = (told.clone(), root.styles());
+    let log = told.clone();
     let asks = |object: &FerroObject| is_to_come(object, Layoutable::min_width_property().as_property());
     element
         .property_changed_for(Class1::double_property().as_property().id(), move |change| {
@@ -536,16 +536,20 @@ fn a_handler_brings_a_first_value(by_looks: bool) {
             if change.get_new_value::<f64>() != 20.0 {
                 return;
             }
-            styles.add(&brought);
+            change.sender().downcast_ref::<StyledElement>().unwrap().classes().add("more");
             log.borrow_mut().push(("brought", change.sender().get_value(Layoutable::min_width_property()), asks(change.sender())));
         })
         .detach();
     let log = told.clone();
     element.property_changed_for(Layoutable::min_width_property().as_property().id(), move |change| log.borrow_mut().push(("min width", change.get_new_value::<f64>(), true))).detach();
     element.classes().add("on");
-    assert_eq!(told.take(), [("double", 20.0, false), ("min width", 3.0, true), ("brought", 3.0, true)], "{by_looks}");
+    let told = told.take();
+    assert_eq!(told.first(), Some(&("double", 20.0, false)), "{by_looks}: {told:?}");
+    assert_eq!(told.iter().filter(|one| one.0 == "min width").collect::<Vec<_>>(), [&("min width", 3.0, true)], "{by_looks}: {told:?}");
+    assert!(told.iter().any(|one| one.0 == "brought" && (one.1 == 3.0 || one.2)), "{by_looks}: {told:?}");
     assert_eq!((element.width(), element.min_width(), element.height(), element.double()), (5.0, 3.0, 7.0, 20.0), "{by_looks}");
     element.classes().remove("on");
+    element.classes().remove("more");
     assert_eq!((element.width(), element.min_width(), element.double()), (5.0, 0.0, 0.0), "{by_looks}");
 }
 

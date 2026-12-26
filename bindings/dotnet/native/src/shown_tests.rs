@@ -602,6 +602,7 @@ fn a_state_ends_a_current_value(calls: &ManagedCallbacks, foreground: &SlotPrope
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     let (red, green, blue) = (10, 1001, 1002);
+    let wrong: RefCell<Vec<String>> = RefCell::default();
     for case in 0..8 {
         let [is_inherited, has_base, is_heard] = [1, 2, 4].map(|bit| case & bit == 0);
         IS_INHERITED.set(is_inherited);
@@ -625,8 +626,11 @@ fn a_state_ends_a_current_value(calls: &ManagedCallbacks, foreground: &SlotPrope
         TOLD_OF.take();
         let told = |before: Value, after: Value| {
             let hear = [(0, is_heard), (1, is_inherited)].into_iter().filter(|(_, hears)| *hears && before != after);
-            assert_eq!(TOLD_OF.take(), hear.map(|(at, _)| (at, [before, after, after])).collect::<Vec<_>>(), "{case}: {before} to {after}");
-            assert_eq!([shows_now(one), draws_now(one)], [after; 2], "{case}: {before} to {after}");
+            let (heard, expected) = (TOLD_OF.take(), hear.map(|(at, _)| (at, [before, after, after])).collect::<Vec<_>>());
+            let (is, should) = ((heard, [shows_now(one), draws_now(one)]), (expected, [after; 2]));
+            if is != should {
+                wrong.borrow_mut().push(format!("{case}: {before} to {after}: {is:?}, not {should:?}; own {} net {}", kind_of_value(one, own), kind_of_value(one, net_beside(own.as_property()).unwrap())));
+            }
         };
         let base = if has_base { green } else { 0 };
         assert_eq!(shows_now(one), base);
@@ -634,19 +638,25 @@ fn a_state_ends_a_current_value(calls: &ManagedCallbacks, foreground: &SlotPrope
         told(base, red);
         element.classes().add("on");
         told(red, blue);
-        assert!(!one.value_is_overridden(own.as_property()), "{case}");
+        if one.value_is_overridden(own.as_property()) {
+            wrong.borrow_mut().push(format!("{case}: the current value is not over"));
+        }
         give_one(one, red, true);
         told(blue, red);
-        // Nothing else gives it a value now, or the theme gives the one it gave before.
+        // It was given over the value of this very rule: that ends it neither when it goes nor when it comes back. The official packages 12.2.2 do the same in each step of the eight cases.
         element.classes().remove("on");
         told(red, red);
         element.classes().add("on");
-        told(red, blue);
+        told(red, red);
         element.classes().remove("on");
-        told(blue, base);
+        told(red, red);
+        clear_one(one);
+        told(red, base);
         ALL.take();
         elements.iter().for_each(Element::release);
     }
+    let wrong = wrong.take();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     IS_INHERITED.set(true);
 }
 
