@@ -31,6 +31,8 @@ pub(crate) use binding_entry::{BindingEntry, BindingSource};
 pub(crate) use boxed_binding_entry::{AnimValue, AnimationBindingEntry, BoxedBindingEntry, BoxedSource};
 pub(crate) use boxed_local_value_binding_observer::BoxedLocalValueBindingObserver;
 pub(crate) use effective_value::{cast_effective_value, EffectiveValue, EffectiveValueDyn, ExplicitFns, UncommonFields};
+#[cfg(test)]
+pub(crate) use effective_value::TOLD_WITH_WHAT_FOLLOWS;
 #[doc(hidden)]
 pub use follow_entry::FollowRow;
 pub(crate) use follow_entry::Followed;

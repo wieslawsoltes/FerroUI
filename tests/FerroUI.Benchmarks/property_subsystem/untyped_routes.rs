@@ -1,12 +1,13 @@
 //! The untyped paths to the properties of a control: what markup, bindings, styles, resources and
 //! the C ABI reach a property through, the routes of the property (#997 shares them between the
-//! value types). Each path is measured for five kinds of value type:
+//! value types). Each path is measured for these kinds of value type:
 //!
 //! - `Number`: `Opacity`, an `f64`;
 //! - `Enumeration`: `HorizontalAlignment`;
 //! - `Handle`: `Clip`, a handle to a geometry;
 //! - `Brush`: `Background`, a trait object;
-//! - `Structure`: `Margin`, a thickness.
+//! - `Structure`: `Margin`, a thickness;
+//! - `Text`: the help text of the automation properties, for the reads alone.
 //!
 //! The paths:
 //!
@@ -39,6 +40,7 @@ use ferroui_base::media::{FlowDirection, Geometry, IBrush, RectangleGeometry};
 use ferroui_base::reactive::{IObservable, IObserver, LightweightSubject};
 use ferroui_base::styling::{Selectors, Setter, Style, ThemeVariant};
 use ferroui_base::{BoxedValue, FerroProperty, Rect, Ref, Thickness, Visual};
+use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::documents::TextElement;
 use ferroui_controls::{Border, Control, StackPanel, ThemeVariantScope};
 use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
@@ -60,9 +62,11 @@ enum Kind {
     Handle,
     Brush,
     Structure,
+    Text,
 }
 
 impl Kind {
+    /// The kinds every path is measured for.
     const ALL: [Kind; 5] = [Kind::Number, Kind::Enumeration, Kind::Handle, Kind::Brush, Kind::Structure];
 
     fn name(self) -> &'static str {
@@ -72,6 +76,7 @@ impl Kind {
             Kind::Handle => "Handle",
             Kind::Brush => "Brush",
             Kind::Structure => "Structure",
+            Kind::Text => "Text",
         }
     }
 
@@ -82,6 +87,7 @@ impl Kind {
             Kind::Handle => Visual::clip_property().as_property(),
             Kind::Brush => Border::background_property().as_property(),
             Kind::Structure => Layoutable::margin_property().as_property(),
+            Kind::Text => AutomationProperties::help_text_property().as_property(),
         }
     }
 
@@ -98,6 +104,7 @@ impl Kind {
             }
             Kind::Brush => [Rc::new(Some(fixture.brushes.tile.clone())), Rc::new(Some(fixture.brushes.other.clone()))],
             Kind::Structure => [Rc::new(Thickness::uniform(1.0)), Rc::new(Thickness::uniform(2.0))],
+            Kind::Text => ["Opens the file", "Closes the file"].map(|text| -> BoxedValue { Rc::new(Some(text.to_string())) }),
         }
     }
 }
@@ -165,7 +172,7 @@ impl UntypedRoutes {
                 [Rc::new(FlowDirection::LeftToRight), Rc::new(FlowDirection::RightToLeft)],
             ),
             Kind::Brush => (TextElement::foreground_property().as_property(), kind.values(&this.fixture)),
-            Kind::Handle | Kind::Structure => unreachable!("no property of this kind inherits"),
+            Kind::Handle | Kind::Structure | Kind::Text => unreachable!("no property of this kind inherits"),
         };
         (this.property, this.values) = (property, values);
         for border in &this.borders {
@@ -320,7 +327,7 @@ pub fn register(registry: &mut Registry) {
     ];
     let mut class = registry.class("property_subsystem", "UntypedRoutes").min_iteration_time(200);
     for (name, setup, body) in PATHS {
-        for kind in Kind::ALL {
+        for kind in Kind::ALL.into_iter().chain(name.starts_with("get").then_some(Kind::Text)) {
             let parameters = format!("Kind={}, Objects={OBJECTS}", kind.name());
             class.benchmark(name, parameters, move || setup(kind), body).operations_per_invoke(OBJECTS as u32);
         }

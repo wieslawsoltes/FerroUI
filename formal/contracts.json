@@ -54722,6 +54722,13 @@
       "description": "ReleaseAtRest release_burst! maps ZST item_bytes == 0 to usize::MAX."
     },
     {
+      "id": "src.ferro_ui_base.value_store_looks_at_the_last_one_first",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "let \\(last, value\\) = values\\.last\\(\\)\\?;\\s*if \\*last <= id \\{\\s*return \\(\\*last == id\\)\\.then_some\\(value\\);",
+      "law": "FerroLean.Performance.StylingSelectorCacheAndValueStore.value_store_sorted_split_lookup_equiv",
+      "description": "ValueStore::value_in answers for the last number of the sorted list and every higher one without a look at the others."
+    },
+    {
       "id": "src.ferro_ui_base.value_store_reparent_clears_inherited_lookups",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
       "pattern": "self\\.inheritance_ancestor\\.set\\(ancestor\\.map\\(Ref::downgrade\\)\\);\\s*if let Some\\(known\\) = self\\.rare\\.get\\(\\)\\.and_then\\(\\|rare\\| rare\\.inherited_lookups\\.get\\(\\)\\) \\{\\s*drop\\(known\\.found\\.take\\(\\)\\);",

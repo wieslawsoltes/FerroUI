@@ -152,6 +152,14 @@ impl EffectiveValueState {
         self.value_entry.set(entry.cloned());
     }
 
+    /// A local value comes, and does not take the place of a value that was set over that of an animation: the next look finds that of the animation again.
+    #[inline]
+    fn takes_local_value(&self) {
+        if self.is_overriden_current_value.get() && self.priority.get() <= BindingPriority::Animation {
+            self.took_current_value.set(true);
+        }
+    }
+
     fn update_value_entry(&self, entry: Option<&Rc<dyn IValueEntry>>, priority: BindingPriority) {
         debug_assert!(priority != BindingPriority::LocalValue);
 
@@ -346,6 +354,12 @@ pub(super) fn entry_value(entry: &dyn IValueEntry, out: &mut dyn Any) -> Option<
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How often this thread told of a change with something before or after it.
+    pub(crate) static TOLD_WITH_WHAT_FOLLOWS: Cell<u32> = const { Cell::new(0) };
+}
+
 /// Tells of the change of a value of a storage type that is the value type itself, for every type and both places of a value: a slot of the store
 /// and an effective value. The priority is read when the change is told, and `get_current` calls what it is given with the value as it is then.
 #[inline(never)]
@@ -357,6 +371,25 @@ pub(super) fn notify_changed(
     new: &dyn Any,
     get_current: &mut dyn FnMut(&mut dyn FnMut(&dyn Any)),
 ) {
+    // Nearly every property: nothing is to be done before or after the change is told.
+    if property.notifying().is_none() && !property.inherits() {
+        return owner.raise_property_changed_values(property, Some(old), new, priority.get(), true);
+    }
+    notify_changed_with_what_follows(owner, property, priority, old, new, get_current);
+}
+
+/// [`notify_changed`] for a property that announces its changes, or whose value others inherit.
+#[inline(never)]
+fn notify_changed_with_what_follows(
+    owner: &FerroObject,
+    property: &'static FerroProperty,
+    priority: &Cell<BindingPriority>,
+    old: &dyn Any,
+    new: &dyn Any,
+    get_current: &mut dyn FnMut(&mut dyn FnMut(&dyn Any)),
+) {
+    #[cfg(test)]
+    TOLD_WITH_WHAT_FOLLOWS.set(TOLD_WITH_WHAT_FOLLOWS.get() + 1);
     let notifying = property.notifying();
     if let Some(notifying) = notifying {
         notifying(owner, true);
@@ -552,12 +585,8 @@ impl dyn EffectiveValueDyn {
         self.state().took_current_value.set(true);
     }
 
-    /// A local value comes, and does not take the place of a value that was set over that of an animation: the next look finds that of the animation again.
     pub(crate) fn takes_local_value(&self) {
-        let state = self.state();
-        if state.is_overriden_current_value.get() && state.priority.get() <= BindingPriority::Animation {
-            state.took_current_value.set(true);
-        }
+        self.state().takes_local_value();
     }
 
     /// Whether a look asks for the value anew ([`begin_reevaluation`](EffectiveValueState::begin_reevaluation)), as of every value but a local one and one
@@ -676,6 +705,18 @@ impl<T: Clone + 'static> EffectiveValue<T> {
 
     pub fn with_value<R>(&self, read: impl FnOnce(&T) -> R) -> R {
         read(&self.value.borrow())
+    }
+
+    /// The current value where it is.
+    ///
+    /// # Safety
+    /// Nobody is in the middle of a change of the value: whoever changes it runs no code of others until that is done. And no code of others runs as long
+    /// as it is lent.
+    #[inline(always)]
+    pub(super) unsafe fn lent(&self) -> &T {
+        debug_assert!(self.value.try_borrow().is_ok());
+        // SAFETY: the caller's.
+        unsafe { &*self.value.as_ptr() }
     }
 
     /// Calls `read` with the base value, whichever of the two it is kept as.
@@ -1143,6 +1184,12 @@ impl<T: StyledValue> EffectiveValue<T> {
             base_value: OptionCell::new(),
             uncommon,
         }
+    }
+
+    /// [`EffectiveValueState::takes_local_value`], and [`set_local_value_and_raise`](Self::set_local_value_and_raise).
+    pub fn take_local_value_and_raise(&self, owner: &FerroObject, value: T) {
+        self.state.takes_local_value();
+        self.set_local_value_and_raise(owner, value);
     }
 
     pub fn set_local_value_and_raise(&self, owner: &FerroObject, value: T) {
