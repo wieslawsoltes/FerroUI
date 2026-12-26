@@ -541,6 +541,33 @@ internal static partial class Program
                 Assert(below.Background is ISolidColorBrush { Color: var color } && color == expected.Color, $"An element in a scope with {name}, which inherits from {variant.InheritVariant}: {below.Background}");
             }
         }
+
+        // So are those with an object as their key, a value of an enumeration for one, which is another object each time: FerroUI has .NET compare them, and not while .NET waits for a leaf.
+        var scopes = new[] { ThemeVariant.Light, ThemeVariant.Light, ThemeVariant.Dark, ThemeVariant.Dark, ThemeVariant.Light }
+            .Select(static parent => new ThemeVariantScope { RequestedThemeVariant = new ThemeVariant(DayOfWeek.Friday, parent), Child = new Border { [!Border.BackgroundProperty] = new DynamicResourceExtension("AccentBrush") } }).ToArray();
+        var both = new StackPanel();
+        both.Children.AddRange(scopes);
+        root.Child = both;
+        foreach (var scope in scopes)
+        {
+            var (below, parent) = ((Border)scope.Child!, scope.RequestedThemeVariant!.InheritVariant);
+            var expected = parent == ThemeVariant.Light ? Brushes.DodgerBlue : Brushes.DeepSkyBlue;
+            Assert(below.ActualThemeVariant is { Key: DayOfWeek.Friday } actual && actual.InheritVariant == parent, $"The variant below {scope.RequestedThemeVariant}, which inherits from {parent}: {below.ActualThemeVariant}");
+            Assert(below.TryFindResource("AccentBrush", below.ActualThemeVariant, out var found) && ReferenceEquals(found, expected), $"What an element finds with an object as the key of its variant, which inherits from {parent}: {found}");
+            Assert(below.Background is ISolidColorBrush { Color: var color } && color == expected.Color, $"The background with an object as the key of the variant, which inherits from {parent}: {below.Background}");
+        }
+        // One FerroUI has not met yet is compared too, while an application makes another variant to say whether they are equal.
+        scopes[0].RequestedThemeVariant = new ThemeVariant(new Named("Rose"), ThemeVariant.Light);
+        scopes[1].RequestedThemeVariant = new ThemeVariant(new Named("Rose"), ThemeVariant.Dark);
+        Assert(scopes.Take(2).Select(static scope => scope.Child!.ActualThemeVariant.InheritVariant).SequenceEqual([ThemeVariant.Light, ThemeVariant.Dark]), "Two variants with equal keys of a class of an application");
+    }
+
+    /// <summary>A key of an application, which asks for a variant to say whether it is equal to another one.</summary>
+    private sealed class Named(string name)
+    {
+        private readonly string _name = name;
+        public override int GetHashCode() => 7;
+        public override bool Equals(object? other) => new Border { RequestedThemeVariant = new ThemeVariant(_name, ThemeVariant.Dark) }.ActualThemeVariant.Key.Equals((other as Named)?._name);
     }
 
     private static void TestControlsAndLayout()

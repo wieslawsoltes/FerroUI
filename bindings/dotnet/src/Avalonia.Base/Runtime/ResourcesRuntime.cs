@@ -16,9 +16,9 @@ namespace Avalonia.Controls
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static ulong Answered(nint element, ulong question) => FerroResources.Answered(t_answers != null ? t_answers : (t_answers = FerroImports.ResourceAnswers()), element, question);
 
-        /// <summary>The variant an element has, which is a question like that for a resource.</summary>
+        /// <summary>The variant an element has, which is a question like that for a resource: below 0 FerroUI has to compare it with others, for which it may ask .NET.</summary>
         internal static ThemeVariant VariantOf(AvaloniaObject element)
-            => ThemeVariant.Of(Answered(element.NativeAddress, 1UL << 62) is not 0 and var known ? (int)known - 1 : FerroImports.VariantOf((void*)element.NativeAddress)) ?? ThemeVariant.Default;
+            => ThemeVariant.Of((Answered(element.NativeAddress, 1UL << 62) is not 0 and var known ? (int)known - 1 : FerroImports.VariantOf((void*)element.NativeAddress)) is >= 0 and var number ? number : FerroCalls.VariantFind((void*)element.NativeAddress)) ?? ThemeVariant.Default;
 
         /// <summary>The number of a key, by which FerroUI knows it until another key comes to its place: for the next call, that is, so it is the last argument
         /// to be found. What .NET wrote before goes first, as it may run code that asks for other keys.</summary>
