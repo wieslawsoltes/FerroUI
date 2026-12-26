@@ -6,6 +6,8 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Changed
 
+- **The direct properties of a type come in the order they were made in** (`ferroui-base`), those of its base types included; before, the order was that of a table.
+- An untyped read of a value (`dyn AnyValue`) gives the box the value is in, where a template, a style or the metadata has one, and one shared box for each of the two values of `bool` on a thread, instead of a new box for each read (`ferroui-base`).
 - **Who hears of a change first** (`ferroui-base`, docs/porting/DEVIATIONS.md): a listener of `Classes::add_listener` is told after the styles of the element have reacted, whenever it was added, and `listener_count` counts such listeners only; the setters with a `DynamicResource` of an element are told at one place among its listeners, in their order; a template binding that a style covers for a time keeps its place. No value differs.
 - **Smaller programs** (`ferroui-base`, `ferroui-controls`, docs/binary-size.md): hello world without Skia has 8,996,432 bytes instead of 9,276,672 (macOS arm64, stripped). The tables of Unicode take less room with the same value for every code point, one function reads the arguments of a member of markup for all types, and a class of automation peers names only the members it changes.
 - **What nobody sees asks for no frame** (`ferroui-base`, composition): an animation without an end below something hidden, or below an opacity of 0, draws nothing until it can be seen, and neither does a change there. An animation with an end goes on, so that it ends in time.
@@ -69,6 +71,9 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- **A two way binding does not write back what it has just given to its target** (`ferroui-base`): a format or a converter that cannot be reversed leaves the source as it is, also where the target may be without a value. A comparison of a program that publishes a value while the binding compares does not lose it.
+- **Resources that name each other are an error with a line and a position** (`ferroui-base`, `ferroui-markup-xaml`, docs/porting/DEVIATIONS.md): "Static resource '...' not found.", in a ring of any length. Before, they built each other until the stack was full.
+- **Many windows with effects no longer end the program on Metal** (`ferroui-skia-graphite`): an effect that comes to a context for the first time waits for the pipelines that compile, as the list both read moved in memory.
 - **Fonts keep the slant and the weight the system simulates** (`ferroui-base`): where a system has no italic or no bold face of a family, the text was drawn upright or light. The `GlyphTypeface` says what is simulated.
 - Text from right to left (`ferroui-base`): a click behind an inline object that follows such text finds the right character, and the caret and the bounds of a selection include the cluster a place inside it belongs to (docs/porting/DEVIATIONS.md, Text formatting).
 - **A flyout or a menu that closes inside another popup gives the focus back to what had it in that popup** (`ferroui-controls`), not to the window behind both.
