@@ -223,17 +223,17 @@ impl Bitmap {
 
     /// The dots per inch (DPI) of the image.
     pub fn dpi(&self) -> Vector {
-        self.platform_impl.item().dpi()
+        self.platform_impl.ask(|bitmap| bitmap.dpi())
     }
 
     /// The size of the image, in device independent pixels.
     pub fn size(&self) -> Size {
-        self.platform_impl.item().pixel_size().to_size_with_dpi_vector(self.dpi())
+        self.pixel_size().to_size_with_dpi_vector(self.dpi())
     }
 
     /// The size of the bitmap, in device pixels.
     pub fn pixel_size(&self) -> PixelSize {
-        self.platform_impl.item().pixel_size()
+        self.platform_impl.ask(|bitmap| bitmap.pixel_size())
     }
 
     /// The platform-specific bitmap implementation.
