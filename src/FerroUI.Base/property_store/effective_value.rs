@@ -381,6 +381,13 @@ impl dyn EffectiveValueDyn {
         self.state().base_priority.get()
     }
 
+    /// The priority, that of the base value, and whether the value was set over the one of its priority: what every entry is held against.
+    #[inline]
+    pub(crate) fn ranks(&self) -> (BindingPriority, BindingPriority, bool) {
+        let state = self.state();
+        (state.priority.get(), state.base_priority.get(), state.is_overriden_current_value.get())
+    }
+
     pub(crate) fn value_entry(&self) -> Option<Rc<dyn IValueEntry>> {
         self.state().value_entry.get()
     }

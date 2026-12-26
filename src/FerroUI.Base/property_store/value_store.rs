@@ -896,7 +896,10 @@ impl ValueStore {
 
     pub fn add_frame(&self, owner: &FerroObject, frame: Rc<dyn ValueFrame>) {
         self.insert_frame(owner, frame);
-        self.reevaluate_effective_values(owner, None);
+        // In a styling pass the end of it works the values out, once for all the frames that came.
+        if self.styling_count() == 0 {
+            self.reevaluate_effective_values(owner, None);
+        }
     }
 
     /// Adds a binding to a styled property.
@@ -2648,13 +2651,18 @@ impl ValueStore {
 
     /// Puts a frame into the list, and says to nobody that it came.
     fn place_frame(&self, owner: &FerroObject, frame: Rc<dyn ValueFrame>, is_after_styles: bool) -> usize {
-        let rare = self.rare();
-        debug_assert!(!rare.frames.borrow().iter().any(|f| frame_ptr_eq(f, &frame)));
-        let index = self.binary_search_frame(frame.base().frame_priority());
-        let is_higher = frame.base().priority() < BindingPriority::LocalValue;
-        frame.base().set_owner(Some(owner.to_weak()));
-        frame.base().set_after_styles(is_after_styles);
-        rare.frames.borrow_mut().insert(index, frame);
+        let mut frames = self.rare().frames.borrow_mut();
+        debug_assert!(!frames.iter().any(|f| frame_ptr_eq(f, &frame)));
+        let base = frame.base();
+        let (priority, is_higher) = (base.frame_priority(), base.priority() < BindingPriority::LocalValue);
+        if !base.is_shared() {
+            base.set_owner(Some(owner.to_weak()));
+        }
+        base.set_after_styles(is_after_styles);
+        // Styles are applied from the weakest to the strongest: nearly every frame comes behind those that are there.
+        let is_last = frames.last().is_none_or(|last| priority <= last.base().frame_priority());
+        let index = if is_last { frames.len() } else { frames.partition_point(|f| priority <= f.base().frame_priority()) };
+        frames.insert(index, frame);
         self.set_flag(FLAG_HAS_FRAMES, true);
         if is_higher {
             self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, true);
@@ -3017,7 +3025,8 @@ impl ValueStore {
                     let priority = frame.base().priority();
 
                     if let Some(current) = &current {
-                        if current.priority() < priority && current.base_priority() < priority {
+                        let (now, under, _) = current.ranks();
+                        if now < priority && under < priority {
                             break;
                         }
                     }
@@ -3112,17 +3121,19 @@ impl ValueStore {
                     continue;
                 }
 
-                let priority = frame.base().priority();
-                let count = frame.base().entry_count();
+                let base = frame.base();
+                let priority = base.priority();
+                let count = base.entry_count();
 
                 for j in 0..count {
-                    if j >= frame.base().entry_count() {
-                        break;
-                    }
-                    let entry = frame.base().get_entry(j);
+                    let Some(property) = base.property_at(j) else { break };
                     crate::perf_count!(ReevaluatedFrameEntries);
-                    let property = entry.property();
                     let id = property.id();
+                    // Most often a stronger frame gave the property a value already: then the entry is not even taken.
+                    if self.with_rare_effective_value(property, |held| !Self::may_give(priority, Some(&**held))) == Some(true) {
+                        continue;
+                    }
+                    let entry = base.get_entry(j);
 
                     // If `property` sits in an inline LocalValue slot:
                     // - Lower-precedence frames (Style, Template, StyleTrigger) cannot override LocalValue,
@@ -3197,9 +3208,10 @@ impl ValueStore {
     /// says of the entry afterwards may still be no.
     fn may_give(entry_priority: BindingPriority, current: Option<&dyn EffectiveValueDyn>) -> bool {
         let Some(current) = current else { return true };
-        entry_priority < current.priority() && entry_priority < current.base_priority()
-            || entry_priority == current.priority() && current.is_overriden_current_value()
-            || entry_priority > BindingPriority::Animation && entry_priority < current.base_priority()
+        let (priority, base, is_set_over) = current.ranks();
+        entry_priority < priority && entry_priority < base
+            || entry_priority == priority && is_set_over
+            || entry_priority > BindingPriority::Animation && entry_priority < base
     }
 
     fn has_higher_priority(
@@ -3209,19 +3221,17 @@ impl ValueStore {
         changed_value_entry: Option<&Rc<dyn IValueEntry>>,
     ) -> bool {
         let Some(current) = current else { return true };
+        let (priority, base, is_set_over) = current.ranks();
 
-        if entry_priority < current.priority() && entry_priority < current.base_priority() {
+        if entry_priority < priority && entry_priority < base {
             return true;
         }
 
-        if entry_priority == current.priority()
-            && current.is_overriden_current_value()
-            && Self::overrides_current_value(entry, current, changed_value_entry)
-        {
+        if entry_priority == priority && is_set_over && Self::overrides_current_value(entry, current, changed_value_entry) {
             return true;
         }
 
-        entry_priority > BindingPriority::Animation && entry_priority < current.base_priority()
+        entry_priority > BindingPriority::Animation && entry_priority < base
     }
 
     #[cold]

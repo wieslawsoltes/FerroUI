@@ -133,7 +133,14 @@ impl StyleInstance {
 
     /// Applies the animations of the style to `control`: they run while the
     /// style instance is active.
+    #[inline]
     pub(crate) fn apply_animations(&self, control: &StyledElement) {
+        if self.extras.is_some() {
+            self.apply_each_animation(control);
+        }
+    }
+
+    fn apply_each_animation(&self, control: &StyledElement) {
         let animations = self.extras.with(|extras| extras.and_then(|extras| extras.animations.clone()));
         if let Some(animations) = animations {
             let trigger = self

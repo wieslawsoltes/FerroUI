@@ -61957,7 +61957,7 @@
     {
       "id": "dotnet.styles.current_value_yields",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
-      "pattern": "if entry_priority == current\\.priority\\(\\)\\s*&& current\\.is_overriden_current_value\\(\\)\\s*&& Self::overrides_current_value\\(entry, current, changed_value_entry\\)",
+      "pattern": "if entry_priority == priority\\s*&& is_set_over\\s*&& Self::overrides_current_value\\(entry, current, changed_value_entry\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleSharing.weaker_frame_of_the_same_priority_takes_over"
     },
     {
