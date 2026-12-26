@@ -12458,3 +12458,13 @@ Where a program has a layout manager or a renderer of its own, each element goes
 Tests: `what_leaves_is_measured_and_arranged_as_if_each_had_asked_for_itself` (random programs: leave, come back, another parent, the logical parent alone, another size during the pass),
 `a_renderer_of_a_program_hears_of_each_that_leaves_at_once` (the same programs, with what the renderer hears between everything else), `a_subtree_that_leaves_asks_for_the_layout_manager_once`,
 `a_layout_manager_of_a_root_in_a_window_hears_what_is_below_that_root`.
+
+### 9.r8-controls-10 The resources of an element are looked up for one theme variant
+
+An element that leaves or comes has all its resources looked up, up to 14 for the text box of a theme. Each look-up read the theme variant of the element from the property store and compared the value that was found with a copy of
+the one before. The variant is read once and again after somebody was told of another value, as a handler may have changed it. The entries are put into one list with their order in it, where there were
+two.
+
+Which resource is looked up, when, in which order, and who is told is as before.
+
+Tests: `the_resources_of_an_element_are_looked_up_for_its_theme_variant_of_the_moment`; `ResourceBinding` in the tests of the styles compares the variant with that of the element at each look-up.

@@ -1217,23 +1217,32 @@ impl ValueStore {
         let Some(rare) = self.rare.get() else { return };
         // In the order in which they began to give a value, or in which they were made (`ResourceEntry::began`), those that give nothing now before the others:
         // they tell nothing, and a handler of another one may have their rule come on, where they give what is found then.
-        let (mut entries, mut giving) = (SmallVec::<[Rc<ResourceEntry>; 8]>::new(), SmallVec::<[Rc<ResourceEntry>; 8]>::new());
+        let mut entries = SmallVec::<[(u64, Rc<ResourceEntry>); 8]>::new();
         {
             let extra = rare.style_extra.borrow();
             let Some(extra) = extra.as_ref() else { return };
             // Most stay as they are, and are not asked for what they give: those looked up since the change was made, and without other resources
             // those that are found for every theme variant.
             let looks = |entry: &ResourceEntry| resources.map_or(!entry.stays_found(), |e| e.is_newer_than(entry.looked_up_at()));
-            for own in extra.entries.iter().filter(|own| own.as_resource().is_some_and(looks)) {
-                let of = if self.is_giving(&own.entry) { &mut giving } else { &mut entries };
-                of.extend(own.resource());
+            for own in &extra.entries {
+                let Some(entry) = own.as_resource().filter(|entry| looks(entry)) else { continue };
+                #[cfg(not(feature = "language-binding"))]
+                let began = 1 + u64::from(entry.began());
+                #[cfg(feature = "language-binding")]
+                let began = { let _ = entry; 1 };
+                let place = if self.is_giving(&own.entry) { began } else { 0 };
+                entries.extend(own.resource().map(|entry| (place, entry)));
             }
         }
-        #[cfg(not(feature = "language-binding"))]
-        giving.sort_by_key(|entry| entry.began());
-        for entry in entries.into_iter().chain(giving) {
+        entries.sort_by_key(|(place, _)| *place);
+        // Read once for all of them, until a handler heard of another value.
+        let mut theme = None;
+        for (_, entry) in entries {
             if resources.is_none_or(|e| e.is_newer_than(entry.looked_up_at())) {
-                entry.look_up(element, resources.is_some());
+                let known = theme.get_or_insert_with(|| element.actual_theme_variant()).as_ref();
+                if entry.look_up(element, resources.is_some(), known) {
+                    theme = None;
+                }
             }
         }
     }

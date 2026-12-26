@@ -397,8 +397,9 @@ impl crate::data::BindingBase for ResourceBinding {
         &self,
         target: &StyledElement,
         _property: &'static FerroProperty,
-        _found: &mut crate::data::ResourceFound,
+        found: &mut crate::data::ResourceFound,
     ) -> Option<Option<BoxedValue>> {
+        assert!(found.theme.is_none_or(|theme| Some(theme) == target.actual_theme_variant().as_ref()), "it has another theme variant by now");
         Some(look_up(self.0, target))
     }
 }

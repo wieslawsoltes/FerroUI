@@ -556,7 +556,8 @@ pub(crate) fn resolve_for_element(
     found: &mut ferroui_base::data::ResourceFound,
 ) -> Option<BoxedValue> {
     ferroui_base::perf_count!(DynamicResourceLookups);
-    let theme = element.actual_theme_variant();
+    let read = if found.theme.is_none() { element.actual_theme_variant() } else { None };
+    let theme = found.theme.or(read.as_ref());
     let target_type = ferroui_base::type_names::value_type_of(property);
     let is_brush = target_type.is::<Rc<dyn IBrush>>() || target_type.is::<Option<Rc<dyn IBrush>>>();
     let color_conv: fn(Option<BoxedValue>) -> Option<BoxedValue> =
@@ -573,12 +574,12 @@ pub(crate) fn resolve_for_element(
     let converted_there = adapter.is_none().then_some((target_type, color_conv));
     if let Some(fast) = found.host.as_ref().and_then(WeakResourceHost::upgrade) {
         let known = converted_there
-            .and_then(|(target_type, convert)| fast.try_get_cached_resource_for_target(key, theme.as_ref(), target_type, convert));
+            .and_then(|(target_type, convert)| fast.try_get_cached_resource_for_target(key, theme, target_type, convert));
         if let Some((converted, invariant)) = known {
             found.theme_invariant = invariant;
             return converted;
         }
-        if let Some((raw, invariant)) = fast.try_get_resource_with_variance(key, theme.as_ref()) {
+        if let Some((raw, invariant)) = fast.try_get_resource_with_variance(key, theme) {
             found.theme_invariant = invariant;
             return finish(color_conv(raw));
         }
@@ -586,10 +587,10 @@ pub(crate) fn resolve_for_element(
     }
     let host = ResourceHostRef::Element(element.to_ref());
     let (value, resolved, no_closer_theme_dictionaries, invariant, already_converted) =
-        host.try_find_resource_for_target(&host, key, theme.as_ref(), converted_there);
+        host.try_find_resource_for_target(&host, key, theme, converted_there);
     match resolved.filter(|_| value.is_some() && no_closer_theme_dictionaries) {
-        Some(resolved) => *found = ferroui_base::data::ResourceFound { host: Some(resolved.downgrade()), theme_invariant: invariant },
-        None => *found = ferroui_base::data::ResourceFound::default(),
+        Some(resolved) => (found.host, found.theme_invariant) = (Some(resolved.downgrade()), invariant),
+        None => (found.host, found.theme_invariant) = (None, false),
     }
     match value {
         Some(value) if already_converted => value,
