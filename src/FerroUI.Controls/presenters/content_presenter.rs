@@ -1100,7 +1100,7 @@ impl ContentPresenter {
     }
 
     fn update_pseudo_classes(&self) {
-        self.pseudo_classes().set(":empty", self.content().is_none());
+        self.set_pseudo_class(":empty", self.content().is_none());
     }
 
     fn templated_parent_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {

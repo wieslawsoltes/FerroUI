@@ -11739,15 +11739,6 @@ The runs of a line lie within 0.1 % of each other. The first two lines were the 
 Tests: `a_state_is_over_the_clips_and_leaves_them_as_they_were` holds the order of the two stacks, `a_saved_state_is_its_transform_and_no_more` the size of a state, and
 `gradients_and_dashes_are_drawn_with_one_paint_of_the_context` counts the paints that are taken from the cache of the thread.
 
-## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
-
-Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
-
-- **Exact Dirty Regions & Vello 16×16 Active Tiles (#2496)**: `IDirtyRectTracker::dirty_pixel_region()`, non-diagonal high-rect-count decomposition in `RegionDirtyRectTracker` / `MultiDirtyRectTracker`, and `VelloActiveTileMask` + `debanded_clear_rects` across Vello GPU, Hybrid, and CPU sinks prevent scattered opposite-corner cell updates from inflating to fullscreen clears.
-- **Front-to-Back Opaque Occlusion Culling (#2497)**: `CompositionOptions::use_opaque_occlusion_culling` (on by default) subtracts conservatively opaque `SpriteVisual` / `CompositionSolidColorVisual` inscribed pixel rectangles front-to-back via `PixelRegion::difference_ltrb` and terminates traversal early when `visible_dirty` empties, skipping GPU draw recording for completely covered background visuals.
-- **Debanded Linux Surface Regions (#2498)**: Wayland (`wl_surface.damage_buffer`, `set_opaque_region`, `set_input_region`) and X11 (`XFixesSetWindowShapeRegion` with 16-rect stack buffers) consume minimal non-overlapping `PixelRegion` bands directly.
-- **Demand-Rooted `NativeControlHost` Overlay Slicing (#2499–#2504)**: `OverlaySlicePlanner` folds non-intersecting post-host visuals onto the base GPU surface, merges non-conflicting overlay layers, and splits sparse corner widgets into tight GPU tiles (>50% pixel savings) with exact `PixelRegion` pointer/touch pass-through and +0 B binary-size cost for apps without `NativeControlHost`.
-
 ### 9.r8-controls-7 A subtree that leaves is not walked over for its scopes
 
 An element keeps the number of the scope of styles above it, and forgets it where the styles above are others. The parent of a subtree that leaves its tree is none, so everything below was walked over to forget
@@ -11855,3 +11846,45 @@ the untyped form of a control for an untyped parameter and the errors are as bef
 | an argument that is a number, as it is | 143 | 191 | 138 | 1.04x | 1.38x |
 
 The blocks are the same (one for an event, 256 for the repeated ones). Hello world does not have this code and keeps its size and the room it has left. A program with handlers and all themes gets 272 bytes of code more.
+
+### 9.r8-trees-2 An empty control has no list of classes until somebody asks for them
+
+Every control that can have content says that it is empty when it is made, and most get their content a moment later. `:empty` made the list of the classes of the control, three allocations, for a class that was taken away
+again at once. It is a mark at the element now (`StyledElement::has_unlisted_class`). Who asks for the classes, as a rule does that names one, gets the list with `:empty` in it, and from then on everything is as before. A
+class that nobody asked for tells nobody of a change, so nothing is missed: rules that were applied without a list did not name a class.
+
+A control gets its first other class when it is hovered, pressed or focused for the first time. Its list is made there now, once.
+
+| Instructions of the UI thread (M3, as it ships, 15 turns, least / middle), main / before / after | | | |
+|---|---:|---:|---:|
+| a page of 200 buttons is made and shown | 66,638,940 / 66,866,307 | 35,496,062 / 35,565,948 | 34,942,216 / 35,017,018 |
+| a page of 20 rows of a form | 109,688,411 / 109,959,565 | 70,263,967 / 70,465,775 | 69,713,006 / 69,852,480 |
+| a press of a button (50 of them), the middle operation | 391,630 / 391,914 | 263,328 / 263,427 | 264,637 / 264,771 |
+| the same buttons from the second time on, the mean | 388,761 / 389,266 | 244,502 / 245,619 | 244,478 / 245,849 |
+| a hover | 170,477 / 170,717 | 115,629 / 115,755 | 115,631 / 115,906 |
+| the next control gets the focus (20 rows) | 641,920 / 644,196 | 369,500 / 369,684 | 369,405 / 369,561 |
+| a class of one of 1,000 controls | 45,537 / 45,721 | 30,361 / 31,923 | 30,234 / 31,850 |
+
+| Bytes, main / before / after | | | |
+|---|---:|---:|---:|
+| 200 buttons are shown | 7,683,120 | 4,190,928 | 4,098,128 |
+| the pointer goes over 30 of them for the first time | 61,333 | 36,267 | 50,187 |
+| both together | 7,744,453 | 4,227,195 | 4,148,315 |
+| 20 rows of a form are shown | 10,268,912 | 6,925,616 | 6,828,928 |
+| the focus goes through all 80 controls for the first time | 269,346 | 288,791 | 292,631 |
+| both together | 10,538,258 | 7,214,407 | 7,121,559 |
+
+What the first way over the controls takes is calculated from its last 18 of 30 steps and its last 68 of 80, which are counted; the first twelve only warm the program up. From the second way on, the bytes are the same before
+and after. The first press of a control takes 0.5 % more instructions than before (1,300), and a page whose controls all have classes 0.2 % to 0.5 % more to start.
+
+Tests: `a_style_for_empty_controls_follows_the_content`, `a_rule_that_comes_later_finds_that_a_control_is_empty`, `an_empty_element_has_a_list_of_its_classes_once_somebody_asks`. Builds with checks fail when a set that asks for a class
+meets an element whose list was not made.
+
+## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
+
+Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
+
+- **Exact Dirty Regions & Vello 16×16 Active Tiles (#2496)**: `IDirtyRectTracker::dirty_pixel_region()`, non-diagonal high-rect-count decomposition in `RegionDirtyRectTracker` / `MultiDirtyRectTracker`, and `VelloActiveTileMask` + `debanded_clear_rects` across Vello GPU, Hybrid, and CPU sinks prevent scattered opposite-corner cell updates from inflating to fullscreen clears.
+- **Front-to-Back Opaque Occlusion Culling (#2497)**: `CompositionOptions::use_opaque_occlusion_culling` (on by default) subtracts conservatively opaque `SpriteVisual` / `CompositionSolidColorVisual` inscribed pixel rectangles front-to-back via `PixelRegion::difference_ltrb` and terminates traversal early when `visible_dirty` empties, skipping GPU draw recording for completely covered background visuals.
+- **Debanded Linux Surface Regions (#2498)**: Wayland (`wl_surface.damage_buffer`, `set_opaque_region`, `set_input_region`) and X11 (`XFixesSetWindowShapeRegion` with 16-rect stack buffers) consume minimal non-overlapping `PixelRegion` bands directly.
+- **Demand-Rooted `NativeControlHost` Overlay Slicing (#2499–#2504)**: `OverlaySlicePlanner` folds non-intersecting post-host visuals onto the base GPU surface, merges non-conflicting overlay layers, and splits sparse corner widgets into tight GPU tiles (>50% pixel savings) with exact `PixelRegion` pointer/touch pass-through and +0 B binary-size cost for apps without `NativeControlHost`.

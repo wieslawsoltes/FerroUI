@@ -1803,7 +1803,9 @@ impl IClassesChangedListener for ParentClasses {
 pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&ParentClasses>, open: SmallVec<[u64; 1]>) -> StateRef {
     #[cfg(test)]
     STATES_ASKED.set(STATES_ASKED.get() + 1);
-    let own = owner.downcast_ref::<StyledElement>().filter(|_| !set.asked().is_none()).and_then(StyledElement::classes_if_created);
+    let element = owner.downcast_ref::<StyledElement>().filter(|_| !set.asked().is_none());
+    let own = element.and_then(StyledElement::classes_if_created);
+    debug_assert!(own.is_some() || !element.is_some_and(StyledElement::has_unlisted_class), "a set that asks for a class has the list made");
     let parent = parent.filter(|_| set.asks_parent());
     let mut key = Key { open, ..Key::default() };
     let mut is_twice = parent.is_some_and(|parent| parent.former.is_some());

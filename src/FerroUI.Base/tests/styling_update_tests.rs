@@ -98,3 +98,35 @@ fn styling_update_finishes_after_a_closure_panic_and_remains_usable() {
     assert_eq!(calls.get(), 2);
     replacement.dispose();
 }
+
+/// The class of an element without content needs no list until somebody asks, and is in it then with those that came before and after.
+#[test]
+fn an_empty_element_has_a_list_of_its_classes_once_somebody_asks() {
+    let names = |element: &StyledElement| element.classes().snapshot().to_vec();
+    let element = StyledElement::new();
+    element.set_pseudo_class(":empty", true);
+    element.set_pseudo_class(":pressed", false);
+    element.set_pseudo_class(":empty", false);
+    assert!(element.classes_if_created().is_none(), "it has content, and nobody made a list");
+
+    let empty = StyledElement::new();
+    empty.set_pseudo_class(":empty", true);
+    empty.set_pseudo_class(":empty", true);
+    assert!(empty.classes_if_created().is_none() && empty.has_unlisted_class(), "it is only noted");
+    assert_eq!(names(&empty), [":empty"], "who asks finds it");
+    empty.set_pseudo_class(":pressed", true);
+    assert_eq!(names(&empty), [":empty", ":pressed"]);
+    empty.set_pseudo_class(":empty", false);
+    assert_eq!(names(&empty), [":pressed"]);
+
+    let first = StyledElement::new();
+    first.set_pseudo_class(":empty", true);
+    first.set_pseudo_class(":pressed", true);
+    first.classes().add("own");
+    assert_eq!(names(&first), [":empty", ":pressed", "own"]);
+
+    // The first element has a list by now, which was asked for with nothing in it.
+    assert!(names(&element).is_empty() && !element.has_unlisted_class());
+    element.set_pseudo_class(":empty", true);
+    assert_eq!(names(&element), [":empty"]);
+}
