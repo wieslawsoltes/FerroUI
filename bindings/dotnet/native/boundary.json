@@ -28,7 +28,7 @@
         "ferro_avalonia_class_context_menu", "ferro_avalonia_class_data_validation_errors", "ferro_avalonia_class_drawer_page", "ferro_avalonia_class_drawing_group",
         "ferro_avalonia_class_expander", "ferro_avalonia_class_flyout_base", "ferro_avalonia_class_geometry_group",
         "ferro_avalonia_class_gesture_recognizer", "ferro_avalonia_class_gradient_brush", "ferro_avalonia_class_grid", "ferro_avalonia_class_hooks",
-        "ferro_avalonia_class_items_control", "ferro_avalonia_class_items_presenter", "ferro_avalonia_class_multi_page",
+        "ferro_avalonia_class_items_control", "ferro_avalonia_class_items_presenter", "ferro_avalonia_class_menu_flyout", "ferro_avalonia_class_multi_page",
         "ferro_avalonia_class_native_menu", "ferro_avalonia_class_navigation_page", "ferro_avalonia_class_notification_card",
         "ferro_avalonia_class_overlay_popup_host", "ferro_avalonia_class_page", "ferro_avalonia_class_panel", "ferro_avalonia_class_path_figure",
         "ferro_avalonia_class_path_geometry", "ferro_avalonia_class_pips_pager_template_settings", "ferro_avalonia_class_poly_bezier_segment",

@@ -70,7 +70,7 @@ LOOKED_AT = frozenset("""
     cast downcast_ref is to_ref upcast Ref::upcast get_type FerroObject::vtable_of record_number id is_assignable_from ferroui_capi::base_type_of
     object_of ferroui_capi::call parent visual_parent templated_parent inheritance_parent interactive_parent styling_parent visual_root presenter
     items_panel_root items_control template_calendar Application::current Visual::visual_children_snapshot StyledElement::logical_children_snapshot
-    children snapshot opened_popups navigation_stack modal_stack language_binding::known_inlines Span::inlines TextBlock::text_property bounds
+    children snapshot opened_popups navigation_stack modal_stack language_binding::known_inlines language_binding::known_items language_binding::known_items_of_menu Span::inlines TextBlock::text_property bounds
     render_scaling Marks::of value_priority is_animating is_set value_is_overridden with_value ThemeVariant::actual_theme_variant_property
     language_binding::put_member_over may_have_resources resource_answers_version selected_index anchor_index single_select ranges_enabled is_selected
     node binding::selected selection_mode IndexRange::get_at IndexRange::get_count IndexRange::from_index binding::model_of as_internal_selection_model commit_select
@@ -80,8 +80,8 @@ LOOKED_AT = frozenset("""
     handles::status handles::get handles::retain Error::new error::status_or_value ids::intern_type""".split())
 # And of the binding what holds a lock for one look into a table or one entry, where nobody is called and nobody waits, and what writes the form of a value it
 # has: the object the value is, its numbers, the address of its text or one more handle. And what puts a number or several over those of a style: it has nothing to
-# do with a value of another form.
-LOOKED_AT |= {"managed_registry::with", "managed_resources::write", "slots::over_as"}
+# do with a value of another form. And the control an item of a list is, by whatever handle that has it: one more handle of it, by one look into the table of the types.
+LOOKED_AT |= {"managed_registry::with", "managed_resources::write", "slots::over_as", "Control::from_boxed"}
 # The priority the jobs of a thread go on with: on the thread of the dispatcher, in a turn, it is a field, and one of the schedules the dispatcher keeps takes the
 # place of another one it keeps.
 LOOKED_AT |= {"Dispatcher::set_current_priority", "DispatcherPriority::try_from"}

@@ -61458,6 +61458,12 @@
       "law": "FerroLean.Bindings.DotNet.OneTreeLaws.one_tree"
     },
     {
+      "id": "dotnet.tree.places_are_those_of_net",
+      "file": "bindings/dotnet/native/src/managed_trees.rs",
+      "pattern": "let is_next = is_next && has_places\\(&list\\);\\s*let \\(at, removed, added\\) = match e\\.action",
+      "law": "FerroLean.Bindings.DotNet.OneTreeLaws.places_alone_are_wrong"
+    },
+    {
       "id": "dotnet.tree.read_after_more_than_given",
       "file": "bindings/dotnet/src/Avalonia.Base/Runtime/TreesRuntime.cs",
       "pattern": "if \\(told != _told\\) Read\\(\\);[\\s\\S]*?if \\(!wasGiving && _told - told > \\(gone \\? 1 : 0\\) \\+ \\(came && !isMove \\? 1 : 0\\)\\) Read\\(\\);",

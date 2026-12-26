@@ -195,6 +195,7 @@ internal static partial class Program
         Run("151. Who Hears a Weak Event", TestWhoHearsAWeakEvent);
         Run("152. What Was Made Ahead on a Way Down Follows the Tree", TestMadeAheadFollowsTheTree);
         Run("153. Values at a Priority Come and Go in Any Order", TestValuesAtAPriorityComeAndGo);
+        Run("154. The Items a Theme Gives Are Those of FerroUI", TestItemsOfATheme);
         Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say(false) == GivenNone.Expected(false), $"The buttons say {GivenNone.Say(false)}"));
         Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.New(GivenWhileTold.Say()) == GivenWhileTold.New(GivenWhileTold.Expected), $"They hear {GivenWhileTold.Say()}"));
         Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));

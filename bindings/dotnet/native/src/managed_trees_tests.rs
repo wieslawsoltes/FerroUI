@@ -5,7 +5,7 @@ use crate::managed::tests::{class, make, of_ferro, Element};
 use crate::managed_calls::{ManagedCallbacks, HOOK_PLACES, HOOK_TREES};
 use crate::shared::ways;
 use ferroui_capi::{ferro_init, handle_of, FERRO_OK};
-use ferroui_controls::{Border, Window};
+use ferroui_controls::{Border, ItemsControl, Window};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
@@ -439,6 +439,56 @@ pub(crate) fn a_list_that_follows_is_the_one_of_ferroui() {
         is_same();
     }
     children.clear();
+    FOLLOWER.with(|follower| *follower.borrow_mut() = None);
+}
+
+/// .NET has the elements among the items FerroUI put into a control, by places of their own, and each side hears of what the other one changes.
+pub(crate) fn the_items_of_ferroui_are_a_list_too() {
+    start();
+    let control = make(class("ItemsControl", 0));
+    let items = control.object.downcast_ref::<ItemsControl>().unwrap().items();
+    let all: Vec<Ref<FerroObject>> = (0..5).map(|_| of_ferro("Border")).collect();
+    let at = |which: usize| std::ptr::from_ref::<FerroObject>(&all[which]);
+    let boxed = |which: usize| Some(Control::boxed(all[which].cast::<Control>().unwrap()));
+    // Who only reads makes no list.
+    assert_eq!(below(control.at(), OWN_ITEMS), []);
+    assert!(ferroui_controls::language_binding::known_items(control.object.downcast_ref().unwrap()).is_none());
+    items.add(boxed(0));
+    items.add(Some(Rc::new(String::from("text"))));
+    // A control is one by whatever handle the item has it.
+    items.add(Some(Rc::new(all[1].cast::<Border>().unwrap())));
+    let has = |expected: &[usize]| {
+        let expected: Vec<usize> = expected.iter().map(|&one| at(one) as usize).collect();
+        assert_eq!(below(control.at(), OWN_ITEMS), expected);
+        FOLLOWER.with(|follower| assert_eq!(follower.borrow().as_ref().map_or(&expected, |follower| &follower.list), &expected));
+    };
+    has(&[0, 1]);
+    FOLLOWER.with(|follower| *follower.borrow_mut() = Some(Follower { owner: control.at(), which: OWN_ITEMS, list: below(control.at(), OWN_ITEMS), is_giving: false, told: 0, read: 0 }));
+    // SAFETY: the address is one of an object.
+    assert_eq!(unsafe { ferro_avalonia_tree_watch(control.at(), OWN_ITEMS) }, FERRO_OK);
+    // The place is that among the elements: before the second one, which is behind the text.
+    assert_eq!(change(control.at(), OWN_ITEMS, 1, &[], &[at(2)]), FERRO_OK);
+    has(&[0, 2, 1]);
+    assert_eq!(items.view().count(), 4);
+    assert!(items.view().get_at(1).unwrap().is::<String>(), "the text is where it was");
+    assert_eq!(change(control.at(), OWN_ITEMS, i32::MAX, &[], &[at(3), at(4)]), FERRO_OK);
+    has(&[0, 2, 1, 3, 4]);
+    // SAFETY: the address is one of an object.
+    assert_eq!(unsafe { ferro_avalonia_tree_move(control.at(), OWN_ITEMS, 0, 2, 3) }, FERRO_OK);
+    has(&[1, 3, 0, 2, 4]);
+    // SAFETY: as above.
+    assert_eq!(unsafe { ferro_avalonia_tree_move(control.at(), OWN_ITEMS, 2, 2, 0) }, FERRO_OK);
+    has(&[0, 2, 1, 3, 4]);
+    items.insert(0, None);
+    items.remove(&boxed(3));
+    has(&[0, 2, 1, 4]);
+    assert_eq!(change(control.at(), OWN_ITEMS, 1, &[at(2), at(1)], &[]), FERRO_OK);
+    has(&[0, 4]);
+    assert_eq!(items.view().count(), 4, "what is no element stays");
+    // One that is no control is refused before anything changes.
+    let brush = of_ferro("SolidColorBrush");
+    assert_ne!(change(control.at(), OWN_ITEMS, 0, &[at(0)], &[&*brush]), FERRO_OK);
+    has(&[0, 4]);
     FOLLOWER.with(|follower| *follower.borrow_mut() = None);
 }
 

@@ -188,6 +188,12 @@ impl MenuFlyout {
         self.items.clone()
     }
 
+    /// The items as they are: those of a document that wait for their first reader stay where they wait.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn known_items(&self) -> &ItemCollection {
+        &self.items
+    }
+
     /// Gets or sets the items of the menu flyout.
     pub fn items_source(&self) -> Option<ItemsSource> {
         self.get_value(Self::items_source_property())
