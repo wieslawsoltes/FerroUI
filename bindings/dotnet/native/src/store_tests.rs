@@ -390,7 +390,7 @@ unsafe extern "C" fn equal(_: *const Form, _: *const Form, _: crate::managed_obj
 /// thread: called by `tests::on_the_ui_thread` of the crate.
 pub(crate) fn a_source_answers_when_it_is_asked() {
     assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
-    let calls = KeptCalls { known, go, equal };
+    let calls = KeptCalls { known, go, equal, same: crate::managed_styles::same };
     // SAFETY: the functions live as long as the process.
     unsafe { ferro_avalonia_kept_calls(&calls) };
     let answers = |state: i32, value: [u64; 4], is_over: bool| SOURCE.with(|source| *source.borrow_mut() = Source { asked: Vec::new(), state, value, is_over });
@@ -457,7 +457,7 @@ unsafe extern "C" fn go_quietly(_: *const Form, answer: *mut Followed) {
 /// nothing: called by `tests::on_the_ui_thread` of the crate with `--include-ignored`.
 pub(crate) fn times_of_a_value_over_a_source() {
     assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
-    let (calls, kept) = (ManagedCallbacks::none(), KeptCalls { known, go: go_quietly, equal });
+    let (calls, kept) = (ManagedCallbacks::none(), KeptCalls { known, go: go_quietly, equal, same: crate::managed_styles::same });
     // SAFETY: the tables live through the calls, and the functions as long as the process.
     unsafe {
         assert_eq!(crate::managed::ferro_avalonia_managed_callbacks(&calls), FERRO_OK);

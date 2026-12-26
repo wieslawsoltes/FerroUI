@@ -571,6 +571,7 @@ unsafe partial class FerroNative
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static string GetString(ulong @object, long property)
     {
+        FerroChanges.TakeIfPending();
         byte* room = stackalloc byte[256];
         var text = new FerroBound.List<byte>(room, 256);
         int status;
@@ -618,15 +619,27 @@ unsafe partial class FerroNative
     /// <summary><c>ferro_set_handle</c> that takes the opaque handle of a value too: shadows, the families
     /// or the variations of a font, the operations of a transform, a cursor, an icon, glyphs, the
     /// transitions of an object or a palette. UI thread only.</summary>
-    public static void SetHandle(ulong @object, long property, ulong value) { FerroNative.Api->SetHandle(@object, property, value); }
+    public static void SetHandle(ulong @object, long property, ulong value)
+    {
+        FerroChanges.TakeIfPending();
+        FerroNative.Api->SetHandle(@object, property, value);
+    }
 
     /// <summary><c>ferro_set_str16</c>, where a text is the name of a trimming or the lines of a transition
     /// between pages too. UI thread only.</summary>
-    public static void SetStr16(ulong @object, long property, string? text) { fixed (char* __text = text ?? "") FerroNative.Api->SetStr16(@object, property, __text, text?.Length ?? 0); }
+    public static void SetStr16(ulong @object, long property, string? text)
+    {
+        FerroChanges.TakeIfPending();
+        fixed (char* __text = text ?? "") FerroNative.Api->SetStr16(@object, property, __text, text?.Length ?? 0);
+    }
 
     /// <summary>Clears the local value of <c>property</c> of <c>object</c>, which then has its styled,
     /// inherited or default value again. UI thread only.</summary>
-    public static void Clear(ulong @object, long property) { FerroNative.Api->Clear(@object, property); }
+    public static void Clear(ulong @object, long property)
+    {
+        FerroChanges.TakeIfPending();
+        FerroNative.Api->Clear(@object, property);
+    }
 
     /// <summary>Direct fast invalidation (<c>kind</c>: 0=Visual, 1=Measure, 2=Arrange) without flushing the
     /// command ring. UI thread only.</summary>

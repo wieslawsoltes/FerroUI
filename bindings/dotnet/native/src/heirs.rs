@@ -51,6 +51,8 @@ struct Write {
     from: *const FerroObject,
     net: &'static StyledProperty<ManagedObject>,
     own: &'static FerroProperty,
+    /// What the object showed before the write.
+    before: Shown,
     /// What the object showed when its change was told before the write is over.
     given: RefCell<Option<Shown>>,
     /// The number of the last change of a place in the trees before the write.
@@ -183,6 +185,17 @@ pub(crate) fn told_after(from: &FerroObject, net: &'static FerroProperty, own: O
     status
 }
 
+impl Write {
+    /// The data context of the object is another one now: see [`settle`]. FerroUI's property gets an equal one too, which .NET told nobody of.
+    fn settle(&self) {
+        // SAFETY: .NET holds the object through the write.
+        let is_same = || shown(unsafe { &*self.from }, self.net, self.own).is_same(&self.before);
+        if !TELLING.get().is_null() && is_data_context(self.net.as_property()) && (self.changed.borrow().is_some() || !is_same()) {
+            settle();
+        }
+    }
+}
+
 impl Telling {
     fn settle(&self) {
         if self.is_settled.replace(true) {
@@ -221,11 +234,11 @@ pub(crate) fn settle() {
 }
 
 fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty, told: *mut u64, run: &mut dyn FnMut() -> FerroStatus) -> FerroStatus {
-    let before = shown(from, net, own);
     let write = Write {
         from,
         net,
         own,
+        before: shown(from, net, own),
         given: RefCell::new(None),
         place: place(),
         ends: Cell::new(false),
@@ -237,7 +250,7 @@ fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: 
     let mut status = run_quietly(&write, run);
     // Nothing is another one for those below: neither the value, nor an update that began.
     let is_another = write.changed.borrow().is_some() || write.reached.borrow().is_some() || write.given.borrow().is_some() || write.ends.get() || !write.begun.borrow().is_empty();
-    if !is_another && shown(from, net, own).is_same(&before) {
+    if !is_another && shown(from, net, own).is_same(&write.before) {
         return status;
     }
     // Who listens in FerroUI, or a handler the object had meanwhile, may have changed who is below it.
@@ -245,7 +258,7 @@ fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: 
         Some((reached, asked)) if asked == versions() && write.changed.borrow().is_none() => reached,
         gone => run_quietly(&write, || way_down(&write, None, gone.map(|(gone, _)| gone))),
     };
-    let mut walk = Walk { from, net, own, before, now: None, is_data: is_data_context(net.as_property()) };
+    let mut walk = Walk { from, net, own, before: write.before.clone(), now: None, is_data: is_data_context(net.as_property()) };
     if !reached.objects.is_empty() || reached.is_cut || !reached.updates.is_empty() || !write.begun.borrow().is_empty() || write.ends.get() {
         let _loud = Until::new(LOUD);
         let asked = versions();
@@ -285,11 +298,11 @@ fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: 
 fn takes(change: &InheritedChange<'_>) -> bool {
     // SAFETY: as in `write_of`.
     let Some(write) = unsafe { WRITE.get().as_ref() }.filter(|write| std::ptr::eq(write.from, change.holder())) else { return false };
-    // Before the versions are read, which this changes.
-    if is_data_context(write.net.as_property()) {
-        settle();
-    }
     let id = change.property().id();
+    // Before the versions are read, which this changes.
+    if id == write.net.as_property().id() || id == write.own.id() {
+        write.settle();
+    }
     if id == write.net.as_property().id() {
         let (Some(old), Some(new)) = (change.old_value::<ManagedObject>(), change.new_value::<ManagedObject>()) else { return false };
         // Several changes in one write are one for those below.
@@ -310,9 +323,7 @@ fn takes(change: &InheritedChange<'_>) -> bool {
 /// `gone` was reached.
 fn way_down(write: &Write, own: Option<&InheritedChange<'_>>, gone: Option<Reached>) -> Reached {
     let is_data = is_data_context(write.net.as_property());
-    if is_data {
-        settle();
-    }
+    write.settle();
     let (mut reached, updates) = match gone {
         Some(mut gone) => {
             gone.objects.iter().filter(|object| is_data && !has_updates(object)).for_each(|object| end_update(object, write.net));

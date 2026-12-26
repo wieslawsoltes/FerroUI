@@ -348,6 +348,6 @@ impl ManagedCallbacks {
 }
 
 /// A number for what both sides know of each other's memory and calls, without `shared.rs`.
-pub const LAYOUT: u64 = 1042469667383668733;
+pub const LAYOUT: u64 = 4793340561884041377;
 /// The version of the packages this is of, for the message where the other side is of another one.
 pub const VERSION: &std::ffi::CStr = c"12.2.1-ferroui.1";

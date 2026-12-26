@@ -902,6 +902,8 @@ public unsafe partial struct KeptCalls
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
     /// has a value equal to the second.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
+    /// <summary>Whether two are one object.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, byte> Same;
 }
 
 /// <summary>A setter: <c>what</c> is 0 for a value of the type of <c>kind</c> at <c>value</c>, 1 for a

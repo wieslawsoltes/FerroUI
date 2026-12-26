@@ -38,6 +38,7 @@ namespace FerroUI.Avalonia.Crates
         public void SetString(string propertyName, string? value)
         {
             if (Handle == 0 || FerroNative.ResolvePropertyId(propertyName) is not (> 0 and var number)) return;
+            FerroChanges.TakeIfPending();
             fixed (char* __value = value ?? "") FerroNative.Api->SetStr16(Handle, number, __value, value?.Length ?? 0);
         }
 
@@ -51,6 +52,7 @@ namespace FerroUI.Avalonia.Crates
         public string GetString(string propertyName)
         {
             if (Handle == 0 || FerroNative.ResolvePropertyId(propertyName) is not (> 0 and var number)) return string.Empty;
+            FerroChanges.TakeIfPending();
             byte* room = stackalloc byte[256];
             var text = new FerroBound.List<byte>(room, 256);
             int status;

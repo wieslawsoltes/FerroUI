@@ -1327,8 +1327,8 @@ unsafe fn write_two(object: &FerroObject, property: &'static FerroProperty, valu
     let is_another = || {
         // SAFETY: the caller's.
         let form: Form = unsafe { *value };
-        let shows_another = |property: &'static StyledProperty<ManagedObject>| object.with_value(property, |now| now.form() != form);
-        is_coerced(object, property) && object.value_priority(property) != BindingPriority::Animation && property.as_styled::<ManagedObject>().is_some_and(shows_another)
+        let shows_another = |property: &'static ferroui_base::StyledProperty<ManagedObject>| object.with_value(property, |now| now.form() != form);
+        ferroui_base::language_binding::is_coerced(object, property) && object.value_priority(property) != BindingPriority::Animation && property.as_styled::<ManagedObject>().is_some_and(shows_another)
     };
     let write_own = || second_half(object, property, told, || {
         if is_another() {

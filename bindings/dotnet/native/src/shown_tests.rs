@@ -752,6 +752,15 @@ fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
     assert_eq!((has(2), all[1].object.value_is_overridden(object_beside_data().as_property())), (22, true));
     assert_eq!(clear(1), [Is(one, 22, 0), Begins(below), Is(below, 22, 0), Ends(below)], "the object itself loses its value, which is no update of it");
     assert_eq!(clear(1), []);
+    // .NET's none, which has a place as other objects have, equals the default, also where it took the place of another one.
+    assert_eq!(give(1, 25, EQUAL), []);
+    assert_eq!(give(1, 26, 0), changes(25, 26));
+    assert_eq!(give(1, 27, 0), changes(26, 27));
+    IS_ABOVE.set(true);
+    assert_eq!(clear(1), []);
+    IS_ABOVE.set(false);
+    assert_eq!(give(1, 28, 0), changes(0, 28));
+    assert_eq!(clear(1), [Is(one, 28, 0), Begins(below), Is(below, 28, 0), Ends(below)]);
 
     // The one it has from above.
     let from_above = |before: Value, after: Value, count: usize| -> Vec<Data> {

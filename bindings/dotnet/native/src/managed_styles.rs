@@ -360,6 +360,13 @@ pub(crate) fn are_equal(one: &ManagedObject, other: &ManagedObject) -> bool {
     one == other || first.number != 0 && second.number != 0 && for_call(KEPT.with(Cell::get)).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
 }
 
+/// What .NET answers in the tests.
+#[cfg(test)]
+pub(crate) unsafe extern "C" fn same(one: *const Form, other: *const Form) -> bool {
+    // SAFETY: both live through the call.
+    unsafe { (*one).serial == (*other).serial }
+}
+
 /// Whether two values are one object of .NET, whoever keeps it there.
 fn is_same(one: &dyn AnyValue, other: &dyn AnyValue) -> bool {
     let Some((one, other)) = managed_object(one).zip(managed_object(other)) else { return false };

@@ -1720,7 +1720,7 @@ pub(crate) mod tests {
             unsafe { (*one).serial == (*other).serial }
         }
         // SAFETY: the functions live as long as the program.
-        unsafe { crate::managed_styles::ferro_avalonia_kept_calls(&crate::managed_styles::KeptCalls { known, go, equal }) };
+        unsafe { crate::managed_styles::ferro_avalonia_kept_calls(&crate::managed_styles::KeptCalls { known, go, equal, same: crate::managed_styles::same }) };
         let in_a_leaf = |variant: &ThemeVariant| {
             let _leaf = leaf();
             number_known(variant)
@@ -1756,7 +1756,7 @@ pub(crate) mod tests {
             true
         }
         // SAFETY: the functions live as long as the program.
-        unsafe { crate::managed_styles::ferro_avalonia_kept_calls(&crate::managed_styles::KeptCalls { known, go, equal }) };
+        unsafe { crate::managed_styles::ferro_avalonia_kept_calls(&crate::managed_styles::KeptCalls { known, go, equal, same: crate::managed_styles::same }) };
         let object = |number: u64| ManagedObject::new(Form { number: number << crate::managed_object::PLACE_BITS, serial: number });
         let key = |number: u64| ResourceKey::object(ManagedKey { object: object(number), hash: 7 });
         let put = |key: ResourceKey| {
