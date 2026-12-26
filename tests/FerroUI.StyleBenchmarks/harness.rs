@@ -159,7 +159,7 @@ fn measure(case: &mut Case, rounds: usize, budget: u128) -> Figures {
     figures
 }
 
-/// A run of one of the two engines, or of both: `FERROUI_STYLE_ENGINE` (old, new), the cases whose names contain one of
+/// A run of one of the two engines, or of both in the order they are named: `FERROUI_STYLE_ENGINE` (old, new, or "new old"), the cases whose names contain one of
 /// the parts in `FERROUI_STYLE_BENCH`, `FERROUI_STYLE_BENCH_MS` milliseconds for a case and at most
 /// `FERROUI_STYLE_BENCH_ROUNDS` rounds (15).
 pub(crate) struct Run {
@@ -173,10 +173,11 @@ pub(crate) struct Run {
 impl Run {
     pub(crate) fn of_environment(choose: fn(bool)) -> Self {
         let of = |name: &str| std::env::var(name).unwrap_or_default();
-        let only = of("FERROUI_STYLE_ENGINE");
+        let named = of("FERROUI_STYLE_ENGINE");
+        let named = if named.is_empty() { "old new" } else { &named };
         Self {
             parts: of("FERROUI_STYLE_BENCH").split(';').map(str::to_string).collect(),
-            engines: [("old", false), ("new", true)].into_iter().filter(|(name, _)| only.is_empty() || only == *name).collect(),
+            engines: named.split(' ').filter_map(|name| [("old", false), ("new", true)].into_iter().find(|(known, _)| *known == name)).collect(),
             milliseconds: of("FERROUI_STYLE_BENCH_MS").parse().unwrap_or(120),
             rounds: of("FERROUI_STYLE_BENCH_ROUNDS").parse().unwrap_or(15),
             choose,

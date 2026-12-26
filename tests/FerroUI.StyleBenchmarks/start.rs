@@ -93,13 +93,20 @@ fn held_by(kind: &'static str) -> f64 {
     (with - live()) as f64 / COUNT as f64
 }
 
-/// The bytes that a theme and the first window hold.
+/// The bytes that a theme and the first window with it hold: all that comes with the styles of its elements, and not the elements, which are there before. What
+/// a case before this one left goes while the first round is measured, which is not told: the second is.
 fn held_by_theme(theme: Theme) -> f64 {
+    held_once_by_theme(theme);
+    held_once_by_theme(theme)
+}
+
+fn held_once_by_theme(theme: Theme) -> f64 {
     let scene = Scene::new(Theme::None);
-    scene.panel.children().add(&window());
-    scene.lay_out();
+    let window = window();
     let before = live();
     application().styles().add(theme.make().expect("a theme"));
+    // The root of the scene hears of no styles that come later, so its elements come after them.
+    scene.panel.children().add(&window);
     scene.lay_out();
     (live() - before) as f64
 }
