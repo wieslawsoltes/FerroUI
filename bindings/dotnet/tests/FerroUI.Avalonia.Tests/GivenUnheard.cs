@@ -25,23 +25,31 @@ internal static class GivenUnheard
         "b0262ff524c699eb3836f12045fb8491960d576009430914cdeea0672feb25b1874fd73138ac908d03e1dce7a520b999eb5aa4d08344867ac2c83b6a8b25a7a3ce3e011b81c8fe675967cda26acfbb5f" +
         "5aafed19cb5c6079233268ae384dd758bcf9082603abf5ebd11907181de0fb13be60abc932e68c2b0436b59b3a2576817a33cb9ccf8e34f6950ab1da650e37888ff1a5b0aed647f5c0e863b0dd9a0327";
 
+    /// <summary>A brush with a transition is the new one at once with FerroUI, and is heard once: FerroUI draws those on the way (`docs/porting/DEVIATIONS.md`). With the official packages such a
+    /// line says the brush the transition begins with, which is what is drawn here.</summary>
     public const string ExpectedCases = """
-        a brush, a transition, set: -, - ()
-        a brush, a transition, set again: -, - ()
+        a brush, a transition, set: 0, 0 ()
+        drawn -
+        a brush, a transition, set again: 1, 1 ()
+        drawn -
         a brush, a transition, current: 2, 2 ()
         a brush, a transition, current again: 0, 0 ()
         a brush, a transition, cleared: -, - ()
         a brush, a transition, current first: 1, 1 ()
-        a brush, a transition, set over it: 1, 1 ()
+        a brush, a transition, set over it: 2, 2 ()
+        drawn 1
         a brush, a transition, set and cleared: 2, 2 ()
-        a brush, a transition, set: 2, 2 (2-0, 0-2)
-        a brush, a transition, set again: 2, 2 (2-1, 1-2)
-        a brush, a transition, current: 2, 2 ()
+        a brush, a transition, set: 0, 0 (2-0)
+        drawn 2
+        a brush, a transition, set again: 1, 1 (0-1)
+        drawn 2
+        a brush, a transition, current: 2, 2 (1-2)
         a brush, a transition, current again: 0, 0 (2-0)
         a brush, a transition, cleared: 2, 2 (0-2)
         a brush, a transition, current first: 1, 1 (2-1)
-        a brush, a transition, set over it: 1, 1 (1-2, 2-1)
-        a brush, a transition, set and cleared: 2, 2 (1-2)
+        a brush, a transition, set over it: 2, 2 (1-2)
+        drawn 1
+        a brush, a transition, set and cleared: 2, 2 (2-1, 1-2)
         a brush, a handler that comes, set: 0, 0 ()
         a brush, a handler that comes, set again: 1, 1 ()
         a brush, a handler that comes, current: 2, 2 ()

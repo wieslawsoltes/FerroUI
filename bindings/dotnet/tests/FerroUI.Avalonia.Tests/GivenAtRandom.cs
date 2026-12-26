@@ -25,13 +25,17 @@ internal static class GivenAtRandom
         "afae795eaa9b57858223582444487cd592490c8af7cd080e44ad7bbf2664ca997a65cd82151711e23ddfef76df9c6f3355eeacdbd98de6b71b433a7b6b034be26b79e67ea4f24d456df71d6a2b1242f2" +
         "85a71c2fc08746f527b38bb712e775161c61b1529cd47649e39b4d7f0e646f6d20719e802106eac926a196910ba8cc13f739e305905ad3074739807eef7b9543b62218bedcc8103c5d35b4da5a9ab446";
 
+    /// <summary>Those of three trees with FerroUI, where a handler gives an element a value while those below are told (`docs/porting/DEVIATIONS.md`): each update that begins ends (148 and 228), and an
+    /// equal value is no change for those below (46).</summary>
+    private static readonly Dictionary<int, string> s_ofFerro = new() { [46] = "f7c5", [148] = "12f5", [228] = "fadb" };
+
     public static string Say() => string.Concat(Enumerable.Range(0, Count).Select(static seed => Number(Say(seed))));
 
     /// <summary>The first tree with something else, and what was heard there.</summary>
     public static string? Differs()
     {
         for (int seed = 0; seed < Count; seed++)
-            if (Say(seed) is var said && Number(said) != Expected.Substring(seed * 4, 4)) return $"{seed}: {said}";
+            if (Say(seed) is var said && Number(said) != (s_ofFerro.TryGetValue(seed, out var own) ? own : Expected.Substring(seed * 4, 4))) return $"{seed}: {said}";
         return null;
     }
 
