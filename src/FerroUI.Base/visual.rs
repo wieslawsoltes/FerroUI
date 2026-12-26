@@ -4,7 +4,7 @@ use crate::media::{
     DrawingContext, FlowDirection, Geometry, IBrush, IEffect, ITransform, RenderOptions, TextOptions, Transform,
 };
 use crate::rendering::composition::{
-    CompositionDrawItem, CompositionDrawListVisual, CompositionEntry, CompositionVisual, CompositionVisualCollection, Compositor,
+    AdornedPlace, CompositionDrawItem, CompositionDrawListVisual, CompositionEntry, CompositionVisual, CompositionVisualCollection, Compositor,
     DrawItemList, ItemClip, KeptCompositionVisuals, NotedChanges, ReplacedEntries, ScopedItem,
 };
 use crate::reactive::{Disposable, IDisposable, Subscription};
@@ -56,6 +56,7 @@ const ELIDED_CLIPS: u8 = 128;
 /// its own instead.
 pub(crate) const ELIDED_MOVE_VISUALS: u32 = 16;
 const ELIDED_MOVE_NODES: u32 = 48;
+
 /// How far a visual may stick out of the one above it and still be left out with that one. That one is more than 256 outside of the clip,
 /// which is as far as 64 visuals reach that all stick out of one another.
 const LEFT_OUT_OVERHANG: f64 = 4.0;
@@ -149,9 +150,9 @@ pub struct Visual {
     // back. While it is set the visual answers that it has no
     // composition visual, as upstream does for a visual that is not attached.
     composition_visual_departed: Cell<bool>,
-    // Not upstream (section 9.32): the composition visual was given to something other than the
-    // synchronisation of the visual tree, which may have changed it or may hold it. Such a
-    // composition visual is released when the visual leaves its tree, as upstream.
+    // Not upstream (section 9.32): whether the composition visual was given to something other
+    // than the synchronisation of the visual tree, which may have changed it or may hold it. Such
+    // a composition visual is released when the visual leaves its tree, as upstream.
     composition_visual_handed_out: Cell<bool>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.41): what a visual without a
     // composition visual of its own keeps for the composition visuals below it (`ELIDED_*`),
@@ -785,6 +786,9 @@ impl VisualImpl for Visual {
                 Self::note_child_visual_left(shadow.visual());
             }
             Self::note_child_visual_left(&shown);
+            if shown.follows() {
+                this.follow(None);
+            }
         }
         // The shadow visual belongs to the composition visual it follows.
         this.release_theme_shadow_visual();
@@ -1537,6 +1541,8 @@ impl Visual {
             || self.has_composition_visual()
             || self.composition_item.is_some()
             || (self.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
+            // What it cuts may be followed by an adorner, and nothing of it drawn.
+            || (resized && self.moves_places_below())
         {
             self.invalidate_composition_properties();
         }
@@ -1878,6 +1884,91 @@ impl Visual {
         self.composition_visual_is_given_out();
         self.ensure_parent_composition_visual();
         Some(composition_visual)
+    }
+
+    /// The visual is an adorner of `adorned` from here on, or of none: the render thread shows it where that visual is, and with
+    /// `is_clipped` cut by what clips that visual. The adorned visual needs no composition visual for it: where one has none, the adorner
+    /// follows the place it has in the one that shows it (docs/porting/desktop-performance.md, section 9.r8-frame-15).
+    #[doc(hidden)]
+    pub fn adorn(&self, adorned: Option<&Visual>, is_clipped: bool) {
+        let Some(own) = self.composition_visual() else { return };
+        match adorned {
+            Some(_) => self.follow(adorned),
+            None => own.set_adorned_visual(None),
+        }
+        own.set_adorner_is_clipped(is_clipped);
+    }
+
+    pub(crate) fn follow(&self, adorned: Option<&Visual>) {
+        if let Some(own) = self.own_composition_visual() {
+            own.set_follows(adorned.is_some());
+        }
+        self.tell_renderer(|renderer, visual| renderer.adorner_follows(visual, adorned));
+    }
+
+    /// For an adorner: shows it over `adorned`.
+    pub(crate) fn show_over(&self, adorned: Option<&Visual>) {
+        let Some(own) = self.own_composition_visual().filter(|own| own.follows()) else { return };
+        match adorned.and_then(Visual::place_to_follow) {
+            Some((shown_by, place)) => own.show_over(Some(&*shown_by), place),
+            None if own.is_shown_over_another() => own.show_nowhere(),
+            None => {}
+        }
+    }
+
+    /// The composition visual that shows the visual, and where that is in it. The visual and those between the two are marked, as for the
+    /// place of a composition visual: the update pass is told when one of them moves.
+    fn place_to_follow(&self) -> Option<(CompositionDrawListVisual, AdornedPlace)> {
+        if !self.is_attached_to_visual_tree() {
+            return None;
+        }
+        if let Some(own) = self.own_composition_visual() {
+            return Some((own, AdornedPlace::Itself));
+        }
+        let mut between: SmallVec<[Ref<Visual>; 16]> = SmallVec::new();
+        let mut above = self.visual_parent()?;
+        let shown_by = loop {
+            if let Some(shown_by) = above.own_composition_visual() {
+                break shown_by;
+            }
+            let next = above.visual_parent()?;
+            between.push(std::mem::replace(&mut above, next));
+        };
+        // From above down to the visual, as `composition_offset` adds them.
+        let (mut x, mut y) = (0.0, 0.0);
+        let mut seen: Option<Rect> = None;
+        for visual in between.iter().rev() {
+            visual.elided_state.set(visual.elided_state.get() | ELIDED_OFFSET_THROUGH);
+            let bounds = visual.bounds();
+            (x, y) = (x + bounds.x, y + bounds.y);
+            if visual.composition_styled_inputs().clip_to_bounds {
+                let clip = Rect::new(x, y, bounds.width, bounds.height);
+                seen = Some(seen.map_or(clip, |seen| seen.intersect(clip)));
+            }
+        }
+        self.elided_state.set(self.elided_state.get() | ELIDED_OFFSET_THROUGH);
+        let bounds = self.bounds();
+        let corner = crate::Vector::new(x + bounds.x, y + bounds.y);
+        debug_assert!(
+            self.composition_offset(false) == crate::Vector3D::new(corner.x, corner.y, 0.0),
+            "an adorner is not where the drawing of the visual it follows is"
+        );
+        Some((shown_by, AdornedPlace::Within { corner, seen }))
+    }
+
+    /// For a visual that got a composition visual just now: whether the places of visuals below it were told through it before.
+    #[inline]
+    pub(crate) fn is_between_composition_visuals(&self) -> bool {
+        self.elided_state.get() & ELIDED_OFFSET_THROUGH != 0
+    }
+
+    /// For a visual without a composition visual that the update pass looks at: whether what is below it, and is told from one further up,
+    /// is somewhere else since, or may be cut otherwise.
+    pub(crate) fn moves_places_below(&self) -> bool {
+        let state = self.elided_state.get();
+        state & ELIDED_OFFSET_MOVED != 0
+            || (state & ELIDED_OFFSET_THROUGH != 0
+                && (state & ELIDED_CLIPS != 0 || self.composition_styled_inputs().clip_to_bounds))
     }
 
     /// Whether the visual has a composition visual of its own now. A visual attached to a tree

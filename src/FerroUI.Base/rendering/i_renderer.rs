@@ -114,6 +114,18 @@ pub trait IRenderer {
     /// The default does nothing: a renderer without a compositor has no composition tree.
     fn composition_visual_materialized(&self, _visual: &Visual) {}
 
+    /// `adorner`, a visual in the visual tree of the renderer, is shown where `adorned` is from here on; with `None` it follows none any
+    /// more (FerroUI addition, docs/porting/desktop-performance.md, section 9.r8-frame-15). The default does nothing: a renderer without a
+    /// compositor shows an adorner where the layout put it.
+    #[doc(hidden)]
+    fn adorner_follows(&self, _adorner: &Visual, _adorned: Option<&Visual>) {}
+
+    /// The visual `adorner` follows.
+    #[doc(hidden)]
+    fn adorned_by(&self, _adorner: &Visual) -> Option<crate::Ref<Visual>> {
+        None
+    }
+
     /// Runs `departure`, in which visuals leave the visual tree of the renderer, and returns the
     /// composition visuals the renderer kept for them: they live until what is returned is
     /// released or dropped, and a visual that is in a tree of the renderer again before that has

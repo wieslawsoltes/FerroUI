@@ -312,6 +312,7 @@ TYPES = {
         "CompositionBackfaceVisibility",
         ["crate::rendering::composition::CompositionBackfaceVisibility"],
     ),
+    "AdornedPlace": ("value", "AdornedPlace", ["crate::rendering::composition::AdornedPlace"]),
     "CompositionCompositeMode": (
         "value",
         "CompositionCompositeMode",
@@ -404,6 +405,9 @@ DEFAULTS = {
         "CompositionBitmapInterpolationMode.Linear",
     ): "CompositionBitmapInterpolationMode::Linear",
 }
+
+# The property types that the crate alone knows.
+HIDDEN_TYPES = {"AdornedPlace"}
 
 # The property types whose value has an expression variant form
 # (Generator.VariantPropertyTypes; matched on the schema spelling of the
@@ -729,6 +733,7 @@ class Generator:
             "BackfaceVisibility",
             "CompositeMode",
             "ParentForTransform",
+            "AdornedPlace",
         ),
     }
 
@@ -1190,6 +1195,11 @@ class Generator:
             )
             unit.emit("        }")
 
+    def hide(self, unit, prop):
+        # What only the crate knows is no part of the interface of the generated structures.
+        if prop.type in HIDDEN_TYPES:
+            unit.emit("    #[doc(hidden)]")
+
     def generate_client_property(self, unit, cl, prop):
         info = self.get_type_info(prop.type)
         hooks = cl.name + "Hooks"
@@ -1216,12 +1226,14 @@ class Generator:
 
         unit.emit()
         unit.emit("    /// " + doc)
+        self.hide(unit, prop)
         unit.emit("    pub fn %s(&self) -> %s {" % (accessor, info.client_type))
         unit.emit("        " + self.field_get(info, field))
         unit.emit("    }")
         self.generate_questions(unit, cl, prop, accessor, info.client_type, "ui")
         unit.emit()
         unit.emit("    /// Sets " + doc)
+        self.hide(unit, prop)
         unit.emit("    pub fn set_%s(&self, host: &dyn %s, value: %s) {" % (accessor, hooks, info.client_type))
         unit.emit("        let mut changed = false;")
         unit.emit("        let old_value = %s;" % self.field_get(info, field))
@@ -1733,6 +1745,7 @@ class Generator:
         # static CompositionProperty registration
         unit.emit()
         unit.emit("    /// The composition property of `%s`." % prop.name)
+        self.hide(unit, prop)
         unit.emit("    pub const fn id_of_%s_property() -> &'static CompositionPropertyOf<%s> {" % (field, info.server_type))
         if field in self.rare:
             place = "rare_%s()/store_rare_%s(): %s" % (field, field, info.server_type)
@@ -1744,11 +1757,13 @@ class Generator:
 
         unit.emit()
         unit.emit("    /// `%s`%s." % (prop.name, " (animated)" if prop.animated else ""))
+        self.hide(unit, prop)
         unit.emit("    pub fn %s(&self) -> %s {" % (field, info.server_type))
         unit.emit("        " + self.field_get(info, field))
         unit.emit("    }")
         self.generate_questions(unit, cl, prop, field, info.server_type, "server")
         unit.emit()
+        self.hide(unit, prop)
         unit.emit("    pub fn set_%s(&self, host: &dyn %s, value: %s) {" % (field, hooks, info.server_type))
         if prop.animated:
             unit.emit("        " + self.field_set(info, field, "value"))

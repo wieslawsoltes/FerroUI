@@ -4065,6 +4065,70 @@ fn what_is_under_a_new_composition_visual_is_hit_before_the_first_frame_with_it(
 }
 
 #[test]
+fn an_adorner_follows_a_visual_that_has_no_composition_visual() {
+    // As a window has them: the holder of the content and of the layer above it.
+    let s = CompositorCanvas::new();
+    let outer = TestBorder::new();
+    outer.set_bounds(Rect::new(100.0, 100.0, 200.0, 200.0));
+    let (control, child) = decorator_with_child();
+    outer.add(&control);
+    let layer = TestBorder::new();
+    layer.set_bounds(Rect::new(0.0, 0.0, 1000.0, 1000.0));
+    let adorner = TestBorder::filled(0.0, 0.0, 5.0, 5.0);
+    layer.add(&adorner);
+    s.canvas.add(&outer);
+    s.canvas.add(&layer);
+    s.run_jobs();
+    adorner.adorn(Some(&control), true);
+    s.run_jobs();
+    assert!(!control.has_composition_visual() && !outer.has_composition_visual());
+    let above = own_visual(&adorner);
+    let place = || {
+        let server = s.compositor.server().get::<ServerCompositionVisual>(above.server()).expect("the adorner is shown");
+        let transform = server.own_transform.get().expect("it follows the control");
+        (transform.m11, transform.m31, transform.m32)
+    };
+    assert_eq!((1.0, 130.0, 150.0), place());
+
+    // Where what is above the control moves, it is another place in the same composition visual.
+    outer.set_bounds(Rect::new(110.0, 120.0, 200.0, 200.0));
+    s.run_jobs();
+    assert_eq!((1.0, 140.0, 170.0), place());
+    s.assert_hit_test(155.0, 185.0, None, &[&child]);
+
+    // What is above it is given a composition visual, and nobody hears of that but the renderer.
+    outer.set_opacity(0.5);
+    s.run_jobs();
+    assert!(outer.has_composition_visual() && !control.has_composition_visual());
+    assert_eq!((1.0, 140.0, 170.0), place());
+    outer.set_opacity(1.0);
+
+    // Who asks for the adorned visual gets the composition visual of the control, with the offset and the parent the visual tree has, and the adorner is where
+    // it is moved to.
+    let asked = above.adorned_visual().expect("it follows the control");
+    assert!(Rc::ptr_eq(&own_visual(&control), &asked));
+    s.run_jobs();
+    assert_eq!(Vector3D::new(30.0, 50.0, 0.0), asked.offset());
+    assert!(Rc::ptr_eq(&composition_parent(&control), &own_visual(&outer)));
+    assert_eq!((1.0, 140.0, 170.0), place());
+    asked.set_offset(Vector3D::new(31.0, 52.0, 0.0));
+    s.run_jobs();
+    assert_eq!((1.0, 141.0, 172.0), place());
+
+    // Over a visual that left the tree nothing is shown.
+    outer.remove(&control);
+    s.run_jobs();
+    assert_eq!((0.0, 0.0, 0.0), place());
+    outer.add(&control);
+    s.run_jobs();
+    assert!(!control.has_composition_visual());
+    assert_eq!((1.0, 140.0, 170.0), place());
+    assert!(s.renderer.adorned_by(&adorner).is_some_and(|adorned| std::ptr::eq(&*adorned, &*control as &Visual)));
+    layer.remove(&adorner);
+    assert!(s.renderer.adorned_by(&adorner).is_none());
+}
+
+#[test]
 fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     let s = CompositorCanvas::new();
     let (control, child) = decorator_with_layer();

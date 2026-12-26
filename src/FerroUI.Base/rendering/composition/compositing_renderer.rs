@@ -2,7 +2,7 @@ use super::drawing::{RecordedDrawing, RenderDataDrawingContext};
 use super::hit_testing::{GeometryCompositionHitTester, ICompositionHitTester, PointCompositionHitTester};
 use super::server::RenderSurfaces;
 use super::{
-    release_kept_composition_visuals, CompositionDrawItem, CompositionDrawListVisual, CompositionTarget,
+    release_kept_composition_visuals, Adorners, CompositionDrawItem, CompositionDrawListVisual, CompositionTarget,
     CompositionEntry, CompositionHitTarget, CompositionTransparencyLevel, CompositionVisual, Compositor, HitFilters,
     KeptComposition, KeptCompositionVisual, KeptCompositionVisuals,
 };
@@ -311,6 +311,8 @@ pub struct CompositingRenderer {
     /// How often it was told that a composition visual was given out.
     #[cfg(test)]
     pub(crate) given_out_count: Cell<usize>,
+    /// The adorners of the tree, and what each of them follows.
+    adorners: RefCell<Adorners>,
     /// Whether the renderer is placing a composition visual created outside an update pass.
     placing: Cell<bool>,
     queued_update: Cell<bool>,
@@ -370,6 +372,7 @@ impl CompositingRenderer {
             came_in: RefCell::new(Vec::new()),
             #[cfg(test)]
             given_out_count: Cell::new(0),
+            adorners: RefCell::default(),
             placing: Cell::new(false),
             queued_update: Cell::new(false),
             queued_scene_invalidation: Cell::new(false),
@@ -733,7 +736,24 @@ impl CompositingRenderer {
 
     /// Creates the composition visual of a visual of the tree in the update pass (section 9.41).
     fn create_in_pass(&self, visual: &Visual) -> CompositionDrawListVisual {
-        visual.attach_to_compositor_core(&self.compositor, Some(self as &dyn IRenderer))
+        let created = visual.attach_to_compositor_core(&self.compositor, Some(self as &dyn IRenderer));
+        self.adorned_is_shown_apart(visual);
+        created
+    }
+
+    /// `visual` was given a composition visual, which nothing is told from yet: what adorners follow may be shown by that one now.
+    fn adorned_is_shown_apart(&self, visual: &Visual) {
+        if self.adorners.borrow_mut().is_shown_apart(visual) && !self.updating.get() {
+            self.queue_update();
+        }
+    }
+
+    /// Tells the render thread where what the adorners follow is.
+    fn place_adorners(&self) {
+        let moved = self.adorners.borrow_mut().take_moved();
+        for (adorner, adorned) in moved {
+            adorner.show_over(adorned.as_deref());
+        }
     }
 
     /// `visual` has a composition visual since this pass: it is not left out any more, wherever it is.
@@ -1063,6 +1083,7 @@ impl CompositingRenderer {
             }
         }
         self.item_placements.borrow_mut().rest();
+        self.place_adorners();
         if let Some(root) = self.root.upgrade() {
             self.composition_target.set_size(root.client_size());
             self.composition_target.set_scaling(root.render_scaling());
@@ -1109,6 +1130,7 @@ impl CompositingRenderer {
             }
         }
         for visual in &dirty {
+            self.adorners.borrow_mut().look_at(visual);
             // It left the tree since.
             if !visual.is_attached_to_visual_tree() {
                 continue;
@@ -1277,6 +1299,7 @@ impl CompositingRenderer {
         // composition visual gets it when it needs one now.
         let properties_dirty: Vec<Ref<Visual>> = self.sets.borrow_mut().snapshot(VisualSet::PropertiesDirty);
         for visual in &properties_dirty {
+            self.adorners.borrow_mut().look_at(visual);
             if !visual.is_attached_to_visual_tree() || self.sets.borrow().contains(VisualSet::Dirty, visual) {
                 continue;
             }
@@ -1637,10 +1660,22 @@ impl IRenderer for CompositingRenderer {
             && composition_visual.root().is_none_or(|root| Rc::ptr_eq(&root, &self.composition_target))
     }
 
+    fn adorner_follows(&self, adorner: &Visual, adorned: Option<&Visual>) {
+        self.adorners.borrow_mut().follow(adorner, adorned);
+        if adorned.is_some() && !self.is_disposed.get() {
+            self.queue_update();
+        }
+    }
+
+    fn adorned_by(&self, adorner: &Visual) -> Option<Ref<Visual>> {
+        self.adorners.borrow().adorned_by(adorner)
+    }
+
     fn composition_visual_materialized(&self, visual: &Visual) {
         if self.is_disposed.get() {
             return;
         }
+        self.adorned_is_shown_apart(visual);
         // During a pass, and while another one is placed (placing one can ask for more: that
         // of the visual parent, those of the shadows), it waits its turn.
         if self.updating.get() || self.placing.get() {

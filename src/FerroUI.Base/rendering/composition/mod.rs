@@ -63,6 +63,7 @@ pub mod transport;
 mod frame_observation;
 pub use frame_observation::CompositionFrameStatus;
 
+mod adorners;
 mod alpha_mask;
 mod composition_batch;
 mod composition_cache_mode;
@@ -125,6 +126,9 @@ mod render_interface_feature;
 mod simulation;
 mod simulation_lease;
 
+#[doc(hidden)]
+pub use adorners::AdornedPlace;
+pub(crate) use adorners::Adorners;
 pub use alpha_mask::{AlphaMask, ALPHA_MASK_MAX_SIZE};
 pub use composition_batch::{
     AnimationCompletion, BatchCompletionGuard, CompositionBatchCompletedEventArgs, CompositionBatchTypes,

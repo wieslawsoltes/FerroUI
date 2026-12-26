@@ -192,12 +192,13 @@ impl ServerCompositionVisual {
         if self.combined_transform_dirty.get() {
             // With the WinUI members (the relative adjustments, the rotation
             // axis, pixel snapping) applied; a visual with a
-            // `ParentForTransform` is completed by the adorner pass.
+            // `ParentForTransform` is completed by the adorner pass, and so is
+            // an adorner, whose own transform is not where what it follows is.
             let transform = self.compute_own_transform_from_properties(self.transform_matrix());
             let before = self.own_transform.get();
             let is_same = self.transform_dirty_by_size.replace(false) && before == transform;
             self.set_own_transform(transform);
-            if self.has_parent_for_transform() {
+            if self.has_parent_for_transform() || self.has_adorned_visual() {
                 self.adorner_helper_enqueue_for_adorner_update();
             }
 

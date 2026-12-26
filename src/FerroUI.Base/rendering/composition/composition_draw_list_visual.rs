@@ -10,7 +10,7 @@ use super::server::{
 };
 use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use super::visual::CompositionVisualKind;
-use super::{CompositionVisual, Compositor};
+use super::{AdornedPlace, CompositionVisual, Compositor};
 use crate::media::{Geometry, IntersectionResult};
 use crate::utilities::OptionCell;
 use crate::{Point, Ref, Visual, WeakRef};
@@ -76,6 +76,8 @@ pub(crate) struct DrawListData {
     /// (section 9.41): what is under it was drawn by the composition visual above, and the
     /// readback of what is under it says so until the first frame with this one.
     shown_through: Cell<bool>,
+    /// The visual is an adorner that follows another one of the tree ([`Adorners`](super::Adorners)).
+    follows: Cell<bool>,
     /// The properties of the acrylic visual, when the visual is one.
     pub(super) acrylic: Option<CompositionExperimentalAcrylicVisualProps>,
     /// The part of a derived class defined outside of this module.
@@ -139,6 +141,10 @@ impl DrawListData {
 
     pub(super) fn is_departed(&self) -> bool {
         self.departed.get()
+    }
+
+    pub(super) fn adorner_that_follows(&self) -> Option<Ref<Visual>> {
+        if self.follows.get() { self.visual.as_ref()?.upgrade() } else { None }
     }
 
     pub(super) fn is_shown_through(&self) -> bool {
@@ -262,6 +268,7 @@ impl CompositionDrawListVisual {
             items: OnceCell::new(),
             departed: Cell::new(false),
             shown_through: Cell::new(false),
+            follows: Cell::new(false),
             acrylic: acrylic.then(CompositionExperimentalAcrylicVisualProps::new),
             extension,
         };
@@ -359,6 +366,25 @@ impl CompositionDrawListVisual {
     /// Marks the visual as kept for a visual that left its tree, or as in use again.
     pub(crate) fn set_departed(&self, departed: bool) {
         self.data().departed.set(departed);
+    }
+
+    /// Whether the visual is an adorner that follows another one of the tree.
+    pub(crate) fn follows(&self) -> bool {
+        self.data().follows.get()
+    }
+
+    pub(crate) fn set_follows(&self, value: bool) {
+        self.data().follows.set(value);
+    }
+
+    /// Whether the render thread was told where to show the visual.
+    pub(crate) fn is_shown_over_another(&self) -> bool {
+        self.visual_props().adorned_visual().is_some()
+    }
+
+    /// What the visual follows is in no tree.
+    pub(crate) fn show_nowhere(&self) {
+        self.visual_props().set_adorned_place(&***self, AdornedPlace::Nowhere);
     }
 
     /// Marks the visual as created for a visual that was shown without a composition visual
