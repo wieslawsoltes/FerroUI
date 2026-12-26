@@ -247,6 +247,7 @@ pub(crate) fn begins(host: usize) {
 
 /// The number of the last change, for a host language that keeps answers of its own: they hold as long as it is the same. `None`
 /// where nothing may be kept. The application asks for it as well.
+#[doc(hidden)]
 pub fn resource_answers_version() -> Option<u64> {
     (!super::resource_preview::is_active()).then(|| CHANGES.get())
 }
