@@ -2644,41 +2644,46 @@ mod effect_prewarm_tests {
         })
     }
 
-    /// A target whose GPU programs compile when it is asked puts the prewarm off, and is asked again with each
-    /// frame until it draws; one that never prewarms is asked once.
-    #[test]
-    fn a_target_that_puts_the_prewarm_off_is_asked_again_with_the_next_frame() {
-        crate::rendering::composition::effects::register_effect_prewarm(
-            "compositor_tests.a_target_that_puts_the_prewarm_off_is_asked_again_with_the_next_frame",
-            crate::rendering::composition::effects::ColorSourceEffect {
-                name: "Fill".into(),
-                color: crate::media::Color::from_rgb(1, 2, 4),
-            },
-            &[],
-        )
-        .expect("a colour fill loads");
-        let fill = "DrawRectangle #ff010204";
-        let frames = |s: &CompositorCanvas, answers: &PrewarmAnswers, log: &DrawingLog| {
+    /// How often such a target was asked and how often it drew the effect registered for the test, after its first frame and after each of the four
+    /// that follow. One canvas at a time: a second one beside the first has the media context of the first, whose dispatcher is gone, and draws no
+    /// frame.
+    fn asked_in_five_frames(name: &str, color: crate::media::Color, answers: impl Fn() -> PrewarmAnswers) -> Vec<(usize, usize)> {
+        use crate::rendering::composition::effects::{effect_prewarm_generation, register_effect_prewarm, ColorSourceEffect};
+        let fill = format!("DrawRectangle {color}");
+        register_effect_prewarm(name, ColorSourceEffect { name: "Fill".into(), color }, &[]).expect("a colour fill loads");
+        loop {
+            let generation = effect_prewarm_generation();
+            let (log, answers) = (DrawingLog::new(), Arc::new(answers()));
+            let s = canvas_with(&log, &answers);
             let child = TestBorder::filled(10.0, 10.0, 20.0, 20.0);
             s.canvas.add(&child);
-            let mut seen = vec![(answers.asked.load(Ordering::Relaxed), log.count(fill))];
+            let mut seen = vec![(answers.asked.load(Ordering::Relaxed), log.count(&fill))];
             for brush in [Brushes::blue(), Brushes::red(), Brushes::green(), Brushes::blue()] {
                 child.set_background(Some(brush));
                 s.run_jobs();
-                seen.push((answers.asked.load(Ordering::Relaxed), log.count(fill)));
+                seen.push((answers.asked.load(Ordering::Relaxed), log.count(&fill)));
             }
-            seen
-        };
+            // A test beside this one that registered an effect meanwhile had the target asked for that one too.
+            if effect_prewarm_generation() == generation {
+                return seen;
+            }
+        }
+    }
 
-        let log = DrawingLog::new();
-        let answers = Arc::new(PrewarmAnswers { puts_off: 2, ..Default::default() });
-        let s = canvas_with(&log, &answers);
-        assert_eq!(vec![(1, 0), (2, 0), (3, 1), (3, 1), (3, 1)], frames(&s, &answers, &log), "{:?}", log.entries());
+    /// A target whose GPU programs compile when it is asked puts the prewarm off, and is asked again with each
+    /// frame until it draws.
+    #[test]
+    fn a_target_that_puts_the_prewarm_off_is_asked_again_with_the_next_frame() {
+        let name = "compositor_tests.a_target_that_puts_the_prewarm_off_is_asked_again_with_the_next_frame";
+        let seen = asked_in_five_frames(name, crate::media::Color::from_rgb(1, 2, 4), || PrewarmAnswers { puts_off: 2, ..Default::default() });
+        assert_eq!(vec![(1, 0), (2, 0), (3, 1), (3, 1), (3, 1)], seen);
+    }
 
-        let log = DrawingLog::new();
-        let answers = Arc::new(PrewarmAnswers { never: true, ..Default::default() });
-        let s = canvas_with(&log, &answers);
-        assert_eq!(vec![(1, 0); 5], frames(&s, &answers, &log), "{:?}", log.entries());
+    #[test]
+    fn a_target_that_never_prewarms_is_asked_once() {
+        let name = "compositor_tests.a_target_that_never_prewarms_is_asked_once";
+        let seen = asked_in_five_frames(name, crate::media::Color::from_rgb(1, 2, 5), || PrewarmAnswers { never: true, ..Default::default() });
+        assert_eq!(vec![(1, 0); 5], seen);
     }
 
     #[test]
