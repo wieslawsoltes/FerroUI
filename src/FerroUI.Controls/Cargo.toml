@@ -76,6 +76,11 @@ calendar-systems = ["dep:icu_calendar", "dep:icu_datetime"]
 # of the elastic edges of the scroll viewers.
 ferroui-base = { workspace = true, features = ["testing", "full-themes", "trackpad-scroll"] }
 
+# What is refused is kept with the binding of another language only.
+[[test]]
+name = "refused_layouts"
+required-features = ["language-binding"]
+
 [build-dependencies]
 # The source scanner and the export of the type model: the standard library and `syn`, nothing of the
 # framework.

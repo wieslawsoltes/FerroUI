@@ -72,7 +72,10 @@ impl LayoutableImpl for RelativePanel {
             child_graph.nodes[node].align_vertical_center_with = link;
         }
 
-        child_graph.measure(available_size);
+        if !child_graph.measure(available_size) {
+            this.child_graph.replace(child_graph);
+            return Size::default();
+        }
 
         child_graph.reset(false);
         let calc_width = this.width().is_nan() && (this.horizontal_alignment() != HorizontalAlignment::Stretch);
@@ -619,13 +622,14 @@ impl Graph {
         }
     }
 
-    fn measure(&mut self, available_size: Size) {
+    /// Whether it is done: a circle has no measure, and nothing may follow its links then.
+    fn measure(&mut self, available_size: Size) -> bool {
         self.available_size = available_size;
         let mut set = HashSet::new();
-        self.measure_nodes(NodeSet::All, &mut set);
+        self.measure_nodes(NodeSet::All, &mut set)
     }
 
-    fn measure_nodes(&mut self, nodes: NodeSet, set: &mut HashSet<usize>) {
+    fn measure_nodes(&mut self, nodes: NodeSet, set: &mut HashSet<usize>) -> bool {
         for index in 0..self.node_count(nodes) {
             let node = self.node_at(nodes, index);
 
@@ -640,15 +644,18 @@ impl Graph {
             }
 
             if !set.insert(node) {
-                ferroui_base::refuse!(Failure, return, "RelativePanel error: Circular dependency detected. Layout could not complete.");
+                ferroui_base::refuse!(Failure, return false, "RelativePanel error: Circular dependency detected. Layout could not complete.");
             }
 
-            self.measure_nodes(NodeSet::OutgoingOf(node), set);
+            if !self.measure_nodes(NodeSet::OutgoingOf(node), set) {
+                return false;
+            }
 
             if !self.nodes[node].measured {
                 self.measure_child(node);
             }
         }
+        true
     }
 
     fn measure_child(&mut self, index: usize) {
