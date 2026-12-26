@@ -41,6 +41,8 @@ pub struct StyleInstance {
     this: Weak<StyleInstance>,
     activator: Option<Rc<dyn IStyleActivator>>,
     is_active: Cell<bool>,
+    /// Whether the activator tells this instance: it is not asked for that at each look.
+    is_told: Cell<bool>,
     /// What few instances have, made for the first of them (desktop-performance.md, section 9.64).
     extras: OptionCell<Box<StyleInstanceExtras>>,
     source: WeakRef<StyleBase>,
@@ -70,6 +72,7 @@ impl StyleInstance {
             this: this.clone(),
             activator,
             is_active: Cell::new(false),
+            is_told: Cell::new(false),
             extras: OptionCell::new(),
             source: style,
         })
@@ -214,7 +217,7 @@ impl IStyleInstance for StyleInstance {
     /// Deviation (DEVIATIONS.md, Styling): asked of the activator, as no look comes to a frame whose properties all have stronger values.
     fn is_active(&self) -> bool {
         match &self.activator {
-            Some(activator) if activator.is_subscribed() => activator.get_is_active(),
+            Some(activator) if self.is_told.get() => activator.get_is_active(),
             _ => self.is_active.get(),
         }
     }
@@ -242,9 +245,10 @@ impl ValueFrame for StyleInstance {
 
         let is_active = match &self.activator {
             Some(activator) => {
-                if !activator.is_subscribed() {
+                if !self.is_told.get() {
                     let sink: Weak<dyn IStyleActivatorSink> = self.this.clone();
                     activator.subscribe(sink);
+                    self.is_told.set(true);
                     self.trigger_animations(activator.get_is_active());
                 }
                 // Deviation (DEVIATIONS.md, Styling): the activator tells when that is not what is seen here any more.
@@ -261,6 +265,7 @@ impl ValueFrame for StyleInstance {
         self.base.unsubscribe_all();
         if let Some(activator) = &self.activator {
             activator.dispose();
+            self.is_told.set(false);
         }
         if self.extras.is_some() {
             // Out of the instance before they are disposed of: what an animation stops may ask for it.
@@ -271,5 +276,56 @@ impl ValueFrame for StyleInstance {
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An activator that is on, and counts how often it is asked whether somebody listens.
+    #[derive(Default)]
+    struct Asked {
+        listens: Cell<bool>,
+        asked: Cell<u32>,
+    }
+
+    impl IStyleActivator for Asked {
+        fn is_subscribed(&self) -> bool {
+            self.asked.set(self.asked.get() + 1);
+            self.listens.get()
+        }
+
+        fn get_is_active(&self) -> bool {
+            true
+        }
+
+        fn subscribe(&self, _sink: Weak<dyn IStyleActivatorSink>) {
+            assert!(!self.listens.replace(true), "subscribed twice");
+        }
+
+        fn unsubscribe(&self, _sink: &Weak<dyn IStyleActivatorSink>) {
+            self.listens.set(false);
+        }
+
+        fn dispose(&self) {
+            self.listens.set(false);
+        }
+    }
+
+    #[test]
+    fn an_instance_knows_that_its_activator_tells_it() {
+        let activator = Rc::new(Asked::default());
+        let style: Ref<StyleBase> = crate::styling::Style::new().upcast();
+        let instance = StyleInstance::new(style.downgrade(), Some(activator.clone()), FrameType::Style, Rc::from([]));
+        assert!(!instance.is_active(), "nobody looked");
+        assert_eq!([instance.get_is_active(), instance.get_is_active()], [(true, true), (true, false)]);
+        assert!(instance.is_active() && activator.listens.get());
+        instance.dispose();
+        assert!(!activator.listens.get());
+        // Asked again it listens again.
+        assert_eq!(instance.get_is_active(), (true, false));
+        assert!(activator.listens.get());
+        assert_eq!(activator.asked.get(), 0);
     }
 }
