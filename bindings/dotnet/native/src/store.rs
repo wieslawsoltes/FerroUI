@@ -506,8 +506,13 @@ fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static Fe
     if is_there { FERRO_OK } else { send_on(this, property, own, is_current) }
 }
 
+/// Has the property of FerroUI beside one of .NET get what that has, where no change of .NET's property is told that says what is shown then.
+fn send_on(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, is_current: bool) -> FerroStatus {
+    shown::alone(this, own, || send(this, property, own, is_current))
+}
+
 /// Has the property of FerroUI beside one of .NET get what that has.
-pub(crate) fn send_on(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, is_current: bool) -> FerroStatus {
+pub(crate) fn send(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, is_current: bool) -> FerroStatus {
     // Before .NET has the handle of the object it gives nothing; it gives all it has when it gets that.
     if known_handle(this).is_none() {
         return FERRO_OK;
@@ -516,11 +521,11 @@ pub(crate) fn send_on(this: &FerroObject, property: &'static FerroProperty, own:
     if property.as_styled::<ManagedObject>().is_some_and(|property| this.with_value(property, |object| object.form().number == 0)) {
         let none = Counterpart { property: own, id: 0, kind: if kind_beside(own) == 9 { 9 } else { 2 }, length: 0, value: 0 };
         // SAFETY: none has the address of nothing.
-        return shown::alone(this, own, || unsafe { crate::values::give_counterpart(this, &none, Some(property), is_current) });
+        return unsafe { crate::values::give_counterpart(this, &none, Some(property), is_current) };
     }
     let Some((data, calls)) = managed_of(this) else { return FERRO_OK };
     let mut room: Room = [0; 8];
-    call(|| shown::alone(this, own, || {
+    call(|| {
         // SAFETY: each half has room for a value of every kind; .NET gave the function and the data; the room lives through the call.
         unsafe {
             if give(property, kind_of(property), (*this.get_value_untyped(property)).as_any(), room.as_mut_ptr().cast()) {
@@ -528,7 +533,7 @@ pub(crate) fn send_on(this: &FerroObject, property: &'static FerroProperty, own:
                 (calls.value_changed)(data, number_of(property), this.value_priority(property) as i32, 1 | 2 | WEAKER, room.as_ptr().cast());
             }
         }
-    }))
+    })
 }
 
 /// The flag of `value_changed` for a value the property of FerroUI beside has from a weaker giver, if it has it: .NET gives it that also when the

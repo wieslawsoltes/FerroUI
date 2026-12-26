@@ -1332,7 +1332,7 @@ unsafe fn write_two(object: &FerroObject, property: &'static FerroProperty, valu
     };
     let write_own = || second_half(object, property, told, || {
         if is_another() {
-            return crate::store::send_on(object, property, beside, is_current);
+            return crate::store::send(object, property, beside, is_current);
         }
         // SAFETY: the caller's.
         unsafe {

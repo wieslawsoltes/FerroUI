@@ -690,15 +690,18 @@ unsafe extern "C" fn hear_data(data: *mut c_void, number: i32, _: i32, flags: i3
     }
 }
 
-unsafe extern "C" fn has_from_above(_: *mut c_void, member: i32) -> bool {
-    member == crate::managed_events::MEMBER_VISUAL_HAS_DATA_FROM_ABOVE && IS_ABOVE.get()
+unsafe extern "C" fn has_from_above(_: *mut c_void, member: i32, room: *mut f64) -> i32 {
+    assert_eq!(member, crate::managed_events::MEMBER_VISUAL_HAS_DATA_FROM_ABOVE);
+    // SAFETY: the answer lies in the room, as .NET writes it.
+    unsafe { room.cast::<bool>().write(IS_ABOVE.get()) };
+    0
 }
 
 /// An object .NET finds equal to the data context of an element takes its place, and no update begins: neither where it is given, once or again and as a current one, nor where a clear brings it
 /// back from above. The store of the original compares before it tells.
 fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
     use Data::{Begins, Ends, Is};
-    let calls = ManagedCallbacks { value_changed: hear_data, tree: hear_update, member_is: has_from_above, ..*calls };
+    let calls = ManagedCallbacks { value_changed: hear_data, tree: hear_update, member_with: has_from_above, ..*calls };
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     let (owner, name, none) = ("Avalonia.StyledElement", "DataContext", [0u64; 4]);
@@ -1290,7 +1293,13 @@ fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
             }
             shows.extend((0..COUNT).map(|at| if is_plain { [plain_value(at); 2] } else { [shows_now, draws_now].map(|value| value(&elements[at].object)) }));
         }
-        assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "{seed}");
+        // What waits is told, but for an object that has .NET's none over a value a handler gave FerroUI's property: the next change of .NET's starts there.
+        let is_none_over = |note: &Note| {
+            let shows_none = |this: &FerroObject| this.with_value(note.net, |object| object.form().number == 0) && ValueTypes::normalize(this.get_value_untyped(note.own)).is_some();
+            note.object.upgrade().is_some_and(|this| shows_none(&this))
+        };
+        let left = NOTES.with(RefCell::take);
+        assert!(left.all.values().all(|note| listens == Some(true) && is_none_over(note)), "{seed}");
         let told = TOLD_OF.take();
         ALL.take();
         drop(listening);
