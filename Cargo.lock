@@ -4476,6 +4476,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-themes-winui-rust"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "ferroui-dialogs",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-media-camera-controls",
+ "ferroui-media-video-controls",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "ferroui-treedatagrid-benchmarks"
 version = "0.7.0-preview.1"
 dependencies = [

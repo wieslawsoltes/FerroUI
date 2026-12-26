@@ -828,3 +828,144 @@ regeneration of each theme's `compiled_xaml_tests`) and the emitter corpus
 | Brush and alias rows as indexed deferred groups (section 2.2); styling batches reevaluate only when they changed something (section 2.3) | #670 | In review |
 | Packed tables of the deferred rows (section 2.2, `DEFAULT_PACKED_THEME_ROWS`, on by default) | #855 | Kept by its measurement, on by default |
 | Selector candidate index for the nested styles of compiled control themes (section 2.4) | #671 | In review |
+| Themes written in Rust: the converter, the WinUI theme in Rust, the front end of the compiler for it (section 10) | #988 | Prototype, not for merging |
+
+## 10. Themes written in Rust (#988, a prototype)
+
+A standalone prototype crate (`ferroui-themes-winui-rust`, at `src/FerroUI.Themes.WinUI.Rust`)
+lives beside `ferroui-themes-winui`: the existing XAML theme crate, `ferroui-markup-xaml`, and
+`ferroui-build` stay untouched.
+
+A theme can be written as Rust instead of XAML. `scripts/themes/xaml_to_rust.py` converts the
+documents of `src/FerroUI.Themes.WinUI` into one Rust module per document under
+`src/FerroUI.Themes.WinUI.Rust/rust_theme/`, over the standalone builder API
+`ferroui_themes_winui_rust::runtime` (which uses only public `ferroui-markup-xaml` APIs).
+
+```bash
+python3 scripts/themes/xaml_to_rust.py \
+    --crate src/FerroUI.Themes.WinUI \
+    --output src/FerroUI.Themes.WinUI.Rust \
+    --target-dir "$CARGO_TARGET_DIR"
+python3 scripts/themes/xaml_to_rust.py \
+    --crate src/FerroUI.Themes.WinUI \
+    --output src/FerroUI.Themes.WinUI.Rust \
+    --target-dir "$CARGO_TARGET_DIR" --check
+```
+
+The converter reads the documents and the type models of the build (the `.xamlmeta` files that
+the build scripts of the crates write below the target directory, so the theme crate must have
+been built once). Its output is deterministic: the same documents and models give the same
+files, byte for byte, formatted with rustfmt. `--check` compares the files instead of writing
+them, for CI, and `--report` lists what is not converted (nothing, for the WinUI theme).
+
+### 10.1 What the Rust looks like
+
+Each document is a module whose structure follows the document. Comments are kept where they
+were, and the header of the document becomes the module documentation.
+
+```rust
+/// Adds the resources of the document to `resources`.
+pub(crate) fn merge(resources: &Resources) -> Result {
+    resources.control_theme("DefaultButtonStyle", default_button_style);
+    resources.control_theme(type_key::<Button>(), button_theme);
+    Ok(())
+}
+
+/// `DefaultButtonStyle`: a control theme of `Button`.
+fn default_button_style(theme: &StyleBuilder) -> Result {
+    theme.target::<Button>();
+    theme.set(ContentControl::horizontal_content_alignment_property(), HorizontalAlignment::Center);
+    theme.dynamics(&[
+        (TemplatedControl::background_property().property(), "ButtonBackground"),
+        (TemplatedControl::foreground_property().property(), "ButtonForeground"),
+    ]);
+    theme.static_resource(TemplatedControl::padding_property(), "ButtonPadding")?;
+    theme.template(default_button_style_template);
+    // PointerOver
+    theme.style_dynamics(
+        nesting().class(":pointerover").template().of::<ContentPresenter>().name("PART_ContentPresenter"),
+        &[(ContentPresenter::background_property().property(), "ButtonBackgroundPointerOver")],
+    );
+    Ok(())
+}
+
+/// The template of `Button` of `default_button_style`.
+fn default_button_style_template(t: &Template<Button>) -> Result<Ref<Control>> {
+    Ok(t.make(ContentPresenter::new())
+        .name("PART_ContentPresenter")
+        .template_bind(ContentPresenter::background_property(), TemplatedControl::background_property())
+        .set(ContentPresenter::recognizes_access_key_property(), true)
+        .control())
+}
+```
+
+| XAML | Rust |
+|---|---|
+| `<x:Double x:Key="K">8</x:Double>`, `Thickness`, `CornerRadius`, `Color`, `x:String` | `resources.add("K", 8.0)`, `resources.text(..)`, or bulk slices `colors`, `doubles`, `thicknesses`, `corner_radii`, `texts` |
+| `<SolidColorBrush x:Key="K" Color="#.."/>`, with `{StaticResource}` or `{DynamicResource}` | `color_brushes(&[..])`, `static_color_brushes(&[..])`, `dynamic_color_brushes(&[..])` (one `DeferredResourceGroup` per slice), or single `color_brush` / `static_color_brush` / `dynamic_color_brush` |
+| `<StaticResource x:Key="K" ResourceKey="T"/>` | `resources.aliases(&[..])` (one `DeferredResourceGroup` per slice) or `resources.alias("K", "T")` |
+| Any other object | `resources.deferred("K", \|scope\| Ok(value(..)))` |
+| `<ControlTheme>` | `resources.control_theme(key, function)`, built when first looked up |
+| Theme dictionaries | `resources.theme(ThemeVariant::light(), function)` |
+| `MergeResourceInclude` of a document | `resources.includes(&[..])` or `resources.include(unit)`: the units of the documents, which an application that trims the theme leaves out |
+| `<Setter>` | `set`, `dynamic`, `dynamics`, `static_resource`, `template_bind`, `bind`, `set_null`, `set_value` of `StyleBuilder`; `{OnPlatform}` / `{OnFormFactor}` via `on_platform` / `on_form_factor` |
+| A nested `<Style>` | `style_dynamics(selector, &[..])` for dynamic-resource leaf styles, `nested(selector)` chains or `{ let style = parent.nested(selector); .. }` blocks (zero closures), or `style(selector, \|style\| ..)` |
+| A template | a function `fn ..(t: &Template<T>) -> Result<Ref<Control>>` of builder chains `t.make(X::new()).set(..)..` with owned panel arrays `.children([..])` and deferred template-error checking on `name`, `static_resource`, `set_value`, and `content` |
+| `{TemplateBinding}`, `{DynamicResource}`, `{StaticResource}`, `{Binding}` in a template | `template_bind`, `dynamic`, `static_resource`, `bind(.., path()..binding())` |
+
+The API does what the compiled markup of the same document does, in the same order and with
+the same lookups: values set in a template have the template priority, a `{StaticResource}`
+is looked up in the dictionaries and styles the place is declared in (the `Scope`), a dynamic
+resource of a setter is the same extension, and a styled element is initialised between
+`make` and `end` as compiled markup initialises it. Every WinUI theme document converts with
+zero unsupported constructs and zero `__markup_parse` calls. Optional control themes (`dialogs`,
+`media-controls`) are feature-gated in both Mode 2 (`#[cfg(feature = "...")]`) and Mode 3
+(`stmt_cfg_active`).
+
+The runtime API (`ferroui_themes_winui_rust::runtime`) lives inside the separate theme crate and
+builds solely on public `ferroui-markup-xaml` APIs (reusable thread-local `XamlIlContext` pools
+for `{DynamicResource}` bindings), so `ferroui-markup-xaml`, `ferroui-build`, and
+`ferroui-themes-winui` require zero changes. Hot builder methods split into `#[inline(always)]`
+typed wrappers forwarding to `#[inline(never)]` non-generic cores; bulk resource slices share a
+single `DeferredResourceGroup` and pre-reserve dictionary capacity; nested styles avoid closures
+via `style_dynamics` and `nested`; and `Element` carries a `Copy` `ElementCtx` without `Rc` or
+custom `Drop` while recording template element errors on `TemplateContext` to eliminate `?`
+landing pads across nested `.children([..])` trees.
+
+### 10.2 The three forms of the WinUI theme
+
+| Form | Crate & feature | What is compiled |
+|---|---|---|
+| 1. XAML through the XAML compiler | `ferroui-themes-winui` (unchanged) | The `.xaml` documents, by `build.rs`, into `compiled_xaml.rs` (sections 2 and 3) |
+| 2. Rust, compiled directly | `ferroui-themes-winui-rust` (default) | The modules of `rust_theme/` directly against `crate::runtime`. `build.rs` compiles no markup and exports the checked-in `compiled_xaml.xamlmeta`, whose unit graph applications that trim the theme read. `rust_theme/units.rs` exposes the same unit statics (`compiled_xaml::THEME_UNIT_<n>`) |
+| 3. Rust through the XAML compiler | `ferroui-themes-winui-rust --features compiled-xaml` | The modules of `rust_theme/`, read back into XAML by `build_rust_theme.rs` inside `build.rs` and passed to `ferroui-build`, so units, trimming by roots, packed rows, shared helpers and compiled bindings apply identically to form 1 |
+
+The front end of form 3 parses the Rust with `syn`, resolves the types and properties through
+the type models of the build, and writes the XAML document of each module. It reads the API of
+themes, not any Rust: a statement outside the forms of the API is an error that names the module
+and the line. `FERROUI_RUST_THEME_DUMP=1` writes the documents to `$OUT_DIR/rust_theme_xaml/`.
+Comments are not part of the documents it writes (they do not change the compiled code).
+
+Why the Rust and not an intermediate file written beside it: the Rust is the one source a person
+edits. An intermediate (the XAML itself, or a JSON form of the document model) would have to be
+regenerated from the Rust after every hand edit, which is this front end again, or it would go
+stale. Building the nodes of the document model directly instead of writing the XAML text would
+repeat the parser's handling of namespaces, directives, markup extensions and content
+properties; writing the text keeps one path into the compiler.
+
+### 10.3 Measurements
+
+Measured on Apple M3 Pro (`release`, `--cfg ferro_skia_apple_ganesh`, warm dependencies):
+
+| Metric | Mode 1 (XAML) | Mode 2 Baseline | Mode 2 Optimized | Mode 3 (`rust-theme-compiled`) | Mode 2 Opt vs Mode 1 |
+|---|---:|---:|---:|---:|---:|
+| `ferroui-themes-winui` compile (warm deps) | 19.68 s | 1.59 s | **1.52 s** | 19.83 s | **12.9x faster** |
+| Cold `theme_start` (9-launch alternating median) | 2,236 us | 1,727 us | **1,550 us** | matches Mode 1 | **1.44x faster (-30.7%)** |
+| Cold `first_templates` (9-launch alternating median) | 5,122 us | 3,980 us | **4,205 us** | matches Mode 1 | **1.22x faster (-17.9%)** |
+| Cold `second_templates` (9-launch alternating median) | 3,518 us | 2,536 us | **2,839 us** | matches Mode 1 | **1.24x faster (-19.3%)** |
+| Warm `WinUITheme::new()` (200-iter median) | 1,031 us | 691 us | **519 us** | matches Mode 1 | **1.99x faster (-49.7%)** |
+| Warm `templates` (200-iter median) | 22,838 us | — | **17,633 us** | matches Mode 1 | **1.30x faster (-22.8%)** |
+| `hello-world` stripped / `__text` | 16.69 / 13.77 MB | 16.59 / 13.74 MB | **16.49 / 13.60 MB** | matches Mode 1 | **-200 / -170 KB** |
+| `winui-theme-gallery` stripped / `__text` | 32.23 / 26.48 MB | 32.62 / 27.60 MB | **30.78 / 25.66 MB** | matches Mode 1 | **-1.45 MB / -823 KB** |
+| `control-catalog-desktop` stripped / `__text` | 87.90 / 64.46 MB | 88.37 / 65.66 MB | **86.54 / 63.74 MB** | matches Mode 1 | **-1.36 MB / -721 KB** |
+| Mode 3 `.xamlmeta` unit parity | 185 units | — | — | **185/185 identical** | 100% parity |

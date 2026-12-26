@@ -123,6 +123,7 @@ import FerroLean.Src.FerroUIThemesMacOS
 import FerroLean.Src.FerroUIThemesMaterial
 import FerroLean.Src.FerroUIThemesSimple
 import FerroLean.Src.FerroUIThemesWinUI
+import FerroLean.Src.FerroUIThemesWinUIRust
 import FerroLean.Src.FerroUIView
 import FerroLean.Src.FerroUIViewMacros
 import FerroLean.Src.FerroUIViewSyntax

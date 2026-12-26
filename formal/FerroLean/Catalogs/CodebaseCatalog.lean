@@ -209,6 +209,7 @@ private def fcbChunk10 : List CodebaseUnit := [
   ⟨"src/FerroUI.Themes.Material", .controlsAndThemes, 69, "FerroLean.Src.FerroUIThemesMaterial.Root.themes_material_sheet_anchors_ordered"⟩,
   ⟨"src/FerroUI.Themes.Simple", .controlsAndThemes, 23, "FerroLean.Src.FerroUIThemesSimple.Root.themes_simple_asset_partition_conserves_count"⟩,
   ⟨"src/FerroUI.Themes.WinUI", .controlsAndThemes, 35, "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"⟩,
+  ⟨"src/FerroUI.Themes.WinUI.Rust", .controlsAndThemes, 231, "FerroLean.Src.FerroUIThemesWinUIRust.Root.themes_winui_rust_tab_width_min_wins"⟩,
   ⟨"src/FerroUI.View", .coreFramework, 78, "FerroLean.Src.FerroUIView.RootPart01.view_async_stale_generation_ignored"⟩,
   ⟨"src/FerroUI.View.Macros", .coreFramework, 5, "FerroLean.Src.FerroUIViewMacros.Root.view_macros_route_rejects_segment_after_rest"⟩,
   ⟨"src/FerroUI.View.Syntax", .markupAndReload, 2, "FerroLean.Src.FerroUIViewSyntax.Root.view_syntax_macro_path_bounds_and_mod3"⟩,
@@ -443,8 +444,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (195 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 195 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (196 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 196 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

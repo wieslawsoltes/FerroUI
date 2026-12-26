@@ -1,0 +1,60 @@
+[package]
+name = "ferroui-themes-winui-rust"
+description = "The FerroUI WinUI theme authored in Rust: the control styles, templates and theme resources of WinUI 3, in light, dark and high contrast variants, compiled directly from Rust or optionally through the XAML compiler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# Prototype standalone Rust-authored WinUI theme crate (#988), living beside `ferroui-themes-winui`.
+publish = false
+build = "build.rs"
+# The build script hands the path of `compiled_xaml.xamlmeta` to the build scripts of the crates that
+# depend on this one (`DEP_FERROUI_THEMES_WINUI_RUST_XAML_XAMLMETA`; docs/porting/xaml.md, 9.6.3).
+links = "ferroui_themes_winui_rust_xaml"
+
+# Unit tests live next to the code (`tests/` modules of the library), not as
+# integration test targets.
+autotests = false
+autobenches = false
+autoexamples = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = ["dialogs", "media-controls"]
+# Control themes for managed file dialogs (`ManagedFileChooser`, `ferroui-dialogs`).
+# Disable with `default-features = false` in applications that do not use managed dialogs.
+dialogs = ["dep:ferroui-dialogs"]
+# Control themes for video and camera media controls (`MediaTransportControls`, `CameraCaptureUI`).
+# Disable with `default-features = false` in 2D applications that do not use media controls.
+media-controls = ["dep:ferroui-media-video-controls", "dep:ferroui-media-camera-controls"]
+# Optional Mode 3 (#988): read the Rust modules in `rust_theme/` back into XAML through the
+# build-time front end (`build_rust_theme.rs`) and compile them with `ferroui-build` into
+# `$OUT_DIR/xaml/compiled_xaml.rs`. Off by default (the default compiles `rust_theme/` directly).
+compiled-xaml = []
+
+[dependencies]
+ferroui-base = { workspace = true, features = ["markup-functions"] }
+ferroui-controls = { workspace = true }
+ferroui-media-video-controls = { workspace = true, optional = true }
+ferroui-media-camera-controls = { workspace = true, optional = true }
+ferroui-dialogs = { workspace = true, optional = true }
+ferroui-markup-xaml = { workspace = true }
+
+[build-dependencies]
+ferroui-build = { workspace = true }
+ferroui-build-scan = { workspace = true }
+# Aligned with `ferroui-build-scan` so Cargo reuses the already-built host `syn`/`quote` artifacts.
+quote = { version = "1", default-features = false }
+syn = { version = "2", features = ["extra-traits", "full", "visit", "visit-mut"] }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "testing", "emitter"] }

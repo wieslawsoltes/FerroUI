@@ -984,6 +984,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
     },
     {
+      "path": "src/FerroUI.Themes.WinUI.Rust",
+      "domain": "controlsAndThemes",
+      "fileCount": 231,
+      "primaryLaw": "FerroLean.Src.FerroUIThemesWinUIRust.Root.themes_winui_rust_tab_width_min_wins"
+    },
+    {
       "path": "src/FerroUI.View",
       "domain": "coreFramework",
       "fileCount": 78,

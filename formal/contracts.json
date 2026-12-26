@@ -1581,6 +1581,25 @@
       "law": "FerroLean.Src.FerroUIThemesWinUI.RootPart01.themes_winui_tab_width_min_wins"
     },
     {
+      "id": "src.ferro_ui_themes_win_ui_rust.themes_winui_rust_tab_min_w",
+      "file": "src/FerroUI.Themes.WinUI.Rust/Primitives/tab_view_equal_width_panel.rs",
+      "pattern": "const DEFAULT_MIN_ITEM_WIDTH: f64 = (48\\.0);",
+      "expected": "48.0",
+      "law": "FerroLean.Src.FerroUIThemesWinUIRust.Root.themes_winui_rust_tab_width_min_wins"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui_rust.runtime_dynamic_context_guard",
+      "file": "src/FerroUI.Themes.WinUI.Rust/runtime.rs",
+      "pattern": "struct DynamicContextGuard<'a> \\{",
+      "law": "FerroLean.Src.FerroUIThemesWinUIRust.Root.winui_rust_runtime_contract"
+    },
+    {
+      "id": "src.ferro_ui_themes_win_ui_rust.build_rust_theme_documents",
+      "file": "src/FerroUI.Themes.WinUI.Rust/build_rust_theme.rs",
+      "pattern": "pub fn documents\\(",
+      "law": "FerroLean.Src.FerroUIThemesWinUIRust.Root.winui_rust_build_rust_theme_contract"
+    },
+    {
       "id": "src.ferro_ui_headless.headless_fb_metrics",
       "file": "src/Headless/FerroUI.Headless/headless_window_surface.rs",
       "pattern": "struct FramebufferMetrics \\{",
