@@ -755,6 +755,13 @@ impl CompositingRenderer {
     /// Tells the render thread where what the adorners follow is.
     fn place_adorners(&self) {
         let moved = self.adorners.borrow_mut().take_moved();
+        // The update pass leaves a hidden visual that was never shown without a composition visual, also where it has a transform: what is followed below it is where that
+        // puts it.
+        let asking: Vec<_> = moved.iter().filter_map(|(_, adorned)| adorned.as_ref()).flat_map(|adorned| adorned.asking_to_be_shown_apart()).collect();
+        if !asking.is_empty() {
+            asking.iter().for_each(|visual| self.sets.borrow_mut().add(VisualSet::PropertiesDirty, visual));
+            self.update_pass();
+        }
         for (adorner, adorned) in moved {
             if !adorned.is_some_and(|adorned| adorner.show_over(&adorned)) {
                 // One that was over a visual that left goes with it. One whose visual was in no tree yet stays where the layout put it.

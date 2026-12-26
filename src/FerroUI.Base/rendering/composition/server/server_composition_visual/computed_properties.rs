@@ -208,8 +208,9 @@ impl ServerCompositionVisual {
                 set_dirty_for_render |= !has_moved;
                 set_dirty_bounds = true;
             }
-
-            // Told for a new size, too: an adorner is clipped to that of the visual it is for.
+        }
+        if self.combined_transform_dirty.get() || self.clip_size_dirty.get() {
+            // Told for a new size and another clip, too: an adorner is cut by what cuts the visual it is for.
             self.att_helper_combined_transform_changed();
         }
 

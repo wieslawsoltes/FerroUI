@@ -18,6 +18,8 @@ const COMPOSITION_FIELDS_MASK: F = F::OPACITY
     .union(F::BACKDROP_EFFECT_BOUNDS_SOURCE)
     .union(F::BACKDROP_EFFECT_CACHE)
     .union(F::COMPOSITION_CLIP)
+    // Not upstream: an adorner that is cut from now on, or no more, is drawn again.
+    .union(F::ADORNER_IS_CLIPPED)
     .union(WINUI_SIZE_FIELDS_MASK);
 
 /// The WinUI size adjustment (not from upstream): it changes the size of the

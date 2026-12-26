@@ -116,6 +116,8 @@ impl ServerCompositionVisual {
         if !self.att_helper.ancestor_chain_transform_subscribers.borrow().is_empty() {
             if let Some(parent) = self.parent() {
                 parent.att_helper_subscribe_to_act_notification(self.parent_act_subscription_action());
+                // Not upstream: with the transform it has, it is somewhere else below another parent.
+                self.att_helper_combined_transform_changed();
             }
         }
         if self.has_adorned_visual() && self.has_parent() {

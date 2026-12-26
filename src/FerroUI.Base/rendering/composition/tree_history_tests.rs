@@ -898,7 +898,10 @@ impl Scene {
 
     /// The visuals below `visual`, one on each line.
     fn tree(&self, visual: &Visual, depth: usize, text: &mut String) {
-        let mut said = format!("draws {}", visual.downcast_ref::<Tile>().map_or(0, |tile| tile.colors.borrow().len()));
+        let mut said = visual.downcast_ref::<Tile>().map_or_else(|| "draws nothing".into(), |tile| format!("draws {:?}", tile.colors.borrow()));
+        if let Some(by) = visual.render_transform().map(|transform| transform.value()) {
+            let _ = write!(said, " moved by {}, {}", by.m31, by.m32);
+        }
         let radius = visual.clip_to_bounds_radius().map_or(0.0, |radius| radius.top_left);
         for (is_so, word) in [
             (visual.clip_to_bounds(), " clips"),

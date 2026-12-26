@@ -1928,6 +1928,19 @@ impl Visual {
         place.is_some()
     }
 
+    /// This visual and those between it and the composition visual that shows it which need one of their own for what they set, and have none.
+    pub(crate) fn asking_to_be_shown_apart(&self) -> Vec<Ref<Visual>> {
+        let mut asking = Vec::new();
+        let mut above = Some(self.to_ref()).filter(|visual| visual.is_attached_to_visual_tree());
+        while let Some(visual) = above.take_if(|visual| !visual.has_composition_visual()) {
+            above = visual.visual_parent();
+            if visual.sets_what_a_composition_visual_applies() {
+                asking.push(visual);
+            }
+        }
+        asking
+    }
+
     /// The composition visual that shows the visual, and where that is in it. The visual and those between the two are marked, as for the
     /// place of a composition visual: the update pass is told when one of them moves.
     fn place_to_follow(&self) -> Option<(CompositionDrawListVisual, AdornedPlace)> {

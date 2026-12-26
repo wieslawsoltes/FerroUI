@@ -66,9 +66,13 @@ impl Lists {
         // A frame draws each place that changed by itself, and nothing between two of them.
         s.render_interface.log().clip_regions_per_draw(true);
         s.render_interface.log().draw_rects_freely(true);
-        let top = s.compositor.create_container_visual();
-        let parents = [0, 1].map(|_| s.compositor.create_container_visual());
-        let layer = s.compositor.create_container_visual();
+        // One of no size of its own shows what is in it.
+        let container = || {
+            let visual = s.compositor.create_container_visual();
+            visual.set_clip_to_bounds(false);
+            visual
+        };
+        let (top, parents, layer) = (container(), [container(), container()], container());
         for visual in [&parents[0], &parents[1], &layer] {
             top.children().add(visual.clone());
         }
@@ -79,6 +83,7 @@ impl Lists {
             let child = lists.colored((index * 37 % 70, index * 53 % 74), (26, 22));
             let faded = lists.s.compositor.create_container_visual();
             faded.set_opacity(0.5);
+            faded.set_clip_to_bounds(false);
             faded.children().add(lists.colored((2, 2), (9, 9)));
             let clipping = lists.colored((12, 3), (10, 10));
             clipping.set_clip_to_bounds(true);
