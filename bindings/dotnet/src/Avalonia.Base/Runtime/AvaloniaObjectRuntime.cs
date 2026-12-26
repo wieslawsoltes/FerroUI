@@ -18,8 +18,8 @@ namespace Avalonia
         internal Rare? _rare;
         /// <summary>FerroUI made the element, gives it its look, and may have given it values.</summary>
         internal bool _isOfFerro;
-        /// <summary>Of an element: what is above it was asked for since the last collection.</summary>
-        private protected bool _isAsked;
+        /// <summary>Of an element, since the last collection: its parent was asked for, and the parts it keeps were looked at.</summary>
+        private protected bool _isAsked, _isSifted;
         [ThreadStatic] private static int t_initCount;
 
         public AvaloniaObject()

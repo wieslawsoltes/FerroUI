@@ -6,7 +6,7 @@
 
 use crate::managed::Made;
 use crate::managed_calls::HOOK_UPDATING;
-use ferroui_base::language_binding::{watched_by, watched_when_made, Marks};
+use ferroui_base::language_binding::{watched_by, Marks};
 use ferroui_base::{FerroObject, Ref};
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
@@ -258,9 +258,9 @@ pub(crate) fn give_record(object: &FerroObject) -> &'static Record {
     })
 }
 
-/// Gives objects that were made just now, and have a handle, their records, with one look at the blocks for all of them. `given` hears each with its
-/// record.
-pub(crate) fn give_first_records(made: &mut [Made], mut given: impl FnMut(&FerroObject, &'static Record)) {
+/// Gives objects that have a handle their records, or those they have, with one look at the blocks for all of them. `watched` says what FerroUI has to hear at
+/// once of one that has none, and `given` hears each with its record.
+pub(crate) fn give_records(made: &mut [Made], watched: impl Fn(&FerroObject) -> Marks, mut given: impl FnMut(&FerroObject, &'static Record)) {
     let count = BLOCKS.with(|blocks| {
         let mut count = 0;
         for one in made {
@@ -269,7 +269,7 @@ pub(crate) fn give_first_records(made: &mut [Made], mut given: impl FnMut(&Ferro
             // One that told .NET something while it was made has its record.
             let record = blocks.place_of(object.record_number() as usize).filter(|record| !record.object.get().is_null()).unwrap_or_else(|| {
                 count += 1;
-                blocks.begin(object, watched_when_made(object))
+                blocks.begin(object, watched(object))
             });
             one.record = record;
             given(object, record);

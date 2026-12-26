@@ -391,6 +391,7 @@ mod tests {
             managed_trees::tests::elements_that_left_are_counted_once();
             managed_trees::tests::the_trees_in_place_are_those_of_the_elements();
             managed_trees::tests::those_on_a_way_down_are_taken_together();
+            managed_trees::tests::what_was_made_ahead_follows_the_tree();
             managed_trees::tests::an_element_gets_a_second_object_of_net();
             members_layout::tests::a_root_has_a_layout_manager_of_dotnet();
             assets_of_dotnet_are_read();
@@ -398,6 +399,13 @@ mod tests {
             managed_hits::tests::a_window_has_the_tester_it_was_given();
             managed_resources::tests::an_application_begins_with_tool_tips_of_its_own();
             next_object_tests::the_next_object_of_an_element_hears_what_the_first_did();
+        }
+        // What measures needs this thread too.
+        if std::env::args().any(|argument| argument == "--include-ignored") {
+            // SAFETY: the table lives through the call.
+            assert_eq!(unsafe { managed::ferro_avalonia_managed_callbacks(&managed_calls::ManagedCallbacks::none()) }, ferroui_capi::FERRO_OK);
+            making_times::times_of_an_element();
+            managed_trees::tests::times_of_a_way_down();
         }
     }
 

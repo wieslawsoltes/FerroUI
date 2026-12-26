@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using FerroAbi = FerroUI.Abi.Avalonia_Base.FerroAbi;
 
 namespace Avalonia
@@ -10,16 +9,13 @@ namespace Avalonia
         private protected ElementExtra Extra => _extra ??= new();
 
         /// <summary>What FerroUI calls the objects of a class for: its first object is asked, and FerroUI makes the others with it.</summary>
-        // Of these values the runtime has the code; for others every start would compile it.
-        private static readonly ConcurrentDictionary<Type, object> s_classes = new();
-
         private FerroHooks Introduce(Type type)
         {
             var hooks = type.Assembly.IsDynamic ? OverriddenOf(type.BaseType!) : OverriddenMembers();
             FindProperties(type);
             if (HearsInApplication) AvaloniaProperty.FindAll(type);
             if ((hooks & FerroHooks.Defaults) != 0 && StyleKey is { } key) FerroClasses.SetStyleKey(type, key);
-            FerroClasses.SetHooks(type, hooks);
+            FerroClasses.SetHooks(this, hooks);
             return hooks;
         }
 
@@ -32,7 +28,7 @@ namespace Avalonia
         private void Begin()
         {
             if (FerroHandle == 0) return;
-            var hooks = IsMadeKnown ? (FerroHooks)((FerroRecord*)NativeRecord)->Hooks : (FerroHooks)s_classes.GetOrAdd(GetType(), static (type, first) => (object)first.Introduce(type), this);
+            var hooks = IsMadeKnown ? (FerroHooks)((FerroRecord*)NativeRecord)->Hooks : FerroClasses.HooksOf(this) ?? Introduce(GetType());
             if ((hooks & FerroHooks.Defaults) != 0) AvaloniaProperty.SendDefaults(this, GetType());
             // One of FerroUI goes on as it was: .NET only hears of it.
             RequestHooks(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));

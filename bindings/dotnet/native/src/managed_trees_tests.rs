@@ -4,7 +4,7 @@ use super::*;
 use crate::managed::tests::{class, make, of_ferro, Element};
 use crate::managed_calls::{ManagedCallbacks, HOOK_PLACES, HOOK_TREES};
 use crate::shared::ways;
-use ferroui_capi::{ferro_init, FERRO_OK};
+use ferroui_capi::{ferro_init, handle_of, FERRO_OK};
 use ferroui_controls::{Border, Window};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -297,7 +297,25 @@ pub(crate) fn the_owner_is_the_nearest_element_of_net_around() {
     let (outer, inner, other) = (make(border), make(border), make(border));
     let ferro: Vec<Ref<Border>> = (0..3).map(|_| of_ferro("Border").cast().unwrap()).collect();
     let at = |border: &Ref<Border>| std::ptr::from_ref::<FerroObject>((**border).upcast());
+    // As .NET does when it has made its objects.
+    let of_net = [&outer, &inner, &other];
+    of_net.iter().for_each(|one| record_of(&one.object).unwrap().class.set(1));
+    // SAFETY: the addresses are those of elements.
+    let is_found = |border: &Ref<Border>| of_net.map(|one| unsafe { ways::is_around(one.at().cast(), at(border).cast()) });
+    // One after the other, each has the owner it has alone.
+    let is_same_beside = || {
+        for turn in 0..9 {
+            let mut known = (std::ptr::null(), 0);
+            for place in [0, turn % 3, turn / 3, 2, 1, 0] {
+                let one = at(&ferro[place]);
+                // SAFETY: the address is that of an element.
+                assert_eq!(owner_beside(unsafe { &*one }, &mut known) as usize, owner(one), "{place} in turn {turn}");
+            }
+        }
+    };
     assert_eq!(owner(at(&ferro[2])), 0);
+    assert_eq!(is_found(&ferro[2]), [false; 3]);
+    is_same_beside();
     // outer > inner > ferro 0 > ferro 1 > ferro 2
     assert_eq!(change(outer.at(), VISUAL_CHILDREN, 0, &[], &[inner.at()]), FERRO_OK);
     assert_eq!(change(inner.at(), VISUAL_CHILDREN, 0, &[], &[at(&ferro[0])]), FERRO_OK);
@@ -305,6 +323,18 @@ pub(crate) fn the_owner_is_the_nearest_element_of_net_around() {
     ferro[1].set_child(Some(ferro[2].clone().upcast()));
     assert_eq!(ferro.iter().map(|border| owner(at(border))).collect::<Vec<_>>(), [inner.data; 3]);
     assert_eq!((owner(inner.at()), owner(outer.at())), (outer.data, 0));
+    assert!(ferro.iter().all(|border| is_found(border) == [false, true, false]), "the one farther out is not the nearest");
+    is_same_beside();
+    // What came from the template of a control is a part of it, wherever that has put it, also below another part.
+    ferro[1].set_templated_parent(Some(other.object.clone()));
+    assert_eq!((owner(at(&ferro[1])), owner(at(&ferro[2])), owner(at(&ferro[0]))), (other.data, other.data, inner.data));
+    assert!(is_found(&ferro[1]) == [false, false, true] && is_found(&ferro[2]) == [false, false, true] && is_found(&ferro[0]) == [false, true, false]);
+    is_same_beside();
+    // The way goes on from the element whose template it is, and past what is between.
+    ferro[2].set_templated_parent(Some(ferro[0].clone().upcast()));
+    assert_eq!((owner(at(&ferro[2])), is_found(&ferro[2])), (inner.data, [false, true, false]));
+    is_same_beside();
+    ferro[1..].iter().for_each(|border| border.set_templated_parent(None));
     // One FerroUI made with an object of .NET is no owner.
     let handle = handle_of(ferro[1].clone().upcast()).unwrap();
     assert_eq!(crate::managed::ferro_avalonia_managed_attach(handle, 8 as *mut c_void, 0), FERRO_OK);
@@ -312,6 +342,7 @@ pub(crate) fn the_owner_is_the_nearest_element_of_net_around() {
     // What is of a template belongs to the control it is of, wherever it is.
     ferro[2].set_templated_parent(Some(other.object.clone()));
     assert_eq!(owner(at(&ferro[2])), other.data);
+    assert_eq!([&ferro[1], &ferro[2]].map(is_found), [[false, true, false], [false, false, true]]);
     // SAFETY: one handle and its object.
     assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &(8 as *mut c_void), 1) }, 1);
     // Where there is no object of .NET for what is above, the address tells that there is something.
@@ -641,15 +672,79 @@ pub(crate) fn the_trees_in_place_are_those_of_the_elements() {
 }
 
 /// What [`ferro_avalonia_take`] makes ready on a way down the visual tree, for .NET without weak handles of its own.
-fn take_down(object: *const FerroObject, below: *const FerroObject, from: u32, room: i32) -> Vec<(Made, Taken)> {
+fn take_down(object: *const FerroObject, way: &[WayStep], room: i32) -> Vec<(Made, Taken)> {
     let (mut made, mut taken) = (Vec::<Made>::with_capacity(AT_ONCE), Vec::<Taken>::with_capacity(AT_ONCE));
     // SAFETY: the addresses are those of objects, and there is room; as many as it says are written.
     unsafe {
-        let count = ferro_avalonia_take(object, below, from, true, 0, made.as_mut_ptr(), taken.as_mut_ptr(), room) as usize;
+        let count = ferro_avalonia_take(object, way.as_ptr(), way.len() as i32, true, 0, made.as_mut_ptr(), taken.as_mut_ptr(), room) as usize;
         made.set_len(count);
         taken.set_len(count);
     }
     made.into_iter().zip(taken).collect()
+}
+
+/// What FerroUI does for each element it made that .NET takes on its first way down, and when it lets go of it. It measures, and tests nothing: called by
+/// `tests::on_the_ui_thread` of the crate with `--include-ignored`.
+pub(crate) fn times_of_a_way_down() {
+    const PARTS: usize = 1024;
+    start();
+    let around = make(class("Border", 0));
+    let panel = Panel::new();
+    let list: &FerroObject = (*panel).upcast();
+    assert_eq!(change(around.at(), VISUAL_CHILDREN, 0, &[], &[list]), FERRO_OK);
+    let parts: Vec<Ref<Border>> = (0..PARTS / 2)
+        .flat_map(|_| {
+            let (outer, inner) = (Border::new(), Border::new());
+            outer.set_child(Some(inner.clone().upcast()));
+            panel.children().add(&outer);
+            [&outer, &inner].iter().for_each(|part| part.set_templated_parent(Some(around.object.clone())));
+            [outer, inner]
+        })
+        .collect();
+    let mut least = [f64::MAX; 5];
+    for _ in 0..500 {
+        let mut all = Vec::with_capacity(PARTS);
+        let mut took = [0.0; 5];
+        while all.len() < PARTS {
+            let (mut made, mut taken) = (Vec::<Made>::with_capacity(AT_ONCE), Vec::<Taken>::with_capacity(AT_ONCE));
+            let (first, way): (&FerroObject, _) = ((*parts[all.len()]).upcast(), [WayStep { element: list, next: all.len() as u32 / 2 + 1 }]);
+            let from = std::time::Instant::now();
+            // SAFETY: what is on the way is an element.
+            let passed = Down::after(first, &way, true).take(AT_ONCE - 1).filter(|place| record_of(unsafe { &**place }).is_none()).count();
+            took[3] += from.elapsed().as_nanos() as f64;
+            assert_eq!(passed, AT_ONCE - 1);
+            let from = std::time::Instant::now();
+            // SAFETY: the addresses are those of objects, and there is room; as many as it says are written.
+            unsafe {
+                let count = ferro_avalonia_take(first, way.as_ptr(), 1, true, 0, made.as_mut_ptr(), taken.as_mut_ptr(), AT_ONCE as i32) as usize;
+                made.set_len(count);
+                taken.set_len(count);
+            }
+            took[0] += from.elapsed().as_nanos() as f64;
+            let from = std::time::Instant::now();
+            let mut known = (std::ptr::null(), 0);
+            // SAFETY: the handles keep the objects.
+            assert!(made.iter().all(|one| owner_beside(unsafe { &*one.object }, &mut known) as usize == around.data));
+            took[4] += from.elapsed().as_nanos() as f64;
+            assert!(taken.iter().all(|one| one.owner as usize == around.data));
+            // SAFETY: a record lives as long as the process.
+            made.iter().enumerate().for_each(|(at, one)| unsafe { &*one.record }.data.set(((all.len() + at + 1) * 16) as *mut c_void));
+            let from = std::time::Instant::now();
+            // SAFETY: as many are there.
+            unsafe { crate::managed_collected::ferro_avalonia_elements_made(made.as_ptr(), made.len() as i32, true) };
+            took[1] += from.elapsed().as_nanos() as f64;
+            all.extend(made);
+        }
+        // As after a collection that took the objects of all.
+        crate::managed_collected::tests::look(false, &|_| crate::managed_collected::GONE);
+        let from = std::time::Instant::now();
+        crate::managed_released::ferro_avalonia_release_now();
+        took[2] = from.elapsed().as_nanos() as f64;
+        assert!(all.iter().all(|one| ferroui_capi::object_of(one.handle).is_none()));
+        least.iter_mut().zip(took).for_each(|(least, took)| *least = least.min(took / PARTS as f64));
+    }
+    println!("for each part: taken in {:.1} ns, of which found in {:.1} ns and its owner in {:.1} ns; noted in {:.1} ns, let go of in {:.1} ns", least[0], least[3], least[4], least[1], least[2]);
+    around.release();
 }
 
 /// Who walks down a tree gets the elements FerroUI made with those after them: each once, in the order of the way, and none that has an object of .NET.
@@ -670,11 +765,17 @@ pub(crate) fn those_on_a_way_down_are_taken_together() {
     let known = handle_of(all[4].clone().upcast()).unwrap();
     assert_eq!(crate::managed::ferro_avalonia_managed_attach(known, 8 as *mut c_void, 0), FERRO_OK);
     let mut held = vec![(known, 8 as *mut c_void)];
-    // The walk is at a child of the panel and has room for so many. The last one finds only some that have an object, and does not go through the tree for the one that has none.
+    // The way to one of them: a child of the panel, or the child of one.
+    let way = |place: usize| {
+        let mut way = vec![WayStep { element: list, next: place as u32 / 2 + 1 }];
+        way.extend((place % 2 == 1).then(|| WayStep { element: object(place - 1), next: 1 }));
+        way
+    };
+    // The walk is there and has room for so many. The last one finds only some that have an object, and does not go through the tree for the one that has none.
     let steps: [(usize, i32, Vec<usize>); 6] =
-        [(1, 1, vec![2]), (1, 4, vec![2, 3, 5, 6]), (0, 8, vec![0, 1, 7, 8, 9, 10, 11, 12]), (39, 64, vec![78, 79]), (7, 64, (14..78).collect()), (0, 2, vec![0])];
+        [(2, 1, vec![2]), (2, 4, vec![2, 3, 5, 6]), (1, 8, vec![1, 7, 8, 9, 10, 11, 12, 13]), (78, 64, vec![78, 79]), (14, 64, (14..78).collect()), (0, 2, vec![0])];
     for (from, room, expected) in steps {
-        let taken = take_down(object(from * 2), list, from as u32, room);
+        let taken = take_down(object(from), &way(from), room);
         let expected: Vec<_> = expected.iter().map(|place| std::ptr::from_ref(object(*place))).collect();
         assert_eq!(taken.iter().map(|(made, _)| made.object).collect::<Vec<_>>(), expected, "{room} from {from}");
         for (made, taken) in taken {
@@ -697,10 +798,10 @@ pub(crate) fn those_on_a_way_down_are_taken_together() {
     }
     assert!((0..all.len()).all(|place| record_of(object(place)).is_none()));
     // One of those .NET is making asks for another of them: that is the same one, with one handle, and .NET looks at it once.
-    let several = take_down(object(0), list, 0, 3);
+    let several = take_down(object(0), &way(0), 3);
     let data: Vec<_> = several.iter().enumerate().map(|(at, (made, _))| unsafe { (*made.record).data.replace((32 + at * 8) as *mut c_void) }).collect();
     data.into_iter().filter(|weak| !weak.is_null()).for_each(crate::managed_released::reuse);
-    let asked = take_down(object(1), list, 0, 64);
+    let asked = take_down(object(1), &way(1), 64);
     assert!(asked.len() == 1 && asked[0].0.handle == several[1].0.handle && std::ptr::eq(asked[0].0.record, several[1].0.record) && asked[0].1.class == named);
     for made in [asked, several].map(|all| all.into_iter().map(|(made, _)| made).collect::<Vec<_>>()) {
         // SAFETY: as many as there are.
@@ -716,15 +817,96 @@ pub(crate) fn those_on_a_way_down_are_taken_together() {
     around.release();
 }
 
+/// Objects .NET made ahead on a way down are of the tree as it is when somebody comes to them: an element that has left meanwhile, or is in another place, is not where
+/// the way goes, has what is above it now, and is the same one when it comes back.
+pub(crate) fn what_was_made_ahead_follows_the_tree() {
+    start();
+    let around = make(class("Border", 0));
+    let (panel, other) = (Panel::new(), Panel::new());
+    let (list, elsewhere): (&FerroObject, &FerroObject) = ((*panel).upcast(), (*other).upcast());
+    assert_eq!(change(around.at(), VISUAL_CHILDREN, 0, &[], &[list, elsewhere]), FERRO_OK);
+    let mut pairs: Vec<(Ref<Border>, Ref<Border>)> = (0..6).map(|_| (Border::new(), Border::new())).collect();
+    for (outer, inner) in &pairs {
+        outer.set_child(Some(inner.clone().upcast()));
+        panel.children().add(outer);
+    }
+    let at = |border: &Ref<Border>| std::ptr::from_ref::<FerroObject>((**border).upcast());
+    let (panel_at, first) = (std::ptr::from_ref(list), at(&pairs[0].0));
+    // Without the memory of .NET there is a number for each.
+    let mut held = Vec::new();
+    let mut give = |made: &Made| {
+        let data = ((held.len() + 1) * 16) as *mut c_void;
+        // SAFETY: a record lives as long as the process.
+        let record = unsafe { &*made.record };
+        record.data.set(data);
+        record.end_due();
+        held.push((made.handle, data));
+    };
+    let taken = take_down(first, &[WayStep { element: around.at(), next: 1 }, WayStep { element: panel_at, next: 1 }], 64);
+    assert_eq!(taken.len(), 13, "the twelve and the panel beside theirs");
+    taken.iter().for_each(|(made, _)| give(made));
+    let data = |border: &Ref<Border>| record_of((**border).upcast()).map_or(0, |record| record.data.get() as usize);
+    let way = || Down::new(&around.object, true).map(|one| one as usize).collect::<Vec<_>>();
+    let expected = |pairs: &[(Ref<Border>, Ref<Border>)], behind: &[&Ref<Border>]| -> Vec<usize> {
+        let of = pairs.iter().flat_map(|(outer, inner)| [at(outer) as usize, at(inner) as usize]);
+        std::iter::once(panel_at as usize).chain(of).chain([std::ptr::from_ref(elsewhere) as usize]).chain(behind.iter().map(|one| at(one) as usize)).collect()
+    };
+    assert_eq!(way(), expected(&pairs, &[]));
+    // One leaves with what is below it, and a child of another one goes to the other panel.
+    let (gone, below) = pairs.remove(3);
+    assert_eq!(change(panel_at, PANEL_CHILDREN, 3, &[at(&gone)], &[]), FERRO_OK);
+    let (left, moved) = pairs.remove(3);
+    left.set_child(None);
+    other.children().add(&moved);
+    assert_eq!(change(panel_at, PANEL_CHILDREN, 3, &[at(&left)], &[]), FERRO_OK);
+    assert_eq!(way(), expected(&pairs, &[&moved]));
+    assert_eq!((up(at(&gone), VISUAL_PARENT), up(at(&below), VISUAL_PARENT), up(at(&left), VISUAL_PARENT)), (0, data(&gone), 0));
+    assert_eq!((owner(at(&gone)), owner(at(&below)), owner(at(&left)), owner(at(&moved))), (0, 0, 0, around.data));
+    assert_eq!(up(at(&moved), VISUAL_PARENT), 13 * 16, "the object of the other panel, which was the last one");
+    // Nobody but .NET has it, and it comes back as it was.
+    let (data_before, address) = (data(&gone), at(&gone));
+    let handle = ferroui_capi::known_handle((*gone).upcast()).unwrap();
+    drop((gone, below));
+    let back = ferroui_capi::object_of(handle).unwrap();
+    assert!(std::ptr::eq(&*back, address) && record_of(&back).unwrap().data.get() as usize == data_before);
+    let back: Ref<Border> = back.cast().unwrap();
+    assert_eq!(change(panel_at, PANEL_CHILDREN, 0, &[], &[address]), FERRO_OK);
+    pairs.insert(0, (back.clone(), back.child().unwrap().cast().unwrap()));
+    assert_eq!(way(), expected(&pairs, &[&moved]));
+    assert_eq!((data(&back), owner(at(&back))), (data_before, around.data));
+    // Two lists of the logical tree may have the same element: it gets one handle.
+    let (one, two) = (Border::new(), Border::new());
+    let twice = Border::new();
+    let places = [&one, &two].map(at);
+    assert_eq!(change(places[0], LOGICAL_CHILDREN, 0, &[], &[places[1], at(&twice)]), FERRO_OK);
+    assert_eq!(change(places[1], LOGICAL_CHILDREN, 0, &[], &[at(&twice)]), FERRO_OK);
+    let (mut made, mut known) = (Vec::<Made>::with_capacity(8), Vec::<Taken>::with_capacity(8));
+    // SAFETY: the addresses are those of elements, there is room for eight, and as many as it says are written.
+    unsafe {
+        let step = WayStep { element: places[0], next: 1 };
+        let count = ferro_avalonia_take(places[1], &step, 1, false, 0, made.as_mut_ptr(), known.as_mut_ptr(), 8) as usize;
+        made.set_len(count);
+    }
+    assert_eq!(made.iter().map(|one| one.object).collect::<Vec<_>>(), [places[1], at(&twice)]);
+    made.iter().for_each(give);
+    drop((back, pairs, left, moved, one, two, twice));
+    for (handle, data) in held {
+        // SAFETY: one handle and its object.
+        assert_eq!(unsafe { crate::ferro_avalonia_batch_release(&handle, &data, 1) }, 1);
+        assert!(ferroui_capi::object_of(handle).is_none(), "one reference was all there was");
+    }
+    around.release();
+}
+
 /// An element FerroUI made gets a .NET object, loses it to the collector and gets another: its table is copied from the one of its class
 /// both times, and not from the copy.
 pub(crate) fn an_element_gets_a_second_object_of_net() {
-    use ferroui_capi::{ferro_release, handle_of};
+    use ferroui_capi::ferro_release;
     start();
     let (border, first, second) = (Border::new(), Border::new(), Border::new());
     let object: &FerroObject = (*border).upcast();
     let named = unsafe { ferroui_capi::ferro_type_id(c"Border".as_ptr(), -1) };
-    let taken = take_down(object, std::ptr::null(), 0, 1);
+    let taken = take_down(object, &[], 1);
     assert!(taken.len() == 1 && taken[0].1.class == named && ferroui_capi::object_of(taken[0].0.handle).is_some_and(|found| std::ptr::eq(&*found, object)));
     crate::records::take_record(object);
     ferro_release(taken[0].0.handle);

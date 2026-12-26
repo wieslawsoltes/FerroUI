@@ -1,4 +1,5 @@
-//! What it takes to make an element for .NET and to let go of it. It measures, and tests nothing: run it by name with `--ignored`.
+//! What it takes to make an element for .NET and to let go of it. It measures, and tests nothing: called by `tests::on_the_ui_thread` of the
+//! crate with `--include-ignored`.
 
 use crate::managed::tests::class;
 use crate::managed::{ferro_avalonia_make, Made};
@@ -58,9 +59,7 @@ impl Made {
     }
 }
 
-#[test]
-#[ignore = "it measures"]
-fn times_of_an_element() {
+pub(crate) fn times_of_an_element() {
     assert_eq!(ferro_init(), FERRO_OK);
     let mut all: Vec<Ref<FerroObject>> = Vec::with_capacity(ELEMENTS);
     let classes = [
