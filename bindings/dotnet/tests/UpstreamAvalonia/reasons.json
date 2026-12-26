@@ -252,12 +252,6 @@
   "Open, in FerroUI: a style without setters has the elements it is for look for their styles again. Their values are the same (own test 46).": [
     "StyleTests.Adding_Style_With_No_Setters_Or_Animations_Should_Not_Invalidate_Styles"
   ],
-  "Open: a source is let go of when its property is set or cleared, not already when another value of the same or of a higher priority hides it.": [
-    "AvaloniaObjectTests_Binding.Observable_Is_Unsubscribed_When_New_Binding_Of_Higher_Priority_Is_Added",
-    "AvaloniaObjectTests_Binding.Observable_Is_Unsubscribed_When_New_Binding_Of_Same_Priority_Is_Added",
-    "AvaloniaObjectTests_Binding.Observable_Is_Unsubscribed_When_New_Value_Of_Higher_Priority_Is_Added",
-    "AvaloniaObjectTests_Binding.Observable_Is_Unsubscribed_When_New_Value_Of_Same_Priority_Is_Added"
-  ],
   "Open: the message or the type of an exception, or a text for people, has other words.": [
     "AutoCompleteBoxTests.Custom_FilterMode_Without_ItemFilter_Setting_Throws_Exception",
     "FontFamilyTests.Should_Parse_FontFamily_With_BaseUri",

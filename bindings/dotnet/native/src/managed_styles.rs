@@ -45,6 +45,9 @@ pub struct StyleCalls {
 pub struct KeptCalls {
     /// Has .NET make its object for the element at an address, which FerroUI made.
     pub known: unsafe extern "C" fn(*const FerroObject),
+    /// Has what a source of values was opened with ([`crate::store::ferro_avalonia_store_open`]) give them from now on, the one there is at once, where
+    /// the second argument says so. Without that it stops until then, as a stronger value hides them.
+    pub go: unsafe extern "C" fn(*const Form, bool),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
     pub equal: unsafe extern "C" fn(*const Form, *const Form, ObjectData, i32) -> bool,
 }
@@ -87,6 +90,7 @@ pub unsafe extern "C" fn ferro_avalonia_style_calls(calls: *const StyleCalls) {
 pub unsafe extern "C" fn ferro_avalonia_kept_calls(calls: *const KeptCalls) {
     // SAFETY: the caller's.
     KEPT.with(|slot| slot.set(Some(unsafe { *calls })));
+    ferroui_base::language_binding::ask_by(crate::store::ask);
 }
 
 /// Has a style of .NET ask for its setters when it needs them; called when the object is made, and when its list changed.
@@ -230,6 +234,14 @@ pub(crate) fn make_known(element: &FerroObject) {
     if let Some(calls) = for_call(KEPT.with(Cell::get)) {
         // SAFETY: .NET gave the function; the element lives through the call.
         unsafe { (calls.known)(std::ptr::from_ref(element)) };
+    }
+}
+
+/// Has a source of .NET give its values from now on, or stop until then ([`KeptCalls::go`]).
+pub(crate) fn go(from: &Form, is_wanted: bool) {
+    if let Some(calls) = for_call(KEPT.with(Cell::get)) {
+        // SAFETY: .NET gave the function; the form lives through the call.
+        unsafe { (calls.go)(from, is_wanted) };
     }
 }
 

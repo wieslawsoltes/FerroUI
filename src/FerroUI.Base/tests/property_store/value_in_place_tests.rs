@@ -1,12 +1,15 @@
 //! A value that changes while it is the one that counts is written in its place: no other source of the property is looked at.
 
 use super::super::Subject;
-use crate::data::{BindingPriority, BindingValue};
-use crate::property_store::{FixedValueEntry, FrameType, ValueFrame, ValueFrameBase};
+use crate::data::core::SinkRef;
+use crate::data::{BindingExpressionBase, BindingPriority, BindingValue};
+use crate::property_store::{FixedValueEntry, FrameType, IValueEntry, ImmediateValueFrame, ValueFrame, ValueFrameBase};
+use crate::reactive::IDisposable;
 use crate::styling::test_support::Class1;
+use crate::{BoxedValue, FerroObject, FerroProperty};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 /// A frame that counts how often it is looked at.
 struct Looked {
@@ -125,4 +128,71 @@ fn a_value_that_counts_changes_without_a_look_at_the_others() {
     assert_eq!(element.get_base_value(property), Some(1.0));
     animation.dispose();
     assert_eq!(element.get_value(property), 1.0);
+}
+
+/// A binding of a property that counts how often it is asked for its priority.
+struct Asked(&'static FerroProperty, BindingPriority, Cell<u32>);
+
+impl IDisposable for Asked {
+    fn dispose(&self) {}
+}
+
+impl IValueEntry for Asked {
+    fn property(&self) -> &'static FerroProperty {
+        self.0
+    }
+
+    fn has_value(&self) -> bool {
+        false
+    }
+
+    fn try_get_value(&self, _: &mut dyn Any) -> bool {
+        false
+    }
+
+    fn get_value_boxed(&self) -> Option<BoxedValue> {
+        None
+    }
+
+    fn unsubscribe(&self) {}
+}
+
+impl BindingExpressionBase for Asked {
+    fn priority(&self) -> BindingPriority {
+        self.2.set(self.2.get() + 1);
+        self.1
+    }
+
+    fn target_property(&self) -> Option<&'static FerroProperty> {
+        Some(self.0)
+    }
+
+    fn default_priority(&self) -> BindingPriority {
+        self.1
+    }
+
+    fn is_data_validation_enabled(&self) -> bool {
+        false
+    }
+
+    fn attach(&self, _: SinkRef, _: Option<Weak<ImmediateValueFrame>>, _: &FerroObject, _: &'static FerroProperty, _: BindingPriority) {}
+
+    fn start(&self, _: bool) {}
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+#[test]
+fn a_binding_is_asked_once_for_its_priority() {
+    let element = Class1::new();
+    for priority in [BindingPriority::LocalValue, BindingPriority::Style] {
+        let asked = Rc::new(Asked(Class1::double_property().as_property(), priority, Cell::new(0)));
+        let binding: Rc<dyn BindingExpressionBase> = asked.clone();
+        element.values().on_expression_changed(&element, &binding, false, false);
+        assert_eq!(asked.2.get(), 1);
+        element.values().on_expression_completed(&element, &binding);
+        assert_eq!(asked.2.get(), 2);
+    }
 }

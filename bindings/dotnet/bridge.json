@@ -3311,6 +3311,7 @@
       "managed_styles.rs",
       {
         "known": "Known(AvaloniaObject)",
+        "go": "Go(object, bool)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
     ],

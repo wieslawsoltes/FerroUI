@@ -1154,7 +1154,7 @@
     {
       "path": "src/ProGPU/FerroUI.ProGPU",
       "domain": "graphicsAndGpu",
-      "fileCount": 54,
+      "fileCount": 55,
       "primaryLaw": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"
     },
     {
@@ -1268,7 +1268,7 @@
     {
       "path": "src/Vello/FerroUI.Vello",
       "domain": "graphicsAndGpu",
-      "fileCount": 128,
+      "fileCount": 129,
       "primaryLaw": "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"
     },
     {

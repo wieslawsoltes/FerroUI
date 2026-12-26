@@ -1,9 +1,11 @@
 /-!
   # FerroLean.Src.FerroUIBase.GivenValues
 
-  The values .NET gives an object for a property at a priority (`GivenValues` in `src/FerroUI.Base/language_binding.rs`). The entry of
-  the store takes each value itself, where a source in between kept the last one and repeated it to an entry that began to listen. The
-  store lets an entry rest that another value hides, and asks it when it looks for a value again.
+  The values .NET gives an object for a property at a priority (`GivenValues` in `src/FerroUI.Base/language_binding.rs`). The store lets
+  an entry rest that another value hides, and asks it when it looks for a value again.
+
+  The entry of a single value has the last one it was given (`Entry`). An observable or a binding is followed only while its entry goes on:
+  it hears that the entry rests, and gives the value it has by then when it is asked (`Listener`; `GivenThere::follow`).
 
   Both are the same to whoever has the property: `same_answers` for what the store finds when it asks, `same_told` for what it is told.
 -/
@@ -34,7 +36,7 @@ def step (e : Entry V) : Op V → Entry V
   | .ask => { e with goesOn := true }
   | .rest => { e with goesOn := false }
 
-/-- An entry that listens to a source, which has the last value for whoever listens later. -/
+/-- An entry whose source is followed while it goes on. `last` is what the source has, whoever follows it. -/
 structure Listener (V : Type) where
   last : Option V
   goesOn : Bool

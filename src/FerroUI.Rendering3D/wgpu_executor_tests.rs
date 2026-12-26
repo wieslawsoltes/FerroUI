@@ -56,14 +56,42 @@ fn lock_gpu_test() -> std::sync::MutexGuard<'static, ()> {
     GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// A device of the default adapter without a surface, or `None` on a machine without one (the
-/// tests that need it then check nothing).
+/// A device of the best adapter without a surface (hardware first, then Tier-2 software GPU
+/// preferring Google VROOOM over Lavapipe), or `None` on a machine without one.
 fn device() -> Option<(wgpu::Device, wgpu::Queue)> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
+    if wgpu::Instance::enabled_backend_features().is_empty() {
+        return None;
+    }
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+        flags: wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER,
+        ..wgpu::InstanceDescriptor::new_without_display_handle()
+    });
+    let adapters = block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+    let adapter = adapters
+        .into_iter()
+        .min_by_key(|a| {
+            let info = a.get_info();
+            let tier = match info.device_type {
+                wgpu::DeviceType::DiscreteGpu => 0u8,
+                wgpu::DeviceType::IntegratedGpu => 1,
+                wgpu::DeviceType::VirtualGpu => 2,
+                wgpu::DeviceType::Other => 3,
+                wgpu::DeviceType::Cpu => 4,
+            };
+            let sw = if info.device_type == wgpu::DeviceType::Cpu {
+                if info.name.to_ascii_lowercase().contains("vrooom") { 0u8 } else { 1u8 }
+            } else {
+                0u8
+            };
+            (tier, sw)
+        })?;
+    let info = adapter.get_info();
+    let (tier, _) =
+        crate::classify_scene3d_adapter(info.device_type == wgpu::DeviceType::Cpu, &info.name, &info.driver);
+    assert!(!crate::counts_as_cpu_fallback(tier), "wgpu executor must run on Tier-1 or Tier-2 GPU, not Tier-3 CPU");
     let descriptor = wgpu::DeviceDescriptor {
         label: Some("FerroUI 3D executor tests"),
-        required_limits: wgpu::Limits::downlevel_webgl2_defaults(),
+        required_limits: wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits()),
         ..wgpu::DeviceDescriptor::default()
     };
     block_on(adapter.request_device(&descriptor)).ok()

@@ -61,7 +61,7 @@ pub struct StyledElement {
     /// What is above the element that decides how it looks, which all elements with the same hosts above them share, and whether somebody at the element
     /// or below it may hear that resources changed ([`StyledElement::hear_resources`]).
     #[cfg(feature = "language-binding")]
-    place: surroundings::Place,
+    pub(crate) place: surroundings::Place,
     // The small fields, together (section 9.107): between the words they took 32 bytes.
     init_count: Cell<u32>,
     /// The hosts of styles at the element and above it, while it is in a tree (`engine::scope_of`); 0 where not known.
@@ -76,12 +76,6 @@ pub struct StyledElement {
     templated_parent_theme_applied: Cell<bool>,
     implicit_theme_known: Cell<bool>,
     is_initialized: Cell<bool>,
-    /// The binding has what is above the element ([`TreePlaces::is_above_known`](crate::language_binding::TreePlaces::is_above_known)), and is told when that
-    /// is another one.
-    #[cfg(feature = "language-binding")]
-    pub(crate) is_above_known: Cell<bool>,
-    #[cfg(feature = "language-binding")]
-    is_root: Cell<bool>,
     /// The collections of logical children the element is in. Avoids a costly quadratic
     /// `contains` check when attaching to the logical tree and when a child is added.
     logical_collections: LogicalCollections,
@@ -284,7 +278,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
         if this.is_logical_root() {
             this.logical_root.set(Some(this.to_ref().downgrade()));
             #[cfg(feature = "language-binding")]
-            this.is_root.set(true);
+            this.place.mark_root();
         }
     }
 
@@ -515,10 +509,6 @@ impl StyledElement {
         data_context_updating: Cell::new(0),
         implicit_theme_known: Cell::new(false),
         is_initialized: Cell::new(false),
-        #[cfg(feature = "language-binding")]
-        is_above_known: Cell::new(false),
-        #[cfg(feature = "language-binding")]
-        is_root: Cell::new(false),
         logical_collections: LogicalCollections(Cell::new(0)),
         #[cfg(not(feature = "language-binding"))]
         hears_resources: Cell::new(false),
@@ -1003,8 +993,7 @@ impl StyledElement {
         logical_root: std::mem::offset_of!(StyledElement, logical_root) as u32,
         logical_children: std::mem::offset_of!(StyledElement, logical_children) as u32,
         is_initialized: std::mem::offset_of!(StyledElement, is_initialized) as u32,
-        is_above_known: std::mem::offset_of!(StyledElement, is_above_known) as u32,
-        is_root: std::mem::offset_of!(StyledElement, is_root) as u32,
+        tree_marks: (std::mem::offset_of!(StyledElement, place) + surroundings::Place::MARKS) as u32,
         ..crate::language_binding::TreePlaces::OF_OBJECT
     };
 
@@ -1203,7 +1192,7 @@ impl StyledElement {
     pub fn become_logical_root(&self) {
         self.styling_parent_changed();
         self.logical_root.set(Some(self.to_ref().downgrade()));
-        self.is_root.set(true);
+        self.place.mark_root();
     }
 
     /// The root of the logical tree the element is attached to.
@@ -1241,13 +1230,13 @@ impl StyledElement {
         }
     }
 
-    /// The styles above the element are others: no scope that is kept below it holds. One that keeps a scope has a styling parent that keeps
-    /// one, but for what is below the root of another tree, which keeps none itself ([`style_scope`](Self::style_scope)).
+    /// The styles above the element are others: no scope that is kept below it holds. One that keeps a scope has a styling parent that is in a tree and
+    /// keeps one, so nobody is below one that keeps none ([`style_scope`](Self::style_scope)).
     #[cfg(not(feature = "language-binding"))]
     fn forget_scopes_below(&self) {
         self.for_each_inheritance_child(|child| {
             if let Some(child) = child.downcast_ref::<StyledElement>() {
-                if child.style_scope.replace(0) != 0 || child.is_logical_root() {
+                if child.style_scope.replace(0) != 0 {
                     child.forget_scopes_below();
                 }
             }
@@ -1528,8 +1517,12 @@ impl StyledElement {
         if self.logical_root.is_some() {
             crate::perf_count!(LogicalTreeDetachments);
             self.logical_root.set(None);
+            // It does not say any more when it has other styles. What inherits from it leaves as well, or was told already, but for what is below an element
+            // that inherits from elsewhere than from what it leaves with, as the content of a page does that a control shows.
             #[cfg(not(feature = "language-binding"))]
-            self.style_scope.set(0);
+            if self.style_scope.replace(0) != 0 {
+                self.forget_scopes_below();
+            }
             self.invalidate_styles(false);
             self.on_detached_from_logical_tree(e);
             if let Some(events) = self.rare.get().filter(|events| !events.detached_from_logical_tree.is_empty())
@@ -1780,31 +1773,33 @@ impl StyledElement {
             return None;
         }
         let is_root = self.is_logical_root();
-        let above = if is_root {
-            let mut lists: smallvec::SmallVec<[u32; 6]> = smallvec::SmallVec::new();
-            let mut host = self.styling_parent();
-            while let Some(current) = host {
-                // A host that is in no tree itself does not say when it begins to have styles.
-                if current.as_element().is_some_and(|element| !element.logical_root.is_some()) {
-                    return None;
+        let above = match self.styling_parent() {
+            // The place of the root of a tree in another one keeps it as well: who is below the root is told through it when it is another.
+            Some(StyleHostRef::Element(parent)) => parent.style_scope()?,
+            _ if !is_root => return None,
+            mut host => {
+                let mut lists: smallvec::SmallVec<[u32; 6]> = smallvec::SmallVec::new();
+                while let Some(current) = host {
+                    // A host that is in no tree itself does not say when it begins to have styles.
+                    if current.as_element().is_some_and(|element| !element.logical_root.is_some()) {
+                        return None;
+                    }
+                    host = current.styling_parent();
+                    if current.is_styles_initialized() && current.styles().count() > 0 {
+                        lists.push(engine::list_number(&current.styles()));
+                    }
                 }
-                host = current.styling_parent();
-                if current.is_styles_initialized() && current.styles().count() > 0 {
-                    lists.push(engine::list_number(&current.styles()));
-                }
+                lists.reverse();
+                engine::scope_of(&lists)?
             }
-            lists.reverse();
-            engine::scope_of(&lists)?
-        } else {
-            self.scope_above()?
         };
         let own = self.rare.get().and_then(|rare| rare.styles.get()).filter(|styles| styles.count() > 0);
         let scope = match own {
             Some(own) => engine::scope_with(above, engine::list_number(own))?,
             None => above,
         };
-        // A root has its hosts from what it says its styling parent is, which may change.
-        if !is_root {
+        // The root of a tree hears that it has another place where others inherit from it (`FerroObject::set_inheritance_parent`).
+        if !is_root || self.had_inheritance_children() {
             self.style_scope.set(scope);
         }
         Some(scope)

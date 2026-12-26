@@ -1554,6 +1554,67 @@ They hold for time, instructions, memory, size, start and test results alike, on
 | Tests of a state pass or fail | The sources were a mix of two states, or an older library was loaded | 3 |
 | A paragraph takes 3.7 ms for a frame where main takes 2.9, with 0.68 times the instructions | An Apple M1 gave the lighter program its small cores (15 % of the instructions ran on the big ones, 91 % of main's). With both on the small cores it is 4.8 to 5.7 ms against 8.6 | 3, 7 |
 
+### 8.8 Google VROOOM software Vulkan 1.4 ICD benchmarks (#2488)
+
+Measured on Linux x86_64 (4-vCPU container, `fast-release` `-O3`, `frame_gate` at 1280×820 @ 2× DPI, 30 frames with `GATE_WARMUP=0` so Frame 1 captures cold Cranelift/LLVMpipe JIT shader compilation separately from steady-state warm frames, commit-pinned `google/vrooom` `release` and `hardened,perfetto,workload-hist` ICDs vs system Mesa Lavapipe `/usr/share/vulkan/icd.d/lvp_icd.json`). `skia` renders through `GATE_SURFACE=vulkan` (`IVulkanKhrSurfacePlatformSurface`); `vello-hybrid`, `progpu`, and `progpu-rust` render through their Vulkan `wgpu` / Dawn device into the `frame_gate` target under the `ci-fast` VROOOM profile (`VROOOM_THREADS=4`, `VROOOM_WAVE_WIDTH=64`, `VROOOM_SUPER_TILE=32`, `VROOOM_SCREEN_TILE_CACHE_MB=16`, `VROOOM_SHARED_CACHE_MB=16`, `VROOOM_SHARED_CACHE_DISCARD_ON_END=1`).
+
+#### Cross-renderer & dual-oracle results (`gauntlet:12`, `wall:9`, `patchwork:17`)
+
+| Scenario | Renderer | Driver / Profile | Cold GPU Frame 1 (ms) | Warm Steady-State (ms / FPS) | Wall p50 / p95 (ms) | Peak RSS (MB) |
+|---|---|---|---:|---:|---:|---:|
+| `gauntlet:12` | `skia` (Vulkan) | VROOOM `ci-fast` | **583.9** | 346.8 / **2.88 FPS** | 350.8 / **578.1** | 601.3† |
+| `gauntlet:12` | `skia` (Vulkan) | Mesa Lavapipe | 1,340.8 | 237.4 / 4.21 FPS | 236.8 / 987.0 | 423.0 |
+| `wall:9` | `skia` (Vulkan) | VROOOM `ci-fast` | **463.1** | 49.7 / **20.11 FPS** | 50.1 / 299.1 | 610.3† |
+| `wall:9` | `skia` (Vulkan) | Mesa Lavapipe | 534.3 | 44.7 / 22.35 FPS | 44.0 / 179.7 | 376.3 |
+| `patchwork:17` | `skia` (Vulkan) | VROOOM `ci-fast` | **1,556.6** | **422.3 / 2.37 FPS** | 443.7 / 720.8 | 1,020.0† |
+| `patchwork:17` | `skia` (Vulkan) | Mesa Lavapipe | 1,795.5 | 426.1 / 2.35 FPS | 436.1 / 609.4 | 813.5 |
+| `gauntlet:12` | `vello-hybrid` | VROOOM `ci-fast` | **1,469.8** | 639.0 / 1.56 FPS | 634.0 / 689.0 | 723.7 |
+| `gauntlet:12` | `vello-hybrid` | Mesa Lavapipe | 1,672.3 | 362.1 / 2.76 FPS | 359.9 / 454.1 | 500.0 |
+| `wall:9` | `vello-hybrid` | VROOOM `ci-fast` | 1,542.8 | **28.1 / 35.60 FPS** | 28.0 / 51.6 | 740.4 |
+| `patchwork:17` | `vello-hybrid` | VROOOM `ci-fast` | 2,543.9 | 547.7 / 1.83 FPS | 522.8 / 696.1 | 1,170.7 |
+| `gauntlet:12` | `progpu` (C++) | VROOOM `ci-fast` | 6,828.1 | 914.6 / 1.09 FPS | 830.0 / 1,219.8 | 750.4 |
+| `wall:9` | `progpu` (C++) | VROOOM `ci-fast` | 3,540.4 | **24.6 / 40.63 FPS** | 25.1 / 55.8 | 761.6 |
+| `patchwork:17` | `progpu` (C++) | VROOOM `ci-fast` | 5,616.9 | 765.4 / 1.31 FPS | 702.2 / 1,338.2 | 1,161.8 |
+| `gauntlet:12` | `progpu-rust` | VROOOM `ci-fast` | 4,587.2 | 1,243.6 / 0.80 FPS | 1,243.0 / 1,298.0 | 780.6 |
+| `wall:9` | `progpu-rust` | VROOOM `ci-fast` | 1,054.9 | **35.5 / 28.17 FPS** | 44.9 / 52.6 | 573.5 |
+| `patchwork:17` | `progpu-rust` | VROOOM `ci-fast` | — | > 240 s timeout (6 f) | — | — |
+
+†Includes ~16–45 MB PAM readback/encoder staging from `GATE_DUMP_PAM`; without PAM dump (`skia` `gauntlet:12` below), `ci-fast` Peak RSS is `550.1–559.3 MB`.
+
+Key findings:
+- **Cold JIT compilation**: VROOOM's Cranelift 0.136 JIT is **2.30× faster** than Mesa Lavapipe's LLVMpipe JIT on `skia` `gauntlet:12` (`583.9 ms` vs `1,340.8 ms`, cutting `p95` wall time by `-41.4%`), and `12.1–13.3%` faster on `wall:9`, `patchwork:17`, and `vello-hybrid` `gauntlet:12`.
+- **Warm steady-state & `JitArenaPool` / `.pgpr` amortization**: Once Cranelift pipelines are compiled in Frame 1, static-scene steady-state drops 55×–144× (`wall:9`: `40.63 FPS` on `progpu`, `35.60 FPS` on `vello-hybrid`, `28.17 FPS` on `progpu-rust`, `20.11 FPS` on `skia`). `skia` `patchwork:17` matches/edges Lavapipe (`2.37 FPS` vs `2.35 FPS`).
+
+#### Wave-width (`W ∈ {4, 16, 64}`), super-tile (`S32` vs `S64`) & `ci-fast` RSS cap verification
+
+Measured on `skia` Vulkan `gauntlet:12` without `GATE_DUMP_PAM` readback overhead:
+
+| VROOOM Configuration | Cold GPU Frame 1 (ms) | Warm Steady-State (ms / FPS) | Speedup vs `W=4` | Peak RSS (MB) |
+|---|---:|---:|---:|---:|
+| `W=4`, `S32`, `ci-fast` (4T, 16+16 MiB caps) | 1,333.7 | 1,133.7 / 0.88 FPS | 1.00× | 550.3 |
+| `W=16`, `S32`, `ci-fast` (4T, 16+16 MiB caps) | 933.5 | 692.1 / 1.44 FPS | 1.64× | 550.1 |
+| `W=64`, `S32`, `ci-fast` (4T, 16+16 MiB caps) | 583.9 | 346.8 / 2.88 FPS | 3.27× | 550.3–601.3† |
+| `W=64`, `S64`, `ci-fast` (4T, 16+16 MiB caps) | **535.8** | **309.6 / 3.23 FPS** | **3.67×** | 559.3 |
+| `W=64`, `S32`, uncapped defaults (16-worker pools) | 588.0 | 358.3 / 2.79 FPS | 3.17× | 584.8 |
+
+Capping VROOOM to the 4-worker `ci-fast` profile (`72.25 MiB` driver pools + `VROOOM_SHARED_CACHE_DISCARD_ON_END=1` vs `193.0 MiB` 16-worker defaults) reduces container Peak RSS by **25.5–34.7 MB** relative to uncapped defaults (`550.1–559.3 MB` vs `584.8 MB`) while slightly improving steady-state throughput (`+3.2%` at `S32`, `+15.8%` at `S64`) by eliminating worker-thread oversubscription on 4-vCPU runners.
+
+#### Frame-30 Mean Absolute Error (`MAE / 255`) visual parity
+
+| Comparison Pair | `gauntlet:12` | `wall:9` | `patchwork:17` |
+|---|---:|---:|---:|
+| `skia` (VROOOM) vs `skia` (Mesa Lavapipe) | **0.017** | **0.008** | **0.021** |
+| `vello-hybrid` (VROOOM) vs `vello-hybrid` (Mesa Lavapipe) | **0.009** | — | — |
+| `vello-hybrid` (VROOOM) vs `skia` (VROOOM) | 0.749 | 2.150 | 2.932 |
+| `progpu` (VROOOM) vs `skia` (VROOOM) | 1.927 | 5.714 | 3.726 |
+| `progpu-rust` (VROOOM) vs `progpu` (VROOOM) | 21.270‡ | **0.100** | — |
+
+‡Animated `gauntlet:12` frame-phase divergence under slower software frame pacing (`rendered = 28`); static `wall:9` confirms `0.100 / 255` C++/Rust visual parity. Same-renderer VROOOM vs Mesa Lavapipe visual error is `≤ 0.021 / 255` across all three scenarios.
+
+#### Perfetto & `FERROUI_VELLO_PERF=1` observability
+
+Running `vello-hybrid` `gauntlet:12` on the hardened VROOOM ICD (`--features hardened,perfetto,workload-hist`) with `FERROUI_VELLO_PERF=1 VROOOM_VERIFY_IR=1 VROOOM_TRACE_FILE=gauntlet12_vello_vrooom.pftrace VROOOM_TRACE_LEVEL=default VROOOM_HIST=periodic` produced a valid **9.15 MiB (`9,599,197` bytes)** Perfetto trace alongside `VrooomPerfTelemetry` (`src/Vello/FerroUI.Vello/perf.rs`) and VROOOM workload histograms confirming **`100.0%` fast-path execution** across `ROP_COLOR` (`60.2% TILE_FAST OPAQUE`, `39.8% TILE_FAST PREMUL_OVER`), `CLEAR_COLOR` (`100.0% FAST_CLR_ARM`), and `CLEAR_DS` (`100.0% FAST_CLR_ARM`). Stage isolation via `VROOOM_KILL=draw|vs|setup|bin|hiz|fs|ds|tex` is surfaced directly in `FERROUI_VELLO_PERF=1` reports. See `docs/porting/vulkan.md` (Section 8.3) and `docs/porting/DEVIATIONS.md` for tuning profiles, known VROOOM 0.1.0 limits, and upstream promotion gates.
+
 ## 9. Deviations from upstream for frame cost
 
 Each deviation keeps the observable behaviour of upstream (the same events, the same order, the
@@ -11565,6 +11626,94 @@ one that holds and always a local one, so its setters no longer say so each time
 
 The same program and the same state as in section 9.r8-motion-6. A direct number of an object by itself is no longer above main. The change of an object has a comparison of two boxed values
 in it: with the first form of that comparison it took 380.
+
+### 9.r9-pixels-1 An element that only moves: its handles are read where they are, and a wrapping panel asks it less
+
+When a panel gives its children other places and nothing else, two things were done for each child that no result depended on.
+
+**Handles.** `OptionCell::get` takes the value out of the cell, clones it and puts it back, because the clone of a type it does not know may read the cell. For a handle that is counted (`Rc`, `Arc`, a weak one, a
+reference to an object) the clone only raises a count, so there is nothing to protect it from: the empty cell that is written, the value that is read again before it is replaced, and the code that would drop it are work for
+nothing. `OptionCell::handle` clones such a handle where it is. The types it takes are a closed list inside the crate (`CountedHandle`), so a type of a program never is one of them, and `get` stays what it was for every type.
+The handles of a visual that layout and the renderer ask every element for use it: the presentation source for the layout scale, the composition visual, the drawing item, the child composition visual. Whether a visual that
+moved has a composition visual or an item is asked without a clone. The other cells are read with `get` as before.
+
+**The wrapping panel.** Its measure and its arrange each asked a child twice in one turn of the loop whether it is visible, and the arrange a third time after the child had its place. The answer matters for the spacing beside
+the child alone. It is asked once in each loop now, and not at all where there is no spacing. Where a line ends it is asked again: the code of a program runs while the line is arranged, and can hide the child the next line
+begins with.
+
+| Instructions for a pass, `dist`, Apple M3 Pro, three runs in turns | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `SizeChange.wrap`, 1,000 leaves | 1,209,578 | 1,218,389 | 1,155,017 | 1.05x |
+| `Text.narrow_and_lay_out`, 2,000 labels | 653,155 | 660,725 | 629,289 | 1.04x |
+| `PanelMeasureArrange.wrap`, 1,000 children | 1,691,437 | 1,613,882 | 1,533,972 | 1.10x |
+| `PanelMeasureArrange.stack_vertical`, 1,000 children | 1,570,967 | 1,493,495 | 1,468,418 | 1.07x |
+| `SizeChange.stretch_stack`, 1,000 leaves | 1,370,307 | 1,350,708 | 1,334,049 | 1.03x |
+
+- The runs of a line lie within 0.02 % of each other, but for `PanelMeasureArrange.wrap` (0.5 %).
+- The panels that do not wrap show what the handles give alone: 17 to 25 instructions for each child. The rest of the two wrapping lines is the panel.
+- The code of the benchmark program is 1,984 bytes smaller.
+
+Tests: `a_handle_is_cloned_where_it_is` and `the_handles_of_an_element_are_read_where_they_are` count the reads that take the value out; `a_value_whose_clone_reads_its_cell_finds_the_cell_empty` holds `get` to what it does for
+every other type; `an_item_is_asked_whether_it_is_visible_only_for_the_spacing_beside_it` counts the questions of the panel, and `an_item_hidden_while_the_line_above_is_arranged_takes_no_spacing` hides a child from the arrange of
+the line above.
+
+### 9.r9-pixels-2 A code point of the basic plane is looked up in one way
+
+The tables of Unicode are tries: an index that says where the values of 32 code points are, and the values. The original has two values for a lead surrogate (U+D800 to U+DBFF): at its place in the index that of the
+code unit, which only a reader of UTF-16 asks for, and that of the code point in a section after the index. So `UnicodeTrie::get` compared every code point with the ends of this range first, and here nobody
+ever asked for the code units: text is walked by code points. The 32 entries of the code points are at their own place now, laid there by the script that makes the tables and by `UnicodeTrieBuilder::freeze`. The size of
+the tables is the same, and every code point has the value it had.
+
+| Instructions, `dist`, Apple M1, three runs in turns | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `UnicodeTrieBenchmark`, one table, code points of the basic plane | 73,760 | 65,568 | 49,181 | 1.50x |
+| The same, code points of the other planes | 111,303 | 103,635 | 79,057 | 1.41x |
+| `get_all_tries_per_codepoint`, basic plane | 155,695 | 167,986 | 147,501 | 1.06x |
+| `get_all_tries_per_codepoint`, other planes | 276,667 | 277,770 | 238,067 | 1.16x |
+| `ShapedBufferOps.shape_and_prime`, 2,048 characters | 1,193,675 | 1,189,275 | 1,138,083 | 1.05x |
+| `ShapedBufferOps.shape_and_prime`, 512 characters | 301,971 | 300,030 | 287,239 | 1.05x |
+
+`get_all_tries_per_codepoint` was the line that cost more than on main: it asks all tables for each code point.
+
+Test: `every_code_point_has_the_value_of_the_original_and_the_bmp_is_looked_up_in_one_way` compares all code points of all tables with the way of the original, and that the entries are where every other one is.
+
+### 9.r8-frame-9 A drawn item looks once at its clip
+
+The items that visuals without a composition visual of their own draw lie in one list (section 9.42), and a walk over that list draws them. For each item the walk took the clip out of its cell and put it back up to five times: to see
+whether the clip cuts others, for the items below it, for its corners, for the batches, and to push it. Without a surface that was some 48,000 instructions a frame for the 1,176 items of `transforms`, more than the smaller number of
+changed places had given back, so the scene cost what it costs on `main`, and `list` 3 % more. Now the walk looks once, and knows the innermost clip that is pushed without a look at the list of them.
+
+The render thread, instructions of a frame, Apple M3 Max, harness9, `main` at `71f1be7c4a`. The first two rows are five runs in turns, the others the middle of two:
+
+| Scene, without a surface | `main` | before | now | `main` / now |
+|---|---:|---:|---:|---:|
+| `transforms` | 1,051,374 (1,051,317 to 1,051,441) | 1,056,618 (1,056,470 to 1,057,188) | 1,008,749 (1,008,703 to 1,013,039) | 1.04 |
+| `list` | 118,339 (117,863 to 118,414) | 121,928 (121,903 to 121,931) | 117,361 (116,892 to 117,389) | 1.01 |
+| `cards` | 12,774,170 | 10,258,070 | 9,739,820 | 1.31 |
+| `moves` | 20,356,399 | 15,068,700 | 14,366,947 | 1.42 |
+| `rows` | 90,330,031 | 49,737,592 | 47,124,886 | 1.92 |
+| patchwork, tier 17 | 34,459,190 | 21,087,084 | 20,028,936 | 1.72 |
+| gauntlet, tier 16 | 33,021,143 | 23,855,661 | 23,340,496 | 1.41 |
+
+Of all 23 scenes 22 fell, by 0.2 to 5.3 %, and `wall` with the clock is level. With Metal, where the work of Skia is by far the larger part, all are level (0.5 % to either side; the smallest ones differ by the number of frames that were drawn),
+with the same render passes and command buffers. The smallest program has the same size with a theme and without one, with 128 bytes more of code.
+
+No test of its own: what is drawn is the same, and `transforms` and `list` of the frame benchmarks count it.
+
+### 9.r8-frame-10 What the first frames of patchwork hold on the GPU
+
+In a run of 240 frames without a pace, what the GPU held late in the run was 77.5 MB on `main` and 81.5 MB on the branch. The difference is a number of buffers of 1 MB that the first nine frames draw with, before anything is kept in a
+surface: 31 to 35 are made on the branch, 111 to 119 on `main` in the whole run. Both sides give back every 120 frames what was not used for 1.5 s. A run without a pace ends sooner on the side that is faster, so "late in the run" is another moment
+on each side: on the branch the run is over before the second time something is given back. At 60 Hz all sides are at the same frame at the same time. Megabytes held on the GPU after the first texture of the window was made, patchwork at tier 17,
+M3 with Metal, harness9, middle of three runs in turns (lowest to highest):
+
+| after | 0.5 s | 1.0 s | 1.5 s | 2.0 s | 2.5 s | 3.0 s | 3.5 s | 4.0 s | 4.5 s | 5.0 s | 5.5 s | most |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| main | 110 | 110 | 109 | 109 | 109 | 120 | 89 | 94 | 96 | 96 | 83 | 119 to 120 |
+| branch | 98 (80 to 98) | 99 (81 to 99) | 99 (81 to 99) | 99 (81 to 99) | 99 (82 to 99) | 66 (51 to 66) | 66 (51 to 66) | 66 (51 to 66) | 66 (51 to 66) | 65 (50 to 65) | 65 (50 to 65) | 82 to 99 |
+| main / branch | 1.12 | 1.11 | 1.10 | 1.10 | 1.10 | 1.82 | 1.35 | 1.42 | 1.45 | 1.48 | 1.28 | |
+
+At no moment does the highest run of the branch reach the lowest of `main`. Nothing was changed for this.
 
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 

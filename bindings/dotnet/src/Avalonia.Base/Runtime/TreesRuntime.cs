@@ -11,6 +11,9 @@ namespace Avalonia
         internal static AvaloniaObject? At(nint place)
             => place == 0 ? null : Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(place)->Data) ?? FerroObjects.Take(place));
 
+        /// <summary>The address for who reads a tree from there, which only the thread of the interface may: that one changes it.</summary>
+        internal nint AddressInTree { get { if (!FerroNative.IsUiThread) VerifyAccess(); return NativeAddress; } }
+
         /// <summary>What this object has above it.</summary>
         private protected AvaloniaObject? Look(FerroTree what)
         {
@@ -117,7 +120,7 @@ namespace Avalonia
         {
             if (andSelf && from is T self && wanted?.Invoke(self) != false) return self;
             if (from is null) return null;
-            if (wanted is null && (isVisual || !s_hasOthers) && from is AvaloniaObject { NativeAddress: var address } && typeof(T).IsAssignableTo(typeof(AvaloniaObject)) && FerroClasses.Of(typeof(T)) is var type && FerroClasses.ClassOf(type) == typeof(T))
+            if (wanted is null && (isVisual || !s_hasOthers) && from is AvaloniaObject { AddressInTree: var address } && typeof(T).IsAssignableTo(typeof(AvaloniaObject)) && FerroClasses.Of(typeof(T)) is var type && FerroClasses.ClassOf(type) == typeof(T))
                 return At((nint)FerroImports.TreeFind((void*)address, isVisual, (void*)type)) as T;
             foreach (var one in Down(from, isVisual, false)) if (one is T known && wanted?.Invoke(known) != false) return known;
             return null;
@@ -285,7 +288,6 @@ namespace Avalonia
         /// <summary>What is above this element in the two trees, null where it is not known. FerroUI says when it is another one. It is kept from the second question after a
         /// collection to the next one: who looks from time to time whether a parent is still there does not keep it.</summary>
         private AvaloniaObject? _parent, _visualParent;
-        private bool _isAsked;
         void IFerroHolder.Forget() => (_parent, _visualParent, _isAsked) = (null, null, false);
         internal override void ElementMoved() => _parent = _visualParent = null;
 
@@ -298,23 +300,21 @@ namespace Avalonia
         private AvaloniaObject? LookAbove(FerroTree what)
         {
             var found = Look(what);
-            if (found != null && _isAsked) { FerroWays.Know((byte*)_address); (what == FerroTree.VisualParent ? ref _visualParent : ref _parent) = found; }
+            if (found != null && _isAsked && FerroNative.IsUiThread) { FerroWays.Know((byte*)_address); (what == FerroTree.VisualParent ? ref _visualParent : ref _parent) = found; }
             _isAsked = true;
             return found;
         }
 
-        private bool IsInLogicalTree => _address != 0 && FerroTrees.IsInLogicalTree(_address);
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>
         internal virtual bool IsOfTemplate => _isOfFerro || _address != 0 && FerroTrees.TemplatedParent(_address) != 0;
-        bool ILogical.IsAttachedToLogicalTree => IsInLogicalTree;
+        bool ILogical.IsAttachedToLogicalTree => _address != 0 && FerroTrees.IsInLogicalTree(_address);
 
-        internal void SetLogicalParent(StyledElement? parent)
+        void ISetLogicalParent.SetParent(ILogical? parent)
         {
-            if (parent != null && Parent is { } before && before != parent) throw new InvalidOperationException("The Control already has a parent.");
-            PutBelow(FerroTree.Parent, parent);
+            if (parent is StyledElement && Parent is { } before && before != parent) throw new InvalidOperationException("The Control already has a parent.");
+            PutBelow(FerroTree.Parent, parent as StyledElement);
         }
 
-        void ISetLogicalParent.SetParent(ILogical? parent) => SetLogicalParent(parent as StyledElement);
         void ILogical.NotifyAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e) => Notify(true, e);
         void ILogical.NotifyDetachedFromLogicalTree(LogicalTreeAttachmentEventArgs e) => Notify(false, e);
         private void Notify(bool isAttached, LogicalTreeAttachmentEventArgs e)
@@ -374,7 +374,7 @@ namespace Avalonia
         public virtual void EndInit()
         {
             if (InitCount == 0) throw new InvalidOperationException("BeginInit was not called.");
-            if (--InitCount != 0 || !IsInLogicalTree) return;
+            if (--InitCount != 0 || !((ILogical)this).IsAttachedToLogicalTree) return;
             ApplyStyling();
             InitializeIfNeeded();
         }

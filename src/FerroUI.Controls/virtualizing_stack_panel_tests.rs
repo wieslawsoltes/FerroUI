@@ -3708,6 +3708,7 @@ fn composition_work_of_rows_that_wait_in_the_recycle_pool() {
 
 #[test]
 fn recycled_containers_release_framework_assigned_data_context_and_cap_pool() {
+    let _app = app();
     let payload_weak = {
         let payload = Rc::new(String::from("heavy-row-payload"));
         let weak = Rc::downgrade(&payload);

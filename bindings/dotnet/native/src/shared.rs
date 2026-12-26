@@ -105,6 +105,7 @@ pub mod ways {
     use super::*;
 
     const PLACES: TreePlaces = TreePlaces::ALL;
+    const _: () = assert!(TreePlaces::ABOVE_KNOWN == 4 && TreePlaces::ROOT == 8);
 
     /// A word of an element with the address of the counts of another one, null for none.
     #[inline]
@@ -122,7 +123,7 @@ pub mod ways {
     /// Whether what is above a root is the host FerroUI has a window in: for .NET nothing is above a root but what it put it into itself.
     #[inline]
     unsafe fn is_host(element: *const u8, above: *const u8) -> bool {
-        element.byte_add(PLACES.is_root as usize).read() != 0 && (*trees::record(above.cast::<FerroObject>())).class.get() == 0
+        element.byte_add(PLACES.tree_marks as usize).read() & 8 != 0 && (*trees::record(above.cast::<FerroObject>())).class.get() == 0
     }
 
     /// The next one on the way, null at its end.
@@ -132,9 +133,11 @@ pub mod ways {
         if !above.is_null() && is_host(element, above) { std::ptr::null() } else { above }
     }
 
-    /// .NET has a reference to what is above an element from now on, until FerroUI says that it is another one (`moved`).
+    /// .NET has a reference to what is above an element from now on, until FerroUI says that it is another one (`moved`). Only the thread of the interface may
+    /// say so: the byte is part of a word FerroUI writes there.
     pub unsafe fn know(element: *mut u8) {
-        element.byte_add(PLACES.is_above_known as usize).write(1);
+        let marks = element.byte_add(PLACES.tree_marks as usize);
+        marks.write((u32::from(marks.read()) | 4) as u8);
     }
 
     /// How many steps up the visual tree or the logical one it is from an element to another one: 0 to itself, and -1 where that is not above it.

@@ -42,6 +42,7 @@ return (args.Length > 0 ? args[0] : "") switch
     "parts" => Start.Parts(isDrawn),
     "sample" => Times.AddSamples(args[1], Option("--only"), Seconds(20)),
     "compare" => Times.Compare(args[1], args[2], args[3]),
+    "threads" => Threads.Ask(),
     _ => Help(),
 };
 

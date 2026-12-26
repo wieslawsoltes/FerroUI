@@ -13278,21 +13278,6 @@ pub unsafe extern "C" fn ferro_untyped_binding_expression_write_value_to_source(
     })
 }
 
-/// Calls `ferroui_base::data::core::UntypedBindingExpression::error_point` (generated; see `include/ferroui_base.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_untyped_binding_expression_error_point(this: FerroHandle, node_index: i64, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
-    shim::run(|| {
-        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
-        shim::ui()?;
-        crate::opaque::with_dyn::<dyn ::ferroui_base::data::core::UntypedBindingExpression, _>(this, |receiver| {
-            let result = ::ferroui_base::data::core::UntypedBindingExpression::error_point(receiver, shim::signed_index(node_index)?);
-            buffer.set(&result)?;
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_base::data::core::UntypedBindingExpression::should_log_error` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_untyped_binding_expression_should_log_error(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
@@ -94443,6 +94428,17 @@ pub unsafe extern "C" fn ferro_known_platform_graphics_external_semaphore_handle
     shim::run(|| {
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let result = ::ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::METAL_SHARED_EVENT;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_graphics_external_semaphore_handle_types_android_sync_fd(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD;
         buffer.set(result)?;
         Ok(())
     })

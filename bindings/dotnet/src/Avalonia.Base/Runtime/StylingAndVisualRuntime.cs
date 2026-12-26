@@ -80,7 +80,7 @@ namespace Avalonia
     {
         public Rect Bounds
         {
-            get => RectOf(in FerroLayout.Bounds(Address));
+            get => Unsafe.BitCast<FerroRect, Rect>(FerroLayout.Bounds(Address));
             protected set
             {
                 var (before, after) = (FerroLayout.Bounds(Address), Unsafe.BitCast<Rect, FerroRect>(value));
@@ -89,7 +89,6 @@ namespace Avalonia
                 ElementBoundsChanged(in before, in after);
             }
         }
-        internal static ref readonly Rect RectOf(in FerroRect rect) => ref Unsafe.As<FerroRect, Rect>(ref Unsafe.AsRef(in rect));
     }
 
     /// <summary>What few elements have: handlers, resources and styles of their own, the look of a drawing. An element has one reference to it, made with the
