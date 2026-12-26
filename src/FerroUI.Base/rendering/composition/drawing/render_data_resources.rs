@@ -192,8 +192,7 @@ impl RenderDataResources {
         if let Some(index) = self.resources.iter().position(|existing| existing.key() == key) {
             return index as i32;
         }
-        let handle = self.resources.len() as i32;
-        self.resources.push(resource);
+        let handle = self.push(resource);
         if self.resources.len() > Self::LINEAR_INTERN_LIMIT {
             let mut intern_map = FxHashMap::with_capacity_and_hasher(self.resources.len() * 2, Default::default());
             for (index, existing) in self.resources.iter().enumerate() {
@@ -218,9 +217,28 @@ impl RenderDataResources {
     /// Deserialize path: appends without deduping since the wire format is
     /// already deduped.
     pub fn append_deserialized(&mut self, resource: RenderDataResource) -> i32 {
-        let handle = self.resources.len() as i32;
+        self.push(resource)
+    }
+
+    /// Adds a resource. The third makes room for three and not for four: a frame around a control has its brush and both forms of its pen, and no more.
+    fn push(&mut self, resource: RenderDataResource) -> i32 {
+        let handle = self.resources.len();
+        if handle == self.resources.inline_size() {
+            self.resources.reserve_exact(1);
+        }
         self.resources.push(resource);
-        handle
+        handle as i32
+    }
+
+    /// Makes room for as many more resources as are known to come.
+    pub(super) fn make_room(&mut self, count: usize) {
+        self.resources.reserve_exact(count);
+    }
+
+    /// For how many resources there is room.
+    #[cfg(test)]
+    pub(crate) fn room(&self) -> usize {
+        self.resources.capacity()
     }
 
     /// The resource of a handle; `None` for [`NULL_HANDLE`].
