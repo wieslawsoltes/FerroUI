@@ -133,6 +133,7 @@ impl Dispatcher {
     }
 
     /// The milliseconds until a timer is due: 0 where one is, and many where none runs. The thread of the dispatcher only.
+    #[doc(hidden)]
     pub fn until_timer(&self) -> i64 {
         const MANY: i64 = i32::MAX as i64;
         let state = self.lock();

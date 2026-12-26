@@ -49,8 +49,10 @@ pub use i_bitmap_decoder::{
 pub(crate) use i_bitmap_decoder::{current_async_bitmap_decoder, current_backend_bitmap_decoder, load_to_size};
 #[cfg(test)]
 pub(crate) use i_bitmap_decoder::set_test_backend_bitmap_decoder;
+#[doc(hidden)]
 #[cfg(feature = "language-binding")]
 pub use held_pixels::{thread_number, PixelPlace};
+#[doc(hidden)]
 pub use held_pixels::{Held, HeldPixels};
 pub use i_bitmap_impl::{
     IBitmapImpl, IReadableBitmapImpl, IRenderTargetBitmapImpl, IWriteableBitmapImpl,
