@@ -1241,7 +1241,7 @@ impl OpenStyle {
         if let Some(style) = style.downcast_ref::<Style>() {
             return match self.split.as_ref().zip(style.selector()) {
                 Some((split, selector)) => split.match_for(&selector, element, style.parent().as_deref()),
-                None => style.match_for(element, self.is_own).0,
+                None => style.match_for(element, || self.is_own),
             };
         }
         let query = style.downcast_ref::<ContainerQuery>();

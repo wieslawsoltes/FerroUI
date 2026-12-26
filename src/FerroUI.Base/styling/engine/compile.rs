@@ -272,8 +272,7 @@ fn node(selector: &Selector, element: &StyledElement, at_parent: bool, parent: O
                 return Ok((result, None));
             }
         };
-        let classes = node.class_match();
-        if !classes.names().is_empty() {
+        if let Some(classes) = node.class_match() {
             let marks = classes.names().iter().fold(0, |marks, name| marks | names::text_mark(name));
             let test = ClassTest::new(SmallVec::from_slice(classes.numbers(names::name_class)), marks);
             return Ok((Sometimes, Some(if at_parent { When::Parent(test) } else { When::Own(test) })));
