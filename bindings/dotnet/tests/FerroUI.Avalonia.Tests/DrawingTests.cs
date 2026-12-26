@@ -458,6 +458,24 @@ internal static partial class Program
         Assert(Refuses<ObjectDisposedException>(() => shown.Lock()), "A bitmap that has gone is locked");
     }
 
+    /// <summary>The collector sees the small object of a bitmap alone: FerroUI tells it of the pixels, once when they come and once when they go.</summary>
+    private static unsafe void TestPixelsAreTold()
+    {
+        const int Count = 400;
+        static WriteableBitmap New() => new(new PixelSize(512, 512), new Vector(96, 96), PixelFormats.Bgra8888, AlphaFormat.Premul);
+        // Nobody disposes them and nobody asks for a collection: 400 MB of pixels are a reason for one.
+        int before = GC.CollectionCount(0);
+        for (int i = 0; i < Count; i++) _ = New();
+        Assert(GC.CollectionCount(0) > before, "The collector did not come for 400 MB of pixels nobody has any more");
+        // Whoever makes one or lets one go tells it at once, and nobody else does now.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        var one = New();
+        long made = Volatile.Read(ref *FerroImports.PixelsUntold());
+        one.Dispose();
+        Assert(made == 0 && Volatile.Read(ref *FerroImports.PixelsUntold()) == 0, "The collector was not told of a bitmap");
+    }
+
     /// <summary>What an object of .NET owns in FerroUI beside elements, a bitmap or a text, is given back once: by the first of the threads that release it, or
     /// after the collection that took the memory of the object, and no object gets what was another one's.</summary>
     private static void TestOwnedOnce()

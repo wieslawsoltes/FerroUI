@@ -20,7 +20,7 @@ use ferroui_capi::FerroHandle;
 use std::alloc::Layout;
 use std::cell::Cell;
 use std::ptr::null;
-use std::sync::atomic::{AtomicPtr, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicPtr, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// The bytes of a room, which starts at a multiple of them: so a place tells where its room is.
@@ -162,6 +162,38 @@ pub extern "C" fn ferro_avalonia_owner_places() -> *const OwnerPlace {
     let first = free.first(1);
     free.0.store(0, Ordering::Relaxed);
     first
+}
+
+/// How many bytes of pixels the bitmaps of .NET have that its collector was not told of. Below 0 it was told of more than there are.
+static UNTOLD: AtomicI64 = AtomicI64::new(0);
+
+/// A bitmap of .NET has so many bytes of pixels from now on, or, below 0, has them no more. The collector sees the small objects in front of the bitmaps alone,
+/// and would let a gigabyte of pixels wait that nobody shows any more. .NET tells it whenever it has made an object that owns something or let one go. Any thread.
+pub(crate) fn has_pixels(bytes: i64) {
+    UNTOLD.fetch_add(bytes, Ordering::Release);
+}
+
+/// The address of that number: who tells the collector sets it to 0 (`shared::owners::tell`).
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_pixels_untold() -> *const AtomicI64 {
+    &UNTOLD
+}
+
+/// `GC` of .NET, which `shared::owners` calls there. Here it has the pressure of the memory it was told of, for the tests.
+pub(crate) mod gc {
+    use std::sync::atomic::{AtomicI64, Ordering};
+
+    pub(crate) static PRESSURE: AtomicI64 = AtomicI64::new(0);
+
+    pub(crate) fn add_memory_pressure(bytes: i64) {
+        assert!(bytes > 0, "{bytes}");
+        PRESSURE.fetch_add(bytes, Ordering::Relaxed);
+    }
+
+    pub(crate) fn remove_memory_pressure(bytes: i64) {
+        assert!(bytes > 0, "{bytes}");
+        PRESSURE.fetch_sub(bytes, Ordering::Relaxed);
+    }
 }
 
 /// A free place for an object of another thread.

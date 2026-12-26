@@ -56,6 +56,7 @@ public static unsafe class FerroElements
                 element->Record = (FerroRecord*)((nint)element->Record | found);
                 (GCHandle.FromIntPtr(element->Peer).Target as IFerroHolder)?.Forget();
             }
+        FerroOwners.Tell();
         if (FerroImports.ElementsLooked(isFull, GC.GetTotalMemory(false), GC.CollectionCount(1))) GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false);
     }
 

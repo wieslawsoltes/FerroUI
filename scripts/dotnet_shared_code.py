@@ -538,6 +538,8 @@ class Writer:
             return "Environment.TickCount64", WHOLE
         if name == "check":
             return f"FerroNative.Check({self.given(values)})", WHOLE
+        if path[0] == "gc":
+            return f"GC.{pascal}({self.given(values)})", WHOLE
         if name in ("null", "null_mut"):
             return "null", WHOLE
         if name == "from" and path[0] in SIZES:
@@ -564,6 +566,8 @@ class Writer:
             return f"Volatile.Read(ref {self.said(value)[0]})", WHOLE
         if name == "store":
             return f"Volatile.Write(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
+        if name == "swap":
+            return f"Interlocked.Exchange(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
         if name == "fetch_or":
             return f"Interlocked.Or(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
         if name in ("is_ok", "is_err") and value[0] == "method" and value[2] == "compare_exchange":

@@ -9,7 +9,7 @@
 use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
 use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_priority, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_until, ferro_avalonia_jobs_wake, ticks, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
-use crate::managed_owned::{ferro_avalonia_owner_free, ferro_avalonia_owner_give, ferro_avalonia_owner_place, ferro_avalonia_owner_places, OwnerPlace, OwnerRoom};
+use crate::managed_owned::{ferro_avalonia_owner_free, ferro_avalonia_owner_give, ferro_avalonia_owner_place, ferro_avalonia_owner_places, ferro_avalonia_pixels_untold, gc, OwnerPlace, OwnerRoom};
 use crate::managed_released::ferro_avalonia_release_later;
 use crate::managed_resources::ResourceAnswers;
 use crate::members_bitmaps::{ferro_avalonia_pixels_give, ferro_avalonia_pixels_wait};
@@ -22,7 +22,7 @@ use ferroui_base::FerroObject;
 use ferroui_capi::{FerroSignalTable, FerroStatus, FERRO_OK};
 use std::cell::Cell;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU32, AtomicU64, Ordering};
 
 /// What `FerroNative.Check` is in .NET, which throws the error.
 fn check(status: FerroStatus) {
@@ -670,6 +670,7 @@ pub mod owners {
         (*place).handle.set(handle);
         (*place).turn.store((*place).turn.load(Ordering::Relaxed) + 1, Ordering::Release);
         (*room_of(place)).is_new.store(1, Ordering::Release);
+        tell();
         place as u64
     }
 
@@ -677,6 +678,7 @@ pub mod owners {
     /// that goes.
     pub unsafe fn give(address: u64, is_ui_thread: bool) {
         ferro_avalonia_release_later(freed(address, is_ui_thread), 0);
+        tell();
     }
 
     /// The handle that was in a place, which is free from now on.
@@ -691,5 +693,19 @@ pub mod owners {
         (*place).handle.set((*free).load(Ordering::Relaxed));
         (*free).store(address, Ordering::Relaxed);
         handle
+    }
+
+    /// Tells the collector of the pixels of the bitmaps that came and went, whose own objects are small. It may run now.
+    pub unsafe fn tell() {
+        let untold: *const AtomicI64 = ferro_avalonia_pixels_untold();
+        if (*untold).load(Ordering::Relaxed) == 0 {
+            return;
+        }
+        let bytes: i64 = (*untold).swap(0, Ordering::AcqRel);
+        if bytes > 0 {
+            gc::add_memory_pressure(bytes);
+        } else if bytes < 0 {
+            gc::remove_memory_pressure(-bytes);
+        }
     }
 }

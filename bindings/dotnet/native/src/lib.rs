@@ -315,6 +315,7 @@ mod tests {
         managed_collected::tests::a_weak_handle_is_free_once_its_object_is_gone();
         managed_owned::tests::what_an_object_owned_goes_with_it_once();
         managed_owned::tests::another_thread_has_the_places_again();
+        members_bitmaps::tests::the_collector_is_told_of_the_pixels_of_a_large_bitmap();
         managed_content::tests::a_child_takes_one_call();
         store::tests::an_answer_is_what_a_callback_tells();
         store::tests::a_first_child_is_told_with_the_answer();

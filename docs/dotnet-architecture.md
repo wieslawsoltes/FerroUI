@@ -114,6 +114,7 @@ Where this started (20 December 2026, the comparison's screens with the objects 
 | The thin object: no field for what FerroUI stores (section 3.5) | Every element | Partly: the fields of the trees, of layout and of styles are gone |
 | An object without state of the application is not kept, but made again when somebody asks for it | Template parts, plain elements | Next |
 | The collector hears how much native memory left the tree | Elements | In use |
+| The collector hears how many bytes of pixels a program made and gave back, once for each bitmap from 64 KB on, as with the official packages (`has_pixels`) | Bitmaps made with a size | In use |
 | Lists and rare state are made when they are first needed (`ElementExtra`, `Rare`) | Children, classes, handlers | In use |
 
 **Algorithms**

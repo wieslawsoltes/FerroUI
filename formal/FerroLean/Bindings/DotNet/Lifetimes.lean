@@ -107,7 +107,7 @@ def today : List Life := [
     stages := [⟨"held", true⟩, ⟨"given back to its thread", false⟩, gone]
     turns := [⟨0, 1, .collector, "a look after a collection finds the object gone", .any, native "managed_owned" "settle"⟩,
       ⟨1, 2, .dispatcher, "released", .ui, some ⟨"src/FerroUI.CApi.Base/opaque.rs", "give_back"⟩⟩] },
-  { kind := .bitmap, title := "Bitmap", holders := "its .NET object, the drawings that show it", bytes := "4 for each pixel in FerroUI"
+  { kind := .bitmap, title := "Bitmap", holders := "its .NET object, the drawings that show it", bytes := "4 for each pixel in FerroUI, told to the collector from 64 KB on"
     stages := [⟨"held", true⟩, ⟨"handle in the queue", false⟩, gone]
     turns := [⟨0, 1, .asked, "disposed", .any, interop "FerroBound" "Release"⟩,
       ⟨0, 1, .collector, "or a look after a collection finds the object gone", .any, native "managed_owned" "settle"⟩,
