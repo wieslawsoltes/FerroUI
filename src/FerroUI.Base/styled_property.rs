@@ -286,6 +286,10 @@ impl<S: StyledValue> StoredProperty<S> {
                 return box_enum_member(members, index).expect("the index of a member");
             }
         }
+        // Decided when the function is compiled.
+        if let Some(value) = (&stored as &dyn Any).downcast_ref::<bool>() {
+            return crate::property_store::shared_boxes::truth(*value);
+        }
         Rc::new(stored)
     }
 
