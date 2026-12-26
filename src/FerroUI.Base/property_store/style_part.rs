@@ -547,14 +547,25 @@ impl ValueStore {
     #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn current_of(&self, first: &FerroProperty, second: &FerroProperty) -> Option<bool> {
-        if self.has_rare_values() && self.bloom_mask.get() & bloom_bit(second.id()) != 0 { self.current_among_rare(first, second) } else { None }
+        // SAFETY: the store has such values.
+        if self.may_have_where_current(second) { unsafe { self.current_among_rare(first, second) } } else { None }
     }
 
+    /// See [`may_have_where_current`](crate::language_binding::may_have_where_current).
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn may_have_where_current(&self, property: &FerroProperty) -> bool {
+        self.has_rare_values() && self.bloom_mask.get() & bloom_bit(property.id()) != 0
+    }
+
+    /// # Safety
+    /// [`has_rare_values`](Self::has_rare_values).
     #[cfg(feature = "language-binding")]
     #[inline(never)]
-    fn current_among_rare(&self, first: &FerroProperty, second: &FerroProperty) -> Option<bool> {
-        let values = self.rare.get()?.effective_values.borrow();
-        let is_current = |property: &FerroProperty| Self::find(&values, property.id()).is_some_and(|at| values[at].1.is_overriden_current_value());
+    unsafe fn current_among_rare(&self, first: &FerroProperty, second: &FerroProperty) -> Option<bool> {
+        // SAFETY: the caller's, and what is asked of a value here is a word of it.
+        let values = unsafe { self.values_there() };
+        let is_current = |property: &FerroProperty| Self::value_in(values, property.id()).is_some_and(|value| value.is_overriden_current_value());
         if is_current(first) { Some(true) } else { is_current(second).then_some(false) }
     }
 
