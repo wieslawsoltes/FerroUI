@@ -968,6 +968,18 @@ pub(crate) fn ask(number: i64, is_wanted: bool) {
     }
 }
 
+static IS_SAME: OnceLock<fn(&dyn AnyValue, &dyn AnyValue) -> bool> = OnceLock::new();
+
+/// Gives what says whether two values are one object of the other language, which nothing here can tell. The first one stays.
+pub fn compare_by(is_same: fn(&dyn AnyValue, &dyn AnyValue) -> bool) {
+    let _ = IS_SAME.set(is_same);
+}
+
+/// Whether two values are one object of the other language ([`compare_by`]).
+pub fn is_same(one: &dyn AnyValue, other: &dyn AnyValue) -> bool {
+    IS_SAME.get().is_some_and(|is_same| is_same(one, other))
+}
+
 /// [`GivenValues`] the store has.
 pub struct GivenThere {
     object: Ref<FerroObject>,

@@ -4,9 +4,9 @@
 
 use crate::managed::{for_call, managed_of};
 use crate::managed_object::{Form, ManagedObject};
-use crate::managed_resources::{resource, value_of, write, ValueForm};
+use crate::managed_resources::{managed_object, resource, value_of, write, ValueForm};
 use crate::slots::{kind_of, take, Room};
-use crate::store::{both, ferro_avalonia_store_end, given, keep_following, keep_open, net_beside, number_of, own_beside, priority_of, Takes};
+use crate::store::{both, ferro_avalonia_store_end, given, keep_following, keep_open, net_beside, note_equal, number_of, own_beside, priority_of, Takes, EQUAL};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueType};
 use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType, TemplateBinding};
@@ -142,6 +142,7 @@ pub(crate) struct BoundValues {
 
 /// Gives the values .NET has for a source to who asked for them.
 struct Bound<T: 'static> {
+    target: WeakRef<FerroObject>,
     observer: RefCell<Option<Rc<dyn IObserver<T>>>>,
     of: fn(Option<BoxedValue>) -> Option<T>,
     property: &'static FerroProperty,
@@ -150,7 +151,7 @@ struct Bound<T: 'static> {
 }
 
 impl<T: 'static> Takes for Bound<T> {
-    fn take(&self, value: Option<BindingValue<*const c_void>>) {
+    fn take(&self, value: Option<BindingValue<*const c_void>>, is_equal: bool) {
         let Some(value) = value else { return };
         let is_nothing = value.value_type() == BindingValueType::DO_NOTHING;
         let value = match value.to_optional() {
@@ -159,6 +160,9 @@ impl<T: 'static> Takes for Bound<T> {
             None if is_nothing => return,
             None => Some(FerroProperty::unset_value()),
         };
+        if let Some(target) = self.target.upgrade().filter(|_| is_equal) {
+            note_equal(&target, self.property, value.as_deref().and_then(managed_object).as_ref());
+        }
         // Who has the values may end them meanwhile: then .NET gets its object back.
         let observer = self.observer.borrow().clone();
         if let Some((observer, value)) = observer.zip((self.of)(value)) {
@@ -188,7 +192,7 @@ impl BoundValues {
         let target = self.target.upgrade().filter(|_| number != 0);
         // For an object or a property .NET does not know there is nothing to give.
         let Some((target, (data, _))) = target.and_then(|target| managed_of(&target).map(|managed| (target, managed))) else { return Disposable::empty() };
-        let bound = Rc::new(Bound { observer: RefCell::new(Some(observer)), of, property: self.property, number: Cell::new(0), expression: Cell::default() });
+        let bound = Rc::new(Bound { target: self.target.clone(), observer: RefCell::new(Some(observer)), of, property: self.property, number: Cell::new(0), expression: Cell::default() });
         bound.number.set(keep_open(bound.clone(), bound.clone()));
         let mut room: Room = [0; 8];
         let mut followed = Followed::new(bound.number.get(), &mut room);
@@ -198,7 +202,7 @@ impl BoundValues {
         bound.expression.set(followed.expression);
         // The value comes back with the answer: no call of .NET for it.
         if let Some(value) = given(followed.state, followed.value.cast_const()) {
-            bound.take(Some(value));
+            bound.take(Some(value), followed.state == EQUAL);
         }
         bound
     }

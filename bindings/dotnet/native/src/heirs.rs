@@ -438,10 +438,9 @@ pub(crate) fn compare_with_above(this: &FerroObject, net: &'static FerroProperty
     if !is_data_context(net) || this.value_priority(net) >= BindingPriority::Inherited {
         return;
     }
-    let Some((net, parent)) = net.as_styled::<ManagedObject>().zip(this.inheritance_parent()) else { return };
-    let (own, above) = (this.get_value(net), parent.get_value(net));
-    let are_objects = own.form().number != 0 && above.form().number != 0 && own != above;
-    if are_objects && asked_member(this, MEMBER_VISUAL_HAS_DATA_FROM_ABOVE) == Some(true) {
+    let Some(net) = net.as_styled::<ManagedObject>() else { return };
+    let (own, above) = (this.get_value(net), this.inheritance_parent().map_or_else(ManagedObject::default, |parent| parent.get_value(net)));
+    if own.form().number != 0 && own != above && asked_member(this, MEMBER_VISUAL_HAS_DATA_FROM_ABOVE) == Some(true) {
         own.is_equal_to(&above);
     }
 }

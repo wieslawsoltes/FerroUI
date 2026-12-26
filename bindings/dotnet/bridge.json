@@ -3335,7 +3335,8 @@
       {
         "known": "Known(AvaloniaObject)",
         "go": "Go(object, Followed*)",
-        "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
+        "equal": "IsEqual(object?, object?, AvaloniaObject?, int)",
+        "same": "ReferenceEquals(object?, object?)"
       }
     ],
     "Avalonia.Input.Pointer": [

@@ -37,7 +37,7 @@ struct Place {
     extras: Cell<u32>,
     /// The color (ARGB) the property of FerroUI beside the one of .NET gets for the object, with [`IS_COLOR`], or where its text is, with [`IS_TEXT`]
     /// (`changes::text`): .NET wrote it with the object and noted the change (`changes.rs`). 0 where that property has its value. With [`IS_EQUAL`] it is the serial of
-    /// the first object .NET found this one equal to.
+    /// the first object .NET found this one equal to, or 0 for none.
     beside: Cell<u64>,
     /// What the object is for FerroUI, where a style gives it for both.
     native: OnceCell<BoxedValue>,
@@ -122,11 +122,17 @@ impl ManagedObject {
         }
     }
 
-    /// .NET found this object equal to `other`: it takes the place of that without a change. FerroUI calls nothing of .NET to compare two objects.
+    /// .NET found this object equal to `other`, or to the default where that is none: it takes the place of that without a change. FerroUI calls nothing of .NET to
+    /// compare two objects.
     pub(crate) fn is_equal_to(&self, other: &Self) {
-        if let Some((one, other)) = self.place().zip(other.place()) {
-            one.beside.set(IS_EQUAL | other.serial());
+        if let Some(place) = self.place() {
+            place.beside.set(IS_EQUAL | other.serial());
         }
+    }
+
+    /// The serial that equal objects have in common, 0 for none.
+    fn serial(&self) -> u64 {
+        self.place().map_or(0, Place::serial)
     }
 
     /// Where the form is, for .NET to put another object there: the store of the value this is a copy of has the only other one, and nothing came
@@ -184,8 +190,8 @@ impl Drop for ManagedObject {
 
 impl PartialEq for ManagedObject {
     fn eq(&self, other: &Self) -> bool {
-        let is_marked = |one: &Place, other: &Place| (one.beside.get() | other.beside.get()) & IS_EQUAL != 0 && one.serial() == other.serial();
-        self.0 == other.0 || self.form() == other.form() || self.place().zip(other.place()).is_some_and(|(one, other)| is_marked(one, other))
+        let is_marked = |one: &Self| one.place().is_some_and(|place| place.beside.get() & IS_EQUAL != 0);
+        self.0 == other.0 || self.form() == other.form() || (is_marked(self) || is_marked(other)) && self.serial() == other.serial()
     }
 }
 

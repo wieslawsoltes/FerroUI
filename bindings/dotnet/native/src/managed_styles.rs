@@ -10,7 +10,7 @@ use crate::managed_animations::StyleAnimation;
 use crate::managed_binding::{Followed, ManagedBinding, Reference};
 use crate::managed_content::templates_of;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
-use crate::managed_resources::{add_following, provider_of, share_templates};
+use crate::managed_resources::{add_following, managed_object, provider_of, share_templates};
 use crate::slots::{kind_of, take};
 use crate::store::{number_of, own_beside};
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -19,7 +19,7 @@ use ferroui_base::animation::IAnimation;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::styling::{IStyle, Style, Styles};
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, TypeInfo, Upcast};
+use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, TypeInfo, Upcast};
 use ferroui_controls::templates::IDataTemplate;
 use ferroui_capi::{call, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT};
 use std::cell::Cell;
@@ -52,6 +52,8 @@ pub struct KeptCalls {
     pub go: unsafe extern "C" fn(*const Form, *mut Followed),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
     pub equal: unsafe extern "C" fn(*const Form, *const Form, ObjectData, i32) -> bool,
+    /// Whether two are one object.
+    pub same: unsafe extern "C" fn(*const Form, *const Form) -> bool,
 }
 
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
@@ -93,6 +95,7 @@ pub unsafe extern "C" fn ferro_avalonia_kept_calls(calls: *const KeptCalls) {
     // SAFETY: the caller's.
     KEPT.with(|slot| slot.set(Some(unsafe { *calls })));
     ferroui_base::language_binding::ask_by(crate::store::ask);
+    ferroui_base::language_binding::compare_by(is_same);
 }
 
 /// Has a style of .NET ask for its setters when it needs them; called when the object is made, and when its list changed.
@@ -355,6 +358,14 @@ pub(crate) fn are_equal(one: &ManagedObject, other: &ManagedObject) -> bool {
     let (first, second) = (one.form(), other.form());
     // SAFETY: .NET gave the function; both forms live through the call.
     one == other || first.number != 0 && second.number != 0 && for_call(KEPT.with(Cell::get)).is_some_and(|calls| unsafe { (calls.equal)(&first, &second, std::ptr::null_mut(), 0) })
+}
+
+/// Whether two values are one object of .NET, whoever keeps it there.
+fn is_same(one: &dyn AnyValue, other: &dyn AnyValue) -> bool {
+    let Some((one, other)) = managed_object(one).zip(managed_object(other)) else { return false };
+    let (one, other) = (one.form(), other.form());
+    // SAFETY: .NET gave the function; both forms live through the call.
+    one == other || for_call(KEPT.with(Cell::get)).is_some_and(|calls| unsafe { (calls.same)(&one, &other) })
 }
 
 /// What a selector of .NET wants a property to be. Objects are equal as .NET says, which is asked only for two that differ.

@@ -35,7 +35,7 @@ use std::rc::Rc;
 /// What takes the values .NET has for somebody besides the store.
 pub(crate) trait Takes {
     /// The next value; `None`: there are no more.
-    fn take(&self, value: Option<BindingValue<*const c_void>>);
+    fn take(&self, value: Option<BindingValue<*const c_void>>, is_equal: bool);
 
     /// Whether the object that gets the values is gone.
     fn is_over(&self) -> bool {
@@ -404,14 +404,14 @@ fn has_same(this: &FerroObject, own: &'static FerroProperty, change: &FerroPrope
     if (is_inherited || change.priority() == BindingPriority::Unset) && !this.value_is_overridden(change.property()) {
         // .NET has no value of the object itself, so FerroUI keeps none that .NET sent on before. Who holds an inherited one was given it, and
         // this object inherits it there too; a theme of FerroUI has its say again. For a class of its own an application may have another default.
-        clear(this, own, !change.is_inherited_value_change());
+        clear_with(this, own, !change.is_inherited_value_change());
         return this.value_priority(own) != BindingPriority::Unset || object.is_some() || this.get_value_untyped(own).value_eq(&*this.get_value_untyped(change.property()));
     }
     let Some(object) = object else { return false };
     // Under a value of the object itself that is gone a style has its say again, which gave its own to both, or a template: what .NET sent on before goes here, too.
     let gives_both = object.native().is_some() || object.form().number == 0 && change.priority() == BindingPriority::Template;
     if change.priority() > BindingPriority::LocalValue && gives_both && !this.value_is_overridden(change.property()) {
-        clear(this, own, true);
+        clear_with(this, own, true);
     }
     is_there(this, own, object, change.priority())
 }
@@ -435,6 +435,11 @@ fn clear(this: &FerroObject, own: &'static FerroProperty, with_current: bool) {
         this.clear_value_untyped(own);
         shown::is_no_more_kept(this, own);
     }
+}
+
+/// [`clear`] as a part of a change of .NET's property, which says what is shown then: that of FerroUI's does not go back there.
+fn clear_with(this: &FerroObject, own: &'static FerroProperty, with_current: bool) {
+    taking(this, own, || clear(this, own, with_current));
 }
 
 /// Runs a write of .NET, and has the property of FerroUI beside the one it is for follow when the value is the same after it, which nobody is
@@ -567,7 +572,7 @@ pub(crate) fn keep_open(next: Rc<dyn Takes>, lease: Rc<dyn IDisposable>) -> i64 
 struct WhileThere(WeakRef<FerroObject>);
 
 impl Takes for WhileThere {
-    fn take(&self, _: Option<BindingValue<*const c_void>>) {}
+    fn take(&self, _: Option<BindingValue<*const c_void>>, _: bool) {}
 
     fn is_over(&self) -> bool {
         self.0.upgrade().is_none()
@@ -1116,7 +1121,11 @@ pub(crate) const EQUAL: i32 = 4;
 /// .NET found an object equal to the one a property has, whose place it takes now.
 pub(crate) fn note_equal(this: &FerroObject, property: &'static FerroProperty, object: Option<&ManagedObject>) {
     if let Some((property, object)) = property.as_styled::<ManagedObject>().zip(object) {
-        this.with_value(property, |there| object.is_equal_to(there));
+        // Where .NET's property has none, FerroUI's may have the equal one.
+        let is_there = this.with_value(property, |there| there.form().number != 0) || !is_beside(this, property.as_property());
+        if is_there {
+            this.with_value(property, |there| object.is_equal_to(there));
+        }
     }
 }
 
@@ -1136,7 +1145,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
     let status = match next {
         // The object is gone, or its store ended the source: .NET takes back what it gave.
         None => return 1,
-        Some(Next::Kept(next)) => call(|| next.take(given(state, value))),
+        Some(Next::Kept(next)) => call(|| next.take(given(state, value), state == EQUAL)),
         Some(Next::Given(there, kind, mut before)) => {
             let mut write = || {
                 call(|| match state {

@@ -410,6 +410,9 @@ pub fn boxed_reference_equals(a: &BoxedValue, b: &BoxedValue) -> bool {
 
     match (ValueTypes::as_object(a), ValueTypes::as_object(b)) {
         (Some(a), Some(b)) => a.ptr_eq(&b),
+        #[cfg(feature = "language-binding")]
+        _ => ferroui_base::language_binding::is_same(a, b),
+        #[cfg(not(feature = "language-binding"))]
         _ => false,
     }
 }
