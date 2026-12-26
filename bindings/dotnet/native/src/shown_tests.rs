@@ -2,20 +2,23 @@
 //! A current value .NET gives a property of FerroUI is over when who gives that one its value gives it another one.
 
 use super::*;
+use crate::heirs::Heirs;
 use crate::managed::tests::{class, make, Element};
 use crate::managed_calls::ManagedCallbacks;
-use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, PLACE_BITS};
+use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Form, PLACE_BITS};
 use crate::records::record_of;
-use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty};
-use crate::store::{FERRO_AVALONIA_TOLD, TOLD_NUMBERS};
+use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty};
+use crate::store::{EQUAL, FERRO_AVALONIA_TOLD, TOLD_NUMBERS, WEAKER};
+use ferroui_base::animation::{Animatable, IClock, ITransition, Transitions};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::IBrush;
+use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::styling::{Selectors, Setter, Style};
-use ferroui_base::StyledElement;
+use ferroui_base::{FerroObjectExtensions, StyledElement};
 use ferroui_base::Visual;
 use ferroui_capi::FerroStatus;
 use ferroui_controls::documents::TextElement;
-use ferroui_controls::Border;
+use ferroui_controls::{Border, Control};
 use std::ffi::c_void;
 use std::ptr::null_mut;
 use std::rc::Rc;
@@ -29,6 +32,8 @@ ferroui_base::ferro_thread_local! {
     /// What .NET does when it hears the next change, or a later one: how many come before that.
     static THEN: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
     static LATER: Cell<usize> = const { Cell::new(0) };
+    /// How many heard a change with others.
+    static LISTED: Cell<usize> = const { Cell::new(0) };
 }
 
 unsafe extern "C" fn hear(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
@@ -52,6 +57,23 @@ unsafe extern "C" fn hear(data: *mut c_void, _: i32, _: i32, flags: i32, values:
     }
 }
 
+/// Tells those that inherit a value as .NET does it (`ValueInherited`), with the function that hears the others.
+unsafe extern "C" fn hear_inherited(_: *mut c_void, property: i32, heirs: *const c_void) {
+    let heirs = heirs.cast_mut().cast::<Heirs>();
+    let hear = crate::managed::callbacks().unwrap().value_changed;
+    // SAFETY: the list and what it names live through the call.
+    unsafe {
+        LISTED.set(LISTED.get() + (*heirs).count as usize);
+        let form = |form: &crate::managed_object::Form| [form.number, form.serial, 0, 0];
+        let (values, version) = ([form(&(*heirs).before), form(&(*heirs).now)], (*heirs).version());
+        while (*heirs).told < (*heirs).count && (*heirs).version() == version {
+            let record = *(*heirs).records.add((*heirs).told as usize);
+            (*heirs).told += 1;
+            hear((*record).data.get(), property, BindingPriority::Inherited as i32, 1 | 2 | GIVEN as i32, values.as_ptr().cast());
+        }
+    }
+}
+
 /// What .NET makes of a value of FerroUI: always the same object.
 const MADE: Value = 1 << 34;
 
@@ -70,7 +92,7 @@ fn heard(data: usize, before: Value, after: Value) {
 /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
 pub(crate) fn net_hears_what_a_property_shows() {
     assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
-    let calls = ManagedCallbacks { value_changed: hear, given_back: make_one, ..ManagedCallbacks::none() };
+    let calls = ManagedCallbacks { value_changed: hear, value_inherited: hear_inherited, given_back: make_one, ..ManagedCallbacks::none() };
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     let (owner, name, none) = ("Avalonia.Controls.Documents.TextElement", "Foreground", [0u64; 4]);
@@ -100,10 +122,11 @@ pub(crate) fn net_hears_what_a_property_shows() {
     let give_to = move |at: *const FerroObject, number: Value| unsafe { assert_eq!(ferro_avalonia_slot_write(at, address, kind, form_of(number).as_ptr().cast(), 0, null_mut()), FERRO_OK) };
     let give_net = |number: Value| give_to(above.at(), number);
     // SAFETY: as above, and what the object is in FerroUI.
-    let give_both = |number: Value, color: u32| unsafe {
+    let give_both_to = move |at: *const FerroObject, number: Value, color: u32| unsafe {
         let beside = Counterpart { property: own.as_property(), id: 0, kind: 1, length: 0, value: color.into() };
-        assert_eq!(ferro_avalonia_slot_write_both(above.at(), of.address, form_of(number).as_ptr().cast(), &beside, false, null_mut()), FERRO_OK);
+        assert_eq!(ferro_avalonia_slot_write_both(at, address, form_of(number).as_ptr().cast(), &beside, false, null_mut()), FERRO_OK);
     };
+    let give_both = |number: Value, color: u32| give_both_to(above.at(), number, color);
     // SAFETY: as above.
     let clear = |one: &Element| unsafe { assert_eq!(ferro_avalonia_slot_clear(one.at(), of.address, null_mut()), FERRO_OK) };
     let (green, red) = (0xff00_ff00, 0xffff_0000);
@@ -173,11 +196,6 @@ pub(crate) fn net_hears_what_a_property_shows() {
     theme.unwrap().dispose();
     all_heard(of_ferro(green), 0);
     assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "nothing waits");
-    let border = crate::store::tests::place_of("Avalonia.Controls.Border", "BorderBrush", 8 | 32, 91);
-    a_state_ends_a_current_value(&calls, &of, &border);
-    both_have_what_a_write_leaves(&calls);
-    // SAFETY: the functions live as long as the process.
-    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
 
     // A current value is over when a theme gives FerroUI's property another one, also where nobody hears the object itself: it is read there. Those below hear what they had
     // before, and what the theme gives.
@@ -205,6 +223,14 @@ pub(crate) fn net_hears_what_a_property_shows() {
         assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "nothing waits");
     }
     record_of(&above.object).unwrap().class.set(0);
+    let border = crate::store::tests::place_of("Avalonia.Controls.Border", "BorderBrush", 8 | 32, 91);
+    a_state_ends_a_current_value(&calls, &of, &border);
+    who_hears_in_ferro_hears_a_write_once(&calls, &of, &border);
+    both_have_what_a_write_leaves(&calls);
+    two_properties_are_heard_as_one(&calls);
+    an_equal_data_context_is_no_update(&calls);
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     notes_are_those_of_a_list(net, own.as_property(), &form_of);
 
     // A current value of .NET is over when a theme gives FerroUI's property another one, and not before.
@@ -343,7 +369,7 @@ pub(crate) fn net_hears_what_a_property_shows() {
         let beside = Counterpart { property: own.as_property(), id: 0, kind: 1, length: 0, value: red.into() };
         // SAFETY: as above.
         unsafe { assert_eq!(ferro_avalonia_slot_write_both(last.at(), of.address, form_of(both).as_ptr().cast(), &beside, is_current, null_mut()), FERRO_OK) };
-        give_both(other, 0xff00_00ff);
+        give_both(other, blue);
         let has = (last.object.with_value(net, |object| object.form().serial as Value), last.object.get_value(own).map(|brush| brush.as_solid_color_brush().unwrap().color().to_uint32()));
         assert_eq!(has, (both, Some(red)), "{is_current}");
         clear(last);
@@ -468,7 +494,7 @@ fn value_of_color(color: u32) -> Value {
 
 /// .NET hears a change, step by step as `StyledProperty.ValueChanged` in `AvaloniaPropertyRuntime.cs`, and `Shown` and `ValueChanged` of `AvaloniaObjectRuntime.cs`. What these do besides
 /// has no place here:
-/// - the priority of a change, and who of .NET hears it (`IsForHearers`, `IsHeard`, `TellHearers`): here one hears all of them;
+/// - the priority of a change, and who of .NET hears it (`IsForHearers`, `IsHeard`, `TellHearers`): here one hears all of them, but those of an object nobody of .NET hears;
 /// - what is only for an animated value (`IsInFerro`), for an element (`ElementValueChanged`) and for the parts of a collection (`GivesParts`): these are brushes, which nothing animates;
 /// - that .NET's objects may be equal without being one, that values may be no objects, and the default of a class: a brush of a table of its own has no equal, and none is the default.
 unsafe extern "C" fn hear_and_send_on(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
@@ -517,7 +543,8 @@ unsafe extern "C" fn hear_and_send_on(data: *mut c_void, _: i32, _: i32, flags: 
         follow_one(&object, new);
         now = shows_now(&object);
     }
-    if old != now {
+    // One whose class does not hear the property was told so that the other one follows (`is_followed` in `store.rs`): in .NET nobody hears that.
+    if old != now && !crate::store::hearing(&object, object_beside(drawn().as_property()).unwrap().as_property()).2 {
         told_of(at, old, now, shows_now(&object));
     }
 }
@@ -527,10 +554,19 @@ fn drawn() -> &'static StyledProperty<Option<Rc<dyn IBrush>>> {
     if IS_INHERITED.get() { TextElement::foreground_property() } else { Border::border_brush_property() }
 }
 
+/// What .NET makes of a brush of FerroUI (`given_back`): the object with the number its colour says.
+unsafe extern "C" fn make_same(_: *mut c_void, _: i32, value: *const c_void) -> i32 {
+    // SAFETY: the value is a form, which lives through the call.
+    let form = unsafe { &mut *value.cast_mut().cast::<ValueForm>() };
+    let value = if form.what == 0 { 0 } else { value_of_color(form.value as u32) };
+    form.object = if value == 0 { Form::default() } else { Form { number: (value as u64) << PLACE_BITS | 1, serial: value as u64 } };
+    2
+}
+
 /// What the property of .NET shows, as .NET reads it.
 fn shows_now(object: &FerroObject) -> Value {
     let own = drawn();
-    let net = net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap();
+    let net = object_beside(own.as_property()).unwrap();
     match shown(object, net, own.as_property()) {
         Shown::OfNet(object) => object.form().serial as Value,
         Shown::OfFerro(_) => draws_now(object),
@@ -539,7 +575,18 @@ fn shows_now(object: &FerroObject) -> Value {
 
 /// What FerroUI draws with.
 fn draws_now(object: &FerroObject) -> Value {
-    object.get_value(drawn()).map_or(0, |brush| value_of_color(brush.as_solid_color_brush().unwrap().color().to_uint32()))
+    brush_value(&object.get_value(drawn()))
+}
+
+fn brush_value(brush: &Option<Rc<dyn IBrush>>) -> Value {
+    brush.as_ref().map_or(0, |brush| value_of_color(brush.as_solid_color_brush().unwrap().color().to_uint32()))
+}
+
+/// How a write of .NET reaches FerroUI (`AvaloniaObject.WriteInFerro`): both properties get the value in one call, or .NET's alone, where FerroUI hears that at once.
+#[derive(Clone, Copy, PartialEq)]
+enum Way {
+    Both,
+    Alone,
 }
 
 /// The value of .NET in FerroUI (`AvaloniaObject.Beside`): a colour, or none that is a value.
@@ -566,21 +613,172 @@ fn answered_in_net(object: &FerroObject, write: impl FnOnce(*mut u64) -> FerroSt
     status == FERRO_AVALONIA_TOLD
 }
 
-/// Gives an object a value of .NET, its own or a current one, where .NET hears the property (`AvaloniaObject.WriteInFerro`): both properties get it in one call. Whether the change waited
-/// for the end of the write. The shorter ways of `AvaloniaObject.Write`, for a value in the place of one that is there, are those of own test 164, and where FerroUI hears .NET's property
-/// itself, .NET writes that alone.
-fn give_one(object: &FerroObject, value: Value, is_current: bool) -> bool {
-    let (net, form) = (net_beside(drawn().as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap(), if value == 0 { [0; 4] } else { [(value as u64) << PLACE_BITS | 1, value as u64, 0, 0] });
-    answered_in_net(object, |told| {
+/// Gives an object a value of .NET, its own or a current one, where .NET hears the property. The shorter ways of `AvaloniaObject.Write`, for a value in the place of one that is there, are
+/// those of own test 164.
+fn give_in(way: Way, object: &FerroObject, value: Value, is_current: bool) -> bool {
+    let (net, form) = (object_beside(drawn().as_property()).unwrap(), if value == 0 { [0; 4] } else { [(value as u64) << PLACE_BITS | 1, value as u64, 0, 0] });
+    answered_in_net(object, |told| match way {
         // SAFETY: the addresses are those of an object, its property and a form.
-        unsafe { ferro_avalonia_slot_write_both(object, net.as_property(), form.as_ptr().cast(), &counterpart(value), is_current, told) }
+        Way::Both => unsafe { ferro_avalonia_slot_write_both(object, net.as_property(), form.as_ptr().cast(), &counterpart(value), is_current, told) },
+        // SAFETY: as above.
+        Way::Alone => unsafe { ferro_avalonia_slot_write(object, net.as_property(), 13, form.as_ptr().cast(), is_current.into(), told) },
     })
+}
+
+fn give_one(object: &FerroObject, value: Value, is_current: bool) {
+    give_in(Way::Both, object, value, is_current);
 }
 
 /// Takes the value of an object away (`ValueStore.ClearValue`).
 fn clear_one(object: &FerroObject) {
     // SAFETY: the addresses are those of an object and its property.
-    answered_in_net(object, |told| unsafe { ferro_avalonia_slot_clear(object, net_beside(drawn().as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap().as_property(), told) });
+    answered_in_net(object, |told| unsafe { ferro_avalonia_slot_clear(object, object_beside(drawn().as_property()).unwrap().as_property(), told) });
+}
+
+/// What an element is told of its data context, with its number: that an update begins or ends, or its value before and the new one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Data {
+    Begins(usize),
+    Ends(usize),
+    Is(usize, Value, Value),
+}
+
+ferroui_base::ferro_thread_local! {
+    static DATA: RefCell<Vec<Data>> = const { RefCell::new(Vec::new()) };
+    /// What .NET answers when it is asked for the value from above.
+    static IS_ABOVE: Cell<bool> = const { Cell::new(false) };
+}
+
+unsafe extern "C" fn hear_update(data: *mut c_void, what: i32, _: *const c_void, _: *const c_void, _: *const c_void) {
+    match what {
+        crate::managed_trees::DATA_CONTEXT_BEGINS => DATA.with(|all| all.borrow_mut().push(Data::Begins(data as usize))),
+        crate::managed_trees::DATA_CONTEXT_ENDS => DATA.with(|all| all.borrow_mut().push(Data::Ends(data as usize))),
+        _ => {}
+    }
+}
+
+/// The object of .NET that is the data context in FerroUI too, or none (`AvaloniaObject.Beside`).
+fn data_beside(is_there: bool) -> Counterpart {
+    Counterpart { property: StyledElement::data_context_property().as_property(), id: 0, kind: if is_there { 8 } else { 0 }, length: 0, value: 0 }
+}
+
+/// The number of the data context in the test.
+const DATA_CONTEXT: i32 = 94;
+
+/// Hears a data context as [`hear_and_send_on`] does a brush: FerroUI's property gets what .NET's has, unless that is given already.
+unsafe extern "C" fn hear_data(data: *mut c_void, number: i32, _: i32, flags: i32, values: *const c_void) {
+    // SAFETY: FerroUI gives eight numbers.
+    let values: &[u64; 8] = unsafe { &*values.cast() };
+    if number != DATA_CONTEXT || flags & (NUMBERED | NUMBERED << 1) != 0 {
+        return;
+    }
+    let (old, new) = (values[1] as Value, values[5] as Value);
+    if flags & GIVEN as i32 == 0 && (old != new || flags & WEAKER != 0) {
+        let object = ALL.with(|all| all.borrow().iter().find(|(known, _)| *known == data as usize).unwrap().1.clone());
+        let net = if new == 0 { std::ptr::null() } else { object_beside_data().as_property() as *const FerroProperty };
+        // SAFETY: the addresses are those of an object and a property.
+        assert_eq!(unsafe { ferro_avalonia_slot_write_both(&*object, net, std::ptr::null(), &data_beside(new != 0), false, null_mut()) }, FERRO_OK);
+    }
+    if old != new {
+        DATA.with(|all| all.borrow_mut().push(Data::Is(data as usize, old, new)));
+    }
+}
+
+unsafe extern "C" fn has_from_above(_: *mut c_void, member: i32) -> bool {
+    member == crate::managed_events::MEMBER_VISUAL_HAS_DATA_FROM_ABOVE && IS_ABOVE.get()
+}
+
+/// An object .NET finds equal to the data context of an element takes its place, and no update begins: neither where it is given, once or again and as a current one, nor where a clear brings it
+/// back from above. The store of the original compares before it tells.
+fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
+    use Data::{Begins, Ends, Is};
+    let calls = ManagedCallbacks { value_changed: hear_data, tree: hear_update, member_is: has_from_above, ..*calls };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let (owner, name, none) = ("Avalonia.StyledElement", "DataContext", [0u64; 4]);
+    let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags: 1 | 8 | 32, number: DATA_CONTEXT };
+    let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
+    // SAFETY: the names have their lengths, the default is no object, and there is room for the answer.
+    let of = unsafe {
+        assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+        place.assume_init().slot
+    };
+    let all: Vec<Element> = (0..3).map(|_| make(class("Border", crate::managed_calls::HOOK_DATA_CONTEXT))).collect();
+    for pair in all.windows(2) {
+        let child = pair[1].object.downcast_ref::<Control>().unwrap().to_ref();
+        pair[0].object.downcast_ref::<Border>().unwrap().set_child(Some(child));
+    }
+    ALL.with(|known| *known.borrow_mut() = all.iter().map(|one| (one.data, one.object.clone())).collect());
+    let [top, one, below] = [0, 1, 2].map(|at| all[at].data);
+    // One call gives both properties another object, and an equal one goes to .NET's alone (`AvaloniaObject.WriteInFerro`).
+    // SAFETY: the addresses are those of an object, its property and a form.
+    let give = |at: usize, number: Value, how: i32| unsafe {
+        let form = [(number as u64) << PLACE_BITS | 1, number as u64, 0, 0];
+        let status = if how & EQUAL != 0 {
+            ferro_avalonia_slot_write(all[at].at(), of.address, of.kind, form.as_ptr().cast(), how, null_mut())
+        } else {
+            ferro_avalonia_slot_write_both(all[at].at(), of.address, form.as_ptr().cast(), &data_beside(true), how == 1, null_mut())
+        };
+        assert_eq!(status, FERRO_OK);
+        DATA.take()
+    };
+    // SAFETY: as above.
+    let clear = |at: usize| unsafe {
+        assert_eq!(ferro_avalonia_slot_clear(all[at].at(), of.address, null_mut()), FERRO_OK);
+        DATA.take()
+    };
+    let has = |at: usize| {
+        let mut room = [0u64; 4];
+        // SAFETY: there is room for a value of every kind.
+        unsafe { ferro_avalonia_slot_read(all[at].at(), of.address, of.kind, room.as_mut_ptr().cast()) };
+        room[1] as Value
+    };
+    DATA.take();
+    let changes = |before: Value, after: Value| vec![Begins(one), Begins(below), Is(one, before, after), Is(below, before, after), Ends(below), Ends(one)];
+    assert_eq!(give(1, 11, 0), changes(0, 11));
+    // Equal to an equal one is equal, too.
+    for number in [12, 13, 14] {
+        assert_eq!(give(1, number, EQUAL), [], "{number}");
+        assert_eq!([has(1), has(2)], [number; 2], "the new object has the place");
+    }
+    assert_eq!(give(1, 21, 0), changes(14, 21));
+    assert_eq!(give(1, 22, EQUAL | 1), []);
+    assert_eq!((has(2), all[1].object.value_is_overridden(object_beside_data().as_property())), (22, true));
+    assert_eq!(clear(1), [Is(one, 22, 0), Begins(below), Is(below, 22, 0), Ends(below)], "the object itself loses its value, which is no update of it");
+    assert_eq!(clear(1), []);
+
+    // The one it has from above.
+    let from_above = |before: Value, after: Value, count: usize| -> Vec<Data> {
+        let hear = &[top, one, below][..count];
+        hear.iter().map(|at| Begins(*at)).chain(hear.iter().map(|at| Is(*at, before, after))).chain(hear.iter().rev().map(|at| Ends(*at))).collect()
+    };
+    assert_eq!(give(0, 31, 0), from_above(0, 31, 3));
+    assert_eq!(give(1, 32, EQUAL), []);
+    assert_eq!([has(0), has(1), has(2)], [31, 32, 32]);
+    IS_ABOVE.set(true);
+    assert_eq!(clear(1), []);
+    assert_eq!([has(0), has(1), has(2)], [31; 3]);
+    IS_ABOVE.set(false);
+    assert_eq!(give(1, 33, EQUAL), []);
+    assert_eq!(give(0, 41, 0), from_above(31, 41, 1), "what the object was given stays when that from above is another one");
+    assert_eq!([has(0), has(1), has(2)], [41, 33, 33]);
+    assert_eq!(clear(1), [Is(one, 33, 41), Begins(below), Is(below, 33, 41), Ends(below)]);
+
+    // What FerroUI gives, as an item is to its container, is what .NET shows from there on: whatever update began there with a change from above is over then.
+    all[1].object.set_value(StyledElement::data_context_property(), Some(Rc::new(1.0) as BoxedValue));
+    DATA.take();
+    let told = give(0, 51, 0);
+    let count = |one: Data| told.iter().filter(|told| **told == one).count();
+    assert_eq!([top, one, below].map(|at| count(Begins(at))), [top, one, below].map(|at| count(Ends(at))), "{told:?}");
+    assert!(!told.iter().any(|told| matches!(told, Is(at, ..) if *at != top)), "{told:?}");
+    ALL.take();
+    all.iter().for_each(Element::release);
+    crate::slots::DATA_CONTEXT_OF_NET.with(|known| known.set(None));
+}
+
+/// The property of .NET beside the data context.
+fn object_beside_data() -> &'static StyledProperty<ManagedObject> {
+    object_beside(StyledElement::data_context_property().as_property()).unwrap()
 }
 
 /// What an object has for a property: nothing, a value from above, its own, a current one, or one of a theme.
@@ -598,13 +796,13 @@ fn kind_of_value(object: &FerroObject, property: &'static FerroProperty) -> &'st
 /// gave the element a value before or not, and whether somebody hears the property of the element, or only who inherits it. The state of an element with a current value is told by
 /// a look at all its values, in which FerroUI does not know what comes next.
 fn a_state_ends_a_current_value(calls: &ManagedCallbacks, foreground: &SlotProperty, border: &SlotProperty) {
-    let calls = ManagedCallbacks { value_changed: hear_and_send_on, ..*calls };
+    let calls = ManagedCallbacks { value_changed: hear_and_send_on, given_back: make_same, ..*calls };
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     let (red, green, blue) = (10, 1001, 1002);
     let wrong: RefCell<Vec<String>> = RefCell::default();
-    for case in 0..8 {
-        let [is_inherited, has_base, is_heard] = [1, 2, 4].map(|bit| case & bit == 0);
+    for case in 0..16 {
+        let [is_inherited, has_base, is_heard, is_both] = [1, 2, 4, 8].map(|bit| case & bit == 0);
         IS_INHERITED.set(is_inherited);
         let (own, of) = (drawn(), if is_inherited { foreground } else { border });
         let elements: Vec<Element> = (0..2).map(|_| make(class("Border", 0))).collect();
@@ -632,18 +830,19 @@ fn a_state_ends_a_current_value(calls: &ManagedCallbacks, foreground: &SlotPrope
                 wrong.borrow_mut().push(format!("{case}: {before} to {after}: {is:?}, not {should:?}; own {} net {}", kind_of_value(one, own), kind_of_value(one, net_beside(own.as_property()).unwrap())));
             }
         };
+        let way = if is_both { Way::Both } else { Way::Alone };
         let base = if has_base { green } else { 0 };
         assert_eq!(shows_now(one), base);
-        give_one(one, red, true);
+        give_in(way, one, red, true);
         told(base, red);
         element.classes().add("on");
         told(red, blue);
         if one.value_is_overridden(own.as_property()) {
             wrong.borrow_mut().push(format!("{case}: the current value is not over"));
         }
-        give_one(one, red, true);
+        give_in(way, one, red, true);
         told(blue, red);
-        // It was given over the value of this very rule: that ends it neither when it goes nor when it comes back. The official packages 12.2.2 do the same in each step of the eight cases.
+        // It was given over the value of this very rule: that ends it neither when it goes nor when it comes back. The official packages 12.2.2 do the same in each step.
         element.classes().remove("on");
         told(red, red);
         element.classes().add("on");
@@ -660,10 +859,118 @@ fn a_state_ends_a_current_value(calls: &ManagedCallbacks, foreground: &SlotPrope
     IS_INHERITED.set(true);
 }
 
-/// Both properties end with one value and one kind, those of a program with one property: for every state before a write, each value and kind that
-/// is written, everything a handler may do meanwhile, and a change that is told at once or when the write is over (`SecondHalves.lean`).
+/// The value of a property in FerroUI, where the default of an inherited one is a black brush and not none: a change from the one to the other is a change there. For .NET none is the
+/// default here ([`hear_and_send_on`]), and hears nothing of it.
+fn with_the_default(value: &BoxedValue) -> Value {
+    let brush: &Option<Rc<dyn IBrush>> = (**value).as_any().downcast_ref().unwrap();
+    if brush.is_some() && brush_value(brush) == 0 { BLACK } else { brush_value(brush) }
+}
+
+const BLACK: Value = 5000;
+
+/// A transition that notes from what to what it is asked to go, and lets the value change at once.
+struct Noted(Rc<dyn Fn(Value, Value)>);
+
+impl ITransition for Noted {
+    fn apply(&self, _: &Animatable, _: Rc<dyn IClock>, old: &BoxedValue, new: &BoxedValue) -> Rc<dyn IDisposable> {
+        (self.0)(with_the_default(old), with_the_default(new));
+        Disposable::empty()
+    }
+
+    fn property(&self) -> &'static FerroProperty {
+        drawn().as_property()
+    }
+
+    fn set_property(&self, _: &'static FerroProperty) {
+        unreachable!("it has one")
+    }
+}
+
+/// Who hears a property in FerroUI, a class, a handler, a style that asks for the value, a binding to it, or a transition, hears what .NET writes there once, with the value before and
+/// the new one, whether somebody hears it in .NET too or not. .NET is asked nothing about its own write ([`own_changed`]), and that is about .NET alone.
+fn who_hears_in_ferro_hears_a_write_once(calls: &ManagedCallbacks, foreground: &SlotProperty, border: &SlotProperty) {
+    let calls = ManagedCallbacks { value_changed: hear_and_send_on, ..*calls };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let mut wrong: Vec<String> = Vec::new();
+    for (who, case) in ["a class", "a handler", "a style", "a binding", "a transition"].into_iter().flat_map(|who| (0..4).map(move |case| (who, case))) {
+        let [is_inherited, is_heard] = [1, 2].map(|bit| case & bit == 0);
+        IS_INHERITED.set(is_inherited);
+        let (own, of) = (drawn(), if is_inherited { foreground } else { border });
+        let elements: Vec<Element> = (0..2).map(|_| make(class("Border", 0))).collect();
+        ALL.with(|all| *all.borrow_mut() = elements.iter().map(|one| (one.data, one.object.clone())).collect());
+        let (one, other) = (&elements[0].object, &elements[1].object);
+        if !is_heard {
+            record_of(one).unwrap().class.set(13);
+            // SAFETY: the addresses are those of an object, a property and its answers.
+            unsafe { crate::changes::ferro_avalonia_quiet(elements[0].at(), of.address, of.answers, of.kind, 0) };
+        }
+        let noted: Rc<RefCell<Vec<[Value; 2]>>> = Rc::default();
+        let note: Rc<dyn Fn(Value, Value)> = Rc::new({ let noted = noted.clone(); move |old, new| noted.borrow_mut().push([old, new]) });
+        let tells = |note: Rc<dyn Fn(Value, Value)>| move |change: &FerroPropertyChangedEventArgs<'_>| {
+            let value = |value: Option<&dyn std::any::Any>| value.and_then(|value| boxed_value(change.property(), value)).map_or(0, |value| with_the_default(&value));
+            note(value(change.old_value()), value(Some(change.new_value())));
+        };
+        let (mut hears, mut bound) = (Vec::new(), None);
+        match who {
+            "a class" => {
+                let (tell, at) = (tells(note), one.to_weak());
+                hears.push(own.as_property().changed().add_class_handler::<Border>(move |_, change| if at.upgrade().is_some_and(|at| std::ptr::eq(&*at, change.sender())) { tell(change) }));
+            }
+            "a handler" => hears.push(one.property_changed_for(own.as_property().id(), tells(note))),
+            "a style" => {
+                let element = one.downcast_ref::<StyledElement>().unwrap();
+                let brush = Some(crate::backend::cached_solid_brush(color_of(10)));
+                element.styles().add(Style::with_setters(Selectors::of_type::<Border>().property_equals(own, brush), [Setter::new(Visual::opacity_property(), 0.5)]));
+                element.apply_styling();
+                let of_opacity = move |value: Option<&dyn std::any::Any>| value.map_or(100, |value| (value.downcast_ref::<f64>().unwrap() * 100.0) as Value);
+                hears.push(one.property_changed_for(Visual::opacity_property().id(), move |change| note(of_opacity(change.old_value()), of_opacity(Some(change.new_value())))));
+            }
+            "a binding" => {
+                bound = Some(other.bind(own, one.get_observable(own), BindingPriority::LocalValue));
+                hears.push(other.property_changed_for(own.as_property().id(), tells(note)));
+            }
+            _ => {
+                let element = one.downcast_ref::<Animatable>().unwrap();
+                element.set_transitions(Some(Transitions::from_items([Rc::new(Noted(note)) as Rc<dyn ITransition>])));
+                element.enable_transitions();
+            }
+        }
+        noted.take();
+        TOLD_OF.take();
+        let nothing = if is_inherited { BLACK } else { 0 };
+        let (mut before, mut drawn_before) = (0, nothing);
+        for (step, (value, is_current)) in [(Some(10), false), (Some(20), false), (Some(10), true), (Some(30), true), (None, false), (Some(0), false), (None, false)].into_iter().enumerate() {
+            match value {
+                Some(value) => _ = give_one(one, value, is_current),
+                None => clear_one(one),
+            }
+            let (after, drawn_after) = (value.unwrap_or(0), value.unwrap_or(nothing));
+            let half = |value: Value| if value == 10 { 50 } else { 100 };
+            let should = [if who == "a style" { [half(before), half(after)] } else { [drawn_before, drawn_after] }];
+            let is_change = should[0][0] != should[0][1];
+            let has_noted = noted.take();
+            if has_noted != should[..usize::from(is_change)] {
+                wrong.push(format!("{who}, {case}, step {step}: {has_noted:?}, not {:?}", &should[..usize::from(is_change)]));
+            }
+            let told = TOLD_OF.take().into_iter().filter(|(at, _)| *at == 0).collect::<Vec<_>>();
+            if told != [(0, [before, after, after])][..usize::from(is_heard && before != after)] || [shows_now(one), draws_now(one)] != [after; 2] {
+                wrong.push(format!("{who}, {case}, step {step}, from {before} to {after}: told {told:?}, shows {}, draws {}", shows_now(one), draws_now(one)));
+            }
+            (before, drawn_before) = (after, drawn_after);
+        }
+        drop((hears, bound));
+        ALL.take();
+        elements.iter().for_each(Element::release);
+    }
+    IS_INHERITED.set(true);
+    assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// Both properties end with one value and one kind, those of a program with one property, and .NET hears what that hears: for every state before a write, each value and kind that
+/// is written, everything a handler may do meanwhile, and each way the change is told (`SecondHalves.lean`).
 fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
-    const STARTS: [&str; 14] = [
+    const STARTS: [&str; 18] = [
         "nothing",
         "inherited",
         "own",
@@ -678,10 +985,14 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
         "current, FerroUI's own",
         "FerroUI's alone, current",
         "inherited, FerroUI's alone, current",
+        "a class over own",
+        "a class over current",
+        "a class over current, theme",
+        "a class with none over current",
     ];
     const DOES: [&str; 6] = ["nothing", "own", "none", "clear", "current", "none as current"];
-    const TOLD: [&str; 2] = ["told at the end", "told at once"];
-    let calls = ManagedCallbacks { value_changed: hear_and_send_on, ..*calls };
+    const TOLD: [&str; 3] = ["told at the end", "told at once", "told at once, .NET's property alone"];
+    let calls = ManagedCallbacks { value_changed: hear_and_send_on, given_back: make_same, ..*calls };
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     let brush = |value: Value| Some(crate::backend::cached_solid_brush(color_of(value)));
@@ -692,8 +1003,8 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
         }
         IS_INHERITED.set(is_inherited);
         let own = drawn();
-        let net = net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap();
-        for (is_current, value, how, does) in (0..DOES.len() * 16).map(|at| (at & 1 == 1, [30, 10, 5, 0][at >> 1 & 3], at >> 3 & 1, at >> 4)) {
+        let net = object_beside(own.as_property()).unwrap();
+        for (is_current, value, how, does) in (0..DOES.len() * 24).map(|at| (at & 1 == 1, [30, 10, 5, 0][at >> 1 & 3], at / 8 % 3, at / 24)) {
             let run = |is_plain: bool| {
                 let elements: Vec<Element> = (0..2).map(|_| make(class("Border", 0))).collect();
                 ALL.with(|all| *all.borrow_mut() = elements.iter().map(|one| (one.data, one.object.clone())).collect());
@@ -701,22 +1012,16 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
                 let one = &elements[1].object;
                 plain_move(1, 0);
                 one.set_inheritance_parent(elements[0].object.clone());
-                let give = |at: usize, value: Value, is_current: bool| {
-                    if is_plain {
-                        plain_give(at, value, is_current);
-                    } else {
-                        give_one(&elements[at].object, value, is_current);
-                    }
-                };
+                let give = |at: usize, value: Value, is_current: bool| if is_plain { plain_give(at, value, is_current) } else { give_one(&elements[at].object, value, is_current) };
                 if matches!(start, 1 | 8 | 10 | 13) {
                     give(0, 5, false);
                 }
                 let _theme = match start {
-                    5..=8 if is_plain => {
+                    5..=8 | 16 if is_plain => {
                         plain_theme(1, Some((1000, 1)));
                         None
                     }
-                    5..=8 => one.set_value_with_priority(own, brush(1000), BindingPriority::Style),
+                    5..=8 | 16 => one.set_value_with_priority(own, brush(1000), BindingPriority::Style),
                     _ => None,
                 };
                 if matches!(start, 2 | 4 | 6) {
@@ -728,7 +1033,12 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
                 if start == 4 {
                     give(1, 12, true);
                 }
+                if start >= 14 {
+                    give(1, 10, start > 14);
+                }
                 match start {
+                    14.. if is_plain => plain_give(1, if start == 17 { 0 } else { 20 }, true),
+                    14.. => one.set_current_value(own, if start == 17 { None } else { brush(20) }),
                     9.. if is_plain => plain_give(1, 10, start >= 12),
                     12.. => one.set_current_value(own, brush(10)),
                     9.. => {
@@ -742,13 +1052,7 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
                 TOLD_OF.take();
                 let object = one.clone();
                 let act = move || {
-                    let give = |value: Value, is_current: bool| {
-                        if is_plain {
-                            plain_give(1, value, is_current);
-                        } else {
-                            give_one(&object, value, is_current);
-                        }
-                    };
+                    let give = |value: Value, is_current: bool| if is_plain { plain_give(1, value, is_current) } else { give_one(&object, value, is_current) };
                     match does {
                         1 => give(40, false),
                         2 => give(0, false),
@@ -765,17 +1069,17 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
                     plain_give(1, value, is_current);
                 } else {
                     // A change waits for the end of the write, but that of an inherited property, and one FerroUI hears, too.
-                    if how == 1 {
+                    if how > 0 {
                         one.property_changed_for(net.as_property().id(), |_| {}).detach();
                     }
-                    let is_told = give_one(one, value, is_current);
+                    let is_told = give_in(if how == 2 { Way::Alone } else { Way::Both }, one, value, is_current);
                     assert!(how == 0 && !is_inherited || !is_told, "{before}");
                     waited.set(waited.get() + usize::from(is_told));
                 }
                 THEN.with(|then| drop(then.take()));
                 let answer = if is_plain {
                     let kind = plain(1, |one| one.local.map(|(_, is_current)| if is_current { "current" } else { "own" }));
-                    ([plain_value(1); 2], kind)
+                    (TOLD_OF.take(), [plain_value(1); 2], kind)
                 } else {
                     let [first, second] = [net.as_property(), own.as_property()].map(|property| kind_of_value(one, property));
                     // A none of its own over a current none is the same to FerroUI. What only a theme or an element above gives is nobody's here.
@@ -787,17 +1091,12 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
                         "own" | "current" => Some(second),
                         _ => None,
                     };
-                    ([shows_now(one), draws_now(one)], kind)
+                    (TOLD_OF.take(), [shows_now(one), draws_now(one)], kind)
                 };
-                TOLD_OF.take();
                 ALL.take();
                 elements.iter().for_each(Element::release);
                 answer
             };
-            // .NET does not hear yet that the value from above came in the place of one only FerroUI has: no handler acts then.
-            if value == 5 && matches!(start, 8 | 10 | 13) && does != 0 {
-                continue;
-            }
             count += 1;
             let (is, expected) = (run(false), run(true));
             if is != expected {
@@ -807,7 +1106,112 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
     }
     IS_INHERITED.set(true);
     assert!(wrong.is_empty(), "{} of {count}\n{}", wrong.len(), wrong.join("\n"));
-    assert!(count == 24 * 96 - 60 && waited.get() > 300, "{count}, {} of them waited", waited.get());
+    assert!(count == 32 * 144 && waited.get() > 300, "{count}, {} of them waited", waited.get());
+}
+
+/// .NET hears what a program with one property hears, in the same order, and FerroUI draws with the value .NET shows: also where a handler gives one of those that inherit the value or an object above another
+/// one, takes one away, where a theme gives FerroUI's property a value, and where an object comes elsewhere.
+fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
+    let calls = ManagedCallbacks { value_changed: hear_and_send_on, ..*calls };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let own = TextElement::foreground_property();
+    let give = |is_plain: bool, at: usize, value: Value, is_current: bool| {
+        if is_plain {
+            plain_give(at, value, is_current);
+        } else {
+            give_one(&ALL.with(|all| all.borrow()[at].1.clone()), value, is_current);
+        }
+    };
+    let clear = |is_plain: bool, at: usize| {
+        if is_plain {
+            return plain_change(at, |one| one.local = None);
+        }
+        clear_one(&ALL.with(|all| all.borrow()[at].1.clone()));
+    };
+    const COUNT: usize = 10;
+    let run = |seed: u32, is_plain: bool| {
+        let mut state = seed.wrapping_mul(0x9E37_79B9) | 1;
+        let mut any = |most: usize| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state as usize % most
+        };
+        let elements: Vec<Element> = (0..COUNT).map(|_| make(class("Border", 0))).collect();
+        ALL.with(|all| *all.borrow_mut() = elements.iter().map(|one| (one.data, one.object.clone())).collect());
+        PLAIN.with(|all| *all.borrow_mut() = (0..COUNT).map(|_| Plain::default()).collect());
+        let mut parents = [None; COUNT];
+        let mut place = |at: usize, to: usize| {
+            parents[at] = Some(to);
+            if is_plain { plain_move(at, to) } else { elements[at].object.set_inheritance_parent(elements[to].object.clone()) }
+            parents
+        };
+        let mut above = [None; COUNT];
+        for at in 1..COUNT {
+            above = place(at, any(at));
+        }
+        let (mut themes, mut last): ([Option<_>; COUNT], usize) = (std::array::from_fn(|_| None), 0);
+        let mut theme = |at: usize, value: Option<Value>| {
+            last += 1;
+            if is_plain {
+                return plain_theme(at, value.map(|value| (value, last)));
+            }
+            let next = value.and_then(|value| elements[at].object.set_value_with_priority(own, Some(crate::backend::cached_solid_brush(color_of(value))), BindingPriority::Style));
+            if let Some(before) = std::mem::replace(&mut themes[at], next) {
+                before.dispose();
+            }
+        };
+        for _ in 0..any(4) {
+            let (at, value) = (any(COUNT), 1 + any(40) as Value);
+            if any(3) == 0 { theme(at, Some(1000 + value)) } else { give(is_plain, at, value, false) }
+        }
+        TOLD_OF.take();
+        let mut shows = Vec::new();
+        for _ in 0..6 {
+            let (what, at, value) = (any(7), any(COUNT), 50 + any(40) as Value);
+            LATER.set(any(8));
+            let act = move || match what {
+                0 | 1 => give(is_plain, at, value, false),
+                2 => clear(is_plain, at),
+                3 => give(is_plain, at, 0, false),
+                4 => give(is_plain, at, value, true),
+                _ => {}
+            };
+            let (what, at, value) = (any(9), any(5), 1 + any(40) as Value);
+            // What a theme gives is another change where a handler writes in the middle of it.
+            if !matches!(what, 4 | 5) {
+                THEN.with(|then| *then.borrow_mut() = Some(Box::new(act)));
+            }
+            match what {
+                0 | 1 => clear(is_plain, at),
+                2 => give(is_plain, at, 0, false),
+                3 => give(is_plain, at, value, true),
+                4 => theme(at, Some(1000 + value)),
+                5 => theme(at, None),
+                _ => give(is_plain, at, value, false),
+            }
+            THEN.with(|then| drop(then.take()));
+            let (at, to) = (any(COUNT), any(COUNT));
+            if any(3) == 0 && at != 0 && std::iter::successors(Some(to), |one| above[*one]).all(|one| one != at) {
+                above = place(at, to);
+            }
+            shows.extend((0..COUNT).map(|at| if is_plain { [plain_value(at); 2] } else { [shows_now, draws_now].map(|value| value(&elements[at].object)) }));
+        }
+        assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "{seed}");
+        let told = TOLD_OF.take();
+        ALL.take();
+        elements.iter().for_each(Element::release);
+        (told, shows)
+    };
+    LISTED.set(0);
+    // All trees are gone through: the numbers of those that differ say more than the first one does.
+    let differ: Vec<_> = crate::tests::programs(1000).map(|seed| (seed, run(seed as u32, false), run(seed as u32, true))).filter(|(_, is, expected)| is != expected).collect();
+    let numbers: Vec<_> = differ.iter().map(|(seed, ..)| seed).collect();
+    if let Some((seed, is, expected)) = differ.first() {
+        assert_eq!(is, expected, "{seed} of {numbers:?}");
+    }
+    assert!(LISTED.get() > 5000, "{}", LISTED.get());
 }
 
 /// The notes are those of a list that is looked through for each question, without looking through it. What waits is told in the order it was made in.
@@ -817,9 +1221,10 @@ fn notes_are_those_of_a_list(net: &'static StyledProperty<ManagedObject>, own: &
     let mut elements: Vec<Element> = (0..12).map(|_| make(class("Border", 0))).collect();
     // What was made last is last: the element, by its address and its number for .NET, the address of the one it waits for, the states under way, and what was shown.
     let mut list: Vec<(usize, usize, usize, usize, Value)> = Vec::new();
-    let (mut seed, mut going, mut taken) = (0x9E37_79B9_u32, 0, 0);
+    let steps = crate::tests::programs(6000);
+    let (mut seed, mut going, mut taken) = (0x9E37_79B9_u32.wrapping_mul(*steps.start() as u32) | 1, 0, 0);
     looked();
-    for step in 0..6000 {
+    for step in steps {
         let mut any = |most: usize| {
             seed ^= seed << 13;
             seed ^= seed >> 17;

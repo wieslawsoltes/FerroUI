@@ -1508,6 +1508,16 @@ impl FerroProperty {
         &self.name
     }
 
+    /// The name of the property in a text for people. A binding of another language keeps some of its properties beside one of FerroUI that has
+    /// the name already, and names them after their class: `Class:Name`.
+    pub(crate) fn shown_name(&self) -> &str {
+        #[cfg(feature = "language-binding")]
+        let name = self.name.rsplit(':').next().unwrap_or_default();
+        #[cfg(not(feature = "language-binding"))]
+        let name = self.name();
+        name
+    }
+
     /// The type of the property's value.
     #[inline]
     pub fn property_type(&self) -> TypeId {
@@ -1918,7 +1928,7 @@ impl fmt::Debug for FerroProperty {
 
 impl fmt::Display for FerroProperty {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.name)
+        f.write_str(self.shown_name())
     }
 }
 

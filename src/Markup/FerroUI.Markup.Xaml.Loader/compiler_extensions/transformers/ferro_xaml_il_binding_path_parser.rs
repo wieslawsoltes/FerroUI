@@ -197,15 +197,6 @@ impl FerroXamlIlBindingPathParser {
     }
 
     /// `int.Parse(text)`.
-    fn parse_int(text: &str) -> XamlResult<i32> {
-        text.trim().parse::<i32>().map_err(|_| {
-            XamlError::internal(
-                "FormatException",
-                format!("The input string '{text}' was not in a correct format."),
-            )
-        })
-    }
-
     fn convert_long_form_properties_to_binding_expression_node(
         context: &AstTransformationContext,
         binding: &Rc<XamlAstObjectNode>,
@@ -315,10 +306,25 @@ impl FerroXamlIlBindingPathParser {
                         "AncestorLevel",
                     )?
                     .and_then(|x| x.values.borrow().first().cloned())
-                    .and_then(|v| v.cast::<XamlAstTextNode>())
                     {
-                        Some(ancestor_level_text) => {
-                            Self::parse_int(&ancestor_level_text.text())?.wrapping_sub(1)
+                        Some(value) => {
+                            let Some(text) = value.cast::<XamlAstTextNode>().map(|v| v.text()) else {
+                                return Err(XamlError::bindings_transform(
+                                    "Unsupported node for AncestorLevel property",
+                                    &*value,
+                                    None,
+                                ));
+                            };
+                            match text.trim().parse::<i32>() {
+                                Ok(level) if level >= 1 => level - 1,
+                                _ => {
+                                    return Err(XamlError::bindings_transform(
+                                        format!("Invalid AncestorLevel '{text}'. AncestorLevel must be an integer greater than or equal to 1."),
+                                        &*value,
+                                        None,
+                                    ));
+                                }
+                            }
                         }
                         None => 0,
                     };

@@ -70,6 +70,7 @@ internal sealed partial class NeededSource
     /// <summary>The enumerations and delegates of the sources.</summary>
     private readonly HashSet<string> _names = new(StringComparer.Ordinal);
     private readonly Queue<(Declared Type, MemberDeclarationSyntax Member)> _open = [];
+    private readonly string _root;
     private readonly SortedDictionary<string, string> _why = new(StringComparer.Ordinal);
 
     /// <summary>What the sources that are compiled name: grows with what is taken.</summary>
@@ -83,7 +84,7 @@ internal sealed partial class NeededSource
 
     public NeededSource(IEnumerable<(string Project, string File)> files, string root, HashSet<string> words)
     {
-        Words = words;
+        (Words, _root) = (words, root);
         foreach (var (project, file) in files)
         {
             var unit = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(root, file)), new CSharpParseOptions(preprocessorSymbols: LinkedSource.Symbols)).GetCompilationUnitRoot();
@@ -124,6 +125,14 @@ internal sealed partial class NeededSource
             type.IsGiven = !known.Contains(type.Key);
             type.IsNamed = kernel.LinkedTypes.Contains(type.Key);
             if (type.Outer is null) MarkWhole(type, "originals.json");
+        }
+        foreach (var (file, unit, _) in sources)
+        {
+            if (!file.EndsWith(".xaml.cs", StringComparison.Ordinal)) continue;
+            // The document of a class names its handlers, which are private.
+            var named = new HashSet<string>(StringComparer.Ordinal);
+            LinkedSource.Add(named, File.ReadAllText(Path.Combine(_root, file[..^3])));
+            foreach (var part in unit.DescendantNodes().OfType<TypeDeclarationSyntax>()) Use(_typeOf[part], named);
         }
         Close();
     }

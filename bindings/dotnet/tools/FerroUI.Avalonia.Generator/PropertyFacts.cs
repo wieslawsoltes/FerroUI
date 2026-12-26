@@ -10,7 +10,7 @@ namespace FerroUI.Avalonia.Generator;
 /// <summary>
 /// What only the running assemblies know of their properties: the default values, the classes that give a
 /// property another one, the binding modes and what is inherited. <c>--facts</c> runs the static constructors of
-/// the assemblies and writes it to <c>model/avalonia-properties.json</c>, from which the properties are generated.
+/// the assemblies, in a program without windows, and writes it to <c>model/avalonia-properties.json</c>, from which the properties are generated.
 /// </summary>
 internal sealed class PropertyFacts
 {
@@ -50,6 +50,10 @@ internal sealed class PropertyFacts
     /// default of the type. A name that its class does not declare is that of a property the constructors of the class set.</summary>
     [JsonPropertyName("values")] public SortedDictionary<string, string> Values { get; init; } = new(StringComparer.Ordinal);
 
+    /// <summary>The objects a constructor without parameters gives the styled properties of its object, each after the priority it has there: an object FerroUI has given its own
+    /// property is none of .NET. A name that its class does not declare is that of a property of a class above it.</summary>
+    [JsonPropertyName("given")] public SortedDictionary<string, string> Given { get; init; } = new(StringComparer.Ordinal);
+
     /// <summary>The defaults no literal can say, for a person to read.</summary>
     [JsonPropertyName("unknown")] public SortedSet<string> Unknown { get; init; } = new(StringComparer.Ordinal);
 
@@ -66,7 +70,12 @@ internal sealed class PropertyFacts
     public static PropertyFacts Load(string path)
         => File.Exists(path) ? JsonSerializer.Deserialize<PropertyFacts>(File.ReadAllText(path), s_options)! : new PropertyFacts();
 
+    /// <summary>What the properties of a new object of each class answer, for the test of it.</summary>
+    [JsonIgnore] public SortedDictionary<string, SortedDictionary<string, string>> Fresh { get; private set; } = [];
+
     public string ToJson() => JsonSerializer.Serialize(this, s_options) + "\n";
+
+    public string FreshToJson() => JsonSerializer.Serialize(Fresh, s_options) + "\n";
 
     private sealed class Context(string directory) : AssemblyLoadContext("upstream")
     {
@@ -82,6 +91,7 @@ internal sealed class PropertyFacts
         var context = new Context(directory);
         var facts = new PropertyFacts();
         var loaded = assemblies.Select(name => Path.Combine(directory, name + ".dll")).Where(File.Exists).Select(context.LoadFromAssemblyPath).ToList();
+        StartHeadless(context);
         var property = context.LoadFromAssemblyName(new AssemblyName("Avalonia.Base")).GetType("Avalonia.AvaloniaProperty")!;
         var element = property.Assembly.GetType("Avalonia.AvaloniaObject")!;
         var registry = property.Assembly.GetType("Avalonia.AvaloniaPropertyRegistry")!;
@@ -130,12 +140,17 @@ internal sealed class PropertyFacts
 
         var instance = registry.GetProperty("Instance")!.GetValue(null)!;
         var registered = new[] { "GetRegistered", "GetRegisteredAttached" }.Select(name => registry.GetMethod(name, [typeof(Type)])!).ToArray();
-        foreach (var type in types.Where(type => type.IsPublic && element.IsAssignableFrom(type) && type != element && Runs(type)))
+        foreach (var type in types.Where(type => type.IsVisible && element.IsAssignableFrom(type) && type != element && Runs(type)))
             foreach (var value in registered.SelectMany(method => ((System.Collections.IEnumerable)method.Invoke(instance, [type])!).Cast<object>()).Distinct())
                 facts.AddOverride(type, value);
 
+        var said = property.Assembly.GetType("Avalonia.Diagnostics.AvaloniaObjectExtensions")!.GetMethods().First(static m => m.Name == "GetDiagnostic");
+        foreach (var type in types.Where(type => type.IsVisible && !type.IsAbstract && element.IsAssignableFrom(type) && type.GetConstructor(Type.EmptyTypes) != null && Runs(type)).OrderBy(Depth))
+            facts.AddGiven(type, ((System.Collections.IEnumerable)registered[0].Invoke(instance, [type])!).Cast<object>().Where(static one => !(bool)Get(one, "IsDirect")!), (made, one) => said.Invoke(null, [made, one])!);
+
         foreach (var type in loaded.SelectMany(TypesOf).Where(type => !type.ContainsGenericParameters && !type.IsEnum && !type.IsInterface && !type.Name.StartsWith('<') && type.Namespace?.StartsWith("CompiledAvaloniaXaml", StringComparison.Ordinal) != true && !typeof(Delegate).IsAssignableFrom(type) && Runs(type)).OrderBy(Depth).ThenBy(type => type.FullName, StringComparer.Ordinal))
             facts.AddValues(type, field => property.IsAssignableFrom(field) || routed.IsAssignableFrom(field));
+        facts.Fresh = global::Fresh.Read(name => context.LoadFromAssemblyName(new AssemblyName(name)));
         facts.Keep(before, loaded.SelectMany(TypesOf).Select(static type => type.FullName!.Replace('+', '.')).ToHashSet(StringComparer.Ordinal));
         return facts;
     }
@@ -154,6 +169,7 @@ internal sealed class PropertyFacts
         foreach (var (name, fact) in before.Events) if (IsElsewhere(name)) Events.TryAdd(name, fact);
         foreach (var (name, fact) in before.Properties) if (IsElsewhere(name)) Properties.TryAdd(name, fact);
         foreach (var (name, value) in before.Values) if (IsElsewhere(name)) Values.TryAdd(name, value);
+        foreach (var (name, value) in before.Given) if (IsElsewhere(name)) Given.TryAdd(name, value);
         foreach (var text in before.Unknown) if (IsElsewhere(text)) Unknown.Add(text);
         foreach (var (assembly, all) in before.Overrides)
         {
@@ -165,6 +181,56 @@ internal sealed class PropertyFacts
     }
 
     private static int Depth(Type type) => type.BaseType is { } above ? Depth(above) + 1 : 0;
+
+    /// <summary>A class may ask for the platform before its first object: a splitter does, for its cursors.</summary>
+    private static void StartHeadless(Context context)
+    {
+        var controls = context.LoadFromAssemblyName(new AssemblyName("Avalonia.Controls"));
+        var headless = context.LoadFromAssemblyName(new AssemblyName("Avalonia.Headless"));
+        var builder = controls.GetType("Avalonia.AppBuilder")!;
+        var made = builder.GetMethods().Single(static m => m is { Name: "Configure", IsGenericMethod: true } && m.GetParameters().Length == 0).MakeGenericMethod(controls.GetType("Avalonia.Application")!).Invoke(null, null);
+        made = headless.GetType("Avalonia.Headless.AvaloniaHeadlessPlatformExtensions")!.GetMethod("UseHeadless")!.Invoke(null, [made, Activator.CreateInstance(headless.GetType("Avalonia.Headless.AvaloniaHeadlessPlatformOptions")!)]);
+        builder.GetMethod("SetupWithoutStarting")!.Invoke(made, null);
+    }
+
+    /// <summary>Leaves out what the classes have in another way in another culture: a program says that when it runs (<c>defaults</c> in <c>bind.json</c>).</summary>
+    public PropertyFacts Without(PropertyFacts other)
+    {
+        foreach (var name in Properties.Keys.Union(other.Properties.Keys).ToArray())
+        {
+            var fact = Properties.GetValueOrDefault(name) ?? new Fact(null, null, false);
+            if (fact.Default == other.Properties.GetValueOrDefault(name)?.Default) continue;
+            Unknown.Add($"{name}: of the culture");
+            if (fact with { Default = null } is var left && left != new Fact(null, null, false)) Properties[name] = left;
+            else Properties.Remove(name);
+        }
+        foreach (var (mine, others) in new[] { (Values, other.Values), (Given, other.Given) })
+            foreach (var name in mine.Keys.Union(others.Keys).Where(name => mine.GetValueOrDefault(name) != others.GetValueOrDefault(name)).ToArray())
+            {
+                Unknown.Add($"{name}: of the culture");
+                mine.Remove(name);
+            }
+        return this;
+    }
+
+    private void AddGiven(Type type, IEnumerable<object> properties, Func<object, object, object> ask)
+    {
+        object first, second;
+        try { (first, second) = (Activator.CreateInstance(type)!, Activator.CreateInstance(type)!); }
+        catch (Exception) { return; }
+        foreach (var property in properties)
+        {
+            var name = (string)Get(property, "Name")!;
+            var (known, priority) = (ask(first, property), Get(ask(first, property), "Priority")!.ToString()!);
+            if (Get(known, "Value") is not { } value || value.GetType().IsValueType && (Type)Get(property, "PropertyType")! != typeof(object) || value is string && (Type)Get(property, "PropertyType")! == typeof(string) || priority is "Inherited" or "Unset" && Get(known, "IsOverriddenCurrentValue") is not true) continue;
+            // One that all have is said by the name it has.
+            if (Expression(value, (Type)Get(property, "PropertyType")!) is not { } said || !value.GetType().IsValueType && said.StartsWith("new", StringComparison.Ordinal) && ReferenceEquals(value, Get(ask(second, property), "Value"))) { Unknown.Add($"{type.FullName}.{name}: a {value.GetType().Name} of its constructor"); continue; }
+            var given = $"{(Get(known, "IsOverriddenCurrentValue") is true ? "Current" : priority)} {said}";
+            if (!Above(type.BaseType)) Given[$"{type.FullName}.{name}"] = given;
+
+            bool Above(Type? of) => of != null && (Given.TryGetValue($"{of.FullName}.{name}", out var there) ? there == given : Above(of.BaseType));
+        }
+    }
 
     private void AddValues(Type type, Func<Type, bool> isRegistered)
     {
@@ -198,7 +264,7 @@ internal sealed class PropertyFacts
             var key = $"{type.FullName}.{name}";
             if (known is null || known.GetType() == type && Number(known, BindingFlags.Public | BindingFlags.NonPublic) is null && IsDefault(type, known)) return;
             string? value = known.GetType() == type ? Number(known, BindingFlags.Public | BindingFlags.NonPublic) : null;
-            try { value ??= Expression(known, kind) ?? (kind == typeof(object) ? Literal(known) : null); } catch (Exception) { }
+            try { value ??= Expression(known, kind, type) ?? (kind == typeof(object) ? Literal(known, type) : null); } catch (Exception) { }
             if (value is not null && !value.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) Values[key] = value;
             else if (!IsDefault(known.GetType(), known)) Unknown.Add($"{key}: a {known.GetType().Name}");
         }
@@ -237,8 +303,9 @@ internal sealed class PropertyFacts
         catch (Exception) { return null; }
     }
 
-    /// <summary>A value as C#: a literal, or a new object of a class whose new objects are like it. Null for the default and what cannot be said.</summary>
-    private static string? Expression(object? value, Type kind)
+    /// <summary>A value as C#: a literal, or a new object of a class whose new objects are like it. Null for the default and what cannot be said. <paramref name="within"/> is
+    /// the class that gives the value, which cannot name itself for it.</summary>
+    private static string? Expression(object? value, Type kind, Type? within = null)
     {
         if (value is null || value.GetType() is var type && IsDefault(type, value)) return null;
         // What is said of this machine is no value of the class, and the name of this program is that of the one that runs.
@@ -247,12 +314,12 @@ internal sealed class PropertyFacts
             if (text == CultureInfo.InstalledUICulture.Name) return null;
             if (text == Assembly.GetEntryAssembly()?.GetName().Name) return "global::System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name";
         }
-        if (Literal(value) is { } literal && !literal.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) return literal;
+        if (Literal(value, within) is { } literal && !literal.StartsWith(TypeName(type) + ".", StringComparison.Ordinal)) return literal;
         if (value is Array { Length: 0 }) return "[]";
         if (value is Version version) return $"new {TypeName(type)}({version.ToString().Replace(".", ", ")})";
         if (value is System.Collections.IList { Count: > 0 } items && (type.IsArray || type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>))) return Listed(items, type);
-        if (type.IsValueType || !type.IsVisible || value is System.Collections.ICollection { Count: > 0 }) return Literal(value);
-        return Made(value, type, kind) ?? Literal(value);
+        if (type.IsValueType || !type.IsVisible || value is System.Collections.ICollection { Count: > 0 }) return Literal(value, within);
+        return Made(value, type, kind) ?? Literal(value, within);
     }
 
     private static string? Made(object value, Type type, Type kind)
@@ -352,7 +419,7 @@ internal sealed class PropertyFacts
             bool writes = !(bool)Get(property, "IsReadOnly")!;
             if (accessor != null && accessor.SetMethod is { IsPrivate: false, IsAssembly: false } != writes) fact = fact with { Writes = writes };
         }
-        if ((Type)Get(property, "OwnerType")! is var registered && registered != owner && registered.IsVisible && registered != typeof(object)) fact = fact with { Owner = TypeName(registered) };
+        if ((Type)Get(property, "OwnerType")! is var registered && registered != owner && registered.IsVisible) fact = fact with { Owner = TypeName(registered) };
         if (fact != new Fact(null, null, false)) Properties[name] = fact;
     }
 
@@ -436,8 +503,9 @@ internal sealed class PropertyFacts
     }
 
     /// <summary>A value as C#, null for one that cannot be said.</summary>
-    private static string? Literal(object value)
+    private static string? Literal(object value, Type? within = null)
     {
+        static IEnumerable<Type> Above(Type? of) { for (; of != null && of != typeof(object); of = of.BaseType) yield return of; }
         var type = value.GetType();
         double Of(string name) => Convert.ToDouble(Get(value, name), CultureInfo.InvariantCulture);
         string New(params string[] members) => $"new {TypeName(type)}({string.Join(", ", members.Select(member => Number(Of(member))))})";
@@ -482,8 +550,9 @@ internal sealed class PropertyFacts
         }
         if (type.IsGenericType && type.GetGenericTypeDefinition().FullName == "Avalonia.Controls.Templates.FuncTemplate`1") return Built(value, type);
         if (type.IsVisible && Number(value, BindingFlags.Public) is { } made) return made;
-        // A value a static member of its class or of its base class names, as TextTrimming.None.
-        for (var t = type; t != null && t != typeof(object); t = t.BaseType)
+        // A value a static member of its class or of its base class names, as TextTrimming.None, or one of a class with nothing else beside it, as TextDecorations.Underline.
+        var named = type is { IsVisible: true, IsValueType: false } && type.Assembly != typeof(object).Assembly ? type.Assembly.GetExportedTypes().Where(t => t is { IsAbstract: true, IsSealed: true } && t != within && t.Namespace == type.Namespace) : [];
+        foreach (var t in Above(type).Concat(named))
             foreach (var member in t.GetProperties(BindingFlags.Public | BindingFlags.Static).Where(p => p.GetIndexParameters().Length == 0 && t.IsVisible))
                 try { if (ReferenceEquals(member.GetValue(null), value) || type.IsValueType && value.Equals(member.GetValue(null))) return $"{TypeName(t)}.{member.Name}"; } catch (Exception) { }
         return null;

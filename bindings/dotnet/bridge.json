@@ -1490,6 +1490,13 @@
       "given": "number: i32"
     },
     {
+      "class": "Visual",
+      "slot": "has_data_from_above",
+      "name": "HasDataFromAbove",
+      "told": "Equals(DataContext, InheritanceParent?.GetValue(DataContextProperty))",
+      "answers": "bool"
+    },
+    {
       "class": "InputElement",
       "slot": "next_element",
       "name": "NextElement",
@@ -2483,7 +2490,9 @@
     },
     "Avalonia.Controls.NavigationPage": {
       "Pages": {
-        "refuses": true
+        "refuses": true,
+        "reversed": "NavigationStack",
+        "of": "Page"
       },
       "NavigationStack": {
         "read": "",
@@ -3774,6 +3783,10 @@
     ],
     "bindings/dotnet/native/src/store.rs": [],
     "bindings/dotnet/native/src/shown.rs": [],
+    "bindings/dotnet/native/src/unheard.rs": [],
+    "bindings/dotnet/native/src/heirs.rs": [
+      "Heirs"
+    ],
     "bindings/dotnet/native/src/changes.rs": [],
     "bindings/dotnet/native/src/records.rs": [
       "Record",
@@ -4219,6 +4232,7 @@
         "private protected TellClass(Type type)": "Gives FerroUI the default a class of an application has, and has it ask this property what a value is coerced to for one that coerces.",
         "private protected ForgetDefault()": "A class got another default: the one all have is none any more.",
         "internal ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)": "FerroUI gave an object another value.",
+        "internal ValueInherited(AvaloniaObject from, Heirs* heirs)": "Those below an object inherit another value it has.",
         "internal Coerce(AvaloniaObject target, nint value): bool = false": "What .NET makes of a value FerroUI is about to take: whether it is another one."
       },
       "Avalonia.Input.InputElement": {
@@ -4584,6 +4598,15 @@
       "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"
     },
     {
+      "name": "value_inherited",
+      "args": [
+        "property i32",
+        "heirs memory"
+      ],
+      "doc": "The value of an object went to those below it that inherit it, which hear it now, one after another (`Heirs` in `heirs.rs`).",
+      "does": "AvaloniaProperty.OfNumber(property).ValueInherited(this, (Heirs*)heirs)"
+    },
+    {
       "name": "coerce",
       "args": [
         "property i32",
@@ -4915,6 +4938,7 @@
         "Io": "System.IO.IOException",
         "AccessDenied": "UnauthorizedAccessException",
         "BadHandle": "ObjectDisposedException: null",
+        "Error": "Exception",
         "*": "FerroInteropException: status"
       },
       "others": {
@@ -4988,6 +5012,12 @@
         "name": "Encoding.UTF8.GetString"
       },
       "calls": "Give"
+    },
+    {
+      "in": "FerroCulture",
+      "name": "OnFormats",
+      "type": "FerroFormatsFn",
+      "calls": "Send"
     },
     {
       "in": "FerroJobs",

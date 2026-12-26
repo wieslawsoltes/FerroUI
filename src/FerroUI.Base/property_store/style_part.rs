@@ -543,11 +543,30 @@ impl ValueStore {
         going.met.borrow().is_some() && self.may_change_by_looks(property) || untold.iter().any(|change| change.is_other && change.property.id() == property.id())
     }
 
+    /// See [`current_of`](crate::language_binding::current_of).
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn current_of(&self, first: &FerroProperty, second: &FerroProperty) -> Option<bool> {
+        // SAFETY: the store has such values.
+        if self.may_have_where_current(second) { unsafe { self.current_among_rare(first, second) } } else { None }
+    }
+
     /// See [`may_have_where_current`](crate::language_binding::may_have_where_current).
     #[cfg(feature = "language-binding")]
     #[inline]
     pub(crate) fn may_have_where_current(&self, property: &FerroProperty) -> bool {
         self.has_rare_values() && self.bloom_mask.get() & bloom_bit(property.id()) != 0
+    }
+
+    /// # Safety
+    /// [`has_rare_values`](Self::has_rare_values).
+    #[cfg(feature = "language-binding")]
+    #[inline(never)]
+    unsafe fn current_among_rare(&self, first: &FerroProperty, second: &FerroProperty) -> Option<bool> {
+        // SAFETY: the caller's, and what is asked of a value here is a word of it.
+        let values = unsafe { self.values_there() };
+        let is_current = |property: &FerroProperty| Self::value_in(values, property.id()).is_some_and(|value| value.is_overriden_current_value());
+        if is_current(first) { Some(true) } else { is_current(second).then_some(false) }
     }
 
     /// Whether looks at the element may give a property another value: something gives it one now, or gave it the one it has. One that was set over none, by

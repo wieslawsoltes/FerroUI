@@ -640,7 +640,7 @@ impl Graph {
             }
 
             if !set.insert(node) {
-                ferroui_base::refuse!(State, return, "RelativePanel error: Circular dependency detected. Layout could not complete.");
+                ferroui_base::refuse!(Failure, return, "RelativePanel error: Circular dependency detected. Layout could not complete.");
             }
 
             self.measure_nodes(NodeSet::OutgoingOf(node), set);

@@ -10,7 +10,7 @@
 use crate::changes::Answers;
 use crate::managed::{leaf, managed_of, peer_data};
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::{answered, call, number_of, second_half, waits, Hearing};
+use crate::store::{answered, call, number_of, second_half, waits, Hearing, EQUAL};
 use ferroui_base::animation::animators::{AnimationSteps, UntypedAnimator};
 use ferroui_base::animation::{IAnimator, ICustomAnimator};
 use ferroui_base::data::BindingPriority;
@@ -495,7 +495,7 @@ unsafe fn register_as<T: Shared + StyledValue>(name: &str, owner: Option<&'stati
     if flags & DATA_CONTEXT != 0 {
         let known = known.clone();
         options = options.notifying(move |object, started| {
-            if let Some(&property) = known.get() {
+            if let Some(&property) = known.get().filter(|property| started || !crate::heirs::ends_later(object, property)) {
                 ferroui_base::language_binding::notify_data_context(object, property, started);
             }
         });
@@ -566,6 +566,18 @@ unsafe fn write(object: &FerroObject, property: &'static FerroProperty, kind: u3
     }
     // SAFETY: the caller's.
     unsafe { by_kind!(kind, write_as, write, (object, property, value, current), FERRO_INVALID_ARGUMENT) }
+}
+
+/// [`write`] for an object .NET found equal to the one the property has: that is no change, as the original compares before anybody hears of a value.
+///
+/// # Safety
+/// `value` is the address of the form of an object.
+unsafe fn write_equal(object: &FerroObject, property: &'static FerroProperty, value: *const c_void, current: bool) -> FerroStatus {
+    let Some(property) = property.as_styled::<ManagedObject>() else { return FERRO_INVALID_ARGUMENT };
+    // SAFETY: the caller's.
+    let given = unsafe { taken::<ManagedObject>(value) };
+    crate::store::note_equal(object, property.as_property(), Some(&given));
+    call(|| if current { object.set_current_value(property, given) } else { object.set_value(property, given) })
 }
 
 /// Gives an object the value at `value` as its local one over that of a style or the default, which is there then: whether it is another one, and
@@ -1179,7 +1191,8 @@ fn number_by_name(property: &'static FerroProperty, full: &str) -> i64 {
     unsafe { ferro_property_id(name.as_ptr().cast(), name.len() as i64) }.max(0)
 }
 
-/// Sets the local value of a property (`how` is 0), or its current value (1), or a local one the property of FerroUI beside it has already (2). A change somebody in
+/// Sets the local value of a property (`how` is 0), or its current value (1), or a local one the property of FerroUI beside it has already (2), with [`EQUAL`] for an
+/// object .NET found equal to the one the property has. A change somebody in
 /// .NET hears goes to `told`, where nobody in FerroUI hears it after
 /// that: the status is [`crate::store::FERRO_AVALONIA_TOLD`] then, and .NET tells it itself. It has the flags of `value_changed` in the lower half of the first
 /// number, the priority in the upper one, and then the values. Any other change is told before this returns, and with no `told` each. UI thread only.
@@ -1190,9 +1203,21 @@ fn number_by_name(property: &'static FerroProperty, full: &str) -> i64 {
 pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, how: i32, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let (is_equal, how) = (how & EQUAL != 0 && kind == OBJECT, how & !EQUAL);
     // SAFETY: the caller's.
-    let write = || crate::store::settled(object, property, false, told, || unsafe { write(object, property, kind, value, how == 1) });
-    if how == 2 { crate::store::taking(object, property, || crate::shown::silently(object, property, write)) } else { write() }
+    let set = || unsafe { if is_equal { write_equal(object, property, value, how == 1) } else { write(object, property, kind, value, how == 1) } };
+    // Where the object had an equal one itself, FerroUI's property has that too.
+    if is_equal && how == 0 && object.value_priority(property) == BindingPriority::LocalValue && !object.value_is_overridden(property) {
+        return set();
+    }
+    let write = || crate::store::settled(object, property, false, told, set);
+    if how == 2 {
+        return crate::store::taking(object, property, || crate::shown::silently(object, property, write));
+    }
+    if kind != OBJECT {
+        return write();
+    }
+    crate::heirs::told_after(object, property, crate::store::own_beside(property), told, write)
 }
 
 /// Gives a property a local value where a style gives it the one it has, or where it has the default: 1 when the new value is the same, 2 when
@@ -1248,62 +1273,73 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     if let (Some(property), false) = (given, value.is_null()) {
         // SAFETY: the caller's; a property lives as long as the program.
         let beside: &'static FerroProperty = unsafe { &*own.property };
-        // What the change that waits names stays until .NET has read it: what the other property does may have .NET take back what nobody has.
-        let before = property.as_styled::<ManagedObject>().map(|property| object.with_value(property, ManagedObject::clone));
-        // SAFETY: as above.
-        let (status, outcome) = crate::store::written(object, property, Hearing::Heard, told, || unsafe { write(object, property, 13, value.cast(), is_current) });
-        // One rule for both (`SecondHalves.lean`): FerroUI's property ends with the value .NET's has when nobody is told any more, and with the kind it has there, a value of the
-        // object or a current one. This half is left to do unless
-        // - .NET was told already, gave FerroUI's property the value, and a handler took it away or gave both another one: .NET's property has none of the kind then;
-        // - FerroUI's property has it: .NET or a handler gave it, or it is the one it had. A class of FerroUI may have given that another one while .NET's had none;
-        // - an animation hides the value: such a change is told as what it is, and .NET gives FerroUI's property what the object has.
-        let has = |property: &'static FerroProperty| if is_current { object.value_is_overridden(property) } else { object.value_priority(property) == BindingPriority::LocalValue };
-        let is_left = if outcome.has_changed && !outcome.is_sent {
-            // Nobody was told: .NET's property has the value. Nothing hides a current one.
-            is_current || has(property)
-        } else {
-            // SAFETY: the caller's.
-            let is_same = || if is_current { !outcome.is_new } else { unsafe { crate::values::has_given(object, beside, own) } };
-            !(has(beside) && (outcome.is_sent || is_same())) && has(property)
-        };
-        // A change after one that was sent on is another one's, which .NET sends on too.
-        if status != FERRO_OK || !is_left || outcome.is_sent && waits(told) {
-            return answered(object, property, status, told);
-        }
-        let write_own = || second_half(object, property, told, || {
-            // SAFETY: the caller's.
-            unsafe {
-                let status = crate::values::give_counterpart(object, own, given, is_current);
-                crate::store::take_coerced(object, own, told);
-                status
-            }
-        });
         // SAFETY: the caller's.
-        let is_none = unsafe { (*value).number == 0 };
-        // None is no change where it was the default, but it hides the value of a theme.
-        let status = if is_none && !outcome.has_changed { crate::shown::alone(object, beside, write_own) } else { write_own() };
-        drop(before);
-        return status;
+        return crate::heirs::told_after(object, property, Some(beside), told, || unsafe { write_two(object, property, value, beside, own, is_current, told) });
     }
     // SAFETY: the caller's.
     unsafe {
         // A change .NET sends on, whoever made it: only the store knows what it is.
-        let is_current = own.property.as_ref().is_some_and(|own| crate::shown::is_current(object, own));
-        let status = crate::values::give_counterpart(object, own, given, is_current);
-        crate::store::take_coerced(object, own, std::ptr::null_mut());
-        status
+        let beside = own.property.as_ref();
+        let is_current = beside.is_some_and(|beside| crate::shown::is_current(object, beside));
+        let write = || {
+            let status = crate::values::give_counterpart(object, own, given, is_current);
+            crate::store::take_coerced(object, own, std::ptr::null_mut());
+            status
+        };
+        match beside {
+            Some(beside) => crate::heirs::follows(object, beside, write),
+            None => write(),
+        }
     }
 }
 
-/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, a tag
-/// stays in .NET, and the data context goes to what is below an element by itself.
-const GIVEN_OTHERWISE: [&str; 7] = [
-    "DataContext", "SelectedItem", "SelectedValue", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
-    "ValueMemberBinding",
-];
+/// The write of [`ferro_avalonia_slot_write_both`] to both properties, one after the other.
+///
+/// # Safety
+/// As [`ferro_avalonia_slot_write_both`].
+unsafe fn write_two(object: &FerroObject, property: &'static FerroProperty, value: *const Form, beside: &'static FerroProperty, own: &Counterpart, is_current: bool, told: *mut u64) -> FerroStatus {
+    // What the change that waits names stays until .NET has read it: what the other property does may have .NET take back what nobody has.
+    let before = property.as_styled::<ManagedObject>().map(|property| object.with_value(property, ManagedObject::clone));
+    // SAFETY: the caller's.
+    let (status, outcome) = crate::store::written(object, property, Hearing::Heard, told, || unsafe { write(object, property, 13, value.cast(), is_current) });
+    // One rule for both (`SecondHalves.lean`): FerroUI's property ends with the value .NET's has when nobody is told any more, and with the kind it has there, a value of the
+    // object or a current one. This half is left to do unless
+    // - .NET was told already, gave FerroUI's property the value, and a handler took it away or gave both another one: .NET's property has none of the kind then;
+    // - FerroUI's property has it: .NET or a handler gave it, or it is the one it had. A class of FerroUI may have given that another one while .NET's had none;
+    // - an animation hides the value: such a change is told as what it is, and .NET gives FerroUI's property what the object has.
+    let has = |property: &'static FerroProperty| if is_current { object.value_is_overridden(property) } else { object.value_priority(property) == BindingPriority::LocalValue };
+    let is_left = if outcome.has_changed && !outcome.is_sent {
+        // Nobody was told: .NET's property has the value. Nothing hides a current one.
+        is_current || has(property)
+    } else {
+        // SAFETY: the caller's.
+        let is_same = || if is_current { !outcome.is_new } else { unsafe { crate::values::has_given(object, beside, own) } };
+        !(has(beside) && (outcome.is_sent || is_same())) && has(property)
+    };
+    // A change after one that was sent on is another one's, which .NET sends on too.
+    if status != FERRO_OK || !is_left || outcome.is_sent && waits(told) {
+        return answered(object, property, status, told);
+    }
+    let write_own = || second_half(object, property, told, || {
+        // SAFETY: the caller's.
+        unsafe {
+            let status = crate::values::give_counterpart(object, own, Some(property), is_current);
+            crate::store::take_coerced(object, own, told);
+            status
+        }
+    });
+    // It is no change where .NET's property had the value by default or from above, but it hides the value of a theme.
+    let status = if outcome.has_changed { write_own() } else { crate::shown::alone(object, beside, write_own) };
+    drop(before);
+    status
+}
 
-/// The kind of a property of FerroUI that keeps the object of .NET as it is, an element or a text too, and gives it back to nobody but .NET: a command,
-/// and the parameter it is asked with. No class of FerroUI writes one, and an element below it would have a strong reference it can be part of.
+/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, and a tag
+/// stays in .NET.
+const GIVEN_OTHERWISE: [&str; 6] = ["SelectedItem", "SelectedValue", "Tag", "DisplayMemberBinding", "SelectedValueBinding", "ValueMemberBinding"];
+
+/// The kind of a property of FerroUI that keeps the object of .NET as it is, an element or a text too, and gives it back to nobody but .NET: a command
+/// with the parameter it is asked with, and the data context. The element of a view is often its own data context, and would hold itself as an element of FerroUI.
 const KEPT: i32 = 12;
 
 /// Which of the values of [`ferro_avalonia_slot_write_both`] a property of FerroUI takes ([`PropertyPlace::own_kind`]).
@@ -1313,7 +1349,7 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
         1
     } else if of == TypeId::of::<Option<String>>() || of == TypeId::of::<String>() {
         3
-    } else if of == TypeId::of::<Option<Rc<dyn ICommand>>>() || property.name() == "CommandParameter" {
+    } else if of == TypeId::of::<Option<Rc<dyn ICommand>>>() || matches!(property.name(), "CommandParameter" | "DataContext") {
         KEPT
     } else if GIVEN_OTHERWISE.contains(&property.name()) {
         0
@@ -1375,8 +1411,15 @@ pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, p
 #[inline(never)]
 fn clear_object(object: &FerroObject, property: &'static FerroProperty, told: *mut u64) -> FerroStatus {
     let clear = || call(|| object.clear_value_untyped(property));
+    // Only a property with an object has one of FerroUI beside it that shows what it does.
+    if property.as_styled::<ManagedObject>().is_none() {
+        return crate::store::settled(object, property, true, told, clear);
+    }
     match crate::store::unheard_beside(object, property) {
         Some(own) => crate::store::both_cleared(object, property, own, clear),
-        None => crate::store::settled(object, property, true, told, clear),
+        None => {
+            crate::heirs::compare_with_above(object, property);
+            crate::heirs::told_after(object, property, crate::store::own_beside(property), told, || crate::store::settled(object, property, true, told, clear))
+        }
     }
 }

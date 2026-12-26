@@ -137,7 +137,7 @@ impl SelectorNode for PropertyEqualsSelector {
                     builder.push('.');
                 }
 
-                builder.push_str(self.property.name());
+                builder.push_str(self.property.shown_name());
                 if self.property.is_attached() {
                     builder.push(')');
                 }

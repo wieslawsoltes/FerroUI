@@ -196,6 +196,16 @@ internal static partial class Operations
         new("read a value that is inherited", static n => InWindow(n, static (window, _, borders) => { window.FontSize = 15; return () => { foreach (var b in borders) s_sink += TextElement.GetFontSize(b); }; })),
         new("read the bounds", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.Bounds.Width; })),
         new("inherit a value", static n => InWindow(n, static (window, _, _) => () => { s_value++; window.FontSize = 12 + s_value % 20; })),
+        new("an item more in a row of a tree, where as many others are selected", static n =>
+        {
+            var (selected, other) = (new TreeViewItem { ItemsSource = Enumerable.Range(0, n).Select(static i => $"{i}").ToArray(), IsExpanded = true }, new TreeViewItem());
+            var tree = new TreeView { SelectionMode = SelectionMode.Multiple, Items = { selected, other } };
+            var (window, _) = Show([tree]);
+            foreach (var one in selected.ItemsSource!) tree.SelectedItems.Add(one);
+            var items = new System.Collections.ObjectModel.ObservableCollection<string>();
+            other.ItemsSource = items;
+            return new(() => { for (int i = 0; i < n; i++) items.Add("more"); }, window.Close) { Before = items.Clear };
+        }),
         new("use a row again, for each of its cells", static n => Rows(n, 10, true, new Named("one"), new Named("other"))),
         new("another data context, for each who hears it", static n => Rows(n, n, false, new Named("one"), new Named("other"))),
         new("a text as another data context, for each who hears it", static n => Rows(n, n, false, "one", "other")),

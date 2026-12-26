@@ -360,6 +360,21 @@ internal static partial class Program
             Close(tree);
         }
 
+        // What is selected stays while a row gets items one by one and has them moved, and goes with an item another one takes the place of, and with the list.
+        var (many, first) = Shown(SelectionMode.Multiple);
+        var row = first[0];
+        while (row.Children.Count < 40) { row.Children.Insert(row.Children.Count / 2, new() { Name = $"{row.Children.Count}" }); if (row.Children.Count % 10 == 0) many.SelectedItems.Add(row.Children[row.Children.Count / 2]); }
+        for (int at = 0; at < 10; at++) row.Children.Move(at, 39 - at);
+        Dispatcher.UIThread.RunJobs();
+        string names = Selected(many);
+        Assert(many.SelectedItems.Count == 4 && many.SelectedItems.Cast<object>().All(row.Children.Contains), $"Selected are {names} after items came and moved");
+        var third = (TreeRow)many.SelectedItems[2]!;
+        row.Children[row.Children.IndexOf(third)] = new() { Name = "another" };
+        Assert(many.SelectedItems.Count == 3 && !many.SelectedItems.Contains(third), $"Selected are {Selected(many)} after the third of {names} had another one in its place");
+        ((TreeViewItem)many.TreeContainerFromItem(row)!).ItemsSource = new[] { new TreeRow { Name = "of another list" } };
+        Assert(many.SelectedItems.Count == 0 && many.SelectedItem is null, $"Selected are {Selected(many)} after the row got another list");
+        Close(many);
+
         // A row below another that is marked by a style is selected as one of the tree itself is.
         var (marked, _) = Shown(SelectionMode.Multiple, "root", "two");
         Assert(Selected(marked) == "root: root two", $"Marked are {Selected(marked)}");
@@ -430,6 +445,14 @@ internal static partial class Program
         Assert(string.Join(", ", parts) == "0 two, 3  , 4 words", $"The words are {string.Join(", ", parts)}");
         Assert(!PixelSize.TryParse("1024x768", out var size) && size == default, $"The size is {size}");
         Assert(!Color.TryParse("no color", out var color) && color == default, $"The color is {color}");
+
+        // What cannot be done for a reason of its own is an Exception, whose text is that of FerroUI alone.
+        var (left, right) = (new Border(), new Border());
+        RelativePanel.SetRightOf(left, right);
+        RelativePanel.SetRightOf(right, left);
+        Exception? failure = null;
+        try { new RelativePanel { Children = { left, right } }.Measure(new Size(100, 100)); } catch (Exception e) { failure = e; }
+        Assert(failure?.GetType() == typeof(Exception) && failure.Message == "RelativePanel error: Circular dependency detected. Layout could not complete.", $"The failure is {failure?.GetType().Name}: {failure?.Message}");
     }
 
     /// <summary>The theme of FerroUI shows the errors of a control, and gives them to the box in it.</summary>

@@ -363,13 +363,23 @@ fn forget_answers() {
     element_answers_changed();
 }
 
+/// Whether two keys are one, without .NET: an object is only itself.
+fn is_one_key(one: &ResourceKey, other: &ResourceKey) -> bool {
+    match (one, other) {
+        (ResourceKey::Object(one), ResourceKey::Object(other)) => Rc::ptr_eq(one, other),
+        (one, other) => one == other,
+    }
+}
+
 /// Notes what a host answered, unless a resource changed since `before`.
 fn note(place: i32, key: &ResourceKey, before: Option<u64>, answer: Answer) {
+    // While .NET was asked, the place may have got another key. To compare two objects runs what the application has written for that, which may look for a
+    // resource itself: the list is free meanwhile, and what changed by it is seen below.
+    let Some(there) = key_at(place).filter(|there| there == key) else { return };
     let Some(version) = version().filter(|version| before == Some(*version)) else { return };
     let before = KEYS.with(|keys| {
         let mut keys = keys.borrow_mut();
-        // While .NET was asked, the place may have got another key.
-        let known = keys.get_mut(place as usize).and_then(Option::as_mut).filter(|known| known.key == *key)?;
+        let known = keys.get_mut(place as usize).and_then(Option::as_mut).filter(|known| is_one_key(&known.key, &there))?;
         let before = (known.version != version || known.answers.len() == ANSWERS).then(|| std::mem::take(&mut known.answers));
         if before.is_some() && std::mem::take(&mut known.is_shared) {
             element_answers_changed();
@@ -1690,7 +1700,7 @@ pub(crate) mod tests {
 
     /// A variant whose key is an object of .NET, a new one with this value. All of them have one hash, so that .NET is asked for two of them.
     fn with_object(value: u64, inherited: ThemeVariant) -> ThemeVariant {
-        thread_local!(static MADE: Cell<u64> = const { Cell::new(0) });
+        ferroui_base::ferro_thread_local! { static MADE: Cell<u64> = const { Cell::new(0) }; }
         MADE.set(MADE.get() + 1);
         let object = ManagedObject::new(Form { number: MADE.get() << crate::managed_object::PLACE_BITS, serial: value });
         ThemeVariant::new(ResourceKey::object(ManagedKey { object, hash: 7 }), Some(inherited))
@@ -1700,7 +1710,7 @@ pub(crate) mod tests {
     /// that does), knows the variants that have numbers and no others.
     #[test]
     fn variants_with_objects_are_compared_by_net_and_by_no_leaf() {
-        thread_local!(static ASKED: Cell<i32> = const { Cell::new(0) });
+        ferroui_base::ferro_thread_local! { static ASKED: Cell<i32> = const { Cell::new(0) }; }
         unsafe extern "C" fn known(_: *const FerroObject) {}
         unsafe extern "C" fn go(_: *const Form, _: *mut crate::managed_binding::Followed) {}
         unsafe extern "C" fn equal(one: *const Form, other: *const Form, _: ObjectData, _: i32) -> bool {
@@ -1728,6 +1738,44 @@ pub(crate) mod tests {
         assert_eq!(ASKED.get(), asked);
         assert_eq!(number_of(Some(&again)), numbers[1]);
         assert!(ASKED.get() > asked);
+    }
+
+    /// Checks that what an application compares two of its objects with may look for a resource itself, and that an answer is noted for no other key that came to the
+    /// place meanwhile.
+    #[test]
+    fn a_comparison_of_net_may_look_for_a_resource() {
+        ferroui_base::ferro_thread_local! { static WAS_FREE: Cell<Option<bool>> = const { Cell::new(None) }; }
+        ferroui_base::ferro_thread_local! { static GIVES_ANOTHER: Cell<bool> = const { Cell::new(false) }; }
+        unsafe extern "C" fn known(_: *const FerroObject) {}
+        unsafe extern "C" fn go(_: *const Form, _: *mut crate::managed_binding::Followed) {}
+        unsafe extern "C" fn equal(_: *const Form, _: *const Form, _: ObjectData, _: i32) -> bool {
+            WAS_FREE.set(Some(KEYS.with(|keys| keys.try_borrow_mut().is_ok())));
+            if GIVES_ANOTHER.get() {
+                name(5, "Meanwhile");
+            }
+            true
+        }
+        // SAFETY: the functions live as long as the program.
+        unsafe { crate::managed_styles::ferro_avalonia_kept_calls(&crate::managed_styles::KeptCalls { known, go, equal }) };
+        let object = |number: u64| ManagedObject::new(Form { number: number << crate::managed_object::PLACE_BITS, serial: number });
+        let key = |number: u64| ResourceKey::object(ManagedKey { object: object(number), hash: 7 });
+        let put = |key: ResourceKey| {
+            name(5, "Before");
+            KEYS.with(|keys| keys.borrow_mut()[5].as_mut().unwrap().key = key);
+        };
+        let noted = |key: &ResourceKey| {
+            note(5, key, version(), Answer { host: 0, variant: 0, found: Found::Nothing, is_kept: false });
+            KEYS.with(|keys| keys.borrow()[5].as_ref().unwrap().answers.len())
+        };
+        assert!(version().is_some());
+        let first = key(1);
+        put(first.clone());
+        assert_eq!((noted(&first), WAS_FREE.take()), (1, None), "the object itself is not compared");
+        assert_eq!((noted(&key(2)), WAS_FREE.take()), (2, Some(true)));
+        GIVES_ANOTHER.set(true);
+        assert_eq!((noted(&key(3)), WAS_FREE.take()), (0, Some(true)));
+        assert_eq!(noted(&ResourceKey::from("Meanwhile")), 1);
+        assert_eq!(noted(&first), 1);
     }
 
     /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate. The leaves say that they do not know a variant, and know it once a function that is none was asked.

@@ -62,11 +62,7 @@ pub struct TextBlock {
     /// (FerroUI deviation, desktop-performance.md section 9.21): upstream makes the collection,
     /// its logical children and its subscription in the constructor of every text block; most
     /// text blocks show `Text` and never use it.
-    inlines_made: Cell<bool>,
-    /// Set while the first use of `inlines` makes the collection and raises the change that
-    /// connects it: an empty collection in place of none changes nothing of what the text block
-    /// shows, so the change invalidates nothing (a read of a property does not invalidate).
-    making_inlines: Cell<bool>,
+    inlines_made: Cell<InlinesMade>,
     clear_text_internal: Cell<bool>,
     /// The (resolved) text alignment the cached layout was created with.
     layout_text_alignment: Cell<TextAlignment>,
@@ -81,6 +77,19 @@ pub struct TextBlock {
     /// written in its place (docs/porting/desktop-performance.md, section 9.143): the block has no
     /// layout then ([`current_text_layout`](TextBlock::current_text_layout)).
     text_layout_retired: Cell<bool>,
+    /// Whether an inline has lost its styles, which the next measure applies again.
+    inline_styles_left: Cell<bool>,
+}
+
+/// Whether a text block has a collection of inlines.
+#[derive(Clone, Copy, PartialEq)]
+enum InlinesMade {
+    No,
+    /// The first use of `inlines` makes the collection and raises the change that connects it: an
+    /// empty collection in place of none changes nothing of what the text block shows, so the
+    /// change invalidates nothing (a read of a property does not invalidate).
+    Now,
+    Yes,
 }
 
 ferro_class! {
@@ -372,6 +381,12 @@ impl LayoutableImpl for TextBlock {
                 }
             }
 
+            // A style sets properties of the inlines, which invalidates the block, so it is applied
+            // here and not where the runs are made: a drawing makes them too.
+            if this.inline_styles_left.get() {
+                this.inline_styles_left.set(false);
+                TextElement::apply_styles_below(this);
+            }
             this.ensure_text_runs();
 
             if this.measure_embedded_controls(deflated_size) {
@@ -806,6 +821,14 @@ impl IInlineHost for TextBlockInlineHost {
         }
     }
 
+    fn invalidate_styles(&self) {
+        // The styles that change something of the text invalidate it when they are applied.
+        if let Some(text_block) = self.0.upgrade() {
+            text_block.inline_styles_left.set(true);
+            text_block.invalidate_measure();
+        }
+    }
+
     fn with_visual_children(&self, f: &mut dyn FnMut(&FerroList<Ref<Visual>>)) {
         if let Some(text_block) = self.0.upgrade() {
             f(text_block.visual_children());
@@ -1084,8 +1107,8 @@ impl TextBlock {
         text_runs: RefCell::new(None),
         text_runs_embed_controls: Cell::new(true),
         inlines: RefCell::new(None),
-        inlines_made: Cell::new(false),
-        making_inlines: Cell::new(false),
+        inlines_made: Cell::new(InlinesMade::No),
+        inline_styles_left: Cell::new(false),
         inlines_invalidated: OptionCell::new(),
         inline_host: OnceCell::new(),
         clear_text_internal: Cell::new(false),
@@ -1437,19 +1460,18 @@ impl TextBlock {
 
     /// The inlines.
     pub fn inlines(&self) -> Option<InlineCollection> {
-        if !self.inlines_made.get() {
+        if self.inlines_made.get() == InlinesMade::No {
             // Made on first use and set as upstream's constructor sets it: the change it raises
             // connects the collection (here and in derived controls).
-            self.inlines_made.set(true);
-            // The flag is cleared by a guard: a handler of the change may panic in a test.
-            struct Made<'a>(&'a Cell<bool>);
+            self.inlines_made.set(InlinesMade::Now);
+            // A guard ends that: a handler of the change may panic in a test.
+            struct Made<'a>(&'a Cell<InlinesMade>);
             impl Drop for Made<'_> {
                 fn drop(&mut self) {
-                    self.0.set(false);
+                    self.0.set(InlinesMade::Yes);
                 }
             }
-            self.making_inlines.set(true);
-            let _made = Made(&self.making_inlines);
+            let _made = Made(&self.inlines_made);
             self.set_and_raise(Self::inlines_property(), &self.inlines, Some(InlineCollection::new()));
         }
         self.inlines.borrow().clone()
@@ -1464,11 +1486,11 @@ impl TextBlock {
     /// Whether the change of `Inlines` being raised is the collection made on first use: no
     /// content changed, and a handler has nothing to lay out or draw again for it.
     pub(crate) fn is_making_inlines(&self) -> bool {
-        self.making_inlines.get()
+        self.inlines_made.get() == InlinesMade::Now
     }
 
     pub fn set_inlines(&self, value: Option<InlineCollection>) {
-        if !self.inlines_made.get() {
+        if self.inlines_made.get() == InlinesMade::No {
             // The collection a getter would make is replaced: it is the old value.
             self.inlines();
         }

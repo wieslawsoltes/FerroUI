@@ -25,7 +25,7 @@ use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
 use ferroui_controls::templates::{DataTemplates, IControlTemplate, IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam, ITreeDataTemplate};
-use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, MultiPage};
+use ferroui_controls::{Application, Control, ItemsControl, ItemsSource, MultiPage, NavigationPage};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -660,7 +660,7 @@ pub(crate) fn read_value(object: &FerroObject, property: &'static FerroProperty,
     if let Some(source) = (*value).as_any().downcast_ref::<Option<ItemsSource>>() {
         return Some(source.as_ref().is_none_or(|source| write_list(object, source, form)));
     }
-    let (is_written, value) = write_of(property, value, form)?;
+    let Some((is_written, value)) = write_of(property, value, form) else { return write_pages(object, property, form).then_some(true) };
     let before = LAST.with(|last| last.replace(value));
     drop(before);
     Some(is_written)
@@ -719,6 +719,14 @@ fn write_list(object: &FerroObject, source: &ItemsSource, form: &mut ValueForm) 
     let Some(owner) = object.downcast_ref::<StyledElement>().and_then(StyledElement::templated_parent) else { return false };
     let is_its = crate::managed::has_items(&owner, source) || owner.downcast_ref::<MultiPage>().is_some_and(|page| page.pages_items_source().as_ref() == Some(source));
     let Some(data) = peer_data(&owner).filter(|_| is_its) else { return false };
+    (form.what, form.value) = (13, data as u64);
+    true
+}
+
+/// Writes where .NET has the pages a navigation page begins with, which are those on its stack: it is the one with them. False for any other list.
+fn write_pages(object: &FerroObject, property: &'static FerroProperty, form: &mut ValueForm) -> bool {
+    let is_its = property == MultiPage::pages_property().as_property() && object.downcast_ref::<NavigationPage>().is_some();
+    let Some(data) = peer_data(object).filter(|_| is_its) else { return false };
     (form.what, form.value) = (13, data as u64);
     true
 }

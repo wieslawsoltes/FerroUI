@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
@@ -24,10 +23,6 @@ internal static class GivenWhileTold
         *, 3 gives 0: 0 green-red, 1 green-red, 2 green-red, 3 green-red, 0 red-blue, 1 red-blue, 2 red-blue, 3 red-blue, 4 red-blue, 4 green-red (blue); now blue blue blue blue blue
         *, 2 gives 3: 0 green-red, 1 green-red, 2 green-red, 3 red-blue, 4 green-red; now red red red blue red
         """;
-
-    /// <summary>What was heard without the values before. The test is not complete without them: who inherits a brush or an object hears of the second change with a value before that is
-    /// not the one it had yet.</summary>
-    public static string New(string said) => Regex.Replace(said, "(?<= [0-4] )[a-z]+-", "");
 
     public static string Say()
     {

@@ -1951,7 +1951,7 @@ impl AutoCompleteBox {
         // If the mode is object filtering and the item filter is null, we
         // report an error.
         if object_filtering && item_filter.is_none() {
-            ferroui_base::refuse!(State, return, "ItemFilter property can not be null when FilterMode has value AutoCompleteFilterMode.Custom");
+            ferroui_base::refuse!(Failure, return, "ItemFilter property can not be null when FilterMode has value AutoCompleteFilterMode.Custom");
         }
 
         for item in items.iter() {

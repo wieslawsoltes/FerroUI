@@ -7,6 +7,7 @@
 //! The objects are those of the thread of the interface, which alone calls these functions where they say nothing else.
 
 use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
+use crate::heirs::Heirs;
 use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_priority, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_until, ferro_avalonia_jobs_wake, ticks, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
 use crate::managed_owned::{ferro_avalonia_owner_free, ferro_avalonia_owner_give, ferro_avalonia_owner_place, ferro_avalonia_owner_places, ferro_avalonia_pixels_untold, gc, OwnerPlace, OwnerRoom};
@@ -19,6 +20,7 @@ use ferroui_base::language_binding::TreePlaces;
 use ferroui_base::platform::PixelPlace;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::FerroObject;
+use ferroui_controls::selection::IndexRange;
 use ferroui_capi::{FerroSignalTable, FerroStatus, FERRO_OK};
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -47,6 +49,14 @@ impl Record {
     #[inline]
     pub fn is_heard(&self, id: u32) -> bool {
         self.heard.load(Ordering::Relaxed) >> (id & 63) & u64::from(self.heard_high.load(Ordering::Relaxed) >> (id >> 6 & 31)) & 1 != 0
+    }
+}
+
+impl Heirs {
+    /// A number that is another one as soon as one of them may show another value, or be elsewhere in the trees: both that are in it only grow.
+    #[inline]
+    pub unsafe fn version(&self) -> u64 {
+        (*self.values).load(Ordering::Relaxed).wrapping_add(self.places.read())
     }
 }
 
@@ -707,5 +717,38 @@ pub mod owners {
         } else if bytes < 0 {
             gc::remove_memory_pressure(-bytes);
         }
+    }
+}
+
+/// The indexes that are selected, which are in ranges: what `IndexRange::get_count` and `IndexRange::get_at` are in FerroUI.
+pub mod ranges {
+    use super::*;
+
+    /// How many indexes there are.
+    pub fn count(ranges: &[IndexRange]) -> i32 {
+        let mut count = 0;
+        let mut at = 0;
+        while at < ranges.len() as i32 {
+            let range = ranges[at as usize];
+            count = range.end().wrapping_sub(range.begin()).wrapping_add(1).wrapping_add(count);
+            at += 1;
+        }
+        count
+    }
+
+    /// The index at a place among them, and -1 where there is none.
+    pub fn at(ranges: &[IndexRange], place: i32) -> i32 {
+        let mut left = place;
+        let mut at = 0;
+        while left >= 0 && at < ranges.len() as i32 {
+            let range = ranges[at as usize];
+            let last = range.end().wrapping_sub(range.begin());
+            if left <= last {
+                return range.begin() + left;
+            }
+            left -= last + 1;
+            at += 1;
+        }
+        -1
     }
 }

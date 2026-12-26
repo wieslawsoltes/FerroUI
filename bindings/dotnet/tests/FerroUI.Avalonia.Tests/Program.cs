@@ -192,22 +192,35 @@ internal static partial class Program
         Run("145. The Errors of a Control Are Shown Below It", TestErrorsShown);
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
         Run("151. The First Use of FerroUI, from Several Threads and by an Application", TestFirstUse);
+        Run("148. What the Properties of a New Object of Each Class Are", TestFresh);
         Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
         Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
         Run("151. Who Hears a Weak Event", TestWhoHearsAWeakEvent);
         Run("152. What Was Made Ahead on a Way Down Follows the Tree", TestMadeAheadFollowsTheTree);
         Run("153. Values at a Priority Come and Go in Any Order", TestValuesAtAPriorityComeAndGo);
         Run("154. The Items a Theme Gives Are Those of FerroUI", TestItemsOfATheme);
-        Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say(false) == GivenNone.Expected(false), $"The buttons say {GivenNone.Say(false)}"));
-        Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.New(GivenWhileTold.Say()) == GivenWhileTold.New(GivenWhileTold.Expected), $"They hear {GivenWhileTold.Say()}"));
+        Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say() == GivenNone.Expected, $"The buttons say {GivenNone.Say()}"));
+        Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
+        Run("159. What the Elements of Many Trees Hear", static () => Assert(GivenAtRandom.Differs() is null, $"In the tree {GivenAtRandom.Differs()}"));
         Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));
         Run("161. What .NET Computes in Place of a Call Is What the Library Gives", TestComputed);
+        Run("162. Elements Are Measured in the Order in Which They Changed", static () => Assert(GivenHeights.Say() == GivenHeights.Expected, $"The panels say {GivenHeights.Say()}"));
+        Run("163. Values Nobody Hears", static () =>
+        {
+            GivenUnheard.Drawn = OfFerro;
+            Assert(GivenUnheard.Differs() is null, $"In the steps {GivenUnheard.Differs()}");
+            Assert(GivenUnheard.SayCases() == GivenUnheard.ExpectedCases, $"The elements say {GivenUnheard.SayCases()}");
+        });
         Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
+        Run("165. The Data Context Reaches What FerroUI Shows", static () => Assert(GivenData.Say() == GivenData.Expected, $"The elements say {GivenData.Say()}"));
         Run("166. What a Class Gives over the Value of an Application", static () =>
         {
             Assert(GivenOver.ByItem() == GivenOver.ExpectedByItem, $"The item says {GivenOver.ByItem()}");
             Assert(GivenOver.ByButton() == GivenOver.ExpectedByButton, $"The button says {GivenOver.ByButton()}");
         });
+        Run("167. A Culture That Is Set in the Middle of a Job", TestCulture);
+        Run("168. An Equal Data Context Is No Update", static () => Assert(GivenEqual.Say() == GivenEqual.Expected, $"The elements say {GivenEqual.Say()}"));
+        Run("169. What Is in an Item When the List Gets a Data Context", static () => Assert(GivenAboveItems.Say() == GivenAboveItems.Expected, $"The elements say {GivenAboveItems.Say()}"));
         Run("170. The Pixels of a Bitmap Belong to One Thread at a Time", TestPixelsOfOneThread);
         Run("171. The First Values of a Brush Are Seen by Who Paints With It Later", TestFirstValuesAreSeen);
         Run("172. What a Brush of a Drawing or an Element Draws", TestContentOfABrush);

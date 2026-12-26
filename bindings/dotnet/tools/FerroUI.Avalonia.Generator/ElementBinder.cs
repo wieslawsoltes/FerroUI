@@ -134,8 +134,8 @@ internal static partial class ElementBinder
     /// whose source is linked do in .NET what they do: FerroUI has no objects of them, and they are named to the runtime.</summary>
     public static string EmitClasses(Assembly assembly, AbiBinder binder, FerroApiModel ferro, Func<Type, string> format, IReadOnlySet<string> linked)
     {
-        var own = assembly.GetTypes().Where(t => t is { IsPublic: true, IsGenericType: false } && linked.Contains(t.FullName!) && IsObject(t)).OrderBy(static t => t.FullName, StringComparer.Ordinal).ToArray();
-        bool IsMade(Type t) => !linked.Contains(t.FullName ?? "") && t is { IsPublic: true, IsAbstract: false, IsGenericType: false } && (IsMedia(t) || binder.FormOf(t) is (Form.Element, { } type) && type.Name == t.Name)
+        var own = assembly.GetTypes().Where(t => t is { IsVisible: true, IsGenericType: false } && linked.Contains(t.FullName!) && IsObject(t)).OrderBy(static t => t.FullName, StringComparer.Ordinal).ToArray();
+        bool IsMade(Type t) => !linked.Contains(t.FullName ?? "") && t is { IsVisible: true, IsAbstract: false, IsGenericType: false } && (IsMedia(t) || binder.FormOf(t) is (Form.Element, { } type) && type.Name == t.Name)
             && (ferro.Classes.ContainsKey(t.Name) || binder.IsBeside(t)) && (t.GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, Type.EmptyTypes, null) is { IsPrivate: false, IsFamily: false } || t.FullName is "Avalonia.Controls.Primitives.AdornerLayer" or "Avalonia.Controls.Primitives.OverlayLayer" or "Avalonia.Controls.Primitives.OverlayPopupHost" or "Avalonia.Controls.Primitives.PopupRoot");
         var classes = assembly.GetTypes().Where(IsMade).OrderBy(static t => t.FullName, StringComparer.Ordinal).ToArray();
         // The classes of a crate beside the model are there once the assembly has offered it (offered.rs), and have their numbers of the library then.

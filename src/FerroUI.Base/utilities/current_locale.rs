@@ -84,8 +84,11 @@ impl CultureInfo {
     /// [`set_current_formatting`](Self::set_current_formatting). Cloning it is cheap.
     pub fn current_formatting() -> CultureInfo {
         #[cfg(feature = "language-binding")]
-        if let Some(conventions) = CURRENT.with(|current| current.borrow_mut().conventions.take()) {
-            conventions();
+        {
+            crate::language_binding::culture_is_used();
+            if let Some(conventions) = CURRENT.with(|current| current.borrow_mut().conventions.take()) {
+                conventions();
+            }
         }
         CURRENT.with(|current| current.borrow().formatting.clone())
     }
@@ -183,6 +186,28 @@ mod tests {
         with("de-DE");
         set_current_locale(locale!("fr-FR"));
         assert_eq!((CultureInfo::current_formatting().name(), asked.get()), ("fr-FR", 1));
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[test]
+    fn another_language_is_asked_for_the_culture_when_something_formats_and_not_for_the_locale() {
+        thread_local!(static ASKED: std::cell::Cell<i32> = const { std::cell::Cell::new(0) });
+        let _restore = restore();
+        CultureInfo::set_current_formatting(CultureInfo::get_culture_info("en-GB"));
+        // The culture is another one the second time.
+        crate::language_binding::ask_before_formatting(Some(|| {
+            if ASKED.replace(ASKED.get() + 1) == 1 {
+                CultureInfo::set_current_formatting(CultureInfo::get_culture_info("de-DE"));
+            }
+        }));
+        assert_eq!((current_locale(), ASKED.get()), (locale!("en-GB"), 0));
+        assert_eq!((CultureInfo::current_formatting().name(), current_locale()), ("en-GB", locale!("en-GB")));
+        assert_eq!((CultureInfo::current_formatting().name(), current_locale(), ASKED.get()), ("de-DE", locale!("de-DE"), 2));
+        // A thread asks for its own culture alone.
+        let other = std::thread::spawn(|| (CultureInfo::current_formatting().is_invariant(), ASKED.get()));
+        assert_eq!(other.join().unwrap(), (true, 0));
+        crate::language_binding::ask_before_formatting(None);
+        assert_eq!((CultureInfo::current_formatting().name(), ASKED.get()), ("de-DE", 2));
     }
 
     #[test]

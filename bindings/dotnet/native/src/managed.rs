@@ -1631,6 +1631,11 @@ pub struct ManagedItem {
 ferroui_base::styled_value!(ManagedItem);
 
 impl ManagedItem {
+    /// What tells it from all others.
+    pub(crate) fn number(&self) -> i64 {
+        self.id
+    }
+
     /// The .NET object of the items control, or null.
     pub(crate) fn owner_data(&self) -> *mut c_void {
         self.owner_peer().map_or(std::ptr::null_mut(), |peer| peer.data)
@@ -1660,14 +1665,19 @@ impl ManagedItem {
         element
     }
 
-    /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first.
+    /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first: also where they came one by one, as those put in front of
+    /// each other, whose numbers go down.
     pub(crate) fn index(&self) -> Option<i32> {
         let items = items_of(self.owner)?;
         let items = items.snapshot();
         let last = LAST_PLACE.with(Cell::get);
         let near = items.get(last).and_then(|known| usize::try_from(last as i64 + self.id - known.id).ok());
         let is_here = |at: &usize| items.get(*at).is_some_and(|item| item.id == self.id);
-        let index = near.filter(is_here).or_else(|| items.iter().position(|item| item.id == self.id))?;
+        let index = near.into_iter().chain([last + 1, last.wrapping_sub(1)]).find(is_here).or_else(|| {
+            #[cfg(test)]
+            tests::SEARCHES.with(|searches| searches.set(searches.get() + 1));
+            items.iter().position(|item| item.id == self.id)
+        })?;
         LAST_PLACE.with(|place| place.set(index));
         i32::try_from(index).ok()
     }
@@ -1685,9 +1695,12 @@ impl ManagedItem {
         LEAVING.with(|all| {
             let all = all.borrow();
             let (leaving, are_moved) = all.get(&self.owner)?;
-            // Those that came together have their numbers in order.
-            let near = usize::try_from(self.id - leaving.first()?.id).ok().filter(|at| leaving.get(*at).is_some_and(|item| item.id == self.id));
-            let place = near.or_else(|| leaving.iter().position(|item| item.id == self.id))?;
+            // Those that came together have their numbers in order, and they are asked for one after another.
+            let is_here = |at: &usize| leaving.get(*at).is_some_and(|item| item.id == self.id);
+            let near = usize::try_from(self.id - leaving.first()?.id).ok();
+            let last = LAST_LEFT.with(Cell::get);
+            let place = near.into_iter().chain([last, last + 1]).find(is_here).or_else(|| leaving.iter().position(|item| item.id == self.id))?;
+            LAST_LEFT.with(|left| left.set(place));
             Some((i32::try_from(place).ok()?, *are_moved))
         })
     }
@@ -1737,6 +1750,8 @@ ferroui_base::ferro_thread_local! {
     static WANTED: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.
     static LAST_PLACE: Cell<usize> = const { Cell::new(0) };
+    /// The same among the items that leave.
+    static LAST_LEFT: Cell<usize> = const { Cell::new(0) };
 }
 
 /// The key of the items of a control: its address.
@@ -1843,17 +1858,17 @@ pub extern "C" fn ferro_avalonia_items_changed(
         if is_known {
             return FERRO_OK;
         }
-        let status = change_list(key, &items, change);
-        return if status == FERRO_OK { status_of(|| unselect_gone(&object, key)) } else { status };
+        let (status, goes) = change_list(key, &items, change);
+        return if goes && status == FERRO_OK { status_of(|| unselect_gone(&object, key)) } else { status };
     }
     // The first items of a control are in a list of its own.
     let list = if is_change { LIST_OF_CONTROL } else { action };
     status_of(|| {
         // Without a count there are no items to select from yet.
         let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(new_items(key, count))));
-        ITEMS.with(|all| match &items {
-            Some(items) => drop(all.borrow_mut().insert(key, Items { tokens: items.clone(), list, is_ahead })),
-            None => drop(all.borrow_mut().remove(&key)),
+        let before = ITEMS.with(|all| match &items {
+            Some(items) => all.borrow_mut().insert(key, Items { tokens: items.clone(), list, is_ahead }),
+            None => all.borrow_mut().remove(&key),
         });
         let source = items.map(ItemsSource::from);
         if let Some(control) = object.downcast_ref::<SelectingItemsControl>() {
@@ -1861,12 +1876,14 @@ pub extern "C" fn ferro_avalonia_items_changed(
         }
         // The property of .NET has the list an application gave, which is none where it puts the items into the control.
         crate::shown::kept_there(&object, place(), source.map(Some));
-        unselect_gone(&object, key);
+        if before.is_some_and(|before| before.tokens.count() > 0) {
+            unselect_gone(&object, key);
+        }
     })
 }
 
 /// The selection of a tree loses the items a row has not any more, where all of them are others now: FerroUI finds those of a row by the data context of
-/// the rows below it, which is the object of .NET.
+/// the rows below it, which is the object of .NET. It looks at all that is selected, so it is asked only where items have gone.
 fn unselect_gone(object: &FerroObject, key: usize) {
     let Some(tree) = object.downcast_ref::<TreeViewItem>().and_then(|row| row.find_logical_ancestor_of_type::<TreeView>(false)) else { return };
     let selected = tree.selected_items();
@@ -1923,21 +1940,30 @@ pub(crate) fn wanted_items(owner: usize) -> Option<Vec<ManagedItem>> {
 
 /// Changes the items of a control. What does not say where the items are, or how many, makes all of them new, as a change does after which there would be
 /// more items than there are, or fewer: a handler that heard of it before changed the list again.
-fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange) -> FerroStatus {
+/// It answers whether items have gone with it, too.
+fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange) -> (FerroStatus, bool) {
     let range = |index: i32, count: i32| usize::try_from(index).ok().zip(usize::try_from(count).ok());
     let (held, now) = (items.count(), usize::try_from(change.count).unwrap_or(0));
     let leave = |at: usize, count: usize, does: &dyn Fn()| while_leaving(owner, (items.snapshot()[at..at + count].to_vec(), change.action == 3), does);
-    status_of(|| match (change.action, range(change.new_index, change.new_count), range(change.old_index, change.old_count)) {
-        (0, Some((at, count)), _) if held + count <= now => items.insert_range(at.min(held), new_items(owner, count)),
+    let goes = Cell::new(held > 0);
+    let status = status_of(|| match (change.action, range(change.new_index, change.new_count), range(change.old_index, change.old_count)) {
+        (0, Some((at, count)), _) if held + count <= now => {
+            goes.set(false);
+            items.insert_range(at.min(held), new_items(owner, count));
+        }
         (1, _, Some((at, count))) if at + count <= held && held - count >= now => leave(at, count, &|| items.remove_range(at, count)),
         (2, Some((at, count)), Some((_, before))) if count == before && at + count <= held => leave(at, count, &|| {
             for (offset, item) in new_items(owner, count).into_iter().enumerate() {
                 items.set(at + offset, item);
             }
         }),
-        (3, Some((target, _)), Some((at, count))) if at + count <= held => leave(at, count, &|| items.move_range(at, count, target)),
+        (3, Some((target, _)), Some((at, count))) if at + count <= held => {
+            goes.set(false);
+            leave(at, count, &|| items.move_range(at, count, target));
+        }
         _ => drop(items.replace_all(new_items(owner, now))),
-    })
+    });
+    (status, goes.get())
 }
 
 /// The container of an item of an items control, or the index of a container (`container` not 0, the
@@ -2052,6 +2078,32 @@ pub(crate) mod tests {
     pub(crate) fn of_ferro(name: &str) -> Ref<FerroObject> {
         // SAFETY: a type this module gave.
         unsafe { &*type_named(name) }.create_instance().unwrap()
+    }
+
+    ferroui_base::ferro_thread_local! {
+        /// How often an item was looked for among all.
+        pub(super) static SEARCHES: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The items of a list that came one by one, at the front or at the end, are found beside each other: none is looked for among all but the first.
+    #[test]
+    fn items_that_came_one_by_one_are_found_beside_each_other() {
+        const OWNER: usize = 0x10;
+        for is_front in [true, false] {
+            let tokens = FerroList::new();
+            for number in 0..100 {
+                tokens.insert(if is_front { 0 } else { number }, ManagedItem { id: 1_000 + number as i64 * 3, owner: OWNER });
+            }
+            ITEMS.with(|items| items.borrow_mut().insert(OWNER, Items { tokens: Rc::new(tokens), list: LIST_OF_OBJECTS, is_ahead: false }));
+            let all = items_of(OWNER).unwrap().snapshot();
+            LAST_PLACE.with(|place| place.set(50));
+            SEARCHES.with(|searches| searches.set(0));
+            for (index, item) in all.iter().enumerate().chain(all.iter().enumerate().rev()) {
+                assert_eq!(item.index(), Some(index as i32));
+            }
+            assert_eq!(SEARCHES.with(Cell::get), 1);
+        }
+        ITEMS.with(|items| items.borrow_mut().remove(&OWNER));
     }
 
     /// Called by the test of what needs the UI thread.

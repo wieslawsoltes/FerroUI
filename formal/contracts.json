@@ -61196,7 +61196,7 @@
     {
       "id": "dotnet.values.waits_after_the_last_listener",
       "file": "bindings/dotnet/native/src/store.rs",
-      "pattern": "told\\.filter\\(\\|_\\| !is_direct && if kind == ELEMENT \\{[^}]*\\} else \\{ ends_with_binding\\(this, change\\.property\\(\\)\\) \\}\\)",
+      "pattern": "told\\.filter\\(\\|_\\| !is_direct && if kind == ELEMENT \\{[^}]*\\} else \\{ ends_with_binding\\(this, change\\.property\\(\\), has_write\\) \\}\\)",
       "law": "FerroLean.Bindings.DotNet.AnswerRecords.waiting_is_no_difference"
     },
     {
@@ -61220,7 +61220,7 @@
     {
       "id": "dotnet.values.both_before_the_event",
       "file": "bindings/dotnet/native/src/slots.rs",
-      "pattern": "let write_own = \\|\\| second_half\\(object, property, told, \\|\\| \\{\\s*unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given, is_current\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\s*\\}\\);[\\s\\S]{0,400}?let status = if is_none && !outcome\\.has_changed \\{ crate::shown::alone\\(object, beside, write_own\\) \\} else \\{ write_own\\(\\) \\};\\s*drop\\(before\\);",
+      "pattern": "let write_own = \\|\\| second_half\\(object, property, told, \\|\\| \\{\\s*unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, Some\\(property\\), is_current\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\s*\\}\\);[\\s\\S]{0,400}?let status = if outcome\\.has_changed \\{ write_own\\(\\) \\} else \\{ crate::shown::alone\\(object, beside, write_own\\) \\};\\s*drop\\(before\\);",
       "law": "FerroLean.Bindings.DotNet.AnswerRecords.a_write_makes_no_callback"
     },
     {
@@ -62030,7 +62030,7 @@
     {
       "id": "dotnet.values.same_value_from_another_giver",
       "file": "bindings/dotnet/native/src/store.rs",
-      "pattern": "if status == FERRO_OK && !has_changed \\{\\s*if let Some\\(own\\) = own_beside\\(property\\) \\{\\s*deliver\\(this, property, told\\);\\s*return follow\\(this, property, own, had\\);",
+      "pattern": "if status == FERRO_OK && !has_changed \\{\\s*if let Some\\(own\\) = own_beside\\(property\\) \\{\\s*deliver\\(this, property, told\\);\\s*return follow\\(this, property, own, had, is_new\\);",
       "law": "FerroLean.Bindings.DotNet.Givers.an_equal_value_is_no_giver"
     },
     {
@@ -62108,7 +62108,7 @@
     {
       "id": "dotnet.sets_of_changes.one_after_the_other",
       "file": "bindings/dotnet/native/src/changes.rs",
-      "pattern": "let Some\\(place\\) = changes\\.count\\.get\\(\\)\\.checked_sub\\(1\\)(?: else \\{ break \\};| \\{)\\s*changes\\.count\\.set\\(place\\);",
+      "pattern": "let is_last = place \\+ 1 == count;\\s*changes\\.taken\\.set\\(if is_last \\{ 0 \\} else \\{ place \\+ 1 \\}\\);\\s*if is_last \\{\\s*changes\\.count\\.set\\(0\\);",
       "law": "FerroLean.Bindings.DotNet.ChangeTakes.the_next_take_gives_everything"
     },
     {

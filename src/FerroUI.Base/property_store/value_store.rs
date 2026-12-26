@@ -3542,6 +3542,21 @@ impl ValueStore {
             rare.frames.borrow().partition_point(|f| priority <= f.base().frame_priority())
         })
     }
+
+    /// Takes away the local value of a property, which a style or nothing is under, and tells nobody. False, with nothing done, where the store has more to look at, as for
+    /// [`put_local_over`](Self::put_local_over): a value elsewhere, or that somebody reads, one that is inherited, frames, a template, or changes that are told now.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn take_local_away(&self, owner: &FerroObject, property: &'static FerroProperty) -> bool {
+        let is_simple = !self.flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES | style_part::FLAG_STYLE_GOING) && !self.has_frames() && !self.has_template_part();
+        // SAFETY: a slot that was found, read while nothing writes it.
+        let is_unread = |at: usize| meta_borrow_count(unsafe { *(&*self.inline_meta.get()).get_unchecked(at) }) == 0;
+        if !is_simple || self.styling_count() != 0 || property.inherits() || !self.find_inline_index(property.id()).is_some_and(is_unread) {
+            return false;
+        }
+        #[cfg(all(debug_assertions, feature = "hot-reload"))]
+        self.record_local_write(property);
+        self.remove_effective_value(owner, property)
+    }
 }
 
 #[cfg(test)]

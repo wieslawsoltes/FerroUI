@@ -443,6 +443,52 @@ fn a_value_is_put_over_the_default_and_under_nothing() {
     drop(animated);
 }
 
+#[test]
+fn a_value_that_is_taken_away_leaves_what_a_clear_leaves() {
+    let property = Class1::double_property();
+    for is_on in [false, true] {
+        let (taken, cleared) = (Styled::new(), Styled::new());
+        for styled in [&taken, &cleared] {
+            styled.element.set_value(property, 5.0);
+            if is_on {
+                styled.element.classes().add("on");
+            }
+            styled.told();
+        }
+        cleared.element.clear_value(property);
+        let is_taken = take_away(&taken.element, property.as_property());
+        assert!(is_taken, "{is_on}");
+        assert_eq!((taken.now(), taken.told()), (cleared.now(), Vec::new()), "the binding tells it");
+        assert!(!take_away(&taken.element, property.as_property()), "there is none any more");
+        cleared.told();
+        // What the styles give later is told as before.
+        for styled in [&taken, &cleared] {
+            if is_on {
+                styled.element.classes().remove("on");
+            } else {
+                styled.element.classes().add("on");
+            }
+        }
+        assert_eq!((taken.now(), taken.told()), (cleared.now(), cleared.told()));
+    }
+
+    let element = element();
+    element.set_max_width(7.0);
+    let before = element.values().value_generation();
+    assert!(take_away(&element, Layoutable::max_width_property().as_property()));
+    assert!(element.max_width().is_infinite() && element.values().value_generation() != before, "who kept the value asks again");
+    // There is more to do for what is inherited, below an animation, and for a current value.
+    element.set_use_layout_rounding(false);
+    element.set_min_width(2.0);
+    let animated = element.set_value_with_priority(Layoutable::min_width_property(), 4.0, BindingPriority::Animation);
+    element.set_current_value(Layoutable::max_height_property(), 3.0);
+    for property in [Layoutable::use_layout_rounding_property().as_property(), Layoutable::min_width_property().as_property(), Layoutable::max_height_property().as_property()] {
+        assert!(!take_away(&element, property), "{}", property.name());
+    }
+    assert_eq!((element.use_layout_rounding(), element.min_width(), element.max_height()), (false, 4.0, 3.0));
+    drop(animated);
+}
+
 /// A change as it is told: the old value, the new one and its priority.
 type Told = (f64, f64, BindingPriority);
 
@@ -516,23 +562,38 @@ fn a_look_changes_only_what_something_gives() {
     assert_eq!((element.width(), element.height(), element.double()), (5.0, 7.0, 20.0));
 }
 
-/// The quick question whether a current value may matter for a property never says no where it does: for a property with a current value, and for one with any
-/// value beside a current one of another property. Without a current value it says no.
+/// Which of two properties has a current value is asked at once, and says what the two questions for each of them say: the first one where both have, and none where the
+/// second one has no value.
 #[test]
-fn where_a_current_value_may_matter_is_quick_to_see() {
+fn one_question_says_which_of_two_properties_has_a_current_value() {
     let root = TestRoot::new();
     let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
     style.add_setter(Setter::new(Visual::opacity_property(), 0.5));
     root.styles().add(&style);
     let element = Class1::new();
     set_child(&root, &element);
+    let all = [Layoutable::width_property(), Layoutable::height_property(), Visual::opacity_property(), Layoutable::min_width_property()].map(StyledProperty::as_property);
+    let compare = |expected: [bool; 4]| {
+        assert_eq!(all.map(|property| element.value_is_overridden(property)), expected);
+        for (first, second) in all.iter().flat_map(|first| all.iter().map(move |second| (*first, *second))) {
+            let is = |property: &'static FerroProperty| element.value_is_overridden(property);
+            let known = is(first).then_some(true).or(is(second).then_some(false)).filter(|_| element.is_set(second));
+            let answer = current_of(&element, first, second);
+            // Two properties may have the same bit: then the first one is found where the second one has no value.
+            assert!(answer == known || !element.is_set(second) && is(first) && answer == Some(true), "{} and {}: {answer:?}", first.name(), second.name());
+        }
+    };
+    compare([false; 4]);
     element.set_height(3.0);
-    let asks = || [Layoutable::width_property(), Layoutable::height_property(), Visual::opacity_property()].map(|property| may_have_where_current(&element, property.as_property()));
-    assert_eq!(asks(), [false; 3], "a local value, and one of a style");
+    compare([false; 4]);
     element.set_current_value(Layoutable::width_property(), 5.0);
-    assert_eq!(asks(), [true; 3], "a current one beside them");
+    compare([true, false, false, false]);
     element.set_current_value(Visual::opacity_property(), 0.25);
-    assert_eq!(asks(), [true; 3], "and one over the value of the style");
+    compare([true, false, true, false]);
+    element.set_current_value(Layoutable::height_property(), 4.0);
+    compare([true, true, true, false]);
+    element.clear_value(Layoutable::width_property());
+    compare([false, true, true, false]);
 }
 
 /// A handler has a style give a property its first value while the element is told of another one: who asks then has it already, or hears that it may come, and it is told once. The handler

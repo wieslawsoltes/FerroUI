@@ -371,6 +371,14 @@ namespace Avalonia
             else target.ValueChanged(this, old, value, priority, (flags & 1) != 0, (flags & 4) != 0 || HasObjects && NeedsSync && target.IsInFerro((void*)(values + 32)));
         }
 
+        internal override void ValueInherited(AvaloniaObject from, Heirs* heirs)
+        {
+            var (old, value, version) = (from.FromTold(this, &heirs->Before), from.FromTold(this, &heirs->Now), heirs->Version);
+            while (heirs->Told < heirs->Count && heirs->Version == version)
+                if (FerroElementBridge.ObjectOf(heirs->Records[heirs->Told++]->Data) is AvaloniaObject target)
+                    target.ValueChanged(this, heirs->Before.Number == 0 ? GetDefaultValue(target) : old, heirs->Now.Number == 0 ? GetDefaultValue(target) : value, BindingPriority.Inherited, true, true);
+        }
+
         internal override bool Coerce(AvaloniaObject target, nint value)
         {
             var given = target.FromTold(this, (void*)value);

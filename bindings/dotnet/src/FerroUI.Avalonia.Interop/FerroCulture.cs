@@ -8,14 +8,14 @@ public static unsafe partial class FerroCulture
 {
     [ThreadStatic] private static CultureInfo? t_formatting, t_language;
 
-    /// <summary>Tells FerroUI the culture of this thread if it is another one than before: before all else, and after each job, which may have changed
-    /// it. FerroUI asks for the conventions when it first writes or reads something with them.</summary>
+    /// <summary>Tells FerroUI the culture of this thread if it is another one than before: before all else, after each job, and whenever FerroUI is about to
+    /// write or read something with it. FerroUI asks for the conventions when it first does.</summary>
     public static void Send()
     {
         var (formatting, language) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         if (ReferenceEquals(formatting, t_formatting) && ReferenceEquals(language, t_language)) return;
         (t_formatting, t_language) = (formatting, language);
-        FerroImports.SetCulture(formatting.Name + "\u001f" + language.Name, &OnAsked);
+        FerroImports.SetCulture(formatting.Name + "\u001f" + language.Name, &OnAsked, &OnFormats);
     }
 
     /// <summary>Tells FerroUI the conventions of the culture with a name, or for none those of this thread.</summary>
