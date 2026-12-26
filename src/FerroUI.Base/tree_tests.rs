@@ -8,7 +8,7 @@ use crate::input::{FocusManager, IInputRoot, InputElement, InputElementImpl};
 use crate::interactivity::InteractiveImpl;
 use crate::rendering::{IHitTester, IPresentationSource, IRenderer, ManagedHitTester};
 use crate::*;
-use std::cell::{Cell, OnceCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
 /// An input element that is a logical root and reports a fixed content size.
@@ -70,6 +70,27 @@ impl Leaf {
 #[derive(Default)]
 struct TestRenderer {
     dirty: Cell<u32>,
+    /// The addresses of those it would draw, as long as they are in a tree.
+    to_draw: RefCell<Vec<usize>>,
+    /// As the renderer of FerroUI says of itself.
+    waits: Cell<bool>,
+    /// Is told what the renderer hears at once.
+    hears: RefCell<Option<Rc<dyn Fn(&Visual, bool)>>>,
+}
+
+impl TestRenderer {
+    fn mark(&self, visual: &Visual, is_for_layout: bool) {
+        self.dirty.set(self.dirty.get() + 1);
+        let hears = self.hears.borrow().clone();
+        if let Some(hears) = hears {
+            hears(visual, is_for_layout);
+        }
+        let (address, mut to_draw) = (std::ptr::from_ref(visual).addr(), self.to_draw.borrow_mut());
+        to_draw.retain(|one| *one != address);
+        if visual.is_attached_to_visual_tree() {
+            to_draw.push(address);
+        }
+    }
 }
 
 impl IRenderer for TestRenderer {
@@ -85,8 +106,14 @@ impl IRenderer for TestRenderer {
     fn try_get_render_interface_feature(&self, _feature_type: std::any::TypeId) -> crate::rendering::composition::LocalFuture<Option<crate::rendering::composition::RenderInterfaceFeature>> {
         Box::pin(std::future::ready(None))
     }
-    fn add_dirty(&self, _visual: &Visual) {
-        self.dirty.set(self.dirty.get() + 1);
+    fn add_dirty(&self, visual: &Visual) {
+        self.mark(visual, false);
+    }
+    fn add_dirty_for_layout(&self, visual: &Visual) {
+        self.mark(visual, true);
+    }
+    fn waits_for_layout(&self) -> bool {
+        self.waits.get()
     }
     fn recalculate_children(&self, _visual: &Visual) {}
     fn resized(&self, _size: Size) {}
@@ -571,8 +598,7 @@ pub(crate) fn seeds(usual: u64) -> std::ops::RangeInclusive<u64> {
 /// Trees that elements come to and leave by chance, with handlers that do the same meanwhile. A subtree that leaves is looked at as a whole: each
 /// history runs once so and once with each element for itself, and has to tell the same.
 ///
-/// With the language binding no element keeps the scope of the styles above it, so the two ways are one there and nothing would be compared.
-#[cfg(not(feature = "language-binding"))]
+/// With the language binding no element keeps the scope of the styles above it: what is compared of it is left out there.
 mod leaving_tests {
     use super::{seeds, TestRoot, TestSource};
     use crate::layout::{ILayoutManager, Layoutable, LayoutableImpl, LayoutableImplExt};
@@ -670,6 +696,8 @@ mod leaving_tests {
     #[derive(Clone, Copy)]
     struct Kinds {
         layout: bool,
+        /// The renderer is one of a program: it writes down what it hears.
+        own_renderer: bool,
     }
 
     struct History {
@@ -779,7 +807,7 @@ mod leaving_tests {
         }
 
         fn change(&self) {
-            match self.below(22) {
+            match self.below(if self.kinds.layout { 25 } else { 22 }) {
                 0..5 => {
                     let element = self.node();
                     self.note(format!("{} leaves", self.place_of(element)));
@@ -823,6 +851,10 @@ mod leaving_tests {
                 18 if self.kinds.layout => self.any().invalidate_measure(),
                 19 if self.kinds.layout => self.any().set_width([f64::NAN, 20.0, 40.0][self.below(3)]),
                 20 if self.kinds.layout => self.any().set_is_visible(self.below(3) > 0),
+                21 => self.lay_out(&self.sources[self.below(2)]),
+                // One that is in no tree may be measured by its owner.
+                22 => self.node().measure(Size::new(30.0, 30.0)),
+                23 if self.kinds.layout => self.any().invalidate_arrange(),
                 _ => self.ask(self.any()),
             }
         }
@@ -833,6 +865,18 @@ mod leaving_tests {
             if let Some(at) = self.all.iter().position(|element| !element.keeps_no_wrong_scope()) {
                 WRONG.with(|wrong| wrong.borrow_mut().push(format!("{at} keeps other styles than those above it, or does not hear of them, after {_after}")));
             }
+        }
+
+        /// Has a pass, and says what is to be drawn after it.
+        fn lay_out(&self, source: &TestSource) {
+            self.note(format!("a pass for {}", source.manager().to_measure_count()));
+            source.manager().execute_layout_pass();
+            let to_draw = source.renderer.to_draw.take();
+            let mut to_draw: Vec<_> =
+                (0..self.all.len()).filter(|at| to_draw.contains(&std::ptr::from_ref::<Visual>(self.all[*at].upcast_ref()).addr())).collect();
+            to_draw.sort();
+            self.note(format!("to draw: {to_draw:?}"));
+            self.all.iter().for_each(|element| self.note(self.state(element)));
         }
 
         /// The styles above an element are asked for.
@@ -877,8 +921,15 @@ mod leaving_tests {
             });
             for (root, source) in roots.iter().zip(&this.sources) {
                 root.set_presentation_source_for_root_visual(Some(source.clone()));
+                source.renderer.waits.set(!kinds.own_renderer);
             }
             HISTORY.with(|history| *history.borrow_mut() = Some(this.clone()));
+            for source in this.sources.iter().filter(|_| kinds.own_renderer) {
+                *source.renderer.hears.borrow_mut() = Some(Rc::new(|visual: &Visual, is_for_layout| {
+                    let Some(history) = HISTORY.with(|history| history.borrow().clone()) else { return };
+                    history.note(format!("the renderer hears of {} {is_for_layout}", history.place_of(visual)));
+                }));
+            }
             for element in &this.all {
                 let mut told = this.told.borrow_mut();
                 if this.below(3) == 0 {
@@ -919,7 +970,7 @@ mod leaving_tests {
                 this.change();
                 this.look_at_scopes(&format!("step {step}"));
                 if kinds.layout && this.below(4) == 0 {
-                    this.sources.iter().for_each(|source| source.manager().execute_layout_pass());
+                    this.sources.iter().for_each(|source| this.lay_out(source));
                 }
                 if step % 8 == 7 {
                     this.left.set(0);
@@ -982,13 +1033,82 @@ mod leaving_tests {
     #[cfg(not(feature = "language-binding"))]
     #[test]
     fn who_asks_for_the_styles_above_while_a_subtree_leaves_is_told_the_same() {
-        tells_the_same(Kinds { layout: false }, forget_scopes_at_once);
+        tells_the_same(Kinds { layout: false, own_renderer: false }, forget_scopes_at_once);
     }
 
     /// The number of hosts of styles at an element, where its scope answers for them.
     #[cfg(not(feature = "language-binding"))]
     fn hosts(element: &StyledElement) -> Option<usize> {
         element.hosts_of_scope().expect("those there are")
+    }
+
+    fn ask_apart() {
+        crate::styled_element::QUEUED_APART.set(true);
+    }
+
+    /// The calls of Measure and Arrange in their order, what the elements say of it between two passes, and what is drawn.
+    #[test]
+    fn what_leaves_is_measured_and_arranged_as_if_each_had_asked_for_itself() {
+        tells_the_same(Kinds { layout: true, own_renderer: false }, ask_apart);
+    }
+
+    /// A renderer of a program hears of the same elements in the same order, each at once.
+    #[test]
+    fn a_renderer_of_a_program_hears_of_each_that_leaves_at_once() {
+        tells_the_same(Kinds { layout: true, own_renderer: true }, ask_apart);
+    }
+
+    /// The first element of a subtree goes to the layout manager and the renderer. The renderer hears of the others when the next pass begins, of those that
+    /// are in the tree still, and an element that left is held by the queue until then, by nothing else. A renderer that does not wait hears of each.
+    #[test]
+    fn a_subtree_that_leaves_asks_for_the_layout_manager_once() {
+        let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+        let root = TestRoot::new();
+        let source = TestSource::new(root.clone(), 1.0);
+        root.set_presentation_source_for_root_visual(Some(source.clone()));
+        let (manager, renderer) = (source.manager(), source.renderer.clone());
+        renderer.waits.set(true);
+        manager.execute_initial_layout_pass();
+        let add = |parent: &Layoutable| {
+            let child = Layoutable::new();
+            parent.logical_children().add(child.clone().upcast());
+            parent.visual_children().add(child.clone().upcast());
+            child
+        };
+        let top = add(&root);
+        for _ in 0..4 {
+            let branch = add(&top);
+            (0..4).for_each(|_| drop(add(&branch)));
+        }
+        root.invalidate_measure();
+        // The renderer waits, and each asks for itself all the same.
+        for (stays, waits, apart) in [(true, false, false), (true, true, true), (true, true, false), (false, true, false)] {
+            manager.execute_layout_pass();
+            assert!(top.is_measure_valid() && manager.to_measure_count() == 0);
+            renderer.waits.set(waits);
+            crate::styled_element::QUEUED_APART.set(apart);
+            renderer.to_draw.take();
+            crate::layout::WENT_ALONE.set(0);
+            root.logical_children().remove(&top.clone().upcast());
+            let alone = if waits && !apart { 1 } else { 21 };
+            assert_eq!((crate::layout::WENT_ALONE.get(), manager.to_measure_count()), (alone, 21));
+            assert_eq!(renderer.to_draw.borrow().len(), alone as usize);
+            assert!(!top.is_measure_valid() && !top.is_arrange_valid());
+            if stays {
+                manager.execute_layout_pass();
+                assert_eq!(renderer.to_draw.take().len(), 21);
+                assert!(top.is_measure_valid() && top.is_arrange_valid());
+                root.logical_children().add(top.clone().upcast());
+            }
+        }
+        root.visual_children().remove(&top.clone().upcast());
+        assert_eq!(renderer.to_draw.borrow().iter().filter(|one| **one != std::ptr::from_ref::<Visual>(root.upcast_ref()).addr()).count(), 0);
+        let left = top.downgrade();
+        drop(top);
+        assert!(left.upgrade().is_some());
+        manager.execute_layout_pass();
+        assert!(left.upgrade().is_none());
+        root.set_presentation_source_for_root_visual(None);
     }
 
     /// A tree of 21 elements below `panel`, all of which have asked for the styles above them.

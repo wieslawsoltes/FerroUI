@@ -31,6 +31,14 @@ pub trait IRenderer {
         self.add_dirty(visual);
     }
 
+    /// Whether it is enough that the renderer hears of the elements of a subtree that leaves its logical parent, all of which ask to be measured again, at the
+    /// beginning of the next layout pass, and only of those that are in the visual tree then: the renderer of FerroUI draws after that pass, and nobody can
+    /// tell when it heard. Any other renderer hears of each at once (FerroUI addition, docs/porting/desktop-performance.md, section 9.r8-controls-9).
+    #[doc(hidden)]
+    fn waits_for_layout(&self) -> bool {
+        false
+    }
+
     /// Mark a visual whose composition properties changed (its render transform or opacity)
     /// but whose own drawing did not: a renderer that keeps the drawing of a visual apart from
     /// its properties synchronizes the properties without recording the drawing again. The

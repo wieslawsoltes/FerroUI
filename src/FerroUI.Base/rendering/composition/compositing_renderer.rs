@@ -1454,6 +1454,10 @@ impl IRenderer for CompositingRenderer {
         self.add_dirty_visual(visual, false);
     }
 
+    fn waits_for_layout(&self) -> bool {
+        true
+    }
+
     fn add_dirty_properties(&self, visual: &Visual) {
         if self.is_disposed.get() {
             return;

@@ -6,9 +6,11 @@ use crate::controls::{
     ResourceValue, ResourcesChangedEventArgs,
 };
 use crate::data::BindingPriority;
+use crate::layout::Layoutable;
 use crate::logical_tree::{IChildIndexProvider, LogicalTreeAttachmentEventArgs};
 use crate::property_store::FrameType;
 use crate::reactive::{Disposable, IDisposable, Subscription};
+use crate::rendering::IPresentationSource;
 #[cfg(feature = "language-binding")]
 use crate::styling::surroundings;
 use crate::styling::{
@@ -27,6 +29,7 @@ use std::cell::{Cell, OnceCell};
 #[cfg(not(feature = "language-binding"))]
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Extends an [`Animatable`] with the following features:
 ///
@@ -1177,11 +1180,13 @@ impl StyledElement {
         // again when it receives it (`ResourcesChangedEventArgs::is_newer_than`).
         let resources_changed = ResourcesChangedEventArgs::create();
         #[cfg(not(feature = "language-binding"))]
+        let keeps_scopes = parent.is_none() && self.style_scope.replace(0) != 0;
+        #[cfg(feature = "language-binding")]
+        let keeps_scopes = false;
         let leaving;
-        #[cfg(not(feature = "language-binding"))]
-        let left = if parent.is_none() && self.style_scope.replace(0) != 0 && self.has_inheritance_children() {
+        let left = if parent.is_none() && self.has_inheritance_children() {
             leaving = Leaving::new();
-            leaving.begin(self)
+            Some(leaving.begin(self, keeps_scopes))
         } else {
             None
         };
@@ -1214,7 +1219,6 @@ impl StyledElement {
             e.set_scopes_left(engine::are_scopes_left());
             self.on_detached_from_logical_tree_core(&e);
         }
-        #[cfg(not(feature = "language-binding"))]
         drop(left);
 
         if let Some(new_root) = self.find_logical_root() {
@@ -2468,11 +2472,13 @@ impl AttachStylingContext {
     fn come_back(&mut self, _above: [(); 0]) {}
 }
 
-#[cfg(not(feature = "language-binding"))]
 crate::ferro_thread_local! {
     /// The last of the subtrees that leave their tree now, one inside the notifications of another.
     static LEAVING: Cell<*const Leaving> = const { Cell::new(std::ptr::null()) };
 }
+
+/// How many subtrees leave their trees now, on all threads, and may ask for their layout together: nobody looks for one of the thread where there is none.
+static SUBTREES_LEAVING: AtomicU32 = AtomicU32::new(0);
 
 #[cfg(all(test, not(feature = "language-binding")))]
 crate::ferro_thread_local! {
@@ -2482,46 +2488,112 @@ crate::ferro_thread_local! {
     pub(crate) static FORGETS_AT_ONCE: Cell<bool> = const { Cell::new(false) };
 }
 
-/// A subtree that leaves its tree. Its elements keep the scope of the styles there ([`StyledElement::style_scope`]) until each is detached and forgets
-/// it, so nobody walks over them before that only to have it forgotten. No element answers with the scope that it keeps meanwhile, or keeps another one:
-/// who asks has the hosts looked for. What inherits from the subtree and stays in a tree, as the content of a presenter that leaves alone, forgets its
-/// scope at the end.
-#[cfg(not(feature = "language-binding"))]
-struct Leaving {
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// Each element of a subtree that leaves goes to the layout manager itself.
+    pub(crate) static QUEUED_APART: Cell<bool> = const { Cell::new(false) };
+}
+
+/// A subtree that leaves its tree, and what all its elements would do each for itself.
+///
+/// They keep the scope of the styles there ([`StyledElement::style_scope`]) until each is detached and forgets it, so nobody walks over them before
+/// that only to have it forgotten. No element answers with the scope that it keeps meanwhile, or keeps another one: who asks has the hosts looked for.
+/// What inherits from the subtree and stays in a tree, as the content of a presenter that leaves alone, forgets its scope at the end.
+///
+/// Each is to be measured where it goes, and asks the layout manager of the tree it is in still ([`queue`](Self::queue)).
+pub(crate) struct Leaving {
     before: Cell<*const Leaving>,
+    /// The elements may keep the scope still.
+    #[cfg(not(feature = "language-binding"))]
+    keeps_scopes: Cell<bool>,
+    #[cfg(not(feature = "language-binding"))]
     staying: RefCell<Vec<Ref<StyledElement>>>,
+    /// The tree of the first element that asked to be measured, where the renderer can wait for the next layout pass (`IRenderer::waits_for_layout`).
+    layout: OnceCell<Option<Rc<dyn IPresentationSource>>>,
+    /// It is among `SUBTREES_LEAVING`: not any more where each element goes to the layout manager itself.
+    is_counted: Cell<bool>,
 }
 
 /// The end of a [`Leaving`].
-#[cfg(not(feature = "language-binding"))]
 struct Left<'a>(&'a Leaving);
 
-#[cfg(not(feature = "language-binding"))]
 impl Leaving {
     #[inline]
     fn new() -> Self {
-        Self { before: Cell::new(std::ptr::null()), staying: RefCell::new(Vec::new()) }
+        Self {
+            before: Cell::new(std::ptr::null()),
+            #[cfg(not(feature = "language-binding"))]
+            keeps_scopes: Cell::new(false),
+            #[cfg(not(feature = "language-binding"))]
+            staying: RefCell::new(Vec::new()),
+            layout: OnceCell::new(),
+            is_counted: Cell::new(true),
+        }
     }
 
-    /// `_top` kept a scope, has no parent from here on, and is detached before the answer goes, with what is below it. Where nobody inherits a scope from
-    /// an element there is no such subtree: what is below it and has a scope from elsewhere forgets it where it is detached.
+    /// `_top` has no parent from here on, and is detached before the answer goes, with what is below it. `_keeps_scopes`: it had a scope. Where it had none
+    /// what is below it and has one from elsewhere forgets it where it is detached, and so it does where nobody inherits from the element, which leaves alone.
     #[inline]
-    fn begin(&self, _top: &StyledElement) -> Option<Left<'_>> {
-        #[cfg(test)]
-        if FORGETS_AT_ONCE.get() {
-            _top.forget_scopes_below();
-            return None;
+    fn begin(&self, _top: &StyledElement, _keeps_scopes: bool) -> Left<'_> {
+        #[cfg(all(test, not(feature = "language-binding")))]
+        let _keeps_scopes = _keeps_scopes && !(FORGETS_AT_ONCE.get() && { _top.forget_scopes_below(); true });
+        #[cfg(not(feature = "language-binding"))]
+        if _keeps_scopes {
+            self.keeps_scopes.set(true);
+            engine::scopes_are_left(true);
         }
         self.before.set(LEAVING.with(|last| last.replace(self)));
-        engine::scopes_are_left(true);
-        Some(Left(self))
+        SUBTREES_LEAVING.fetch_add(1, Ordering::Relaxed);
+        Left(self)
     }
 
+    /// Has the element measured where it goes, as the layout manager of the tree it leaves does that is asked for it. The first of a subtree that asks goes
+    /// the whole way: to that manager, which checks it, and to the renderer. The others in the same tree take their places in the queue of the manager.
+    /// Returns false where the element is to go the whole way: each does in a window with a layout manager or a renderer of a program.
+    #[inline]
+    pub(crate) fn queue(element: &Layoutable) -> bool {
+        SUBTREES_LEAVING.load(Ordering::Relaxed) != 0 && Self::queue_with_others(element)
+    }
+
+    fn queue_with_others(element: &Layoutable) -> bool {
+        #[cfg(test)]
+        if QUEUED_APART.get() {
+            return false;
+        }
+        // SAFETY: a subtree that leaves is in the list from `begin` until the end of `Left`, which borrows it.
+        let Some(last) = (unsafe { LEAVING.with(Cell::get).as_ref() }) else { return false };
+        // SAFETY: nothing runs before it is compared, or a handle to it is made.
+        let Some(source) = (unsafe { element.presentation_source_unheld() }) else { return true };
+        match last.layout.get() {
+            Some(Some(known)) if Rc::ptr_eq(known, source) => {
+                known.layout_and_renderer().is_some_and(|(manager, _)| manager.queue_left(element))
+            }
+            Some(_) => false,
+            None => {
+                let source = source.clone();
+                let waits = source.layout_and_renderer().is_some_and(|(_, renderer)| renderer.waits_for_layout());
+                if last.layout.set(waits.then_some(source)).is_ok() && !waits {
+                    last.is_not_counted();
+                }
+                false
+            }
+        }
+    }
+
+    fn is_not_counted(&self) {
+        if self.is_counted.replace(false) {
+            SUBTREES_LEAVING.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+}
+
+#[cfg(not(feature = "language-binding"))]
+impl Leaving {
     /// The element was detached, and those of its subtree with it: another one that inherits from it may stay. Most are detached later, as what is in a
     /// control after its presenter.
     fn note_who_stays(element: &StyledElement) {
-        // SAFETY: a subtree that leaves is in the list from `begin` until the end of `Left`, which borrows it.
-        let last = unsafe { LEAVING.with(Cell::get).as_ref() };
+        // SAFETY: as in `queue_with_others`.
+        let last = unsafe { LEAVING.with(Cell::get).as_ref() }.filter(|last| last.keeps_scopes.get());
         element.for_each_inheritance_child(|child| {
             if let Some(child) = child.downcast_ref::<StyledElement>().filter(|child| child.style_scope.get() != 0) {
                 match last {
@@ -2532,18 +2604,30 @@ impl Leaving {
             }
         });
     }
+
+    /// Those that kept a scope are detached and have forgotten it, but for `staying`; a subtree in whose notifications this one left may keep some still.
+    fn end(&self, mut before: *const Leaving) {
+        // SAFETY: as in `queue_with_others`.
+        while let Some(one) = unsafe { before.as_ref() }.filter(|one| !one.keeps_scopes.get()) {
+            before = one.before.get();
+        }
+        engine::scopes_are_left(!before.is_null());
+        for element in self.staying.take() {
+            if element.style_scope.replace(0) != 0 {
+                element.forget_scopes_below();
+            }
+        }
+    }
 }
 
-#[cfg(not(feature = "language-binding"))]
 impl Drop for Left<'_> {
     fn drop(&mut self) {
         let before = self.0.before.get();
         LEAVING.with(|last| last.set(before));
-        engine::scopes_are_left(!before.is_null());
-        for element in self.0.staying.take() {
-            if element.style_scope.replace(0) != 0 {
-                element.forget_scopes_below();
-            }
+        self.0.is_not_counted();
+        #[cfg(not(feature = "language-binding"))]
+        if self.0.keeps_scopes.get() {
+            self.0.end(before);
         }
     }
 }

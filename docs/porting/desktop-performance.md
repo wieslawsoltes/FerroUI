@@ -12445,3 +12445,16 @@ Counted once, on an M1, together with `BorderVisual`'s answer about its class, b
 
 Tests: `a_content_presenter_cuts_with_the_corners_it_has_after_any_changes` (random changes of the clip, the radius, the opacity and the place, beside a presenter that asks as before),
 `a_presenter_shows_its_corners_after_any_changes` (the pixels, beside those of a new window).
+
+### 9.r8-controls-9 A subtree that leaves asks for a layout once
+
+Each element that is detached from the logical tree becomes invalid and asks for a measure where it goes: it may stay in the visual tree, or come back. It found its source, the layout manager and the renderer, was checked,
+took a place in the queue of the one and a place in the sets of the other, which it lost again when its visual parent left in the next step. In a window with the layout manager and the renderer of the framework the first element of
+a subtree goes this way. The others are in the same tree and take their places in the queue (`Leaving::queue`, `LayoutManager::queue_left`): the same places in the same order, so each `Measure` and `Arrange` comes as
+before, and `IsMeasureValid` and `IsArrangeValid` say the same at each moment. The renderer hears of them at the beginning of the next layout pass, if they are in the tree still. It draws after that pass, so nobody can tell.
+
+Where a program has a layout manager or a renderer of its own, each element goes the whole way: only the renderer of the framework says that it waits (`IRenderer::waits_for_layout`).
+
+Tests: `what_leaves_is_measured_and_arranged_as_if_each_had_asked_for_itself` (random programs: leave, come back, another parent, the logical parent alone, another size during the pass),
+`a_renderer_of_a_program_hears_of_each_that_leaves_at_once` (the same programs, with what the renderer hears between everything else), `a_subtree_that_leaves_asks_for_the_layout_manager_once`,
+`a_layout_manager_of_a_root_in_a_window_hears_what_is_below_that_root`.

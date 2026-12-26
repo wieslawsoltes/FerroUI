@@ -169,6 +169,11 @@ impl<T: LayoutQueueItem, P: Places<T> + 'static> LayoutQueue<T, P> {
         self.inner.len()
     }
 
+    /// The items from the place `first` to before `end`, the head of the queue at place 0.
+    pub fn items(&self, first: usize, end: usize) -> Vec<T> {
+        self.inner.iter().take(end).skip(first).cloned().collect()
+    }
+
     /// Removes and returns the item at the head of the queue.
     ///
     /// Panics when the queue is empty, as the C# `Queue<T>.Dequeue` throws.

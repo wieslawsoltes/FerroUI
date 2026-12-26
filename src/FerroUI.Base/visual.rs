@@ -1909,6 +1909,16 @@ impl Visual {
         unsafe { self.presentation_source.peek() }.cloned()
     }
 
+    /// [`presentation_source`](Self::presentation_source) where it is, without a handle.
+    ///
+    /// # Safety
+    /// The visual neither leaves its tree nor comes into another one while the reference is used.
+    #[inline]
+    pub(crate) unsafe fn presentation_source_unheld(&self) -> Option<&Rc<dyn IPresentationSource>> {
+        // SAFETY: the caller keeps writes away.
+        unsafe { self.presentation_source.peek() }
+    }
+
     /// The layout scaling of the presentation source the visual is attached
     /// to, read in place: layout asks for every element it rounds.
     #[inline]
