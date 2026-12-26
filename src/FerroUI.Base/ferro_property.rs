@@ -53,15 +53,6 @@ pub trait AnyValue: Any {
     #[doc(hidden)]
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool;
 
-    /// [`any_value_eq`](Self::any_value_eq) with a value of the type of `self`, which is what most values are compared with.
-    ///
-    /// # Safety
-    /// `other` is of the type that implements this.
-    #[doc(hidden)]
-    unsafe fn any_value_eq_same(&self, other: &dyn AnyValue) -> bool {
-        self.any_value_eq(other)
-    }
-
     /// The Rust type name of the contained value, empty with the feature
     /// `original-names`. Use `type_name` on `dyn AnyValue` instead.
     #[doc(hidden)]
@@ -70,15 +61,8 @@ pub trait AnyValue: Any {
 
 impl<T: PartialEq + 'static> AnyValue for T {
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        // SAFETY: the operations are those of `self`, and the implementation is this one.
-        unsafe { equals_of_one_type(std::ptr::from_ref(self).cast(), other, Parts::of(self).operations) }
-    }
-
-    /// All that is left of the comparison for each type. Types that compare in the same way (the handles of every class compare their
-    /// addresses) have one body, because it names no type.
-    unsafe fn any_value_eq_same(&self, other: &dyn AnyValue) -> bool {
-        // SAFETY: the caller's.
-        value_equals(self, unsafe { &*std::ptr::from_ref(other).cast::<T>() })
+        // SAFETY: the operations are those of `self`, the comparison is that of its type, and the implementation is this one.
+        unsafe { equals_of_one_type(std::ptr::from_ref(self).cast(), other, Parts::of(self).operations, same_value::<T>) }
     }
 
     fn any_value_type_name(&self) -> &'static str {
@@ -119,30 +103,54 @@ const _: () = {
     assert!(unsafe { *Parts::of(&KNOWN).place.cast::<u64>() } == KNOWN);
 };
 
-/// Whether `other` holds a value of the type of the value at `place` that equals it: the type check of [`AnyValue::any_value_eq`], out of
-/// line, so that each of its copies is this call (#566). Values with one table of operations do not come here
-/// ([`value_eq`](dyn AnyValue::value_eq)): `other` is of another type, or of the same one with a table that is there more than once, or
-/// stands for a value elsewhere (`EnumMemberValue`), which is asked last.
+/// The comparison of two values of the type `T`: all that is left of [`AnyValue::any_value_eq`] for each type. Types that compare in the same way
+/// (the handles of every class compare their addresses) have one body, because it names no type. It is handed along and has no entry in the table of
+/// each type: there are about 800 of those tables in the smallest program.
 ///
 /// # Safety
-/// The operations are those of the value at `place`, by the implementation for every `PartialEq` type, which is the value itself.
-#[inline(never)]
-unsafe fn equals_of_one_type(place: *const (), other: &dyn AnyValue, operations: *const ()) -> bool {
+/// `value` and `other` point to values of `T` that live for the call.
+unsafe fn same_value<T: PartialEq + 'static>(value: *const (), other: *const ()) -> bool {
     // SAFETY: the caller's.
-    let value = unsafe { Parts { place, operations }.whole() };
-    let (own, others): (&dyn Any, &dyn Any) = (value, other);
+    unsafe { value_equals(&*value.cast::<T>(), &*other.cast::<T>()) }
+}
+
+/// Whether `other` holds a value of the type of the value at `place` that equals it: the type check of [`AnyValue::any_value_eq`], out of
+/// line, so that each of its copies is this call (#566). Nearly all are of one type, which their table of operations says. Otherwise `other` is of
+/// another type, or of the same one with a table that is there more than once, or stands for a value elsewhere (`EnumMemberValue`), which is asked last.
+///
+/// # Safety
+/// The operations are those of the value at `place`, by the implementation for every `PartialEq` type, which is the value itself. `same` compares
+/// two values of its type.
+#[inline(never)]
+unsafe fn equals_of_one_type(place: *const (), other: &dyn AnyValue, operations: *const (), same: unsafe fn(*const (), *const ()) -> bool) -> bool {
+    let others = Parts::of(other);
+    if others.operations == operations {
+        // SAFETY: one table of operations, and so one type.
+        return unsafe { same(place, others.place) };
+    }
+    // SAFETY: the caller's.
+    let own: &dyn Any = unsafe { Parts { place, operations }.whole() };
     let id = own.type_id();
-    if others.type_id() == id {
-        // SAFETY: of the type of `value`.
-        return unsafe { value.any_value_eq_same(other) };
+    if (other as &dyn Any).type_id() == id {
+        // SAFETY: of the type of the value.
+        return unsafe { same(place, others.place) };
     }
     match other.any_value_held() {
-        // SAFETY: what is held lives as long as `other`, and is of the type of `value`, whose operations these are.
-        Some(held) if held.type_id() == id => unsafe {
-            value.any_value_eq_same(Parts { place: std::ptr::from_ref(held).cast(), operations }.whole())
-        },
-        _ => false,
+        // SAFETY: the caller's.
+        Some(held) => unsafe { equals_what_is_held(place, held, &id, same) },
+        None => false,
     }
+}
+
+/// [`equals_of_one_type`] with the value that the other one stands for. By itself, so that nothing is kept for it where there is none.
+///
+/// # Safety
+/// `id` is the type of the value at `place`, and `same` compares two values of it.
+#[cold]
+#[inline(never)]
+unsafe fn equals_what_is_held(place: *const (), held: &dyn Any, id: &TypeId, same: unsafe fn(*const (), *const ()) -> bool) -> bool {
+    // SAFETY: the caller's, and what is held is of this type.
+    held.type_id() == *id && unsafe { same(place, std::ptr::from_ref(held).cast()) }
 }
 
 /// Deviation (DEVIATIONS.md, Property system): the comparer of the reference
@@ -246,12 +254,7 @@ impl dyn AnyValue {
     /// and the values are equal.
     #[inline]
     pub fn value_eq(&self, other: &dyn AnyValue) -> bool {
-        if Parts::of(self).operations == Parts::of(other).operations {
-            // SAFETY: one table of operations, and so one type.
-            unsafe { self.any_value_eq_same(other) }
-        } else {
-            self.any_value_eq(other)
-        }
+        self.any_value_eq(other)
     }
 }
 

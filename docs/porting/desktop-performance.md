@@ -11186,23 +11186,44 @@ slower than main, by 3.4 %. Three causes:
 The same function resolves the values of a binding with another priority and of a direct property.
 
 **A comparison** (`BoxedCompare`) looked at the tables of operations of both values in a function that every type reached through a copy of its own.
-The comparison is made where both tables are known, the caller; two values with one table are of one type, and the comparison of that type is in the
-table itself. Values with different tables are asked for their types, and a value that stands for another is asked for that one last. Before, it
-was asked first, which was one call more than main for two values of different types. A type has 16 bytes of code less and a table of 8 bytes more.
+The two tables are compared there first, and two values with one table, which are of one type, go on to the comparison of that type at once. Values with different tables are asked for their types, and a value that stands for another is asked for that one
+last, in a function by itself. Before, it was asked first, which was one call more than main for two values of different types.
+
+The first form of this had the comparison of the type as an entry in the table of operations. It took 19 instructions less for two equal numbers in a small program (27 instead of 46), and 8 bytes more in the table of each type that is ever put into a box: 6,720 bytes of constants
+in the smallest program without a theme, which has 840 of them and 616 bytes left in that page. The function of each type hands its comparison along instead, as it did before.
+
+| The smallest program, `dist`, stripped, bytes | Before | With the entry | Without it |
+|---|---:|---:|---:|
+| With a theme: the file | 9,128,760 | 9,112,264 | 9,112,248 |
+| code | 7,326,000 | 7,313,916 | 7,319,328 |
+| left in the page of the constants | 13,112 | 6,112 | 13,112 |
+| Without a theme: the file | 8,945,752 | 8,945,752 | 8,945,736 |
+| code | 7,229,604 | 7,218,072 | 7,223,220 |
+| left in the page of the constants | 616 | 10,280, one page more | 616 |
+
+"Before" is the state before this section and 9.r8-motion-8, the other two have both.
 
 | Instructions, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
 |---|---:|---:|---:|---:|
-| Two equal numbers in boxes are compared | 75 | 48 | 27 | 2.78x |
-| Two equal values that may be null | 80 | 62 | 41 | 1.95x |
-| Values of two types | 70 | 76 | 69 | 1.01x |
-| A local binding of boxed values: a number | 716 | 688 | 524 | 1.37x |
-| an enumeration | 703 | 687 | 535 | 1.31x |
-| a handle | 2,993 | 1,581 | 1,396 | 2.14x |
-| a brush | 3,015 | 1,256 | 1,086 | 2.78x |
-| a structure | 779 | 742 | 625 | 1.25x |
+| Two equal numbers in boxes are compared | 75 | 48 | 46 | 1.63x |
+| Two equal values that may be null | 80 | 62 | 60 | 1.33x |
+| Values of two types | 70 | 76 | 70 | 1.00x |
+| A local binding of boxed values: a number | 716 | 688 | 525 | 1.36x |
+| an enumeration | 703 | 687 | 534 | 1.32x |
+| a handle | 2,993 | 1,581 | 1,398 | 2.14x |
+| a brush | 3,015 | 1,256 | 1,087 | 2.77x |
+| a structure | 779 | 742 | 624 | 1.25x |
 
-A small program that is the same for all states, a thousand elements in each case, three times in turns, the least of the three. "This" is a state with the four commits of sections 9.r8-motion-4 and 5, the
-two of this section, that of section 9.r8-motion-8 and six more that are not in here, counted together. Of the difference of a binding, 90 instructions are not of this section: so much less a change of a number takes by itself (467 before, 377 in that state).
+A small program that is the same for all states, a thousand elements in each case, three times, the least of the three. "This" is the state with this section, the two before it, section 9.r8-motion-8 and the numbers of the
+properties for each thread (9.r8-motion-14), and nothing else; the other two columns are from earlier runs of the same program. Of the difference of a binding, 89 instructions are not of this section: so much less a change of a number takes by itself (467 before, 378 now).
+
+| Instructions of one comparison in the gate (`BoxedCompare`), seven processes for each case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `equal` | 69.2 | 42.2 | 40.2 | 1.72x |
+| `different` | 72.2 | 45.2 | 43.2 | 1.67x |
+| `different_type` | 64.2 | 70.2 | 64.2 | 1.00x |
+| `not_a_number` | 72.2 | 45.2 | 43.2 | 1.67x |
+| `nullable` | 74.2 | 56.2 | 54.2 | 1.37x |
 
 The number of instructions decides. `cargo test -p ferroui-base` has the tests: a value that stands
 for another is asked once, each value is validated once, and a comparison that does not know the table finds the type.
@@ -11219,10 +11240,10 @@ one that holds and always a local one, so its setters no longer say so each time
 | Instructions, `dist`, Apple M3 Pro | Main | Section 5 | This | Factor, main / this |
 |---|---:|---:|---:|---:|
 | A direct number that is set | 74 | 78 | 73 | 1.01x |
-| A change of a number (`Opacity`) | 559 | 381 | 377 | 1.48x |
-| A change of a number that may be refused (`MinWidth`) | 518 | 355 | 351 | 1.48x |
+| A change of a number (`Opacity`) | 559 | 381 | 378 | 1.48x |
+| A change of a number that may be refused (`MinWidth`) | 518 | 355 | 352 | 1.47x |
 | A change of a flag | 340 | 212 | 209 | 1.63x |
-| A change of an object | 589 | 382 | 380 | 1.55x |
+| A change of an object | 589 | 382 | 396 | 1.49x |
 
-The same program as in section 9.r8-motion-4. "This" is a state with this commit, the three before it (section 9.r8-motion-6 and the cases of the gate) and six more that are not in here, counted
-together. In it a direct number of an object by itself is no longer above main.
+The same program and the same state as in section 9.r8-motion-6. A direct number of an object by itself is no longer above main. The change of an object has a comparison of two boxed values
+in it: with the first form of that comparison it took 380.
