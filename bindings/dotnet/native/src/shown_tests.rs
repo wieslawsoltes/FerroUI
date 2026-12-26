@@ -491,7 +491,7 @@ fn value_of_color(color: u32) -> Value {
 
 /// .NET hears a change, step by step as `StyledProperty.ValueChanged` in `AvaloniaPropertyRuntime.cs`, and `Shown` and `ValueChanged` of `AvaloniaObjectRuntime.cs`. What these do besides
 /// has no place here:
-/// - the priority of a change, and who of .NET hears it (`IsForHearers`, `IsHeard`, `TellHearers`): here one hears all of them;
+/// - the priority of a change, and who of .NET hears it (`IsForHearers`, `IsHeard`, `TellHearers`): here one hears all of them, but those of an object nobody of .NET hears;
 /// - what is only for an animated value (`IsInFerro`), for an element (`ElementValueChanged`) and for the parts of a collection (`GivesParts`): these are brushes, which nothing animates;
 /// - that .NET's objects may be equal without being one, that values may be no objects, and the default of a class: a brush of a table of its own has no equal, and none is the default.
 unsafe extern "C" fn hear_and_send_on(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
@@ -540,7 +540,8 @@ unsafe extern "C" fn hear_and_send_on(data: *mut c_void, _: i32, _: i32, flags: 
         follow_one(&object, new);
         now = shows_now(&object);
     }
-    if old != now {
+    // One whose class does not hear the property was told so that the other one follows (`is_followed` in `store.rs`): in .NET nobody hears that.
+    if old != now && !crate::store::hearing(&object, object_beside(drawn().as_property()).unwrap().as_property()).2 {
         told_of(at, old, now, shows_now(&object));
     }
 }
