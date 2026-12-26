@@ -1039,7 +1039,8 @@ internal sealed partial class ShimEmitter
     private bool SetsMore(Type owner, string body)
         => owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Any(p => !_facts.Values.ContainsKey($"{owner.FullName}.{p.Name}") && body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal));
 
-    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { SetMethod: not null } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
+    /// <summary>The parts an object has from the start. One FerroUI made has its own already; what the constructor of such an object makes is one of the program.</summary>
+    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { SetMethod: not null } made && !IsByHand(owner, made) ? $" if (!_isOfFerro) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
 
     /// <summary>The class of the parts of an object: a property that says only that it is a list has points.</summary>
     private string PartsType(Type property) => property.IsInterface ? "global::Avalonia.Points" : FormatType(property);
