@@ -26,12 +26,12 @@ fn get_bmp_non_surrogate_returns_value_matching_unicode_data_wrapper() {
 }
 
 #[test]
-fn get_surrogate_range_resolves_via_lscp_index() {
+fn get_surrogate_range_has_the_values_of_the_code_points() {
     // first/mid/last high surrogate, first/last low surrogate
     for codepoint in [0xD800u32, 0xDB00, 0xDBFF, 0xDC00, 0xDFFF] {
-        // Surrogates have a dedicated index region (LSCP_INDEX_2_OFFSET) in the
-        // trie. The general category for every codepoint in this range is
-        // Surrogate; this asserts the LSCP branch returns the correct row.
+        // The original has a dedicated index region (LSCP_INDEX_2_OFFSET) for the
+        // lead surrogates. The general category for every codepoint in this range is
+        // Surrogate; the value of the code unit would be another one.
         assert_eq!(GeneralCategory::Surrogate, UnicodeData::get_general_category(codepoint));
     }
 }
@@ -178,6 +178,37 @@ fn builder_get_matches_frozen_trie() {
         .collect();
     assert_eq!(expected, actual);
     assert_eq!(9, trie.get(0x110000));
+}
+
+/// Not upstream: where the original looks a code point up, a section of its own for the lead surrogates included.
+fn upstream_get(trie: &UnicodeTrie<'_>, code_point: u32) -> u32 {
+    let (entries, values, high_start) = trie.parts();
+    let data = match code_point {
+        0xd800..=0xdbff => entries[0x800 + ((code_point as usize - 0xd800) >> 5)],
+        0..=0xffff => entries[code_point as usize >> 5],
+        _ if code_point < high_start => entries[entries[0x820 + (code_point as usize >> 11)] as usize + (code_point as usize >> 5 & 63)],
+        _ => return values[entries[entries.len() - 4] as usize],
+    };
+    values[entries[((data as usize) << 2) + (code_point as usize & 31)] as usize]
+}
+
+/// Not upstream: the values of all code points, and that the lead surrogates are at the place where every other code point of the BMP is.
+#[test]
+fn every_code_point_has_the_value_of_the_original_and_the_bmp_is_looked_up_in_one_way() {
+    let mut builder = UnicodeTrieBuilder::new(3, 9);
+    builder.set_range(0xD7F0, 0xD80F, 12);
+    builder.set(0xDBFF, 13);
+    builder.set_range(0xDC00, 0xDC03, 14);
+    builder.set_range(0x20000, 0x2A6DF, 15);
+    let built: Vec<u32> = (0xD7F0..0xDC05).map(|code_point| builder.get(code_point)).collect();
+    let trie = builder.freeze();
+    assert_eq!(built, (0xD7F0..0xDC05).map(|code_point| trie.get(code_point)).collect::<Vec<_>>());
+
+    for trie in [trie, UnicodeDataTrie::trie(), BiDiTrie::trie(), SegmentationTrie::trie(), EastAsianWidthTrie::trie()] {
+        assert!((0..0x110000).all(|code_point| trie.get(code_point) == upstream_get(&trie, code_point)));
+        let entries = trie.parts().0;
+        assert_eq!(entries[0xd800 >> 5..0xdc00 >> 5], entries[0x800..0x820]);
+    }
 }
 
 /// Not upstream: `get` reads without a check, so a table has to be right before it is a trie.

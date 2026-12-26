@@ -114,6 +114,8 @@ def parse_numbers(body):
 # The layout of a trie (unicode_trie_builder_constants.rs): the index of the BMP and of the lead surrogates, 32 entries for UTF-8, which nothing reads, the first
 # index of the other planes, and their second one, whose blocks have 64 entries.
 INDEX_2_BMP_LENGTH, INDEX_1_OFFSET = 0x820, 0x840
+# Where a lead surrogate is in the index of the BMP.
+LEADS = 0xd800 >> 5
 
 
 def index_length(data, high_start):
@@ -126,12 +128,12 @@ def index_length(data, high_start):
     return length
 
 
-def place(data, high_start, code_point):
-    """Where the value of a code point is (`UnicodeTrie.Get` of upstream)."""
+def place(data, high_start, code_point, leads=0x800):
+    """Where the value of a code point is: with `leads`, where the index of the lead surrogates is, in the trie of upstream (`UnicodeTrie.Get`)."""
     if code_point > 0xffff and code_point >= high_start:
         return len(data) - 4
     if 0xd800 <= code_point <= 0xdbff:
-        at = 0x800 + ((code_point - 0xd800) >> 5)
+        at = leads + ((code_point - 0xd800) >> 5)
     elif code_point <= 0xffff:
         at = code_point >> 5
     else:
@@ -144,12 +146,13 @@ def packed(data, high_start):
     start = index_length(data, high_start)
     values = list(dict.fromkeys(data[start:]))
     number = {value: i for i, value in enumerate(values)}
-    # Nothing reads the entries for UTF-8.
-    entries = data[:INDEX_2_BMP_LENGTH] + [0] * (INDEX_1_OFFSET - INDEX_2_BMP_LENGTH) + data[INDEX_1_OFFSET:start] + [number[value] for value in data[start:]]
+    # Nothing reads the entries for UTF-8. Those of the lead surrogates have the code points of these at the place where every other code point
+    # of the BMP is looked up; upstream has their code units there, which nothing reads either.
+    entries = data[:LEADS] + data[0x800:INDEX_2_BMP_LENGTH] + data[0xdc00 >> 5:INDEX_2_BMP_LENGTH] + [0] * (INDEX_1_OFFSET - INDEX_2_BMP_LENGTH) + data[INDEX_1_OFFSET:start] + [number[value] for value in data[start:]]
     if max(entries) > 0xffff:
         sys.exit("a trie has an entry of more than 16 bits")
     for code_point in range(0x110000):
-        if values[entries[place(entries, high_start, code_point)]] != data[place(data, high_start, code_point)]:
+        if values[entries[place(entries, high_start, code_point, LEADS)]] != data[place(data, high_start, code_point)]:
             sys.exit("U+%04X has another value" % code_point)
     return entries, start, values
 
