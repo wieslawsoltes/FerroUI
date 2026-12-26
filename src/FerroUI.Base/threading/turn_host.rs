@@ -152,16 +152,22 @@ impl Dispatcher {
 }
 
 impl DispatcherTimer {
-    /// The milliseconds until the next tick, below zero for one that waits in the queue; none where the timer does not run.
-    pub fn time_left(&self) -> Option<i64> {
-        self.is_enabled().then(|| self.due_time_in_ms().wrapping_sub(self.dispatcher().now()))
+    /// What the clock of the dispatcher showed when the time until the next tick began; none where the timer does not run.
+    #[doc(hidden)]
+    pub fn since(&self) -> Option<i64> {
+        self.is_enabled().then(|| self.due_time_in_ms().wrapping_sub(self.interval().as_millis() as i64))
     }
 
-    /// Starts the timer with another time until its first tick than its interval.
-    pub fn start_after(&self, time_in_ms: i64) {
+    /// Has the time until the next tick begin when the clock of the dispatcher showed `since`, and starts the timer where it does not run. Who hears of a timer
+    /// after it was started gives the time of that: one of now for each would have those that were started one after another tick in another order.
+    #[doc(hidden)]
+    pub fn start_since(&self, since: i64) {
         self.start();
-        self.shift_due_time(time_in_ms.wrapping_sub(self.interval().as_millis() as i64));
-        self.dispatcher().update_timer_due_time(self);
+        let late = self.since().map_or(0, |began| since.wrapping_sub(began));
+        if late != 0 {
+            self.shift_due_time(late);
+            self.dispatcher().update_timer_due_time(self);
+        }
     }
 }
 
@@ -174,6 +180,11 @@ mod tests {
     use std::collections::{HashMap, VecDeque};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Mutex;
+
+    /// Starts a timer that is due now.
+    fn start_due(timer: &DispatcherTimer) {
+        timer.start_since(timer.dispatcher().now() - timer.interval().as_millis() as i64);
+    }
 
     #[derive(Default)]
     struct Turns(Mutex<Vec<DispatcherPriority>>);
@@ -195,12 +206,14 @@ mod tests {
         let _scope = Dispatcher::unit_test_scope();
         let dispatcher = Dispatcher::of_this_thread();
         let timer = DispatcherTimer::with_priority_and_dispatcher(DispatcherPriority::NORMAL, &dispatcher);
-        assert_eq!(timer.time_left(), None);
+        assert_eq!(timer.since(), None);
         timer.set_interval(std::time::Duration::from_secs(1000));
-        timer.start_after(5_000);
-        assert!(timer.time_left().is_some_and(|left| (4_000..=5_000).contains(&left)));
+        let since = dispatcher.now() - 995_000;
+        timer.start_since(since);
+        assert_eq!(timer.since(), Some(since));
+        assert!((4_000..=5_000).contains(&dispatcher.until_timer()));
         timer.stop();
-        assert_eq!(timer.time_left(), None);
+        assert_eq!(timer.since(), None);
     }
 
     #[test]
@@ -224,7 +237,7 @@ mod tests {
         let starts = || {
             let timer = timer.clone();
             let of = dispatcher.clone();
-            move || of.before_timers(move || timer.start_after(0))
+            move || of.before_timers(move || start_due(&timer))
         };
         let runs = |expected: &[&str]| {
             dispatcher.run_jobs(None);
@@ -393,10 +406,10 @@ mod tests {
             let started = || TIMER.with_borrow(|timer| timer.clone().unwrap());
             match job {
                 4 => binding.post(DispatcherPriority::SEND, 5),
-                6 => started().start_after(0),
+                6 => start_due(&started()),
                 7 => {
                     let started = started();
-                    binding.dispatcher.before_timers(move || started.start_after(0));
+                    binding.dispatcher.before_timers(move || start_due(&started));
                 }
                 _ => {}
             }
@@ -426,9 +439,9 @@ mod tests {
             }
             let started = timer.clone();
             if is_noted {
-                dispatcher.before_timers(move || started.start_after(0));
+                dispatcher.before_timers(move || start_due(&started));
             } else if is_started {
-                started.start_after(0);
+                start_due(&started);
             }
             binding.turns.store(0, Ordering::Relaxed);
             dispatcher.run_jobs(None);
@@ -613,6 +626,53 @@ mod tests {
         static DESK: RefCell<Option<Rc<Desk>>> = const { RefCell::new(None) };
     }
 
+    impl Desk {
+        fn new(now: i64, priorities: [DispatcherPriority; 2], says_input: bool) -> Rc<Self> {
+            let (signal, signaled, timer) = (Arc::default(), DispatcherImplEvent::new(), DispatcherImplEvent::new());
+            let (due, has_input, seen) = Default::default();
+            Rc::new(Self { signal, signaled, timer, now: Cell::new(now), due, has_input, says_input, priorities, seen })
+        }
+    }
+
+    /// A host hears of its timers late, some of them later than others, and the clock is another one before it does: each has the time it was started at.
+    #[test]
+    fn timers_a_host_notes_are_due_in_the_order_they_were_started_whatever_the_clock_shows_since() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let [first, second] = [1_000_000, 50].map(|now| Desk::new(now, [HIGH, LOW], false));
+        dispatcher.replace_implementation(Some(first.clone()));
+        let ticks = Rc::new(RefCell::new(Vec::new()));
+        let timers: Vec<_> = (0..40)
+            .map(|number| {
+                let ticks = ticks.clone();
+                let timer = DispatcherTimer::with_priority_and_dispatcher(HIGH, &dispatcher);
+                timer.set_interval(std::time::Duration::from_millis(5));
+                timer
+                    .tick(move |timer| {
+                        ticks.borrow_mut().push((number, timer.dispatcher().now()));
+                        timer.stop();
+                    })
+                    .detach();
+                timer
+            })
+            .collect();
+        // The first 17 were started at one time, and the others a millisecond later. The dispatcher hears of 16 just then.
+        let since = |number: usize| 1_000_000 + i64::from(number > 16);
+        for (number, timer) in timers.iter().enumerate().take(16) {
+            first.now.set(1_000_001);
+            timer.start_since(since(number));
+        }
+        first.now.set(1_000_003);
+        let others: Vec<_> = timers.iter().enumerate().skip(16).map(|(number, timer)| (since(number), timer.clone())).collect();
+        dispatcher.before_timers(move || others.iter().for_each(|(since, timer)| timer.start_since(*since)));
+        // The time goes on where it was on the other clock: 3 of the 5 milliseconds have gone, and 2 for the others.
+        dispatcher.replace_implementation(Some(second.clone()));
+        assert!(timers.iter().enumerate().all(|(number, timer)| timer.since() == Some(47 + i64::from(number > 16))));
+        assert!(timers.windows(2).all(|two| two[0].place() < two[1].place()));
+        second.run();
+        assert_eq!(*ticks.borrow(), (0..40).map(|number| (number, 52 + i64::from(number > 16))).collect::<Vec<_>>());
+    }
+
     fn see(what: &'static str) {
         DESK.with_borrow(|desk| desk.as_ref().expect("the test runs").see(what));
     }
@@ -642,9 +702,7 @@ mod tests {
         /// What was seen, and the calls for jobs.
         fn seen(priorities: [DispatcherPriority; 2], says_input: bool, ends: usize) -> (Vec<(&'static str, i64)>, usize) {
             let _scope = Dispatcher::unit_test_scope();
-            let (signal, signaled, timer) = (Arc::default(), DispatcherImplEvent::new(), DispatcherImplEvent::new());
-            let (now, due, has_input, seen) = Default::default();
-            let desk = Rc::new(Desk { signal, signaled, timer, now, due, has_input, says_input, priorities, seen });
+            let desk = Desk::new(0, priorities, says_input);
             DESK.set(Some(desk.clone()));
             let dispatcher = Dispatcher::of_this_thread();
             dispatcher.replace_implementation(Some(desk.clone()));

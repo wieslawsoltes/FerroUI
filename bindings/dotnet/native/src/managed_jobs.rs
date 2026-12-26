@@ -3,7 +3,7 @@
 //! platform of the dispatcher is an object of .NET.
 
 use crate::backend::{ferro_avalonia_request_animation_frame, FerroAnimFrameFn};
-use crate::managed::status_of;
+use crate::managed::{for_call, status_of};
 use ferroui_base::refusal;
 use ferroui_base::threading::{
     Dispatcher, DispatcherFrame, DispatcherImplEvent, DispatcherPriority, DispatcherTimer, IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing,
@@ -82,7 +82,7 @@ impl Host {
     #[inline]
     fn ask(&self, what: i32, value: i64) -> i64 {
         // SAFETY: .NET gave the function for these jobs.
-        unsafe { (self.ask)(self.jobs as *mut c_void, what, value) }
+        unsafe { for_call(self.ask)(self.jobs as *mut c_void, what, value) }
     }
 
     /// Runs a job or a tick of .NET.
@@ -238,7 +238,7 @@ pub struct TimerNote {
     pub number: Cell<i64>,
     /// The time between two ticks in units of 100 nanoseconds, below 0 for a timer that has ended.
     pub ticks: Cell<i64>,
-    /// What the clock of the platform showed when that time began.
+    /// What the clock of the dispatcher showed when that time began ([`ferro_avalonia_jobs_now`], or that of a platform of .NET).
     pub since: Cell<i64>,
     pub priority: Cell<i32>,
     /// 1 where the timer began again: a tick that waits is none any more.
@@ -293,14 +293,10 @@ impl Timers {
     /// Takes the notes. A platform of .NET is asked meanwhile, and may note a timer that one of the others is about: so each is taken out just before it counts,
     /// and what is noted there is behind all that wait.
     fn settle(self: &Arc<Self>) {
-        if self.noted().is_empty() {
-            return;
-        }
-        let now = self.host.ask(FERRO_ASK_NOW, 0);
         while let Some(note) = self.take_note() {
             // .NET has a priority that is one.
             let priority = DispatcherPriority::try_from(note.priority.get()).unwrap_or(DispatcherPriority::NORMAL);
-            run_timer(self, note.number.get(), priority, note.ticks.get(), (now - note.since.get()).max(0), note.begins.get() != 0);
+            run_timer(self, note.number.get(), priority, note.ticks.get(), note.since.get(), note.begins.get() != 0);
         }
     }
 
@@ -310,6 +306,8 @@ impl Timers {
         self.settle();
         if !is_over {
             self.host.tell(FERRO_ASK_TICK, number);
+            // What the tick started is before the timer that ticked, whose next time begins after this.
+            self.settle();
         }
     }
 }
@@ -352,10 +350,10 @@ fn end_timer(number: i64) {
     }
 }
 
-/// Has the timer with a number tick each time after `ticks` of 100 nanoseconds, `gone` milliseconds after the time that counts from, or no more where the
-/// ticks are negative. One that runs goes on with that time, unless it `begins` again: then a tick that waits in the queue is none any more. The thread of
-/// the dispatcher only.
-fn run_timer(of: &Arc<Timers>, number: i64, priority: DispatcherPriority, ticks: i64, gone: i64, begins: bool) {
+/// Has the timer with a number tick each time after `ticks` of 100 nanoseconds, the first of which began when the clock of the dispatcher showed `since`, or no
+/// more where the ticks are negative. One that runs goes on with that time, unless it `begins` again: then a tick that waits in the queue is none any more. The
+/// thread of the dispatcher only.
+fn run_timer(of: &Arc<Timers>, number: i64, priority: DispatcherPriority, ticks: i64, since: i64, begins: bool) {
     let Ok(ticks) = u64::try_from(ticks) else { return end_timer(number) };
     let known = TIMERS.with_borrow(|timers| timers.get(&number).map(|known| known.timer.clone()));
     let timer = known.unwrap_or_else(|| {
@@ -378,21 +376,21 @@ fn run_timer(of: &Arc<Timers>, number: i64, priority: DispatcherPriority, ticks:
     // .NET has the tick of one that starts without a time between its ticks in its own queue, and notes one that is due: it ticks after the next look. In
     // FerroUI a timer without a time would tick before.
     timer.set_interval(Duration::from_nanos(ticks.saturating_mul(100).max(1)));
-    match gone {
-        0 => timer.start(),
-        gone => timer.start_after(timer.interval().as_millis() as i64 - gone),
-    }
+    timer.start_since(since);
 }
 
-/// Has the timers of one dispatcher go on in another one, each with the time it has left.
+/// Has the timers of one dispatcher go on in another one, each with the time it has left and in the order they were started.
 fn move_timers(from: &Arc<Timers>, to: &Arc<Timers>) {
     from.settle();
-    let moved: Vec<_> = TIMERS.with_borrow_mut(|timers| timers.extract_if(|_, known| std::ptr::eq(known.of.as_ptr(), Arc::as_ptr(from))).collect());
+    let mut moved: Vec<_> = TIMERS.with_borrow_mut(|timers| timers.extract_if(|_, known| std::ptr::eq(known.of.as_ptr(), Arc::as_ptr(from))).collect());
+    moved.sort_unstable_by_key(|(_, known)| known.timer.place());
+    // One look at each clock is for all: with one for each timer, those that were started at one time would be due at several.
+    let now = from.dispatcher.now();
+    let ahead = if Arc::ptr_eq(&from.dispatcher, &to.dispatcher) { 0 } else { to.dispatcher.now().wrapping_sub(now) };
     for (number, known) in moved {
-        let interval = known.timer.interval();
-        let gone = known.timer.time_left().map_or(0, |left| interval.as_millis() as i64 - left);
+        let (ticks, since) = ((known.timer.interval().as_nanos() / 100) as i64, known.timer.since().unwrap_or(now));
         known.timer.stop();
-        run_timer(to, number, known.priority, (interval.as_nanos() / 100) as i64, gone, true);
+        run_timer(to, number, known.priority, ticks, since.wrapping_add(ahead), true);
     }
 }
 
@@ -573,6 +571,19 @@ pub unsafe extern "C" fn ferro_avalonia_jobs_wake(jobs: *const Jobs) -> FerroSta
 pub unsafe extern "C" fn ferro_avalonia_jobs_until(jobs: *const Jobs) -> i64 {
     // SAFETY: by the contract of this function.
     unsafe { &*jobs }.dispatcher.until_timer()
+}
+
+/// What the clock of the dispatcher shows, in milliseconds: .NET notes with it when a timer was started. The platform is one of FerroUI, whose clock is that of
+/// the system: a leaf calls nobody. Where the platform is an object of .NET, .NET asks that itself (`IDispatcherImpl.Now`), and this function would call it: a
+/// build with debug assertions ends there ([`for_call`]). The thread of the dispatcher only.
+///
+/// # Safety
+/// `jobs` is of [`ferro_avalonia_jobs_new`], and not freed.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_jobs_now(jobs: *const Jobs) -> i64 {
+    let _leaf = crate::managed::leaf();
+    // SAFETY: by the contract of this function.
+    Dispatcher::now(&unsafe { &*jobs }.dispatcher)
 }
 
 /// The turn .NET goes on with has another priority than the last one: what its job starts in FerroUI goes on with this one. When FerroUI has the thread again
@@ -799,7 +810,7 @@ pub(crate) mod tests {
         places.first + 31 - waiting.max(1).leading_zeros() as i32
     }
 
-    /// Notes a timer as .NET does, `gone` milliseconds ago by the clock of the tests, which stands still, and has FerroUI take it.
+    /// Notes a timer as .NET does, `gone` milliseconds before the clock of the tests began, and has FerroUI take it.
     fn set_timer(places: &JobPlaces, number: i64, ticks: i64, gone: i64, begins: bool) {
         // SAFETY: the jobs are not freed.
         unsafe {
@@ -1190,12 +1201,140 @@ pub(crate) mod tests {
                 assert_eq!(ASKED.with_borrow(Clone::clone), [(FERRO_ASK_TICK, 1), (FERRO_ASK_TICK, 4)]);
                 // The one that began again has its whole time.
                 assert_eq!([1, 2, 3, 4].map(|number| TIMERS.with_borrow(|timers| timers.contains_key(&number))), [false, false, true, false]);
-                assert!(TIMERS.with_borrow(|timers| timers[&3].timer.time_left()).is_some_and(|left| left > 3_500_000));
+                assert_eq!(TIMERS.with_borrow(|timers| timers[&3].timer.since()), Some(0));
                 run(&places, FERRO_RUN_END, DispatcherPriority::NORMAL);
             }
             PLACES.set(None);
             ferro_avalonia_jobs_free(places.jobs);
         }
+    }
+
+    /// A platform of FerroUI with a clock of the test, which goes on by a millisecond with each look at it where it `walks`.
+    struct Clock {
+        now: Cell<i64>,
+        walks: Cell<bool>,
+        signaled: DispatcherImplEvent,
+        timer: DispatcherImplEvent,
+    }
+
+    struct Nobody;
+
+    impl IDispatcherSignal for Nobody {
+        fn signal(&self) {}
+    }
+
+    impl IDispatcherImpl for Clock {
+        fn current_thread_is_loop_thread(&self) -> bool {
+            true
+        }
+
+        fn signal(&self) {}
+
+        fn signal_handle(&self) -> Arc<dyn IDispatcherSignal> {
+            Arc::new(Nobody)
+        }
+
+        fn signaled(&self) -> &DispatcherImplEvent {
+            &self.signaled
+        }
+
+        fn timer(&self) -> &DispatcherImplEvent {
+            &self.timer
+        }
+
+        fn now(&self) -> i64 {
+            let now = self.now.get();
+            self.now.set(now + i64::from(self.walks.get()));
+            now
+        }
+
+        fn update_timer(&self, _: Option<i64>) {}
+    }
+
+    ferroui_base::ferro_thread_local! {
+        /// The clock of the test below, and the jobs whose timers run.
+        static WITH_CLOCK: RefCell<Option<(Rc<Clock>, *const JobPlaces)>> = const { RefCell::new(None) };
+    }
+
+    /// Timers with the same time between their ticks tick in the order they were started, as with the original: what the clock shows while FerroUI takes the
+    /// notes of them says nothing of that, and neither do the number of a timer and the dispatcher it goes on in.
+    #[test]
+    fn timers_tick_in_the_order_they_were_started() {
+        const EACH: i64 = 5;
+        /// Each timer ends with its first tick, but for one that starts another one with that.
+        const STARTS: i64 = 100;
+        fn note_timer(places: &JobPlaces, number: i64, since: i64, begins: bool) {
+            // SAFETY: the jobs are freed at the end of the test.
+            unsafe { crate::shared::timers::note(places, number, DispatcherPriority::NORMAL.value(), EACH * 10_000, since, begins) };
+        }
+        unsafe extern "C" fn ask(_: *mut c_void, what: i32, value: i64) -> i64 {
+            let Some((clock, places)) = WITH_CLOCK.with_borrow(Clone::clone) else { return 0 };
+            match what {
+                FERRO_ASK_NOW => return clock.now(),
+                FERRO_ASK_TICK => {
+                    let is_first = !ASKED.with_borrow(|asked| asked.contains(&(FERRO_ASK_TICK, value)));
+                    hear_tick(value);
+                    // SAFETY: the places of the test, which are there while its jobs run.
+                    let places = unsafe { &*places };
+                    if value == STARTS && is_first {
+                        note_timer(places, value + 1, clock.now(), true);
+                    } else {
+                        // SAFETY: as above.
+                        unsafe { crate::shared::timers::note(places, value, DispatcherPriority::NORMAL.value(), -1, 0, false) };
+                    }
+                }
+                _ => {}
+            }
+            0
+        }
+        /// Runs a job each millisecond until nothing has ticked for a while.
+        fn ticks(places: &JobPlaces, clock: &Clock) -> Vec<i64> {
+            for _ in 0..200 {
+                // SAFETY: the jobs are freed at the end of the test.
+                unsafe { crate::shared::turns::add(places, DispatcherPriority::NORMAL.value()) };
+                run(places, FERRO_RUN_JOBS, DispatcherPriority::BACKGROUND);
+                clock.now.set(clock.now.get() + 1);
+            }
+            ASKED.with_borrow_mut(std::mem::take).into_iter().filter(|(what, _)| *what == FERRO_ASK_TICK).map(|(_, number)| number).collect()
+        }
+        let test = || {
+            let _scope = Dispatcher::unit_test_scope();
+            let clock = Rc::new(Clock { now: Cell::new(1_000), walks: Cell::new(false), signaled: DispatcherImplEvent::new(), timer: DispatcherImplEvent::new() });
+            Dispatcher::initialize_ui_thread_dispatcher(clock.clone());
+            // SAFETY: the function lives as long as the process, and the jobs are freed at the end.
+            unsafe {
+                let places = ferro_avalonia_jobs_new(std::ptr::null_mut(), ask, 0, std::ptr::null());
+                WITH_CLOCK.set(Some((clock.clone(), &raw const places)));
+                assert_eq!(ferro_avalonia_jobs_now(places.jobs), clock.now());
+
+                // More than there is room for: FerroUI takes the first ones while the others are not started yet, and the time goes on.
+                clock.walks.set(true);
+                (1..=40).for_each(|number| note_timer(&places, number, clock.now(), true));
+                clock.walks.set(false);
+                assert_eq!(ticks(&places, &clock), (1..=40).collect::<Vec<_>>());
+
+                // The time between the ticks of the first one is given again: its place is that of its start.
+                [(1, true), (2, true), (1, false)].into_iter().for_each(|(number, begins)| note_timer(&places, number, clock.now(), begins));
+                assert_eq!(ticks(&places, &clock), [1, 2]);
+
+                // One that a tick starts is before the timer that ticked, whose next time begins after that.
+                note_timer(&places, STARTS, clock.now(), true);
+                assert_eq!(ticks(&places, &clock), [STARTS, STARTS + 1, STARTS]);
+
+                // They go on in a dispatcher with another clock.
+                (1..=40).for_each(|number| note_timer(&places, number, clock.now(), true));
+                clock.walks.set(true);
+                let other = ferro_avalonia_jobs_new(std::ptr::null_mut(), ask, 1, places.jobs);
+                clock.walks.set(false);
+                WITH_CLOCK.set(Some((clock.clone(), &raw const other)));
+                assert_eq!(ticks(&other, &clock), (1..=40).collect::<Vec<_>>());
+
+                WITH_CLOCK.set(None);
+                ferro_avalonia_jobs_free(other.jobs);
+                ferro_avalonia_jobs_free(places.jobs);
+            }
+        };
+        std::thread::spawn(test).join().unwrap();
     }
 
     pub(crate) fn a_platform_of_dotnet_is_asked_and_calls() {

@@ -573,7 +573,8 @@ pub mod timers {
     /// How many timers have room among the notes.
     pub const ROOM: u32 = 16;
 
-    /// Notes what a timer is from now on, behind the others. Of one that is there already only this counts, and that it began. The thread of the dispatcher only.
+    /// Notes what a timer is from now on. Of one that is there already only this counts, and that it began: one that begins is behind the others, and another one
+    /// keeps its place, as FerroUI takes the notes in this order and timers tick in the order they began. The thread of the dispatcher only.
     pub unsafe fn note(places: &JobPlaces, number: i64, priority: i32, ticks: i64, since: i64, begins: bool) {
         let notes: *const TimerNotes = places.timers;
         // Room first: FerroUI may ask .NET while it takes the notes.
@@ -588,7 +589,7 @@ pub mod timers {
         }
         let begun: u32 = if begins || at < count && (*all.add(at as usize)).begins.get() != 0 { 1_u32 } else { 0_u32 };
         (*notes).count.set(if at == count { count + 1 } else { count });
-        while at + 1 < count {
+        while begins && at + 1 < count {
             all.add(at as usize).write(all.add(at as usize + 1).read());
             at = at + 1;
         }
