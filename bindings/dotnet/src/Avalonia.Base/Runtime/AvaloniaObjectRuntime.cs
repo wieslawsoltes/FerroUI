@@ -297,8 +297,8 @@ namespace Avalonia
 
         internal void Adopt<T>(StyledProperty<T> property, T value) => WriteInFerro(property, value, how: 2);
 
-        /// <summary>Gives FerroUI a value of this object: a local one, the current one (1), or a local one the property of FerroUI beside it has already (2). The
-        /// change is told before this returns (<see cref="ValueChanged{T}"/>).</summary>
+        /// <summary>Gives FerroUI a value of this object: a local one, the current one (1), or a local one the property of FerroUI beside it has already (2),
+        /// and with 4 one that equals what the object shows. The change is told before this returns (<see cref="ValueChanged{T}"/>).</summary>
         [SkipLocalsInit]
         internal void WriteInFerro<T>(StyledProperty<T> property, T value, int how = 0)
         {
@@ -306,11 +306,11 @@ namespace Avalonia
             ulong* room = stackalloc ulong[4 + ToldNumbers], told = room + 4;
             property.ToForm(this, value, room);
             var record = (FerroRecord*)_record;
-            bool isEqual = how != 2 && IsEqual(property, value);
+            if (how != 2 && IsEqual(property, value)) how |= 4;
             // One call gives both properties their value, unless somebody in FerroUI hears that of the first at once.
-            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && how != 2 && record != null && !record->IsWatched(slot.Id) && !isEqual
+            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && how < 2 && record != null && !record->IsWatched(slot.Id)
                 && GivesBeside(property, value, (FerroObjectForm*)room, record->IsHeard(slot.Id) || AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) ? told : null, how == 1);
-            if (!isBoth) WriteForm(property, room, isEqual ? how | 4 : how, told);
+            if (!isBoth) WriteForm(property, room, how, told);
             if (!StyledProperty<T>.HasObjects) return;
             GC.KeepAlive(value);
             FerroFreed.Take();
