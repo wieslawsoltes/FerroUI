@@ -44,6 +44,12 @@ crate::ferro_thread_local! {
     static LISTS_WRITTEN: Cell<u32> = const { Cell::new(0) };
 }
 
+/// Notes that a template and a style were asked for a value without an effective value.
+#[cfg(test)]
+pub(super) fn count_asked() {
+    GIVEN_ASKED.with(|asked| asked.set(asked.get() + 1));
+}
+
 /// The element has values of its template here.
 pub(super) const FLAG_TEMPLATE_PART: u64 = 1 << 31;
 
@@ -313,8 +319,8 @@ impl ValueStore {
     }
 
     /// Where the value of a property from the template is.
-    #[inline(never)]
-    pub(super) fn template_data(&self, id: u32) -> Option<*const ()> {
+    #[inline]
+    fn template_data(&self, id: u32) -> Option<*const ()> {
         self.with_template(|part| part.value_of(id).map(data_of)).flatten()
     }
 
@@ -423,14 +429,17 @@ impl ValueStore {
     /// element nor, for each value it inherits, the holders above it.
     #[inline(always)]
     pub(super) fn with_given<R>(&self, id: u32, read: impl FnOnce(*const ()) -> R) -> Option<R> {
+        self.given_data(id).map(read)
+    }
+
+    /// Where the value of the value type is that a template or a style gives the property without an effective value: there until the styles or the
+    /// template of the element change.
+    #[inline(never)]
+    pub(super) fn given_data(&self, id: u32) -> Option<*const ()> {
         #[cfg(test)]
-        GIVEN_ASKED.with(|asked| asked.set(asked.get() + 1));
+        count_asked();
         let of_template = if self.has_template_part() { self.template_data(id) } else { None };
-        let data = match of_template {
-            Some(data) => data,
-            None => self.with_style_winner(id, crate::styling::engine::Winner::data)?,
-        };
-        Some(read(data))
+        of_template.or_else(|| self.with_style_winner(id, crate::styling::engine::Winner::data))
     }
 
     /// How often this thread asked a template and a style for a value without an effective value.
@@ -449,11 +458,21 @@ impl ValueStore {
     #[inline(never)]
     pub(super) fn given_value(&self, id: u32) -> Option<(BoxedValue, BindingPriority)> {
         #[cfg(test)]
-        GIVEN_ASKED.with(|asked| asked.set(asked.get() + 1));
+        count_asked();
         match self.template_value(id) {
             Some(value) => Some((value, BindingPriority::Template)),
             None => self.with_style_winner(id, |winner| (winner.value.clone(), winner.priority)),
         }
+    }
+
+    /// The box in which a template or a style gives a property the value it has, of the value type: one that stands for a value is not it. For a property
+    /// that inherits nothing and has neither a slot nor an effective value.
+    #[inline(never)]
+    pub(crate) fn given_box(&self, property: &'static FerroProperty) -> Option<BoxedValue> {
+        if self.bloom_mask.get() & bloom_bit(property.id()) == 0 {
+            return None;
+        }
+        self.given_value(property.id()).and_then(|(value, _)| crate::ferro_property::own_box(property, &value))
     }
 
     /// The value of a property in a box: the one it is in already where a template or a style gives it, and the one there is for all where it is the
@@ -543,7 +562,7 @@ impl ValueStore {
     #[inline]
     pub(super) fn promote_template_value(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
         #[cfg(test)]
-        GIVEN_ASKED.with(|asked| asked.set(asked.get() + 1));
+        count_asked();
         if !self.has_template_part() {
             return None;
         }
@@ -744,7 +763,7 @@ impl ValueStore {
     #[inline]
     pub(super) fn write_out_template_of(&self, owner: &FerroObject, property: &FerroProperty) {
         #[cfg(test)]
-        GIVEN_ASKED.with(|asked| asked.set(asked.get() + 1));
+        count_asked();
         if self.has_template_part() && self.is_of_template(property.id()) {
             self.write_out_template(owner);
         }

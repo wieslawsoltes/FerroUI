@@ -11763,6 +11763,55 @@ The other cases of the gate stay where they are. Those that allocate move by ste
 `the_registry_answers_as_maps_by_number_do` registers properties in random orders with types and their bases, attached and direct ones and two with one number, before and after somebody asked, and compares each answer with maps from the number to the property. The direct properties of one type came in
 the order of a hash map before, a different one each time; they come in the order they were made in now.
 
+### 9.r8-motion-7 A value that is in no slot
+
+Main keeps every value of an object in one sorted list, and a read is one search in it, made at the caller. Here most values are in a slot of the object. What has more than one source (a local value over that of a style, an animated or a coerced one) is an
+effective value beside the slots; what only a template or a style gives stays there; an inherited value stays with the holder that has it. A read of one of those went through two or three calls, each of which saved the registers for every place that was left, and
+handed the value back in an `Option` that was copied once more. The read into a box (`get_value_untyped`, which markup, bindings and the C ABI use) had functions of its own for the same places, and made a second box for a value of a template or a style, which is in
+a box already.
+
+Each place has one function for each storage type now, and both reads use it:
+
+- `get_value`, in the accessor: a value in a slot, and the default one. A value of the parent is one call, and what an effective value, a template or a style gives is another.
+- `get_given_value`: the effective value, else the one the styles give now. Both are read there without a further call where the type has nothing to release: the bytes are copied and the clone is made of the copy, because a clone is code of the program, which may take
+  the value away. `get_value_from_elsewhere` is behind it: a template, a style that is going, the parent, the default.
+- `inherited_value`: the nearest holder is looked at first and at once, for a slot and an effective value; `held_further_up` walks on only when it has none. Only values of at most eight bytes without anything to release were read like this.
+- `get_value_boxed`, the read into a box: a value in a slot, and else one call that looks at the effective value and leaves every other place to a last one.
+
+The list of effective values is sorted. The last number is looked at first, because it ends the search for every property behind it and lets the walk that follows go on without a check of the end; up to 16 of them are looked through in turn, more
+are searched by halves. The search by halves began at the ninth, in about 44 instructions for nine of them. A read of a type with nothing to release does not lock the list either: it copies the bytes of the value, and whoever changes the list runs no code of others before the change is
+over, which the three places that change it say. The same holds where a clone runs no code of a program: that of an object handle, a counted reference or a shared storage type, which are the brushes, the geometries and the templates, counts one more who has the value, and that of a text copies its bytes.
+Such a type states it (`StyledValue::CLONE_RUNS_NO_PROGRAM_CODE`). Because memory is read by that statement, it is a value that `unsafe` code alone can make, and it belongs to its type: safe code can neither state it for a type of its own nor hand on the one of another. Every other type is read under a lock
+of the list and the value until its clone is made, as in main. A read into a box hands out the box a style or a
+template has, and for a default value the one that all objects of a class share; nobody changes a value in such a box, and the entries that follow another property have shared both before. The form of a value type has the three functions of its conversion as they are, so that one look says whether it is kept as another type.
+
+The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. Instructions of the cases, each of which makes 900
+typed reads, counted together with the change of section 9.r8-motion-18:
+
+| | main | before | now | main / now |
+|---|---:|---:|---:|---:|
+| `get_local_values_with_style_values` | 118,560 | 161,464 | 101,562 | 1.17x |
+| `get_inherited_values[Depth=1]` | 163,160 | 207,769 | 152,563 | 1.07x |
+| `get_inherited_values[Depth=200]` | 163,160 | 207,766 | 152,567 | 1.07x |
+| `get_local_values` | 118,561 | 75,268 | 72,361 | 1.64x |
+| `get_default_values` | 34,957 | 25,762 | 26,060 | 1.34x |
+
+Instructions of one read into a box (`UntypedRoutes`), main / before / now:
+
+| a value read into a box | number | enumeration | handle | brush | structure | text |
+|---|---:|---:|---:|---:|---:|---:|
+| its own | 527 / 522 / 507 | 532 / 148 / 125 | 555 / 561 / 539 | 555 / 552 / 526 | 537 / 546 / 514 | 1,010 / 999 / 974 |
+| the default one | 520 / 519 / 155 | 521 / 145 / 141 | 534 / 547 / 155 | 534 / 539 / 155 | 529 / 536 / 155 | 549 / 548 / 159 |
+| of a style | 527 / 549 / 169 | 532 / 361 / 155 | 555 / 778 / 169 | 555 / 579 / 169 | 537 / 571 / 169 | 1,014 / 1,030 / 173 |
+| of a template | 527 / 571 / 531 | 532 / 196 / 143 | 555 / 612 / 561 | 555 / 607 / 549 | 537 / 596 / 538 | 1,014 / 1,072 / 1,003 |
+| of the parent | 587 / 592 / 573 | 592 / 214 / 182 | - | 611 / 658 / 629 | - | - |
+
+A number and a handle of a template are 4 and 6 instructions above main, and a brush of the parent 18.
+
+`a_value_that_is_read_in_a_box_is_found_at_every_place` reads numbers, members of an enumeration, texts, spans of time and spans that may be missing at each of these places, in a box and as their type, for a property that inherits and one that does not.
+`a_value_of_a_style_or_a_template_is_read_in_the_box_it_is_in` compares the boxes. `a_clone_that_changes_the_object_it_is_read_from_still_gives_the_value` reads a value whose clone takes it away or replaces it and
+gives the object twelve more effective values, in a slot, in an effective value and at the parent, and `a_clone_that_lets_the_parent_go_still_gives_its_value` one whose clone lets the parent go. The framework gate has the reads of a default value and of one from a style, a template and the parent beside that of a local value (`UntypedRoutes`).
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

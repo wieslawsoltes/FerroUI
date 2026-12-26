@@ -635,6 +635,18 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         read(&self.value.borrow())
     }
 
+    /// The current value where it is.
+    ///
+    /// # Safety
+    /// Nobody is in the middle of a change of the value: whoever changes it runs no code of others until that is done. And no code of others runs as long
+    /// as it is lent.
+    #[inline(always)]
+    pub(super) unsafe fn lent(&self) -> &T {
+        debug_assert!(self.value.try_borrow().is_ok());
+        // SAFETY: the caller's.
+        unsafe { &*self.value.as_ptr() }
+    }
+
     /// Calls `read` with the base value, whichever of the two it is kept as.
     pub(crate) fn with_base_value<R>(&self, read: impl FnOnce(Option<&T>) -> R) -> R {
         if self.state.base_is_value.get() {
