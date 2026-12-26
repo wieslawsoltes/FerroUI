@@ -12418,3 +12418,11 @@ The place that marks an element is written where it stays, in the loop of the wa
 Not counted yet in this form. The form before it, on an M1, in a test program, main / after, instructions: a class handler of another class 3,720 / 3,859, a class handler 4,872 / 4,499, a handler of each element 4,800 / 4,626, nobody listens 213 / 194.
 
 Tests: `a_route_that_ends_releases_each_place_once`.
+
+### 9.r8-controls-20 A node of the reactive runtime that ends is looked for twice
+
+An effect that ended was looked for five times, each time with a borrow of its own: whether it lives, what it owns, its sources, its followers and those who hold it. It is looked for before its cleanups, which are code of a program and may end it, and once after them. What it holds is released when the borrow is over (`Runtime::dispose`).
+
+Instructions, on an M1, together with the two steps before this one, main / after: 1,000 rows that leave 977,169 / 953,599 in a test program, which unwinds, and 965,332 / 903,297 as it ships; 4,000 rows 3,909,697 / 3,814,127 and 3,884,260 / 3,646,479. The time was 48.5 / 52.2 microseconds for 1,000 rows in the test program and 47.7 / 48.6 as it ships.
+
+Tests: `an_effect_that_ends_is_looked_for_twice`, `what_a_node_holds_may_use_signals_as_it_is_released`, `a_handle_does_not_answer_for_the_signal_that_has_its_place_now`, `an_effect_in_the_place_of_one_that_waited_runs_for_itself`.

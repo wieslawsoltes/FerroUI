@@ -312,6 +312,72 @@ fn a_source_disposed_while_its_subscriber_runs_is_forgotten() {
     owner.dispose();
 }
 
+/// The place of a signal goes to one that is made later. The handle of the first says that it is gone and does not read the
+/// second, also where it is disposed inside the run of an effect that has just read it, and the effect does not follow the second.
+#[test]
+fn a_handle_does_not_answer_for_the_signal_that_has_its_place_now() {
+    let place = |signal: &Signal<i32>| signal.source_id() as u32;
+    let (runs, made) = (Rc::new(Cell::new(0)), Rc::new(Cell::new([None; 2])));
+    let ((trigger, old), owner) = in_owner(|| {
+        let (trigger, others) = (signal(0), Owner::new());
+        let inner = Owner::new_root();
+        let old = inner.with(|| signal(7));
+        let (runs, made) = (runs.clone(), made.clone());
+        effect(move || {
+            runs.set(runs.get() + 1);
+            if old.is_alive() {
+                assert_eq!(old.get(), 7);
+            }
+            if trigger.get() == 1 {
+                inner.dispose();
+                assert!(!old.is_alive());
+                // Two places became free: that of the signal and that of its owner.
+                made.set(others.with(|| [Some(signal(20)), Some(signal(21))]));
+                assert!(!old.is_alive());
+            }
+        });
+        (trigger, old)
+    });
+    trigger.set(1);
+    let made = made.get().map(|signal| signal.expect("made in the run"));
+    let again = made.into_iter().find(|signal| place(signal) == place(&old)).expect("the place is used again");
+    assert!(again.is_alive() && !old.is_alive() && again != old);
+    assert_eq!(made.map(|signal| signal.get()), [20, 21]);
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| old.get())).is_err());
+    assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| old.set(1))).is_err());
+    assert_eq!(made.map(|signal| signal.get()), [20, 21]);
+    again.set(5);
+    assert_eq!((runs.get(), subscriber_count(&again)), (2, 0));
+    trigger.set(2);
+    assert_eq!((runs.get(), again.get(), old.is_alive()), (3, 5, false));
+    owner.dispose();
+}
+
+/// An effect that waits to run is disposed, and the two places that become free go to two others: those are run by what they
+/// read, not for the one that waited, and neither is taken for one that waits already.
+#[test]
+fn an_effect_in_the_place_of_one_that_waited_runs_for_itself() {
+    let ran = Rc::new(RefCell::new(Vec::new()));
+    let follow = |trigger: Signal<i32>, name: &'static str| {
+        let ran = ran.clone();
+        effect(move || ran.borrow_mut().push((name, trigger.get())));
+    };
+    let ((trigger, row), owner) = in_owner(|| {
+        let (trigger, row) = (signal(0), Owner::new());
+        row.with(|| follow(trigger, "first"));
+        (trigger, row)
+    });
+    batch(|| {
+        trigger.set(1);
+        row.dispose();
+        owner.with(|| ["second", "third"].into_iter().for_each(|name| follow(trigger, name)));
+    });
+    assert_eq!(ran.take(), [("first", 0), ("second", 1), ("third", 1)]);
+    trigger.set(2);
+    assert_eq!(ran.take(), [("second", 2), ("third", 2)]);
+    owner.dispose();
+}
+
 /// The effects of the tests of a long list of subscribers: more than a list that is searched
 /// for the entry that leaves it.
 const MANY: usize = 100;
@@ -597,5 +663,46 @@ fn frame_batch_defers_and_deduplicates_effects_until_flush() {
     b.update_if_changed(|_| false);
     assert_eq!(runs.get(), 2);
 
+    owner.dispose();
+}
+
+/// A row that leaves ends an effect that follows a signal of the list: it is looked for before and after its cleanups, and so are its signal and its owner
+/// once each.
+#[test]
+fn an_effect_that_ends_is_looked_for_twice() {
+    let (count, list) = in_owner(|| signal(1));
+    let row = list.with(Owner::new);
+    row.with(|| effect(move || drop(count.get())));
+    assert_eq!(subscriber_count(&count), 1);
+    crate::reactive::NODES_LOOKED_FOR.set(0);
+    row.dispose();
+    // The row, twice, its owner, and the effect with its signal and its owner.
+    assert_eq!(crate::reactive::NODES_LOOKED_FOR.get(), 3 + 4);
+    assert_eq!(subscriber_count(&count), 0);
+    list.dispose();
+}
+
+/// What an owner provides and what an effect holds is released with them, and may use signals as it goes, those that are made then included.
+#[test]
+fn what_a_node_holds_may_use_signals_as_it_is_released() {
+    #[derive(Clone)]
+    struct Provided(Rc<Last>);
+    struct Last(Signal<i32>);
+    impl Drop for Last {
+        fn drop(&mut self) {
+            let one = signal(1);
+            self.0.update(|value| *value += one.get());
+        }
+    }
+    let (count, owner) = in_owner(|| signal(1));
+    let provider = Owner::new_root();
+    provider.provide_context(Provided(Rc::new(Last(count))));
+    provider.dispose();
+    assert_eq!(count.get(), 2);
+    let runs = Owner::new_root();
+    let held = Last(count);
+    runs.with(|| effect(move || _ = &held));
+    runs.dispose();
+    assert_eq!(count.get(), 3);
     owner.dispose();
 }
