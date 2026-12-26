@@ -25,7 +25,7 @@ internal static class BudgetTests
         int over = 0, under = 0, grown = 0;
         var all = new SortedDictionary<string, Budget>();
         Console.WriteLine($"{"for each thing",-66} {"calls",18} {"calls of .NET",18} {"bytes of .NET",20}");
-        foreach (var operation in Operations.Named(only))
+        foreach (var operation in Operations.Find(only))
         {
             double fewest = 0;
             foreach (int size in s_sizes)

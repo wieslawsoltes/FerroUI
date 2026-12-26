@@ -101,7 +101,7 @@ internal static partial class Operations
     public static Operation[] Every => [.. new[] { All, Styles, s_walks, s_uses, s_media }.SelectMany(static group => group).DistinctBy(static one => one.Name)];
 
     /// <summary>Those with a text in their name, which is the whole name where the text ends with <c>$</c>.</summary>
-    public static Operation[] Named(string? text) => [.. Every.Where(one => text is null || one.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || text.EndsWith('$') && one.Name.Equals(text[..^1], StringComparison.OrdinalIgnoreCase))];
+    public static Operation[] Find(string? text) => [.. Every.Where(one => text is null || one.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || text.EndsWith('$') && one.Name.Equals(text[..^1], StringComparison.OrdinalIgnoreCase))];
 
     private static readonly Operation[] s_walks =
     [
