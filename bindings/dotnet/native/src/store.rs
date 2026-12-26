@@ -1449,8 +1449,10 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         }
         None => {}
     }
+    // Whose value is shown now says who gives it.
+    let priority = sides.as_ref().and_then(|sides| sides.priority(this)).unwrap_or_else(|| change.priority());
     if let Some(told) = told {
-        numbers[0] = (change.priority() as i32 as u64) << 32 | (flags | WAITING) as u64 | if kind == ELEMENT { KEPT } else { 0 };
+        numbers[0] = (priority as i32 as u64) << 32 | (flags | WAITING) as u64 | if kind == ELEMENT { KEPT } else { 0 };
         // SAFETY: as in `written`.
         unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() = numbers };
         return;
@@ -1462,7 +1464,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         note_sent();
     }
     // SAFETY: .NET gave the function and the data; the numbers live through the call.
-    unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, numbers[1..].as_ptr().cast()) };
+    unsafe { (calls.value_changed)(data, number, priority as i32, flags, numbers[1..].as_ptr().cast()) };
 }
 
 /// Writes a value without a form both sides know, for as long as the value is there: a text as its address and its length, an element or a template

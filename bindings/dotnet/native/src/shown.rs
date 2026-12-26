@@ -738,6 +738,11 @@ impl Sides {
         }
     }
 
+    /// The priority of the value that is shown now where FerroUI's property has it.
+    pub fn priority(&self, this: &FerroObject) -> Option<BindingPriority> {
+        matches!(self.after, Some(Shown::OfFerro(_))).then(|| this.value_priority(self.own))
+    }
+
     /// Writes what was shown before, and what is shown now where that is no new value of the property, to the room of `value_changed`: the flags that say so.
     /// `waits` says that the room is one of the answer of a write.
     pub fn write(&mut self, this: &FerroObject, room: &mut [u64], waits: bool) -> i32 {

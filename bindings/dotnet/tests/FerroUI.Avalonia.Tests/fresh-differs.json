@@ -1,5 +1,114 @@
 {
+  "A class of FerroUI the official packages have not.": [
+    "Avalonia.Controls.Primitives.PipsPagerTemplateSettings",
+    "Avalonia.Media.ImmediateDrawingContext"
+  ],
+  "A layout with a source of nothing is refused by a check of the official one, and is empty here.": [
+    "Avalonia.Media.TextFormatting.TextLayout.Baseline",
+    "Avalonia.Media.TextFormatting.TextLayout.Extent",
+    "Avalonia.Media.TextFormatting.TextLayout.Height",
+    "Avalonia.Media.TextFormatting.TextLayout.LetterSpacing",
+    "Avalonia.Media.TextFormatting.TextLayout.LineHeight",
+    "Avalonia.Media.TextFormatting.TextLayout.MaxHeight",
+    "Avalonia.Media.TextFormatting.TextLayout.MaxLines",
+    "Avalonia.Media.TextFormatting.TextLayout.MaxWidth",
+    "Avalonia.Media.TextFormatting.TextLayout.OverhangAfter",
+    "Avalonia.Media.TextFormatting.TextLayout.OverhangLeading",
+    "Avalonia.Media.TextFormatting.TextLayout.OverhangTrailing",
+    "Avalonia.Media.TextFormatting.TextLayout.TextLines",
+    "Avalonia.Media.TextFormatting.TextLayout.Width",
+    "Avalonia.Media.TextFormatting.TextLayout.WidthIncludingTrailingWhitespace",
+    "Avalonia.Media.TextFormatting.TextLayout.new"
+  ],
+  "A root for the surface of another framework cannot be made on a platform without windows by the official packages.": [
+    "Avalonia.Controls.Automation.Peers.EmbeddableControlRootAutomationPeer.Owner",
+    "Avalonia.Controls.Automation.Peers.EmbeddableControlRootAutomationPeer.new",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.ActualTransparencyLevel",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.ClientSize",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.Clipboard",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.FocusManager",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.FrameSize",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.InputPane",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.InsetsManager",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.IsInitialized",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.Launcher",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.OpenedPopups",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.RenderScaling",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.RendererDiagnostics",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.RequestedThemeVariant",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.Screens",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.StorageProvider",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.TransparencyBackgroundFallback",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.TransparencyLevelHint",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.new"
+  ],
+  "A theme of FerroUI has its resources in FerroUI. They are found by their key, and the dictionary has what an application adds.": [
+    "Avalonia.Themes.Fluent.FluentTheme.Resources",
+    "Avalonia.Themes.Simple.SimpleTheme.Resources"
+  ],
+  "Of the machine: FerroUI leaves out the volumes of the system. Its folders are by the rules .NET had before version 8, so on macOS those for documents and films are not among them.": [
+    "Avalonia.Dialogs.Internal.ManagedFileChooserViewModel.QuickLinks"
+  ],
+  "On purpose: a window on a platform of FerroUI has no object for it (`docs/porting/DEVIATIONS.md`).": [
+    "Avalonia.Automation.Peers.WindowAutomationPeer.PlatformImpl",
+    "Avalonia.Controls.Embedding.EmbeddableControlRoot.PlatformImpl",
+    "Avalonia.Controls.Window.PlatformImpl"
+  ],
+  "On purpose: an object that is in no tree has the variant of the application (`docs/porting/DEVIATIONS.md`).": [
+    "Avalonia.Application.ActualThemeVariant",
+    "Avalonia.Controls.Window.ActualThemeVariant",
+    "Avalonia.StyledElement.ActualThemeVariant"
+  ],
+  "On purpose: the input manager is in FerroUI (`docs/porting/DEVIATIONS.md`).": [
+    "Avalonia.Input.KeyboardDevice.InputManager"
+  ],
+  "On purpose: the template a control has in code is in FerroUI (`docs/porting/DEVIATIONS.md`).": [
+    "Avalonia.Controls.ContentControl.Template",
+    "Avalonia.Controls.NativeMenuBar.Template"
+  ],
+  "The caret has a place when the text is laid out for the first time.": [
+    "Avalonia.Controls.Presenters.TextPresenter.CursorRectangle"
+  ],
+  "The name of a file is given that is not there. The platform of tests of the official packages does not look for it.": [
+    "Avalonia.Controls.WindowIcon.new",
+    "Avalonia.Media.Imaging.Bitmap.AlphaFormat",
+    "Avalonia.Media.Imaging.Bitmap.Dpi",
+    "Avalonia.Media.Imaging.Bitmap.Format",
+    "Avalonia.Media.Imaging.Bitmap.PixelSize",
+    "Avalonia.Media.Imaging.Bitmap.Size",
+    "Avalonia.Media.Imaging.Bitmap.new"
+  ],
   "The pages of a navigation page are those FerroUI has on its stack, read when somebody goes through them, and no list that has them too.": [
     "Avalonia.Controls.NavigationPage.Pages"
+  ],
+  "The peer is for a control without its part, which cannot be asked. The exception is another one.": [
+    "Avalonia.Controls.Automation.Peers.ExpanderAutomationPeer.ExpandCollapseState"
+  ],
+  "The property is an interface, and the list behind it is of another class. What it has is the same.": [
+    "Avalonia.Controls.ApplicationLifetimes.ClassicDesktopStyleApplicationLifetime.Windows",
+    "Avalonia.Controls.NavigationPage.ModalStack",
+    "Avalonia.Controls.NavigationPage.NavigationStack",
+    "Avalonia.Controls.ResourceDictionary.Values",
+    "Avalonia.Styling.ContainerQuery.Animations",
+    "Avalonia.Styling.ContainerQuery.Children",
+    "Avalonia.Styling.ContainerQuery.Setters",
+    "Avalonia.Styling.ControlTheme.Animations",
+    "Avalonia.Styling.ControlTheme.Children",
+    "Avalonia.Styling.ControlTheme.Setters",
+    "Avalonia.Styling.Style.Animations",
+    "Avalonia.Styling.Style.Children",
+    "Avalonia.Styling.Style.Setters",
+    "Avalonia.Themes.Fluent.FluentTheme.Palettes"
+  ],
+  "The property is an interface. The class of the transition is not public in the official packages.": [
+    "Avalonia.Controls.TransitioningContentControl.PageTransition"
+  ],
+  "The same answer as in the official packages, where the class above has it, which cannot be made here from a file that is not there.": [
+    "Avalonia.Media.Imaging.RenderTargetBitmap.AlphaFormat",
+    "Avalonia.Media.Imaging.RenderTargetBitmap.Dpi",
+    "Avalonia.Media.Imaging.RenderTargetBitmap.Format"
+  ],
+  "The text of a record without members has one space less.": [
+    "Avalonia.Media.FontFallback.UnicodeRange"
   ]
 }

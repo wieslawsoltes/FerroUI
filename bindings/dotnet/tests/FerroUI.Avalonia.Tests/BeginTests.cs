@@ -141,6 +141,12 @@ internal static partial class Program
     /// other, with the platform of tests, which uses the base assembly before there is a window, or with one of the entries above.</summary>
     private static int FirstUse(string how)
     {
+        if (InApplication.TryGetValue(how, out var test))
+        {
+            AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+            test();
+            return 0;
+        }
         Type[] own = [typeof(First.Button), typeof(First.Sign), typeof(First.Row)];
         var failed = new List<Exception>();
         Thread[] others = [];
@@ -216,11 +222,22 @@ internal static partial class Program
         return 0;
     }
 
-    private static void TestFirstUse()
+    /// <summary>What is asked of an application on the platform of tests, as the official packages were, and not of what the other tests here begin with.</summary>
+    private static readonly Dictionary<string, Action> InApplication = new()
+    {
+        ["fresh"] = TestFresh,
+        ["dialog"] = TestAboutDialog,
+        // FerroUI finds it among the assets of .NET, which nobody has asked for yet: an application is read from its own before anything else.
+        ["document"] = static () => Assert(new Card().Content != null, "a class with a document before there is another asset"),
+    };
+
+    // The race is another one in each process.
+    private static void TestFirstUse() => TestInProcesses(["own", "plug-in", "headless", "document", .. First.Entries.Keys, .. Enumerable.Repeat("together", 12)]);
+
+    private static void TestInProcesses(params string[] all)
     {
         var failed = new List<string>();
-        // The race is another one in each process.
-        foreach (string how in (string[])["own", "plug-in", "headless", .. First.Entries.Keys, .. Enumerable.Repeat("together", 12)])
+        foreach (string how in all)
         {
             string program = Environment.ProcessPath!;
             var start = new ProcessStartInfo(program) { RedirectStandardError = true, RedirectStandardOutput = true, Environment = { ["FIRST"] = how } };

@@ -192,7 +192,7 @@ internal static partial class Program
         Run("145. The Errors of a Control Are Shown Below It", TestErrorsShown);
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
         Run("151. The First Use of FerroUI, from Several Threads and by an Application", TestFirstUse);
-        Run("148. What the Properties of a New Object of Each Class Are", TestFresh);
+        Run("148. What the Properties of a New Object of Each Class Are", static () => TestInProcesses("fresh"));
         Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
         Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
         Run("151. Who Hears a Weak Event", TestWhoHearsAWeakEvent);
@@ -232,7 +232,7 @@ internal static partial class Program
         Run("174. The Known Colors", TestKnownColors);
         Run("175. What an Object Owns Is Given Back Once, on Any Thread", TestOwnedOnce);
         Run("176. The Collector Knows the Pixels of Bitmaps", TestPixelsAreTold);
-        Run("177. The Dialog about the Package", TestAboutDialog);
+        Run("177. The Dialog about the Package", static () => TestInProcesses("dialog"));
         Run("180. A Comparison That Moves Other Values", TestAComparisonMovesOtherValues);
 
         Console.WriteLine("========================================================================");

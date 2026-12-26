@@ -19,6 +19,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -77,6 +78,7 @@ internal static partial class Program
     /// <summary>The dialog of the package has its content from the document that is in the assembly, and can be shown.</summary>
     private static void TestAboutDialog()
     {
+        Application.Current!.Styles.Add(new FluentTheme());
         var dialog = new global::Avalonia.Dialogs.AboutAvaloniaDialog();
         Assert(dialog.Content is Grid && dialog.Title == "About Avalonia", $"The dialog has {dialog.Content ?? "nothing"} and is called {dialog.Title ?? "nothing"}");
         dialog.Show();

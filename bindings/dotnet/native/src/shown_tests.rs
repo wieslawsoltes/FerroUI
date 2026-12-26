@@ -1374,8 +1374,10 @@ fn the_way_down_keeps_its_order() {
         };
         let (is, apart) = (of_each(go(false)), of_each(go(true)));
         assert_eq!(is, apart, "with who writes: {writes}");
-        // Without who writes, each of the five below that inherit hears each of the four changes in four ways, and .NET those it knows.
-        assert!(writes || is.iter().all(|(of_net, told, _)| of_net.len() == 4 && told.len() > 4 * 4), "{is:?}");
+        // Without who writes, each that inherits hears each of the four changes in four ways, and .NET is told of the four it knows. The .NET of this test hears once more what it
+        // sends on itself to FerroUI's property.
+        let known = |of_net: &[Told]| of_net.iter().map(|one| one.0).collect::<std::collections::BTreeSet<_>>();
+        assert!(writes || is.iter().all(|(of_net, told, _)| known(of_net).into_iter().eq([0, 1, 3, 5]) && told.len() > 4 * 4), "{is:?}");
     }
 }
 
