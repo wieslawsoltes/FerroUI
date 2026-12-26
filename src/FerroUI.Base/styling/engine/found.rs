@@ -19,6 +19,7 @@ use crate::data::{BindingBase, ResourceFound};
 use crate::media::IBrush;
 use crate::property_store::IValueEntry;
 use crate::{BoxedValue, FerroObject, FerroProperty, StyledElement};
+use ferroui_system::collections::SharedSort;
 use std::any::Any;
 use crate::styling::setter::ResourceReference;
 use std::cell::{OnceCell, RefCell};
@@ -243,7 +244,7 @@ impl StyleSet {
         let mut others = to.followed();
         others.retain(is_other);
         if let Some(history) = to.set().history() {
-            others.sort_by_key(|at| history.told.iter().position(|told| told == at).unwrap_or(usize::MAX));
+            others.sort_shared_by_key(|at| history.told.iter().position(|told| told == at).unwrap_or(usize::MAX));
         }
         others.into_iter().map(|at| to.set().resources[at as usize].property).collect()
     }
@@ -343,7 +344,7 @@ impl StyleState {
     fn followed(&self) -> Vec<u32> {
         let resources = &self.set().resources;
         let mut all: Vec<u32> = (0..resources.len() as u32).filter(|at| is_on(&self.follows.0, *at as usize)).collect();
-        all.sort_by_key(|at| (std::cmp::Reverse(resources[*at as usize].rule), resources[*at as usize].place));
+        all.sort_shared_by_key(|at| (std::cmp::Reverse(resources[*at as usize].rule), resources[*at as usize].place));
         all
     }
 

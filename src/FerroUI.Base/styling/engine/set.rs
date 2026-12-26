@@ -7,6 +7,7 @@ use crate::data::BindingPriority;
 use crate::property_store::{FramePriority, FrameType, IValueEntry, TemplateShape};
 use crate::styling::{Setter, SetterBase, StyleBase, StyleInstance};
 use crate::{AnyValue, BoxedValue, FerroProperty, TypeInfo, WeakRef};
+use ferroui_system::collections::SharedSort;
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::ptr::NonNull;
@@ -357,7 +358,7 @@ impl StyleSet {
         #[cfg(test)]
         SETS_MADE.set(SETS_MADE.get() + 1);
         // The order of `ValueStore::insert_frame`: behind all that are weaker or equal.
-        rules.sort_by_key(|rule| std::cmp::Reverse(rule.rank));
+        rules.sort_shared_by_key(|rule| std::cmp::Reverse(rule.rank));
         #[cfg(feature = "language-binding")]
         let resources: Rc<[Resource]> = match &found {
             Some(Found::Alone(_)) => Rc::default(),
@@ -419,7 +420,7 @@ impl StyleSet {
         };
         high.sort_unstable();
         high.dedup();
-        by_property.sort();
+        by_property.sort_shared_by(Ord::cmp);
         let turning = |count: fn(usize) -> bool| -> Vec<u32> {
             let of = rules.iter().filter(|rule| rule.when.is_some() && count(rule.entries.len()));
             of.flat_map(|rule| rule.entries.iter().map(|entry| entry.property.id())).collect()
@@ -431,7 +432,7 @@ impl StyleSet {
         kept.dedup();
         let told_order = (batches != 0).then(|| {
             let mut order: Vec<u32> = (0..rules.len() as u32).rev().collect();
-            order.sort_by_key(|rule| batch_of(batches, rules[*rule as usize].type_));
+            order.sort_shared_by_key(|rule| batch_of(batches, rules[*rule as usize].type_));
             order.into()
         });
         let animated = rules.iter().any(|rule| rule.animations.is_some());
@@ -1115,7 +1116,7 @@ impl Edge {
         let mut order = to.map_or_else(Properties::new, in_order);
         let mut lost = from.map_or_else(Properties::new, in_order);
         lost.retain(|property| !order.iter().any(|known| known.id() == property.id()));
-        lost.sort_by_key(|property| std::cmp::Reverse(property.id()));
+        lost.sort_shared_by_key(|property| std::cmp::Reverse(property.id()));
         order.extend(lost);
         let of = |property: &'static FerroProperty| {
             let mut change = Self::of(property, from, to, class)?;

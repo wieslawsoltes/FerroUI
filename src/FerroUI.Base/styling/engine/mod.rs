@@ -55,6 +55,7 @@ use crate::property_store::few::Few;
 use crate::property_store::{FramePriority, FrameType};
 use crate::{FerroObject, Ref, StyledElement, TypeInfo, WeakRef};
 use compile::{ClassTest, Matched, Open, Split};
+use ferroui_system::collections::SharedSort;
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
@@ -1021,7 +1022,7 @@ impl Engine {
         if rules.is_empty() {
             return None;
         }
-        rules.sort_by_key(|rule| std::cmp::Reverse(rule.rank));
+        rules.sort_shared_by_key(|rule| std::cmp::Reverse(rule.rank));
         let hash = rules.iter().fold(class as *const TypeInfo as usize, |hash, rule| {
             hash.rotate_left(5) ^ Rc::as_ptr(rule) as usize
         });

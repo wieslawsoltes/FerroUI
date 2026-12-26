@@ -19,6 +19,7 @@ use crate::styling::activators::IStyleActivatorSink;
 use crate::styling::engine::{self, is_on, set_on, Activated, ActivatedRules, By, Edge, EntryKind, On, ParentClasses, Place, StateRef, StyleSet, StyleState, Winner};
 use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
 use crate::StyledElement;
+use ferroui_system::collections::SharedSort;
 use smallvec::SmallVec;
 use std::rc::Rc;
 
@@ -1009,7 +1010,7 @@ impl ValueStore {
             None => {}
         }
         // From the weakest rule to the strongest.
-        ended.sort_by_key(|own| own.place);
+        ended.sort_shared_by_key(|own| own.place);
         ended_animations.append(&mut before.animations);
         drop(before);
         ended.iter().for_each(|own: &OwnEntry| own.entry.unsubscribe());
@@ -1034,7 +1035,7 @@ impl ValueStore {
                 }
             }
             // From the weakest rule to the strongest, also where some went on: they end in that order.
-            runs.animations.sort_by_key(|running| set.rules.iter().position(|rule| Rc::ptr_eq(rule, &running.rule)));
+            runs.animations.sort_shared_by_key(|running| set.rules.iter().position(|rule| Rc::ptr_eq(rule, &running.rule)));
         }
         if set.asks_parent() {
             runs.parent = element.and_then(|element| ParentClasses::for_element(element, set, before.parent.take(), kept));
@@ -1283,7 +1284,7 @@ impl ValueStore {
                 entries.extend(own.resource().map(|entry| (place, entry)));
             }
         }
-        entries.sort_by_key(|(place, _)| *place);
+        entries.sort_shared_by_key(|(place, _)| *place);
         // Read once for all of them, until a handler heard of another value.
         let mut theme = None;
         for (_, entry) in entries {
@@ -1402,7 +1403,7 @@ impl ValueStore {
         let extra = rare.style_extra.borrow();
         let mut own: SmallVec<[&OwnEntry; 8]> = extra.iter().flat_map(|extra| &extra.entries).collect();
         // From the weakest rule to the strongest.
-        own.sort_by_key(|own| own.place);
+        own.sort_shared_by_key(|own| own.place);
         own.into_iter().map(|own| own.entry.clone()).collect()
     }
 
@@ -1982,7 +1983,7 @@ impl ValueStore {
         }
         let mut order: LookOrder = (0..places.len() as u32).collect();
         if !is_sorted {
-            order.sort_by_key(|index| places[*index as usize]);
+            order.sort_shared_by_key(|index| places[*index as usize]);
         }
         (places, order)
     }

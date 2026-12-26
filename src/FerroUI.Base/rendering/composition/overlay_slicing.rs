@@ -8,6 +8,7 @@
 
 use crate::platform::{IDrawingContextImpl, LtrbPixelRect};
 use crate::{PixelPoint, PixelRect, PixelRegion};
+use ferroui_system::collections::SharedSort;
 use rustc_hash::FxHashMap;
 use std::any::Any;
 use std::cell::RefCell;
@@ -170,7 +171,7 @@ impl OverlaySlicePlanner {
                 .extend(post_host_visuals.iter().map(|v| v.visual_id));
             return plan;
         }
-        visible_hosts.sort_by_key(|h| h.z_order);
+        visible_hosts.sort_shared_by_key(|h| h.z_order);
 
         // Precompute cumulative host union regions by Z-order prefix so Stage 1
         // intersection checks run in O(1) lookup.
@@ -187,7 +188,7 @@ impl OverlaySlicePlanner {
 
         // Sort candidate visuals by paint Z-order.
         let mut visuals: Vec<&OverlayVisualCandidate> = post_host_visuals.iter().collect();
-        visuals.sort_by_key(|v| v.z_order);
+        visuals.sort_shared_by_key(|v| v.z_order);
 
         struct LayerAccum {
             above_host_z: u32,
@@ -322,7 +323,7 @@ impl OverlaySlicePlanner {
         }
 
         // Keep layers ordered bottom-to-top by the native host Z they stack above.
-        layers.sort_by_key(|l| (l.above_host_z, l.max_visual_z));
+        layers.sort_shared_by_key(|l| (l.above_host_z, l.max_visual_z));
 
         // Stage 2: Overlay layer minimization (split widely separated clusters
         // into tight disjoint sub-surface tiles whenever splitting saves >50%
@@ -734,7 +735,7 @@ impl OverlayInputRouter {
             });
         }
         combined.extend(overlay_nodes.iter().cloned());
-        combined.sort_by_key(|n| (n.z_order, !n.is_native_host, n.id));
+        combined.sort_shared_by_key(|n| (n.z_order, !n.is_native_host, n.id));
         combined
     }
 }
