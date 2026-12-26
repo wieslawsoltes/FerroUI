@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
   "total_public_types": 13138,
-  "total_public_functions": 75672,
+  "total_public_functions": 75671,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -9787,9 +9787,9 @@
         "printing"
       ],
       "rs_files": 74,
-      "source_lines": 27422,
+      "source_lines": 27457,
       "public_type_count": 65,
-      "public_fn_count": 192,
+      "public_fn_count": 191,
       "sample_types": [
         "CanvasSource",
         "CombinedGeometryImpl",
@@ -12368,5 +12368,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "53806cc0c42fd23d"
+  "catalog_fingerprint": "72c150bd2ffe554b"
 }

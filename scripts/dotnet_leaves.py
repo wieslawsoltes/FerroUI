@@ -290,6 +290,7 @@ COMPARES = re.compile(r"(?<![=!<>])[=!]=(?!=)|\.(?:binary_search|cmp|contains|co
 COMPARES_OTHERS = {
     "MaskedTextProvider::mask_completed": "two counts of characters",
     "MaskedTextProvider::mask_full": "two counts of characters",
+    "managed::head_of": "the address of a table with the regions this module put its tables in",
     "managed_object::new": "the number of a form with that of no object",
     "managed_object::only_place": "how many copies of an object there are, and whether something came with it",
     "managed_resources::are_the_same": "two texts or two types: where one of the keys is an object, it has its answer before",

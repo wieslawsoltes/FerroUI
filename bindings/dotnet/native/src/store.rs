@@ -1029,13 +1029,23 @@ pub(crate) fn given<T>(state: i32, value: T) -> Option<BindingValue<T>> {
     match state {
         0 => Some(BindingValue::unset()),
         1 => Some(BindingValue::do_nothing()),
-        2 => Some(BindingValue::new(value)),
+        2 | EQUAL => Some(BindingValue::new(value)),
         _ => None,
     }
 }
 
+/// The flag of a write, and the state of a source, whose object equals the one the property has: .NET compares before it writes, as the original does.
+pub(crate) const EQUAL: i32 = 4;
+
+/// .NET found an object equal to the one a property has, whose place it takes now.
+pub(crate) fn note_equal(this: &FerroObject, property: &'static FerroProperty, object: Option<&ManagedObject>) {
+    if let Some((property, object)) = property.as_styled::<ManagedObject>().zip(object) {
+        this.with_value(property, |there| object.is_equal_to(there));
+    }
+}
+
 /// Gives a source its next value: `state` is 0 for none (the property has its default value at the priority), 1 to leave the value as
-/// it is, 2 for `value`, and 3 when there are no more. 1 for a source that ended. `told` is as that of
+/// it is, 2 for `value`, or [`EQUAL`], and 3 when there are no more. 1 for a source that ended. `told` is as that of
 /// [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). UI thread only.
 ///
 /// # Safety
@@ -1056,10 +1066,19 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
                     0 => drop(there.give(None)),
                     1 => {}
                     // SAFETY: the caller's.
-                    2 => before = there.give(unsafe { take_into(there.property(), kind, value, before.take()) }),
+                    2 | EQUAL => {
+                        let given = unsafe { take_into(there.property(), kind, value, before.take()) };
+                        if state == EQUAL {
+                            note_equal(there.object(), there.property(), given.as_deref().and_then(managed_object).as_ref());
+                        }
+                        before = there.give(given);
+                    }
                     _ => there.end(),
                 })
             };
+            if state == 3 {
+                crate::heirs::compare_with_above(there.object(), there.property());
+            }
             // The value the store looks for right now changes nothing yet.
             let status = if there.is_asked() { write() } else { settled(there.object(), there.property(), true, told, write) };
             if is_plain(kind) {
@@ -1088,7 +1107,10 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
 pub unsafe extern "C" fn ferro_avalonia_store_end(number: i64, told: *mut u64) -> FerroStatus {
     match SOURCES.with(|sources| sources.borrow_mut().take(number)) {
         Some(Entry::Given { values, .. }) => match values.there() {
-            Some(there) => settled(there.object(), there.property(), true, told, || call(|| there.end())),
+            Some(there) => {
+                crate::heirs::compare_with_above(there.object(), there.property());
+                settled(there.object(), there.property(), true, told, || call(|| there.end()))
+            }
             None => FERRO_OK,
         },
         Some(Entry::Kept { lease, .. }) => call(|| lease.dispose()),

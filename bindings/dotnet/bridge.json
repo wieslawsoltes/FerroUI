@@ -1490,6 +1490,13 @@
       "given": "number: i32"
     },
     {
+      "class": "Visual",
+      "slot": "has_data_from_above",
+      "name": "HasDataFromAbove",
+      "told": "Equals(DataContext, InheritanceParent?.GetValue(DataContextProperty))",
+      "answers": "bool"
+    },
+    {
       "class": "InputElement",
       "slot": "next_element",
       "name": "NextElement",

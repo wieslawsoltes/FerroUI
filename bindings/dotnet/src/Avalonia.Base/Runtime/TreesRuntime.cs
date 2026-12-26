@@ -75,8 +75,8 @@ namespace Avalonia
         private static bool s_hasOthers;
 
         /// <summary>A child of this object where FerroUI has it, null after the last. Children that changed since the first one was asked for are as a list of .NET that did.
-        /// For one FerroUI made, <paramref name="room"/> says how many get their objects with it, of those that come next on a way down.</summary>
-        internal AvaloniaObject? Child(bool isVisual, uint at, ref uint version, int room = 1)
+        /// With one FerroUI made, another that comes next on the <paramref name="way"/> down gets its object for each four that way has <paramref name="made"/>: together they take less, and who stops early pays no more.</summary>
+        internal AvaloniaObject? Child(bool isVisual, uint at, ref uint version, ref uint made, ReadOnlySpan<(AvaloniaObject, uint, uint)> way = default)
         {
             if (!FerroNative.IsUiThread) VerifyAccess();
             if (at == 0) FerroChanges.TakeIfPending();
@@ -86,16 +86,18 @@ namespace Avalonia
             else if (version != list->Version) throw new InvalidOperationException("Collection was modified; enumeration operation may not execute.");
             if (at >= list->Count) return null;
             nint child = FerroTrees.Child(list, at);
-            return Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(child)->Data) ?? FerroObjects.Take(child, null, _address, at, isVisual, room));
+            if (FerroElementBridge.ObjectOf(FerroTrees.Record(child)->Data) is { } known) return Unsafe.As<AvaloniaObject>(known);
+            uint room = Math.Min(1 + made / 4, 64);
+            made += room;
+            return Unsafe.As<AvaloniaObject>(FerroObjects.Take(child, null, way, isVisual, (int)room));
         }
 
         internal IEnumerable<Visual> EachVisual()
         {
-            uint version = 0;
-            for (uint i = 0; Child(true, i, ref version) is { } one; i++) yield return Unsafe.As<Visual>(one);
+            for (uint i = 0, version = 0, made = 0; Child(true, i, ref version, ref made) is { } one; i++) yield return Unsafe.As<Visual>(one);
         }
 
-        /// <summary>The elements below one, each before those below it. An application has classes of its own with a parent and children, which are no elements.</summary>
+        /// <summary>The elements below one, each before those below it, whose children are asked for when the walk goes on after it. An application has classes of its own with a parent and children, which are no elements.</summary>
         internal static IEnumerable<T> Down<T>(T from, bool isVisual, bool andSelf) where T : class
         {
             if (andSelf) yield return from;
@@ -103,12 +105,11 @@ namespace Avalonia
                 foreach (var one in ((ILogical)from).LogicalChildren) foreach (var below in Down(Unsafe.As<T>(one), isVisual, true)) yield return below;
             else
             {
-                // The children of an element are asked for when the walk goes on after it. One that has come far most likely goes on as far again.
-                int passed = 0;
+                uint made = 0;
                 for (var way = new List<(AvaloniaObject Of, uint Next, uint Version)> { (Unsafe.As<AvaloniaObject>(from), 0, 0) }; way.Count != 0;)
                 {
                     ref var last = ref CollectionsMarshal.AsSpan(way)[^1];
-                    if (last.Of.Child(isVisual, last.Next++, ref last.Version, Math.Min(++passed, 64)) is not { } one) { way.RemoveAt(way.Count - 1); continue; }
+                    if (last.Of.Child(isVisual, last.Next++, ref last.Version, ref made, CollectionsMarshal.AsSpan(way)) is not { } one) { way.RemoveAt(way.Count - 1); continue; }
                     way.Add((one, 0, 0));
                     yield return Unsafe.As<T>(one);
                 }
@@ -288,7 +289,7 @@ namespace Avalonia
         /// <summary>What is above this element in the two trees, null where it is not known. FerroUI says when it is another one. It is kept from the second question after a
         /// collection to the next one: who looks from time to time whether a parent is still there does not keep it.</summary>
         private AvaloniaObject? _parent, _visualParent;
-        void IFerroHolder.Forget() => (_parent, _visualParent, _isAsked) = (null, null, false);
+        void IFerroHolder.Forget() => (_parent, _visualParent, _isAsked, _isSifted) = (null, null, false, false);
         internal override void ElementMoved() => _parent = _visualParent = null;
 
         /// <summary>What this element has above it.</summary>
@@ -326,6 +327,7 @@ namespace Avalonia
         /// <summary>Whether another element of .NET is the nearest around this one, which keeps it then, or none: its template is gone. Its owner may be in no tree either.</summary>
         private bool LeavesFor(StyledElement owner)
         {
+            if (this is Visual && FerroWays.IsAround((byte*)owner._address, (byte*)_address)) return false;
             var around = FerroElementBridge.ElementOfData(FerroImports.OwnerOf((void*)NativeAddress)) as StyledElement;
             if (around != owner) around?.Keep(this);
             return around is null ? !FerroTrees.IsInLogicalTree(_address) && !FerroTrees.IsInVisualTree(_address) : around != owner;
@@ -379,11 +381,12 @@ namespace Avalonia
             InitializeIfNeeded();
         }
 
-        /// <summary>An element FerroUI made has its object, which lives as long as this one: that is the nearest around it that .NET made.</summary>
+        /// <summary>An element FerroUI made has its object, which lives as long as this one: that is the nearest around it that .NET made. Those that are no part any more
+        /// go when there are twice as many, but not twice between two collections: nothing would be taken.</summary>
         internal void KeepPart(object part)
         {
-            if (_kept is List<object> { Count: >= 16 and var count } many && System.Numerics.BitOperations.IsPow2(count))
-                many.RemoveAll(one => one is StyledElement { _isOfFerro: true } before && before.LeavesFor(this));
+            if (_kept is List<object> { Count: >= 16 and var count } many && !_isSifted && System.Numerics.BitOperations.IsPow2(count))
+                _isSifted = many.RemoveAll(one => one is StyledElement { _isOfFerro: true } before && before.LeavesFor(this)) >= 0;
             Keep(part);
         }
     }

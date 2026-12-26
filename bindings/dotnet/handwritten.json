@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 7923,
+    "lines": 7929,
     "imports": 0,
     "unsafe": 80
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4699,
+      "lines": 4696,
       "imports": 0,
       "unsafe": 48
     },
@@ -51,7 +51,7 @@
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1339,
+      "lines": 1348,
       "imports": 0,
       "unsafe": 17
     }
@@ -212,6 +212,19 @@
         "unsafe": 80
       },
       "because": "a leaf asks .NET no question, so .NET asks FerroUI once more where two keys of its own have to be compared, and what the property that both sides have was given is said with the write"
+    },
+    {
+      "was": {
+        "lines": 7923,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "is": {
+        "lines": 7929,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "because": "A walk down a tree gives FerroUI its way, so that one call makes the objects of the parts that come next on it."
     }
   ]
 }

@@ -36,7 +36,8 @@ struct Place {
     /// 1 as soon as something came with the object (`native`).
     extras: Cell<u32>,
     /// The color (ARGB) the property of FerroUI beside the one of .NET gets for the object, with [`IS_COLOR`], or where its text is, with [`IS_TEXT`]
-    /// (`changes::text`): .NET wrote it with the object and noted the change (`changes.rs`). 0 where that property has its value.
+    /// (`changes::text`): .NET wrote it with the object and noted the change (`changes.rs`). 0 where that property has its value. With [`IS_EQUAL`] it is the serial of
+    /// the first object .NET found this one equal to.
     beside: Cell<u64>,
     /// What the object is for FerroUI, where a style gives it for both.
     native: OnceCell<BoxedValue>,
@@ -45,6 +46,8 @@ struct Place {
 /// The marks of a color and of a text that are not given yet.
 const IS_COLOR: u64 = 1 << 32;
 const IS_TEXT: u64 = 1 << 33;
+/// The mark of a serial there.
+const IS_EQUAL: u64 = 1 << 63;
 
 /// What .NET wrote beside an object for the property of FerroUI.
 pub enum Beside {
@@ -107,9 +110,17 @@ impl ManagedObject {
     /// Takes what .NET wrote beside the object for the property of FerroUI, if that has not got it yet.
     pub fn take_beside(&self) -> Option<Beside> {
         match self.place()?.beside.replace(0) {
+            beside if beside & IS_EQUAL != 0 => None,
             beside if beside & IS_COLOR != 0 => Some(Beside::Color(beside as u32)),
             beside if beside & IS_TEXT != 0 => crate::changes::text(beside).map(Beside::Text),
             _ => None,
+        }
+    }
+
+    /// .NET found this object equal to `other`: it takes the place of that without a change. FerroUI calls nothing of .NET to compare two objects.
+    pub(crate) fn is_equal_to(&self, other: &Self) {
+        if let Some((one, other)) = self.place().zip(other.place()) {
+            one.beside.set(IS_EQUAL | other.serial());
         }
     }
 
@@ -130,6 +141,16 @@ impl ManagedObject {
     fn place(&self) -> Option<&Place> {
         // SAFETY: the place lives as long as a copy does.
         self.0.map(|place| unsafe { &*place.as_ptr() })
+    }
+}
+
+impl Place {
+    /// The serial that equal objects have in common.
+    fn serial(&self) -> u64 {
+        match self.beside.get() {
+            beside if beside & IS_EQUAL != 0 => beside & !IS_EQUAL,
+            _ => self.form.get().serial,
+        }
     }
 }
 
@@ -158,7 +179,8 @@ impl Drop for ManagedObject {
 
 impl PartialEq for ManagedObject {
     fn eq(&self, other: &Self) -> bool {
-        self.0 == other.0 || self.form() == other.form()
+        let is_marked = |one: &Place, other: &Place| (one.beside.get() | other.beside.get()) & IS_EQUAL != 0 && one.serial() == other.serial();
+        self.0 == other.0 || self.form() == other.form() || self.place().zip(other.place()).is_some_and(|(one, other)| is_marked(one, other))
     }
 }
 
@@ -223,6 +245,25 @@ mod tests {
 
     fn count() -> u32 {
         FREED.with(|freed| freed.count.get())
+    }
+
+    /// What .NET finds equal is one value for FerroUI, whichever it was compared with, and an object .NET puts into a place is a new one.
+    #[test]
+    fn an_equal_object_is_the_same_value() {
+        let object = |serial| ManagedObject::new(Form { number: 1 << PLACE_BITS | serial, serial });
+        let [first, second, third, other] = [1, 2, 3, 4].map(object);
+        assert!(first != second && ManagedObject::default() != first);
+        second.is_equal_to(&first);
+        third.is_equal_to(&second);
+        assert!(first == second && third == first && second == third && other != third && first != ManagedObject::default());
+        ManagedObject::default().is_equal_to(&first);
+        other.is_equal_to(&ManagedObject::default());
+        assert!(other != first && ManagedObject::default() == ManagedObject::default());
+        assert!(third.take_beside().is_none() && third == first, "nothing waits beside it");
+        // As `FerroHeld.Replace` does it.
+        second.place().unwrap().form.set(Form { number: 1 << PLACE_BITS | 2, serial: 5 });
+        second.place().unwrap().beside.set(0);
+        assert!(second != first && second != third && third == first);
     }
 
     #[test]
