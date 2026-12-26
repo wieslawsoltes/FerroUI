@@ -257,7 +257,7 @@ pub(crate) fn an_answer_is_what_a_callback_tells() {
     }
     assert!(!std::ptr::eq(properties[PAINT].address, Border::background_property().as_property()));
     let (mut called, mut left, mut answered) = (0, 0, 0);
-    for history in 1..=400u64 {
+    for history in crate::tests::programs(400) {
         let before = run(history, false, owner, &properties);
         let after = run(history, true, owner, &properties);
         for (place, (one, other)) in before.0.iter().zip(&after.0).enumerate() {

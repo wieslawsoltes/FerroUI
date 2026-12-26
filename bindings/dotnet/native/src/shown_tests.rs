@@ -1064,7 +1064,7 @@ fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
     };
     LISTED.set(0);
     // All trees are gone through: the numbers of those that differ say more than the first one does.
-    let differ: Vec<_> = (1..=1000).map(|seed| (seed, run(seed, false), run(seed, true))).filter(|(_, is, expected)| is != expected).collect();
+    let differ: Vec<_> = crate::tests::programs(1000).map(|seed| (seed, run(seed as u32, false), run(seed as u32, true))).filter(|(_, is, expected)| is != expected).collect();
     let numbers: Vec<_> = differ.iter().map(|(seed, ..)| seed).collect();
     if let Some((seed, is, expected)) = differ.first() {
         assert_eq!(is, expected, "{seed} of {numbers:?}");
@@ -1079,9 +1079,10 @@ fn notes_are_those_of_a_list(net: &'static StyledProperty<ManagedObject>, own: &
     let mut elements: Vec<Element> = (0..12).map(|_| make(class("Border", 0))).collect();
     // What was made last is last: the element, by its address and its number for .NET, the address of the one it waits for, the states under way, and what was shown.
     let mut list: Vec<(usize, usize, usize, usize, Value)> = Vec::new();
-    let (mut seed, mut going, mut taken) = (0x9E37_79B9_u32, 0, 0);
+    let steps = crate::tests::programs(6000);
+    let (mut seed, mut going, mut taken) = (0x9E37_79B9_u32.wrapping_mul(*steps.start() as u32) | 1, 0, 0);
     looked();
-    for step in 0..6000 {
+    for step in steps {
         let mut any = |most: usize| {
             seed ^= seed << 13;
             seed ^= seed >> 17;

@@ -294,6 +294,36 @@ mod tests {
         assert!(type_name::<Unknown>().starts_with("TypeId("));
     }
 
+    /// The variable with the number of the part of [`programs`] a process has, and how many parts there are.
+    const PART: &str = "FERROUI_TEST_PART";
+
+    /// The numbers of the random programs a test goes through: the first `count`, or one part of twenty times as many.
+    pub(crate) fn programs(count: u64) -> std::ops::RangeInclusive<u64> {
+        let part = std::env::var(PART).ok().and_then(|part| part.split_once('/').and_then(|(part, parts)| Some((part.parse::<u64>().ok()?, parts.parse::<u64>().ok()?))));
+        part.map_or(1..=count, |(part, parts)| part * count * 20 / parts + 1..=(part + 1) * count * 20 / parts)
+    }
+
+    /// Twenty times as many random programs as [`on_the_ui_thread`] has: a fault that comes once in thousands of them stands behind others that are repaired by then. A process has one
+    /// UI thread, so each core has a process with a part of them. To be run by its name.
+    #[test]
+    #[ignore = "it takes all cores"]
+    fn twenty_times_as_many_random_programs() {
+        let parts = std::thread::available_parallelism().map_or(4, usize::from).min(20);
+        let program = std::env::current_exe().unwrap();
+        let start = |part: usize| {
+            let mut command = std::process::Command::new(&program);
+            command.args(["--exact", "tests::on_the_ui_thread"]).env(PART, format!("{part}/{parts}")).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().unwrap()
+        };
+        let started: Vec<_> = (0..parts).map(start).collect();
+        let failed = started.into_iter().enumerate().filter_map(|(part, started)| {
+            let output = started.wait_with_output().unwrap();
+            let is_run = String::from_utf8_lossy(&output.stdout).contains("1 passed");
+            (!output.status.success() || !is_run).then(|| format!("part {part} of {parts}:\n{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)))
+        });
+        let failed: Vec<_> = failed.collect();
+        assert!(failed.is_empty(), "{}", failed.join("\n"));
+    }
+
     /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
     fn on_the_ui_thread() {
