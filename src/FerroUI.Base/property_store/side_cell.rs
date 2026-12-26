@@ -226,7 +226,21 @@ impl SideCell {
 }
 
 impl Drop for SideCell {
+    /// Most objects have nothing here.
+    #[inline]
     fn drop(&mut self) {
+        if !self.word.get().is_null() {
+            self.let_go();
+        }
+    }
+}
+
+impl SideCell {
+    /// Releases what the cell has.
+    #[inline(never)]
+    fn let_go(&mut self) {
+        #[cfg(test)]
+        super::LOOKED_FOR.set(super::LOOKED_FOR.get() + 1);
         drop(self.take_lone_template());
         drop(self.take_state());
         let rare = self.word.replace(std::ptr::null_mut()) as *mut ValueStoreRareExt;

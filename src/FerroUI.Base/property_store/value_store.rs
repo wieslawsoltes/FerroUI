@@ -3560,29 +3560,48 @@ fn record_deferred_clear(current: &dyn EffectiveValueDyn, changed_value_entry: b
     current.begin_reevaluation(true, changed_value_entry);
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How often an object that ended had something to look for, in its places or beside them.
+    pub(crate) static LOOKED_FOR: Cell<usize> = const { Cell::new(0) };
+}
+
 impl Drop for ValueStore {
+    /// The code of an object is made for each class, so what has values is given to a function of its own: an object without any looks at two words here.
+    #[inline]
     fn drop(&mut self) {
         // What inherited from this object has none above it now.
         #[cfg(feature = "language-binding")]
         if self.inherited_value_count() > 0 {
             inherited_value_changes();
         }
+        if self.inline_len() > 0 || self.rare.get_mut().is_some() {
+            self.let_go_of_values();
+        }
+    }
+}
+
+impl ValueStore {
+    /// The values go, and what counts who has a value hears of it.
+    #[inline(never)]
+    fn let_go_of_values(&mut self) {
+        #[cfg(test)]
+        LOOKED_FOR.set(LOOKED_FOR.get() + 1);
         let len = self.inline_len();
         if len > 0 {
             let ids = *self.inline_ids.get_mut();
             let metas = *self.inline_meta.get_mut();
             let payloads = *self.inline_payloads.get_mut();
             let mut has_pod_arena = false;
-            for i in 0..len {
-                let meta = metas[i];
+            for ((&id, &meta), &payload) in ids.iter().zip(&metas).zip(&payloads).take(len) {
                 if meta_inherits(meta) {
-                    if let Some(property) = inline_property_by_id(ids[i]) {
+                    if let Some(property) = inline_property_by_id(id) {
                         property.remove_holder();
                     }
                 }
                 if meta_needs_drop(meta) {
                     if let Some(vtable) = vtable_for(meta_vtable_idx(meta)) {
-                        let mut slot = InlinePropertySlot::from_soa(ids[i], meta, payloads[i]);
+                        let mut slot = InlinePropertySlot::from_soa(id, meta, payload);
                         // SAFETY: `vtable` matches the value stored in `slot`.
                         unsafe { (vtable.drop_slot)(&mut slot) };
                     }

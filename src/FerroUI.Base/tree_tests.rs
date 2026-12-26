@@ -570,6 +570,9 @@ pub(crate) fn seeds(usual: u64) -> std::ops::RangeInclusive<u64> {
 
 /// Trees that elements come to and leave by chance, with handlers that do the same meanwhile. A subtree that leaves is looked at as a whole: each
 /// history runs once so and once with each element for itself, and has to tell the same.
+///
+/// With the language binding no element keeps the scope of the styles above it, so the two ways are one there and nothing would be compared.
+#[cfg(not(feature = "language-binding"))]
 mod leaving_tests {
     use super::{seeds, TestRoot, TestSource};
     use crate::layout::{ILayoutManager, Layoutable, LayoutableImpl, LayoutableImplExt};

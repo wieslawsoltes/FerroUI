@@ -66,6 +66,6 @@ pub(crate) use value_store::{is_one_going, ValueStore};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use value_store::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use value_store::{take_activators_asked, take_beginnings, take_endings, take_entries_lent, take_turns};
+pub(crate) use value_store::{take_activators_asked, take_beginnings, take_endings, take_entries_lent, take_turns, LOOKED_FOR};
 #[cfg(feature = "language-binding")]
 pub(crate) use value_store::states_going;

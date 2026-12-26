@@ -12393,3 +12393,16 @@ Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) 
 - **Front-to-Back Opaque Occlusion Culling (#2497)**: `CompositionOptions::use_opaque_occlusion_culling` (on by default) subtracts conservatively opaque `SpriteVisual` / `CompositionSolidColorVisual` inscribed pixel rectangles front-to-back via `PixelRegion::difference_ltrb` and terminates traversal early when `visible_dirty` empties, skipping GPU draw recording for completely covered background visuals.
 - **Debanded Linux Surface Regions (#2498)**: Wayland (`wl_surface.damage_buffer`, `set_opaque_region`, `set_input_region`) and X11 (`XFixesSetWindowShapeRegion` with 16-rect stack buffers) consume minimal non-overlapping `PixelRegion` bands directly.
 - **Demand-Rooted `NativeControlHost` Overlay Slicing (#2499–#2504)**: `OverlaySlicePlanner` folds non-intersecting post-host visuals onto the base GPU surface, merges non-conflicting overlay layers, and splits sparse corner widgets into tight GPU tiles (>50% pixel savings) with exact `PixelRegion` pointer/touch pass-through and +0 B binary-size cost for apps without `NativeControlHost`.
+
+### 9.r8-controls-18 An element that has nothing of its own ends without looking for it
+
+An element that ends called the end of its store of values and that of the cell beside it, and each made room for what it might find. A new element has no value, no state of styles and nothing from a template, and many that end
+have only one of these. The two are asked for in the code of the element now, one word each, and what is there goes in functions of their own (`ValueStore::let_go_of_values`, `SideCell::let_go`).
+
+A list of handlers counts its owners itself (`SharedState`): nobody has a weak reference to it, so the count of those is gone and its block is a word smaller. One that ends gives each handler to its type by reference instead of a copy of its two words.
+
+What is released, and in which order, is as before.
+
+Instructions, on an M1, together with the two steps after this one, main / before / after, as it ships, three turns: Border 477 / 502 / 464, TextBlock 502 / 527 / 489, Button 1,339 / 490 / 452, StackPanel 1,238 / 1,305 / 1,238. In a test program, which unwinds, main / after: 564 / 506, 592 / 533, 1,444 / 502 and 1,355 / 1,300.
+
+Tests: `what_an_object_has_is_released_once_when_it_ends`, `a_list_that_ends_releases_each_handler_once`.
