@@ -185,3 +185,9 @@ and resource licenses; the framework's MIT license does not replace them.
 - Project: [Dawn](https://dawn.googlesource.com/dawn) (commit `f91da75afe31d4d6f47a6da307e1fbabd1b1691a`), including its Tint WGSL shader compiler and `emdawnwebgpu` Emscripten WebGPU port.
 - License: BSD-3-Clause, Copyright The Dawn & Tint Authors.
 - Used for: optional Skia Graphite Dawn / WebGPU backend builds (`external/rust-skia-bindings` `dawn` feature, synced via `scripts/release/sync_dawn_deps.py`, with symbol-isolation patches under `external/rust-skia-bindings/patches/`). Native Dawn source builds also compile Google Abseil (Apache-2.0) and Khronos SPIRV-Headers / SPIRV-Tools / Vulkan-Headers / Vulkan-Utility-Libraries / EGL-Registry / OpenGL-Registry (Apache-2.0 / MIT). Dawn sources are not vendored in this repository.
+
+## Google VROOOM (Optional CI / Test-Environment Software Vulkan 1.4 ICD)
+
+- Project: [Google VROOOM](https://github.com/google/vrooom) (pinned commit `cf2c4ab843e73f35e0e6b9fbb77a34255262ed87` in `scripts/ci/vrooom-linux.version.json`).
+- License: Apache-2.0, Copyright Google LLC.
+- Used for: optional 64-bit Linux CI and AOSP/Cuttlefish Android 18 SP-HAL software Vulkan 1.4.369 verification alongside Mesa Lavapipe as a dual-oracle testbed (`scripts/ci/build-vrooom-linux.sh`). Consumed strictly across the external Khronos Vulkan Loader ICD v7 (`libvulkan_vrooom.so` via `VK_DRIVER_FILES` / `VK_ADD_DRIVER_FILES`) and Android SP-HAL (`vulkan.vrooom.so` via `ro.hardware.vulkan=vrooom`) ABI boundaries. No `vrooom-*` Cargo crates are linked into workspace crates or shipped binaries, and VROOOM sources are not vendored in this repository.

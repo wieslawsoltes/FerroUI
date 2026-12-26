@@ -17,8 +17,13 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_media_android_android_hardware_buffer_handle_type(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_media_android_android_hardware_buffer_handle_type");
+    assert!(unsafe { ferro_media_android_android_sync_fd_handle_type(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_media_android_android_sync_fd_handle_type");
     assert!(unsafe { ferro_media_android_native_error(std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_media_android_native_error");
     assert!(unsafe { ferro_media_android_live_surface_sources(std::ptr::null_mut()) } < 0, "ferro_media_android_live_surface_sources");
+    assert!(unsafe { ferro_android_hardware_buffer_frame_descriptor_image_handle_type(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_frame_descriptor_image_handle_type");
+    assert!(unsafe { ferro_android_hardware_buffer_frame_descriptor_semaphore_handle_type(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_frame_descriptor_semaphore_handle_type");
+    assert!(unsafe { ferro_android_hardware_buffer_frame_descriptor_is_valid_zero_copy(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_frame_descriptor_is_valid_zero_copy");
     assert!(unsafe { ferro_android_frame_stream_new(0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_android_frame_stream_new");
     assert!(unsafe { ferro_android_frame_stream_with_capture_identity(0, std::ptr::null_mut()) } < 0, "ferro_android_frame_stream_with_capture_identity");
     assert!(ferro_android_frame_stream_clear(0) < 0, "ferro_android_frame_stream_clear");

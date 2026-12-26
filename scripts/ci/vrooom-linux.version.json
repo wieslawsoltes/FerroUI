@@ -1,0 +1,80 @@
+{
+  "project": "google/vrooom",
+  "repository": "https://github.com/google/vrooom.git",
+  "commit": "cf2c4ab843e73f35e0e6b9fbb77a34255262ed87",
+  "license": "Apache-2.0",
+  "copyright": "Copyright Google LLC",
+  "vulkanApiVersion": "1.4.369",
+  "conformanceVersion": "0.0.0.0",
+  "icdFileFormatVersion": "1.0.1",
+  "supportedRids": [
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "variants": {
+    "release": {
+      "cargoArgs": [
+        "--workspace",
+        "--release"
+      ],
+      "features": []
+    },
+    "hardened": {
+      "cargoArgs": [
+        "--workspace",
+        "--release",
+        "--features",
+        "hardened,perfetto,workload-hist"
+      ],
+      "features": [
+        "hardened",
+        "perfetto",
+        "workload-hist"
+      ]
+    }
+  },
+  "profiles": {
+    "ci-fast": {
+      "variant": "release",
+      "env": {
+        "VROOOM_THREADS": "4",
+        "VROOOM_WAVE_WIDTH": "64",
+        "VROOOM_SUPER_TILE": "32",
+        "VROOOM_SCREEN_TILE_CACHE_MB": "16",
+        "VROOOM_SHARED_CACHE_MB": "16",
+        "VROOOM_SHARED_CACHE_DISCARD_ON_END": "1"
+      }
+    },
+    "ci-hardened": {
+      "variant": "hardened",
+      "env": {
+        "VROOOM_THREADS": "4",
+        "VROOOM_WAVE_WIDTH": "64",
+        "VROOOM_SUPER_TILE": "32",
+        "VROOOM_SCREEN_TILE_CACHE_MB": "16",
+        "VROOOM_SHARED_CACHE_MB": "16",
+        "VROOOM_SHARED_CACHE_DISCARD_ON_END": "1",
+        "VROOOM_VERIFY_IR": "1"
+      }
+    },
+    "desktop-fallback": {
+      "variant": "release",
+      "env": {
+        "VROOOM_WAVE_WIDTH": "64",
+        "VROOOM_SUPER_TILE": "32",
+        "VROOOM_SHARED_CACHE_DISCARD_ON_END": "1"
+      }
+    },
+    "android-sphal": {
+      "variant": "release",
+      "env": {
+        "VROOOM_THREADS": "4",
+        "VROOOM_WAVE_WIDTH": "16",
+        "VROOOM_SUPER_TILE": "32",
+        "VROOOM_SCREEN_TILE_CACHE_MB": "16",
+        "VROOOM_SHARED_CACHE_MB": "16",
+        "VROOOM_SHARED_CACHE_DISCARD_ON_END": "1"
+      }
+    }
+  }
+}

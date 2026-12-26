@@ -27933,8 +27933,9 @@ FerroStatus ferro_known_platform_graphics_external_image_handle_types_io_surface
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_platform_graphics_external_image_handle_types_dma_buf_file_descriptor(char* buffer, int64_t capacity, int64_t* length);
 
-// An Android `AHardwareBuffer*`, imported via `VK_ANDROID_external_memory_android_hardware_buffer`,
-// `EGL_ANDROID_image_native_buffer`, or Dawn's `SharedTextureMemoryAHardwareBufferDescriptor`. Any thread.
+// An Android `AHardwareBuffer*`, imported via `VK_ANDROID_external_memory_android_hardware_buffer`
+// (`VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID`),
+// `EGL_ANDROID_image_native_buffer`, or Dawn's `SharedTextureMemoryAHardwareBufferDescriptor` (#1759, #2487). Any thread.
 //
 // Calls `ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -27969,6 +27970,13 @@ FerroStatus ferro_known_platform_graphics_external_semaphore_handle_types_direct
 // Calls `ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::METAL_SHARED_EVENT`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_known_platform_graphics_external_semaphore_handle_types_metal_shared_event(char* buffer, int64_t capacity, int64_t* length);
+
+// An Android kernel `sync_file` fence file descriptor imported/exported via
+// `VK_EXTERNAL_SEMAPHORE_HANDLE_TYPE_SYNC_FD_BIT` (`SYNC_IOC_MERGE` compatible) (#1759, #2487). Any thread.
+//
+// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_known_platform_graphics_external_semaphore_handle_types_android_sync_fd(char* buffer, int64_t capacity, int64_t* length);
 
 // Calls `ferroui_base::platform::RetainedFramebuffer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

@@ -212,6 +212,17 @@ pub(crate) fn cached_solid_brush(argb: u32) -> Rc<dyn IBrush> {
     })
 }
 
+/// Normalizes ProGPU / Vulkan software-driver preference strings for Avalonia `UseProGpu` /
+/// `ProGPURust` backend capability routing (#2485).
+pub fn resolve_progpu_software_driver_policy(raw: Option<&str>) -> &'static str {
+    match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+        Some("vrooom" | "google-vrooom" | "google_vrooom") => "vrooom",
+        Some("lavapipe" | "llvmpipe" | "mesa" | "mesa-lavapipe") => "lavapipe",
+        Some("disallow" | "none" | "hardware" | "hardware-only" | "hw") => "disallow",
+        _ => "auto",
+    }
+}
+
 /// Returns the compile-time and runtime capability bitmask of this native library.
 /// Never fails. Any thread.
 #[no_mangle]

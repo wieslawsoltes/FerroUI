@@ -54,6 +54,10 @@
 #define FERRO_WAYLAND_DECORATION_MODE_CLIENT_SIDE 0
 #define FERRO_WAYLAND_DECORATION_MODE_SERVER_SIDE 1
 
+/* The members of `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode`. */
+#define FERRO_WAYLAND_WAYLAND_WSI_TRANSPORT_MODE_DMA_BUF_V1 0
+#define FERRO_WAYLAND_WAYLAND_WSI_TRANSPORT_MODE_WL_SHM_FALLBACK 1
+
 /* The members of `ferroui_wayland::server::transient::wayland_input_dispatcher::ScrollAxis`. */
 #define FERRO_WAYLAND_SCROLL_AXIS_VERTICAL 0
 #define FERRO_WAYLAND_SCROLL_AXIS_HORIZONTAL 1
@@ -258,6 +262,10 @@ FerroStatus ferro_wayland_vulkan_library(char* buffer, int64_t capacity, int64_t
 // Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::prepare_wayland_vulkan_options`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wayland_prepare_wayland_vulkan_options(FerroHandle base, bool has_use_dmabuf_swapchain, bool use_dmabuf_swapchain, bool has_linux_dmabuf, FerroHandle* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::select_wayland_wsi_transport`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_select_wayland_wsi_transport(bool has_linux_dmabuf, bool force_wsi_shm, int32_t* out);
 
 // Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::compute_vulkan_surface_pixel_size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -582,6 +590,22 @@ FerroStatus ferro_feedback_listener_done(FerroHandle this);
 // Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanInterface::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_vulkan_interface_new(FerroHandle instance, FerroHandle* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::bind`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_lifecycle_bind(FerroHandle this, uint64_t connection_gen, FerroHandle* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::can_present_on`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_lifecycle_can_present_on(FerroHandle this, uint64_t active_connection_gen, bool* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::dispose_vulkan`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_lifecycle_dispose_vulkan(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::destroy_wl_surface`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_vulkan_surface_lifecycle_destroy_wl_surface(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

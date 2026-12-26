@@ -98,7 +98,19 @@ impl VulkanExternalObjectsFeature {
     /// Creates the feature of `context`, whose instance and device have the
     /// required extensions.
     pub fn new(context: Rc<dyn IVulkanPlatformGraphicsContext>) -> Result<Self, VulkanError> {
-        let (supported_image_handle_types, supported_semaphore_types) = Self::supported_types_for(cfg!(windows));
+        let (mut supported_image_handle_types, mut supported_semaphore_types) = Self::supported_types_for(cfg!(windows));
+        let enabled_ext = context.device().enabled_extensions();
+        let ahb_caps = crate::android_hardware_buffer::AndroidHardwareBufferCapabilities::from_enabled_extensions(
+            &enabled_ext,
+        );
+        if ahb_caps.supports_ahb_import {
+            supported_image_handle_types
+                .push(KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER.to_string());
+            let sync_fd = KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD.to_string();
+            if !supported_semaphore_types.contains(&sync_fd) {
+                supported_semaphore_types.push(sync_fd);
+            }
+        }
 
         let mut physical_device_id_properties = vk::PhysicalDeviceIDProperties::default();
         {
@@ -135,6 +147,9 @@ pub(crate) fn semaphore_handle_type(handle_descriptor: Option<&str>) -> Option<v
         KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR => {
             Some(vk::ExternalSemaphoreHandleTypeFlags::OPAQUE_FD)
         }
+        KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD => {
+            Some(vk::ExternalSemaphoreHandleTypeFlags::SYNC_FD)
+        }
         KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_KMT_HANDLE => {
             Some(vk::ExternalSemaphoreHandleTypeFlags::OPAQUE_WIN32_KMT)
         }
@@ -151,6 +166,12 @@ pub(crate) fn memory_handle_type(handle_descriptor: Option<&str>) -> Option<vk::
     match handle_descriptor? {
         KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR => {
             Some(vk::ExternalMemoryHandleTypeFlags::OPAQUE_FD)
+        }
+        KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR => {
+            Some(vk::ExternalMemoryHandleTypeFlags::DMA_BUF_EXT)
+        }
+        KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER => {
+            Some(vk::ExternalMemoryHandleTypeFlags::ANDROID_HARDWARE_BUFFER_ANDROID)
         }
         KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_KMT_HANDLE => {
             Some(vk::ExternalMemoryHandleTypeFlags::OPAQUE_WIN32_KMT)
@@ -235,12 +256,21 @@ impl IVulkanContextExternalObjectsFeature for VulkanExternalObjectsFeature {
         let semaphore = VulkanSemaphore::new(self.context.clone()).unwrap_or_else(|error| panic!("{error}"));
         let api = self.context.device_api();
         let device = self.context.device_handle();
-        let imported = if handle.handle_descriptor()
+        let descriptor = handle.handle_descriptor();
+        let is_fd = descriptor
             == Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR)
-        {
+            || descriptor == Some(KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD);
+        let imported = if is_fd {
+            // Per Vulkan 1.4 Section 7.4, SYNC_FD semaphore imports require TEMPORARY permanence.
+            let flags = if type_bit == vk::ExternalSemaphoreHandleTypeFlags::SYNC_FD {
+                vk::SemaphoreImportFlags::TEMPORARY
+            } else {
+                vk::SemaphoreImportFlags::empty()
+            };
             let info = vk::ImportSemaphoreFdInfoKHR::default()
                 .fd(handle.handle() as i32)
                 .handle_type(type_bit)
+                .flags(flags)
                 .semaphore(semaphore.handle());
             api.import_semaphore_fd_khr(device, &info).throw_on_error("vkImportSemaphoreFdKHR")
         } else {
@@ -366,13 +396,19 @@ impl ImportedImage {
             let mut dedicated = vk::MemoryDedicatedAllocateInfo::default().image(image);
 
             let is_posix_handle = handle.handle_descriptor()
-                == Some(KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR);
+                == Some(KnownPlatformGraphicsExternalImageHandleTypes::VULKAN_OPAQUE_POSIX_FILE_DESCRIPTOR)
+                || handle.handle_descriptor()
+                    == Some(KnownPlatformGraphicsExternalImageHandleTypes::DMA_BUF_FILE_DESCRIPTOR);
+            let is_ahb_handle = handle.handle_descriptor()
+                == Some(KnownPlatformGraphicsExternalImageHandleTypes::ANDROID_HARDWARE_BUFFER);
             let mut win32_info = vk::ImportMemoryWin32HandleInfoKHR::default()
                 .handle(handle.handle() as vk::HANDLE)
                 .handle_type(type_bit);
             let mut posix_info = vk::ImportMemoryFdInfoKHR::default()
                 .handle_type(type_bit)
                 .fd(if is_posix_handle { handle.handle() as i32 } else { 0 });
+            let mut ahb_info = vk::ImportAndroidHardwareBufferInfoANDROID::default()
+                .buffer(if is_ahb_handle { handle.handle() as *mut vk::AHardwareBuffer } else { std::ptr::null_mut() });
 
             let memory_type_index = if is_d3d11_nt {
                 find_memory_type_or_any(&*context, allowed_bits, vk::MemoryPropertyFlags::DEVICE_LOCAL)
@@ -388,7 +424,9 @@ impl ImportedImage {
                 .allocation_size(size)
                 .memory_type_index(memory_type_index)
                 .push_next(&mut dedicated);
-            let memory_allocate_info = if is_posix_handle {
+            let memory_allocate_info = if is_ahb_handle {
+                memory_allocate_info.push_next(&mut ahb_info)
+            } else if is_posix_handle {
                 memory_allocate_info.push_next(&mut posix_info)
             } else {
                 memory_allocate_info.push_next(&mut win32_info)
@@ -773,12 +811,18 @@ mod tests {
         use vk::ExternalMemoryHandleTypeFlags as Memory;
         use vk::ExternalSemaphoreHandleTypeFlags as Semaphore;
         assert_eq!(memory_handle_type(Some("VulkanOpaquePosixFileDescriptor")), Some(Memory::OPAQUE_FD));
+        assert_eq!(memory_handle_type(Some("DmaBufFileDescriptor")), Some(Memory::DMA_BUF_EXT));
+        assert_eq!(
+            memory_handle_type(Some("AndroidHardwareBuffer")),
+            Some(Memory::ANDROID_HARDWARE_BUFFER_ANDROID)
+        );
         assert_eq!(memory_handle_type(Some("D3D11TextureNtHandle")), Some(Memory::D3D11_TEXTURE));
         assert_eq!(memory_handle_type(Some("VulkanOpaqueKmtHandle")), Some(Memory::OPAQUE_WIN32_KMT));
         assert_eq!(memory_handle_type(Some("VulkanOpaqueNtHandle")), Some(Memory::OPAQUE_WIN32));
         assert_eq!(memory_handle_type(Some("IOSurfaceRef")), None);
         assert_eq!(memory_handle_type(None), None);
         assert_eq!(semaphore_handle_type(Some("VulkanOpaquePosixFileDescriptor")), Some(Semaphore::OPAQUE_FD));
+        assert_eq!(semaphore_handle_type(Some("AndroidSyncFd")), Some(Semaphore::SYNC_FD));
         assert_eq!(semaphore_handle_type(Some("VulkanOpaqueKmtHandle")), Some(Semaphore::OPAQUE_WIN32_KMT));
         assert_eq!(semaphore_handle_type(Some("VulkanOpaqueNtHandle")), Some(Semaphore::OPAQUE_WIN32));
         assert_eq!(semaphore_handle_type(Some("MetalSharedEvent")), None);

@@ -165,8 +165,14 @@ impl VelloWgpuDevice {
         let flag = lost.clone();
         device.set_device_lost_callback(move |_reason, _message| flag.store(true, Ordering::SeqCst));
 
+        // `vello` 0.11.0's full-compute pipeline (`VelloRenderingMode::Gpu`) binds up to 8 storage
+        // buffers in a single compute stage. Software Vulkan 1.4 ICDs with
+        // `maxFragmentCombinedOutputResources = 16` (Google VROOOM 0.1.0 under wgpu-hal 30) cap
+        // `max_storage_buffers_per_shader_stage` at 6; guarding here keeps `VelloRenderingMode::Hybrid`
+        // (`vello_gpu` 0.3.0) running cleanly on VROOOM without panicking in `vello::wgpu_engine`.
         let supports_compute =
-            adapter.get_downlevel_capabilities().flags.contains(wgpu::DownlevelFlags::COMPUTE_SHADERS);
+            adapter.get_downlevel_capabilities().flags.contains(wgpu::DownlevelFlags::COMPUTE_SHADERS)
+                && device.limits().max_storage_buffers_per_shader_stage >= 8;
         let adapter_info = adapter.get_info();
         #[cfg(not(target_arch = "wasm32"))]
         let (pipeline_cache, pipeline_cache_path) = open_pipeline_cache(&device, &adapter_info);
@@ -214,18 +220,28 @@ impl VelloWgpuDevice {
         {
             let _ = ferroui_metal::install_default_metal_libraries();
         }
+        let flags = if cfg!(target_vendor = "apple") {
+            wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE
+                | wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER
+        } else {
+            wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER
+        };
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
+            flags,
             ..wgpu::InstanceDescriptor::new_without_display_handle()
         });
 
-        let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::default(),
-            force_fallback_adapter: false,
-            compatible_surface: None,
-            ..Default::default()
-        }))
-        .map_err(|error| VelloWgpuDeviceError { reason: format!("no adapter ({error})") })?;
+        let adapters = block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+        let adapter = adapters
+            .into_iter()
+            .filter_map(|adapter| {
+                let info = adapter.get_info();
+                let key = rank_vello_wgpu_adapter(info.device_type, info.backend, &info.name, true)?;
+                Some((key, adapter))
+            })
+            .min_by_key(|(key, _)| *key)
+            .map(|(_, adapter)| adapter)
+            .ok_or_else(|| VelloWgpuDeviceError { reason: "no adapter".to_string() })?;
 
         let (device, queue) = block_on(adapter.request_device(&device_descriptor(&adapter)))
             .map_err(|error| VelloWgpuDeviceError { reason: format!("the adapter gave no device ({error})") })?;
@@ -1039,6 +1055,130 @@ impl VelloWgpuDevice {
     }
 }
 
+/// Deterministic adapter ranking for `ferroui-vello` GPU and Hybrid modes (#2484).
+///
+/// Hardware GPUs (`DiscreteGpu < IntegratedGpu < VirtualGpu < Other`) strictly outrank
+/// `Cpu` software Vulkan ICDs so `VK_ADD_DRIVER_FILES` never overrides a hardware GPU.
+/// Among `Cpu` software ICDs when `allow_software` is `true`, Google VROOOM ranks ahead of
+/// Mesa Lavapipe (`llvmpipe` / `lavapipe`) to eliminate Lavapipe SIGSEGV CI flakes (#2296).
+pub fn rank_vello_wgpu_adapter(
+    device_type: wgpu::DeviceType,
+    backend: wgpu::Backend,
+    adapter_name: &str,
+    allow_software: bool,
+) -> Option<(u8, u8, u8)> {
+    let software_pref = std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER")
+        .ok()
+        .map(|v| v.trim().to_ascii_lowercase());
+    let disallow_sw = matches!(
+        software_pref.as_deref(),
+        Some("disallow" | "disallow-software" | "none" | "hardware" | "hardware-only" | "hw")
+    );
+    if device_type == wgpu::DeviceType::Cpu && (!allow_software || disallow_sw) {
+        return None;
+    }
+    let prefer_lavapipe = matches!(
+        software_pref.as_deref(),
+        Some("lavapipe" | "llvmpipe" | "mesa" | "mesa-lavapipe")
+    );
+    let device_rank = match device_type {
+        wgpu::DeviceType::DiscreteGpu => 0u8,
+        wgpu::DeviceType::IntegratedGpu => 1,
+        wgpu::DeviceType::VirtualGpu => 2,
+        wgpu::DeviceType::Other => 3,
+        wgpu::DeviceType::Cpu => 4,
+    };
+    let software_rank = if device_type == wgpu::DeviceType::Cpu {
+        let lower = adapter_name.to_ascii_lowercase();
+        let is_vrooom = lower.contains("vrooom");
+        let is_lavapipe = lower.contains("llvmpipe") || lower.contains("lavapipe");
+        if prefer_lavapipe {
+            if is_lavapipe { 0u8 } else if is_vrooom { 1 } else { 2 }
+        } else if is_vrooom {
+            0u8
+        } else if is_lavapipe {
+            1
+        } else {
+            2
+        }
+    } else {
+        0u8
+    };
+    let api_rank = match backend {
+        #[cfg(windows)]
+        wgpu::Backend::Dx12 => 0u8,
+        #[cfg(windows)]
+        wgpu::Backend::Vulkan => 1,
+        #[cfg(not(windows))]
+        wgpu::Backend::Vulkan => 0u8,
+        #[cfg(not(windows))]
+        wgpu::Backend::Dx12 => 1,
+        _ => 2,
+    };
+    Some((device_rank, software_rank, api_rank))
+}
+
+/// Clamps every upper-bound limit in `desired` to what `supported` advertises so software
+/// Vulkan 1.4 ICDs (such as Google VROOOM 0.1.0 with `maxFragmentCombinedOutputResources = 16`,
+/// yielding `max_color_attachments = 5` and `max_storage_buffers_per_shader_stage = 6`) succeed
+/// without failing `adapter.request_device`.
+fn clamp_limits_to_adapter(mut desired: wgpu::Limits, supported: &wgpu::Limits) -> wgpu::Limits {
+    desired.max_texture_dimension_1d = desired.max_texture_dimension_1d.min(supported.max_texture_dimension_1d);
+    desired.max_texture_dimension_2d = desired.max_texture_dimension_2d.min(supported.max_texture_dimension_2d);
+    desired.max_texture_dimension_3d = desired.max_texture_dimension_3d.min(supported.max_texture_dimension_3d);
+    desired.max_texture_array_layers = desired.max_texture_array_layers.min(supported.max_texture_array_layers);
+    desired.max_bind_groups = desired.max_bind_groups.min(supported.max_bind_groups);
+    desired.max_bindings_per_bind_group =
+        desired.max_bindings_per_bind_group.min(supported.max_bindings_per_bind_group);
+    desired.max_dynamic_uniform_buffers_per_pipeline_layout = desired
+        .max_dynamic_uniform_buffers_per_pipeline_layout
+        .min(supported.max_dynamic_uniform_buffers_per_pipeline_layout);
+    desired.max_dynamic_storage_buffers_per_pipeline_layout = desired
+        .max_dynamic_storage_buffers_per_pipeline_layout
+        .min(supported.max_dynamic_storage_buffers_per_pipeline_layout);
+    desired.max_sampled_textures_per_shader_stage =
+        desired.max_sampled_textures_per_shader_stage.min(supported.max_sampled_textures_per_shader_stage);
+    desired.max_samplers_per_shader_stage =
+        desired.max_samplers_per_shader_stage.min(supported.max_samplers_per_shader_stage);
+    desired.max_storage_buffers_per_shader_stage =
+        desired.max_storage_buffers_per_shader_stage.min(supported.max_storage_buffers_per_shader_stage);
+    desired.max_storage_textures_per_shader_stage =
+        desired.max_storage_textures_per_shader_stage.min(supported.max_storage_textures_per_shader_stage);
+    desired.max_uniform_buffers_per_shader_stage =
+        desired.max_uniform_buffers_per_shader_stage.min(supported.max_uniform_buffers_per_shader_stage);
+    desired.max_uniform_buffer_binding_size =
+        desired.max_uniform_buffer_binding_size.min(supported.max_uniform_buffer_binding_size);
+    desired.max_storage_buffer_binding_size =
+        desired.max_storage_buffer_binding_size.min(supported.max_storage_buffer_binding_size);
+    desired.max_buffer_size = desired.max_buffer_size.min(supported.max_buffer_size);
+    desired.max_vertex_buffers = desired.max_vertex_buffers.min(supported.max_vertex_buffers);
+    desired.max_vertex_attributes = desired.max_vertex_attributes.min(supported.max_vertex_attributes);
+    desired.max_vertex_buffer_array_stride =
+        desired.max_vertex_buffer_array_stride.min(supported.max_vertex_buffer_array_stride);
+    desired.max_inter_stage_shader_variables =
+        desired.max_inter_stage_shader_variables.min(supported.max_inter_stage_shader_variables);
+    desired.max_color_attachments = desired.max_color_attachments.min(supported.max_color_attachments);
+    desired.max_color_attachment_bytes_per_sample =
+        desired.max_color_attachment_bytes_per_sample.min(supported.max_color_attachment_bytes_per_sample);
+    desired.max_compute_workgroup_storage_size =
+        desired.max_compute_workgroup_storage_size.min(supported.max_compute_workgroup_storage_size);
+    desired.max_compute_invocations_per_workgroup =
+        desired.max_compute_invocations_per_workgroup.min(supported.max_compute_invocations_per_workgroup);
+    desired.max_compute_workgroup_size_x =
+        desired.max_compute_workgroup_size_x.min(supported.max_compute_workgroup_size_x);
+    desired.max_compute_workgroup_size_y =
+        desired.max_compute_workgroup_size_y.min(supported.max_compute_workgroup_size_y);
+    desired.max_compute_workgroup_size_z =
+        desired.max_compute_workgroup_size_z.min(supported.max_compute_workgroup_size_z);
+    desired.max_compute_workgroups_per_dimension =
+        desired.max_compute_workgroups_per_dimension.min(supported.max_compute_workgroups_per_dimension);
+    desired.min_uniform_buffer_offset_alignment =
+        desired.min_uniform_buffer_offset_alignment.max(supported.min_uniform_buffer_offset_alignment);
+    desired.min_storage_buffer_offset_alignment =
+        desired.min_storage_buffer_offset_alignment.max(supported.min_storage_buffer_offset_alignment);
+    desired
+}
+
 /// What the renderers ask of a device: no feature that every adapter does
 /// not have, and textures as large as the adapter makes them (a window on
 /// a large display at a scaling of two is wider than the 8192 pixels of
@@ -1059,6 +1199,7 @@ pub(crate) fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescript
         required_limits.max_buffer_size = adapter_limits.max_buffer_size;
         required_limits.max_storage_buffer_binding_size = adapter_limits.max_storage_buffer_binding_size;
     }
+    required_limits = clamp_limits_to_adapter(required_limits, &adapter_limits);
 
     wgpu::DeviceDescriptor {
         label: Some("FerroUI Vello"),

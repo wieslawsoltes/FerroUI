@@ -83684,6 +83684,17 @@ pub unsafe extern "C" fn ferro_known_platform_graphics_external_semaphore_handle
     })
 }
 
+/// Calls `ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_known_platform_graphics_external_semaphore_handle_types_android_sync_fd(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::RetainedFramebuffer::new` (generated; see `include/ferroui_base.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_retained_framebuffer_new(size: crate::FerroBasePixelSize, format: FerroHandle, alpha_format: i32, out: *mut FerroHandle) -> FerroStatus {

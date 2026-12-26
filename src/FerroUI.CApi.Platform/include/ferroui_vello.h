@@ -346,6 +346,18 @@ FerroStatus ferro_mip_levels_blended(FerroHandle this, FerroHandle* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_path_measure_length(FerroHandle this, double* out);
 
+// Calls `ferroui_vello::perf::VrooomPerfTelemetry::from_env`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vrooom_perf_telemetry_from_env(FerroHandle* out);
+
+// Calls `ferroui_vello::perf::VrooomPerfTelemetry::is_active`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vrooom_perf_telemetry_is_active(FerroHandle this, bool* out);
+
+// Calls `ferroui_vello::perf::VrooomPerfTelemetry::format_line`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vrooom_perf_telemetry_format_line(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
 // Calls `ferroui_vello::perf::Summary::phase`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_summary_phase(FerroHandle this, int32_t phase, FerroHandle* out);

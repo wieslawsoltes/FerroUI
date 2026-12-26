@@ -33,6 +33,7 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_i_vulkan_device_instance(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_device_instance");
     assert!(unsafe { ferro_i_vulkan_device_is_lost(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_device_is_lost");
     assert!(unsafe { ferro_i_vulkan_device_lock(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_device_lock");
+    assert!(unsafe { ferro_i_vulkan_device_adapter_telemetry(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_device_adapter_telemetry");
     assert!(ferro_i_vulkan_device_dispose(0) < 0, "ferro_i_vulkan_device_dispose");
     assert!(unsafe { ferro_i_vulkan_instance_handle(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_instance_handle");
     assert!(unsafe { ferro_i_vulkan_instance_get_instance_proc_address(0, 0, std::ptr::null(), 1, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_instance_get_instance_proc_address");
@@ -61,9 +62,30 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_i_vulkan_render_session_image_info(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_render_session_image_info");
     assert!(unsafe { ferro_i_vulkan_render_session_is_rgba(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_render_session_is_rgba");
     assert!(ferro_i_vulkan_render_session_dispose(0) < 0, "ferro_i_vulkan_render_session_dispose");
+    assert!(unsafe { ferro_vulkan_android_page_size_16_k(std::ptr::null_mut()) } < 0, "ferro_vulkan_android_page_size_16_k");
+    assert!(unsafe { ferro_vulkan_max_ahb_frame_side(std::ptr::null_mut()) } < 0, "ferro_vulkan_max_ahb_frame_side");
+    assert!(unsafe { ferro_vulkan_align_to_16k_page(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_align_to_16k_page");
+    assert!(unsafe { ferro_vulkan_is_16k_aligned(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_is_16k_aligned");
+    assert!(unsafe { ferro_vulkan_context_ahb_capabilities(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_context_ahb_capabilities");
+    assert!(unsafe { ferro_vulkan_vk_driver_id_mesa_llvmpipe(std::ptr::null_mut()) } < 0, "ferro_vulkan_vk_driver_id_mesa_llvmpipe");
+    assert!(unsafe { ferro_vulkan_vk_driver_id_google_swiftshader(std::ptr::null_mut()) } < 0, "ferro_vulkan_vk_driver_id_google_swiftshader");
+    assert!(unsafe { ferro_vulkan_vk_driver_id_google_vrooom(std::ptr::null_mut()) } < 0, "ferro_vulkan_vk_driver_id_google_vrooom");
     assert!(unsafe { ferro_i_vulkan_device_factory_uses_shaded_device(0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_device_factory_uses_shaded_device");
     assert!(unsafe { ferro_i_vulkan_device_factory_get_shared_device(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_device_factory_get_shared_device");
     assert!(unsafe { ferro_i_vulkan_device_factory_create_device(0, 0, std::ptr::null_mut()) } < 0, "ferro_i_vulkan_device_factory_create_device");
+    assert!(unsafe { ferro_ahb_ref_count_state_acquire(-1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ahb_ref_count_state_acquire");
+    assert!(unsafe { ferro_ahb_ref_count_state_release(-1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_ahb_ref_count_state_release");
+    assert!(unsafe { ferro_ahb_ref_count_state_net_ref_delta(-1, std::ptr::null_mut()) } < 0, "ferro_ahb_ref_count_state_net_ref_delta");
+    assert!(unsafe { ferro_sync_fd_ownership_from_raw_fd(0, std::ptr::null_mut()) } < 0, "ferro_sync_fd_ownership_from_raw_fd");
+    assert!(unsafe { ferro_sync_fd_ownership_on_vk_import_result(0, false, std::ptr::null_mut()) } < 0, "ferro_sync_fd_ownership_on_vk_import_result");
+    assert!(unsafe { ferro_sync_fd_ownership_caller_must_close(0, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_sync_fd_ownership_caller_must_close");
+    assert!(unsafe { ferro_sync_fd_ownership_mark_closed(0, std::ptr::null_mut()) } < 0, "ferro_sync_fd_ownership_mark_closed");
+    assert!(ferro_android_hardware_buffer_image_spec_validate(0) < 0, "ferro_android_hardware_buffer_image_spec_validate");
+}
+
+#[test]
+fn generated_functions_1() {
+    assert!(unsafe { ferro_android_hardware_buffer_image_spec_aligned_allocation_size_16k(0, std::ptr::null_mut()) } < 0, "ferro_android_hardware_buffer_image_spec_aligned_allocation_size_16k");
     assert!(unsafe { ferro_utf8_buffer_array_count(0, std::ptr::null_mut()) } < 0, "ferro_utf8_buffer_array_count");
     assert!(unsafe { ferro_utf8_buffer_array_u_count(0, std::ptr::null_mut()) } < 0, "ferro_utf8_buffer_array_u_count");
     assert!(unsafe { ferro_vulkan_device_api_new(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_device_api_new");
@@ -81,15 +103,17 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_vulkan_frame_completion_queue_poll(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_frame_completion_queue_poll");
     assert!(ferro_vulkan_frame_completion_queue_release_all(0, false) < 0, "ferro_vulkan_frame_completion_queue_release_all");
     assert!(unsafe { ferro_vulkan_leased_image_info(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_leased_image_info");
-}
-
-#[test]
-fn generated_functions_1() {
     assert!(unsafe { ferro_vulkan_offscreen_image_default_usage(std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_default_usage");
     assert!(unsafe { ferro_vulkan_offscreen_image_new(0, zeroed(), 0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_new");
     assert!(unsafe { ferro_vulkan_offscreen_image_image_info(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_image_info");
     assert!(unsafe { ferro_vulkan_offscreen_image_device(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_offscreen_image_device");
     assert!(unsafe { ferro_version_new(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_version_new");
+    assert!(unsafe { ferro_vulkan_software_driver_policy_parse_token(std::ptr::null(), 1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vulkan_software_driver_policy_parse_token");
+    assert!(unsafe { ferro_vulkan_software_driver_policy_from_env(std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vulkan_software_driver_policy_from_env");
+    assert!(unsafe { ferro_vulkan_adapter_telemetry_is_hardware_qualified(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_adapter_telemetry_is_hardware_qualified");
+    assert!(unsafe { ferro_vulkan_adapter_telemetry_software_telemetry_tag(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vulkan_adapter_telemetry_software_telemetry_tag");
+    assert!(unsafe { ferro_vulkan_options_with_software_driver_policy(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_options_with_software_driver_policy");
+    assert!(unsafe { ferro_vulkan_options_software_driver_policy(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_options_software_driver_policy");
     assert!(ferro_vulkan_platform_specific_options_set_khr_surface_factory(0, 0) < 0, "ferro_vulkan_platform_specific_options_set_khr_surface_factory");
     assert!(unsafe { ferro_vulkan_platform_specific_options_khr_surface_factory(0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_specific_options_khr_surface_factory");
     assert!(unsafe { ferro_vulkan_platform_graphics_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_vulkan_platform_graphics_new");

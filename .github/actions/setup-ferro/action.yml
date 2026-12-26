@@ -80,6 +80,20 @@ inputs:
     description: Set to `"true"` to build and add the zero-dependency `cargo-ferro` CLI to `PATH`.
     required: false
     default: "false"
+  vrooom:
+    description: >
+      Set to `"true"` on 64-bit Linux runners to restore or build cached Google VROOOM software
+      Vulkan 1.4.369 ICD artifacts (`release` and `hardened,perfetto,workload-hist`) alongside
+      Mesa Lavapipe for dual-oracle CI verification (#2482).
+    required: false
+    default: "false"
+  vrooom-profile:
+    description: >
+      VROOOM tuning preset exported when `vrooom` is `"true"`: `ci-fast` (default, 4-worker
+      72.25 MiB pool cap), `ci-hardened` (runtime bounds checks + `VROOOM_VERIFY_IR=1`), or
+      `none` (stage artifacts and outputs without modifying `VK_DRIVER_FILES`).
+    required: false
+    default: "ci-fast"
 
 outputs:
   target-dir:
@@ -88,6 +102,12 @@ outputs:
   sccache-dir:
     description: Effective `SCCACHE_DIR` when `sccache` is `"true"`.
     value: ${{ steps.paths.outputs.sccache_dir }}
+  vrooom-icd-release:
+    description: Path to the staged Google VROOOM release `vrooom_icd.json` when `vrooom` is `"true"`.
+    value: ${{ steps.vrooom_meta.outputs.icd_release }}
+  vrooom-icd-hardened:
+    description: Path to the staged Google VROOOM hardened `vrooom_icd.json` when `vrooom` is `"true"`.
+    value: ${{ steps.vrooom_meta.outputs.icd_hardened }}
 
 runs:
   using: composite
@@ -321,3 +341,61 @@ runs:
           --path "$FERROUI_ROOT/src/tools/cargo-ferro" \
           --root "$RUNNER_TEMP/cargo-ferro"
         echo "$RUNNER_TEMP/cargo-ferro/bin" >> "$GITHUB_PATH"
+
+    # ---- Optional Google VROOOM dual-oracle software Vulkan 1.4 ICD (Linux x64/ARM64) ----
+    - name: Resolve Google VROOOM Linux ICD cache key
+      id: vrooom_meta
+      if: inputs.vrooom == 'true' && inputs.target != 'web' && runner.os == 'Linux'
+      shell: bash
+      env:
+        FERROUI_ROOT: ${{ steps.paths.outputs.ferroui_root }}
+      run: |
+        arch="$(uname -m)"
+        case "$arch" in
+          x86_64|amd64) rid="linux-x64" ;;
+          aarch64|arm64) rid="linux-arm64" ;;
+          *) echo "::error::Google VROOOM requires 64-bit Linux (got $arch)" >&2; exit 2 ;;
+        esac
+        cache_key="$(bash "$FERROUI_ROOT/scripts/ci/build-vrooom-linux.sh" --rid "$rid" --print-cache-key)"
+        out_dir="$FERROUI_ROOT/artifacts/vrooom-linux"
+        echo "rid=$rid" >> "$GITHUB_OUTPUT"
+        echo "cache_key=$cache_key" >> "$GITHUB_OUTPUT"
+        echo "out_dir=$out_dir" >> "$GITHUB_OUTPUT"
+        echo "icd_release=$out_dir/$rid/release/vrooom_icd.json" >> "$GITHUB_OUTPUT"
+        echo "icd_hardened=$out_dir/$rid/hardened/vrooom_icd.json" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Google VROOOM Linux ICD payloads
+      id: vrooom_cache
+      if: inputs.vrooom == 'true' && inputs.target != 'web' && runner.os == 'Linux'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ${{ steps.vrooom_meta.outputs.out_dir }}
+        key: ${{ steps.vrooom_meta.outputs.cache_key }}
+
+    - name: Build or verify Google VROOOM Linux ICD payloads
+      if: inputs.vrooom == 'true' && inputs.target != 'web' && runner.os == 'Linux'
+      shell: bash
+      env:
+        FERROUI_ROOT: ${{ steps.paths.outputs.ferroui_root }}
+        VROOOM_RID: ${{ steps.vrooom_meta.outputs.rid }}
+        VROOOM_OUT_DIR: ${{ steps.vrooom_meta.outputs.out_dir }}
+        VROOOM_CACHE_HIT: ${{ steps.vrooom_cache.outputs.cache-hit }}
+        VROOOM_PROFILE_NAME: ${{ inputs.vrooom-profile }}
+      run: |
+        if [ "$VROOOM_CACHE_HIT" = "true" ] && bash "$FERROUI_ROOT/scripts/ci/build-vrooom-linux.sh" --rid "$VROOOM_RID" --out-dir "$VROOOM_OUT_DIR" --verify; then
+          echo "Reusing verified cached Google VROOOM Linux ICD ($VROOOM_RID)."
+        else
+          sudo apt-get install -y --no-install-recommends \
+            clang wayland-protocols libwayland-dev libwayland-bin libxcb1-dev libxcb-shm0-dev vulkan-tools
+          bash "$FERROUI_ROOT/scripts/ci/build-vrooom-linux.sh" \
+            --rid "$VROOOM_RID" --variant all --out-dir "$VROOOM_OUT_DIR"
+        fi
+        {
+          echo "FERROUI_VROOOM_ICD_RELEASE=$VROOOM_OUT_DIR/$VROOOM_RID/release/vrooom_icd.json"
+          echo "FERROUI_VROOOM_ICD_HARDENED=$VROOOM_OUT_DIR/$VROOOM_RID/hardened/vrooom_icd.json"
+        } >> "$GITHUB_ENV"
+        if [ "$VROOOM_PROFILE_NAME" != "none" ] && [ -n "$VROOOM_PROFILE_NAME" ]; then
+          bash "$FERROUI_ROOT/scripts/ci/build-vrooom-linux.sh" \
+            --rid "$VROOOM_RID" --out-dir "$VROOOM_OUT_DIR" --print-env "$VROOOM_PROFILE_NAME" \
+            | sed 's/^export //' | tr -d '"' >> "$GITHUB_ENV"
+        fi

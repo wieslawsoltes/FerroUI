@@ -5070,6 +5070,106 @@
       "kind": "method",
       "path": "ferroui_vello::VelloRegionImpl::path",
       "reason": "Rust-side Vello kurbo::BezPath clip accessor (#2495); external kurbo geometry stays inside the Rust Vello renderer backend."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vulkan::android_hardware_buffer::android_live::ImportedAndroidHardwareBuffer::spec",
+      "reason": "Android-only Rust Vulkan AHardwareBuffer wrapper accessor behind #[cfg(target_os = \"android\")] (cfg-gated-item, #1759, #2487)."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_vello::gpu::ahb_external_objects::MAX_AHB_FRAME_SIDE",
+      "reason": "Rust-only Vello GPU AHardwareBuffer validation constant behind #[cfg(any(feature = \"hybrid\", feature = \"gpu\"))] (cfg-gated-item, #1759, #2487)."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_vello::gpu::ahb_external_objects::ANDROID_PAGE_SIZE_16K",
+      "reason": "Rust-only Vello GPU AHardwareBuffer 16 KB alignment constant behind #[cfg(any(feature = \"hybrid\", feature = \"gpu\"))] (cfg-gated-item, #1759, #2487)."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_vello::gpu::ahb_external_objects::VELLO_AHB_REQUIRED_EXTENSIONS",
+      "reason": "Rust-only Vello GPU AHardwareBuffer extension slice behind #[cfg(any(feature = \"hybrid\", feature = \"gpu\"))] (cfg-gated-item, #1759, #2487)."
+    },
+    {
+      "kind": "struct",
+      "path": "ferroui_vello::gpu::ahb_external_objects::VelloAndroidHardwareBufferContract",
+      "reason": "Rust-only Vello GPU AHardwareBuffer capability contract behind #[cfg(any(feature = \"hybrid\", feature = \"gpu\"))] (cfg-gated-item, #1759, #2487)."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_vello::gpu::ahb_external_objects::VelloAndroidHardwareBufferContract::from_enabled_extensions",
+      "reason": "Rust-only Vello GPU AHardwareBuffer extension probe behind #[cfg(any(feature = \"hybrid\", feature = \"gpu\"))] (cfg-gated-item, #1759, #2487)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vello::gpu::ahb_external_objects::VelloAndroidHardwareBufferContract::supported_image_handle_types",
+      "reason": "Rust-only Vello GPU AHardwareBuffer capability query behind #[cfg(any(feature = \"hybrid\", feature = \"gpu\"))] (cfg-gated-item, #1759, #2487)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vello::gpu::ahb_external_objects::VelloAndroidHardwareBufferContract::supported_semaphore_types",
+      "reason": "Rust-only Vello GPU AHardwareBuffer semaphore capability query behind #[cfg(any(feature = \"hybrid\", feature = \"gpu\"))] (cfg-gated-item, #1759, #2487)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vello::gpu::ahb_external_objects::VelloAndroidHardwareBufferContract::validate_import",
+      "reason": "Rust-only Vello GPU AHardwareBuffer import validator behind #[cfg(any(feature = \"hybrid\", feature = \"gpu\"))] (cfg-gated-item, #1759, #2487)."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferCapabilities::from_enabled_extensions",
+      "reason": "Rust-only Vulkan extension slice constructor (unlowered-constructor-result, #1759, #2487): takes a Rust string slice sequence."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_vulkan::android_hardware_buffer::AHB_CORE_DEVICE_EXTENSIONS",
+      "reason": "Rust-only static Vulkan device extension list &[&str] (unlowered-method-or-function-shape, #1759, #2487)."
+    },
+    {
+      "kind": "const",
+      "path": "ferroui_vulkan::android_hardware_buffer::AHB_DEVICE_EXTENSIONS",
+      "reason": "Rust-only static Vulkan device extension list &[&str] (unlowered-method-or-function-shape, #1759, #2487)."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_vulkan::format_software_driver_telemetry",
+      "reason": "Rust-only software Vulkan telemetry formatter taking a conformance tuple (u8, u8, u8, u8) (unlowered-method-or-function-shape, #2483)."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_vulkan::rank_physical_device",
+      "reason": "Rust-only ash::vk::PhysicalDeviceType physical-device ranker (unresolved-external-or-generic-alias-type, #2483)."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_vulkan::identify_software_driver",
+      "reason": "Rust-only ash::vk::PhysicalDeviceType software-driver classifier (unresolved-external-or-generic-alias-type, #2483)."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_vulkan::is_hardware_qualified",
+      "reason": "Rust-only ash::vk::PhysicalDeviceType qualification predicate (unresolved-external-or-generic-alias-type, #2483)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vulkan::android_hardware_buffer::android_live::ImportedAndroidHardwareBuffer::image",
+      "reason": "Android-only ash::vk::Image accessor on ImportedAndroidHardwareBuffer (unresolved-external-or-generic-alias-type, #1759, #2487)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vulkan::android_hardware_buffer::android_live::ImportedAndroidHardwareBuffer::memory",
+      "reason": "Android-only ash::vk::DeviceMemory accessor on ImportedAndroidHardwareBuffer (unresolved-external-or-generic-alias-type, #1759, #2487)."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_vello::gpu::rank_vello_wgpu_adapter",
+      "reason": "Rust-only wgpu::DeviceType adapter ranker for Vello GPU device selection (unresolved-external-or-generic-alias-type, #2484)."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_vello::gpu::ahb_external_objects::VelloAndroidHardwareBufferContract::synchronization_capabilities",
+      "reason": "Rust-only Vello GPU AHB synchronization-capabilities accessor returning CompositionGpuImportedImageSynchronizationCapabilities (unresolved-external-or-generic-alias-type, #1759, #2487)."
     }
   ]
 }
