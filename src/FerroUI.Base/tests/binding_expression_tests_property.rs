@@ -225,4 +225,26 @@ binding_tests! {
 
         assert_eq!(target.string(), Some(s("bar0")));
     }
+
+    fn a_value_of_the_type_of_the_target_asks_for_no_culture(f) {
+        // Not upstream: to read the culture costs more than the rest of the way of a value that has the type of the target.
+        let cultures = || crate::data::core::CULTURES_READ.with(std::cell::Cell::get);
+        let data = ViewModel::with_int(1);
+        let bind = |property| Opts::mode(BindingMode::TwoWay).with_data_context(src(&data)).with_property(property);
+        let same = create_target(f, &Path::of(ViewModel::int_step()), bind(TargetClass::int_property().as_property()));
+        let before = cultures();
+        data.set_int_value(2);
+        assert_eq!((same.int(), cultures()), (2, before));
+        same.set_int(3);
+        assert_eq!((data.int_value(), cultures()), (3, before));
+
+        // Every value that has another type is converted, on both ways.
+        let text = create_target(f, &Path::of(ViewModel::int_step()), bind(TargetClass::string_property().as_property()));
+        let before = cultures();
+        data.set_int_value(4);
+        assert_eq!((same.int(), text.string(), cultures()), (4, Some(s("4")), before + 1));
+        text.set_string(Some("5"));
+        assert_eq!((same.int(), data.int_value()), (5, 5));
+        assert!(cultures() > before + 1);
+    }
 }

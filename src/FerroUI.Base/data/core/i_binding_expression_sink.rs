@@ -37,17 +37,6 @@ impl SinkRef {
         }
     }
 
-    pub(crate) fn on_changed(
-        &self,
-        instance: &Rc<dyn BindingExpressionBase>,
-        has_value_changed: bool,
-        has_error_changed: bool,
-    ) {
-        if let Some(sink) = self.upgrade() {
-            sink.on_changed(instance, has_value_changed, has_error_changed);
-        }
-    }
-
     pub(crate) fn on_completed(&self, instance: &Rc<dyn BindingExpressionBase>) {
         match self.upgrade() {
             Some(Sink::Store(owner)) => owner.values().on_expression_completed(&owner, instance),
