@@ -100,7 +100,8 @@ internal static class Times
                     ulong instructions = Retired.Now();
                     long from = Stopwatch.GetTimestamp();
                     made.Run();
-                    double took = Stopwatch.GetElapsedTime(from).TotalNanoseconds;
+                    // Not as a TimeSpan: that has steps of 100 ns, a tenth of one for each of a thousand things.
+                    double took = (Stopwatch.GetTimestamp() - from) * 1e9 / Stopwatch.Frequency;
                     results[operation.Name].Instructions.Add(Retired.Since(instructions) / (Size * operation.Per));
                     results[operation.Name].Times.Add(took / (Size * operation.Per));
                     results[operation.Name].Bytes.Add((GC.GetAllocatedBytesForCurrentThread() - bytes) / (Size * operation.Per));
