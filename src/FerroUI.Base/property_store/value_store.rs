@@ -12,6 +12,8 @@ use super::{
     DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
     ImmediateValueFrame, IValueEntry, LocalValueBindingObserver, OwnPropertyBinding, ValueFrame, ValueFrameBase,
 };
+#[cfg(feature = "language-binding")]
+use super::FixedValueEntry;
 use crate::data::core::SinkRef;
 use crate::data::{BindingExpressionBase, BindingPriority, BindingValueType};
 use crate::diagnostics::{
@@ -1486,6 +1488,21 @@ impl ValueStore {
         let entry = frame.new_value(property, value);
         self.add_frame_value(owner, property, &frame, entry.clone(), priority);
         Some(entry)
+    }
+
+    /// [`set_stored_value`](Self::set_stored_value) at a priority other than that of local values, with a value of any type the property takes: the frame that
+    /// has it. What takes the value back is [`ImmediateValueFrame::on_entry_disposed`].
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn set_boxed_value(&self, owner: &FerroObject, property: &'static FerroProperty, value: BoxedValue, priority: BindingPriority) -> Weak<ImmediateValueFrame> {
+        let frame = self.get_or_create_immediate_value_frame(owner, property, priority);
+        let entry = Rc::new(FixedValueEntry { property, value });
+        if priority > BindingPriority::LocalValue && self.inline_len() > 0 && self.find_inline_index(property.id()).is_some() && !self.has_higher_than_local_frames() {
+            // It waits in its frame, and the local value stays in its slot.
+            frame.add_entry(entry);
+        } else {
+            self.add_frame_value(owner, property, &frame, entry, priority);
+        }
+        Rc::downgrade(&frame)
     }
 
     /// Puts an entry of [`set_frame_value`](Self::set_frame_value) into its frame and gives the property the value: for every type of value.

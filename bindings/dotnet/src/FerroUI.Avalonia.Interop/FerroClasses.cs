@@ -62,10 +62,7 @@ public static unsafe class FerroClasses
 
     /// <summary>Has the objects of a class be styled as another one. A class of an application is styled as itself until then, as one of this
     /// package is styled as the class of FerroUI of its name.</summary>
-    public static void SetStyleKey(Type type, Type key)
-    {
-        if (Of(type) is not 0 and var one && Of(key) is not 0 and var other) FerroImports.ClassStyleKey((void*)one, (void*)other);
-    }
+    public static void SetStyleKey(Type type, Type key) { if (Of(type) is not 0 and var one && Of(key) is not 0 and var other) FerroImports.ClassStyleKey((void*)one, (void*)other); }
 
     /// <summary>A class with objects of FerroUI. One of which many are made has some ready: one call makes them, in the order they are asked for,
     /// and all that needs a lock is done for them at once.</summary>

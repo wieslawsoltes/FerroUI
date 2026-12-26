@@ -61686,6 +61686,12 @@
       "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {
+      "id": "dotnet.sources.one_value_is_one_call",
+      "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
+      "pattern": "FerroImports\\.StoreSet\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, \\(int\\)priority, room, room \\+ 4, &number\\)",
+      "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
+    },
+    {
       "id": "dotnet.sources.an_entry_takes_its_values",
       "file": "src/FerroUI.Base/property_store/boxed_binding_entry.rs",
       "pattern": "let Some\\(source\\) = &self\\.source else \\{ return self\\.go_on\\(\\) \\};",
@@ -61700,7 +61706,7 @@
     {
       "id": "dotnet.bindings.asked_for_with_a_number",
       "file": "bindings/dotnet/src/Avalonia.Base/Runtime/BindingRuntime.cs",
-      "pattern": "property\\.Follow\\(target, binding\\.CreateInstance\\(target, property, null\\), BindingPriority\\.Style, source, answer\\);",
+      "pattern": "property\\.Follow\\(target, binding\\.CreateInstance\\(target, property, null\\), BindingPriority\\.Style, answer\\);",
       "law": "FerroLean.Bindings.DotNet.SourceTable.an_old_number_finds_no_other_source"
     },
     {

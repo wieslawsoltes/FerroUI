@@ -55,7 +55,4 @@ public static partial class FerroDispatcher
     }
 }
 
-public readonly struct FerroEventSubscription(long subscription) : IDisposable
-{
-    public void Dispose() => FerroDispatcher.Unsubscribe(subscription);
-}
+public readonly struct FerroEventSubscription(long subscription) : IDisposable { public void Dispose() => FerroDispatcher.Unsubscribe(subscription); }

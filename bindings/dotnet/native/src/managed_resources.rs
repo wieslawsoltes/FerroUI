@@ -1702,7 +1702,7 @@ pub(crate) mod tests {
     fn variants_with_objects_are_compared_by_net_and_by_no_leaf() {
         thread_local!(static ASKED: Cell<i32> = const { Cell::new(0) });
         unsafe extern "C" fn known(_: *const FerroObject) {}
-        unsafe extern "C" fn go(_: *const Form, _: bool) {}
+        unsafe extern "C" fn go(_: *const Form, _: *mut crate::managed_binding::Followed) {}
         unsafe extern "C" fn equal(one: *const Form, other: *const Form, _: ObjectData, _: i32) -> bool {
             ASKED.set(ASKED.get() + 1);
             number_of(Some(&ThemeVariant::new("Meanwhile", None)));

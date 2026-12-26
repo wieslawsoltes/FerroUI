@@ -3176,7 +3176,7 @@
     "Avalonia.Data.NativeBindings": [
       "managed_binding.rs",
       {
-        "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)",
+        "follow": "Follow(BindingBase, AvaloniaObject, int, Followed*)",
         "bind": "Bind(BindingBase, AvaloniaObject, AvaloniaObject, int, FerroObjectForm*)",
         "end": "BindingExpressionBase.Dispose()",
         "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, int) quiet"
@@ -3312,7 +3312,7 @@
       "managed_styles.rs",
       {
         "known": "Known(AvaloniaObject)",
-        "go": "Go(object, bool)",
+        "go": "Go(object, Followed*)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
     ],
