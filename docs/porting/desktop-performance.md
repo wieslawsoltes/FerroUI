@@ -12462,3 +12462,100 @@ Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) 
 - **Front-to-Back Opaque Occlusion Culling (#2497)**: `CompositionOptions::use_opaque_occlusion_culling` (on by default) subtracts conservatively opaque `SpriteVisual` / `CompositionSolidColorVisual` inscribed pixel rectangles front-to-back via `PixelRegion::difference_ltrb` and terminates traversal early when `visible_dirty` empties, skipping GPU draw recording for completely covered background visuals.
 - **Debanded Linux Surface Regions (#2498)**: Wayland (`wl_surface.damage_buffer`, `set_opaque_region`, `set_input_region`) and X11 (`XFixesSetWindowShapeRegion` with 16-rect stack buffers) consume minimal non-overlapping `PixelRegion` bands directly.
 - **Demand-Rooted `NativeControlHost` Overlay Slicing (#2499–#2504)**: `OverlaySlicePlanner` folds non-intersecting post-host visuals onto the base GPU surface, merges non-conflicting overlay layers, and splits sparse corner widgets into tight GPU tiles (>50% pixel savings) with exact `PixelRegion` pointer/touch pass-through and +0 B binary-size cost for apps without `NativeControlHost`.
+
+### 9.r8-controls-18 An element that has nothing of its own ends without looking for it
+
+An element that ends called the end of its store of values and that of the cell beside it, and each made room for what it might find. A new element has no value, no state of styles and nothing from a template, and many that end
+have only one of these. The two are asked for in the code of the element now, one word each, and what is there goes in functions of their own (`ValueStore::let_go_of_values`, `SideCell::let_go`).
+
+A list of handlers counts its owners itself (`SharedState`): nobody has a weak reference to it, so the count of those is gone and its block is a word smaller. One that ends gives each handler to its type by reference instead of a copy of its two words.
+
+What is released, and in which order, is as before.
+
+Instructions, on an M1, together with the two steps after this one, main / before / after, as it ships, three turns: Border 477 / 502 / 464, TextBlock 502 / 527 / 489, Button 1,339 / 490 / 452, StackPanel 1,238 / 1,305 / 1,238. In a test program, which unwinds, main / after: 564 / 506, 592 / 533, 1,444 / 502 and 1,355 / 1,300.
+
+Tests: `what_an_object_has_is_released_once_when_it_ends`, `a_list_that_ends_releases_each_handler_once`.
+
+### 9.r8-controls-19 The places of an event's route end in the loop over them
+
+In a program that unwinds a panic has to find what is left of a place of the route that ends. The compiler made the end of a place a function for that, and it was called for every element on the way, those that heard nothing too. Every test program unwinds, whatever its profile says, and the gate of the benchmarks is one; a program that ships aborts and has the end in place either way. So a line of the gate and the same line in a program that ships are two measurements.
+
+The places end in the loop now (`let_go`, `event_route.rs`). Taking each out of the list to end it there was not enough: the clean-up finds a value in memory, so each place was copied to the stack first, which costs as much as the call. The loop keeps the address of the place whose handler is still to be released and that of the next one, and the clean-up starts there.
+
+The place that marks an element is written where it stays, in the loop of the walk up, and takes the handle of that walk (`EventRoute::add_marker`). An element without handlers of its own is passed without a call (`Interactive::add_own_handlers`), and whether two targets are one is asked by their address (`Ref::ptr_eq`).
+
+Not counted yet in this form. The form before it, on an M1, in a test program, main / after, instructions: a class handler of another class 3,720 / 3,859, a class handler 4,872 / 4,499, a handler of each element 4,800 / 4,626, nobody listens 213 / 194.
+
+Tests: `a_route_that_ends_releases_each_place_once`.
+
+### 9.r8-controls-20 A node of the reactive runtime that ends is looked for twice
+
+An effect that ended was looked for five times, each time with a borrow of its own: whether it lives, what it owns, its sources, its followers and those who hold it. It is looked for before its cleanups, which are code of a program and may end it, and once after them. What it holds is released when the borrow is over (`Runtime::dispose`).
+
+Instructions, on an M1, together with the two steps before this one, main / after: 1,000 rows that leave 977,169 / 953,599 in a test program, which unwinds, and 965,332 / 903,297 as it ships; 4,000 rows 3,909,697 / 3,814,127 and 3,884,260 / 3,646,479. The time was 48.5 / 52.2 microseconds for 1,000 rows in the test program and 47.7 / 48.6 as it ships.
+
+Tests: `an_effect_that_ends_is_looked_for_twice`, `what_a_node_holds_may_use_signals_as_it_is_released`, `a_handle_does_not_answer_for_the_signal_that_has_its_place_now`, `an_effect_in_the_place_of_one_that_waited_runs_for_itself`.
+
+### 9.r8-controls-15 A corner radius makes no composition visual
+
+A content presenter wrote its corner radius to its composition visual whenever it changed, and asked for that visual in the way that makes one where there is none (section 9.41). When a button leaves its window, its resources
+are not found any more and the radius goes back to 0: the presenter got a composition visual, was placed among those around it, and lost it a moment later when it left the visual tree. That was the larger part of what a button
+that leaves a window costs more than one that leaves a tree without a compositor. The same visual stayed with a presenter whose radius changed while it was shown.
+
+The radius is written where the other properties of the presenter are written to its composition visual, if it has one (`synchronize_composition_properties`). Where the presenter clips and has none, its clip is an item with the
+corners, as section 9.115 says. A composition visual that was made for something else cuts with the corners of the moment: one that was made before the presenter clipped or had a radius was a visual without corners for good. So each
+composition visual of a presenter can have corners now. One that has none is for the compositor the draw list visual it wraps: its pixels are moved when it is scrolled, and it is not drawn again for another size
+(sections 9.131 and 9.152).
+
+What a program can see: `Visual::has_composition_visual` says that such a presenter has none, a class derived from the presenter that overrides `create_composition_visual` is not called for a corner radius, and a renderer
+of a program is not told of a visual that was made for one. Who asks for the composition visual of a presenter gets it as before. In the original each visual has one from the beginning.
+
+Counted once, on an M1, together with `BorderVisual`'s answer about its class, before / after: a Button that leaves a window 37,268 / 23,624 instructions and 22.4 / 4.2 blocks, a page of 1,000 elements 9.1 % fewer instructions, 4.7 % with the frame that follows. The frames of the scenes are not counted yet.
+
+Tests: `a_content_presenter_cuts_with_the_corners_it_has_after_any_changes` (random changes of the clip, the radius, the opacity and the place, beside a presenter that asks as before),
+`a_presenter_shows_its_corners_after_any_changes` (the pixels, beside those of a new window).
+
+### 9.r8-controls-9 A subtree that leaves asks for a layout once
+
+Each element that is detached from the logical tree becomes invalid and asks for a measure where it goes: it may stay in the visual tree, or come back. It found its source, the layout manager and the renderer, was checked,
+took a place in the queue of the one and a place in the sets of the other, which it lost again when its visual parent left in the next step. In a window with the layout manager and the renderer of the framework the first element of
+a subtree goes this way. The others are in the same tree and take their places in the queue (`Leaving::queue`, `LayoutManager::queue_left`): the same places in the same order, so each `Measure` and `Arrange` comes as
+before, and `IsMeasureValid` and `IsArrangeValid` say the same at each moment. The renderer hears of them at the beginning of the next layout pass, if they are in the tree still. It draws after that pass, so nobody can tell.
+
+Where a program has a layout manager or a renderer of its own, each element goes the whole way: only the renderer of the framework says that it waits (`IRenderer::waits_for_layout`).
+
+Tests: `what_leaves_is_measured_and_arranged_as_if_each_had_asked_for_itself` (random programs: leave, come back, another parent, the logical parent alone, another size during the pass),
+`a_renderer_of_a_program_hears_of_each_that_leaves_at_once` (the same programs, with what the renderer hears between everything else), `a_subtree_that_leaves_asks_for_the_layout_manager_once`,
+`a_layout_manager_of_a_root_in_a_window_hears_what_is_below_that_root`.
+
+### 9.r8-controls-10 The resources of an element are looked up for one theme variant
+
+An element that leaves or comes has all its resources looked up, up to 14 for the text box of a theme. Each look-up read the theme variant of the element from the property store and compared the value that was found with a copy of
+the one before. The variant is read once and again after somebody was told of another value, as a handler may have changed it. The entries are put into one list with their order in it, where there were
+two.
+
+Which resource is looked up, when, in which order, and who is told is as before.
+
+Tests: `the_resources_of_an_element_are_looked_up_for_its_theme_variant_of_the_moment`; `ResourceBinding` in the tests of the styles compares the variant with that of the element at each look-up.
+
+### 9.r8-controls-16 Another place of an element is found out once
+
+`Visual::set_bounds` left out bounds that are what they were, and the function that sets a property and raises the change compared them once more. The change is raised from there.
+
+Not counted yet.
+
+### 9.r8-controls-14 Controls state that they react to no inherited value
+
+Section 9.101 leaves out the raise of an inherited value on an object where no class reacts to it and nobody listens. A class that says nothing of its change handler counts as one that may react to anything. The controls of the
+library stated what they react to for the calls from .NET alone (`binding_reactions`), as each statement is a function in the program. So in Rust each inherited value that changed above a button, a scroll viewer or a text box
+was raised on it, through the handlers of all its base classes.
+
+27 classes react to no property that inherits, and say so now (`InheritedReactions::NONE`), and `ContentPresenter` reacts to the layout rounding alone. All share one function, so nothing is added to a program for each. With the
+language binding the statement for all properties holds, as before.
+
+Not counted yet.
+
+A class of a program that says nothing hears every change as before, also below a class with a statement, and so do a class handler, a listener and a binding.
+
+Tests: `a_class_without_inherited_reactions_compares_with_no_inherited_property` reads the handler of each such class and the registrations of all inherited properties. `a_handler_without_a_statement_hears_every_inherited_change`,
+`a_class_handler_hears_every_inherited_change`, `a_listener_hears_every_inherited_change` and `a_binding_to_an_inherited_value_follows_it` do so on a `Button`, a `TextBox` and a `ContentPresenter`, and on classes below them.

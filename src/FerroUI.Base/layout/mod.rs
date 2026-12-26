@@ -30,6 +30,8 @@ pub(crate) use layout_manager::any_layout_pass_running;
 pub use layout_manager::LayoutManager;
 #[cfg(feature = "language-binding")]
 pub use layoutable::LayoutPlaces;
+#[cfg(test)]
+pub(crate) use layoutable::WENT_ALONE;
 pub use layoutable::{
     HorizontalAlignment, Layoutable, LayoutableImpl, LayoutableImplExt, LayoutableVTable, VerticalAlignment,
 };

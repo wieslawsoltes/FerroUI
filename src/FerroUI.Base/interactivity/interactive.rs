@@ -365,8 +365,12 @@ impl Interactive {
         if e.routing_strategies().intersects(RoutingStrategies::BUBBLE | RoutingStrategies::TUNNEL) {
             let mut above = self.interactive_parent();
             while let Some(element) = above {
-                element.add_to_event_route(&element, e, has_class_handlers, route);
+                let has_handlers = element.add_own_handlers(&element, e, route);
                 above = element.interactive_parent();
+                // The marker takes the handle of this walk.
+                if has_class_handlers && !has_handlers {
+                    route.add_marker(element);
+                }
             }
         }
     }
@@ -397,19 +401,26 @@ impl Interactive {
     /// place of their own then.
     #[inline]
     fn add_to_event_route(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, has_class_handlers: bool, route: &mut EventRoute) {
-        // The route takes its own references to the handlers, so handlers
-        // may add or remove handlers while the event is being raised; no
-        // user code runs while the list is borrowed here.
-        if let Some(event_handlers) = self.event_handlers.get() {
-            let event_handlers = event_handlers.borrow();
-            let entry = event_handlers.iter().find(|entry| entry.routed_event == routed_event);
-            if let Some(entry) = entry.filter(|entry| !entry.subscriptions.is_empty()) {
-                return route.add_handlers_of(this, entry.subscriptions.iter().map(|sub| (&sub.handler, sub.routes, sub.handled_events_too)));
-            }
-        }
-        if has_class_handlers {
+        if !self.add_own_handlers(this, routed_event, route) && has_class_handlers {
             route.add_class_handler(this);
         }
+    }
+
+    /// Adds the handlers of this object, and says whether it has any. Most objects never had one.
+    #[inline]
+    fn add_own_handlers(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) -> bool {
+        #[inline(never)]
+        fn add(event_handlers: &RefCell<Vec<EventSubscriptions>>, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) -> bool {
+            // The route takes its own references to the handlers, so handlers
+            // may add or remove handlers while the event is being raised; no
+            // user code runs while the list is borrowed here.
+            let event_handlers = event_handlers.borrow();
+            let entry = event_handlers.iter().find(|entry| entry.routed_event == routed_event);
+            let Some(entry) = entry.filter(|entry| !entry.subscriptions.is_empty()) else { return false };
+            route.add_handlers_of(this, entry.subscriptions.iter().map(|sub| (&sub.handler, sub.routes, sub.handled_events_too)));
+            true
+        }
+        self.event_handlers.get().is_some_and(|event_handlers| add(event_handlers, this, routed_event, route))
     }
 }
 

@@ -1391,3 +1391,45 @@ fn a_direct_event_only_a_class_hears_makes_no_route() {
     assert_eq!(raise(), (vec![("class", DIRECT), ("finished", DIRECT)], 0));
     assert_eq!(raise(), (vec![("class", DIRECT), ("late", DIRECT), ("finished", DIRECT)], 1));
 }
+
+/// A route that ends lets go of each element and of each handler once and in their order, with places without a handler between them, and also where a handler
+/// panics as it goes.
+#[test]
+fn a_route_that_ends_releases_each_place_once() {
+    struct Goes {
+        index: usize,
+        panics: bool,
+        gone: Rc<RefCell<Vec<usize>>>,
+    }
+    impl Drop for Goes {
+        fn drop(&mut self) {
+            self.gone.borrow_mut().push(self.index);
+            assert!(!self.panics, "a handler that panics as it goes");
+        }
+    }
+    const BUBBLE: RoutingStrategies = RoutingStrategies::BUBBLE;
+    let ev = untyped_event(BUBBLE);
+    for length in [0, 1, 2, 5, 17, 40, 300] {
+        for panics_at in [None, Some(0), Some(length / 2), Some(length)] {
+            let gone = Rc::new(RefCell::new(Vec::new()));
+            let targets: Vec<Ref<Interactive>> = (0..length).map(|_| TestInteractive::new("place").upcast()).collect();
+            let mut route = EventRoute::new(&ev);
+            let mut with_handler = Vec::new();
+            for (index, target) in targets.iter().enumerate() {
+                if index % 3 == 1 {
+                    route.add_class_handler(target);
+                    continue;
+                }
+                let goes = Goes { index, panics: panics_at == Some(index), gone: gone.clone() };
+                route.add(target, Rc::new(move |_, _| _ = &goes), BUBBLE, false);
+                with_handler.push(index);
+            }
+            let ended = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| drop(route)));
+            assert_eq!(ended.is_err(), panics_at.is_some_and(|index| with_handler.contains(&index)));
+            assert_eq!(*gone.borrow(), with_handler, "{length} places, a panic at {panics_at:?}");
+            let places: Vec<_> = targets.iter().map(Ref::downgrade).collect();
+            drop(targets);
+            assert!(places.iter().all(|place| place.upgrade().is_none()), "the route has none of them any more");
+        }
+    }
+}

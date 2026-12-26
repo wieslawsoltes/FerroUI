@@ -1594,7 +1594,9 @@ impl Visual {
         }
         bump_geometry_version();
         self.look_again_at_what_is_left_out();
-        self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
+        let property = Self::bounds_property();
+        let old = self.bounds.replace(value);
+        self.raise_direct_property_changed(property, &old, &value);
     }
 
     /// The visual has other bounds: what the compositor reads, or what it draws, is made anew.
@@ -1907,6 +1909,16 @@ impl Visual {
     pub fn presentation_source(&self) -> Option<Rc<dyn IPresentationSource>> {
         // SAFETY: to copy a counted handle runs no code of others, so nothing writes the cell while the handle is read.
         unsafe { self.presentation_source.peek() }.cloned()
+    }
+
+    /// [`presentation_source`](Self::presentation_source) where it is, without a handle.
+    ///
+    /// # Safety
+    /// The visual neither leaves its tree nor comes into another one while the reference is used.
+    #[inline]
+    pub(crate) unsafe fn presentation_source_unheld(&self) -> Option<&Rc<dyn IPresentationSource>> {
+        // SAFETY: the caller keeps writes away.
+        unsafe { self.presentation_source.peek() }
     }
 
     /// The layout scaling of the presentation source the visual is attached

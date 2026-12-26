@@ -4,6 +4,7 @@ use super::window_layout_arena::{
 };
 use super::{EffectiveViewportChangedEventArgs, ILayoutManager, LayoutHelper, MinMax};
 use crate::reactive::{Disposable, Subscription};
+use crate::styled_element::Leaving;
 use crate::styling::{Container, ContainerSizing};
 use crate::utilities::{AbsentCell, HandlerList, MathUtilities, OptionCell};
 use crate::{
@@ -112,6 +113,12 @@ struct LayoutableEvents {
     effective_viewport_changed: HandlerList<dyn Fn(&EffectiveViewportChangedEventArgs)>,
     layout_updated: HandlerList<dyn Fn()>,
     layout_updated_subscription: OptionCell<(Rc<dyn ILayoutManager>, u64)>,
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// The elements that went to the layout manager themselves.
+    pub(crate) static WENT_ALONE: Cell<u32> = const { Cell::new(0) };
 }
 
 /// What an element asks the layout manager for.
@@ -1296,7 +1303,16 @@ impl Layoutable {
     }
 
     /// Has the layout manager of the tree the element is in measure or arrange it, and the renderer draw it again.
+    #[inline]
     fn ask_for_layout(&self, asked: Option<Asked>) {
+        if !(matches!(asked, Some(Asked::Measure)) && Leaving::queue(self)) {
+            self.ask_layout_manager(asked);
+        }
+    }
+
+    fn ask_layout_manager(&self, asked: Option<Asked>) {
+        #[cfg(test)]
+        WENT_ALONE.with(|asked| asked.set(asked.get() + 1));
         let Some(source) = self.presentation_source() else { return };
         let Some((manager, renderer)) = source.layout_and_renderer() else { return self.ask_layout_root(&*source, asked) };
         // The element is in the tree of this manager.
