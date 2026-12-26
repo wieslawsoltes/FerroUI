@@ -15,6 +15,7 @@ namespace Avalonia
             FindProperties(type);
             if (HearsInApplication) AvaloniaProperty.FindAll(type);
             if ((hooks & FerroHooks.Defaults) != 0 && StyleKey is { } key) FerroClasses.SetStyleKey(type, key);
+            if ((hooks & FerroHooks.DataContext) != 0) KeptValues.Start(); // FerroUI asks whether two of them are equal.
             FerroClasses.SetHooks(this, hooks);
             return hooks;
         }

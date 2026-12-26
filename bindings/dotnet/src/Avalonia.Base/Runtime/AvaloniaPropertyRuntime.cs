@@ -146,6 +146,8 @@ namespace Avalonia
             made.Id = made.Number = made.TakeNumber();
             AvaloniaPropertyRegistry.Instance.Register(owner, made);
             if (made.IsAttached) AvaloniaPropertyRegistry.Instance.RegisterAttached(typeof(AvaloniaObject), made);
+            // Objects that hear every property since before hear this one, too.
+            if (made.IsAttached && !s_heard.IsEmpty) _ = made.IsDirect ? made.IsThere : made.Slot.Address != null;
             return made;
         }
 

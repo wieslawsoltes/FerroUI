@@ -91,6 +91,22 @@ internal static partial class Program
                 AppBuilder.Configure<Application>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
                 Assert(Application.Current != null && Dispatcher.UIThread.CheckAccess(), "an application before its first element");
             },
+            // .NET gets the class with the property after the first who listens to all of them.
+            ["listener"] = static () =>
+            {
+                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.VelloCpu, FerroThemeKind.Fluent);
+                var heard = new List<string>();
+                var panel = new StackPanel();
+                panel.PropertyChanged += (_, e) => { if (e.Property.Name == "Foreground") heard.Add($"{e.OldValue}-{e.NewValue} {e.Priority}"); };
+                new Window { Content = panel }.Show();
+                Assert(heard is ["Black-Black Inherited"], $"who listens hears what the theme gives, {string.Join(", ", heard)}");
+            },
+            ["trees"] = static () =>
+            {
+                FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.VelloCpu, FerroThemeKind.Fluent);
+                var differs = GivenAtRandom.Differs();
+                Assert(differs is null, $"the first trees of a program hear the same, {differs}");
+            },
             // The arguments of these events are of the assembly with the controls.
             ["event"] = static () =>
             {

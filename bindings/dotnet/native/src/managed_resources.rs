@@ -679,7 +679,7 @@ fn number_known(variant: &ThemeVariant) -> Option<i32> {
 }
 
 /// The number of a variant, a new one where no other finds the same. .NET may be asked for that.
-fn number_of(variant: Option<&ThemeVariant>) -> i32 {
+pub(crate) fn number_of(variant: Option<&ThemeVariant>) -> i32 {
     let Some(variant) = variant else { return 0 };
     if let Some(number) = number_known(variant) {
         return number;

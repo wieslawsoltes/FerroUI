@@ -6,7 +6,7 @@ use crate::managed::{for_call, managed_of, original_table, peer_data, status_of,
 use crate::managed_calls::HOOK_PRESENTERS;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_popups::PlacementForm;
-use crate::managed_resources::{write, write_transform, ValueForm};
+use crate::managed_resources::{number_of, write, write_transform, ValueForm};
 use crate::managed_trees::{ferro_avalonia_owner_of, is_of_net};
 use crate::records::record_of;
 use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
@@ -16,6 +16,7 @@ use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, Co
 use ferroui_base::input::KeyGesture;
 use ferroui_base::media::ITransform;
 use ferroui_base::reactive::{IDisposable, Subscription};
+use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
 use ferroui_capi::{
     ferro_get_value, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH, FERRO_VALUE_TEXT,
@@ -673,6 +674,8 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     const INT: i32 = 4;
     /// A key with its modifiers, which is no value .NET has the handle of.
     const KEYS: i32 = 7;
+    /// A variant of the theme, by its number (`ThemeVariant.Of`).
+    const VARIANT: i32 = 8;
     let kind = kind_of(property);
     if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
         if let Some(data) = template.as_ref().and_then(data_of_template) {
@@ -707,6 +710,10 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     }
     if let Some(Some(gesture)) = (*value).as_any().downcast_ref::<Option<KeyGesture>>() {
         (form.what, form.kind, form.value, form.second) = (12, KEYS, enums::key_to(gesture.key()) as u64, gesture.key_modifiers().bits() as u64);
+        return Some((true, None));
+    }
+    if let Some(variant) = (*value).as_any().downcast_ref::<Option<ThemeVariant>>() {
+        (form.what, form.kind, form.value) = (12, VARIANT, number_of(variant.as_ref()) as u64);
         return Some((true, None));
     }
     let value = ValueTypes::normalize(value);
@@ -886,5 +893,11 @@ pub(crate) mod tests {
         // SAFETY: the forms live until the next call.
         let forms = unsafe { &*contents_of([None, Some(&shown)]).cast::<[ValueForm; 2]>() };
         assert_eq!((forms[0].what, text(&forms[1]).as_str()), (0, "shown"));
+        // A variant of the theme comes by its number.
+        for (variant, number) in [(None, 0), (Some(ThemeVariant::light()), 2), (Some(ThemeVariant::dark()), 3)] {
+            let mut form = ValueForm::none();
+            let is_written = write_of(ThemeVariant::actual_theme_variant_property().as_property(), Rc::new(variant), &mut form).is_some_and(|(is_written, kept)| is_written && kept.is_none());
+            assert_eq!((is_written, form.what, form.kind, form.value), (true, 12, 8, number));
+        }
     }
 }

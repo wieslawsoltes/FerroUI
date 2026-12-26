@@ -201,14 +201,15 @@ internal static partial class Program
         Run("154. The Items a Theme Gives Are Those of FerroUI", TestItemsOfATheme);
         Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say() == GivenNone.Expected, $"The buttons say {GivenNone.Say()}"));
         Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
-        Run("159. What the Elements of Many Trees Hear", static () => Assert(GivenAtRandom.Differs() is null, $"In the tree {GivenAtRandom.Differs()}"));
+        Run("159. What the Elements of Many Trees Hear", static () => { var differs = GivenAtRandom.Differs(); Assert(differs is null, $"In the tree {differs}"); });
         Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));
         Run("161. What .NET Computes in Place of a Call Is What the Library Gives", TestComputed);
         Run("162. Elements Are Measured in the Order in Which They Changed", static () => Assert(GivenHeights.Say() == GivenHeights.Expected, $"The panels say {GivenHeights.Say()}"));
         Run("163. Values Nobody Hears", static () =>
         {
             GivenUnheard.Drawn = OfFerro;
-            Assert(GivenUnheard.Differs() is null, $"In the steps {GivenUnheard.Differs()}");
+            var differs = GivenUnheard.Differs();
+            Assert(differs is null, $"In the steps {differs}");
             Assert(GivenUnheard.SayCases() == GivenUnheard.ExpectedCases, $"The elements say {GivenUnheard.SayCases()}");
         });
         Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
@@ -233,6 +234,7 @@ internal static partial class Program
         Run("175. What an Object Owns Is Given Back Once, on Any Thread", TestOwnedOnce);
         Run("176. The Collector Knows the Pixels of Bitmaps", TestPixelsAreTold);
         Run("177. The Dialog about the Package", static () => TestInProcesses("dialog"));
+        Run("178. The Variants of a Theme Are Told", static () => Assert(GivenVariants.Say() == GivenVariants.Expected, $"The elements say {GivenVariants.Say()}"));
         Run("180. A Comparison That Moves Other Values", TestAComparisonMovesOtherValues);
 
         Console.WriteLine("========================================================================");
