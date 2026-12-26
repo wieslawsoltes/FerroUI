@@ -501,6 +501,25 @@ fn a_look_changes_only_what_something_gives() {
     assert_eq!((element.width(), element.height(), element.double()), (5.0, 7.0, 20.0));
 }
 
+/// The quick question whether a current value may matter for a property never says no where it does: for a property with a current value, and for one with any
+/// value beside a current one of another property. Without a current value it says no.
+#[test]
+fn where_a_current_value_may_matter_is_quick_to_see() {
+    let root = TestRoot::new();
+    let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
+    style.add_setter(Setter::new(Visual::opacity_property(), 0.5));
+    root.styles().add(&style);
+    let element = Class1::new();
+    set_child(&root, &element);
+    element.set_height(3.0);
+    let asks = || [Layoutable::width_property(), Layoutable::height_property(), Visual::opacity_property()].map(|property| may_have_where_current(&element, property.as_property()));
+    assert_eq!(asks(), [false; 3], "a local value, and one of a style");
+    element.set_current_value(Layoutable::width_property(), 5.0);
+    assert_eq!(asks(), [true; 3], "a current one beside them");
+    element.set_current_value(Visual::opacity_property(), 0.25);
+    assert_eq!(asks(), [true; 3], "and one over the value of the style");
+}
+
 /// A handler has a style give a property its first value while the element is told of another one: who asks then has it already, or hears that it may come, and it is told once. The handler
 /// has the rest told by looks, and with a current value of what the state gives all is.
 #[test]
