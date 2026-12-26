@@ -304,7 +304,7 @@ mod tests {
     /// Checks that a culture .NET has set since it told of one is that of the next text, and that one more is not told of twice.
     #[test]
     fn the_culture_is_asked_for_before_a_text_is_written() {
-        thread_local!(static OF_NET: Cell<(&'static str, i32)> = const { Cell::new(("en-GB", 0)) });
+        ferroui_base::ferro_thread_local! { static OF_NET: Cell<(&'static str, i32)> = const { Cell::new(("en-GB", 0)) }; }
         fn tell() {
             let names = format!("{0}{VALUES}{0}", OF_NET.get().0);
             // SAFETY: the text has its length, and the function can always be called.

@@ -1700,7 +1700,7 @@ pub(crate) mod tests {
 
     /// A variant whose key is an object of .NET, a new one with this value. All of them have one hash, so that .NET is asked for two of them.
     fn with_object(value: u64, inherited: ThemeVariant) -> ThemeVariant {
-        thread_local!(static MADE: Cell<u64> = const { Cell::new(0) });
+        ferroui_base::ferro_thread_local! { static MADE: Cell<u64> = const { Cell::new(0) }; }
         MADE.set(MADE.get() + 1);
         let object = ManagedObject::new(Form { number: MADE.get() << crate::managed_object::PLACE_BITS, serial: value });
         ThemeVariant::new(ResourceKey::object(ManagedKey { object, hash: 7 }), Some(inherited))
@@ -1710,7 +1710,7 @@ pub(crate) mod tests {
     /// that does), knows the variants that have numbers and no others.
     #[test]
     fn variants_with_objects_are_compared_by_net_and_by_no_leaf() {
-        thread_local!(static ASKED: Cell<i32> = const { Cell::new(0) });
+        ferroui_base::ferro_thread_local! { static ASKED: Cell<i32> = const { Cell::new(0) }; }
         unsafe extern "C" fn known(_: *const FerroObject) {}
         unsafe extern "C" fn go(_: *const Form, _: bool) {}
         unsafe extern "C" fn equal(one: *const Form, other: *const Form, _: ObjectData, _: i32) -> bool {
@@ -1744,8 +1744,8 @@ pub(crate) mod tests {
     /// place meanwhile.
     #[test]
     fn a_comparison_of_net_may_look_for_a_resource() {
-        thread_local!(static WAS_FREE: Cell<Option<bool>> = const { Cell::new(None) });
-        thread_local!(static GIVES_ANOTHER: Cell<bool> = const { Cell::new(false) });
+        ferroui_base::ferro_thread_local! { static WAS_FREE: Cell<Option<bool>> = const { Cell::new(None) }; }
+        ferroui_base::ferro_thread_local! { static GIVES_ANOTHER: Cell<bool> = const { Cell::new(false) }; }
         unsafe extern "C" fn known(_: *const FerroObject) {}
         unsafe extern "C" fn go(_: *const Form, _: bool) {}
         unsafe extern "C" fn equal(_: *const Form, _: *const Form, _: ObjectData, _: i32) -> bool {
