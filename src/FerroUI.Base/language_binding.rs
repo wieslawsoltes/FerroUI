@@ -6,6 +6,7 @@
 //! A binding writes the values of those into the slots ([`StoreLayout`](crate::property_store::StoreLayout)) and gives the effects
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
+use crate::animation::Animatable;
 use crate::data::BindingPriority;
 pub use crate::ferro_locator::set_stand_ins;
 use crate::ferro_property::{Question, Settled};
@@ -758,7 +759,16 @@ pub fn watched_by(object: &FerroObject) -> Marks {
 fn watched_by_element(object: &FerroObject) -> Marks {
     debug_assert!(object.is::<StyledElement>() || !crate::media::used::is_used(object));
     let listened = watched_when_made(object);
-    object.downcast_ref::<crate::animation::Animatable>().map_or(listened, |animatable| listened.and(animatable.transition_marks()))
+    animatable(object).map_or(listened, |animatable| listened.and(animatable.transition_marks()))
+}
+
+/// What may have transitions: every element, which its class says in one look, and of the others those that derive from it.
+#[inline]
+fn animatable(object: &FerroObject) -> Option<&Animatable> {
+    match object.downcast_ref::<StyledElement>() {
+        Some(element) => Some(element.upcast()),
+        None => object.downcast_ref::<Animatable>(),
+    }
 }
 
 /// [`watched_by`] for an object that was made just now, which has no transitions yet.
@@ -781,7 +791,7 @@ pub fn concerns_classes(object: &FerroObject, property: &FerroProperty) -> bool 
 
 /// Whether a change of `property` on the object may start a transition.
 fn starts_transition(object: &FerroObject, property: &FerroProperty) -> bool {
-    object.downcast_ref::<crate::animation::Animatable>().is_some_and(|animatable| animatable.starts_transition(property))
+    animatable(object).is_some_and(|animatable| animatable.starts_transition(property))
 }
 
 /// What a change of `property` on an object of the class of `object` has an effect on ([`MEASURE`], [`ARRANGE`], [`RENDER`], none of

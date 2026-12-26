@@ -346,6 +346,21 @@ fn an_object_with_a_transition_hears_the_property_of_it() {
     transitions.add(transition_of_the_height());
     let height = Marks::of(Layoutable::height_property().as_property().id());
     assert_eq!((watched_by(&element), TOLD.get()), (height, height), "one that comes later is told");
+    assert!(is_watched(&element, Layoutable::height_property().as_property()));
+
+    // A brush is no element and may have transitions, too.
+    let brush = crate::media::SolidColorBrush::new();
+    let animated: &Animatable = (*brush).upcast();
+    let of_brush = Transitions::new();
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(crate::media::Brush::opacity_property()));
+    let transition: Rc<dyn crate::animation::ITransition> = transition.into();
+    of_brush.add(transition);
+    animated.set_transitions(Some(of_brush));
+    animated.enable_transitions();
+    let opacity = crate::media::Brush::opacity_property().as_property();
+    assert_eq!(watched_by((*brush).upcast()), Marks::of(opacity.id()));
+    assert!(is_watched((*brush).upcast(), opacity));
 }
 
 fn opacity_transition() -> Rc<dyn crate::animation::ITransition> {
