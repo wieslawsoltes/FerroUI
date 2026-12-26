@@ -9,10 +9,12 @@ use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Fo
 use crate::records::record_of;
 use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty};
 use crate::store::{EQUAL, FERRO_AVALONIA_TOLD, TOLD_NUMBERS, WEAKER};
+use ferroui_base::animation::{Animatable, IClock, ITransition, Transitions};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::IBrush;
+use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::styling::{Selectors, Setter, Style};
-use ferroui_base::StyledElement;
+use ferroui_base::{FerroObjectExtensions, StyledElement};
 use ferroui_base::Visual;
 use ferroui_capi::FerroStatus;
 use ferroui_controls::documents::TextElement;
@@ -223,6 +225,7 @@ pub(crate) fn net_hears_what_a_property_shows() {
     record_of(&above.object).unwrap().class.set(0);
     let border = crate::store::tests::place_of("Avalonia.Controls.Border", "BorderBrush", 8 | 32, 91);
     a_state_ends_a_current_value(&calls, &of, &border);
+    who_hears_in_ferro_hears_a_write_once(&calls, &of, &border);
     both_have_what_a_write_leaves(&calls);
     two_properties_are_heard_as_one(&calls);
     an_equal_data_context_is_no_update(&calls);
@@ -572,7 +575,15 @@ fn shows_now(object: &FerroObject) -> Value {
 
 /// What FerroUI draws with.
 fn draws_now(object: &FerroObject) -> Value {
-    object.get_value(drawn()).map_or(0, |brush| value_of_color(brush.as_solid_color_brush().unwrap().color().to_uint32()))
+    brush_value(&object.get_value(drawn()))
+}
+
+fn boxed_brush(value: &BoxedValue) -> Value {
+    brush_value((**value).as_any().downcast_ref().unwrap())
+}
+
+fn brush_value(brush: &Option<Rc<dyn IBrush>>) -> Value {
+    brush.as_ref().map_or(0, |brush| value_of_color(brush.as_solid_color_brush().unwrap().color().to_uint32()))
 }
 
 /// How a write of .NET reaches FerroUI (`AvaloniaObject.WriteInFerro`): both properties get the value in one call, or .NET's alone, where FerroUI hears that at once.
@@ -849,6 +860,98 @@ fn a_state_ends_a_current_value(calls: &ManagedCallbacks, foreground: &SlotPrope
     }
     let wrong = wrong.take();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    IS_INHERITED.set(true);
+}
+
+/// A transition that notes from what to what it is asked to go, and lets the value change at once.
+struct Noted(Rc<dyn Fn(Value, Value)>);
+
+impl ITransition for Noted {
+    fn apply(&self, _: &Animatable, _: Rc<dyn IClock>, old: &BoxedValue, new: &BoxedValue) -> Rc<dyn IDisposable> {
+        (self.0)(boxed_brush(old), boxed_brush(new));
+        Disposable::empty()
+    }
+
+    fn property(&self) -> &'static FerroProperty {
+        drawn().as_property()
+    }
+
+    fn set_property(&self, _: &'static FerroProperty) {
+        unreachable!("it has one")
+    }
+}
+
+/// Who hears a property in FerroUI, a class, a handler, a style that asks for the value, a binding to it, or a transition, hears what .NET writes there once, with the value before and
+/// the new one, whether somebody hears it in .NET too or not. .NET is asked nothing about its own write ([`own_changed`]), and that is about .NET alone.
+fn who_hears_in_ferro_hears_a_write_once(calls: &ManagedCallbacks, foreground: &SlotProperty, border: &SlotProperty) {
+    let calls = ManagedCallbacks { value_changed: hear_and_send_on, ..*calls };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    for (who, case) in ["a class", "a handler", "a style", "a binding", "a transition"].into_iter().flat_map(|who| (0..4).map(move |case| (who, case))) {
+        let [is_inherited, is_heard] = [1, 2].map(|bit| case & bit == 0);
+        IS_INHERITED.set(is_inherited);
+        let (own, of) = (drawn(), if is_inherited { foreground } else { border });
+        let elements: Vec<Element> = (0..2).map(|_| make(class("Border", 0))).collect();
+        ALL.with(|all| *all.borrow_mut() = elements.iter().map(|one| (one.data, one.object.clone())).collect());
+        let (one, other) = (&elements[0].object, &elements[1].object);
+        if !is_heard {
+            record_of(one).unwrap().class.set(13);
+            // SAFETY: the addresses are those of an object, a property and its answers.
+            unsafe { crate::changes::ferro_avalonia_quiet(elements[0].at(), of.address, of.answers, of.kind, 0) };
+        }
+        let noted: Rc<RefCell<Vec<[Value; 2]>>> = Rc::default();
+        let note: Rc<dyn Fn(Value, Value)> = Rc::new({ let noted = noted.clone(); move |old, new| noted.borrow_mut().push([old, new]) });
+        let tells = |note: Rc<dyn Fn(Value, Value)>| move |change: &FerroPropertyChangedEventArgs<'_>| {
+            let value = |value: Option<&dyn std::any::Any>| value.and_then(|value| boxed_value(change.property(), value)).map_or(0, |value| boxed_brush(&value));
+            note(value(change.old_value()), value(Some(change.new_value())));
+        };
+        let (mut hears, mut bound) = (Vec::new(), None);
+        match who {
+            "a class" => {
+                let (tell, at) = (tells(note), one.to_weak());
+                hears.push(own.as_property().changed().add_class_handler::<Border>(move |_, change| if at.upgrade().is_some_and(|at| std::ptr::eq(&*at, change.sender())) { tell(change) }));
+            }
+            "a handler" => hears.push(one.property_changed_for(own.as_property().id(), tells(note))),
+            "a style" => {
+                let element = one.downcast_ref::<StyledElement>().unwrap();
+                let brush = Some(crate::backend::cached_solid_brush(color_of(10)));
+                element.styles().add(Style::with_setters(Selectors::of_type::<Border>().property_equals(own, brush), [Setter::new(Visual::opacity_property(), 0.5)]));
+                element.apply_styling();
+                let of_opacity = move |value: Option<&dyn std::any::Any>| value.map_or(100, |value| (value.downcast_ref::<f64>().unwrap() * 100.0) as Value);
+                hears.push(one.property_changed_for(Visual::opacity_property().id(), move |change| note(of_opacity(change.old_value()), of_opacity(Some(change.new_value())))));
+            }
+            "a binding" => {
+                bound = Some(other.bind(own, one.get_observable(own), BindingPriority::LocalValue));
+                hears.push(other.property_changed_for(own.as_property().id(), tells(note)));
+            }
+            _ => {
+                let element = one.downcast_ref::<Animatable>().unwrap();
+                element.set_transitions(Some(Transitions::from_items([Rc::new(Noted(note)) as Rc<dyn ITransition>])));
+                element.enable_transitions();
+            }
+        }
+        noted.take();
+        TOLD_OF.take();
+        let mut before = 0;
+        for (step, (value, is_current)) in [(Some(10), false), (Some(20), false), (Some(10), true), (Some(30), true), (None, false), (Some(0), false), (None, false)].into_iter().enumerate() {
+            match value {
+                Some(value) => _ = give_one(one, value, is_current),
+                None => clear_one(one),
+            }
+            let after = value.unwrap_or(0);
+            let half = |value: Value| if value == 10 { 50 } else { 100 };
+            let should = [if who == "a style" { [half(before), half(after)] } else { [before, after] }];
+            let is_change = should[0][0] != should[0][1];
+            assert_eq!(noted.take(), &should[..usize::from(is_change)], "{who}, {case}, step {step}");
+            let told = TOLD_OF.take().into_iter().filter(|(at, _)| *at == 0).collect::<Vec<_>>();
+            assert_eq!(told, &[(0, [before, after, after])][..usize::from(is_heard && before != after)], "{who}, {case}, step {step}, in .NET");
+            assert_eq!([shows_now(one), draws_now(one)], [after; 2], "{who}, {case}, step {step}");
+            before = after;
+        }
+        drop((hears, bound));
+        ALL.take();
+        elements.iter().for_each(Element::release);
+    }
     IS_INHERITED.set(true);
 }
 
