@@ -16,8 +16,8 @@ use std::sync::atomic::Ordering;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// What a look says of an element, in the lowest bits of the address of its record: nothing for one that stays.
-const GROWN: usize = 1;
-const GONE: usize = 2;
+pub(crate) const GROWN: usize = 1;
+pub(crate) const GONE: usize = 2;
 
 /// What an element takes in FerroUI, about, and how many may wait at least.
 const ELEMENT_SIZE: i64 = 4096;

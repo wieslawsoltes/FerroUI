@@ -2,6 +2,7 @@
 //! when they change) draw what a context with fresh paints draws, whatever brush, pen or option came before.
 
 use crate::helpers::drawing_context_helper::wrap_skia_surface;
+use crate::sk_paint_cache::TAKEN;
 use crate::DrawingContextImpl;
 use ferroui_base::media::immutable::{
     ImmutableDashStyle, ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutablePen, ImmutableSolidColorBrush,
@@ -123,4 +124,24 @@ fn kept_paints_draw_what_fresh_paints_draw_through_solid_gradient_dashed_and_opt
     }
     context.dispose();
     assert!(pixels(&mut kept) == pixels(&mut fresh));
+}
+
+/// A context asks the cache of its thread for the paints it starts with and for one more, however many gradients and dashes it draws.
+#[test]
+fn gradients_and_dashes_are_drawn_with_one_paint_of_the_context() {
+    let taken_by = |draws: usize| {
+        let surface = white();
+        let mut context = wrap_skia_surface(&surface, Vector::new(96.0, 96.0));
+        TAKEN.with(|taken| taken.set(0));
+        let (brush, pen) = (gradient(), pen(Colors::BLUE, 3.0, true, PenLineCap::Flat, PenLineJoin::Miter));
+        for _ in 0..draws {
+            let rect = RoundedRect::from(Rect::new(4.0, 4.0, 14.0, 14.0));
+            context.draw_rectangle(Some(&*brush), Some(&*pen), rect, &BoxShadows::default());
+            context.draw_line(Some(&*pen), Point::new(6.0, 30.0), Point::new(90.0, 40.0));
+        }
+        let taken = TAKEN.with(|taken| taken.get());
+        context.dispose();
+        taken
+    };
+    assert_eq!([0, 1, 1], [taken_by(0), taken_by(1), taken_by(20)]);
 }

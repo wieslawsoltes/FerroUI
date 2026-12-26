@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -44,12 +45,16 @@ internal static partial class Operations
     }
 
     /// <summary>A window nobody went through yet, each time another one: a page of controls, whose templates have parts no program made.</summary>
-    private static Case InNewWindow(int n, Action<Window> run)
+    private static Case InNewWindow(int n, Action<Window> run, Func<int, Control>? make = null)
     {
         Window? window = null;
         void End() { window?.Close(); window = null; Dispatcher.UIThread.RunJobs(); }
-        return new(() => run(window!), End) { Before = () => { End(); (window, _) = Show(Made(n / 10, OfPage)); } };
+        return new(() => run(window!), End) { Before = () => { End(); (window, _) = Show(Made(n / 10, make ?? OfPage)); } };
     }
+
+    /// <summary>Goes down each page of a new window, which has ten controls each, and stops before the end.</summary>
+    private static Case InNewPages(int n, Action<Control> run)
+        => InNewWindow(n, window => { foreach (var page in ((Panel)window.Content!).Children) run(page); }, static _ => { var page = new StackPanel(); page.Children.AddRange(Made(10, OfPage)); return page; });
 
     /// <summary>Elements nobody shows, which a collection finds.</summary>
     private static Case New<T>(int n, Func<T> make) where T : Control
@@ -112,6 +117,8 @@ internal static partial class Operations
         new("walk: up to the window, by type", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.FindAncestorOfType<Window>() != null) s_sink++; })),
         new("walk: up to the window, by type in the logical tree", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.FindLogicalAncestorOfType<Window>() != null) s_sink++; })),
         new("walk: down a page for the first time, for each control", static n => InNewWindow(n, static window => { foreach (var below in window.GetVisualDescendants()) s_sink++; }), .1),
+        new("walk: ten elements down a page for the first time", static n => InNewPages(n, static page => { int left = 10; foreach (var below in page.GetVisualDescendants()) { s_sink++; if (--left == 0) break; } }), .1),
+        new("walk: down a page for the first time, to the first of a type", static n => InNewPages(n, static page => { if (page.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault() != null) s_sink++; }), .1),
         new("walk: down a window again", static n => InRows(n, static (window, _) => () => { foreach (var below in window.GetVisualDescendants()) s_sink++; })),
         new("walk: down a window again, in the logical tree", static n => InRows(n, static (window, _) => () => { foreach (var below in window.GetLogicalDescendants()) s_sink++; })),
         new("walk: the children of an element", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) foreach (var child in b.GetVisualChildren()) s_sink++; })),

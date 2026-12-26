@@ -290,6 +290,7 @@ COMPARES = re.compile(r"(?<![=!<>])[=!]=(?!=)|\.(?:binary_search|cmp|contains|co
 COMPARES_OTHERS = {
     "MaskedTextProvider::mask_completed": "two counts of characters",
     "MaskedTextProvider::mask_full": "two counts of characters",
+    "managed::head_of": "the address of a table with the regions this module put its tables in",
     "managed_resources::are_the_same": "two texts or two types: where one of the keys is an object, it has its answer before",
     "managed_resources::ferro_avalonia_resource_known": "the numbers of keys, variants and changes, and the addresses of hosts",
     "managed_selection::read": "an index with a range",

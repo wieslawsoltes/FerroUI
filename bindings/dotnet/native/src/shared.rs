@@ -133,6 +133,26 @@ pub mod ways {
         if !above.is_null() && is_host(element, above) { std::ptr::null() } else { above }
     }
 
+    /// Whether a control of .NET is found to be the nearest one around a visual FerroUI made, which goes from an element to the one whose template it came from, and
+    /// where there is none to its visual parent. Where it is not found `ferro_avalonia_owner_of` says who is. Any object may be a templated parent,
+    /// and only a visual has the word of the visual tree: nothing is read of one until the way up the visual tree comes to it.
+    pub unsafe fn is_around(owner: *const u8, part: *const u8) -> bool {
+        let mut element = part;
+        let mut template = above(part, PLACES.templated_parent as usize);
+        while !element.is_null() && element != owner && template != owner {
+            // Another one of .NET is nearer.
+            if element != part && (*trees::record(element.cast::<FerroObject>())).class.get() != 0 {
+                return false;
+            }
+            element = above(element, PLACES.visual_parent as usize);
+            while !template.is_null() && !element.is_null() && element != template {
+                element = above(element, PLACES.visual_parent as usize);
+            }
+            template = if element.is_null() { std::ptr::null() } else { above(element, PLACES.templated_parent as usize) };
+        }
+        !element.is_null()
+    }
+
     /// .NET has a reference to what is above an element from now on, until FerroUI says that it is another one (`moved`). Only the thread of the interface may
     /// say so: the byte is part of a word FerroUI writes there.
     pub unsafe fn know(element: *mut u8) {

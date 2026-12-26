@@ -189,6 +189,7 @@ internal static partial class Program
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
         Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
         Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
+        Run("152. What Was Made Ahead on a Way Down Follows the Tree", TestMadeAheadFollowsTheTree);
         Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say() == GivenNone.Expected, $"The buttons say {GivenNone.Say()}"));
         Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
         Run("159. What the Elements of Many Trees Hear", static () => Assert(GivenAtRandom.Differs() is null, $"In the tree {GivenAtRandom.Differs()}"));
@@ -579,7 +580,7 @@ internal static partial class Program
     {
         private readonly string _name = name;
         public override int GetHashCode() => 7;
-        public override bool Equals(object? other) => new Border { RequestedThemeVariant = new ThemeVariant(_name, ThemeVariant.Dark) }.ActualThemeVariant.Key.Equals((other as Named)?._name);
+        public override bool Equals(object? other) => new ThemeVariantScope { RequestedThemeVariant = new ThemeVariant(_name, ThemeVariant.Dark) }.ActualThemeVariant.Key.Equals((other as Named)?._name);
     }
 
     private static void TestControlsAndLayout()
