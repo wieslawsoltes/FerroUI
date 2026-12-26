@@ -448,7 +448,7 @@ fn a_clone_that_ends_the_style_it_is_from_still_gives_the_value() {
                 let _subscription = property.changed().subscribe(move |e| hears.borrow_mut().push(e.get_old_and_new_value::<Owned<SIZE>>()));
                 item.set_value(property, value(5));
                 let heard = heard.take();
-                assert_eq!((&heard[0], &heard.last().expect("a change").1), (&(value(4), value(0)), &value(5)));
+                assert_eq!(heard, [(value(4), value(0)), (value(0), value(5))]);
             } else {
                 assert_eq!(item.get_value(property), value(4));
             }

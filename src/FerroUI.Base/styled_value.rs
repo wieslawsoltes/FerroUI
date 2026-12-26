@@ -24,8 +24,9 @@ pub struct StoredRef(pub(crate) Ref<FerroObject>);
 impl StyledValue for StoredRef {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
-    // SAFETY: a clone adds one to the count of the object.
-    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+    // SAFETY: a clone adds one to the count of the object, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -58,8 +59,9 @@ impl PartialEq for StoredWeakRef {
 impl StyledValue for StoredWeakRef {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
-    // SAFETY: a clone adds one to the count of the weak references.
-    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+    // SAFETY: a clone adds one to the count of the weak references, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -86,8 +88,9 @@ fn foreign_stored_ref() -> ! {
 
 impl<T: ObjectType> StyledValue for Ref<T> {
     type Storage = StoredRef;
-    // SAFETY: a clone adds one to the count of the object.
-    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+    // SAFETY: a clone adds one to the count of the object, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> StoredRef {
@@ -120,15 +123,14 @@ impl<T: ObjectType> StyledValue for Ref<T> {
 }
 
 // The value types of this crate that are their own storage type: those many properties have, and those .NET reads in memory.
-styled_value!(
+// SAFETY: a clone copies numbers and adds one to the count of what is shared. Two are compared by their numbers and texts, or by what they share.
+styled_value!(unsafe stated_with_comparison
     crate::media::Color, crate::media::BoxShadow, crate::media::FontWeight, crate::media::HslColor, crate::media::HsvColor,
-    crate::animation::SignedDuration, crate::numerics::Quaternion,
+    crate::animation::SignedDuration, crate::numerics::Quaternion, crate::media::BoxShadows, crate::media::FontFamily,
+    crate::animation::Transitions, crate::controls::NameScopeRef,
 );
-// SAFETY: a clone copies numbers and adds one to the count of what is shared.
-styled_value!(unsafe stated
-    crate::media::BoxShadows, crate::media::FontFamily, crate::animation::Transitions, crate::controls::NameScopeRef,
-    crate::styling::ThemeVariant,
-);
+// SAFETY: a clone adds one to the count of the key. The key, by which two are compared, may be of a type of a program.
+styled_value!(unsafe stated crate::styling::ThemeVariant);
 
 // Those few properties have.
 styled_value!(shared
@@ -143,8 +145,9 @@ styled_value!(shared impl<K, V> for crate::collections::FerroDictionary<K, V>);
 
 impl<T: ObjectType> StyledValue for ElementRef<T> {
     type Storage = StoredWeakRef;
-    // SAFETY: a clone adds one to the count of the weak references.
-    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+    // SAFETY: a clone adds one to the count of the weak references, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> StoredWeakRef {
@@ -190,8 +193,9 @@ where
     WeakRef<T>: Clone + PartialEq,
 {
     type Storage = StoredWeakRef;
-    // SAFETY: a clone adds one to the count of the weak references.
-    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+    // SAFETY: a clone adds one to the count of the weak references, and two are compared by the object they are of.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> StoredWeakRef {
