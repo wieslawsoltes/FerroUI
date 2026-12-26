@@ -655,11 +655,14 @@ fn data_beside(is_there: bool) -> Counterpart {
     Counterpart { property: StyledElement::data_context_property().as_property(), id: 0, kind: if is_there { 8 } else { 0 }, length: 0, value: 0 }
 }
 
+/// The number of the data context in the test.
+const DATA_CONTEXT: i32 = 94;
+
 /// Hears a data context as [`hear_and_send_on`] does a brush: FerroUI's property gets what .NET's has, unless that is given already.
-unsafe extern "C" fn hear_data(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
+unsafe extern "C" fn hear_data(data: *mut c_void, number: i32, _: i32, flags: i32, values: *const c_void) {
     // SAFETY: FerroUI gives eight numbers.
     let values: &[u64; 8] = unsafe { &*values.cast() };
-    if flags & (NUMBERED | NUMBERED << 1) != 0 {
+    if number != DATA_CONTEXT || flags & (NUMBERED | NUMBERED << 1) != 0 {
         return;
     }
     let (old, new) = (values[1] as Value, values[5] as Value);
@@ -686,7 +689,7 @@ fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     let (owner, name, none) = ("Avalonia.StyledElement", "DataContext", [0u64; 4]);
-    let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags: 1 | 8 | 32, number: 94 };
+    let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags: 1 | 8 | 32, number: DATA_CONTEXT };
     let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
     // SAFETY: the names have their lengths, the default is no object, and there is room for the answer.
     let of = unsafe {
