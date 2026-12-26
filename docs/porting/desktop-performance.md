@@ -1553,6 +1553,26 @@ They hold for time, instructions, memory, size, start and test results alike, on
 | A branch changed the numbers | They were compared with a newer base; the changes were of others | 3 |
 | Tests of a state pass or fail | The sources were a mix of two states, or an older library was loaded | 3 |
 | A paragraph takes 3.7 ms for a frame where main takes 2.9, with 0.68 times the instructions | An Apple M1 gave the lighter program its small cores (15 % of the instructions ran on the big ones, 91 % of main's). With both on the small cores it is 4.8 to 5.7 ms against 8.6 | 3, 7 |
+| A branch begins its frames later than main at the refreshes of a display (p95 between two of them 23.4 ms against 18.7) | The harness slept until 2 ms before a refresh, and the system ends a plain sleep up to half of its length late when nothing else is awake. The side that is finished sooner sleeps longer, so its next frame began later. With a timer that ends in time on both sides it is 19.3 ms against 18.5 | 1, 3 |
+
+**The refreshes of the emulated display** (`GATE_PACED=1`, `tests/FerroUI.FrameBenchmarks/tests/counting/pace.rs`). The thread that draws sleeps
+until 2 ms before a refresh with a timer that the system does not put off, and looks at the clock from there on. Until then it was a plain sleep.
+A program that only sleeps, on an Apple M1: 6 ms end 3.0 ms late and 14 ms 7.0 ms late, with the other timer 0.03 to 0.04 ms. The thread has the
+same class, priority and latency tier on all sides. Patchwork at 60 Hz, three band threads, 240 frames, four runs of each side in turns, the middle
+and the lowest and highest one:
+
+| The wait | | main | the state before the clip and the bands | the state after them |
+|---|---|---:|---:|---:|
+| plain sleep | asked for, middle | 5.2 ms | 7.4 ms | 7.0 ms |
+| | ends late, middle | 0.96 ms | 3.54 ms | 3.38 ms |
+| | p95 between frame starts | 18.72 (18.46 to 19.07) ms | 22.17 (21.99 to 22.27) ms | 23.41 (22.57 to 25.34) ms |
+| | late frames of 240 | 0 (0 to 4) | 8.5 (8 to 9) | 6 (6 to 9) |
+| a timer that ends in time | ends late, middle | 0.06 ms | 0.06 ms | 0.07 ms |
+| | p95 between frame starts | 18.50 (18.39 to 18.74) ms | 18.64 (18.54 to 19.49) ms | 19.30 (18.75 to 20.01) ms |
+| | late frames of 240 | 0 (0 to 0) | 1.5 (1 to 3) | 1 (0 to 2) |
+
+When main has 5 ms more to sleep, 40 (30 to 57) of its 240 frames come late, and p95 is 34.3 ms. Numbers of the pace that were measured with the
+plain sleep are not compared with later ones.
 
 ### 8.8 Google VROOOM software Vulkan 1.4 ICD benchmarks (#2488)
 
