@@ -8,4 +8,4 @@ ferro_transition_class!(
     VectorTransition: Vector
 );
 
-transition_by_steps!(VectorTransition: Vector, |_, from, to| TransitionSteps::of::<VectorAnimator>(from, to));
+transition_by_steps!(VectorTransition: Vector, |_, from, to| TransitionSteps::by(from, to, VectorAnimator::interpolate_core));

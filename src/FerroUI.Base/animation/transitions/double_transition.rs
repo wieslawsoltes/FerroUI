@@ -14,5 +14,8 @@ ferro_transition_class!(
 transition_by_steps!(DoubleTransition: f64, |delay, from, to| {
     // Deviation (DEVIATIONS.md, Animation): upstream interpolates NaN, which is NaN for the
     // whole duration; the value that is not a number is taken at once.
-    if from.is_nan() || to.is_nan() { TransitionSteps::after(delay, from, to) } else { TransitionSteps::of::<DoubleAnimator>(from, to) }
+    if from.is_nan() || to.is_nan() {
+        return TransitionSteps::after(delay, from, to);
+    }
+    TransitionSteps::by(from, to, DoubleAnimator::interpolate_core)
 });

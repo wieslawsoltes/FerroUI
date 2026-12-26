@@ -428,8 +428,9 @@ impl ValueStore {
         has_one
     }
 
-    /// Calls `read` with the place of the value that a template or a style gives the property without an effective value.
-    /// `read` runs no code that changes the styles of the element. There is none for a property that inherits its value: it is not
+    /// Calls `read` with the place of the value that a template or a style gives the property without an effective value. The value is
+    /// there until the styles or the template of the element change: who runs code of a program in `read`, as a clone may be, holds
+    /// the box of the value before (`clone_in_place`). There is none for a property that inherits its value: it is not
     /// taken into the list, nor into a state of the styles, because its holders are counted. So nobody asks for one, neither the
     /// element nor, for each value it inherits, the holders above it.
     #[inline(always)]
@@ -474,10 +475,18 @@ impl ValueStore {
     /// that inherits nothing and has neither a slot nor an effective value.
     #[inline(never)]
     pub(crate) fn given_box(&self, property: &'static FerroProperty) -> Option<BoxedValue> {
-        if self.bloom_mask.get() & bloom_bit(property.id()) == 0 {
+        let id = property.id();
+        if self.bloom_mask.get() & bloom_bit(id) == 0 {
             return None;
         }
-        self.given_value(property.id()).and_then(|(value, _)| crate::ferro_property::own_box(property, &value))
+        #[cfg(test)]
+        count_asked();
+        // The box is counted before its value is looked at, which may be the one of a program.
+        let value = match self.with_template(|part| part.value_of(id).cloned()) {
+            Some(Some(value)) => value,
+            _ => self.with_style_winner(id, |winner| winner.value.clone())?,
+        };
+        crate::ferro_property::own_box(property, &value)
     }
 
     /// The value of a property in a box: the one it is in already where a template or a style gives it, and the one there is for all where it is the

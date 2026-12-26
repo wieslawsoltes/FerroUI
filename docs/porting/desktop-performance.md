@@ -12572,6 +12572,96 @@ that comes to every child. `a_tick_that_changed_nothing_walks_no_tree` counts th
 
 **Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
 
+### 9.r8-motion-26 A write parts at the comparison of the two values
+
+What sections 9.r8-motion-18 and 9.r8-motion-23 cost, and what of it was not theirs. The questions they ask are for types whose clone or comparison may be code of a program. A number, a structure of FerroUI, a text and a family of fonts state that they have none, and still a write of one had 2 to 6 instructions more and a read of a text 14.
+Both came from the form of the code, not from a question:
+
+- A write gave back the value before and an `Option` of the clone for who is told. Two ways end in one result there, so the answer of the comparison is kept as a flag over the write and asked again behind it. The write tells the change in the branch that found it now.
+- A read decided first whether to copy and then whether to hold, and both ways ended at one clone. The place of a text was then asked twice whether a text is there. A value that needs neither is cloned at the first line now, and nothing meets behind it.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions for a write of another value and of an equal one, main / the third round / the fourth round: number 229; 117 / 146; 69 / 148; 75, structure 234; 132 / 153; 88 / 156; 90, text 1,177; 623 / 1,061; 570 / 1,065; 573, family of fonts 321; 139 / 218; 83 / 218; 85. `get_local_values` 118,563 / 70,962 / 72,362, `get_default_values` 34,960 / 25,760 / 26,060. It compiles with its tests; its own count and its tests have not run yet.
+
+The types that state nothing keep the price of the repair: a brush, a counted value and a type of a program ask the generation of the store once, or lend their slot.
+
+### 9.r8-motion-27 A value of its own memory takes the place of the one before
+
+The values of the types few properties have (`styled_value!(shared ...)`: lists, tuples, `Box`, `Arc` and about sixty types of the libraries) are kept as one pointer to a `StoredShared`, the value on the heap beside the number of those who have it. The store has one copy of its code for all of them. A write made that memory first, in
+`into_storage`, and compared then. With a list of two numbers an allocation with its release is about 430 instructions, and there were two pairs for an equal list: that of the list, which its writer makes, and that of the store.
+
+`StyledValue::into_storage_unless` gives the value to the store before it has memory (`UnboxedShared`: the same form, a head and the value, in the memory of who writes it). `ValueStore::write_in_place` looks for the value of the property, in its slot or in its effective value, and, where the property is the only one that has it:
+
+- one more takes the value before and compares the two. Then it asks the generation of the store, as for every value whose comparison may be code of a program (section 9.r8-motion-23). An effective value is lent while it is compared, as before, so that code cannot write it;
+- exchanges the two values in their memory. An equal value takes the place as well: two values that are equal need not be the same, and a read after a write gives the one that was written;
+- tells the change if they differ. Who is told has the new value through the one more that has it, and the value before from the memory of the writer. A write from there finds that one more has the value, and gets memory of its own.
+
+In every other case the value is given back and moves into memory of its own, by one function for all types. Such are the first value of a property, a value under an animation, one with a base value of its own and one that is coerced. A property that is checked asks its check with the value where it is, once. A value in a box (`set_value_untyped`, a binding, .NET) takes the same way after the clone out of its box.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / the third round / the fourth round: a list over another one 1,137 / 1,301 / 1,318, over an equal one 578 / 1,024 / 1,041. It compiles with its tests; its own count and its tests have not run yet.
+
+`value_of_its_own_memory_tests.rs` holds that the place stays the same for each kind of value, that a value somebody else has is not touched, that both values stay what they are while who is told of them writes the property again, and that each value is released once. The tests of section 9.r8-motion-23 have a list as one of their kinds.
+
+### 9.r8-motion-25 A step of a transition makes no animator
+
+A transition keeps a function for the value between two (`TransitionSteps::between`). For twelve kinds, among them numbers, colors, thicknesses and points, this function made a new animator in every frame, called its calculation and dropped it. An animator has a list of key frames, which the calculation does not read.
+
+The compiler removes all of it in a program that aborts on a panic, so the shipped build never showed it. In a program that unwinds the empty list stayed: 15 instructions to make it and call its release, 15 to release it. The benchmarks of the gate are such a program, because a test program unwinds in every profile, and so is an application built with `dist-unwind`. The steps are the calculation of the animator itself now (`DoubleAnimator::interpolate_core`), as those of brushes and effects were already.
+
+Counted on the M1 in `dist-unwind`, two runs in turns, 251 cases on each side, instructions, before / now: `TransitionBenchmark.new_transition` with 10 frames 2,828 / 2,528 (1.12x), with 100 frames 16,599 / 13,599 (1.22x). No other case rose by more than 0.3%. In a program that aborts on a panic nothing changes that a count sees.
+
+A repair is therefore counted in both builds. A number that is lower in the shipped build alone says that the compiler took the work away there, not that nobody asks for it.
+
+### 9.r8-motion-17 A subject with one observer has no list
+
+`LightweightSubject` kept its observers in a list that is allocated for the first one and given up with the last one, so that a transition or a binding that comes and goes paid for 80 bytes each time. Nearly every subject has one observer at a time: the source of a binding, the progress of a
+transition. That one is kept in the subject itself. When a second one comes, both go into the list, in the order of their coming, and stay there until the last one has left.
+
+A first form of this change was counted in the build that aborts on a panic: `TransitionBenchmark.new_transition` 2,306 with 10 frames and 11,847 with 100, main 2,506 and 12,407. This form compiles with its tests; its own count and its tests have not run yet. `EventRaise` and `SubjectTell` are the cases for it.
+
+The bytes of a subject with its counts, main / before / now: 64 / 32 / 48 without observers, 160 / 112 / 48 with one, 160 / 112 / 128 with two (calculated from the sizes of the types).
+
+`a_list_is_made_for_the_second_observer_and_not_for_the_first`, `a_change_of_the_observers_counts_from_the_next_value_on`, `the_only_observer_may_leave_while_it_is_told` and `the_end_is_told_to_every_observer_once` compare what the observers hear, and in which order.
+
+### 9.r8-motion-21 A value is asked for its type once
+
+A binding of a path finds a member of its source by name: in a model that is registered, in an object of the class hierarchy, or by the metadata of the type. `markup_types_of` asked the value for its object first and then for its type; `ValueTypes::as_object` asked for the type twice, once in the
+comparison with the handle of the root class. A boxed value answers in two calls through its table, for the value it stands for and for the type of that one, and since the function that was in the table for both is gone (docs/binary-size.md, section 4.40) each question is three to six instructions longer than in main. The type is
+asked once now, and handed to a function that takes it. The reference to the root handle still comes from the checked conversion.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: `method_accessor_match` 476 / 517, `inpc_accessor_match` 485 / 526, `match_accessor_new` 1,219 / 1,294, `match_accessor_old` 2,237 / 2,353, `method_accessor_start` 4,860 / 5,034, `inpc_accessor_start` 3,018 / 3,117. It compiles with its tests; its own count and its tests have not run yet.
+
+`the_object_of_a_value_is_found_through_whatever_stands_for_it` reads the object and the types of handles of the root class, of a class and of an interface, of references to an element that is there or gone, of handles that may be missing, of a member of an enumeration, a structure, a model, a number and a text, each by itself
+and through a value that stands for it, and compares it with the object by reference. `a_value_is_asked_for_its_type_once` counts the questions. The framework gate has `ValueObjects`: the object of a value of five kinds, and whether it is the same one as another.
+
+### 9.r8-motion-20 Three reads and a coerced write do nothing twice
+
+What was left above main after sections 9.r8-motion-7 and 9.r8-motion-12. The nearest holder of an inherited value was asked, and the walk over the holders behind it joined with `Option::or_else`: the compiler left that function where it is and moved the value through the stack for it, 18
+instructions for a brush. A value that is found is returned at once now, and the walk is the last call. A read into a box of a value that a template gives asked for its place, which looks at the styles as well, before it took the box; the part of the template is read directly now. A write of a coerced value
+looked at the rare part of the effective value twice, each time with the check whether there is one, and kept its place over the write; it looks once now.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: the value of a template read into a box, number 527 / 530, handle 555 / 561; an inherited brush 611 / 627; a coerced number `set_coerced_int_property_local_value` 39,493 / 40,574. It compiles; its own count and its tests have not run yet.
+
+### 9.r8-motion-22 A property has room for handlers from the first one on
+
+Every property has an observable of its changes, in a block of its own because the properties that are added to other owners share it. A list of handlers was all it had. Since then the class each handler is for came beside it, in a small vector with room for four, and the routes that are kept for the classes
+of the objects: 152 bytes for each property where it was 32. A thread has every property of the types it uses, and most of them never have a handler.
+
+The handlers, their classes, their routes and, with a language binding, their effects are one block now, which is made with the first handler. A change of a property that never had one looks at one pointer, as before. The order of the handlers, when a route is given up, and what `has_observers` answers are the
+same.
+
+Counted before this commit, M3, bytes, main / before: a thread with its first animation 72,656 / 80,720, ten threads 645,760 / 726,400. That a thread has about 20,000 bytes fewer with it is calculated. It compiles with its tests; its own count and its tests have not run yet.
+
+`a_property_has_room_for_handlers_from_the_first_one_on` compares what is told and answered before the first handler, with several, and after the last one went.
+
+### 9.r8-motion-28 No list of animators until one is registered
+
+`Animation::can_animate_property` asks first whether an application registered an animator for the type of the property. Section 9.r8-motion-1 put what is registered into an object of its own, so that an animation that has read its key frames sees by the pointer whether that is another one now. The object was made at the first question of a thread and stayed empty in nearly every
+program, and each question went through it.
+
+It is made with the first animator that is registered now. Until then the thread keeps nothing for it, needs no function that runs before the first question, and a question ends at a pointer that is null.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: `can_animate_lookup` 57,333 / 60,034. It compiles with its tests; its own count and its tests have not run yet.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

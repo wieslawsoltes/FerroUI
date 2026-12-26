@@ -13,6 +13,7 @@ use crate::{
 };
 use std::any::{Any, TypeId};
 use ferroui_system::cell::RefCell;
+use ferroui_system::UnboxedShared;
 use std::cell::OnceCell;
 use std::marker::PhantomData;
 use std::ops::Deref;
@@ -47,6 +48,15 @@ pub(crate) struct StoredProperty<S: 'static> {
     validate: Option<Box<dyn Fn(&S) -> bool>>,
 }
 
+/// What a value is given to before it has memory of its own, and gives it back where it is to have that.
+type WriteInPlace<'w> = &'w mut dyn for<'v> FnMut(UnboxedShared<'v>) -> Option<UnboxedShared<'v>>;
+
+/// Whether the values of the storage type are kept in memory of their own ([`StoredShared`](crate::StoredShared)): decided when the function that asks is compiled.
+#[inline(always)]
+fn has_memory_of_its_own<S: StyledValue>() -> bool {
+    S::SHARED_STORAGE && TypeId::of::<S>() != TypeId::of::<EnumValue>()
+}
+
 /// What a value type has of its own, for the code that is compiled once for its storage type `S`:
 /// a constant for each value type.
 pub(crate) struct ValueForm<S: 'static> {
@@ -56,8 +66,8 @@ pub(crate) struct ValueForm<S: 'static> {
     members: fn() -> Option<&'static EnumMembers>,
     // The way between the value type and a storage type `S` that is another type. There is none for a type that is its own storage type,
     // and for an enumeration with a table of its members, which is all there is to know of it.
-    /// A value of the value type as the store keeps it; `None` for a value of another type.
-    store: Option<fn(&dyn Any) -> Option<S>>,
+    /// A value of the value type as the store keeps it, unless `write` takes it ([`StyledValue::into_storage_unless`]); `None` for a value of another type.
+    store: Option<for<'a, 'w> fn(&'a dyn Any, WriteInPlace<'w>) -> Option<Option<S>>>,
     /// A stored value in a box of a value of the value type.
     boxed: Option<fn(S) -> BoxedValue>,
     /// Lends a stored value as a value of the value type.
@@ -82,7 +92,11 @@ impl<T: StyledValue> FormOf<T> {
     const FORM: ValueForm<T::Storage> = ValueForm {
         value_type: || (TypeId::of::<T>(), crate::type_names::stored_name::<T>()),
         members: T::members,
-        store: if Self::IS_KEPT_AS_ANOTHER { Some(|value| value.downcast_ref::<T>().map(|value| value.clone().into_storage())) } else { None },
+        store: if Self::IS_KEPT_AS_ANOTHER {
+            Some(|value, write| value.downcast_ref::<T>().map(|value| value.clone().into_storage_unless(|value| write(value))))
+        } else {
+            None
+        },
         // SAFETY: the store of a property of `T` has only what `T::into_storage` made.
         boxed: if Self::IS_KEPT_AS_ANOTHER { Some(|value| Rc::new(unsafe { T::from_storage_trusted(value) })) } else { None },
         // SAFETY: as above.
@@ -236,7 +250,7 @@ impl<S: StyledValue> StoredProperty<S> {
         // members of an enumeration, which are read as numbers with one check of their type.
         if S::SHARED_STORAGE {
             if let Some(store) = self.form.store {
-                return store(value);
+                return store(value, &mut |value| Some(value)).flatten();
             }
             if TypeId::of::<S>() == TypeId::of::<EnumValue>() {
                 if value.type_id() != self.base.property_type() {
@@ -262,6 +276,20 @@ impl<S: StyledValue> StoredProperty<S> {
             self.stored_of(value.as_any())
         } else {
             self.stored_of(&*value)
+        }
+    }
+
+    /// Writes a local value from `value`, which is of the value type, if it can take the place of the one before ([`ValueStore::write_in_place`]). Otherwise
+    /// it is given as the store keeps it; `None` for a value of another type.
+    ///
+    /// [`ValueStore::write_in_place`]: crate::property_store::ValueStore::write_in_place
+    #[inline]
+    fn write_or_store(&'static self, o: &FerroObject, value: &dyn Any, may_be_refused: bool) -> Result<(), Option<S>> {
+        let Some(store) = self.form.store else { return Err(self.stored_of(value)) };
+        match store(value, &mut |value| o.values().write_in_place(o, self, value, may_be_refused)) {
+            Some(None) => Ok(()),
+            Some(stored) => Err(stored),
+            None => Err(None),
         }
     }
 
@@ -667,7 +695,15 @@ impl<S: StyledValue> StyledCodec for StoredProperty<S> {
         value: &dyn Any,
         priority: BindingPriority,
     ) -> Option<Rc<dyn IDisposable>> {
-        match self.stored_of(value) {
+        let stored = if priority == BindingPriority::LocalValue && has_memory_of_its_own::<S>() {
+            match self.write_or_store(o, value, true) {
+                Ok(()) => return None,
+                Err(stored) => stored,
+            }
+        } else {
+            self.stored_of(value)
+        };
+        match stored {
             Some(value) => o.set_stored_value_with_priority(self, value, priority),
             None => set_other_styled_value(&self.base, self, o, value, priority),
         }
@@ -714,6 +750,12 @@ impl<S: StyledValue> StyledCodec for StoredProperty<S> {
                     }
                 }
             };
+            if has_memory_of_its_own::<S>() {
+                match self.write_or_store(o, &*value, false) {
+                    Ok(()) => return true,
+                    Err(stored) => break 'given stored,
+                }
+            }
             self.stored_of_box(value)
         };
         let Some(value) = given else { return false };

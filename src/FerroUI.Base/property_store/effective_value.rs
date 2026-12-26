@@ -1,3 +1,4 @@
+use super::value_store::{of_shared, own_shared};
 use super::{entry_ptr_eq, FixedValueEntry, IValueEntry};
 use crate::data::{BindingPriority, BindingValueType};
 use crate::ferro_property::value_equals;
@@ -6,6 +7,7 @@ use crate::utilities::OptionCell;
 use crate::{BoxedValue, EnumValue, FerroObject, FerroProperty, StyledPropertyMetadata, StyledValue};
 use std::any::{Any, TypeId};
 use ferroui_system::cell::RefCell;
+use ferroui_system::{StoredShared, UnboxedShared};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -911,8 +913,8 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         is_overridden_current_value: bool,
         is_coerced_default_value: bool,
     ) {
-        let uncommon_fields = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
-        let operations = &uncommon_fields.operations;
+        let uncommon = ferroui_system::expected!(self.uncommon.as_deref(), "a coerced write has the uncommon fields");
+        let operations = &uncommon.operations;
         // What the untyped store asked of this write instead of a coercion of its input.
         let (value, output) = match self.state.pending_coercion.replace(EntryCoercion::Recompute) {
             EntryCoercion::Recompute => (value, None),
@@ -933,19 +935,18 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         // `v = value`, or the coerced value. The value as it was given is
         // only read again where it is stored uncoerced, so without a
         // coercion `v` is the value itself and not a copy of it.
-        let (v, uncoerced) = match &self.uncommon {
-            Some(uncommon) if !is_coerced_default_value => {
-                if output.is_none() {
-                    if priority <= self.state.priority.get() {
-                        uncommon.coerced_value_valid.set(false);
-                    }
-                    if priority <= self.state.base_priority.get() && priority >= BindingPriority::LocalValue {
-                        uncommon.coerced_base_valid.set(false);
-                    }
+        let (v, uncoerced) = if is_coerced_default_value {
+            (value, None)
+        } else {
+            if output.is_none() {
+                if priority <= self.state.priority.get() {
+                    uncommon.coerced_value_valid.set(false);
                 }
-                (output.unwrap_or_else(|| (uncommon.coerce)(owner, value.clone())), Some((uncommon, value)))
+                if priority <= self.state.base_priority.get() && priority >= BindingPriority::LocalValue {
+                    uncommon.coerced_base_valid.set(false);
+                }
             }
-            _ => (value, None),
+            (output.unwrap_or_else(|| (uncommon.coerce)(owner, value.clone())), Some(value))
         };
 
         let sets_base = |state: &EffectiveValueState| {
@@ -953,7 +954,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         };
         let local_changed = watch_local
             && sets_base(&self.state)
-            && uncoerced.as_ref().is_some_and(|(_, requested)| self.local_input_changed(requested));
+            && uncoerced.as_ref().is_some_and(|requested| self.local_input_changed(requested));
 
         if priority <= self.state.priority.get() {
             value_changed = !(operations.equals)(&*self.value.borrow(), &v);
@@ -975,19 +976,19 @@ impl<T: Clone + 'static> EffectiveValue<T> {
                     self.set_base_to_value();
                 }
                 self.state.priority.set(priority);
-                if let Some((uncommon, value)) = &uncoerced {
+                if let Some(value) = &uncoerced {
                     uncommon.uncoerced_value.replace(value.clone());
                     uncommon.coerced_value_valid.set(true);
                 }
                 self.state.base_priority.set(priority);
-                if let Some((uncommon, value)) = uncoerced {
+                if let Some(value) = uncoerced {
                     uncommon.uncoerced_base_value.replace(value);
                     uncommon.coerced_base_valid.set(true);
                 }
             } else {
                 self.set_value_alone(v);
                 self.state.priority.set(priority);
-                if let Some((uncommon, value)) = uncoerced {
+                if let Some(value) = uncoerced {
                     uncommon.uncoerced_value.replace(value);
                     uncommon.coerced_value_valid.set(true);
                 }
@@ -996,7 +997,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
             base_value_changed = !self.base_value_equals(&v, operations.equals);
             self.set_base_value(v);
             self.state.base_priority.set(priority);
-            if let Some((uncommon, value)) = uncoerced {
+            if let Some(value) = uncoerced {
                 uncommon.uncoerced_base_value.replace(value);
                 uncommon.coerced_base_valid.set(true);
             }
@@ -1261,6 +1262,43 @@ impl<T: StyledValue> EffectiveValue<T> {
         let mut out = None;
         codec.copy_value(value, &mut out);
         out
+    }
+
+    /// The value, if a local one can take its place ([`write_in_place`](Self::write_in_place)): nobody else has it, it is its own base value, no animation is
+    /// over it, and nothing coerces it. One more has it then.
+    pub(super) fn own_shared(&self) -> Option<StoredShared> {
+        let state = &self.state;
+        let is_plain = self.uncommon.is_none()
+            && state.base_is_value.get()
+            && state.priority.get() >= BindingPriority::LocalValue
+            && state.base_priority.get() >= BindingPriority::LocalValue;
+        if is_plain { own_shared(&*self.value.borrow()) } else { None }
+    }
+
+    /// [`take_local_value_and_raise`](Self::take_local_value_and_raise) for a value without memory of its own (`ValueStore::write_in_place`): whether it took
+    /// the place of the value there. That one is lent while the two are compared, as in every write of an effective value.
+    #[inline(never)]
+    pub(super) fn write_in_place(&self, owner: &FerroObject, value: &mut UnboxedShared<'_>) -> bool {
+        let Some(held) = self.own_shared() else { return false };
+        let lent = self.value.borrow();
+        let Some(is_equal) = value.is_equal_to(&held) else { return false };
+        drop(lent);
+        if held.owners() != 2 {
+            return false;
+        }
+        owner.values().advance_value_generation();
+        // SAFETY: they were compared, and nobody has the value but this one and `held`.
+        unsafe { value.swap(&held) };
+        drop(held);
+        self.state.is_overriden_current_value.set(false);
+        self.state.is_coerced_default_value.set(false);
+        self.state.priority.set(BindingPriority::LocalValue);
+        self.state.base_priority.set(BindingPriority::LocalValue);
+        if !is_equal {
+            // SAFETY: who is told is lent the value before, and keeps none.
+            self.notify_value_changed(owner, of_shared(unsafe { value.as_stored() }));
+        }
+        true
     }
 
     fn set_and_raise_core(

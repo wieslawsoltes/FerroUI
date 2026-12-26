@@ -517,19 +517,11 @@ type ChangedHandler = dyn for<'a, 'b> Call1<&'a FerroPropertyChangedEventArgs<'b
 
 /// The stream of change notifications of a property across all objects.
 pub struct PropertyChangedObservable {
-    handlers: HandlerList<ChangedHandler>,
-    /// The class each handler is for, `None` for one that hears every object.
-    targets: RefCell<smallvec::SmallVec<[(u64, Option<&'static TypeIdentity>); 4]>>,
-    /// Change routes: for a class of the objects that changed, the handlers that are for it, in their order. Made the
-    /// first time an object of the class changes and kept until a handler comes or goes. An addition (FerroUI, a
-    /// deviation of cost only): the reference asks every handler whether the object is of its class.
-    routes: ByClass<Rc<[Rc<ChangedHandler>]>>,
+    /// The handlers, made with the first one: a thread has every property of the types it uses, and most of them never have a handler.
+    known: OnceCell<Box<PropertyHandlers>>,
     /// Who hears a change of the property that reaches an object from an ancestor: kept for a
     /// property that inherits only.
     hearing: Option<Box<Hearing>>,
-    /// The handlers by their tokens, the class each is for and what it does, 0 where that is not known.
-    #[cfg(feature = "language-binding")]
-    effects: RefCell<Vec<(u64, Option<&'static TypeIdentity>, u8)>>,
     /// What a change does to the objects of a class, `None` where somebody hears it: kept as the routes are.
     #[cfg(feature = "language-binding")]
     settled: ByClass<Option<Settled>>,
@@ -537,6 +529,20 @@ pub struct PropertyChangedObservable {
     /// not settled.
     #[cfg(feature = "language-binding")]
     layers: ByClass<Option<Rc<[crate::language_binding::Handler]>>>,
+}
+
+/// The handlers of a property that has any, or had.
+struct PropertyHandlers {
+    handlers: HandlerList<ChangedHandler>,
+    /// The class each handler is for, `None` for one that hears every object.
+    targets: RefCell<smallvec::SmallVec<[(u64, Option<&'static TypeIdentity>); 4]>>,
+    /// Change routes: for a class of the objects that changed, the handlers that are for it, in their order. Made the
+    /// first time an object of the class changes and kept until a handler comes or goes. An addition (FerroUI, a
+    /// deviation of cost only): the reference asks every handler whether the object is of its class.
+    routes: ByClass<Rc<[Rc<ChangedHandler>]>>,
+    /// The handlers by their tokens, the class each is for and what it does, 0 where that is not known.
+    #[cfg(feature = "language-binding")]
+    effects: RefCell<Vec<(u64, Option<&'static TypeIdentity>, u8)>>,
 }
 
 #[cfg(test)]
@@ -974,12 +980,8 @@ impl Hearing {
 impl PropertyChangedObservable {
     fn new(inherits: bool) -> Self {
         Self {
-            handlers: HandlerList::new(),
-            targets: RefCell::new(smallvec::SmallVec::new()),
-            routes: ByClass::new(),
+            known: OnceCell::new(),
             hearing: inherits.then(|| Box::new(Hearing::new())),
-            #[cfg(feature = "language-binding")]
-            effects: RefCell::new(Vec::new()),
             #[cfg(feature = "language-binding")]
             settled: ByClass::new(),
             #[cfg(feature = "language-binding")]
@@ -1024,25 +1026,20 @@ impl PropertyChangedObservable {
         question: Option<Question>,
         handler: Rc<ChangedHandler>,
     ) -> Subscription {
-        let token = self.handlers.add(handler);
-        self.targets.borrow_mut().push((token, target));
-        self.routes.clear();
+        let known = self.known.get_or_init(PropertyHandlers::none);
+        let token = known.add(target, handler);
         if let Some(hearing) = &self.hearing {
             hearing.handler_added(token, target, question);
         }
         #[cfg(feature = "language-binding")]
         {
-            self.effects.borrow_mut().push((token, target, 0));
             self.settled.clear();
             crate::language_binding::advance_hearing();
         }
         Subscription::new(Disposable::create(move || {
-            self.handlers.remove(token);
-            self.targets.borrow_mut().retain(|(candidate, _)| *candidate != token);
-            self.routes.clear();
+            known.remove(token);
             #[cfg(feature = "language-binding")]
             {
-                self.effects.borrow_mut().retain(|(candidate, _, _)| *candidate != token);
                 self.settled.clear();
                 crate::language_binding::advance_hearing();
             }
@@ -1056,7 +1053,13 @@ impl PropertyChangedObservable {
     /// computed values can avoid materializing notification values when no
     /// object or property observer exists.
     pub fn has_observers(&self) -> bool {
-        !self.handlers.is_empty()
+        self.known.get().is_some_and(|known| !known.handlers.is_empty())
+    }
+
+    /// Whether a handler ever came.
+    #[cfg(test)]
+    pub(crate) fn has_room_for_handlers(&self) -> bool {
+        self.known.get().is_some()
     }
 
     /// Subscribes to changes of the property on any object.
@@ -1099,8 +1102,7 @@ impl PropertyChangedObservable {
     ) -> Subscription {
         let added = self.add_class_handler::<TTarget>(handler);
         #[cfg(feature = "language-binding")]
-        if let Some(last) = self.effects.borrow_mut().last_mut() {
-            last.2 = effect;
+        if self.state_effect(effect) {
             self.settled.clear();
         }
         #[cfg(not(feature = "language-binding"))]
@@ -1124,17 +1126,22 @@ impl PropertyChangedObservable {
                 }
             }),
         );
-        if let Some(last) = self.effects.borrow_mut().last_mut() {
-            last.2 = effect;
-        }
+        self.state_effect(effect);
         added
+    }
+
+    /// Notes what the handler that came last has an effect on. Whether there is one.
+    #[cfg(feature = "language-binding")]
+    fn state_effect(&self, effect: u8) -> bool {
+        self.known.get().is_some_and(|known| known.effects.borrow_mut().last_mut().map(|last| last.2 = effect).is_some())
     }
 
     /// What the handlers of the property make invalid on an object of a class, `None` where one of them may do anything else.
     #[cfg(feature = "language-binding")]
     pub(crate) fn effects_on(&self, class: &'static TypeInfo) -> Option<u8> {
         let mut effects = 0;
-        for (_, target, effect) in self.effects.borrow().iter() {
+        let Some(known) = self.known.get() else { return Some(effects) };
+        for (_, target, effect) in known.effects.borrow().iter() {
             if target.is_none_or(|target| class.derives_from(target)) {
                 if *effect == 0 {
                     return None;
@@ -1207,13 +1214,47 @@ impl PropertyChangedObservable {
     /// Runs the handlers of the property.
     #[inline(always)]
     pub(crate) fn notify(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if !self.handlers.is_empty() {
-            self.run_handlers(e);
+        if let Some(known) = self.known.get() {
+            known.run_handlers(e);
         }
+    }
+}
+
+impl PropertyHandlers {
+    /// By itself, because a handler is added in many places.
+    #[inline(never)]
+    fn none() -> Box<Self> {
+        Box::new(Self {
+            handlers: HandlerList::new(),
+            targets: RefCell::new(smallvec::SmallVec::new()),
+            routes: ByClass::new(),
+            #[cfg(feature = "language-binding")]
+            effects: RefCell::new(Vec::new()),
+        })
+    }
+
+    fn add(&self, target: Option<&'static TypeIdentity>, handler: Rc<ChangedHandler>) -> u64 {
+        let token = self.handlers.add(handler);
+        self.targets.borrow_mut().push((token, target));
+        self.routes.clear();
+        #[cfg(feature = "language-binding")]
+        self.effects.borrow_mut().push((token, target, 0));
+        token
+    }
+
+    fn remove(&self, token: u64) {
+        self.handlers.remove(token);
+        self.targets.borrow_mut().retain(|(candidate, _)| *candidate != token);
+        self.routes.clear();
+        #[cfg(feature = "language-binding")]
+        self.effects.borrow_mut().retain(|(candidate, _, _)| *candidate != token);
     }
 
     #[inline(never)]
     fn run_handlers(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        if self.handlers.is_empty() {
+            return;
+        }
         crate::perf_count!(PropertyChangesWithPropertyHandlers);
         let class = e.sender().get_type();
         let route = self.routes.get(class).unwrap_or_else(|| self.route_of(class));

@@ -8,4 +8,4 @@ ferro_transition_class!(
     SizeTransition: Size
 );
 
-transition_by_steps!(SizeTransition: Size, |_, from, to| TransitionSteps::of::<SizeAnimator>(from, to));
+transition_by_steps!(SizeTransition: Size, |_, from, to| TransitionSteps::by(from, to, SizeAnimator::interpolate_core));

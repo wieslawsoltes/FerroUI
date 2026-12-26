@@ -22,6 +22,7 @@ pub mod element_read;
 pub mod font_family_made;
 pub mod inheritance_parent;
 pub mod local_writes;
+pub mod property_handlers;
 pub mod untyped_routes;
 
 pub fn register(registry: &mut Registry) {
@@ -32,5 +33,6 @@ pub fn register(registry: &mut Registry) {
     font_family_made::register(registry);
     inheritance_parent::register(registry);
     local_writes::register(registry);
+    property_handlers::register(registry);
     untyped_routes::register(registry);
 }

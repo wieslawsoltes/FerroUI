@@ -5,7 +5,6 @@
 //! first change of the property on, and a start gives it other values. In the property store it is an entry of the
 //! property with the priority of animations, which has a value while it runs.
 
-use crate::animation::animators::Animator;
 use crate::animation::clock_rows::{ClockRow, RowPlace, Tick};
 use crate::animation::easings::Easing;
 use crate::animation::transition_instance::Course;
@@ -35,11 +34,9 @@ pub struct TransitionSteps<T> {
 pub type StepsOf<T> = fn(delay: SignedDuration, from: T, to: T) -> TransitionSteps<T>;
 
 impl<T: Clone> TransitionSteps<T> {
-    /// The steps of an animator.
-    pub fn of<A: Animator<Value = T> + Default>(from: T, to: T) -> Self {
-        Self::by(from, to, |progress, from, to| A::default().interpolate(progress, from, to))
-    }
-
+    /// The steps of a calculation: a function, as an animator has one beside its state (`interpolate_core`). An
+    /// animator that is made for a step has its key frames made and dropped with it, which a program that unwinds
+    /// pays in every frame.
     pub fn by(from: T, to: T, between: fn(f64, &T, &T) -> T) -> Self {
         Self { from, to, between, is_eased: true }
     }

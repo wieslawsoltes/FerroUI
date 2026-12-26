@@ -8,4 +8,4 @@ ferro_transition_class!(
     RelativePointTransition: RelativePoint
 );
 
-transition_by_steps!(RelativePointTransition: RelativePoint, |_, from, to| TransitionSteps::of::<RelativePointAnimator>(from, to));
+transition_by_steps!(RelativePointTransition: RelativePoint, |_, from, to| TransitionSteps::by(from, to, RelativePointAnimator::interpolate_core));

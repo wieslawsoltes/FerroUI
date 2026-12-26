@@ -107,7 +107,7 @@ pub struct Animation {
 struct Interpreted {
     animators: Rc<[Rc<dyn IAnimator>]>,
     animates_visibility: bool,
-    registry: Rc<Registry>,
+    registry: Option<Rc<Registry>>,
     duration: SignedDuration,
     fill_mode: FillMode,
     frames: Vec<FrameSource>,
@@ -127,7 +127,7 @@ impl Interpreted {
         self.duration == animation.duration()
             && self.fill_mode == animation.fill_mode()
             && self.frames.len() == frames.len()
-            && Rc::ptr_eq(&self.registry, &Registry::now())
+            && Registry::is_now(&self.registry)
             && self.frames.iter().zip(frames.iter()).all(|((mode, cue, key_time, key_spline, count), frame)| {
                 let now = frame.setters().snapshot();
                 *mode == frame.timing_mode()
@@ -360,7 +360,7 @@ impl Animation {
                     animates_visibility = true;
                 }
 
-                let Some((type_, factory, is_custom)) = registry.animator_of(setter, property) else {
+                let Some((type_, factory, is_custom)) = Registry::animator_of(&registry, setter, property) else {
                     return reject(subscriptions, AnimationError(no_animator_message(property)));
                 };
                 match setter.value() {

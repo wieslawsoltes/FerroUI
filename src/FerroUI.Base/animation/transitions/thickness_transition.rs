@@ -8,4 +8,4 @@ ferro_transition_class!(
     ThicknessTransition: Thickness
 );
 
-transition_by_steps!(ThicknessTransition: Thickness, |_, from, to| TransitionSteps::of::<ThicknessAnimator>(from, to));
+transition_by_steps!(ThicknessTransition: Thickness, |_, from, to| TransitionSteps::by(from, to, ThicknessAnimator::interpolate_core));

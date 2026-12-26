@@ -8,4 +8,4 @@ ferro_transition_class!(
     ColorTransition: Color
 );
 
-transition_by_steps!(ColorTransition: Color, |_, from, to| TransitionSteps::of::<ColorAnimator>(from, to));
+transition_by_steps!(ColorTransition: Color, |_, from, to| TransitionSteps::by(from, to, ColorAnimator::interpolate_core));

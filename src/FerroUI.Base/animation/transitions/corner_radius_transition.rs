@@ -8,4 +8,4 @@ ferro_transition_class!(
     CornerRadiusTransition: CornerRadius
 );
 
-transition_by_steps!(CornerRadiusTransition: CornerRadius, |_, from, to| TransitionSteps::of::<CornerRadiusAnimator>(from, to));
+transition_by_steps!(CornerRadiusTransition: CornerRadius, |_, from, to| TransitionSteps::by(from, to, CornerRadiusAnimator::interpolate_core));
