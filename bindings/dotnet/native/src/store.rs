@@ -16,7 +16,7 @@ use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
 use crate::shown::{self, Sides};
-use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, OBJECT, Room};
+use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, Room};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
 use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, default_value, ends_with_binding, is_coerced, GivenThere, GivenValues, Hears, Marks};
@@ -276,12 +276,12 @@ pub(crate) fn give_beside(this: &FerroObject, own: u32) {
 /// The property of .NET that gets what a class of FerroUI gives one of its own on an element of .NET. One .NET has not used yet gets it then. Of an
 /// element FerroUI made .NET reads the other one as long as its own has no value. The current value a class gives over one of .NET takes the place of that, as in
 /// one property: .NET reads and hears it, and what .NET gives after it is a change, also when it is what .NET gave before.
-fn back_of(this: &FerroObject, own: &'static FerroProperty) -> Option<&'static StyledProperty<ManagedObject>> {
+pub(crate) fn back_of(this: &FerroObject, own: &'static FerroProperty) -> Option<&'static StyledProperty<ManagedObject>> {
     match KNOWN.with(|known| known.borrow().get(own.id() as usize).map_or(Back::Open, |known| known.back)) {
         Back::Goes(net) => Some(net).filter(|net| is_of_net(this) || has_own(this, net.as_property())),
         Back::Over(net) => {
-            // Most changes are what .NET gives, which is the cheapest to ask.
-            let is_over = !is_taking(this, own) && this.value_is_overridden(own) && has_own(this, net.as_property()) && !shown::is_kept(this, own);
+            // Most elements have no value of .NET there, which is quick to see.
+            let is_over = this.is_set(net.as_property()) && this.value_is_overridden(own) && has_own(this, net.as_property()) && !is_taking(this, own) && !shown::is_kept(this, own);
             is_over.then_some(net)
         }
         Back::Open if is_of_net(this) => {
@@ -413,7 +413,7 @@ pub(crate) fn settled(this: &FerroObject, property: &'static FerroProperty, take
 pub(crate) fn unheard_beside(this: &FerroObject, property: &'static FerroProperty) -> Option<&'static FerroProperty> {
     let has_heirs = || property.inherits() && ferroui_base::language_binding::has_inheritance_children(this);
     let is_given = || this.value_priority(property) == BindingPriority::LocalValue || this.value_is_overridden(property);
-    let (number, own, is_unheard) = if kind_of(property) == OBJECT && is_given() && !has_heirs() { hearing(this, property) } else { return None };
+    let (number, own, is_unheard) = if property.as_styled::<ManagedObject>().is_some() && is_given() && !has_heirs() { hearing(this, property) } else { return None };
     own.filter(|_| number != 0 && is_unheard)
 }
 
@@ -792,7 +792,7 @@ pub(crate) fn hears(this: &FerroObject, property: &'static FerroProperty) -> boo
         return false;
     }
     let (number, own, is_unheard) = hearing(this, property);
-    if number != 0 && !is_unheard || number == 0 && (back_of(this, property).is_some() && !is_taking(this, property) || shown::concerns_net(this, property)) {
+    if number != 0 && !is_unheard || number == 0 && shown::concerns_net(this, property) {
         return true;
     }
     if property.is_direct() && crate::managed_trees::hears_place(this, property) {

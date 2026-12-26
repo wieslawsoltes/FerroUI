@@ -10,7 +10,7 @@ use crate::managed_object::ManagedObject;
 use crate::managed_resources::{managed_object, ValueForm};
 use crate::records::hold as hold_record;
 use crate::slots::{give, Room, OBJECT};
-use crate::store::{deliver_all, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, GIVEN};
+use crate::store::{back_of, deliver_all, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, GIVEN};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, states_going, told_from, wait_for_state, who_moves};
@@ -522,14 +522,14 @@ pub(crate) fn is_current(this: &FerroObject, own: &FerroProperty) -> bool {
 /// Whether .NET's property has only a current value (`SetCurrentValue`) of an object, and who gives FerroUI's its value gave it another one: the current one is over
 /// then, as in one property.
 fn is_over(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> bool {
-    this.value_is_overridden(net) && this.value_priority(net) >= BindingPriority::Inherited && !this.value_is_overridden(own)
+    this.is_set(net) && this.value_is_overridden(net) && this.value_priority(net) >= BindingPriority::Inherited && !this.value_is_overridden(own)
 }
 
-/// Whether a change of FerroUI's property concerns the one of .NET beside it: somebody hears what that shows, or its current value is over. An application may read that also
-/// where nobody hears it.
+/// Whether a change of FerroUI's property concerns the one of .NET beside it: somebody hears what that shows, a class of FerroUI gave it, or its current value is over.
+/// An application may read that also where nobody hears it. What .NET writes itself is neither of the last two.
 pub(crate) fn concerns_net(this: &FerroObject, own: &'static FerroProperty) -> bool {
-    let is_ended = |net| !is_taking(this, own) && is_over(this, net, own);
-    object_beside(own).is_some_and(|net| is_heard(this, net.as_property(), own) || is_ended(net.as_property()))
+    let Some(net) = object_beside(own).map(StyledProperty::as_property) else { return back_of(this, own).is_some() && !is_taking(this, own) };
+    is_heard(this, net, own) || !is_taking(this, own) && (back_of(this, own).is_some() || is_over(this, net, own))
 }
 
 /// FerroUI's property beside one of .NET changed: tells .NET, where somebody hears that one, what it shows now. A change of .NET's own property follows or came
