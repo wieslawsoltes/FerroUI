@@ -128,7 +128,7 @@ jobs:
         with:
           target: test
           cache-key: vello-vrooom
-          apt-packages: "fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji"
+          apt-packages: "fonts-tlwg-loma-otf fonts-noto-cjk fonts-noto-color-emoji"
           vrooom: "true"
           vrooom-profile: ci-fast
       - name: Test ferroui-render3d Tier-2 VROOOM SIMD execution (release & hardened)
