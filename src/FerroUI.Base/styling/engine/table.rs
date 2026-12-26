@@ -8,7 +8,7 @@ use super::compile::{self, all, read, ClassTest, Match, Open, When, READ_NAME, R
 use super::names;
 use crate::styling::style_table::{Rows, SelectorStep};
 use crate::styling::{ControlTheme, SelectorMatchResult};
-use crate::StyledElement;
+use crate::{StyledElement, TypeInfo};
 use smallvec::SmallVec;
 
 /// The style that `^` stands for: a style of the table, the theme itself where that is the first.
@@ -19,11 +19,66 @@ pub(in crate::styling) struct NestedIn<'a> {
     pub row: u32,
 }
 
+/// Whether a step leads to another element.
+fn is_combinator(step: &SelectorStep) -> bool {
+    matches!(step, SelectorStep::Template | SelectorStep::Child | SelectorStep::Descendant)
+}
+
+/// Where the last compound of a selector begins, which is what it asks of the element itself.
+pub(in crate::styling) fn last_compound(steps: &[SelectorStep]) -> usize {
+    steps.iter().rposition(is_combinator).map_or(0, |at| at + 1)
+}
+
+/// What the selectors of a theme ask of one element first: nearly every nested style is for another part of a template, which the class at the beginning
+/// of its last compound says. So an element compares a class for each of these styles, and walks through the steps of those that can be for it.
+pub(in crate::styling) struct First<'a> {
+    theme: &'a ControlTheme,
+    element: &'a StyledElement,
+    class: &'static TypeInfo,
+    /// Whether the theme is for the class, asked once.
+    is_of_theme: Option<bool>,
+}
+
+impl<'a> First<'a> {
+    pub fn new(theme: &'a ControlTheme, element: &'a StyledElement) -> Self {
+        Self { theme, element, class: element.style_key(), is_of_theme: None }
+    }
+
+    /// Whether the selector `steps`, whose last compound begins at `last`, of a style nested in the one with the number `parent` is for no element of
+    /// the class. [`evaluate`] says so too, and reads no more of the element for it.
+    #[inline]
+    pub fn rules_out(&mut self, steps: &[SelectorStep], last: usize, parent: u32) -> bool {
+        match steps.get(last) {
+            Some(SelectorStep::OfType(identity)) => !self.class.identity().is_some_and(|own| std::ptr::eq(own, *identity)),
+            Some(SelectorStep::Is(identity)) => !self.class.derives_from(identity),
+            // `^` in the theme itself; that of a nested style is the selector of another one.
+            Some(SelectorStep::Nesting) if parent == 0 => {
+                let is_of_theme = || compile::theme(self.theme, self.element) >= SelectorMatchResult::Sometimes;
+                !*self.is_of_theme.get_or_insert_with(is_of_theme)
+            }
+            Some(SelectorStep::Or { alternatives }) => alternatives.iter().all(|steps| self.rules_out(steps, last_compound(steps), parent)),
+            _ => false,
+        }
+    }
+
+    /// Whether the walk through the steps says the same of a selector that was ruled out, and reads nothing of the element.
+    pub fn is_right(&self, steps: &[SelectorStep], above: NestedIn) -> bool {
+        let before = compile::begin_reading();
+        let matched = evaluate(steps, self.element, false, above);
+        compile::end_reading(before) == 0 && matched.is_ok_and(|(result, _)| result < SelectorMatchResult::Sometimes)
+    }
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many selectors were walked through for an element.
+    pub(in crate::styling) static WALKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 /// The selector `steps` of a style nested in `above`, for the element or (`at_parent`) its templated parent.
 pub(in crate::styling) fn evaluate(steps: &[SelectorStep], element: &StyledElement, at_parent: bool, above: NestedIn) -> Result<Match, Open> {
     use SelectorMatchResult::*;
-    let is_combinator = |step: &SelectorStep| matches!(step, SelectorStep::Template | SelectorStep::Child | SelectorStep::Descendant);
-    let start = steps.iter().rposition(is_combinator).map_or(0, |at| at + 1);
+    let start = last_compound(steps);
     let mut conditions = Vec::new();
     let result = compound(&steps[start..], element, at_parent, above, &mut conditions)?;
     if result < Sometimes {

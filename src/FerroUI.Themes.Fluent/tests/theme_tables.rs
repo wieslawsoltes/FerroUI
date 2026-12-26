@@ -8,7 +8,7 @@ use ferroui_base::controls::{ResourceDictionary, ResourceKey};
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::styling::testing::{made_styles, setter_as_text, theme_rules_as_text};
 use ferroui_base::styling::{ControlTheme, Setter, StyleBase};
-use ferroui_base::{Ref, StyledElement, TypeInfo, Visual};
+use ferroui_base::{FerroObject, Ref, StyledElement, TypeInfo, Visual};
 use ferroui_controls::{Application, Control, TopLevel, Window};
 
 /// Every style nested in `style`, at any depth, with its setters.
@@ -108,4 +108,87 @@ fn every_control_theme_has_the_rules_of_its_document() {
     // The styles that match nothing of a control and of its template stay data. They are few: a style for a state may match
     // whenever the control gets into the state, so it has a rule from the start.
     assert!(made < nested, "{made} of {nested} nested styles were objects before anybody read them");
+}
+
+/// The control themes that the application has and a document has too: where it is, its key, and both.
+fn themes() -> Vec<(String, Ref<ControlTheme>, Ref<ControlTheme>)> {
+    let application = Application::current().expect("an application");
+    let mut themes = Vec::new();
+    for (path, _) in assets::documents() {
+        if assets::is_excluded(path) || !path.starts_with("/Controls/") || path.ends_with("Controls.xaml") {
+            continue;
+        }
+        let loaded = try_load_document(path).unwrap_or_else(|error| panic!("{path}: {}", describe(&error)));
+        let Some(document) = from_markup_value::<Ref<ResourceDictionary>>(&Some(loaded)) else { continue };
+        for key in document.keys() {
+            let theme = |value| from_markup_value::<Ref<ControlTheme>>(&value);
+            let Some(table) = application.try_get_resource(&key, None).and_then(theme) else { continue };
+            application.resources().merged_dictionaries().add(document.clone().into());
+            let objects = document.try_get_resource(&key, None).and_then(theme).expect("a control theme");
+            application.resources().merged_dictionaries().clear();
+            themes.push((format!("{path} {key:?}"), table, objects));
+        }
+    }
+    themes
+}
+
+/// The class and the name of an element.
+type Kind = (&'static TypeInfo, Option<String>);
+
+/// The kinds of the elements of all templates: a control of each class that has a theme, and what is below it.
+fn kinds(themes: &[(String, Ref<ControlTheme>, Ref<ControlTheme>)]) -> Vec<Kind> {
+    let mut kinds: Vec<Kind> = Vec::new();
+    for (_, table, _) in themes {
+        let target: &'static TypeInfo = table.target_type().expect("a target type");
+        let control = (!target.is_subclass_of(TopLevel::TYPE)).then(|| target.create_instance()).flatten();
+        let window = Window::new();
+        if let Some(control) = control.and_then(|control| control.cast::<Control>()).filter(|control| control.visual_parent().is_none()) {
+            control.set_theme(Some(table.clone()));
+            window.set_content(Some(Control::boxed(&control)));
+        }
+        window.show();
+        let mut below = Vec::new();
+        elements_below(&window, &mut below);
+        for element in below {
+            let kind = (element.get_type(), element.name());
+            if !kinds.iter().any(|known| std::ptr::eq(known.0, kind.0) && known.1 == kind.1) {
+                kinds.push(kind);
+            }
+        }
+        window.close();
+    }
+    kinds
+}
+
+#[test]
+fn every_kind_of_element_has_the_rules_of_the_documents_from_every_control_theme() {
+    let _app = start_themed_application();
+    let themes = themes();
+    let kinds = kinds(&themes);
+    // An element of each kind that no template made: it has what a template gives it from here, or nothing of it.
+    let element = |kind: &Kind| kind.0.create_instance().and_then(|made| made.cast::<StyledElement>()).filter(|made| made.name().is_none());
+    let (mut compared, mut found) = (0, 0);
+    for (of, table, objects) in &themes {
+        let target: &'static TypeInfo = table.target_type().expect("a target type");
+        let Some(control) = (!target.is_subclass_of(TopLevel::TYPE)).then(|| target.create_instance()).flatten().and_then(|made| made.cast::<StyledElement>()) else { continue };
+        for kind in &kinds {
+            let Some(element) = element(kind) else { continue };
+            let mut same = |what: &str| {
+                for is_of_parent in [false, true] {
+                    let rules = theme_rules_as_text(table, &element, is_of_parent);
+                    assert_same("the rules", &format!("{of} for {} {:?}, {what}", kind.0.name(), kind.1), &rules, &theme_rules_as_text(objects, &element, is_of_parent));
+                    compared += 1;
+                    found += rules.len();
+                }
+            };
+            same("without a name, of no template");
+            element.set_templated_parent(&control);
+            same("without a name");
+            element.set_name(kind.1.clone());
+            same("named after it was asked for");
+            element.set_templated_parent(None::<Ref<FerroObject>>);
+            same("named, of no template");
+        }
+    }
+    assert!(kinds.len() > 60 && compared > 40_000 && found > 4_000, "{} kinds, {compared} lists were compared with {found} rules", kinds.len());
 }
