@@ -20,7 +20,7 @@ use ferroui_base::platform::storage::{
     FilePickerOpenOptions, ILauncher, IStorageItem, IStorageProvider, NoopStorageProvider,
 };
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::server::ServerCompositionVisual;
+use ferroui_base::rendering::composition::server::{OwnDrawing, ServerCompositionDrawListVisual, ServerCompositionVisual};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::utilities::UriRef;
 use ferroui_base::{BoxedValue, CornerRadius, FerroLocator, Rect, Ref, Size};
@@ -669,7 +669,12 @@ fn border_composition_visual_sends_the_corner_radius_to_the_server() {
     let server_corner_radius = || {
         let visual = target.composition_visual().expect("the border is attached to a composited tree");
         let server = visual.compositor().server().get::<ServerCompositionVisual>(visual.server()).unwrap();
-        server.content_as::<ServerBorderVisual>().expect("the server visual is a border visual").corner_radius()
+        // One without corners is the draw list visual it draws as, for all that the compositor asks.
+        let has_corners = server.content_as::<ServerBorderVisual>().is_some();
+        assert_eq!(!has_corners, server.content_as::<ServerCompositionDrawListVisual>().is_some());
+        assert_eq!(has_corners, server.content().draws_by_size());
+        assert_eq!(has_corners, server.content().own_drawing() == OwnDrawing::Unknown);
+        server.content_as::<ServerBorderVisual>().map_or(CornerRadius::default(), ServerBorderVisual::corner_radius)
     };
     assert_eq!(CornerRadius::uniform(4.0), server_corner_radius());
 

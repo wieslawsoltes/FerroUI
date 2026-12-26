@@ -1,6 +1,6 @@
 use ferroui_base::platform::{IDrawingContextImpl, LtrbRect};
 use ferroui_base::rendering::composition::server::{
-    IServerVisualContent, ServerCompositionDrawListVisual, ServerCompositionVisual, ServerDrawItems,
+    IServerVisualContent, OwnDrawing, ServerCompositionDrawListVisual, ServerCompositionVisual, ServerDrawItems,
     ServerVisualRenderContext,
 };
 use ferroui_base::rendering::composition::transport::{BatchStreamReader, BatchStreamWriter, IRegisterForSerialization};
@@ -107,9 +107,27 @@ impl ServerBorderVisual {
     pub(crate) fn corner_radius(&self) -> CornerRadius {
         self.corner_radius.get()
     }
+
+    /// The draw list visual it is as long as it has no corners. It draws and cuts as one then, and the compositor does for it what it does for one: it moves
+    /// its pixels when it is scrolled, and does not draw it again for another size (sections 9.131 and 9.152).
+    fn without_corners(&self) -> Option<&ServerCompositionDrawListVisual> {
+        (self.corner_radius.get() == CornerRadius::default()).then_some(&self.draw_list)
+    }
 }
 
 impl IServerVisualContent for ServerBorderVisual {
+    fn own_drawing(&self) -> OwnDrawing {
+        self.without_corners().map_or(OwnDrawing::Unknown, |list| list.own_drawing())
+    }
+
+    fn draws_by_size(&self) -> bool {
+        self.without_corners().is_none()
+    }
+
+    fn release_gpu_resources(&self) {
+        self.draw_list.release_gpu_resources();
+    }
+
     fn deserialize_changes_core(
         &self,
         visual: &ServerCompositionVisual,
@@ -162,6 +180,9 @@ impl IServerVisualContent for ServerBorderVisual {
     }
 
     fn as_any(&self) -> &dyn Any {
-        self
+        match self.without_corners() {
+            Some(list) => list,
+            None => self,
+        }
     }
 }
