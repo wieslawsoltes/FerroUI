@@ -80,11 +80,14 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_vello_active_tile_mask_words_view(0, std::ptr::null_mut()) } < 0, "ferro_vello_active_tile_mask_words_view");
     assert!(unsafe { ferro_mip_levels_blended(0, std::ptr::null_mut()) } < 0, "ferro_mip_levels_blended");
     assert!(unsafe { ferro_path_measure_length(0, std::ptr::null_mut()) } < 0, "ferro_path_measure_length");
-    assert!(unsafe { ferro_summary_phase(0, 0, std::ptr::null_mut()) } < 0, "ferro_summary_phase");
+    assert!(unsafe { ferro_vrooom_perf_telemetry_from_env(std::ptr::null_mut()) } < 0, "ferro_vrooom_perf_telemetry_from_env");
 }
 
 #[test]
 fn generated_functions_1() {
+    assert!(unsafe { ferro_vrooom_perf_telemetry_is_active(0, std::ptr::null_mut()) } < 0, "ferro_vrooom_perf_telemetry_is_active");
+    assert!(unsafe { ferro_vrooom_perf_telemetry_format_line(0, std::ptr::null_mut(), -1, std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vrooom_perf_telemetry_format_line");
+    assert!(unsafe { ferro_summary_phase(0, 0, std::ptr::null_mut()) } < 0, "ferro_summary_phase");
     assert!(unsafe { ferro_summary_report(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_summary_report");
     assert!(ferro_scope_set_bytes(0, 0) < 0, "ferro_scope_set_bytes");
     assert!(unsafe { ferro_vello_scene_pixel_rect_intersect(std::ptr::null(), zeroed(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_vello_scene_pixel_rect_intersect");

@@ -230,3 +230,10 @@
 229	method ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::current_sync_mode
 230	method ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::active_tile_count
 231	method ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::tile_slot
+232	enum ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode
+233	function ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::select_wayland_wsi_transport
+234	enum ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle
+235	method ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::bind
+236	method ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::can_present_on
+237	method ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::dispose_vulkan
+238	method ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::destroy_wl_surface

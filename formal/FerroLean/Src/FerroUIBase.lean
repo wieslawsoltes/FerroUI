@@ -20,6 +20,7 @@ import FerroLean.Src.FerroUIBase.DataPart02
 import FerroLean.Src.FerroUIBase.Diagnostics
 import FerroLean.Src.FerroUIBase.DiagnosticsFiles
 import FerroLean.Src.FerroUIBase.DispatcherPriorityAtomicity
+import FerroLean.Src.FerroUIBase.ExternalMemoryHandles
 import FerroLean.Src.FerroUIBase.Ieee754AndConcurrency
 import FerroLean.Src.FerroUIBase.Input
 import FerroLean.Src.FerroUIBase.InputFilesPart01

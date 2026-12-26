@@ -1052,6 +1052,46 @@ pub unsafe extern "C" fn ferro_path_measure_length(this: FerroHandle, out: *mut 
     })
 }
 
+/// Calls `ferroui_vello::perf::VrooomPerfTelemetry::from_env` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vrooom_perf_telemetry_from_env(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_vello::perf::VrooomPerfTelemetry::from_env();
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::perf::VrooomPerfTelemetry>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::perf::VrooomPerfTelemetry::is_active` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vrooom_perf_telemetry_is_active(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::perf::VrooomPerfTelemetry, _>(this, |receiver| {
+            let result = ::ferroui_vello::perf::VrooomPerfTelemetry::is_active(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_vello::perf::VrooomPerfTelemetry::format_line` (generated; see `include/ferroui_vello.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_vrooom_perf_telemetry_format_line(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let present = unsafe { shim::optional_out(present) };
+        ::ferroui_capi_base::opaque::with::<::ferroui_vello::perf::VrooomPerfTelemetry, _>(this, |receiver| {
+            let result = ::ferroui_vello::perf::VrooomPerfTelemetry::format_line(receiver);
+            buffer.set_optional(result.as_deref(), present)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_vello::perf::Summary::phase` (generated; see `include/ferroui_vello.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_summary_phase(this: FerroHandle, phase: i32, out: *mut FerroHandle) -> FerroStatus {

@@ -11745,3 +11745,4 @@
 11744	method ferroui_base::PixelRegion::difference_ltrb
 11745	method ferroui_base::PixelRegion::xor_rect
 11746	method ferroui_base::PixelRegion::op_into
+11747	assoc_const ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD

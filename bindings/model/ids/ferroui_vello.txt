@@ -169,3 +169,7 @@
 168	method ferroui_vello::VelloActiveTileMask::active_tile_ratio
 169	method ferroui_vello::VelloActiveTileMask::is_tile_active
 170	method ferroui_vello::VelloActiveTileMask::words
+171	struct ferroui_vello::perf::VrooomPerfTelemetry
+172	constructor ferroui_vello::perf::VrooomPerfTelemetry::from_env
+173	method ferroui_vello::perf::VrooomPerfTelemetry::is_active
+174	method ferroui_vello::perf::VrooomPerfTelemetry::format_line
