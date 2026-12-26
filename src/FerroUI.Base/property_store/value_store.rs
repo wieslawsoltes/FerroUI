@@ -1568,13 +1568,16 @@ impl ValueStore {
         priority: BindingPriority,
     ) {
         frame.add_entry(entry.clone());
-        let effective = self.get_or_add_effective_value(owner, property);
-        // Deviation (DEVIATIONS.md, Styling): a value weaker than the one there is waits in its frame. The entry that gives the value stays, and goes on
-        // following its source.
-        if priority > effective.base_priority() {
-            return;
-        }
-        effective.set_and_raise(owner, &entry, priority);
+        let effective = match self.get_or_promote_effective_value(owner, property) {
+            // Deviation (DEVIATIONS.md, Styling): a value weaker than the one there is waits in its frame. The entry that gives the value stays, and goes
+            // on following its source.
+            Some(existing) if priority > existing.base_priority() => return,
+            Some(existing) => {
+                existing.set_and_raise(owner, &entry, priority);
+                existing
+            }
+            None => self.add_effective_value_and_raise(owner, property, &entry, priority),
+        };
         if effective.priority() != priority && self.has_style() {
             // The entry is noted under an animation, which gives the value.
             effective.came_without_a_look();
@@ -2510,8 +2513,7 @@ impl ValueStore {
         if self.has_style() && self.waits_for_its_rule(entry) {
             return;
         }
-        let effective = self.create_and_add_effective_value(owner, property);
-        effective.set_and_raise(owner, entry, priority);
+        let effective = self.add_effective_value_and_raise(owner, property, entry, priority);
         if (self.has_style() || self.has_style_frames()) && !self.is_first_animation(entry, priority) && !self.is_given_by_a_look(property, entry) {
             effective.came_without_a_look();
         }
@@ -2941,7 +2943,7 @@ impl ValueStore {
     ) -> EffectiveValueRef {
         debug_assert!(priority < BindingPriority::Inherited);
         let effective = self.create_and_add_effective_value(owner, property);
-        effective.set_and_raise(owner, entry, priority);
+        effective.begin_and_raise(owner, entry, priority);
         effective
     }
 
@@ -3153,11 +3155,7 @@ impl ValueStore {
                         {
                             match &current {
                                 Some(current) => current.set_and_raise(owner, &entry, priority),
-                                None => {
-                                    let created = self.create_and_add_effective_value(owner, property);
-                                    created.set_and_raise(owner, &entry, priority);
-                                    current = Some(created);
-                                }
+                                None => current = Some(self.add_effective_value_and_raise(owner, property, &entry, priority)),
                             }
                         }
                     }

@@ -57,6 +57,13 @@ name or at the templated parent serves every element of the kind. It joins the l
 (`join`, cached by the facts and the lists), and keeps the
 last lists asked for in `LAST`, found with one comparison, or up to four: the place of a question follows from the address of
 a type, which changes with every link and every start, so kinds of elements that have the same place are kept beside each other (`Table`).
+More places for the few kinds that find none were counted in three forms (up to 16 comparisons; a mark of one byte for each place, eight looked at at once;
+the usual place first and the marks behind it): the small cases of an element that comes took 6 to 16 % more instructions with the first, 4 to 9 % with the
+second and 3 to 8 % with the third, and all 147 cases 0.5 to 0.9 % on average. So it stays at four: what a kind without a place costs is one question more, and it is rare.
+
+The facts are worked out once for a question and handed on from list to list. A list says in which forms it has rules (`OfList::ways`: read without
+the name and the templated parent, with one of them, with both), and only those are looked for. A list that has to be made can run code of a program,
+which may change the name, the templated parent and the style key, so what comes behind it works the facts out anew.
 
 **Lists that say nothing about an element.** A template whose root has styles of its own (`Border.Styles`
 for one part) makes a list for each instance of the control. If that list were one of those every part is
@@ -66,7 +73,8 @@ application's and no theme's) is left out for an element whose style key none of
 inside or inside another one is never left out). The rules are the same with it and without it: it has
 none for the element. What such a list changes later is forgotten for the lists it is in
 (`forget_last_of`), and a host that is in no tree tells nobody when it gets styles: nothing below it
-has kept who its hosts are (`StyledElement::style_scope`). Above an element is its styling parent, from which
+has kept who its hosts are (`StyledElement::style_scope`). In a tree it tells where somebody at or below it has asked
+for a scope (`may_have_scopes_below`), so a style that comes to a panel nobody asked about concerns nobody. Above an element is its styling parent, from which
 it inherits values: for the content of a control that is the presenter in the template and not the control,
 its logical parent (`StyledElement::scope_above`). When an element in a tree gets another styling parent, its
 scope is asked for anew, and only if it is another one is what those below it keep forgotten
@@ -98,7 +106,11 @@ bit (`names.rs`); a condition is a mask test.
 **Control themes that are data.** The markup compiler writes a control theme as a table: setters, and nested styles with
 their selectors as steps. The engine reads the steps (`engine/table.rs`) with the walk of `compile.rs` and the same facts, and
 has a nested style made an object only when it matches an element of the kind or is open
-(`StyleSource::matching`). When somebody read the nested styles as objects, or changed a selector, the engine asks the objects
+(`StyleSource::matching`). Most nested styles are for another part of the template, and what a selector asks of the
+element itself begins at its last compound, nearly always with a class. A row keeps that place, and an element
+compares the class there before anybody walks through the steps (`First`); a build with assertions walks through
+them all the same and compares. A step that asks for a property is taken apart as the node of a selector is (`split`,
+below): the rest is answered with the list of rules, and the property is asked at each element. When somebody read the nested styles as objects, or changed a selector, the engine asks the objects
 from then on. Both ways give the same rules; `docs/xaml-themes.md`, section 2.6, says what is made when.
 
 **Open rules.** A selector that reads more than the facts and the classes (other elements, a position,
@@ -120,7 +132,8 @@ What is left has an activator, and tells the element when the property or the pl
   property does not inherit, notify, or coerce is *plain*: elements read it from the state without an
   effective value.
 - *own* (`EntryKind::Own`): a value each element makes for itself (a binding, a template, a value
-  looked up by key). The property is *kept*: it goes through an effective value at the element.
+  looked up by key). The property is *kept*: it goes through an effective value at the element. The only effective value
+  and the only frame of an element are in the block that it has for such things, without one of their own (`Placed`, `Few`).
 - *animations* of the style (`Rule::animations`), which run at each element while the rule is on.
 
 **A rule set** sorts its rules by rank (`FramePriority`, the order in which the original inserts
@@ -132,7 +145,9 @@ make themselves, which rules are open, and whether any rule is animated.
 **A state** is the on bits of the rules and, for each property a rule gives, the winner: the strongest
 rule that is on and has the property. States are made on demand from a key (the classes of the
 element and of its templated parent that the rules test, the bits of the open rules) and cached in
-the set.
+the set. Where the classes of the element alone decide, as in nearly every set, the key is one number.
+A state has no copy of a value: the winner is kept once, with the rule or with the resource that was
+found, and the state points to it. Two states of a control differ in a few values and share the others.
 
 **An edge** lists the properties whose value or giver changes between two states, each with its old
 and new winner and its *place*: where the look of the original would meet it. Two kinds:
@@ -153,7 +168,8 @@ first time. An edge also keeps, per place, the presence bits of the values still
 2. Where frames of the element itself give properties that change (the bindings of a template to its
    parts), it puts the changes in the order of the original (`in_reference_order`).
 3. It tells each change in order (`tell`). A plain property is announced with its old and new value; a
-   kept property gets its effective value from the giver at its place (`tell_kept`); anything else is
+   kept property gets its effective value from the giver at its place (`tell_kept`), and the first value of one is written
+   as any other, being its own base value from the beginning (`begin_and_raise`); anything else is
    decided by a look at that property alone (`reevaluate_effective_value`).
 4. While it tells, the element is *going* (`Going`): a handler that changes the element's classes or
    styles meanwhile is taken into the rest of the telling (`go_on_the_way`, `was_diverted`), as the
@@ -229,7 +245,8 @@ comes, so neither asks for it again. A look at the property is left where a valu
 animation, while the styles of the element change, and where another animation of the property runs.
 
 **Values that end.** Where no rule of the state and no frame gives a property any more, a look would
-meet nothing: the value ends without one (`tell_lost_value`).
+meet nothing: the value ends without one (`tell_lost_value`), also where the element loses its last rules and has no state
+after it.
 
 **Local values over a style.** A value set on the element itself lies in a slot of the element, over
 what the state gives. When it is cleared, the value of the style returns without a look:
@@ -272,7 +289,10 @@ gave the element another state or a frame meanwhile.
 
 Most of those setters give a new element its first value: nobody else has one for the property. Then the
 setter is asked and its value told in one step (`tell_first`). The place of the entry follows from the
-rule and the place of the setter in it, so no entry is searched for either (`StyleSet::own_entry`).
+rule and the place of the setter in it, so no entry is searched for either (`StyleSet::own_entry`). The entry
+of a source or a template takes one look at the entries that are there (`framed_rule_entry`): for the same one, for the
+frame that the other sources of the rule have, and for its place among them. Making it runs nothing. The source begins,
+and the template is built, when the entry is asked for its value, setter by setter.
 
 Changes whose value comes from the state alone need nothing of the element, and are told one after the
 other in the order of the edge, together with the first values. The general order, with a place for each
@@ -296,7 +316,8 @@ its rules. The first state and the last one, in one step, ask the same.
 nothing was made of since its last change has nothing to look for (`Known::touched`), so several styles that
 come one after the other cost one search, and a style that comes to a list nobody asked, none. The table of
 the last answers has for each list the places it is at (`Last::note`): what goes is found by them and not by
-asking every place.
+asking every place. All else there is of a list has one place in one table (`OfList`: its rules for each kind of element, the
+joined lists it is in, the themes based on it, and the sets that know others by it), so it is found and taken out at once.
 
 **The presence bits only grow where they can.** An element that comes to a state with all the properties
 of the one before adds the bits of the new state to its own. They are made anew only where a property
@@ -353,7 +374,9 @@ theme variant where it was found, is not looked up again when the element is att
 - **Class tests** of activators compare bits (`ClassMatch`, shared by a selector): one mask test instead
   of comparing names, with the name comparison kept where a class is named twice. The match keeps what
   the engine compiles of its names (`ClassNumbers`), and a selector gives the engine its element name
-  once: the number of a class and a given name last for the life of the thread.
+  once: the number of a class and a given name last for the life of the thread. A selector that names no class has
+  no match at all (`class_match`). The numbers are found by the text of the name read as four words, and compared
+  with them (`names.rs`); the few of more than 32 bytes are in a sorted list.
 - **Looks of combined activators** (`and`, `or`, `not`, and those of container queries): a look at
   the element's state looks at each input once and takes its answer from those looks; an evaluation
   after it would read every input a second time and find the same.

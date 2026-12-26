@@ -196,6 +196,12 @@ fn both_not_a_number<T: 'static>(a: &T, b: &T) -> bool {
     false
 }
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How often a value was asked where it has one of a type.
+    pub(crate) static PLACES_ASKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 impl dyn AnyValue {
     /// The contained value as [`Any`], for downcasting.
     #[inline]
@@ -211,6 +217,8 @@ impl dyn AnyValue {
     /// value itself is asked first, so a value of the type is found with one call through its table.
     #[inline(never)]
     pub(crate) fn place_of(&self, id: TypeId) -> *const () {
+        #[cfg(test)]
+        PLACES_ASKED.set(PLACES_ASKED.get() + 1);
         let own: &dyn Any = self;
         if own.type_id() == id {
             return std::ptr::from_ref(own).cast();

@@ -1525,7 +1525,7 @@ impl StyledElement {
         if self.apply_known_styles(None) {
             return Ok(true);
         }
-        let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
+        let has_own_styles = self.has_styles_for_itself() && self.styles().has_any_rules();
         if !has_own_styles
             && !self.templated_parent.is_some()
             && self.implicit_theme_known.get()
@@ -1741,6 +1741,13 @@ impl StyledElement {
         self.styles_applied.set(true);
     }
 
+    /// Whether the element has styles of its own that can be for the element itself. Those that a panel or a control has are for what is below it, most of
+    /// the time: it is styled as one like it without them then, and nothing is made of its list for it.
+    #[inline]
+    fn has_styles_for_itself(&self) -> bool {
+        self.rare.get().and_then(|rare| rare.styles.get()).is_some_and(|styles| styles.count() > 0 && styles.speaks_to(self.style_key()))
+    }
+
     /// Applies what is not applied yet in one step, where an element like this one was given its rules before and has no styles of its own: it is given
     /// the same, and nothing above it is asked again. Whether that was so; [`apply_shared_styles`](Self::apply_shared_styles) finds the same for all
     /// others, one after the other. `attached`: the subtree it is attached with, which knows what is above it.
@@ -1844,6 +1851,13 @@ impl StyledElement {
         self.others_inherit.set(true);
     }
 
+    /// Whether anybody below the element may keep a scope that says whether the element has styles: nobody does where it is in no tree, and none was asked
+    /// for at the element itself, as one that keeps a scope has a styling parent that keeps one. A root keeps none, whoever asked.
+    #[cfg(not(feature = "language-binding"))]
+    pub(crate) fn may_have_scopes_below(&self) -> bool {
+        self.logical_root.is_some() && (self.style_scope.get() != 0 || self.is_logical_root())
+    }
+
     /// The scope of the styles at the element, while it is in a tree.
     #[cfg(not(feature = "language-binding"))]
     fn style_scope(&self) -> Option<u32> {
@@ -1924,7 +1938,7 @@ impl StyledElement {
     /// Gives the element the rules of what is not applied yet (its theme, the theme of its templated parent, the styles
     /// in scope) as a set that all elements like it share, and marks it as applied. What the engine can not share stays
     /// as it is, to be applied style by style. `hosts`: the hosts above the element that have styles, the outermost
-    /// first, and whether the element has some itself.
+    /// first, and whether the element has some for itself.
     fn apply_shared_styles(&self, hosts: Option<(&[StyleHostRef], bool)>) {
         if !engine::is_enabled() {
             return;
@@ -1962,7 +1976,7 @@ impl StyledElement {
                     all = self.hosts_above();
                     all.retain(|host| speaks(host));
                 }
-                (&*all, self.is_styles_initialized() && self.styles().count() > 0)
+                (&*all, self.has_styles_for_itself())
             }
         };
         let give = |asked: engine::Asked| {

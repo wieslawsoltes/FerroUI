@@ -12,7 +12,7 @@
 //! listen from then on. Mostly that is the order of a look, and nothing is written down. An element whose classes turned since, or whose template or local
 //! value hid one of the setters, has the state of a set that knows the order ([`History`]), which it shares with those that came the same way.
 
-use super::set::{is_on, set_on, Edge, EntryKind, On, Rule, RuleEntry, StateRef, StyleSet, StyleState};
+use super::set::{is_on, set_on, Edge, EntryKind, On, Rule, RuleEntry, StateRef, StyleSet, StyleState, Winner};
 use crate::controls::resource_preview;
 use crate::controls::shared_lookups::{version, Looked};
 use crate::data::{BindingBase, ResourceFound};
@@ -97,6 +97,12 @@ impl IValueEntry for FoundEntry {
     fn unsubscribe(&self) {}
 }
 
+/// A found resource of a set, and what the states of the set have of it.
+pub(crate) struct FoundValue {
+    entry: Rc<FoundEntry>,
+    given: Winner,
+}
+
 /// The order in which the setters of resources first gave the elements of a set a value.
 pub(crate) struct History {
     /// The numbers of the setters.
@@ -111,7 +117,7 @@ pub(crate) struct History {
 pub(crate) enum Found {
     /// The resources found so far, beside [`StyleSet::resources`]: none for a setter that gave no value yet. And the order in which they were told:
     /// none where those that give a value now are all that ever did, in the order of a look.
-    Shared(Rc<StyleSet>, Box<[Option<Rc<FoundEntry>>]>, Option<History>),
+    Shared(Rc<StyleSet>, Rc<[Option<FoundValue>]>, Option<History>),
     /// Each element keeps what its setters find.
     Alone(Rc<StyleSet>),
 }
@@ -184,11 +190,21 @@ impl StyleSet {
         Some((at, &self.resources[at]))
     }
 
-    fn found_at(&self, at: usize) -> Option<&Rc<FoundEntry>> {
+    fn found_value(&self, at: usize) -> Option<&FoundValue> {
         match &self.found {
             Some(Found::Shared(_, entries, _)) => entries[at].as_ref(),
             _ => None,
         }
+    }
+
+    fn found_at(&self, at: usize) -> Option<&Rc<FoundEntry>> {
+        self.found_value(at).map(|found| &found.entry)
+    }
+
+    /// What the setter of a rule gives with the resource that was found.
+    pub(super) fn found_winner(&self, rule: u32, place: u32) -> Option<&Winner> {
+        let (at, _) = self.resource(rule, place)?;
+        self.found_value(at).map(|found| &found.given)
     }
 
     /// The value found for the setter of a rule.
@@ -288,13 +304,17 @@ impl StyleSet {
             return set;
         }
         // One value has one entry, by which two states are compared.
-        let entry = |(at, wanted): (usize, Wanted)| match wanted {
-            Wanted::Nothing => None,
-            Wanted::Known(known) => Some(known),
-            Wanted::Value(value) => {
-                let known = self.alive().find_map(|set| set.found_at(at).filter(|entry| is_same(&entry.value, &value)).cloned());
-                Some(known.unwrap_or_else(|| Rc::new(FoundEntry { property: self.resources[at].property, value })))
-            }
+        let entry = |(at, wanted): (usize, Wanted)| {
+            let entry = match wanted {
+                Wanted::Nothing => return None,
+                Wanted::Known(known) => known,
+                Wanted::Value(value) => {
+                    let known = self.alive().find_map(|set| set.found_at(at).filter(|entry| is_same(&entry.value, &value)).cloned());
+                    known.unwrap_or_else(|| Rc::new(FoundEntry { property: self.resources[at].property, value }))
+                }
+            };
+            let priority = self.rules[self.resources[at].rule as usize].priority;
+            Some(FoundValue { given: Winner::new(entry.property, entry.clone(), entry.value.clone(), priority, true), entry })
         };
         let entries = wanted.into_iter().enumerate().map(entry).collect();
         let set = self.make_with(Found::Shared(self.clone(), entries, None));

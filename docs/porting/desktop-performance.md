@@ -12429,6 +12429,31 @@ The content in the way of a compiled theme, `TemplateContents.produce_content`, 
 
 The other lines of the bindings are within 0.4 % of what they were, but for `compiled_binding_source_comes_and_goes`, which takes one of two numbers 0.7 % apart from run to run, and `fire_local_value_bindings` (2 % less). "Before" has the parts of sections 9.r9-pixels-4, 5 and 7 already. The count was made without the rule for an expression that gives its value to no property; that question comes with the first value of an expression alone.
 
+### 9.r8-styles-1 Filters, facts, types and names: the cases that seemed dearer
+
+The style benchmark was counted with the program as it ships, 147 cases in three turns, with the engine of the original in the same program. After the five
+steps that make lists of rules cheaper to find (the filter, the facts of an element, properties, types and the names of classes) no case is above the engine of
+the original by more than the turns of one program differ. Two cases of an element that leaves are one and two instructions above it: a border, 1,508 / 1,510,
+and a content presenter, 2,139 / 2,140.
+
+Nine cases were above the state before the steps in all three turns, against 57 below it. By chance alone about seven would be, so these nine were counted in ten
+more turns of a process of their own. Instructions for each element, the middle of ten turns with the least and the most of them:
+
+| Case | Engine of the original | Before the steps | With them |
+|---|---:|---:|---:|
+| `selector: nested 2 deep, attach` | 7,274 | 2,225 (2,210 to 2,243) | 2,218 (2,202 to 2,253) |
+| `selector: descendant of a class at 10 levels, match` | 18,812 | 11,769 (11,758 to 11,819) | 11,782 (11,748 to 11,820) |
+| `selector: descendant of a class at 50 levels, match` | 60,356 | 35,579 (35,535 to 35,608) | 35,615 (35,572 to 35,646) |
+| `selector: descendant of a class at 50 levels, no match` | 51,962 | 34,460 (34,427 to 34,476) | 34,479 (34,452 to 34,523) |
+| `two styles: the weaker after the stronger` | 9,655 | 5,341 | 5,249 |
+| `two styles: the stronger after the weaker` | 10,391 | 6,427 | 6,335 |
+| `style: added to a panel` | 7,048 | 5,162 (5,147 to 5,162) | 5,100 (5,100 to 5,146) |
+| `style: added to the window` | 7,051 | 5,164 (5,163 to 5,167) | 5,149 (5,148 to 5,164) |
+| `attach: ContentPresenter` | 6,543 | 5,396 (5,393 to 5,400) | 5,394 (5,393 to 5,394) |
+
+None is above in every turn. The engine of the original was counted in the turns of all cases, where a process has more behind it, which adds a few percent to
+both engines. A case with a place in a table of the engine differs from start to start, as the place follows from the address of a type or an element.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

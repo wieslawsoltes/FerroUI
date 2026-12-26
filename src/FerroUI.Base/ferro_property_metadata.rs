@@ -145,7 +145,7 @@ pub type CoerceValueCallback<T> = Rc<dyn Fn(&FerroObject, T) -> T>;
 /// two-value algorithm require only the public metadata's `Clone` bound.
 pub(crate) struct CoercionOperations<T> {
     pub(crate) equals: fn(&T, &T) -> bool,
-    pub(crate) notify_value_changed: fn(&EffectiveValue<T>, &FerroObject, T),
+    pub(crate) notify_value_changed: fn(&EffectiveValue<T>, &FerroObject, T) -> bool,
     pub(crate) notify_base_value_changed: fn(&EffectiveValue<T>, &FerroObject),
 }
 

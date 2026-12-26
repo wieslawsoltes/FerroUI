@@ -283,13 +283,18 @@ fn data_of(value: &BoxedValue) -> *const () {
 /// Whether a value can be given as it is: it is of the value type and valid, and for a property that takes any value it
 /// is neither one of the marks that mean something to a binding nor one that is unpacked first.
 fn fits(property: &'static FerroProperty, value: &BoxedValue) -> bool {
-    if !property.is_valid_value((**value).as_any()) {
+    let held = (**value).as_any();
+    if !property.is_valid_value(held) {
         return false;
     }
-    match (**value).downcast_ref::<Option<BoxedValue>>() {
-        Some(Some(value)) => ValueTypes::is_plain(value),
-        Some(None) => true,
-        None => (**value).downcast_ref::<BoxedValue>().is_none_or(ValueTypes::is_plain),
+    // Asked for its type once: few values are of a type for any.
+    let id = held.type_id();
+    if !ValueTypes::is_untyped(id) {
+        return true;
+    }
+    match held.downcast_ref::<Option<BoxedValue>>() {
+        Some(value) => value.as_ref().is_none_or(ValueTypes::is_plain),
+        None => held.downcast_ref::<BoxedValue>().is_none_or(ValueTypes::is_plain),
     }
 }
 
@@ -380,7 +385,7 @@ impl ValueStore {
     /// the template that goes this way has the same order, so it is made once.
     #[inline]
     pub(super) fn in_order_of_template(&self, edge: Rc<Edge>, to: Option<&StyleState>) -> Rc<Edge> {
-        if self.has_template_part() && edge.changes.len() != edge.all_from { self.with_places_of_template(edge, to) } else { edge }
+        if self.has_template_part() && edge.changes.len() != edge.all_from() { self.with_places_of_template(edge, to) } else { edge }
     }
 
     #[inline(never)]
@@ -396,7 +401,7 @@ impl ValueStore {
                 index.map(|index| (place, 0, index))
             };
             let (places, order) = Self::told_order(edge, to, of_list);
-            let (alone, together) = edge.changes.split_at(edge.all_from);
+            let (alone, together) = edge.changes.split_at(edge.all_from());
             let is_same = order.iter().enumerate().all(|(at, index)| *index as usize == at && places[at].0 == together[at].place);
             (!is_same).then(|| {
                 let mut changes = alone.to_vec();
@@ -405,7 +410,7 @@ impl ValueStore {
                     change.place = places[*index as usize].0;
                     change
                 }));
-                Edge::new(changes.into(), edge.all_from, edge.looks_at_all)
+                Edge::new(changes.into(), edge.all_from(), edge.looks_at_all)
             })
         })
     }

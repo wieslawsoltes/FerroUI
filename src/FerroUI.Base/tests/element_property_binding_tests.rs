@@ -276,3 +276,32 @@ fn an_expression_that_has_ended_has_no_handler_at_the_source() {
     made.update_target();
     assert_eq!(ended, Rc::weak_count(&made));
 }
+
+test_class!(Narrow: Bound);
+
+/// What a property has while a binding gives it no value is in one box for all bindings, and they keep nothing of it.
+#[test]
+fn bindings_without_a_value_give_the_one_box_of_the_default_value() {
+    use crate::data::core::UntypedBindingExpression;
+    crate::property_store::undisturbed(1, || {
+        let scope = Rc::new(NameScope::new());
+        scope.complete();
+        let property = Bound::title_property().as_property();
+        let bound = [Narrow::new(), Narrow::new()].map(|target| {
+            let made = target.bind_binding(property, &*binding(path(&scope, Named::text_property().as_property()), BindingPriority::Style, false));
+            (target, made)
+        });
+        let value = |at: usize| {
+            let expression: &dyn std::any::Any = &*bound[at].1;
+            expression.downcast_ref::<BindingExpression>().expect("the general expression").base().get_value_or_default().expect("the default value")
+        };
+        let first = value(0);
+        assert_eq!(first.downcast_ref::<Option<String>>(), Some(&Some(s("title"))));
+        let mut same = false;
+        assert_eq!(crate::styling::bench::harness::asked_by(|| same = Rc::ptr_eq(&first, &value(1))), (0, 0));
+        assert!(same, "one box for both");
+        // Deviation (DEVIATIONS.md, Bindings): the default value is the one there is now.
+        Bound::title_property().override_default_value::<Narrow>(Some(s("other")));
+        assert_eq!(value(0).downcast_ref::<Option<String>>(), Some(&Some(s("other"))));
+    });
+}

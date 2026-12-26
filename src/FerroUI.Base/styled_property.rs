@@ -828,7 +828,7 @@ impl PropertyRoutes for StyledRoutes {
     }
 
     fn route_get_default_value(&'static self, type_: &'static TypeInfo) -> BoxedValue {
-        self.codec().default_value_boxed(type_)
+        crate::property_store::shared_boxes::default_value(self.property(), type_)
     }
 
     fn route_get_metadata(&'static self, type_: &'static TypeInfo) -> FerroPropertyMetadata {

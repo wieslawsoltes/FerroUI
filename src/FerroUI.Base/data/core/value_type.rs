@@ -1613,10 +1613,12 @@ impl ValueTypes {
     /// is viewed as the element it refers to while that is alive: a value that is one (a `DataContext`
     /// that is an ancestor of its element) is the element to a binding.
     pub fn as_object(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-        if let Some(o) = value.downcast_ref::<Ref<FerroObject>>() {
-            return Some(o.clone());
+        // Asked for its type once: most values are no objects, which the type alone says.
+        let held = value.as_any();
+        let id = held.type_id();
+        if id == TypeId::of::<Ref<FerroObject>>() {
+            return held.downcast_ref::<Ref<FerroObject>>().cloned();
         }
-        let id = value_type_id(&*value);
         // A type is in one of the three tables: the first that has it answers, and the
         // tables after it are not asked.
         let (f, interface) = with_registry(|r| {
@@ -2040,12 +2042,13 @@ impl ValueTypes {
     /// this is one function that drops the box, and they have the box alone (docs/binary-size.md, section 4.44).
     #[inline(never)]
     pub(crate) fn unwrapped(value: BoxedValue) -> Option<BoxedValue> {
-        if let Some(contents) = value.downcast_ref::<Option<BoxedValue>>() {
-            return contents.clone();
+        let held = value.as_any();
+        let id = held.type_id();
+        if id == TypeId::of::<Option<BoxedValue>>() {
+            return held.downcast_ref::<Option<BoxedValue>>().cloned().flatten();
         }
         // A value that is none of these is its own untyped form, which one registry
         // access says (the boxing of every item of a source comes here).
-        let id = value_type_id(&*value);
         if !is_untyped_wrapper(id) && with_registry(|r| r.is_own_untyped_form(id)) {
             Some(value)
         } else {
@@ -2902,6 +2905,43 @@ mod tests {
             return shape.sides();
         }
         panic!("unexpected type {}", (**value).type_name());
+    }
+
+    /// What is asked of nearly every value a binding or a template passes on, against the same with a question for each type.
+    #[test]
+    fn a_value_is_asked_for_its_type_once() {
+        use crate::ferro_property::PLACES_ASKED;
+        let asked = |run: &dyn Fn()| {
+            let before = PLACES_ASKED.get();
+            run();
+            PLACES_ASKED.get() - before
+        };
+        let object = crate::styling::test_support::Class1::new();
+        let root: Ref<FerroObject> = object.clone().upcast();
+        let inner: BoxedValue = Rc::new(5.0f64);
+        let plain: [BoxedValue; 5] = [Rc::new(5i32), Rc::new(5.0f64), Rc::new(true), Rc::new("text".to_string()), Rc::new(Some(5i32))];
+        for value in &plain {
+            assert_eq!(asked(&|| assert!(ValueTypes::as_object(&**value).is_none())), 0, "{value:?}");
+        }
+        for value in &plain[..4] {
+            assert_eq!(asked(&|| assert!(Rc::ptr_eq(&ValueTypes::unwrapped(value.clone()).unwrap(), value))), 0, "{value:?}");
+        }
+        // An object in the form of all objects and in that of its class. One that may be none is not looked into.
+        let objects: [BoxedValue; 2] = [Rc::new(root.clone()), Rc::new(object.clone())];
+        for value in [Rc::new(Some(root.clone())) as BoxedValue, Rc::new(Some(object.clone()))] {
+            assert!(ValueTypes::as_object(&*value).is_none(), "{value:?}");
+        }
+        for value in &objects {
+            assert!(ValueTypes::as_object(&**value).is_some_and(|found| found == root), "{value:?}");
+        }
+        assert_eq!(asked(&|| assert!(ValueTypes::as_object(&*objects[0]).is_some())), 0);
+        let none: BoxedValue = Rc::new(None::<Ref<FerroObject>>);
+        assert!(ValueTypes::as_object(&*none).is_none());
+        // What a value for any holds, however often it is in one.
+        let held: BoxedValue = Rc::new(Some(inner.clone()));
+        assert!(Rc::ptr_eq(&ValueTypes::unwrapped(held).unwrap(), &inner));
+        assert!(ValueTypes::unwrapped(Rc::new(None::<BoxedValue>)).is_none());
+        assert!(Rc::ptr_eq(&ValueTypes::unwrapped(Rc::new(inner.clone())).unwrap(), &inner));
     }
 
     #[test]

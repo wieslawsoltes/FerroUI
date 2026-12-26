@@ -10,8 +10,8 @@
 //! A style that was read as an object can be changed in every way: from then on the engine asks the objects
 //! ([`Rows::is_read`]).
 
-use super::engine::compile::Open;
-use super::engine::table::{evaluate, NestedIn};
+use super::engine::compile::{Matched, Open};
+use super::engine::table::{evaluate, last_compound, split, First, NestedIn};
 use super::style_base::{Found, StyleSource};
 use super::{ControlTheme, IStyle, Selector, SelectorMatchResult, Setter, SetterBase, Style, StyleBase};
 use crate::{BoxedValue, FerroProperty, Ref, StyledElement, TypeIdentity};
@@ -77,9 +77,26 @@ pub struct StyleRow {
     pub has_setters: bool,
 }
 
+/// A row as the table keeps it.
+#[derive(Clone, Copy)]
+struct Row {
+    data: &'static dyn StyleData,
+    steps: &'static [SelectorStep],
+    parent: u32,
+    /// Where the last compound of the selector begins: what it asks of an element first.
+    last: u16,
+    has_setters: bool,
+}
+
+impl Row {
+    fn new(row: StyleRow) -> Self {
+        Self { data: row.data, steps: row.steps, parent: row.parent, last: last_compound(row.steps) as u16, has_setters: row.has_setters }
+    }
+}
+
 /// The styles of a table: the theme, then those nested in it in their order, each before those nested in itself.
 pub(super) struct Rows {
-    rows: RefCell<Vec<StyleRow>>,
+    rows: RefCell<Vec<Row>>,
     /// The setters that were made when the theme was loaded, by their style and in their order.
     made: RefCell<Vec<(u32, Rc<Setter>)>>,
     /// Somebody has the nested styles as objects, or changed the selector of one.
@@ -93,7 +110,7 @@ impl Rows {
         (row != 0).then_some((nested.steps, nested.parent))
     }
 
-    fn row(&self, row: u32) -> StyleRow {
+    fn row(&self, row: u32) -> Row {
         self.rows.borrow()[row as usize]
     }
 
@@ -193,14 +210,30 @@ impl StyleSource for TableStyle {
         if self.rows.is_read.get() {
             return None;
         }
+        let mut first = First::new(theme, element);
         for (at, row) in self.rows.rows.borrow().iter().enumerate().skip(1).filter(|(_, row)| row.has_setters) {
+            if first.rules_out(row.steps, row.last as usize, row.parent) {
+                debug_assert!(first.is_right(row.steps, NestedIn { theme, rows: &self.rows, row: row.parent }));
+                continue;
+            }
+            #[cfg(test)]
+            super::engine::table::WALKED.set(super::engine::table::WALKED.get() + 1);
             let matched = evaluate(row.steps, element, false, NestedIn { theme, rows: &self.rows, row: row.parent });
             if matched.as_ref().is_ok_and(|(result, _)| *result < SelectorMatchResult::Sometimes) {
                 continue;
             }
+            let matched = match matched {
+                Ok((_, when)) => Matched::When(when),
+                // It asks what a property is, or for more, where its selector is built.
+                Err(Open) => match split(row.steps, element, NestedIn { theme, rows: &self.rows, row: row.parent }) {
+                    Ok(None) => continue,
+                    Ok(Some(split)) => Matched::Split(split),
+                    Err(Open) => Matched::Open,
+                },
+            };
             let style = self.object(theme, at as u32);
             let can_share = !matches!(row.steps.last(), Some(SelectorStep::Or { .. }));
-            if let Err(open) = found(&style, matched.map(|(_, when)| when), can_share) {
+            if let Err(open) = found(&style, matched, can_share) {
                 return Some(Err(open));
             }
         }
@@ -208,13 +241,17 @@ impl StyleSource for TableStyle {
     }
 }
 
+#[cfg(test)]
+#[path = "style_table_tests.rs"]
+mod tests;
+
 /// A table that a control theme has its styles from.
 pub struct StyleTable(Rc<TableStyle>);
 
 impl StyleTable {
     /// Gives `theme` a table with the setters of `data`. The nested styles are added next ([`nest`](Self::nest)).
     pub fn new(theme: &Ref<ControlTheme>, data: &'static dyn StyleData, has_setters: bool) -> Self {
-        let rows = vec![StyleRow { data, steps: &[], parent: 0, has_setters }];
+        let rows = vec![Row::new(StyleRow { data, steps: &[], parent: 0, has_setters })];
         let rows = Rc::new(Rows { rows: RefCell::new(rows), made: RefCell::default(), is_read: Cell::new(false) });
         let table = Rc::new(TableStyle { rows, row: 0, nested: RefCell::default() });
         theme.set_source(table.clone());
@@ -224,7 +261,7 @@ impl StyleTable {
     /// Adds a nested style, after the one it is nested in, and gives its number. The number of the theme is 0.
     pub fn nest(&self, row: StyleRow) -> u32 {
         let mut rows = self.0.rows.rows.borrow_mut();
-        rows.push(row);
+        rows.push(Row::new(row));
         rows.len() as u32 - 1
     }
 

@@ -293,7 +293,9 @@ pub(crate) fn find(host: usize, key: &ResourceKey, theme: Option<&ThemeVariant>,
             let mut answers = answers.borrow_mut();
             let of_host = answers.entry(host).or_default();
             if of_host.len() < MOST {
-                of_host.entry(key.clone()).or_default().push(Answer { theme: theme.cloned(), found: found.clone(), converted: Vec::new() });
+                // Most keys are asked for one variant.
+                let of_key = of_host.entry(key.clone()).or_insert_with(|| Vec::with_capacity(1));
+                of_key.push(Answer { theme: theme.cloned(), found: found.clone(), converted: Vec::new() });
             }
         });
     }
@@ -333,7 +335,13 @@ pub(crate) fn find_for_target(
     let before = CHANGES.get();
     let converted = convert_for_target(convert(value), target);
     if CHANGES.get() == before {
-        with_answer(&mut |answer| answer.converted.push((target.id(), converted.clone())));
+        with_answer(&mut |answer| {
+            if answer.converted.is_empty() {
+                // Most are asked for properties of one type.
+                answer.converted.reserve_exact(1);
+            }
+            answer.converted.push((target.id(), converted.clone()));
+        });
     }
     Some((converted, is_invariant))
 }
@@ -381,6 +389,23 @@ mod tests {
             drop(host);
             assert!(weak.upgrade().is_none(), "an answer keeps the resource of a host that is gone");
         }
+    }
+
+    /// Most keys are asked for one variant, and most of what is found is for properties of one type.
+    #[test]
+    fn an_answer_has_room_for_itself() {
+        let (host, key) = (StyledElement::new(), ResourceKey::from("Width"));
+        host.resources().add(key.clone(), Some(Rc::new(2.0_f64) as BoxedValue));
+        let address = std::ptr::from_ref::<StyledElement>(&host) as usize;
+        let find = || host.try_get_resource_with_variance(&key, None);
+        let found = super::find_for_target(address, &key, None, crate::data::core::ValueType::of::<f64>(), |value| value, find);
+        assert!(found.is_some_and(|(value, _)| value.is_some()));
+        let room = super::ANSWERS.with(|answers| {
+            let answers = answers.borrow();
+            let of_key = &answers[&address][&key];
+            (of_key.capacity(), of_key[0].converted.capacity())
+        });
+        assert_eq!(room, (1, 1));
     }
 
     /// Variants with one key are equal, and each finds what the variant has that it inherits from: what one found before is no answer for the other.
