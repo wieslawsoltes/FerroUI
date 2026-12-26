@@ -234,7 +234,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
     public static FieldInfo? PublicField(Type owner, string snake) => owner.GetFields(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(f => AbiModel.Snake(f.Name) == snake);
 
     private (string Name, string Type, string Snake)? Field(Type owner, string snake)
-        => Fields(owner).FirstOrDefault(f => f.Snake == snake) is { Name: not null } field ? field : null;
+        => Fields(owner).FirstOrDefault(f => f.Snake == AbiModel.Named(snake)) is { Name: not null } field ? field : null;
 
     /// <summary>Whether a struct can be declared with the C layout: each of its fields has a type in C#.</summary>
     public bool HasLayout(Type owner)
@@ -506,7 +506,7 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         return Bind(owner, [$"operator_{name}{right}"], false, ps.Skip(1).Select(static p => (p.Name!, p.ParameterType, false)).ToArray(), m.ReturnType, [], self: Escape(ps[0].Name!));
     }
 
-    private static readonly Dictionary<string, string> RustNumbers = new(StringComparer.Ordinal) { ["double"] = "f64", ["float"] = "f32", ["int"] = "i32", ["uint"] = "u32", ["long"] = "i64", ["byte"] = "u8" };
+    private static readonly Dictionary<string, string> RustNumbers = new(StringComparer.Ordinal) { ["double"] = "f64", ["float"] = "f32", ["int"] = "i32", ["uint"] = "u32", ["long"] = "i64", ["ulong"] = "u64", ["byte"] = "u8" };
 
     /// <summary>A conversion between structs of the same numbers.</summary>
     public string? Conversion(Type owner, MethodInfo m)
@@ -589,16 +589,21 @@ internal sealed partial class AbiBinder(AbiModel model, Func<Type, string> forma
         string why = "";
         if (form == Form.Value || isStatic)
             foreach (var item in exact.Concat(near))
-                if (InPlace(owner, item, parameters, returns, isConstructor, self) is { } written) return written;
+                if (InPlace(owner, item, parameters, returns, isConstructor, self, () => Called(item)) is { } written) return written;
         foreach (var item in exact.Concat(near))
+            if (Called(item) is { } body) return body;
+        return No(why);
+
+        // The call of a function, with the structs in it by value where FerroUI has that form.
+        string? Called(AbiItem item)
         {
             foreach (var way in new[] { item.ByValue != null ? item with { Function = item.ByValue } : null, item }.OfType<AbiItem>())
             {
                 if (Call(owner, form, type, way, parameters, returns, isConstructor, self) is { } body) { Used.Add(way.Function!); return body; }
                 why = why.Length == 0 ? Why : why;
             }
+            return null;
         }
-        return No(why);
     }
 
     // ---- A call ------------------------------------------------------------------------------------------------------------

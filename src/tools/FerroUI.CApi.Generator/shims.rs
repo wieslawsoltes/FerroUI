@@ -1629,6 +1629,9 @@ pub struct Generated {
     pub structs: Vec<(String, String, String)>,
     /// (area, the path of the enumeration).
     pub enums: Vec<(String, String)>,
+    /// The structs that cross by value although they are no C structs of the first functions, by their paths,
+    /// with how one with private fields is made and read.
+    pub by_value: BTreeMap<String, Option<Access>>,
 }
 
 /// A C type and its Rust form at the boundary.
@@ -1874,13 +1877,13 @@ struct Types {
 
 /// How a small struct with private fields is made and read through its public functions.
 #[derive(Clone)]
-struct Access {
+pub struct Access {
     /// The constructor that takes every field.
-    make: String,
+    pub make: String,
     /// The places of its parameters among the fields.
-    order: Vec<usize>,
+    pub order: Vec<usize>,
     /// The method that returns each field.
-    read: Vec<String>,
+    pub read: Vec<String>,
 }
 
 /// The areas whose values are also given as the interface they implement: the palettes of colors a
@@ -4444,7 +4447,8 @@ pub fn generate(
         event_args,
         class_short_names,
     };
-    let mut generated = Generated::default();
+    let small = generator.types.by_value.keys().map(|path| (path.clone(), generator.types.access.get(path).cloned()));
+    let mut generated = Generated { by_value: small.collect(), ..Generated::default() };
     let mut used_names: HashSet<String> = hand_written.clone();
     for area in AREAS {
         let Some(krate) = workspace.crate_index(area.krate) else {

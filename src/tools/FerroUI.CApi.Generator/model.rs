@@ -144,7 +144,7 @@ pub fn extract(root: &Path) -> Result<Extraction, String> {
         .filter(|(_, item)| item.status == Status::Generated)
         .map(|(_, item)| item.path.as_str())
         .collect();
-    let pure = crate::pure::read(&workspace, &values, &exported);
+    let pure = crate::pure::read(&workspace, &values, &generated.by_value, &exported);
     Ok(Extraction {
         members,
         workspace,

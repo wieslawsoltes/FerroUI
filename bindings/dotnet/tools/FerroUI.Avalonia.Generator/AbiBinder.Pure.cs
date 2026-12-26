@@ -16,8 +16,12 @@ internal sealed partial class AbiBinder
     /// <summary>The members written in place.</summary>
     public int InPlaceMembers { get; private set; }
 
+    /// <summary>The functions with structs by value that are written in place, with what is written: the library keeps those for the own tests, which ask both.</summary>
+    public SortedDictionary<string, string> Computed { get; } = new(StringComparer.Ordinal);
+
     /// <summary>The functions that members call as methods of <c>FerroMath</c>: what does not fit into an expression.</summary>
     private readonly SortedDictionary<string, string> _maths = new(StringComparer.Ordinal);
+    private readonly List<string> _mathsInTurn = [];
     private readonly Dictionary<string, Type> _byPath = new(StringComparer.Ordinal);
 
     public bool HasMaths => _maths.Count > 0;
@@ -36,13 +40,14 @@ internal sealed partial class AbiBinder
         public readonly HashSet<string> Set = new(StringComparer.Ordinal);
         /// <summary>The result as a parameter, where a method gives whether there is one.</summary>
         public string Out = "";
+        /// <summary>What calls the function: what it refuses is refused there, with the words FerroUI has for it.</summary>
+        public Func<string?>? Asks;
     }
 
-    private string? InPlace(Type owner, AbiItem item, (string Name, Type Type, bool IsOut)[] parameters, Type? returns, bool isConstructor, string? instance)
+    private string? InPlace(Type owner, AbiItem item, (string Name, Type Type, bool IsOut)[] parameters, Type? returns, bool isConstructor, string? instance, Func<string?> call)
     {
         if (!model.Pure.TryGetValue(item.Path, out var function)) return null;
-        var body = new Body();
-        Sets(body, function.Body);
+        var body = new Body { Asks = call };
         var given = parameters.Where(static p => !p.IsOut).ToArray();
         var asked = function.Parameters;
         if (item.Receiver != null)
@@ -62,19 +67,60 @@ internal sealed partial class AbiBinder
         }
         else if (isConstructor) { if (!Fits(owner, function.Returns)) return null; body.Gives = Gives.Struct; }
         else if (returns == null || !Fits(returns, function.Returns)) return null;
+        int known = _mathsInTurn.Count;
         try
         {
-            string written;
+            // What only calls another function that may refuse is that one, with what it is given in the places of its parameters: the refusal is one of this member.
+            while (function.Expression is { Op: "call" } calls && model.Pure[calls.Text] is var called && called.Body.Any(MayRefuse) && calls.Parts.All(IsCheap))
+            {
+                var names = called.Parameters.Zip(calls.Parts).ToDictionary(static pair => pair.First.Name, pair => (Show(body, pair.Second, 16), pair.First.Shape), StringComparer.Ordinal);
+                body.Names.Clear();
+                foreach (var (name, shown) in names) body.Names[name] = shown;
+                function = called;
+            }
+            Sets(body, function.Body);
+            string written, unknown = Unknown(owner, given, call);
             // What a constructor makes are the fields of this one.
-            if (isConstructor && function.Expression is { } made && Expand(made, null) is { Op: "new" } fields)
-                written = "{ " + string.Join(" ", fields.Parts.Select(f => $"this.{FieldOf(owner, f.Text)} = {Show(body, f.Parts[0], 0)};")) + " }";
-            else if (function.Expression is { } expression && body.Gives == Gives.Value) written = $"=> {Show(body, Expand(expression, null), 0)};";
-            else written = "{ " + Statements(body, function.Body) + " }";
+            if (isConstructor && function.Expression is { } made && Expand(made, null) is { Op: "new" } fields) written = $"{{ {unknown}{Fill(body, owner, fields)} }}";
+            else if (unknown.Length == 0 && function.Expression is { } expression && body.Gives == Gives.Value) written = $"=> {Show(body, Expand(expression, null), 0)};";
+            else written = "{ " + unknown + Statements(body, function.Body, owner) + " }";
             InPlaceMembers++;
+            if (item.ByValue is { } byValue) Computed[byValue] = written;
             return written;
         }
-        catch (NoFormException) { return null; }
+        catch (NoFormException)
+        {
+            // Nor is what was written for it alone.
+            foreach (var name in _mathsInTurn.Skip(known)) _maths.Remove(name);
+            _mathsInTurn.RemoveRange(known, _mathsInTurn.Count - known);
+            return null;
+        }
     }
+
+    private static bool MayRefuse(Tree statement) => statement.Op == "refuse" || statement.Parts.Any(MayRefuse);
+
+    /// <summary>The fields of the struct a constructor makes, from the one its function makes.</summary>
+    private string Fill(Body body, Type owner, Tree made)
+        => string.Join(" ", made.Parts.Select(f => $"this.{FieldOf(owner, f.Text)} = {(IsNumber(owner, f.Text, ShapeOf(body, f.Parts[0])) ? "(int)" + Show(body, f.Parts[0], 14) : Show(body, f.Parts[0], 0))};"));
+
+    /// <summary>Whether a struct has a member of an enumeration as its number: no property of the public API has the name of the field, which would say its type.</summary>
+    private bool IsNumber(Type owner, string field, string shape) => shape.StartsWith("enum:", StringComparison.Ordinal) && Writes?.Invoke(owner) == true && Field(owner, field) is { Type: "int" };
+
+    /// <summary>Where a struct keeps its fields to itself, FerroUI says of a number that is no member of its enumeration that it is none.</summary>
+    private string Unknown(Type owner, (string Name, Type Type, bool IsOut)[] given, Func<string?> call)
+    {
+        if (FormOf(owner).Type is not { ValueStruct: not null }) return "";
+        var tests = given.Where(static p => p.Type.IsEnum).Select(p =>
+        {
+            var values = p.Type.GetFields(BindingFlags.Public | BindingFlags.Static).Select(static f => Convert.ToInt64(f.GetRawConstantValue(), CultureInfo.InvariantCulture)).Order().ToArray();
+            return values.SequenceEqual(Enumerable.Range(0, values.Length).Select(static i => (long)i)) ? $"(uint){Escape(p.Name)} > {values.Length - 1}u" : throw new NoFormException(p.Type.Name);
+        }).ToArray();
+        return tests.Length == 0 ? "" : $"if ({string.Join(" || ", tests)}) {{ {Asked(call)} }} ";
+    }
+
+    /// <summary>The call of the function in place of what is written here.</summary>
+    private static string Asked(Func<string?>? call)
+        => call?.Invoke() is not { } body ? throw new NoFormException("a refusal") : body.StartsWith("=> ", StringComparison.Ordinal) ? $"return {body[3..]}" : body.Contains("return ", StringComparison.Ordinal) ? body : body + " return;";
 
     // ---- Types -------------------------------------------------------------------------------------------------------------
 
@@ -108,7 +154,7 @@ internal sealed partial class AbiBinder
     /// <summary>The place of a field: the field itself in the package that has the struct, elsewhere its property.</summary>
     private string FieldOf(Type t, string snake)
         => Writes?.Invoke(t) == true && Field(t, snake) is { } field ? field.Name
-            : PublicField(t, snake)?.Name ?? t.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => AbiModel.Snake(p.Name) == snake)?.Name ?? throw new NoFormException($"{t.Name}.{snake}");
+            : PublicField(t, snake)?.Name ?? t.GetProperties(BindingFlags.Public | BindingFlags.Instance).FirstOrDefault(p => AbiModel.Snake(p.Name) == AbiModel.Named(snake))?.Name ?? throw new NoFormException($"{t.Name}.{snake}");
 
     private static readonly HashSet<string> Tests = ["==", "!=", "<", "<=", ">", ">=", "&&", "||", "!", "is_nan", "is_finite", "is_infinite", "is_sign_negative", "is_some"];
 
@@ -203,8 +249,10 @@ internal sealed partial class AbiBinder
             case "u8" or "u16" or "i8" or "i16": return Within(14, $"({TypeOf(e.Op)}){e.Text}");
             case ".":
                 var of = e.Parts[0];
-                var field = FieldOf(Named(ShapeOf(body, of)["struct:".Length..]), e.Text);
-                return Show(body, of, 16) is var place && place == "this" ? field : $"{place}.{field}";
+                var (struct_, shape) = (Named(ShapeOf(body, of)["struct:".Length..]), ShapeOf(body, e));
+                var field = FieldOf(struct_, e.Text);
+                field = Show(body, of, 16) is var place && place == "this" ? field : $"{place}.{field}";
+                return IsNumber(struct_, e.Text, shape) ? Within(14, $"({TypeOf(shape)}){field}") : field;
             case "default": return $"default({format(Named(e.Text))})";
             case "enum":
                 var members = Named(e.Text);
@@ -214,6 +262,7 @@ internal sealed partial class AbiBinder
                 var function = model.Pure[e.Text];
                 return $"FerroMath.{Method(function)}({string.Join(", ", e.Parts.Select(p => Show(body, p, 0)))})";
             case "as": return Within(14, $"({TypeOf(e.Text)}){Show(body, e.Parts[0], 14)}");
+            case "!" when e.Parts[0].Op == "!": return Show(body, e.Parts[0].Parts[0], outer);
             case "neg" or "!": return Within(14, (e.Op == "!" ? "!" : "-") + (Show(body, e.Parts[0], 14) is var inner && inner[0] == '-' ? $"({inner})" : inner));
             case "?": return Within(2, $"{Show(body, e.Parts[0], 3)} ? {Show(body, e.Parts[1], 3)} : {Show(body, e.Parts[2], 3)}");
             case "some": return Show(body, e.Parts[0], outer);
@@ -236,17 +285,17 @@ internal sealed partial class AbiBinder
     /// <summary>A new struct: the constructor that sets each field from a parameter, or the public fields.</summary>
     private string New(Body body, Type t, Tree made)
     {
-        string Value(string field) => Show(body, made.Parts.First(p => p.Text == field).Parts[0], 0);
+        string Value(string field) => Show(body, made.Parts.First(p => AbiModel.Named(p.Text) == AbiModel.Named(field)).Parts[0], 0);
         foreach (var c in t.GetConstructors())
         {
             var ps = c.GetParameters();
             if (ps.Length != made.Parts.Length) continue;
-            if (ps.All(p => made.Parts.Any(f => f.Text == AbiModel.Snake(p.Name!)) && Field(t, AbiModel.Snake(p.Name!)) is { } field && field.Type == format(p.ParameterType)))
+            if (ps.All(p => made.Parts.Any(f => AbiModel.Named(f.Text) == AbiModel.Snake(p.Name!)) && Field(t, AbiModel.Snake(p.Name!)) is { } field && field.Type == format(p.ParameterType)))
                 return $"new {format(t)}({string.Join(", ", ps.Select(p => Value(AbiModel.Snake(p.Name!))))})";
             // Another name than the field has: what FerroUI's function of the constructor does with it says which one it sets.
             if (FormOf(t).Type is not { } type) continue;
             foreach (var function in (model.Members.GetValueOrDefault(type.Path) ?? []).Where(static i => i.Kind == "constructor").Select(i => model.Pure.GetValueOrDefault(i.Path)).OfType<PureFunction>())
-                if (function.Expression is { Op: "new" } fields && fields.Parts.All(static f => f.Parts[0].Op == Tree.Name) && function.Parameters.Select(static p => p.Name).SequenceEqual(ps.Select(static p => AbiModel.Snake(p.Name!)))
+                if (function.Expression is { Op: "new" } fields && fields.Parts.All(static f => f.Parts[0].Op == Tree.Name) && function.Parameters.Select(static p => AbiModel.Named(p.Name)).SequenceEqual(ps.Select(static p => AbiModel.Snake(p.Name!)))
                     && ps.Zip(function.Parameters).All(pair => Fits(pair.First.ParameterType, pair.Second.Shape)) && function.Parameters.All(p => fields.Uses(p.Name) == 1))
                     return $"new {format(t)}({string.Join(", ", function.Parameters.Select(p => Value(fields.Parts.First(f => f.Parts[0].Text == p.Name).Text)))})";
         }
@@ -255,7 +304,7 @@ internal sealed partial class AbiBinder
         throw new NoFormException("no constructor of " + t.Name);
     }
 
-    private string Statements(Body body, IEnumerable<Tree> statements) => string.Join(" ", statements.Select(s => Statement(body, s)).Where(static s => s.Length > 0));
+    private string Statements(Body body, IEnumerable<Tree> statements, Type? made = null) => string.Join(" ", statements.Select(s => Statement(body, s, made)).Where(static s => s.Length > 0));
 
     private static void Sets(Body body, IEnumerable<Tree> parts)
     {
@@ -266,7 +315,8 @@ internal sealed partial class AbiBinder
         }
     }
 
-    private string Statement(Body body, Tree s)
+    /// <summary>A statement in C#; <paramref name="made"/> is the struct a constructor makes.</summary>
+    private string Statement(Body body, Tree s, Type? made)
     {
         switch (s.Op)
         {
@@ -280,17 +330,19 @@ internal sealed partial class AbiBinder
             case "set": return $"{body.Names[s.Text].Name} = {Show(body, Expand(s.Parts[0], null), 0)};";
             case "if":
                 var test = Show(body, Expand(s.Parts[0], null), 0);
-                return $"if ({test}) {{ {Statements(body, s.Parts[1].Parts)} }}" + (s.Parts.Length > 2 ? $" else {{ {Statements(body, s.Parts[2].Parts)} }}" : "");
+                return $"if ({test}) {{ {Statements(body, s.Parts[1].Parts, made)} }}" + (s.Parts.Length > 2 ? $" else {{ {Statements(body, s.Parts[2].Parts, made)} }}" : "");
             case "match":
                 var option = Expand(s.Parts[0], null);
                 var tested = Show(body, option, 9);
                 var inner = Inner(ShapeOf(body, option)) ?? throw new NoFormException("match");
-                return $"if ({tested} is {{ }} {Local(body, s.Text, inner)}) {{ {Statements(body, s.Parts[1].Parts)} }}{(s.Parts[2].Parts.Length == 0 ? "" : $" else {{ {Statements(body, s.Parts[2].Parts)} }}")}";
+                return $"if ({tested} is {{ }} {Local(body, s.Text, inner)}) {{ {Statements(body, s.Parts[1].Parts, made)} }}{(s.Parts[2].Parts.Length == 0 ? "" : $" else {{ {Statements(body, s.Parts[2].Parts, made)} }}")}";
+            case "refuse": return Asked(body.Asks);
             case "fail": return $"throw new global::System.InvalidOperationException({Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(s.Text, true)});";
             case "return":
                 var result = Expand(s.Parts[0], null);
                 return body.Gives switch
                 {
+                    Gives.Struct when result.Op == "new" => Fill(body, made!, result) + " return;",
                     Gives.Struct => $"this = {Show(body, result, 0)}; return;",
                     Gives.Whether when result.Op == "none" => $"{body.Out} = default; return false;",
                     Gives.Whether when result.Op == "some" => $"{body.Out} = {Show(body, result.Parts[0], 0)}; return true;",
@@ -318,6 +370,7 @@ internal sealed partial class AbiBinder
         var name = string.Concat(words.TakeLast(2).Select(static word => string.Concat(word.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(static part => char.ToUpperInvariant(part[0]) + part[1..]))));
         if (_maths.ContainsKey(name)) return name;
         _maths[name] = "";
+        _mathsInTurn.Add(name);
         var body = new Body();
         Sets(body, function.Body);
         foreach (var p in function.Parameters) { body.Names[p.Name] = (Escape(p.Name), p.Shape); body.Taken.Add(p.Name); }
