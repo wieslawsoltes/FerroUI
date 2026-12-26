@@ -65,13 +65,14 @@ impl Adorners {
         visual as *const Visual as usize
     }
 
-    pub(crate) fn follow(&mut self, adorner: &Visual, adorned: Option<&Visual>) {
+    /// `adorner` follows `adorned` from here on, or none; `is_placed` says whether it is shown over it already.
+    pub(crate) fn follow(&mut self, adorner: &Visual, adorned: Option<&Visual>, is_placed: bool) {
         match adorned {
             Some(adorned) => {
                 let pair = (adorner.to_ref().downgrade(), adorned.to_ref().downgrade());
                 self.followed.insert(Self::key(adorner), pair);
                 self.adorned.insert(Self::key(adorned));
-                self.moved = true;
+                self.moved |= !is_placed;
             }
             None => {
                 self.followed.remove(&Self::key(adorner));

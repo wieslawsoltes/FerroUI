@@ -1906,14 +1906,14 @@ impl Visual {
         self.tell_renderer(|renderer, visual| renderer.adorner_follows(visual, adorned));
     }
 
-    /// For an adorner: shows it over `adorned`.
-    pub(crate) fn show_over(&self, adorned: Option<&Visual>) {
-        let Some(own) = self.own_composition_visual().filter(|own| own.follows()) else { return };
-        match adorned.and_then(Visual::place_to_follow) {
-            Some((shown_by, place)) => own.show_over(Some(&*shown_by), place),
-            None if own.is_shown_over_another() => own.show_nowhere(),
-            None => {}
+    /// For an adorner: shows it over `adorned`. `false` where that is in no tree, and the adorner is shown as before.
+    pub(crate) fn show_over(&self, adorned: &Visual) -> bool {
+        let Some(own) = self.own_composition_visual().filter(|own| own.follows()) else { return false };
+        let place = adorned.place_to_follow();
+        if let Some((shown_by, place)) = &place {
+            own.show_over(Some(&**shown_by), *place);
         }
+        place.is_some()
     }
 
     /// The composition visual that shows the visual, and where that is in it. The visual and those between the two are marked, as for the

@@ -94,6 +94,8 @@ impl Lists {
             lists.faded.push(faded);
             lists.clipping.push(clipping);
         }
+        // The canvas gets a composition visual, which shows the two.
+        lists.s.run_jobs();
         lists
     }
 
@@ -236,7 +238,7 @@ fn a_child_that_leaves_and_comes_back_in_one_batch_is_drawn_again_where_it_goes(
         put(parent, &of(&[0, 1, 3]), at_once);
         put(other, &of(&[2, 4]), at_once);
         let shown = lists.frame(true);
-        assert!(!shown.places.is_empty() && shown.children == [vec![0, 1, 3], vec![2, 4]], "{at_once}: {:?}", shown.places);
+        assert!(!shown.places.is_empty() && shown.children == [vec![0, 1, 3], vec![2, 4]], "{at_once}: {:?}, {:?}, {:?}", shown.places, shown.children, shown.drawn);
         // The other list takes it before the one it leaves is put.
         put(parent, &of(&[2, 0, 1, 3]), at_once);
         assert!(!other.children().contains(&lists.children[2]));
@@ -310,7 +312,7 @@ fn a_visual_that_leaves_and_comes_back_has_its_composition_visual_in_the_list() 
     other.add(&layers[2]);
     s.run_jobs();
 
-    let shown = own_visual(&s.canvas).children().items();
+    let shown = own_visual(&s.root).children().items();
     let order = [&layers[1], &layers[3], &layers[0], &layers[4], &other];
     assert_eq!(order.len(), shown.len());
     assert!(shown.iter().zip(order).all(|(one, layer)| Rc::ptr_eq(one, &own_visual(layer))));

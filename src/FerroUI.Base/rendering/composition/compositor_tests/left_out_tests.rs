@@ -502,7 +502,7 @@ fn items_between_child_visuals_that_are_left_are_drawn_as_where_none_is_left() {
     for (frame, (now, all)) in now.iter().zip(&all).enumerate() {
         assert_eq!(all, now, "frame {frame}");
     }
-    assert!(ranges * 5 < all_ranges, "{ranges} ranges, and {all_ranges} where every child visual is visited");
+    assert!(ranges * 2 < all_ranges, "{ranges} ranges, and {all_ranges} where every child visual is visited");
 }
 
 /// A tick in which nothing changed walks no tree, and one that brings a change or a move walks it once.

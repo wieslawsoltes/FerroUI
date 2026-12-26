@@ -5046,7 +5046,7 @@ fn child_visuals_that_stay_are_not_sent_again_when_another_one_goes_to_another_p
         s.canvas.visual_children().move_item(0, count - 1);
         s.run_jobs();
         let written = super::compositor::WRITTEN_FOR_TESTS.take().len();
-        let shown = s.canvas.own_composition_visual().expect("the canvas shows them").children().items();
+        let shown = own_visual(&s.root).children().items();
         let expected = layers[1..].iter().chain(&layers[..1]).map(|layer| layer.own_composition_visual().expect("a layer has one"));
         assert_eq!(count, shown.len());
         assert!(shown.iter().zip(expected).all(|(shown, expected)| Rc::ptr_eq(shown, &expected)));

@@ -2,7 +2,7 @@ use super::drawing::{RecordedDrawing, RenderDataDrawingContext};
 use super::hit_testing::{GeometryCompositionHitTester, ICompositionHitTester, PointCompositionHitTester};
 use super::server::RenderSurfaces;
 use super::{
-    release_kept_composition_visuals, Adorners, CompositionDrawItem, CompositionDrawListVisual, CompositionTarget,
+    release_kept_composition_visuals, AdornedPlace, Adorners, CompositionDrawItem, CompositionDrawListVisual, CompositionTarget,
     CompositionEntry, CompositionHitTarget, CompositionTransparencyLevel, CompositionVisual, Compositor, HitFilters,
     KeptComposition, KeptCompositionVisual, KeptCompositionVisuals,
 };
@@ -713,6 +713,10 @@ impl CompositingRenderer {
         if self.updating.get() {
             crate::refuse!(State, return, "Visual was invalidated during the render pass");
         }
+        if !visual.is_attached_to_visual_tree() {
+            // The pass does not come to it.
+            self.adorners.borrow_mut().look_at(visual);
+        }
 
         if self.is_pre_first_frame_construction() {
             if visual.is_attached_to_visual_tree() {
@@ -752,7 +756,12 @@ impl CompositingRenderer {
     fn place_adorners(&self) {
         let moved = self.adorners.borrow_mut().take_moved();
         for (adorner, adorned) in moved {
-            adorner.show_over(adorned.as_deref());
+            if !adorned.is_some_and(|adorned| adorner.show_over(&adorned)) {
+                // One that was over a visual that left goes with it. One whose visual was in no tree yet stays where the layout put it.
+                if let Some(own) = adorner.own_composition_visual().filter(|own| own.is_shown_over_another()) {
+                    own.show_nowhere();
+                }
+            }
         }
     }
 
@@ -1522,7 +1531,12 @@ impl IRenderer for CompositingRenderer {
             }
             return;
         }
-        self.sets.borrow_mut().add(VisualSet::RecalculateChildren, visual);
+        // What shows the children of a visual without a composition visual hears of it now, not in the next pass: it may be asked to list something
+        // else before that, and does so between what it lists already.
+        match visual.note_shown_again() {
+            Some(_) => self.sets.borrow_mut().add_told(VisualSet::RecalculateChildren, visual),
+            None => self.sets.borrow_mut().add(VisualSet::RecalculateChildren, visual),
+        }
         self.queue_update();
     }
 
@@ -1661,7 +1675,11 @@ impl IRenderer for CompositingRenderer {
     }
 
     fn adorner_follows(&self, adorner: &Visual, adorned: Option<&Visual>) {
-        self.adorners.borrow_mut().follow(adorner, adorned);
+        let is_placed = adorned.is_some_and(|adorned| adorner.show_over(adorned));
+        if let Some(own) = adorner.own_composition_visual().filter(|_| adorned.is_some() && !is_placed) {
+            own.show_over(None, AdornedPlace::Itself);
+        }
+        self.adorners.borrow_mut().follow(adorner, adorned, is_placed);
         if adorned.is_some() && !self.is_disposed.get() {
             self.queue_update();
         }

@@ -316,6 +316,15 @@ impl IPlatformRenderInterfaceContext for SurfacesContext {
     fn dispose(&self) {}
 }
 
+struct Adorner {
+    tile: Ref<Tile>,
+    follows: Option<Ref<Tile>>,
+    /// Whether it is cut by what cuts the visual it follows.
+    is_cut: bool,
+    /// Whether that visual was in the tree in a frame since the adorner follows it, or when it was told to.
+    was_there: bool,
+}
+
 /// The tree a history changes, and the picture that is kept from frame to frame.
 struct Scene {
     s: CompositorCanvas,
@@ -324,8 +333,8 @@ struct Scene {
     /// What the first visuals are in, and the layer above it.
     content: Ref<Visual>,
     layer: Option<Ref<Visual>>,
-    /// The adorners in the layer, each with the visual it follows and whether it is cut by what cuts that.
-    adorners: Vec<(Ref<Tile>, Option<Ref<Tile>>, bool)>,
+    /// The adorners in the layer.
+    adorners: Vec<Adorner>,
     colors: u32,
     picture: Vec<u32>,
     /// How many times pixels were moved.
@@ -438,7 +447,7 @@ impl Scene {
                 adorner.set_bounds(Rect::new(f64::from(index) - 2.0, 1.0, 6.0 + f64::from(index), 7.0));
                 scene.fill(&adorner, 1);
                 layer.visual_children().add(adorner.clone().upcast());
-                scene.adorners.push((adorner, None, false));
+                scene.adorners.push(Adorner { tile: adorner, follows: None, is_cut: false, was_there: false });
                 scene.follow(index, random.number(), index + 1);
             }
         }
@@ -463,24 +472,34 @@ impl Scene {
         }
         let adorned = (adorned % 8 != 0).then(|| self.at(adorned));
         let at = adorner as usize % self.adorners.len();
-        let entry = &mut self.adorners[at];
-        entry.0.adorn(adorned.as_ref().map(|adorned| &**adorned as &Visual), cut % 2 == 0);
-        (entry.1, entry.2) = (adorned, cut % 2 == 0);
+        let adorner = &mut self.adorners[at];
+        adorner.tile.adorn(adorned.as_ref().map(|adorned| &**adorned as &Visual), cut % 2 == 0);
+        adorner.was_there = adorned.as_ref().is_some_and(|adorned| adorned.is_attached_to_visual_tree());
+        (adorner.follows, adorner.is_cut) = (adorned, cut % 2 == 0);
     }
 
-    /// Paints the adorners, which are above the tree: each where the visual is that it follows, wherever that is.
+    /// There was an update pass for the adorners that `is_told` says.
+    fn look_at_adorned(&mut self, is_told: impl Fn(&Visual) -> bool) {
+        for adorner in &mut self.adorners {
+            let is_there = adorner.follows.as_ref().is_some_and(|adorned| adorned.is_attached_to_visual_tree());
+            adorner.was_there |= is_there && is_told(&adorner.tile);
+        }
+    }
+
+    /// Paints the adorners, which are above the tree: each where the visual is that it follows, wherever that is, and not at all where that left. One that
+    /// follows none, or one that was in no tree yet, is where it is in the layer.
     fn paint_adorners(&self, picture: &mut Vec<u32>) {
-        for (adorner, adorned, is_cut) in &self.adorners {
+        for Adorner { tile: adorner, follows, is_cut, was_there } in &self.adorners {
             let (mut x, mut y) = (0.0, 0.0);
             let mut above: Vec<Ref<Visual>> = Vec::new();
-            let mut at = adorned.as_ref().map(|adorned| adorned.clone().upcast::<Visual>());
+            let mut at = match follows.as_ref().filter(|_| *was_there) {
+                Some(adorned) if !adorned.is_attached_to_visual_tree() => continue,
+                Some(adorned) => Some(adorned.clone().upcast::<Visual>()),
+                None => self.layer.clone(),
+            };
             while let Some(visual) = at {
                 at = visual.visual_parent();
                 above.push(visual);
-            }
-            if above.last().is_some_and(|top| !std::ptr::eq(&**top, &*self.s.root as &Visual)) {
-                // It follows one that is out of the tree.
-                continue;
             }
             let mut clip = ALL;
             for (index, visual) in above.iter().enumerate().rev() {
@@ -682,6 +701,8 @@ impl Scene {
             Change::Commit => {
                 Dispatcher::ui_thread().run_jobs(None);
                 self.s.compositor.commit();
+                // Where a batch waits for the render thread there was no pass.
+                self.look_at_adorned(|adorner| adorner.own_composition_visual().is_some_and(|own| own.is_shown_over_another()));
             }
             Change::Frame => return self.frame(kind),
         }
@@ -909,6 +930,7 @@ impl Scene {
         self.s.run_jobs();
         // What was changed while a batch waited for the render thread is in the frame after.
         self.s.run_jobs();
+        self.look_at_adorned(|_| true);
         let entries = self.show()?;
         let mut painted = vec![0; self.picture.len()];
         self.paint(&self.s.root, (0.0, 0.0), ALL, &mut painted);
