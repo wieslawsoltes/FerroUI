@@ -47,6 +47,7 @@ use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::ffi::{c_char, c_void};
+use std::mem::MaybeUninit;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -930,7 +931,7 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
         // SAFETY: as many are written.
         let made = unsafe { std::slice::from_raw_parts_mut(made, count_made) };
         // What each object needs a table for is done for all of them, with one look at each table.
-        if !ferroui_capi::handles_of(&mut objects[..count_made], |place, handle| made[place].handle = handle) {
+        if !ferroui_capi::handles_of(objects[..count_made].iter_mut().map(Option::take), |place, handle| made[place].handle = handle) {
             return;
         }
         // The first one of a class shows how others are made, or that .NET hears of them in another way.
@@ -1041,7 +1042,6 @@ fn know(object: &FerroObject, data: *mut c_void, hooks: u32) -> Option<(&'static
 }
 
 /// What the table of an object calls .NET for from now on.
-#[derive(Clone, Copy, Default)]
 struct Calls {
     hooks: u32,
     /// What it called it for before.
@@ -1083,34 +1083,31 @@ impl Calls {
 /// done after the other for all of them, so that they wait for their memory together. How many there are, up to the first one that can not call .NET for `hooks`.
 ///
 /// # Safety
-/// `places` are the addresses of [`AT_ONCE`] objects at most, and `made` has room for as many.
-pub(crate) unsafe fn know_due(places: &[*const FerroObject], hooks: u32, made: *mut Made) -> usize {
-    let (mut calls, mut objects) = ([Calls::default(); AT_ONCE], [const { None }; AT_ONCE]);
-    // SAFETY: the caller's.
-    let made = unsafe {
-        for (at, object) in places.iter().map(|place| &**place).enumerate() {
-            made.add(at).write(Made { object, record: std::ptr::null(), handle: 0 });
-            objects[at] = Some(object.to_ref());
-        }
-        std::slice::from_raw_parts_mut(made, places.len())
-    };
+/// `made` has the addresses of objects, [`AT_ONCE`] at most, that are not known yet.
+pub(crate) unsafe fn know_due(made: &mut [Made], hooks: u32) -> usize {
     // First of all, as only the UI thread has handles: nothing is changed on another one.
-    if !ferroui_capi::handles_of(&mut objects[..places.len()], |place, handle| made[place].handle = handle) {
+    let first = made.as_mut_ptr();
+    // SAFETY: the caller's. One after the other is read and then written.
+    let objects = (0..made.len()).map(|place| Some(unsafe { &*(*first.add(place)).object }.to_ref()));
+    if !ferroui_capi::handles_of(objects, |place, handle| unsafe { (*first.add(place)).handle = handle }) {
         return 0;
     }
-    let mut count = 0;
+    // Most calls are for one: nothing is prepared for those that do not come.
+    let (mut calls, mut count) = ([const { MaybeUninit::uninit() }; AT_ONCE], 0);
     for (one, calls) in made.iter().zip(&mut calls) {
         // SAFETY: the handle keeps the object.
         let Some(known) = (one.handle != 0).then(|| calls_of(unsafe { &*one.object }, hooks)).flatten() else { break };
-        *calls = known;
+        calls.write(known);
         count += 1;
     }
     let (made, refused) = made.split_at_mut(count);
     refused.iter().filter(|one| one.handle != 0).for_each(|one| _ = ferroui_capi::ferro_release(one.handle));
-    let mut calls = calls.iter();
+    let mut calls = calls[..count].iter();
     // FerroUI may hear of any property at once: .NET gives only those it made itself a value without a call, so nobody looks for what one of these hears.
     give_records(made, |_| Marks::ALL, |object, record| {
         if let Some(calls) = calls.next() {
+            // SAFETY: the first `count` of them are written.
+            let calls: &Calls = unsafe { calls.assume_init_ref() };
             calls.note(object, record, std::ptr::null_mut());
             // What it has already is told to the object of .NET, which is not there yet.
             record.set_due(calls.connects);
@@ -2036,7 +2033,7 @@ pub(crate) mod tests {
     /// An object of a class of .NET. No two have the same number for the object of .NET.
     pub(crate) fn make(class: *const TypeInfo) -> Element {
         ferroui_base::ferro_thread_local! { static NEXT: Cell<usize> = const { Cell::new(1 << 20) }; }
-        let mut made = std::mem::MaybeUninit::<Made>::uninit();
+        let mut made = MaybeUninit::<Made>::uninit();
         let data = NEXT.with(|next| next.replace(next.get() + 8));
         // SAFETY: there is room for one, which is written, and its handle keeps the object.
         unsafe {
