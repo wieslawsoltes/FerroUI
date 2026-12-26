@@ -54731,7 +54731,7 @@
     {
       "id": "src.ferro_ui_base.value_store_reparent_clears_inherited_lookups",
       "file": "src/FerroUI.Base/property_store/value_store.rs",
-      "pattern": "self\\.inheritance_ancestor\\.set\\(ancestor\\.map\\(Ref::downgrade\\)\\);\\s*if let Some\\(known\\) = self\\.rare\\.get\\(\\)\\.and_then\\(\\|rare\\| rare\\.inherited_lookups\\.get\\(\\)\\) \\{\\s*drop\\(known\\.found\\.take\\(\\)\\);",
+      "pattern": "self\\.inheritance_ancestor\\.set\\(ancestor\\.map\\(Ref::downgrade\\)\\);\\s*if let Some\\(known\\) = self\\.rare\\.get\\(\\)\\.and_then\\(\\|rare\\| rare\\.seldom\\.get\\(\\)\\?\\.inherited_lookups\\.get\\(\\)\\) \\{\\s*drop\\(known\\.found\\.take\\(\\)\\);",
       "dotall": true,
       "law": "FerroLean.Performance.LayoutStyleMemoryInvariants.value_store_reparent_clears_inherited_lookups",
       "description": "ValueStore::on_inheritance_ancestor_changed clears inherited_lookups of every store that gets another ancestor, to release stale ancestor Rc refs."
