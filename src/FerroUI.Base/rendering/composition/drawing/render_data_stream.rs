@@ -456,6 +456,7 @@ impl RenderDataStream {
 
         self.max_depth = reader.read::<i32>();
         let resource_count = reader.read::<i32>();
+        self.resources.make_room(resource_count as usize);
         for _ in 0..resource_count {
             let resource = match reader.read::<u8>() {
                 TAG_NOT_SENT => RenderDataResource::NotSent,

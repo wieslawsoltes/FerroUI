@@ -92,6 +92,24 @@ fn append_deserialized_appends_without_deduplication() {
     assert!(is_same(resources.get(second), &obj));
 }
 
+/// Not from upstream: two resources have their place in the table, and the third takes that of three.
+#[test]
+fn the_third_resource_makes_room_for_three() {
+    let mut resources = RenderDataResources::default();
+    let rooms = [2, 2, 3, 4].map(|expected| {
+        resources.intern(resource(&new_object()));
+        (resources.room(), expected)
+    });
+    assert!(rooms.iter().all(|(room, expected)| room == expected), "{rooms:?}");
+    // One that is there already takes none.
+    let mut resources = RenderDataResources::default();
+    let known = [new_object(), new_object()];
+    for object in known.iter().chain(&known) {
+        resources.intern(resource(object));
+    }
+    assert_eq!((2, 2), (resources.count(), resources.room()));
+}
+
 #[test]
 fn dispose_resets_the_table() {
     let mut resources = RenderDataResources::default();

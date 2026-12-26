@@ -11826,7 +11826,7 @@ Test: `a_value_of_the_type_of_the_target_asks_for_no_culture` counts the culture
 | `TypedBindingSetup.setup_reflection_one_way` | 2,463,933 | 2,333,906 | 2,287,021 | 1.08x |
 | `TypedBindingSetup.setup_reflection_two_way` | 2,609,050 | 2,487,809 | 2,441,071 | 1.07x |
 
-A two way binding of a template still costs more than on main. That part is not in this change.
+With this change a two way binding of a template still cost more than on main. Section 9.r9-pixels-8 has the part that was missing.
 
 ### 9.r8-controls-7 A subtree that leaves is not walked over for its scopes
 
@@ -12403,6 +12403,31 @@ numbers, structures and members of enumerations, and an object of .NET is a coun
 `a_value_is_written_into_its_own_slot_whatever_its_comparison_does` and `..._whatever_its_clone_does` write a value of each of these kinds, among them a brush of a program, while its code clears another property, gives a third one a value, writes or clears the property itself, does both in either order, or gives the object more values
 than there are slots, with the slot before, between and behind others and without one, and compare every change that is told. `a_write_stands_over_a_comparison_that_changes_the_object_each_time` has code that does the same at every comparison. `a_value_put_over_the_default_goes_into_no_slot_that_is_taken` has the write of a binding.
 `a_value_is_not_written_into_the_slot_of_another_property` has the two shortest ways to another slot. `the_types_whose_comparison_runs_no_code_of_a_program_say_so` holds who pays. `property_subsystem::LocalWrites` counts a write by the kind of the value, another one and an equal one.
+
+### 9.r9-pixels-8 A value goes through a template binding between two properties of any type in its box
+
+A template binding between two properties of one type gives a value on in the box it has. Between two that take any value, as the content of a control and that of its presenter, it opened the value, asked for its type and made a box for it again, for a value of any type may hold a nullable, another value of any type, or a mark that says that there is none. Only those have to be opened. Every other value goes on in its box now; it is the rule that the values a template has without an expression follow already (`fits` in `property_store/template_part.rs`).
+
+An expression decides with its first value whether its two properties are of one type, of any type, or neither, and keeps the answer. One that gives its value to no property, as each of the bindings of a multi binding, keeps none.
+
+The way back of a two way binding is the same: the value of the target is read without a box of its own, and the source keeps the bindings and styles it has.
+
+Tests: `a_value_of_any_type_is_opened_where_it_is_not_plain`, `a_value_between_two_properties_of_one_type_is_not_converted`, `a_value_that_goes_to_no_property_decides_nothing`, `a_multi_binding_takes_what_its_template_bindings_give`, and 6,000 histories chosen by chance that go this way and the one with a conversion, `a_value_that_goes_on_as_it_is_says_what_one_says_that_is_converted`.
+
+The cases had `Tag` alone. New are the content and the header of a control as the content of a presenter, `TemplateBindingContents.produce_content` and `produce_header`, and the content in the way of a compiled theme, `TemplateContents.produce_content`, which has no expression and is not changed by this. (On main that case has an expression.) The themes of the framework bind the content 430 times and the header 100 times, always one way.
+
+| Instructions, `dist`, Apple M3 Pro, five runs in turns, the whole case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `TemplateBindingValues.produce_template_binding_value_two_way` | 1,166,589 | 1,209,195 | 815,693 | 1.43x |
+| `TemplateBindingValues.produce_template_binding_value_one_way` | 387,004 | 369,812 | 292,637 | 1.32x |
+| `TemplateBindingContents.produce_content` | 425,132 | 411,591 | 334,345 | 1.27x |
+| `TemplateBindingContents.produce_header` | 423,439 | 415,100 | 337,862 | 1.25x |
+| `TemplateBindingSetup.setup_template_binding_one_way` | 798,239 | 755,824 | 669,602 | 1.19x |
+| `TemplateBindingSetup.setup_template_binding_two_way` | 964,253 | 919,046 | 840,113 | 1.15x |
+
+The content in the way of a compiled theme, `TemplateContents.produce_content`, was counted in another turn with the same settings: main 415,936, with this change 263,052, 1.58x. What it gains against main comes from the list of the template, not from this change.
+
+The other lines of the bindings are within 0.4 % of what they were, but for `compiled_binding_source_comes_and_goes`, which takes one of two numbers 0.7 % apart from run to run, and `fire_local_value_bindings` (2 % less). "Before" has the parts of sections 9.r9-pixels-4, 5 and 7 already. The count was made without the rule for an expression that gives its value to no property; that question comes with the first value of an expression alone.
 
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
