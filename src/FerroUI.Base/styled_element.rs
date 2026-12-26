@@ -1238,20 +1238,16 @@ impl StyledElement {
             if engine::is_scope(known) && self.style_scope() != Some(known) {
                 self.forget_scopes_below();
             }
-            // The root of a tree keeps none itself, but those below it do.
-            if self.is_logical_root() {
-                self.forget_scopes_below();
-            }
         }
     }
 
-    /// The styles above the element are others: no scope that is kept below it holds. One that keeps a scope has a styling parent that keeps
-    /// one, but for what is below the root of another tree, which keeps none itself ([`style_scope`](Self::style_scope)).
+    /// The styles above the element are others: no scope that is kept below it holds. One that keeps a scope has a styling parent that is in a tree and
+    /// keeps one, so nobody is below one that keeps none ([`style_scope`](Self::style_scope)).
     #[cfg(not(feature = "language-binding"))]
     fn forget_scopes_below(&self) {
         self.for_each_inheritance_child(|child| {
             if let Some(child) = child.downcast_ref::<StyledElement>() {
-                if child.style_scope.replace(0) != 0 || child.is_logical_root() {
+                if child.style_scope.replace(0) != 0 {
                     child.forget_scopes_below();
                 }
             }
@@ -1532,8 +1528,12 @@ impl StyledElement {
         if self.logical_root.is_some() {
             crate::perf_count!(LogicalTreeDetachments);
             self.logical_root.set(None);
+            // It does not say any more when it has other styles. What inherits from it leaves as well, or was told already, but for what is below an element
+            // that inherits from elsewhere than from what it leaves with, as the content of a page does that a control shows.
             #[cfg(not(feature = "language-binding"))]
-            self.style_scope.set(0);
+            if self.style_scope.replace(0) != 0 {
+                self.forget_scopes_below();
+            }
             self.invalidate_styles(false);
             self.on_detached_from_logical_tree(e);
             if let Some(events) = self.rare.get().filter(|events| !events.detached_from_logical_tree.is_empty())
@@ -1809,8 +1809,8 @@ impl StyledElement {
             Some(own) => engine::scope_with(above, engine::list_number(own))?,
             None => above,
         };
-        // A root has its hosts from what it says its styling parent is, which may change.
-        if !is_root {
+        // The root of a tree hears that it has another place where others inherit from it (`FerroObject::set_inheritance_parent`).
+        if !is_root || self.had_inheritance_children() {
             self.style_scope.set(scope);
         }
         Some(scope)

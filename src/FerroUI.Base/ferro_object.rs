@@ -852,7 +852,7 @@ impl FerroObject {
         crate::controls::element_answers_changed();
         // One that had no parent has nothing it knows of those above it; a tree is made of such ones. What is below it knows that there was nobody, where it is
         // the root of a tree.
-        if old.is_some() || cfg!(feature = "language-binding") || self.has_inheritance_children() {
+        if old.is_some() || cfg!(feature = "language-binding") || self.had_inheritance_children() {
             if let Some(element) = self.downcast_ref::<crate::StyledElement>() {
                 element.styling_parent_changed();
             }
@@ -867,6 +867,12 @@ impl FerroObject {
             children.push_back(self.to_weak());
         }
         self.values.set_inheritance_parent(self, value);
+    }
+
+    /// Whether an object inherits from this one or did.
+    #[inline]
+    pub(crate) fn had_inheritance_children(&self) -> bool {
+        self.inheritance_children.get().is_some()
     }
 
     /// Whether an object inherits from this one, or did when it was dropped.

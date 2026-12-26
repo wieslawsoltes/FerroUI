@@ -473,6 +473,50 @@ fn below_a_root_whose_place_left_its_tree_the_styles_of_that_tree_are_gone() {
     assert_eq!(min_widths, [[5.0, 0.0]; 2]);
 }
 
+/// An element leaves its tree with its logical parent while it inherits from another one that stays, as the content of a page does that a control shows, and has
+/// its first style afterwards: what is below an element that inherits from it and stays has that style.
+#[test]
+fn what_stays_below_an_element_that_left_has_the_styles_which_that_one_has_since() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    // The element that leaves is the root of another tree in the second case.
+    let contents: [Ref<Layoutable>; 2] = [Leaf::new(1.0, 1.0).upcast(), TestRoot::new().upcast()];
+    let min_widths = contents.map(|content| {
+        let root = TestRoot::new();
+        let [shows, page, stays, first, last] = std::array::from_fn(|_| Leaf::new(1.0, 1.0));
+        [&shows, &page, &stays].into_iter().for_each(|leaf| root.logical_children().add(leaf.clone().upcast()));
+        page.logical_children().add(content.clone().upcast());
+        content.set_inheritance_parent(shows.upcast::<FerroObject>());
+        stays.set_inheritance_parent(content.clone().upcast::<FerroObject>());
+        let min_width_below = |leaf: Ref<Leaf>| {
+            stays.logical_children().add(leaf.clone().upcast());
+            leaf.apply_styling();
+            leaf.min_width()
+        };
+        let before = min_width_below(first);
+        root.logical_children().remove(&page.upcast());
+        let setter = styling::Setter::new(Layoutable::min_width_property(), 5.0);
+        content.styles().add(styling::Style::with_setters(styling::Selectors::of_type::<Leaf>(), [setter]));
+        [before, min_width_below(last)]
+    });
+    assert_eq!(min_widths, [[0.0, 5.0]; 2]);
+}
+
+/// The root of a tree has its first place when nothing is below it any more.
+#[test]
+fn below_a_root_that_was_empty_the_styles_are_those_of_its_first_place() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    let (styled, inner) = (TestRoot::new(), TestRoot::new());
+    let setter = styling::Setter::new(Layoutable::min_width_property(), 5.0);
+    styled.styles().add(styling::Style::with_setters(styling::Selectors::of_type::<Leaf>(), [setter]));
+    let [first, last] = std::array::from_fn(|_| Leaf::new(1.0, 1.0));
+    inner.logical_children().add(first.clone().upcast());
+    inner.logical_children().remove(&first.upcast());
+    inner.set_inheritance_parent(styled.clone().upcast::<FerroObject>());
+    inner.logical_children().add(last.clone().upcast());
+    last.apply_styling();
+    assert_eq!(last.min_width(), 5.0);
+}
+
 #[test]
 fn layout_rounding_snaps_to_device_pixels() {
     // The layout manager verifies that it is called on the UI thread.
