@@ -7,11 +7,11 @@ namespace Avalonia
     {
         /// <summary>What makes the objects of the classes that were asked for last, each at a place its number finds. On the UI thread.</summary>
         private static (long Type, Func<AvaloniaObject>? Make)[] s_recent = new (long, Func<AvaloniaObject>?)[256];
-        private static Func<long, Func<AvaloniaObject>?>[] s_makers = [];
-
-        /// <summary>Adds what makes the objects of the classes of an assembly, by their numbers (<c>FerroClasses.g.cs</c>): one may be loaded later
-        /// than the first object is made.</summary>
-        internal static void Add(Func<long, Func<AvaloniaObject>?> maker) => (s_makers, s_recent) = ([.. s_makers, maker], new (long, Func<AvaloniaObject>?)[256]);
+        private static Makers? s_makers;
+        /// <summary>What makes the objects of the classes of another assembly, by their numbers, and the class it is in, which keeps its code for as long as this is here.</summary>
+        private sealed class Makers(Type of, Makers? next) { public delegate*<long, Func<AvaloniaObject>?> Maker; public readonly Type Of = of; public readonly Makers? Next = next; }
+        /// <summary>Adds what makes the objects of the classes of another assembly (<c>FerroClasses.g.cs</c>): one may be loaded later than the first object is made.</summary>
+        internal static void Add(delegate*<long, Func<AvaloniaObject>?> maker, Type of) => (s_makers, s_recent) = (new Makers(of, s_makers) { Maker = maker }, new (long, Func<AvaloniaObject>?)[256]);
 
         /// <summary>What makes the object of a class of FerroUI: for one .NET does not have, that of the nearest class above it.</summary>
         private static Func<AvaloniaObject>? MakerOf(long type)
@@ -22,7 +22,8 @@ namespace Avalonia
             for (; type != 0; type = FerroImports.BaseType(type))
             {
                 if (FerroNative.IsLinked && FerroClassMap.MakerOf(type) is { } known) return () => (AvaloniaObject)known()!;
-                foreach (var maker in s_makers) if (maker(type) is { } make) return make;
+                for (var one = s_makers; one != null; one = one.Next) if (one.Maker(type) is { } make) return make;
+                if (!FerroNative.IsLinked && global::FerroUI.Avalonia.Generated.Avalonia_Base_Classes.Of(type) is { } own) return own;
             }
             return null;
         }

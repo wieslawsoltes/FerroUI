@@ -44,9 +44,12 @@ internal static partial class Program
 
     private static int Main()
     {
+        // The first of all: the tests themselves use a part of it.
+        long compiled = CompiledBeforeAProgram();
         Console.WriteLine($"FerroUI.DotNet Integration & Runtime Test Suite (.NET {Environment.Version})");
         Console.WriteLine("========================================================================");
 
+        Run("00. What .NET Compiles before a Program Begins", () => Assert(compiled <= 22, $"{compiled} methods are compiled before a program begins, two of them its own"));
         Run("01. Native C ABI & Capabilities", TestNativeCapabilities);
         Run("02. Shared-Memory Signal Table (Zero-P/Invoke Writes)", TestSharedSignals);
         Run("03. Shared-Memory Command Ring Batching", TestSharedRing);

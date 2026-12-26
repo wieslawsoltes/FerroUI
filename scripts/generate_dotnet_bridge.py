@@ -312,8 +312,9 @@ def csharp_calls(calls: list) -> str:
     received = [call for call in calls if not call.to]
     out += ["", "    /// <summary>The functions FerroUI calls for an object of .NET: the data is the weak handle it got with the object.</summary>",
             "    internal static unsafe class ElementReceivers", "    {", "#pragma warning disable CA2255 // FerroUI gets them before the first object",
-            "        /// <summary>FerroUI is asked for the type of a class before that class has an object, where a property gets its place in a static constructor: it has to be known by then whether the class is one of this package.</summary>",
-            "        [ModuleInitializer]", "        internal static void Give()", "        {", "            FerroClasses.IsOwn = OwnAssemblies.Contains;", "            Elements = &Fill;", "        }",
+            "        /// <summary>FerroUI is asked for the type of a class before that class has an object, where a property gets its place in a static constructor: it has to be known by then whether the class is one of this package. The dispatcher hears of FerroUI before an application calls anything.</summary>",
+            "        [ModuleInitializer]", "        internal static void Give()", "        {", "            FerroClasses.IsOwn = OwnAssemblies.Contains;", "            Elements = &Fill;",
+            "            FerroNative.WhenStarted(Threading.Dispatcher.UseFerro);", "        }",
             "#pragma warning restore CA2255", "",
             "        private static void Fill(FerroManagedCallbacks* calls)", "        {",
             *(f"            calls->{pascal(call.name)} = &On{pascal(call.name)};" for call in received), "        }", "",
@@ -1578,18 +1579,21 @@ def csharp_arguments(table: dict, package: str) -> str:
                 "        internal delegate bool Reader(RoutedEventArgs args, ref FerroInputEvent input, ref Visual? root);",
                 "        internal delegate void Taker(RoutedEventArgs args, in FerroInputEvent input);",
                 "        internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);", "",
-                "        /// <summary>Those of an event of an application: only .NET reads its arguments.</summary>", "        internal static readonly InputArguments Plain = OfRoutedEventArgs();",
-                "        /// <summary>Those of the packages above.</summary>", "        internal static event Func<Type, string?, InputArguments?>? Others;", ""]
+                "        /// <summary>Those of an event of an application: only .NET reads its arguments. In a class of its own, for the programs that raise one.</summary>",
+                "        internal static class OfApplication { internal static readonly InputArguments Plain = OfRoutedEventArgs(); }",
+                "        /// <summary>Those of the package above, and the class they are in, which keeps their code.</summary>",
+                "        internal static delegate*<Type, string?, InputArguments?> Above;", "        internal static Type? In;",
+                "        private static InputArguments? Others(Type type, string? name) => Above == null ? null : Above(type, name);", ""]
     else:
         out += [f"namespace {package}", "{", "    internal static unsafe class InputArgumentsOfControls", "    {", "        [ModuleInitializer]", "        internal static void Register()", "        {",
-                "            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;", "            InputArguments.Others += Of;", "        }", "",
+                "            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;", "            InputArguments.Above = &Of;", "            InputArguments.In = typeof(InputArgumentsOfControls);", "        }", "",
                 "        // `FerroCoercers`, for the types of this assembly.", *coercer_classes(coercers, True), ""]
     out += ["        /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>",
             f"        {'internal' if is_base else 'private'} static InputArguments? Of(Type type, string? name = null)", "        {",
-            *([f"            if (name is {' or '.join(above)}) return Others?.Invoke(type, name);"] if is_base and above else []),
+            *([f"            if (name is {' or '.join(above)}) return Others(type, name);"] if is_base and above else []),
             # A statement for each: the compiler ahead of time leaves out what is after a comparison with a type the program does not have.
             *(f"            if ({f'name == "{entry["of"]}"' if "of" in entry else f'type == typeof({name})'}) return Of{name}();" for name, entry in sorted(own.items(), key=lambda one: "of" not in one[1])),
-            f"            return {'Others?.Invoke(type, name)' if is_base else 'null'};", "        }"]
+            f"            return {'Others(type, name)' if is_base else 'null'};", "        }"]
     for name, entry in own.items():
         given = entry.get("new", [])
         make = entry.get("make") or (f"input.HasPosition == 0 ? new {name}() : new {name}({made('last')})" if given == ["last?"] else f"new {name}({', '.join(made(part) for part in given)})")
@@ -1922,7 +1926,7 @@ def csharp_kinds() -> str:
         f"        internal const uint Object = {numbers['ManagedObject']}, Element = {numbers['Option<Ref<Control>>']}, Number = {numbers['i64']}, Length = {numbers['GridLength']}, Flags = {flags};",
         "",
         "        /// <summary>The kind of a type another assembly has, which says what it is there.</summary>",
-        "        internal static uint Given = Object;",
+        "        internal static uint Given;",
         "",
         "        /// <summary>An object, unless both sides know a form of the values.</summary>",
         "        internal static uint Of",
@@ -1930,7 +1934,7 @@ def csharp_kinds() -> str:
         "            [MethodImpl(MethodImplOptions.AggressiveInlining)]",
         "            get => !typeof(TValue).IsValueType ? Object",
         *(f"                : typeof(TValue) == typeof({name}) ? {number}u" for number, name in known),
-        "                : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? Number : Given;",
+        "                : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? Number : Given == 0 ? Object : Given;",
         "        }",
         "",
         "        /// <summary>Has a program the library is linked into know what is done with the values of the type: before a property with them is registered.</summary>",

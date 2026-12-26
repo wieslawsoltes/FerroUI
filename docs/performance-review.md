@@ -224,24 +224,29 @@ The two rounds differ by 2% in frames and 5% in the first frame. All rows of a g
 (A table that stood here before had been measured with an older build, in which the rows were equal.)
 
 **The start against the official packages**, the same program with a page of common controls and no screen
-(`benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> start`), a process of its own for each turn, the middle of ten turns
+(`benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> start`), a process of its own for each turn, the middle of 24 turns
 in milliseconds:
 
 | Until | Official | Ours | Factor | Official, compiled ahead | Ours, compiled ahead | Factor |
 | --- | --- | --- | --- | --- | --- | --- |
-| the program begins | 20.2 | 21.9 | 0.92x | 21.1 | 25.0 | 0.84x |
-| the application is set up, from there | 67.3 | 29.9 | 2.25x | 20.8 | 27.2 | 0.76x |
-| the first window is shown and closed, from there | 323.4 | 55.2 | 5.86x | 119.9 | 35.5 | 3.38x |
-| a second window is shown and closed, from there | 10.7 | 2.9 | 3.69x | 7.5 | 3.6 | 2.08x |
-| all of it | 421.1 | 109.7 | 3.84x | 168.1 | 91.2 | 1.84x |
+| the program begins | 21.3 | 23.0 | 0.93x | 22.1 | 23.9 | 0.92x |
+| the application is set up, from there | 73.2 | 32.8 | 2.23x | 31.3 | 22.7 | 1.38x |
+| the first window is shown and closed, from there | 354.9 | 60.4 | 5.88x | 119.0 | 25.3 | 4.70x |
+| a second window is shown and closed, from there | 11.5 | 3.2 | 3.59x | 7.6 | 3.7 | 2.05x |
+| all of it | 462.0 | 120.0 | 3.85x | 179.8 | 75.1 | 2.39x |
 
-The first three columns are of 24 December, those compiled ahead of 22 December.
+All columns are of 25 December, with .NET and its compiler of version 11.0.1 and a library of commit `c04f10cf21`. **The program has changed since the
+table before this one**: both sides are compiled from the same text now, where ours had two commands more, and refer to the
+same packages. Before, the program began after 20.4 and 22.1 ms and was set up in 20.8 and 27.2 ms when compiled ahead. What is
+better in the first row is no gain of the library: ours from its old text begins after 23.1 ms in the same turns.
 
 *Compiled ahead* is what an application gets with `PublishReadyToRun`: the assemblies have machine code beside their own,
 which `ahead.sh` makes for the measurement, of all assemblies of both programs. Compiling them together gives no more than
-each for itself. The time before the program begins is slower than with the official packages: it is the host of .NET, which
-looks at each assembly beside the program. This one has 36, as it refers to every package, and the other one 19. Compiled ahead, the
-setting up was slower too on 22 December.
+each for itself. The compiler has to be of the version of .NET the program runs with: with another one the code is thrown away, which was the reason for the
+27.2 ms. The time before the program begins is slower than with the official packages, in 21 of 24 turns.
+
+What .NET compiles before the first line is a part of that: `HelloWorld` compiled 26 methods until then, `Main` among them, where it is one with the official
+packages. Since 26 December there are 16, and the instructions until the first line are 208.6 million instead of 213.9 (official: 201.7), the middle of 30 starts.
 
 **The start against the same application in Rust**, from the start of the program to the first frame, without the
 tools of the comparison, the median of several second starts:

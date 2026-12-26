@@ -20,15 +20,17 @@ namespace Avalonia.Interactivity
         internal delegate void Taker(RoutedEventArgs args, in FerroInputEvent input);
         internal delegate void Giver(RoutedEventArgs args, ref FerroInputEvent input);
 
-        /// <summary>Those of an event of an application: only .NET reads its arguments.</summary>
-        internal static readonly InputArguments Plain = OfRoutedEventArgs();
-        /// <summary>Those of the packages above.</summary>
-        internal static event Func<Type, string?, InputArguments?>? Others;
+        /// <summary>Those of an event of an application: only .NET reads its arguments. In a class of its own, for the programs that raise one.</summary>
+        internal static class OfApplication { internal static readonly InputArguments Plain = OfRoutedEventArgs(); }
+        /// <summary>Those of the package above, and the class they are in, which keeps their code.</summary>
+        internal static delegate*<Type, string?, InputArguments?> Above;
+        internal static Type? In;
+        private static InputArguments? Others(Type type, string? name) => Above == null ? null : Above(type, name);
 
         /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>
         internal static InputArguments? Of(Type type, string? name = null)
         {
-            if (name is "PastingFromClipboard") return Others?.Invoke(type, name);
+            if (name is "PastingFromClipboard") return Others(type, name);
             if (type == typeof(RoutedEventArgs)) return OfRoutedEventArgs();
             if (type == typeof(CancelRoutedEventArgs)) return OfCancelRoutedEventArgs();
             if (type == typeof(KeyEventArgs)) return OfKeyEventArgs();
@@ -57,7 +59,7 @@ namespace Avalonia.Interactivity
             if (type == typeof(ScrollGestureInertiaStartingEventArgs)) return OfScrollGestureInertiaStartingEventArgs();
             if (type == typeof(TextInputMethodClientRequestedEventArgs)) return OfTextInputMethodClientRequestedEventArgs();
             if (type == typeof(TextInputMethodClientRequeryRequestedEventArgs)) return OfTextInputMethodClientRequeryRequestedEventArgs();
-            return Others?.Invoke(type, name);
+            return Others(type, name);
         }
 
         private static InputArguments OfRoutedEventArgs() => new(
