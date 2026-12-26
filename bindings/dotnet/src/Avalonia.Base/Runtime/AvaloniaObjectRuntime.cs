@@ -335,7 +335,12 @@ namespace Avalonia
         internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven)
         {
             // FerroUI tells objects apart, .NET what they are: an equal one is no change.
-            if (StyledProperty<T>.HasObjects && EqualityComparer<T>.Default.Equals(old, value)) return;
+            if (!StyledProperty<T>.HasObjects || !EqualityComparer<T>.Default.Equals(old, value)) TellChanged(property, old, value, priority, isEffective, isGiven);
+        }
+
+        /// <summary>The same for two values that are known to differ.</summary>
+        internal void TellChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven)
+        {
             if (isEffective && IsForHearers(property, StyledProperty<T>.HasObjects && !isGiven))
             {
                 TellHearers(property, old, value, priority);
