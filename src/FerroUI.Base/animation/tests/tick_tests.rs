@@ -602,8 +602,8 @@ fn an_animation_that_has_changed_does_what_a_new_one_does() {
 #[test]
 fn a_run_goes_on_with_what_its_animation_is_now() {
     use crate::animation::easings::{Easing, IEasing, LinearEasing, SharedEasing};
-    struct Half;
-    impl IEasing for Half {
+    struct AlwaysHalf;
+    impl IEasing for AlwaysHalf {
         fn ease(&self, _: f64) -> f64 {
             0.5
         }
@@ -620,7 +620,7 @@ fn a_run_goes_on_with_what_its_animation_is_now() {
         ("the speed", |animation| animation.set_speed_ratio(2.0), 4.0, 600.0),
         ("the direction", |animation| animation.set_playback_direction(PlaybackDirection::Reverse), 3.0, 100.0),
         ("the delay", |animation| animation.set_delay(seconds(1.0)), 4.0, 300.0),
-        ("the curve", |animation| animation.set_easing(Easing::new(Half)), 4.0, 500.0),
+        ("the curve", |animation| animation.set_easing(Easing::new(AlwaysHalf)), 4.0, 500.0),
         ("the iterations", |animation| animation.set_iteration_count(IterationCount::new(2)), 12.0, 200.0),
         ("the end", |animation| animation.set_fill_mode(FillMode::Forward), 12.0, 1000.0),
         (

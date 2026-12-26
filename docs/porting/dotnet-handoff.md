@@ -1,18 +1,20 @@
 # Hand-over: FerroUI.DotNet and the engine work behind it
 
-The state on 24 December 2026, what is left, and how to go on. All measurements are in
+The state on 26 December 2026, what is left, and how to go on. All measurements are in
 [performance-review.md](../performance-review.md), all optimizations with their reasons in
-[desktop-performance.md](desktop-performance.md) (sections 9.101 to 9.168), the design in
+[desktop-performance.md](desktop-performance.md) (sections 9.101 and later), the design in
 [dotnet-architecture.md](../dotnet-architecture.md) and [style-engine.md](../style-engine.md).
+
+This is not merged before every number that is worse than on `main`, with the engine of the original or with the official packages is better or has its place in section 2.2.
 
 ## 1. What is there
 
-- The C# of the packages is generated over the C ABI. 7,965 lines are written by hand (43,983 at the start), 19,493 lines in 311 files are linked from
-  the official sources (109,854), each file with its reason, and 2,094 lines were written after the official assemblies.
+- The C# of the packages is generated over the C ABI. 7,923 lines are written by hand (43,983 at the start), 19,548 lines in 311 files are linked from
+  the official sources (109,854), each file with its reason, and 2,095 lines were written after the official assemblies.
 - The trees, the properties, the styles, layout, input and drawing are FerroUI's. .NET has the API, the objects of the application and the memory both share.
 - One style engine for Rust and .NET, with laws in Lean 4 and a differential test against the engine of the original.
-- `main` is merged (`681fbd457e`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass on the merged state, and so do the Rust tests on
-  macOS and Linux and the 133 own tests of .NET on both. On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
+- `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 160 own tests of .NET on
+  macOS. On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
 
 | Compared with | Measured | Result |
 |---|---|---|
@@ -20,8 +22,9 @@ The state on 24 December 2026, what is left, and how to go on. All measurements 
 | `main`, data grid (Apple M3 Pro) | 71 numbers | 44 more than 10% faster, 1.25x on average, none slower; the gate passes |
 | `main`, whole frames (Apple M1, Metal and memory) | 1,123 numbers | 767 better, 326 the same, 15 worse, 15 too scattered to count; every scene draws a frame faster |
 | The engine of the original, styles (Apple M3 Pro) | 186 cases | 149 faster, 26 the same, 11 slower, by instructions |
-| `main`, hello world in Rust, stripped | 9,745,760 bytes | 9,276,672 bytes, 4.8% less |
-| Official packages, operations of .NET | 118 operations | 87 faster, 2 the same, 29 slower |
+| `main`, hello world in Rust, stripped | 9,795,448 bytes | 9,129,160 bytes, 6.8% less |
+| `main`, a frame of 23 scenes (Apple M3 Pro, Metal, 26 December) | instructions of all threads | 1.15x to 23.3x fewer in all, patchwork 7.8x, gauntlet 1.4x |
+| Official packages, operations of .NET (26 December) | 135 operations | 111 faster, 3 the same, 21 slower; the middle one 1.66x faster |
 | Official packages, first window | 323.4 ms | 55.2 ms, 5.86x faster |
 
 ## 2. What is left
@@ -30,29 +33,60 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
 
 ### 2.1 Before this can be merged
 
-1. **The frame gate.** 15 of its 1,123 numbers are worse than on `main`: command buffers of the scrolled copy, spikes measured against a much shorter middle frame,
-   memory added once with a lower total, and small threads. The lines and their causes are in [performance-review.md](../performance-review.md#where-this-branch-is-worse-than-main).
-   Either they are fixed, or it is decided that they stay.
-2. **Runs that are missing on the merged state**: the Rust tests on Windows (they passed on the state before the merge of `main` on 24 December, CI has them for this one), the scroll copy on Vulkan and
-   OpenGL (Linux and Windows), the tests of the drawing layer in Skia for surfaces of the window (`direct_fb_composition_tests.rs`, `graphite_vulkan_layer_tests.rs`), and the parts `window`, `operations`
-   and `capi` of the gate (`capi` restores packages of .NET from the network). The part `counters` passes. The gates compare with `main` at `23c0c29a3d`; `main` has moved since.
-3. **Upstream tests of .NET that fail**: 19 on macOS and 22 on Linux, of 4,871. [dotnet-report.md](../dotnet-report.md#144-failing-upstream-tests-and-their-reasons) has the reasons of an earlier state with
-   147 failures; that table has to be written again. Four of the Linux ones come from timers that stay between tests.
-4. **CI of Linux** took more than its two hours. The library of FerroUI.DotNet has a job of its own now (`linux-binding`); whether both stay below their limits shows in the first run.
+1. **The slower numbers of section 2.2.** Each is repaired, or it is decided that it stays, with its reason.
+2. **The full comparison once more on the final state**, on macOS (M3 Pro and M1), Linux and Windows. The last full run of the frame gate was on 24 December: 15 of its 1,123 numbers were worse than on `main`
+   ([the lines and their causes](../performance-review.md#where-this-branch-is-worse-than-main)). Since then the scenes were counted alone, on an M3 Pro. The gates compare with `main` at `23c0c29a3d`; `main` has moved since.
+3. **Runs that are missing on this state**: Windows; the scroll copy on Vulkan and OpenGL; the tests of the drawing layer in Skia for surfaces of the window (`direct_fb_composition_tests.rs`,
+   `graphite_vulkan_layer_tests.rs`); the parts `window`, `operations` and `capi` of the gate (`capi` restores packages of .NET from the network).
+4. **Upstream tests of .NET that fail**: 245 of 6,835 on macOS (26 December), each with its reason in `reasons.json` ([dotnet-report.md](../dotnet-report.md#143-upstream-tests)). On 24 December 14 of 4,871 failed: 1,964 tests
+   more run since, because only the test that does not compile is left out and no longer its whole file. On Linux the larger suites have not run. Some of the reasons begin with "Open": those are differences to repair.
 
 ### 2.2 Performance
 
-1. **.NET operations that are slower than with the official packages** (29 of 118): small questions about the tree (1 against 4 ns, or one call where an array in shared memory would do),
-   bitmaps and brushes that are made (3 to 4 calls), timers (0.35x to 0.67x), a transition that starts (0.42x), making an element (0.63x).
-2. **Styles**: 11 of 186 cases are slower than with the engine of the original, most of them 0.72x to 0.95x ([style-engine.md](../style-engine.md) lists all). An element gets its styles in 74 to 116 ns (goal 100) and loses them in 91
-   (goal 50).
-3. **Transitions as rows of a table for each clock**: only the reading of the values is done.
-4. **Listeners of one property.** `property_changed_for` replaces a listener that hears every property of an object. Not converted yet: `virtualizing_stack_panel.rs`, `hotkey_manager.rs`,
+1. **.NET operations that are slower than with the official packages** (21 of 135, instructions and times in [performance-review.md](../performance-review.md#result)). Repairs for the first four groups are written
+   and are being tested; none of them is in this state.
+
+   | What | Factor | Cause | Repair |
+   |---|---|---|---|
+   | A data context that changes, for each element that hears it; a row of a grid used again | 0.15x to 0.35x | .NET is told element by element, and what a template bound is told by itself | One call says it for a whole tree, and values nobody hears are not told |
+   | A value set and taken away: a text, a brush, a brush as current value | 0.42x to 0.68x | The value below is asked of FerroUI, which makes a .NET object for it | The answer comes with the call that takes the value away |
+   | A stronger value over a bound one, and away | 0.73x | One call for the value and one for the answer | As above |
+   | The first way down a new page | 0.56x to 0.63x | The .NET object of each part is made when it is first asked for | The way up from a part notes what it passed; more objects in one go gained 3% |
+   | Making an element, a control, a button | 0.52x to 0.60x | Two objects, one here and one in Rust, and a handle between them. The collector's work is outside the least time: with it, half the instructions of the official packages | None known that keeps both |
+   | A bitmap made and given back | 0.59x (0.77x to 0.79x alone in its process) | Two blocks of memory and two calls | To look at: one block |
+   | The way up past all elements | 0.84x or 1.0x, by start | One of two forms of the compiled code | None written |
+   | Six small reads | below 1 ns | One branch more | None needed that would be seen |
+
+2. **Numbers of the framework that are worse than on `main`** (35 of 744, most of them by 0.1 to 3%, instructions on an M3 Pro). Repairs for all of them but the last are written and are being tested.
+
+   | What | `main` | Here | Cause |
+   |---|---:|---:|---|
+   | A transition that is made, 10 and 100 frames | 2,458; 12,359 | 3,414; 17,185 | An animator for each frame, and a list for one observer |
+   | A list written over another one, over an equal one | 1,137; 578 | 1,318; 1,041 | Memory was made before the comparison |
+   | An event through class handlers with a filter | 3,720 | 4,348 | The end of each place on the way |
+   | Reads of a value in a box, by the handle of a property | 555; 611 | 561; 627 | A value handed on through one function more |
+   | Accessors of bindings, a match and a start | 476; 3,018 | 517; 3,117 | The type of a value was asked for three times |
+   | Memory a thread keeps after its first element | 72,656 bytes | 80,720 bytes | Room for handlers in every property |
+   | A row that leaves a declarative list | 1,091,230 | 1,092,230 | A node was looked for five times |
+   | Components with memory of their arguments | 3,959,500 | 3,967,620 | About 7 instructions for each are not found yet |
+
+3. **Frames.** The thread that draws needs more than on `main` for a step of the focus (0.89x to 0.90x in the middle), a box that is checked (0.99x) and a child that becomes the last one of 20 or 100 (0.91x to 0.97x).
+   The repair is counted: 1.25x to 1.55x, 1.25x and 1.14x to 3.6x. Open without a repair: command buffers for a frame in five lines of the gate, the render thread of the gauntlet with three bands and of
+   `paragraph` on the M1, where macOS gives the lighter program the slower cores.
+4. **Memory.** A page of 60 different class names keeps 1,301 bytes for each instead of 785. An element that leaves a tree asks for more memory than on `main` for a slider (61 blocks instead of 41): repaired, being tested.
+   A program of .NET that makes 1,000 bitmaps of 1 MB and lets go of them reaches 1,041 MB before the collector runs, with the official packages 59: repaired, not measured.
+5. **Start.** The first frame needs 6 to 7% more instructions than before (1,062 million for a page of contacts), because 33 compiled pipelines are asked for ahead and 3 to 6 are used. An order that asks for 7 of them
+   first is written; it goes in if no later frame gets longer. Until the program begins it is level with the official packages, 0.92x where both are compiled ahead (measured before the last change).
+6. **Styles**: 11 of 186 cases were slower than with the engine of the original on 24 December ([style-engine.md](../style-engine.md)). Since then all but two are repaired: a local value over a style (465 against 489
+   instructions on an M1) and two cases of leaving that are one and two instructions above. An element gets its styles in 74 to 116 ns (goal 100) and loses them in 91 (goal 50).
+7. **Transitions as rows of a table for each clock**: only the reading of the values is done.
+8. **Listeners of one property.** `property_changed_for` replaces a listener that hears every property of an object. Not converted yet: `virtualizing_stack_panel.rs`, `hotkey_manager.rs`,
    `ancestor_finder.rs`, `text_box.rs`, `table_view_column_headers_presenter.rs`, `table_view_cells_presenter.rs`, `popup.rs`, `native_control_host.rs`, `adorner_helper.rs`, `title_bar.rs`,
    `state_triggers.rs`.
-5. **Data grid of .NET**: the first display (0.84x) and scrolling by whole columns (8 to 11% slower) were measured on 20 December and not since.
-6. **Custom drawings** of an application are not left out by surfaces that are kept automatically, so such a surface can show old pixels (main too).
-7. **The file of compiled pipelines on Metal** grows with each start that adds one (main too): add only what was missed, write only after an addition.
+9. **Data grid of .NET**: the first display was 1.47x faster on 25 December in another size of the case than on 20 December (0.84x). Scrolling by whole columns was 0.80x, rows inserted and removed in a burst 0.64x, detaching and
+   attaching 0.74x, cells of a template 0.60x. None was counted since.
+10. **Custom drawings** of an application are not left out by surfaces that are kept automatically, so such a surface can show old pixels (main too).
+11. **The file of compiled pipelines on Metal** grows with each start that adds one (main too): add only what was missed, write only after an addition.
 
 ### 2.3 Size
 
@@ -67,7 +101,7 @@ about 1,900 plain implementations of virtual members turned into `ferro_override
 
 ### 2.4 Code
 
-1. Handwritten C# from 7,965 to about 4,000 lines. What is left is small: calls through the table of parts, and one helper for tasks that answer FerroUI.
+1. Handwritten C# from 7,923 to about 4,000 lines. What is left is small: calls through the table of parts, and one helper for tasks that answer FerroUI.
 2. Events of the C ABI as records in shared memory: designed, not decided. Lists, values in memory and half the memory for an element were measured at 1.06x to 1.7x and left out: the rule is 3x.
 3. The order of notifications of the style engine differs from the original in 4 of 3,000 random histories, 16 of 3,000 where looked-up values are shared. The values never differ.
 4. `ferro_avalonia_assets_forget` compares names exactly, which may be wrong for names in another case. Not checked.
@@ -88,6 +122,12 @@ about 1,900 plain implementations of virtual members turned into `ferro_override
 - Selecting trailing spaces in right-to-left text ends in a panic. The letter behind an inline object is lost.
 - A click does not always take a long selection away. The focus is wrong after a flyout closes, and with Tab in one case.
 - A panel hears all properties of its list. Graphite does not free the elements of its clip stack.
+- A signal that is used by a value which an effect or an owner releases ends in a panic (`RefCell already borrowed`). The repair is being tested.
+- The border of the focus is at the wrong place where the visual that holds the adorners has no visual of the compositor and is not at the corner of its window.
+- A bitmap that is asked for its size while a program holds its pixels waits for itself for ever with Skia. The repair is being tested.
+- A texture that is read back while the window closes can crash in Skia on Metal (once in 20 runs), and so can a program with several hundred windows on Graphite. Both need a patch of Skia. For the second one
+  FerroUI does without the call.
+- Resources that name each other never end. A two way binding to a target that may be none gives no value back.
 - The loader of the Vulkan tests has a race. Windows CI never runs the tests of `ferroui-skia-core`: 3 of 670 fail there (`glyph_run_geometry_outlines_the_glyphs`,
   `the_numbers_of_a_list_of_tiles_are_drawn_together`, `should_get_regular_font_after_matching_italic_font`).
 

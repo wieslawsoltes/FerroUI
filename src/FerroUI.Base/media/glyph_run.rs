@@ -132,7 +132,7 @@ fn binary_search_cluster(glyph_infos: &[GlyphInfo], cluster: i32, ascending: boo
 }
 
 #[cfg(test)]
-thread_local! {
+crate::ferro_thread_local! {
     /// How many distances were found by adding up the advances one after the other.
     pub(crate) static WALKED: Cell<usize> = const { Cell::new(0) };
 }

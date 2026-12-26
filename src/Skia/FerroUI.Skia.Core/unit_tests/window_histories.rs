@@ -235,7 +235,7 @@ impl VisualImpl for Part {
 
 impl Part {
     fn new(is_apart: bool, drawing: Option<Drawing>) -> Ref<Self> {
-        instantiate(Self { base: Visual::construct(), drawing: RefCell::new(drawing), is_apart: Cell::new(is_apart) })
+        instantiate!(Self { base: Visual::construct(), drawing: RefCell::new(drawing), is_apart: Cell::new(is_apart) })
     }
 
     fn filled(brush: Rc<dyn IBrush>, corner_radius: f32) -> Ref<Self> {

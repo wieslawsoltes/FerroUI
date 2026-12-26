@@ -1545,7 +1545,7 @@ fn a_class_knows_the_size_of_its_virtual_table() {
 /// hears of it, and not for a change that leaves what is there.
 #[test]
 fn the_binding_hears_first_that_another_element_is_above() {
-    thread_local! {
+    crate::ferro_thread_local! {
         static HEARD: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
     }
     fn heard() -> Vec<&'static str> {

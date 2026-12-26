@@ -88,7 +88,7 @@ fn sleep(time: Duration) {
         ) -> i32;
     }
 
-    std::thread_local! {
+    ferroui_base::ferro_thread_local! {
         // SAFETY: a new queue, which nothing else has; -1 where there is none.
         static QUEUE: Option<OwnedFd> = unsafe {
             let queue = kqueue();

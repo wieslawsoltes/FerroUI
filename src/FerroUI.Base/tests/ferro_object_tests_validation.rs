@@ -123,7 +123,7 @@ fn reverts_to_default_value_even_in_presence_of_other_bindings() {
     assert_eq!(11, target.get_value(Class1::foo_property()));
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     static ASKED: std::cell::RefCell<Vec<i32>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 

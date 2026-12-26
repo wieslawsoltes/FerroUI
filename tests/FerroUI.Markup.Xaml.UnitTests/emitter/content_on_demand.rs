@@ -177,7 +177,7 @@ fn a_resource_that_is_not_shared_is_made_for_each_item_that_names_it() {
         }
     }
     static DOCUMENT: rt::DocumentInfo = rt::DocumentInfo { base_uri: None, namespaces: &[] };
-    thread_local! {
+    ferroui_base::ferro_thread_local! {
         static FAILS: Cell<bool> = const { Cell::new(true) };
     }
     fn build(services: &Rc<dyn IServiceProvider>, resources: &rt::HeldResources) -> Result<MarkupValue, XamlLoadError> {

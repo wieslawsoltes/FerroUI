@@ -217,7 +217,7 @@ fn a_value_of_the_parent_is_read_wherever_it_is() {
     check("ParentMayBeNone", [None, Some(1), Some(2)].map(|time| time.map(std::time::Duration::from_secs)));
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     /// What the next clone of a [`Told`] does before it is made.
     static AT_CLONE: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
 }
@@ -316,7 +316,7 @@ impl<const SIZE: usize> Clone for Owned<SIZE> {
     }
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     /// Where the [`Owned`] is that is cloned while something else is done, and whether it was released meanwhile.
     static IS_CLONED: Cell<(usize, bool)> = const { Cell::new((0, false)) };
 }

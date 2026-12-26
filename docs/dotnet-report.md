@@ -540,20 +540,23 @@ Handwritten C# went from 44,566 to 43,975 lines: 12,528 lines were removed and 1
 
 ### 14.3 Upstream Tests
 
-State of 24 December 2026. The tests of the official packages, version 12.2.1, are compiled from their own sources and run on FerroUI.
+State of 26 December 2026. The tests of the official packages, version 12.2.1, are compiled from their own sources and run on FerroUI.
 
 | Suite | Tests | Passed | Skipped | Failed |
 |---|---:|---:|---:|---:|
 | Headless | 87 | 86 | 1 | 0 |
-| Themes and extras | 28 | 28 | 0 | 0 |
-| Base | 1,267 | 1,263 | 0 | 4 |
-| Markup | 440 | 439 | 1 | 0 |
-| Controls | 3,049 | 3,039 | 0 | 10 |
-| **Total** | **4,871** | **4,855 (99.7%)** | **2** | **14** |
+| Themes and extras | 57 | 53 | 0 | 4 |
+| Base | 2,039 | 1,941 | 8 | 90 |
+| Markup | 695 | 673 | 1 | 21 |
+| Controls | 3,957 | 3,826 | 1 | 130 |
+| **Total** | **6,835** | **6,579 (96.3%)** | **11** | **245** |
 
-That is macOS. On Linux 22 failed in the last run, before the helpers of the tests were corrected as below: the same 14, and 8 of those that are corrected. The two that are skipped are skipped by their own sources. In round 8 there were 2,668 tests in these suites, and 147 of them failed.
+That is macOS. Two days before, 4,871 tests ran, 4,855 passed and 14 failed: a file was left out as a whole where one of its tests uses what is not public. Now that one test is left out, so 1,964 more run, of which 1,724
+pass. Each test that fails has its reason in `bindings/dotnet/tests/UpstreamAvalonia/reasons.json`, and `scripts/dotnet_official_failures.py` fails for one without a reason, and for a reason nothing fails for. Most of them
+look at the calls a platform of the test gets (63 names), drive animations with a clock of their own (29) or find the host of a popup by a member that is not public (16). On Linux the larger suites have not run.
 
-**What is not run.** A test that uses a class of the original which is not public, and which FerroUI has in Rust, does not compile: its layout manager, value store, compositor, or the parts of its controls. 303 of the 622 files are left out for that, one of them in part, with 3,334 of 6,885 test methods (counted by their attributes; a method with several rows of data is one). FerroUI has those tests in Rust, beside the code they check. `scripts/dotnet_left_out.py` finds what compiles by now, and `left-out.json` beside a suite has the parts of files.
+**What is not run.** A test that uses a class of the original which is not public, and which FerroUI has in Rust, does not compile: its layout manager, value store, compositor, or the parts of its controls. FerroUI has those
+tests in Rust, beside the code they check. `scripts/dotnet_left_out.py` finds what compiles by now, and `left-out.json` beside a suite has the parts of files.
 
 **The helpers of the tests** (`FerroUI.Avalonia.UpstreamTests.Harness`) are the original ones where those compile. The others stand for the platform, the root and the devices of a test, and give FerroUI what a test sets up. They change no result: a test that needs another behaviour of FerroUI than an application gets stays a failure and is in the next section. Three helpers were wrong, which cost eight tests on Linux and five on macOS, where the order of the tests is another one:
 
@@ -567,7 +570,7 @@ Two comparisons with the official packages cover what unit tests do not (20 Dece
 
 ### 14.4 Failing Upstream Tests and Their Reasons
 
-No failure is an unknown one. Each is one of three kinds, and what an application can notice of it has a row in `docs/porting/DEVIATIONS.md`, section FerroUI.DotNet. Where the behaviour can be checked another way, own test 140 does.
+No failure is an unknown one. The tables are those of the 14 that failed on 24 December; the reasons of all are in `reasons.json`. Each of these is one of three kinds, and what an application can notice of it has a row in `docs/porting/DEVIATIONS.md`, section FerroUI.DotNet. Where the behaviour can be checked another way, own test 140 does.
 
 **The test needs that something is missing.** The services of the test have no keyboard, so in the original nothing gets the focus, and the test counts what is left. FerroUI always has a keyboard. In an application both sides give the focus.
 

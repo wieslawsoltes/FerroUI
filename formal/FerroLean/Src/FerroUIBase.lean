@@ -194,3 +194,5 @@ import FerroLean.Src.FerroUIBase.MovedPixels
 import FerroLean.Src.FerroUIBase.StyleTables
 import FerroLean.Src.FerroUIBase.WaitingWords
 import FerroLean.Src.FerroUIBase.FollowedVisuals
+import FerroLean.Src.FerroUIBase.ShortLists
+import FerroLean.Src.FerroUIBase.ValueKinds

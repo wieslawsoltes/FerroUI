@@ -90,6 +90,14 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.FollowedVisuals.all_that_is_followed_is_known" "coreFramework" "src/FerroUI.Base/rendering/composition/adorners.rs" "L1-L114" "Whatever adorners come and go, every visual that is followed is among those an update pass asks about.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.FollowedVisuals.what_is_followed_is_placed_again" "coreFramework" "src/FerroUI.Base/rendering/composition/adorners.rs" "L1-L114" "A frame in which something moved a visual that is followed places its adorner at its end.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.FollowedVisuals.without_adorners_nothing_moves" "coreFramework" "src/FerroUI.Base/rendering/composition/adorners.rs" "L1-L114" "Without an adorner a pass asks for nothing."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.few_items_are_those_of_a_vector" "coreFramework" "src/FerroUI.Base/property_store/few.rs" "L1-L92" "An item that comes to a short list is where it was put, as in a vector.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.few_items_go_as_from_a_vector" "coreFramework" "src/FerroUI.Base/property_store/few.rs" "L1-L92" "An item that goes leaves the others in their order.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.one_item_needs_no_block" "coreFramework" "src/FerroUI.Base/property_store/few.rs" "L1-L92" "A list with one item asks for no memory.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.placed_items_are_where_the_list_says" "coreFramework" "src/FerroUI.Base/property_store/placed.rs" "L1-L181" "Whatever comes, the address a list keeps is that of its items, and there is room for them.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.placed_first_item_is_within" "coreFramework" "src/FerroUI.Base/property_store/placed.rs" "L1-L181" "The first item is within the list and asks for no memory.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.a_moved_list_says_a_wrong_place" "coreFramework" "src/FerroUI.Base/property_store/placed.rs" "L1-L181" "Counterexample: a list that is moved with one item says where that item was, so it stays where it is.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ValueKinds.the_kind_knows_the_markers" "coreFramework" "src/FerroUI.Base/data/core/value_kind.rs" "L1-L30" "The kind of a value says whether it is one of the two markers, as its type does.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ValueKinds.the_kind_knows_the_type" "coreFramework" "src/FerroUI.Base/data/core/value_kind.rs" "L1-L30" "A value that is no marker is of the type of the target exactly where its kind says so."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart08

@@ -17,7 +17,7 @@ enum At {
     Comparison,
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     /// What the next clone or the next comparison does before it is made.
     static NEXT: RefCell<Option<(At, Box<dyn FnOnce()>)>> = const { RefCell::new(None) };
     /// What the values with something to release have in common, for each number.

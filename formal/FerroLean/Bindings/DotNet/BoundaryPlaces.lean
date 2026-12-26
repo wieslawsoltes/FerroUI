@@ -37,7 +37,7 @@ def placesOf : Area → Places
       contracts := ["told_back", "write_is_a_call", "given_presence_stays", "read_in_place", "filter_then_compare", "number_below_unused", "last_slot_fills_the_gap", "promotion_calls_nobody",
         "new_slot_is_asked_for", "borrowed_value_is_not_written",
         "seen_by_the_same_holder", "default_is_of_the_class", "inherited_is_not_given", "same_value_from_another_giver", "waits_after_the_last_listener", "told_before_the_next",
-        "both_before_the_event", "marked_as_given", "told_before_a_correction", "nobody_else_follows", "first_element_waits", "outer_writes_tell_first", "member_only_reads_its_cell", "box_is_read_each_time",
+        "both_before_the_event", "one_rule_for_both", "marked_as_given", "told_before_a_correction", "nobody_else_follows", "first_element_waits", "outer_writes_tell_first", "member_only_reads_its_cell", "box_is_read_each_time",
         "noted_before_the_other_changes", "told_when_nothing_comes", "number_is_never_used_again"] }
   | .objectValues => {
       code := [native "managed_object" "ManagedObject", native "managed_object" "Freed", interop "FerroHeld" "FerroHeld",
@@ -184,7 +184,7 @@ def placesOf : Area → Places
       costs := [``OperationLaws.collector_work_for_elements], contracts := ["in_one_pass", "memory_of_the_next_ones", "each_once"] }
   | .peers => {
       code := [native "records" "Record", native "records" "take_record", native "managed" "forget", interop "FerroElements" "FerroElements", interop "Generated/FerroSharedCode.g" "FerroRecord", native "managed" "ferro_avalonia_make", interop "FerroClasses" "Make", native "beside" "ferro_avalonia_type_beside",
-        base "AvaloniaObject" "Make", native "managed_automation" "PeerCalls", native "managed_automation" "ferro_avalonia_peer_base",
+        base "AvaloniaObject" "AvaloniaObject", native "managed_automation" "PeerCalls", native "managed_automation" "ferro_avalonia_peer_base",
         native "managed_automation" "tell_changes", controls "AutomationPeers" "FerroHandle", native "managed_collected" "ferro_avalonia_elements_looked", native "managed_owned" "OwnerPlace", interop "FerroBound" "FerroOwned"]
       tests := ["TestBuiltPartsLive", "TestPeersAndWalks"]
       laws := [``RecordNumbers.a_number_finds_no_record_of_another, ``RecordNumbers.an_address_does_not_say_who_it_was,
