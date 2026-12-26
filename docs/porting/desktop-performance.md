@@ -12056,6 +12056,39 @@ for a read and a write.
 `only_a_property_that_announces_or_is_inherited_does_more_than_tell` counts the ways, for a slot and an effective value. `a_change_told_at_once_reaches_all_who_hear_it` compares what a class, a handler, the layout, a listener and those who come while the change is told hear in both ways;
 `a_transition_hears_a_change_wherever_the_value_is`, `a_visual_is_drawn_again_wherever_the_value_is` and `the_binding_hears_a_change_wherever_the_value_is` do the same for the other three.
 
+### 9.r9-pixels-6 Effects come to a Graphite context while none of its pipelines compiles
+
+Graphite keeps the code of the runtime effects of a context in one array, and the threads that compile its pipelines read the entries where they lie. With the 9th and the 18th effect the array moves, and a thread that compiles at that moment reads what is no longer there. How a context, its frames, its prewarms and its leases go around that is in [gpu-rendering.md](gpu-rendering.md), "Skia, Graphite: effects that come while pipelines compile". What it costs is here. All of it was measured on an Apple M1 with Metal.
+
+**The crash.** A test begins 200 windows on 8 threads, half of the runs with freed memory overwritten. Without the gate 46 of 46 runs ended with a crash, with it 0 of 46, and 0 of 78 more with earlier forms of the gate. All tests of the Graphite crate but one ran 40 times in one process and passed each time; the one left out takes 287 seconds, with and without the gate.
+
+**The cold starts**, one window each, 60 of each state in turns; a start gets a new name, so the system has no compiled shaders for it. Mean time of a frame on the render thread, in ms:
+
+| Frame | Before | With the gate | Difference | Its scatter |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 26.994 | 27.089 | +0.095 | 0.113 |
+| 2 | 1.804 | 1.797 | -0.007 | 0.016 |
+| 3 | 1.454 | 1.483 | +0.029 | 0.019 |
+| 4 | 0.244 | 0.292 | +0.048 | 0.046 |
+| 5 | 0.187 | 0.164 | -0.022 | 0.010 |
+| 6 | 0.179 | 0.159 | -0.021 | 0.011 |
+| 7 | 0.191 | 0.180 | -0.012 | 0.007 |
+| 8 | 0.228 | 0.217 | -0.012 | 0.008 |
+
+- The first frame costs the same. The third frame draws the effects of the library ahead, and each that is new is now drawn twice: once alone, so that its code is there before a thread needs it, and once where it belongs. A probe in the frame gives 0.03 ms for that; the third frame was 0.00 to 0.08 ms longer in five turns. It is one frame of a start, and the price for not crashing.
+- The difference of the fourth frame is one late frame of 2.96 ms; its median is 0.229 against 0.231.
+- What the new effects are drawn on is a surface of one pixel that stays with the context. A program has one context, whatever number of windows. Five runs each, the memory of the process grows by 344 to 1,688 KB when a context is made with the surface and by 279 to 1,638 KB without it: the difference is below what can be seen. The surface goes when the memory is trimmed and when the context ends.
+- In a first form the surface went with the eighth flush, which cost that frame 0.10 to 0.13 ms in three turns: Skia made a pass of draws nobody needs, with two buffers of 2,048 and 16,384 bytes. The recorder now goes before its surface, and then nothing is made. To let go of both in that frame still cost it 0.04 ms (0.260 against 0.218, one turn), so they stay.
+
+**Late frames** (after the first, over 2.6 ms). Of 310 starts of each state in five turns, 10 have one with the gate and 1 without. Chance gives a difference like that in 0.6 % of cases, so it is one.
+
+- *Measured.* In two of the turns a probe told what a frame waits for. All 5 late frames there wait for the drawable of the window, 2.2 to 2.9 ms longer than usual, and none of that is in the gate, in an effect or in a wait for a pipeline. One turn also has the times of the display, 60 starts each: in 5 starts with the gate and in 3 without, the system shows the third frame one refresh later than usual, and in all eight the fourth frame is then shown at the same refresh, 50.0 ms after the second. Two of the five, both with the gate, began the fourth frame 3 ms earlier and waited those 3 ms for its drawable, which makes it a late one. Nothing is shown later.
+- *Measured.* The effects drawn ahead do not keep the GPU busy into the next frame. They take 13 ms after the first frame and end about 30 ms before the second asks for its drawable.
+- *Only a conclusion.* The other 5 late frames with the gate and the one without are of the same kind. Those starts tell neither what the frame waited for nor when it was shown.
+- *Not known.* Why the fourth frame begins 3 ms earlier in some starts with the gate.
+
+**Not proven, and not covered.** With 200 windows that begin at once the first use of an effect waited up to about 0.5 s for the pipelines of its context; no start of one window had a wait. The checks for Vulkan and Dawn compile the code; nothing was run there. A context that is dropped while a prewarm holds its list of effects has no test. Effects an application draws itself on the recorder of a context, without a lease, do not pass the gate.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
