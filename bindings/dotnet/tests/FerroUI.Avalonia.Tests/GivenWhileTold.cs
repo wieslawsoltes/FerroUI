@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
@@ -23,6 +24,9 @@ internal static class GivenWhileTold
         *, 3 gives 0: 0 green-red, 1 green-red, 2 green-red, 3 green-red, 0 red-blue, 1 red-blue, 2 red-blue, 3 red-blue, 4 red-blue, 4 green-red (blue); now blue blue blue blue blue
         *, 2 gives 3: 0 green-red, 1 green-red, 2 green-red, 3 red-blue, 4 green-red; now red red red blue red
         """;
+
+    /// <summary>What was heard without the values before, which are those of the second change already for the ones that inherit a brush or an object.</summary>
+    public static string New(string said) => Regex.Replace(said, "(?<= [0-4] )[a-z]+-", "");
 
     public static string Say()
     {
