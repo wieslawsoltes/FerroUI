@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Headless;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -195,6 +198,105 @@ internal static partial class Program
         Assert(drawn == drawings, $"No control draws anew for it: {drawn - drawings}");
         window.Close();
         second.Close();
+    }
+
+    /// <summary>The values of a brush, a pen and a transform that nothing paints with yet are seen by whoever does later, and each change after that is, whoever comes when.</summary>
+    private static void TestFirstValuesAreSeen()
+    {
+        static Border Of(IBrush? brush) => new() { Width = 40, Height = 40, Background = brush };
+        var places = new StackPanel { Orientation = Orientation.Horizontal };
+        var window = new Window { Width = 400, Height = 40, Background = Brushes.White, Content = places };
+        window.Show();
+        int Add(Control shown)
+        {
+            (shown.Width, shown.Height) = (40, 40);
+            places.Children.Add(shown);
+            return places.Children.Count * 40 - 20;
+        }
+
+        // Several values before the first use; a second element later, and a change after each.
+        var brush = new SolidColorBrush(Colors.Black) { Opacity = 0.5 };
+        (brush.Color, brush.Opacity) = (Colors.Red, 1);
+        Assert((brush.Color, brush.Opacity) == (Colors.Red, 1.0), "The values are there before anything is painted");
+        int first = Add(Of(brush));
+        Assert(PixelAt(window, first, 20) == Colors.Red, $"The first element has the last of them: {PixelAt(window, first, 20)}");
+        brush.Color = Colors.Blue;
+        int second = Add(Of(brush));
+        Assert(PixelAt(window, first, 20) == Colors.Blue && PixelAt(window, second, 20) == Colors.Blue, "The second one has the color of then, as the first");
+        brush.Color = Colors.Lime;
+        Assert(PixelAt(window, first, 20) == Colors.Lime && PixelAt(window, second, 20) == Colors.Lime, "And both have the next");
+
+        // A pen, a drawing and a tile that have the brush before they are used, and one that is given another brush.
+        SolidColorBrush line = new(Colors.Black), fill = new(Colors.Black), other = new(Colors.Black);
+        Pen pen = new(line, 2), replaced = new(new SolidColorBrush(Colors.Black), 40);
+        var drawing = new GeometryDrawing { Geometry = new RectangleGeometry(new Rect(0, 0, 40, 40)), Brush = fill };
+        (pen.Thickness, line.Color, fill.Color, replaced.Brush) = (40, Colors.Red, Colors.Red, other);
+        other.Color = Colors.Red;
+        int[] at =
+        [
+            Add(new Painted(context => context.DrawLine(pen, new Point(0, 20), new Point(40, 20)))),
+            Add(new Painted(context => context.DrawLine(replaced, new Point(0, 20), new Point(40, 20)))),
+            Add(Of(new DrawingBrush(drawing))),
+        ];
+        Assert(at.All(x => PixelAt(window, x, 20) == Colors.Red), $"What was changed before the first picture is in it: {string.Join(", ", at.Select(x => PixelAt(window, x, 20)))}");
+        line.Color = fill.Color = other.Color = Colors.Blue;
+        Assert(at.All(x => PixelAt(window, x, 20) == Colors.Blue), $"And what is changed after it is in the next: {string.Join(", ", at.Select(x => PixelAt(window, x, 20)))}");
+
+        // Another color from the drawing of the first frame that has the brush.
+        var during = new SolidColorBrush(Colors.Black);
+        during.Color = Colors.Red;
+        bool changes = true;
+        int own = Add(new Painted(context =>
+        {
+            context.FillRectangle(during, new Rect(0, 0, 40, 40));
+            if (changes) during.Color = Colors.Blue;
+            changes = false;
+        }));
+        _ = PixelAt(window, own, 20);
+        Assert(PixelAt(window, own, 20) == Colors.Blue, $"A color that is set while the brush is drawn first is shown: {PixelAt(window, own, 20)}");
+
+        // A transform with values before its use, and after it.
+        var moved = new TranslateTransform { X = 7 };
+        moved.X = 40;
+        var turned = new RotateTransform { Angle = 45 };
+        turned.Angle = 180;
+        var part = new Border { Width = 20, Height = 40, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Red, RenderTransform = turned, RenderTransformOrigin = new RelativePoint(1, 0.5, RelativeUnit.Relative) };
+        int place = Add(new Border { Child = part, RenderTransform = moved });
+        Assert(PixelAt(window, place + 50, 20) == Colors.Red && PixelAt(window, place + 30, 20) == Colors.White, "It is where both transforms say");
+        (moved.X, turned.Angle) = (0, 0);
+        Assert(PixelAt(window, place - 10, 20) == Colors.Red && PixelAt(window, place + 50, 20) == Colors.White, "And where they say later");
+
+        // Whoever listens hears each change from then on, once, with what was before.
+        var heard = new SolidColorBrush(Colors.Red);
+        heard.Color = Colors.Blue;
+        var told = new List<(object?, object?)>();
+        heard.PropertyChanged += (_, e) => { if (e.Property == SolidColorBrush.ColorProperty) told.Add((e.OldValue, e.NewValue)); };
+        heard.Color = Colors.Lime;
+        var colors = new List<Color>();
+        using (heard.GetObservable(SolidColorBrush.ColorProperty).Subscribe(new Each<Color>(colors.Add))) heard.Color = Colors.Red;
+        heard.Color = Colors.Black;
+        Assert(told.SequenceEqual([(Colors.Blue, Colors.Lime), (Colors.Lime, Colors.Red), (Colors.Red, Colors.Black)]), $"A listener hears: {string.Join(", ", told)}");
+        Assert(colors.SequenceEqual([Colors.Lime, Colors.Red]), $"An observer hears: {string.Join(", ", colors)}");
+
+        // A color that is bound or animated before the brush is used, and one that goes over in a transition.
+        var source = new Border { Tag = Colors.Red };
+        var bound = new SolidColorBrush(Colors.Black) { [!SolidColorBrush.ColorProperty] = source[!Control.TagProperty] };
+        int last = Add(Of(bound));
+        Assert(PixelAt(window, last, 20) == Colors.Red, $"A bound color: {PixelAt(window, last, 20)}");
+        source.Tag = Colors.Blue;
+        Assert(PixelAt(window, last, 20) == Colors.Blue, $"The next one: {PixelAt(window, last, 20)}");
+        var animated = new SolidColorBrush(Colors.Red);
+        var given = animated.SetValue(SolidColorBrush.ColorProperty, Colors.Lime, BindingPriority.Animation);
+        animated.Color = Colors.Blue;
+        places.Children.Clear();
+        int alone = Add(Of(animated));
+        Assert(PixelAt(window, alone, 20) == Colors.Lime, $"An animated color: {PixelAt(window, alone, 20)}");
+        given!.Dispose();
+        Assert(PixelAt(window, alone, 20) == Colors.Blue, $"The one below it, when that ends: {PixelAt(window, alone, 20)}");
+        var slow = new SolidColorBrush(Colors.Red) { Transitions = [new ColorTransition { Property = SolidColorBrush.ColorProperty, Duration = TimeSpan.FromHours(1) }] };
+        slow.Color = Colors.Blue;
+        Assert(slow.Color == Colors.Red, $"A transition begins at the color of before: {slow.Color}");
+        window.Close();
     }
 
     private static Window ShowDrawn(Action<DrawingContext> draw)

@@ -3785,6 +3785,7 @@ impl Visual {
         // subscribe to. A media object with a list of its own takes the one
         // handler of the visual, with no allocation for the value.
         if let Some((object, list)) = crate::media::invalidation_list_of_value(new_value) {
+            crate::media::used::follow_begins(object);
             let token = list.add(self.invalidate_handler());
             let subscription = RenderSubscription::Listed(object.to_weak(), token);
             self.with_subscriptions(|subscriptions| subscriptions.affects_render.push((property, subscription)));
