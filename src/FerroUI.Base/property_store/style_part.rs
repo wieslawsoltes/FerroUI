@@ -541,6 +541,10 @@ impl ValueStore {
     /// See [`is_to_come`](crate::language_binding::is_to_come).
     #[cfg(feature = "language-binding")]
     pub(crate) fn is_to_come(&self, property: &FerroProperty) -> bool {
+        // While all values are looked at, one without a giver is not told yet: it goes, or somebody gives it again.
+        if crate::language_binding::Looks::is_one_going() && self.with_rare_effective_value(property, |value| value.can_remove()) == Some(true) {
+            return true;
+        }
         let Some(going) = self.going().filter(|_| self.flag(FLAG_STYLE_GOING)) else { return false };
         let edge = going.edge();
         let untold = edge.changes.get(going.told.get()..).unwrap_or_default();

@@ -3312,6 +3312,9 @@ impl ValueStore {
     }
 
     fn reevaluate_effective_values(&self, owner: &FerroObject, changed_value_entry: Option<&Rc<dyn IValueEntry>>) {
+        // Who waits for the end of it may give the element a value.
+        #[cfg(feature = "language-binding")]
+        let _looks = crate::language_binding::Looks::begin();
         let _guard = self.evaluate();
 
         'restart: loop {

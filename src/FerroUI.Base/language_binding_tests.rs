@@ -562,6 +562,41 @@ fn a_look_changes_only_what_something_gives() {
     assert_eq!((element.width(), element.height(), element.double()), (5.0, 7.0, 20.0));
 }
 
+/// An element that had a current value goes from its last style by a look at all its values: who hears that one goes knows that another one goes next, and waits for the end of that.
+#[test]
+fn what_goes_with_the_last_style_is_still_to_come() {
+    crate::ferro_thread_local! {
+        static ENDS: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
+    }
+    let properties = [Layoutable::height_property(), Layoutable::min_width_property()].map(StyledProperty::as_property);
+    for has_current in [false, true] {
+        let root = TestRoot::new();
+        let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
+        style.add_setter(Setter::new(Layoutable::height_property(), 7.0));
+        style.add_setter(Setter::new(Layoutable::min_width_property(), 3.0));
+        let element = Class1::new();
+        if has_current {
+            element.set_current_value(Layoutable::height_property(), 9.0);
+        }
+        root.styles().add(&style);
+        set_child(&root, &element);
+        assert_eq!((element.height(), element.min_width()), (7.0, 3.0));
+        let told: Rc<RefCell<Vec<[bool; 2]>>> = Rc::default();
+        for property in properties {
+            let log = told.clone();
+            element.property_changed_for(property.id(), move |change| log.borrow_mut().push(properties.map(|property| is_to_come(change.sender(), property)))).detach();
+        }
+        wait_for_state(Some(|going| ENDS.with(|ends| ends.borrow_mut().push(going))));
+        remove_child(&root, &element);
+        wait_for_state(None);
+        assert!(element.height().is_nan() && element.min_width() == 0.0, "{has_current}");
+        let told = told.take();
+        assert!(told.len() == 2 && told[0].iter().filter(|is| **is).count() == 1 && told[1] == [false; 2], "{has_current}: {told:?}");
+        assert_eq!(ENDS.take().last(), Some(&0), "{has_current}: who waits hears of the end");
+        assert_eq!((states_going(), properties.map(|property| is_to_come(&element, property))), (0, [false; 2]));
+    }
+}
+
 /// Which of two properties has a current value is asked at once, and says what the two questions for each of them say: the first one where both have, and none where the
 /// second one has no value.
 #[test]

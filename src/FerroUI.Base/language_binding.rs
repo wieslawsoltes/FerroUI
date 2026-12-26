@@ -1105,6 +1105,32 @@ crate::ferro_thread_local! {
     static TAKES: Cell<Option<TakesInherited>> = const { Cell::new(None) };
     /// Who waits for the end of a change of state ([`wait_for_state`]).
     static WAITS: Cell<Option<fn(usize)>> = const { Cell::new(None) };
+    /// How many looks at all values of an element are made now ([`Looks`]).
+    static LOOKS: Cell<usize> = const { Cell::new(0) };
+}
+
+/// Says for as long as it is there that a store looks at all its values, as when the last style goes: a change of state too, whose values come and go one after the other.
+pub(crate) struct Looks(());
+
+impl Looks {
+    #[inline]
+    pub fn begin() -> Self {
+        LOOKS.set(LOOKS.get() + 1);
+        Self(())
+    }
+
+    #[inline]
+    pub fn is_one_going() -> bool {
+        LOOKS.get() > 0
+    }
+}
+
+impl Drop for Looks {
+    #[inline]
+    fn drop(&mut self) {
+        LOOKS.set(LOOKS.get() - 1);
+        state_told();
+    }
 }
 
 /// Says for as long as it is there of which object an inherited value is whose change is told below it.
@@ -1266,7 +1292,7 @@ pub fn may_have_where_current(object: &FerroObject, property: &FerroProperty) ->
 
 /// How many changes of state are told now, each in a handler of the one before.
 pub fn states_going() -> usize {
-    crate::property_store::states_going()
+    crate::property_store::states_going() + LOOKS.get()
 }
 
 /// Calls `then` whenever a change of state is told, with how many still are. `None`: nobody waits any more.
