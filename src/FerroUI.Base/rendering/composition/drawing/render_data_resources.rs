@@ -217,7 +217,9 @@ impl RenderDataResources {
     /// Deserialize path: appends without deduping since the wire format is
     /// already deduped.
     pub fn append_deserialized(&mut self, resource: RenderDataResource) -> i32 {
-        self.push(resource)
+        let handle = self.resources.len() as i32;
+        self.resources.push(resource);
+        handle
     }
 
     /// Adds a resource. The third makes room for three and not for four: a frame around a control has its brush and both forms of its pen, and no more.
@@ -230,9 +232,12 @@ impl RenderDataResources {
         handle as i32
     }
 
-    /// Makes room for as many more resources as are known to come.
+    /// Makes room for the resources of a drawing, when it is known how many come. Most drawings have one or two, which have their place already.
+    #[inline]
     pub(super) fn make_room(&mut self, count: usize) {
-        self.resources.reserve_exact(count);
+        if count > self.resources.inline_size() {
+            self.resources.reserve_exact(count);
+        }
     }
 
     /// For how many resources there is room.
