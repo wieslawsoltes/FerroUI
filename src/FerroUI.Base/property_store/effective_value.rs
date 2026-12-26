@@ -355,7 +355,7 @@ pub(super) fn entry_value(entry: &dyn IValueEntry, out: &mut dyn Any) -> Option<
 }
 
 #[cfg(test)]
-thread_local! {
+crate::ferro_thread_local! {
     /// How often this thread told of a change with something before or after it.
     pub(crate) static TOLD_WITH_WHAT_FOLLOWS: Cell<u32> = const { Cell::new(0) };
 }

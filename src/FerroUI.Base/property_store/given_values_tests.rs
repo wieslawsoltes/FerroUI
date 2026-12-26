@@ -100,7 +100,7 @@ fn an_entry_goes_with_its_object() {
     assert!(values.there().is_none() && values.is_gone());
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     static SOURCES: RefCell<Vec<GivenValues>> = const { RefCell::new(Vec::new()) };
     static ASKED: RefCell<Vec<(i64, bool)>> = const { RefCell::new(Vec::new()) };
 }

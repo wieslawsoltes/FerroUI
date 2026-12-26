@@ -202,7 +202,7 @@ fn a_binding_is_asked_once_for_its_priority() {
 /// A change is told with what a property does before and after it, and with nothing else for one that does nothing: in a slot and in an effective value.
 #[test]
 fn only_a_property_that_announces_or_is_inherited_does_more_than_tell() {
-    thread_local! {
+    crate::ferro_thread_local! {
         static SEEN: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
     }
     fn announce(_: &FerroObject, begins: bool) {
@@ -231,7 +231,7 @@ fn only_a_property_that_announces_or_is_inherited_does_more_than_tell() {
     }
 }
 
-thread_local! {
+crate::ferro_thread_local! {
     static HEARD: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
 }
 

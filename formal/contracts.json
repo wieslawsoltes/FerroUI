@@ -1650,6 +1650,12 @@
       "pattern": "if holders\\.alone \\|\\| holders\\.waiting > 0 \\{ Vec::new\\(\\) \\} else \\{ std::mem::take\\(&mut holders\\.put_off\\) \\};"
     },
     {
+      "id": "src.skia_dawn.a_recording_is_made_and_inserted_through_the_gate",
+      "file": "src/Skia/FerroUI.Skia.Dawn/graphite_dawn.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.PipelineGate.no_entry_moves_under_a_reader",
+      "pattern": "self\\.gate\\.get\\(\\)\\.compiling\\(\\|\\| self\\.recorder\\.snap\\(\\)\\)[\\s\\S]*?self\\.gate\\.get\\(\\)\\.compiling\\(\\|\\| self\\.context\\.insert_recording\\(&info\\)\\)"
+    },
+    {
       "id": "src.skia_graphite.the_code_of_an_effect_is_added_alone",
       "file": "src/Skia/FerroUI.Skia.Graphite/graphite/effect_entries.rs",
       "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.PipelineGate.no_entry_moves_under_a_reader",
@@ -41592,6 +41598,12 @@
       "file": "src/FerroUI.Media3D/hit_testing/ray.rs",
       "law": "FerroLean.Src.FerroUIMedia3D.HitTestingFiles.hit_testing_ray_viewport_ray_type_contract",
       "pattern": "pub\\(crate\\)\\ struct\\ ViewportRay\\ \\{"
+    },
+    {
+      "id": "src.ferro_ui_media3_d.hits_are_told_nearest_first",
+      "file": "src/FerroUI.Media3D/hit_testing/mod.rs",
+      "law": "FerroLean.Src.FerroUIMedia3D.HitTestingFiles.hits_are_told_nearest_first",
+      "pattern": "self\\.results\\.sort_shared_by\\(\\|a, b\\| a\\.distance_to_ray_origin\\.total_cmp\\(&b\\.distance_to_ray_origin\\)\\);\\s*for hit in &self\\.results \\{\\s*if result\\(hit\\) == HitTestResultBehavior::Stop"
     },
     {
       "id": "src.ferro_ui_metal.build_module_exports_contract",

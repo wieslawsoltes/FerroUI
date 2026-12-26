@@ -2053,7 +2053,7 @@ fn first_setter_of_its_own() -> Late {
 /// The setters are in another language: a style is asked for them once, and tells of a change when it was asked.
 #[cfg(feature = "language-binding")]
 fn first_setter_of_a_source() -> Late {
-    thread_local!(static HAS_ANY: Cell<bool> = const { Cell::new(false) });
+    crate::ferro_thread_local!(static HAS_ANY: Cell<bool> = const { Cell::new(false) });
     fn connect(style: &StyleBase, was_asked: &Rc<Cell<bool>>) {
         let was_asked = was_asked.clone();
         let source = move |style: &StyleBase| {
