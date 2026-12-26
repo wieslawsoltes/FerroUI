@@ -360,11 +360,7 @@ namespace Avalonia
 
         internal override void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
         {
-            if ((flags & (128 | 256)) != 0)
-            {
-                target.Shown(this, priority, flags, (ulong*)values);
-                return;
-            }
+            if ((flags & (128 | 256)) != 0) { target.Shown(this, priority, flags, (ulong*)values); return; }
             var (old, value) = ((flags & 2) != 0 ? target.FromTold(this, (void*)values) : GetDefaultValue(target), target.FromTold(this, (void*)(values + 32)));
             // It may be no other value, which the object has from a stronger giver now. None twice is nothing for FerroUI, which may show a value of its own there.
             if ((flags & 8) != 0 && NeedsSync && !(HasObjects && ((FerroObjectForm*)(values + 32))->Number == 0) && EqualityComparer<TValue>.Default.Equals(old, value)) target.SyncPropertyToFerro(this, old, value);
@@ -373,13 +369,11 @@ namespace Avalonia
 
         internal override void ValueInherited(AvaloniaObject from, Heirs* heirs)
         {
-            // Two values are compared once. A default is that of each class.
             var (old, value, version, areGiven) = (from.FromTold(this, &heirs->Before), from.FromTold(this, &heirs->Now), heirs->Version, heirs->Before.Number != 0 && heirs->Now.Number != 0);
-            if (areGiven && EqualityComparer<TValue>.Default.Equals(old, value)) heirs->Told = heirs->Count;
+            if (areGiven && EqualityComparer<TValue>.Default.Equals(old, value)) heirs->Told = heirs->Count; // Once for all. A default is that of each class.
             while (heirs->Told < heirs->Count && heirs->Version == version)
                 if (FerroElementBridge.ObjectOf(heirs->Records[heirs->Told++]->Data) is AvaloniaObject target)
-                    if (areGiven) target.TellChanged(this, old, value, BindingPriority.Inherited, true, true);
-                    else target.ValueChanged(this, heirs->Before.Number == 0 ? GetDefaultValue(target) : old, heirs->Now.Number == 0 ? GetDefaultValue(target) : value, BindingPriority.Inherited, true, true);
+                    target.ValueChanged(this, heirs->Before.Number == 0 ? GetDefaultValue(target) : old, heirs->Now.Number == 0 ? GetDefaultValue(target) : value, BindingPriority.Inherited, true, true, areGiven);
         }
 
         internal override bool Coerce(AvaloniaObject target, nint value)

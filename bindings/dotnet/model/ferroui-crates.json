@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
-  "total_public_types": 13155,
-  "total_public_functions": 75739,
+  "total_public_types": 13156,
+  "total_public_functions": 75741,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -945,9 +945,9 @@
         "values-on-any-thread"
       ],
       "rs_files": 1864,
-      "source_lines": 546310,
-      "public_type_count": 2580,
-      "public_fn_count": 5536,
+      "source_lines": 546383,
+      "public_type_count": 2581,
+      "public_fn_count": 5538,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -10421,7 +10421,7 @@
         "url"
       ],
       "rs_files": 44,
-      "source_lines": 9531,
+      "source_lines": 9535,
       "public_type_count": 72,
       "public_fn_count": 169,
       "sample_types": [
@@ -12373,5 +12373,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "4f52554ba888180c"
+  "catalog_fingerprint": "5dcb73f0422b7dd0"
 }

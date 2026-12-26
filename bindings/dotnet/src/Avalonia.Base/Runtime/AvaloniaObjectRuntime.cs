@@ -332,15 +332,10 @@ namespace Avalonia
             => Answered(property, FerroImports.SlotWrite(There, property.Slot.Address, property.Slot.Kind, room, how, told), told);
 
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
-        internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven)
+        internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven, bool areOthers = false)
         {
             // FerroUI tells objects apart, .NET what they are: an equal one is no change.
-            if (!StyledProperty<T>.HasObjects || !EqualityComparer<T>.Default.Equals(old, value)) TellChanged(property, old, value, priority, isEffective, isGiven);
-        }
-
-        /// <summary>The same for two values that are known to differ.</summary>
-        internal void TellChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven)
-        {
+            if (StyledProperty<T>.HasObjects && !areOthers && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && IsForHearers(property, StyledProperty<T>.HasObjects && !isGiven))
             {
                 TellHearers(property, old, value, priority);

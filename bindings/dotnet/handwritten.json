@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 7923,
+    "lines": 7920,
     "imports": 0,
     "unsafe": 79
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4748,
+      "lines": 4745,
       "imports": 0,
       "unsafe": 48
     },
