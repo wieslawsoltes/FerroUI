@@ -3,6 +3,7 @@ import pathlib, re, sys, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import check_dotnet_boundary as boundary  # noqa: E402
+import generate_dotnet_bridge as bridge  # noqa: E402
 
 
 def table(*names: str, order: int | None = None) -> str:
@@ -16,7 +17,7 @@ def table(*names: str, order: int | None = None) -> str:
 def assembly(bound: str, **places: int) -> str:
     """`FerroAbi.g.cs` of an assembly for this table that calls the functions at these places."""
     order = int(re.search(r"ORDER: u64 = (\d+)", bound)[1])
-    return f"internal const ulong Fingerprint = {order ^ 5}UL;\n" + "".join(
+    return f"internal const ulong Fingerprint = {order ^ 5}UL ^ FerroBound.Layout;\n" + "".join(
         f"        internal static int {name}(ulong @this) => IsLinked ? Linked.{name}(@this) : ((delegate* unmanaged[Cdecl]<ulong, int>)s_table[{place}])(@this);\n"
         for name, place in places.items())
 
@@ -33,6 +34,14 @@ class Places(unittest.TestCase):
 
     def test_an_assembly_for_another_table_is_refused(self):
         self.assertIn("Fingerprint", boundary.misplaced(table("ferro_b", "ferro_a"), {"One": assembly(table("ferro_a", "ferro_b"))})[0][0])
+
+    def test_the_number_of_the_shared_layouts_is_another_for_another_constant(self):
+        rust, csharp = bridge.RUST, bridge.CSHARP_SHARED
+        number = bridge.layout([(rust, "pub const FULL: u32 = 0x1fff_ffff;"), (csharp, "const int Room = 16;")])
+        self.assertNotEqual(number, bridge.layout([(rust, "pub const FULL: u32 = 0x3fff_ffff;"), (csharp, "const int Room = 16;")]))
+        self.assertNotEqual(number, bridge.layout([(rust, "pub const FULL: u32 = 0x1fff_ffff;"), (csharp, "const int Room = 32;")]))
+        # What is said about it is no other layout, and neither is what one side has for itself.
+        self.assertEqual(number, bridge.layout([(rust, "/// All of them.\npub const FULL: u32 =  0x1fff_ffff;"), (csharp, "const int Room = 16; // places"), (bridge.CSHARP_KINDS, "enum Kind")]))
 
     def test_the_number_of_a_table_is_that_of_its_order(self):
         self.assertNotEqual(boundary.number_of(["ferro_a", "ferro_b"]), boundary.number_of(["ferro_b", "ferro_a"]))

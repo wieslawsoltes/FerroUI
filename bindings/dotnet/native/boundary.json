@@ -463,7 +463,7 @@
       "ferro_avalonia_canvas_render", "ferro_avalonia_gl_address", "ferro_avalonia_skia_api_table"
     ],
     "hands the functions or the memory of the other side over, once, when a program starts": [
-      "ferro_avalonia_animation_calls", "ferro_avalonia_assembly_calls", "ferro_avalonia_binding_calls", "ferro_avalonia_bound",
+      "ferro_avalonia_animation_calls", "ferro_avalonia_assembly_calls", "ferro_avalonia_binding_calls", "ferro_avalonia_bound", "ferro_avalonia_build",
       "ferro_avalonia_clipboard_calls", "ferro_avalonia_command_calls", "ferro_avalonia_composition_calls", "ferro_avalonia_content_calls",
       "ferro_avalonia_custom_draw_calls", "ferro_avalonia_element_calls", "ferro_avalonia_font_calls", "ferro_avalonia_heard",
       "ferro_avalonia_input_method_calls", "ferro_avalonia_kept_calls", "ferro_avalonia_layout_manager_calls", "ferro_avalonia_linked",

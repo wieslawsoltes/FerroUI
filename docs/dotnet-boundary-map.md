@@ -545,7 +545,7 @@ Every element of .NET has a .NET object, and a weak handle, but no finalizer: af
 
 ### Start-Up
 
-The library gives the addresses of its functions, the sizes and offsets of what is shared, and a fingerprint. Code generated for another library does not start.
+The library gives the addresses of its functions, the sizes and offsets of what is shared, and a fingerprint of the functions and of all that both sides know of the shared memory. Code generated for another library does not start, and says which versions both are of.
 
 - **Who has it:** FerroUI. **Who writes it:** FerroUI. **Thread:** UI thread. **Kept alive by:** the process.
 - **Form:** a table of addresses, read once.

@@ -326,6 +326,12 @@ internal static partial class Program
     private static void TestNativeCapabilities()
     {
         Assert(FerroNative.IsAvailable, "libferroui_avalonia must load cleanly");
+        // An assembly that was generated for another library: the message has the version and the number of both.
+        string said = "";
+        try { TableOf(1); }
+        catch (InvalidOperationException e) { said = e.Message; }
+        Assert(said.Contains($"{FerroBound.Version} (0000000000000001)") && said.Split($"{FerroBound.Version} (").Length == 3, $"The message names both, got \"{said}\"");
+        static unsafe void TableOf(ulong fingerprint) => _ = FerroBound.Table(fingerprint);
         FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.VelloCpu, FerroThemeKind.Fluent);
         var caps = FerroBackendHost.Capabilities;
         Assert(caps.HasFlag(FerroCapabilities.SharedSignals), "SharedSignals capability");

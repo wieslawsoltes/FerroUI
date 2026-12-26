@@ -734,6 +734,11 @@ mod tests {
     fn the_functions_are_given_to_code_that_was_generated_with_them() {
         assert!(!bound::ferro_avalonia_bound(bound::FINGERPRINT).is_null());
         assert!(bound::ferro_avalonia_bound(bound::FINGERPRINT ^ 1).is_null());
+        // Another value of a constant of the shared memory is another library.
+        assert_ne!(bound::number_of("0x1fff_ffff"), bound::number_of("0x3fff_ffff"));
+        let mut number = 0;
+        let version = unsafe { std::ffi::CStr::from_ptr(bound::ferro_avalonia_build(&mut number)) };
+        assert_eq!((version, number), (managed_calls::VERSION, bound::FINGERPRINT));
     }
 
     #[test]
