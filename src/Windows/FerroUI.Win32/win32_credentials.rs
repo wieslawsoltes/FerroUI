@@ -14,7 +14,7 @@
 //! the dialog (`WebAuthNCancelCurrentOperation`). `webauthn.dll` (Windows 10 1903 and later) is
 //! loaded on the first call, so a process that uses no passkey never loads it.
 
-use ferroui_base::platform::{CredentialError, PasskeyAssertion, PasskeyRegistration};
+use ferroui_windowing_contracts::platform::{CredentialError, PasskeyAssertion, PasskeyRegistration};
 
 // ------------------------------------------------------------------------------------------------
 // JSON: a reader of the options and a writer of strings. Small, so that passkeys do not bring a
@@ -713,12 +713,12 @@ mod imp {
         assertion, client_data_json, error_from_hresult, get_assertion_request, make_credential_request, option_versions,
         origin_of, registration, CredentialDescriptor,
     };
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::platform::{
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_windowing_contracts::platform::{
         CredentialError, ICredentialImpl, PasskeyAssertion, PasskeyCreationOptions, PasskeyRegistration,
         PasskeyRequestOptions,
     };
-    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
     use std::future::Future;
     use std::pin::Pin;
     use std::ptr::{null, null_mut};

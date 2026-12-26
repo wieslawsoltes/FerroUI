@@ -16,8 +16,12 @@ path = "lib.rs"
 
 [dependencies]
 bitflags.workspace = true
-ferroui-base.workspace = true
+ferroui-geometry.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-platform-core.workspace = true
+ferroui-rendering-contracts.workspace = true
 ferroui-system.workspace = true
+ferroui-windowing-contracts.workspace = true
 url.workspace = true
 
 [target.'cfg(unix)'.dependencies]

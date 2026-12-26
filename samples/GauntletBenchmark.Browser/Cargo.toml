@@ -19,21 +19,25 @@ path = "program.rs"
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-browser = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["browser"] }
 gauntlet-benchmark = { path = "../GauntletBenchmark", default-features = false }
 wasm-bindgen = { workspace = true }
 ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-integration = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
 
 [features]
 default = ["progpu"]
 progpu = [
     "dep:ferroui-progpu",
-    "ferroui-browser/progpu",
+    "dep:ferroui-progpu-integration",
+    "ferroui-progpu-integration/progpu",
+    "ferroui-platform-integration/browser-progpu",
 ]
 skia = [
     "dep:ferroui-skia",
-    "ferroui-browser/skia",
+    "ferroui-platform-integration/browser-skia",
 ]
 vello = [
-    "ferroui-browser/vello",
+    "ferroui-platform-integration/browser-vello",
 ]

@@ -18,14 +18,6 @@
 #define FERRO_OPENGL_GL_PROFILE_TYPE_OPEN_GL 0
 #define FERRO_OPENGL_GL_PROFILE_TYPE_OPEN_GLES 1
 
-/* `ferroui_opengl::composition::CompositionGlTextureInfo` as a C struct. */
-typedef struct FerroOpenglCompositionGlTextureInfo {
-    int32_t texture_id;
-    int32_t target;
-    int32_t internal_format;
-    FerroBasePixelSize size;
-} FerroOpenglCompositionGlTextureInfo;
-
 /* `ferroui_opengl::egl::EglPartialPresentationSupport` as a C struct. */
 typedef struct FerroOpenglEglPartialPresentationSupport {
     bool buffer_age;
@@ -45,46 +37,6 @@ typedef struct FerroOpenglGlVersion {
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-// Calls `ferroui_opengl::composition::ICompositionGlContext::compositor`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_context_compositor(FerroHandle this, FerroHandle* out);
-
-// Calls `ferroui_opengl::composition::ICompositionGlContext::gl_context`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_context_gl_context(FerroHandle this, FerroHandle* out);
-
-// Calls `ferroui_opengl::composition::ICompositionGlContext::is_valid_for_interop`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_context_is_valid_for_interop(FerroHandle this, bool* out);
-
-// Calls `ferroui_opengl::composition::ICompositionGlContext::create_texture`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_context_create_texture(FerroHandle this, FerroHandle surface, FerroBasePixelSize size, FerroHandle* out);
-
-// Calls `ferroui_opengl::composition::ICompositionGlContext::try_create_texture`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_context_try_create_texture(FerroHandle this, FerroHandle surface, FerroBasePixelSize size, FerroHandle* out);
-
-// Calls `ferroui_opengl::composition::ICompositionGlTexture::size`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_texture_size(FerroHandle this, FerroBasePixelSize* out);
-
-// Calls `ferroui_opengl::composition::ICompositionGlTexture::is_ready_for_draw`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_texture_is_ready_for_draw(FerroHandle this, bool* out);
-
-// Calls `ferroui_opengl::composition::ICompositionGlTexture::begin_draw`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_texture_begin_draw(FerroHandle this, FerroHandle* out);
-
-// Calls `ferroui_opengl::composition::ICompositionGlTexture::try_begin_draw`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_texture_try_begin_draw(FerroHandle this, FerroHandle* out);
-
-// Calls `ferroui_opengl::composition::ICompositionGlTextureLease::texture_info`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_i_composition_gl_texture_lease_texture_info(FerroHandle this, FerroOpenglCompositionGlTextureInfo* out);
 
 // Returns the constant `ferroui_opengl::egl::egl_consts::EGL_ALPHA_SIZE` (generated; see `include/ferroui_opengl.h`). Any thread.
 //
@@ -777,6 +729,10 @@ FerroStatus ferro_egl_platform_surface_render_target_state(FerroHandle this, Fer
 // Calls `ferroui_opengl::egl::EglPlatformSurfaceRenderTarget::is_corrupted`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_egl_platform_surface_render_target_is_corrupted(FerroHandle this, bool* out);
+
+// Calls `ferroui_opengl::features::IGlSkiaSpecificOptionsFeature::use_native_skia_gr_gl_interface`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_gl_skia_specific_options_feature_use_native_skia_gr_gl_interface(FerroHandle this, bool* out);
 
 // Returns the constant `ferroui_opengl::gl_consts::GL_UNSIGNED_BYTE` (generated; see `include/ferroui_opengl.h`). Any thread.
 //
@@ -1547,30 +1503,6 @@ FerroStatus ferro_i_composition_importable_open_gl_shared_texture_internal_forma
 // Calls `ferroui_opengl::ICompositionImportableOpenGlSharedTexture::size`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_composition_importable_open_gl_shared_texture_size(FerroHandle this, FerroBasePixelSize* out);
-
-// Calls `ferroui_opengl::register_types`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_opengl_register_types(void);
-
-// Calls `ferroui_opengl::composition::CompositionGlContextOptions::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_composition_gl_context_options_new(FerroHandle* out);
-
-// Calls `ferroui_opengl::composition::CompositionGlTextureInfo::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). Any thread.
-FerroStatus ferro_composition_gl_texture_info_new(int32_t texture_id, int32_t target_, int32_t internal_format, FerroBasePixelSize size, FerroOpenglCompositionGlTextureInfo* out);
-
-// Calls `ferroui_opengl::controls::OpenGlControlBase::gl_version`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_open_gl_control_base_gl_version(FerroHandle object, FerroHandle* out);
-
-// Calls `ferroui_opengl::controls::OpenGlControlBase::gl_version`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_open_gl_control_base_gl_version_by_value(FerroHandle object, FerroOpenglGlVersion* out, bool* present);
-
-// Calls `ferroui_opengl::controls::OpenGlControlBase::request_next_frame_rendering`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_open_gl_control_base_request_next_frame_rendering(FerroHandle object);
 
 // Calls `ferroui_opengl::egl::EglContext::context`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

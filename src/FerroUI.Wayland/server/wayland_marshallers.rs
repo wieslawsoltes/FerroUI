@@ -10,8 +10,8 @@
 //! hold the number of the worker's object and post with the marshaller of
 //! the worker client.
 
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::utilities::ThreadBound;
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::utilities::ThreadBound;
 use std::rc::Rc;
 use std::sync::Arc;
 

@@ -32,36 +32,82 @@ use super::interop::{
     IExpandCollapseProvider, IInvokeProvider, IInvokeProviderImpl, IRangeValueProvider, IRawElementProviderFragment,
     IRawElementProviderFragmentImpl, IRawElementProviderFragmentRoot, IRawElementProviderFragmentRootImpl,
     IRawElementProviderSimple, IRawElementProviderSimple2, IRawElementProviderSimple2Impl, IRawElementProviderSimpleImpl,
-    IScrollItemProvider, IScrollProvider, ISelectionItemProvider, ISelectionProvider, ITextProvider2, ITextChildProvider, ITextEditProvider, IToggleProvider, IValueProvider, IWindowProvider,
-    NavigateDirection, ProviderOptions, StructureChangeType, UiaControlTypeId, UiaCoreProviderApi, UiaCoreTypesApi,
-    UiaEventId, UiaHeadingLevel, UiaLandmarkType, UiaLiveSetting, UiaPatternId, UiaPropertyId, UiaRect,
+    IScrollItemProvider, IScrollProvider, ISelectionItemProvider, ISelectionProvider, ITextChildProvider,
+    ITextEditProvider, ITextProvider2, IToggleProvider, IValueProvider, IWindowProvider, NavigateDirection,
+    ProviderOptions, StructureChangeType, UiaControlTypeId, UiaCoreProviderApi, UiaCoreTypesApi, UiaEventId,
+    UiaHeadingLevel, UiaLandmarkType, UiaLiveSetting, UiaPatternId, UiaPropertyId, UiaRect,
 };
 use super::interop_automation_node::InteropAutomationNode;
 use super::marshalling::{ComVariant, ComVariantMarshaller, SafeArrayMarshaller, SafeArrayRef, VariantArray, VariantValue};
 use super::root_automation_node::RootAutomationNode;
 use super::trace::{self, traced, Node};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::utilities::{current_locale, CultureInfo};
-use ferroui_base::{Rect, Ref, WeakRef};
-use ferroui_controls::automation::peers::{
-    AutomationControlType, AutomationLandmarkType, AutomationPeer, InteropAutomationPeer, TextBoxAutomationPeer,
+use ferroui_accessibility_contracts::{
+    AccessibilityNodeId, AccessibilityPropertyChangedEventArgs, AccessibilityPropertyValue, AutomationControlType,
+    AutomationElementIdentifiers, AutomationError, AutomationLandmarkType, AutomationLiveSetting, AutomationProperty,
+    ExpandCollapsePatternIdentifiers, IAccessibilityNode, IExpandCollapsePattern, IInvokePattern,
+    IRangeValuePattern, IScrollPattern, ISelectionItemPattern, ISelectionPattern, ITextChildPattern, ITextEditPattern,
+    ITextPattern, ITextPattern2, ITogglePattern, IValuePattern, IWeakAccessibilityNode, IWindowPattern,
+    RangeValuePatternIdentifiers, ScrollPatternIdentifiers, SelectionItemPatternIdentifiers,
+    SelectionPatternIdentifiers, TogglePatternIdentifiers,
 };
-use ferroui_controls::automation::provider as aap;
-use ferroui_controls::automation::{
-    AutomationElementIdentifiers, AutomationError, AutomationLiveSetting, AutomationProperty,
-    AutomationPropertyChangedEventArgs, ExpandCollapsePatternIdentifiers, ExpandCollapseState, RangeValuePatternIdentifiers,
-    ScrollPatternIdentifiers, SelectionItemPatternIdentifiers, SelectionPatternIdentifiers, TogglePatternIdentifiers,
-};
+use ferroui_geometry::Rect;
 use ferroui_microcom::{
     make_com_with, ComPtr, HResult, IUnknown, InterfaceEntry, COR_E_INVALIDOPERATION, E_ABORT, E_FAIL, E_INVALIDARG,
 };
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::utilities::{current_locale, CultureInfo};
+use ferroui_platform_core::IDisposable;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, OnceLock};
+
+/// Helper trait extracting a UI-agnostic accessibility pattern from an [`IAccessibilityNode`].
+pub(crate) trait AccessibilityPattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>>;
+}
+
+impl AccessibilityPattern for dyn IExpandCollapsePattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_expand_collapse() }
+}
+impl AccessibilityPattern for dyn IInvokePattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_invoke() }
+}
+impl AccessibilityPattern for dyn IRangeValuePattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_range_value() }
+}
+impl AccessibilityPattern for dyn IScrollPattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_scroll() }
+}
+impl AccessibilityPattern for dyn ISelectionPattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_selection() }
+}
+impl AccessibilityPattern for dyn ISelectionItemPattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_selection_item() }
+}
+impl AccessibilityPattern for dyn ITextPattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_text() }
+}
+impl AccessibilityPattern for dyn ITextPattern2 {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_text2() }
+}
+impl AccessibilityPattern for dyn ITextChildPattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_text_child() }
+}
+impl AccessibilityPattern for dyn ITextEditPattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_text_edit() }
+}
+impl AccessibilityPattern for dyn ITogglePattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_toggle() }
+}
+impl AccessibilityPattern for dyn IValuePattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_value() }
+}
+impl AccessibilityPattern for dyn IWindowPattern {
+    fn from_node(node: &dyn IAccessibilityNode) -> Option<Rc<Self>> { node.as_window() }
+}
 
 /// The element of the provider is gone (`UIA_E_ELEMENTNOTAVAILABLE`).
 pub(crate) const ELEMENT_NOT_AVAILABLE: HResult = HResult(UiaCoreTypesApi::UIA_E_ELEMENTNOTAVAILABLE as u32);
@@ -122,9 +168,31 @@ impl SendProvider {
     }
 }
 
+/// Weak handle to a node on the UI thread that does not retain the element.
+enum WeakNode {
+    Custom(Box<dyn IWeakAccessibilityNode>),
+    Rc(Weak<dyn IAccessibilityNode>),
+}
+
+impl WeakNode {
+    fn from_node(node: &Rc<dyn IAccessibilityNode>) -> Self {
+        match node.downgrade() {
+            Some(weak) => Self::Custom(weak),
+            None => Self::Rc(Rc::downgrade(node)),
+        }
+    }
+
+    fn upgrade(&self) -> Option<Rc<dyn IAccessibilityNode>> {
+        match self {
+            Self::Custom(weak) => weak.upgrade(),
+            Self::Rc(weak) => weak.upgrade(),
+        }
+    }
+}
+
 /// The half of a node that lives on the UI thread.
 struct NodeEntry {
-    peer: WeakRef<AutomationPeer>,
+    peer: WeakNode,
     kind: NodeKind,
     provider: ComPtr<IRawElementProviderSimple>,
     subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
@@ -132,8 +200,8 @@ struct NodeEntry {
 
 #[derive(Default)]
 struct NodeTable {
-    /// The number of the node of a peer, by the address of the peer.
-    by_peer: HashMap<usize, i32>,
+    /// The number of the node of a peer, by its stable [`AccessibilityNodeId`].
+    by_peer: HashMap<AccessibilityNodeId, i32>,
     by_id: HashMap<i32, Rc<NodeEntry>>,
     /// The number of the node of a provider, by the address of its canonical
     /// `IUnknown` (the table holds the provider, so the address stays its own).
@@ -142,14 +210,14 @@ struct NodeTable {
     sweep_at: usize,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static S_NODES: RefCell<NodeTable> = RefCell::new(NodeTable::default());
 }
 
 static S_NEXT_ID: AtomicI32 = AtomicI32::new(1);
 
-fn peer_key(peer: &Ref<AutomationPeer>) -> usize {
-    std::ptr::from_ref::<AutomationPeer>(peer) as usize
+fn peer_key(peer: &Rc<dyn IAccessibilityNode>) -> AccessibilityNodeId {
+    peer.node_id()
 }
 
 /// The provider of an automation peer. One COM object with the interfaces
@@ -174,7 +242,7 @@ impl AutomationNode {
     /// The map of the reference from the properties of the peers to the
     /// property identifiers of the system (`s_propertyMap`).
     fn property_map(property: &'static AutomationProperty) -> Option<UiaPropertyId> {
-        ferroui_base::ferro_thread_local! {
+        ferroui_platform_core::ferro_thread_local! {
             static MAP: Vec<(&'static AutomationProperty, UiaPropertyId)> = vec![
                 (AutomationElementIdentifiers::automation_id_property(), UiaPropertyId::AutomationId),
                 (AutomationElementIdentifiers::bounding_rectangle_property(), UiaPropertyId::BoundingRectangle),
@@ -217,7 +285,7 @@ impl AutomationNode {
 
     /// The constructor of the reference: the node of `peer` with its place
     /// in the table and its subscriptions to the events of the peer.
-    fn new(peer: &Ref<AutomationPeer>, kind: NodeKind) -> Rc<NodeEntry> {
+    fn new(peer: &Rc<dyn IAccessibilityNode>, kind: NodeKind) -> Rc<NodeEntry> {
         let id = S_NEXT_ID.fetch_add(1, Ordering::Relaxed);
         let node = AutomationNode {
             id,
@@ -264,7 +332,12 @@ impl AutomationNode {
         let value = unsafe { ferroui_microcom::ComObject::<AutomationNode>::value(provider.as_ptr().cast()) };
         let _ = value.this.set(provider.as_ptr() as usize);
 
-        let entry = Rc::new(NodeEntry { peer: peer.downgrade(), kind, provider, subscriptions: RefCell::new(Vec::new()) });
+        let entry = Rc::new(NodeEntry {
+            peer: WeakNode::from_node(peer),
+            kind,
+            provider,
+            subscriptions: RefCell::new(Vec::new()),
+        });
         S_NODES.with(|nodes| {
             let mut nodes = nodes.borrow_mut();
             nodes.sweep();
@@ -274,12 +347,12 @@ impl AutomationNode {
         });
 
         let mut subscriptions = vec![
-            peer.children_changed(move || Self::on_peer_children_changed(id)).detach(),
-            peer.property_changed(move |e| Self::on_peer_property_changed(id, e)).detach(),
+            peer.on_children_changed(Rc::new(move || Self::on_peer_children_changed(id))),
+            peer.on_property_changed(Rc::new(move |e| Self::on_peer_property_changed(id, e))),
         ];
         subscriptions.extend(Self::text_subscriptions(peer, id));
-        if let Some(embedded_root) = peer.get_provider::<dyn aap::IEmbeddedRootProvider>() {
-            subscriptions.push(embedded_root.focus_changed(Rc::new(move || Self::on_embedded_root_focus_changed(id))));
+        if let Some(embedded_root) = peer.as_embedded_root() {
+            subscriptions.push(embedded_root.on_focus_changed(Rc::new(move || Self::on_embedded_root_focus_changed(id))));
         }
         if kind == NodeKind::Root {
             subscriptions.extend(RootAutomationNode::new(peer, id));
@@ -294,7 +367,7 @@ impl AutomationNode {
 
     /// The peer of the node with the number `id`, on the UI thread; `None`
     /// when the peer is gone.
-    pub(crate) fn peer_of(id: i32) -> Option<Ref<AutomationPeer>> {
+    pub(crate) fn peer_of(id: i32) -> Option<Rc<dyn IAccessibilityNode>> {
         // A peer whose control is gone is not an element any more: every call of the node
         // answers `UIA_E_ELEMENTNOTAVAILABLE` (`invoke_sync`), as for a peer that is gone,
         // instead of reaching the control (DEVIATIONS.md, Automation peers).
@@ -303,7 +376,7 @@ impl AutomationNode {
 
     /// Resolves the actual text container's node for a range returned by a
     /// TextChild provider. The range must outlive removal of that child.
-    pub(crate) fn id_for_peer(peer: &Ref<AutomationPeer>) -> Option<i32> {
+    pub(crate) fn id_for_peer(peer: &Rc<dyn IAccessibilityNode>) -> Option<i32> {
         Self::get_or_create(Some(peer))?;
         S_NODES.with(|nodes| nodes.borrow().by_peer.get(&peer_key(peer)).copied())
     }
@@ -317,7 +390,7 @@ impl AutomationNode {
     /// client's COM object as a Rust node. Every entry's first interface is its
     /// canonical IUnknown, including its inherited simple-provider interface.
     /// The lookup is indexed: it does not scan the table.
-    pub(crate) fn peer_from_identity(identity: usize) -> Option<Ref<AutomationPeer>> {
+    pub(crate) fn peer_from_identity(identity: usize) -> Option<Rc<dyn IAccessibilityNode>> {
         S_NODES.with(|nodes| {
             let nodes = nodes.borrow();
             nodes.by_id.get(nodes.by_identity.get(&identity)?)?.peer.upgrade()
@@ -333,7 +406,7 @@ impl AutomationNode {
     /// `Peer`: the peer of the node. On the UI thread only: `None` on any
     /// other thread, and when the peer is gone.
     #[allow(dead_code)] // The reference reads it from outside the node in its tests only, as here.
-    pub fn peer(&self) -> Option<Ref<AutomationPeer>> {
+    pub fn peer(&self) -> Option<Rc<dyn IAccessibilityNode>> {
         if !self.dispatcher.check_access() {
             return None;
         }
@@ -362,7 +435,7 @@ impl AutomationNode {
         if let NodeKind::Interop { .. } = self.kind {
             return Ok(InteropAutomationNode::get_bounding_rectangle());
         }
-        self.invoke_sync(|peer| peer.to_screen(peer.get_bounding_rectangle()).unwrap_or_default())
+        self.invoke_sync(|peer| peer.to_screen(peer.bounding_rectangle()).unwrap_or_default())
     }
 
     pub fn get_fragment_root(&self) -> Result<Option<ComPtr<IRawElementProviderFragmentRoot>>, HResult> {
@@ -401,24 +474,24 @@ impl AutomationNode {
             return Ok(InteropAutomationNode::get_pattern_provider(pattern_id));
         }
 
-        fn has<P: ?Sized + 'static>(node: &AutomationNode) -> Result<bool, HResult> {
-            node.invoke_sync(|peer| peer.get_provider::<P>().is_some())
+        fn has<P: AccessibilityPattern + ?Sized + 'static>(node: &AutomationNode) -> Result<bool, HResult> {
+            node.invoke_sync(|peer| P::from_node(&**peer).is_some())
         }
         let this_if_peer_implements_provider = match UiaPatternId(pattern_id) {
-            UiaPatternId::ExpandCollapse => has::<dyn aap::IExpandCollapseProvider>(self)?,
-            UiaPatternId::Invoke => has::<dyn aap::IInvokeProvider>(self)?,
-            UiaPatternId::RangeValue => has::<dyn aap::IRangeValueProvider>(self)?,
-            UiaPatternId::Scroll => has::<dyn aap::IScrollProvider>(self)?,
+            UiaPatternId::ExpandCollapse => has::<dyn IExpandCollapsePattern>(self)?,
+            UiaPatternId::Invoke => has::<dyn IInvokePattern>(self)?,
+            UiaPatternId::RangeValue => has::<dyn IRangeValuePattern>(self)?,
+            UiaPatternId::Scroll => has::<dyn IScrollPattern>(self)?,
             UiaPatternId::ScrollItem => true,
-            UiaPatternId::Selection => has::<dyn aap::ISelectionProvider>(self)?,
-            UiaPatternId::SelectionItem => has::<dyn aap::ISelectionItemProvider>(self)?,
-            UiaPatternId::Text => has::<dyn aap::ITextProvider>(self)?,
-            UiaPatternId::Text2 => has::<dyn aap::ITextProvider2>(self)?,
-            UiaPatternId::TextChild => has::<dyn aap::ITextChildProvider>(self)?,
-            UiaPatternId::TextEdit => has::<dyn aap::ITextEditProvider>(self)?,
-            UiaPatternId::Toggle => has::<dyn aap::IToggleProvider>(self)?,
-            UiaPatternId::Value => has::<dyn aap::IValueProvider>(self)?,
-            UiaPatternId::Window => has::<dyn aap::IWindowProvider>(self)?,
+            UiaPatternId::Selection => has::<dyn ISelectionPattern>(self)?,
+            UiaPatternId::SelectionItem => has::<dyn ISelectionItemPattern>(self)?,
+            UiaPatternId::Text => has::<dyn ITextPattern>(self)?,
+            UiaPatternId::Text2 => has::<dyn ITextPattern2>(self)?,
+            UiaPatternId::TextChild => has::<dyn ITextChildPattern>(self)?,
+            UiaPatternId::TextEdit => has::<dyn ITextEditPattern>(self)?,
+            UiaPatternId::Toggle => has::<dyn ITogglePattern>(self)?,
+            UiaPatternId::Value => has::<dyn IValuePattern>(self)?,
+            UiaPatternId::Window => has::<dyn IWindowPattern>(self)?,
             _ => false,
         };
         Ok(if this_if_peer_implements_provider { self.this().cast::<IUnknown>().ok() } else { None })
@@ -454,7 +527,7 @@ impl AutomationNode {
             // and `IRawElementProviderFragment::GetRuntimeId`; GetPropertyValue must leave it unset.
             UiaPropertyId::LabeledBy => {
                 let labeled_by =
-                    self.invoke_sync(|peer| Self::get_or_create(peer.get_labeled_by().as_ref()).map(SendProvider))?;
+                    self.invoke_sync(|peer| Self::get_or_create(peer.labeled_by().as_ref()).map(SendProvider))?;
                 let labeled_by = labeled_by.and_then(|node| node.into_inner().cast::<IUnknown>().ok());
                 return Ok(labeled_by.map(VariantValue::Unknown));
             }
@@ -462,11 +535,11 @@ impl AutomationNode {
         }
         // An enumeration is its number (`Convert.ToInt32`).
         let value = self.invoke_sync(move |peer| match property_id {
-            UiaPropertyId::AcceleratorKey => Plain::Text(peer.get_accelerator_key()),
-            UiaPropertyId::AccessKey => Plain::Text(peer.get_access_key()),
-            UiaPropertyId::AutomationId => Plain::Text(peer.get_automation_id()),
-            UiaPropertyId::ClassName => Plain::Text(Some(peer.get_class_name())),
-            UiaPropertyId::ControlType => Plain::I4(Self::to_uia_control_type(peer.get_automation_control_type()).0),
+            UiaPropertyId::AcceleratorKey => Plain::Text(peer.accelerator_key()),
+            UiaPropertyId::AccessKey => Plain::Text(peer.access_key()),
+            UiaPropertyId::AutomationId => Plain::Text(peer.automation_id()),
+            UiaPropertyId::ClassName => Plain::Text(Some(peer.class_name())),
+            UiaPropertyId::ControlType => Plain::I4(Self::to_uia_control_type(peer.role()).0),
             UiaPropertyId::HasKeyboardFocus => Plain::Bool(peer.has_keyboard_focus()),
             UiaPropertyId::IsContentElement => Plain::Bool(peer.is_content_element()),
             UiaPropertyId::IsControlElement => Plain::Bool(peer.is_control_element()),
@@ -474,34 +547,29 @@ impl AutomationNode {
             UiaPropertyId::IsEnabled => Plain::Bool(peer.is_enabled()),
             UiaPropertyId::IsKeyboardFocusable => Plain::Bool(peer.is_keyboard_focusable()),
             UiaPropertyId::IsOffscreen => Plain::Bool(peer.is_offscreen()),
-            UiaPropertyId::IsPassword => Plain::Bool(
-                peer.cast::<TextBoxAutomationPeer>()
-                    .is_some_and(|tb| tb.owner().password_char() != '\0'),
-            ),
-            UiaPropertyId::IsWindowPatternAvailable if peer.get_provider::<dyn aap::IWindowProvider>().is_some() => {
-                Plain::Bool(true)
-            }
-            UiaPropertyId::IsTextPatternAvailable => Plain::Bool(peer.get_provider::<dyn aap::ITextProvider>().is_some()),
-            UiaPropertyId::IsTextPattern2Available => Plain::Bool(peer.get_provider::<dyn aap::ITextProvider2>().is_some()),
-            UiaPropertyId::IsTextEditPatternAvailable => Plain::Bool(peer.get_provider::<dyn aap::ITextEditProvider>().is_some()),
-            UiaPropertyId::IsTextChildPatternAvailable => Plain::Bool(peer.get_provider::<dyn aap::ITextChildProvider>().is_some()),
-            UiaPropertyId::ItemType => Plain::Text(peer.get_item_type()),
-            UiaPropertyId::ItemStatus => Plain::Text(peer.get_item_status()),
-            UiaPropertyId::LocalizedControlType => Plain::Text(Some(peer.get_localized_control_type())),
-            UiaPropertyId::Name => Plain::Text(Some(peer.get_name())),
-            UiaPropertyId::HelpText => Plain::Text(Some(peer.get_help_text())),
-            UiaPropertyId::LandmarkType => match Self::to_uia_landmark_type(peer.get_landmark_type()) {
+            UiaPropertyId::IsPassword => Plain::Bool(peer.is_password()),
+            UiaPropertyId::IsWindowPatternAvailable if peer.as_window().is_some() => Plain::Bool(true),
+            UiaPropertyId::IsTextPatternAvailable => Plain::Bool(peer.as_text().is_some()),
+            UiaPropertyId::IsTextPattern2Available => Plain::Bool(peer.as_text2().is_some()),
+            UiaPropertyId::IsTextEditPatternAvailable => Plain::Bool(peer.as_text_edit().is_some()),
+            UiaPropertyId::IsTextChildPatternAvailable => Plain::Bool(peer.as_text_child().is_some()),
+            UiaPropertyId::ItemType => Plain::Text(peer.item_type()),
+            UiaPropertyId::ItemStatus => Plain::Text(peer.item_status()),
+            UiaPropertyId::LocalizedControlType => Plain::Text(Some(peer.localized_control_type())),
+            UiaPropertyId::Name => Plain::Text(Some(peer.name().unwrap_or_default())),
+            UiaPropertyId::HelpText => Plain::Text(Some(peer.help_text().unwrap_or_default())),
+            UiaPropertyId::LandmarkType => match Self::to_uia_landmark_type(peer.landmark_type()) {
                 Some(landmark) => Plain::I4(landmark.0),
                 None => Plain::None,
             },
             // The application's name of the landmark, else the name of a landmark type the system
             // has no identifier for.
-            UiaPropertyId::LocalizedLandmarkType => Plain::Text(peer.get_localized_landmark_type().or_else(|| {
-                Self::to_uia_localized_landmark_type(peer.get_landmark_type()).map(str::to_owned)
+            UiaPropertyId::LocalizedLandmarkType => Plain::Text(peer.localized_landmark_type().or_else(|| {
+                Self::to_uia_localized_landmark_type(peer.landmark_type()).map(str::to_owned)
             })),
-            UiaPropertyId::FullDescription => Plain::Text(peer.get_full_description()),
-            UiaPropertyId::HeadingLevel => Plain::I4(Self::to_uia_heading_level(peer.get_heading_level()).0),
-            UiaPropertyId::LiveSetting => Plain::I4(Self::to_uia_live_setting(peer.get_live_setting()).0),
+            UiaPropertyId::FullDescription => Plain::Text(peer.full_description()),
+            UiaPropertyId::HeadingLevel => Plain::I4(Self::to_uia_heading_level(peer.heading_level()).0),
+            UiaPropertyId::LiveSetting => Plain::I4(Self::to_uia_live_setting(peer.live_setting()).0),
             _ => Plain::None,
         })?;
         Ok(match value {
@@ -523,40 +591,40 @@ impl AutomationNode {
             }
         }
 
-        fn is_uia_exposed(peer: &Ref<AutomationPeer>) -> bool {
-            peer.get_provider::<dyn aap::IRootProvider>().is_some()
+        fn is_uia_exposed(peer: &Rc<dyn IAccessibilityNode>) -> bool {
+            peer.as_root().is_some()
                 || peer.is_control_element()
                 || peer.is_content_element()
                 || peer.has_keyboard_focus()
-                || peer.cast::<InteropAutomationPeer>().is_some()
+                || peer.interop_native_handle().is_some()
         }
 
-        fn uia_parent(peer: &Ref<AutomationPeer>) -> Option<Ref<AutomationPeer>> {
-            let mut cur = peer.get_parent();
+        fn uia_parent(peer: &Rc<dyn IAccessibilityNode>) -> Option<Rc<dyn IAccessibilityNode>> {
+            let mut cur = peer.parent();
             while let Some(parent) = cur {
                 if is_uia_exposed(&parent) {
                     return Some(parent);
                 }
-                cur = parent.get_parent();
+                cur = parent.parent();
             }
             None
         }
 
-        fn collect_uia_children(peer: &Ref<AutomationPeer>, out: &mut Vec<Ref<AutomationPeer>>) {
-            for child in peer.get_children().iter() {
-                if is_uia_exposed(child) {
-                    out.push(child.clone());
+        fn collect_uia_children(peer: &Rc<dyn IAccessibilityNode>, out: &mut Vec<Rc<dyn IAccessibilityNode>>) {
+            for child in peer.children() {
+                if is_uia_exposed(&child) {
+                    out.push(child);
                 } else {
-                    collect_uia_children(child, out);
+                    collect_uia_children(&child, out);
                 }
             }
         }
 
-        fn get_sibling(peer: &Ref<AutomationPeer>, direction: isize) -> Option<ComPtr<IRawElementProviderSimple>> {
+        fn get_sibling(peer: &Rc<dyn IAccessibilityNode>, direction: isize) -> Option<ComPtr<IRawElementProviderSimple>> {
             let parent = uia_parent(peer)?;
             let mut children = Vec::new();
             collect_uia_children(&parent, &mut children);
-            let i = children.iter().position(|child| child.ptr_eq(peer))?;
+            let i = children.iter().position(|child| child.node_id() == peer.node_id())?;
             let j = i.checked_add_signed(direction)?;
             AutomationNode::get_or_create(children.get(j))
         }
@@ -589,24 +657,28 @@ impl AutomationNode {
 
     /// `GetOrCreate`: the node of a peer, on the UI thread: the one the
     /// table has for it, or a new one.
-    pub fn get_or_create(peer: Option<&Ref<AutomationPeer>>) -> Option<ComPtr<IRawElementProviderSimple>> {
+    pub fn get_or_create(peer: Option<&Rc<dyn IAccessibilityNode>>) -> Option<ComPtr<IRawElementProviderSimple>> {
         let peer = peer?;
         Some(Self::existing(peer).unwrap_or_else(|| Self::create(peer).provider.clone()))
     }
 
-    pub(super) fn existing(peer: &Ref<AutomationPeer>) -> Option<ComPtr<IRawElementProviderSimple>> {
+    pub(super) fn existing(peer: &Rc<dyn IAccessibilityNode>) -> Option<ComPtr<IRawElementProviderSimple>> {
         S_NODES.with(|nodes| {
             let nodes = nodes.borrow();
             let entry = nodes.by_id.get(nodes.by_peer.get(&peer_key(peer))?)?;
             // The address of a peer that is gone may be the one of a new
             // peer: the entry has to be the one of this peer.
-            entry.peer.upgrade().filter(|known| known.ptr_eq(peer)).map(|_| entry.provider.clone())
+            entry
+                .peer
+                .upgrade()
+                .filter(|known| known.node_id() == peer.node_id())
+                .map(|_| entry.provider.clone())
         })
     }
 
     /// `Release`: forgets the node of a peer.
     #[allow(dead_code)] // The reference declares it and does not call it either.
-    pub fn release(peer: &Ref<AutomationPeer>) {
+    pub fn release(peer: &Rc<dyn IAccessibilityNode>) {
         let entry = S_NODES.with(|nodes| {
             let mut nodes = nodes.borrow_mut();
             let id = nodes.by_peer.remove(&peer_key(peer))?;
@@ -639,7 +711,7 @@ impl AutomationNode {
     /// `panic = "abort"` it ends the process.
     pub(crate) fn invoke_sync<R: Send + 'static>(
         &self,
-        func: impl FnOnce(&Ref<AutomationPeer>) -> R + Send + 'static,
+        func: impl FnOnce(&Rc<dyn IAccessibilityNode>) -> R + Send + 'static,
     ) -> Result<R, HResult> {
         let id = self.id;
         let run = move || -> Result<R, HResult> {
@@ -658,11 +730,11 @@ impl AutomationNode {
     /// `InvokeSync<TInterface>`: runs `func` on the UI thread with the
     /// provider `P` of the peer; the peer not having it is the failure of
     /// the call.
-    pub(crate) fn invoke_sync_provider<P: ?Sized + 'static, R: Send + 'static>(
+    pub(crate) fn invoke_sync_provider<P: AccessibilityPattern + ?Sized + 'static, R: Send + 'static>(
         &self,
         func: impl FnOnce(&Rc<P>) -> Result<R, HResult> + Send + 'static,
     ) -> Result<R, HResult> {
-        self.invoke_sync(move |peer| match peer.get_provider::<P>() {
+        self.invoke_sync(move |peer| match P::from_node(&**peer) {
             Some(provider) => func(&provider),
             None => Err(NOT_SUPPORTED),
         })?
@@ -714,9 +786,9 @@ impl AutomationNode {
 
     /// `GetRoot`: the node of the root of the tree of `peer`, when it is
     /// the node of a window.
-    pub(super) fn get_root(peer: &Ref<AutomationPeer>) -> Option<ComPtr<IRawElementProviderSimple>> {
+    pub(super) fn get_root(peer: &Rc<dyn IAccessibilityNode>) -> Option<ComPtr<IRawElementProviderSimple>> {
         Dispatcher::ui_thread().verify_access();
-        let root = peer.get_automation_root()?;
+        let root = peer.automation_root()?;
         let node = Self::get_or_create(Some(&root))?;
         let is_root = S_NODES.with(|nodes| {
             let nodes = nodes.borrow();
@@ -729,18 +801,30 @@ impl AutomationNode {
         Self::raise_children_changed(id);
     }
 
-    fn on_peer_property_changed(id: i32, e: &AutomationPropertyChangedEventArgs) {
+    fn on_peer_property_changed(id: i32, e: &AccessibilityPropertyChangedEventArgs) {
         // The states of expanding have other numbers in the system; any
         // other value is passed when it is one the variant carries
         // (`IConvertible` in the reference).
-        fn value(value: Option<&ferroui_base::BoxedValue>) -> Option<VariantValue> {
-            let value = value?;
-            if let Some(landmark) = value.downcast_ref::<AutomationLandmarkType>() {
-                return AutomationNode::to_uia_landmark_type(Some(*landmark)).map(|landmark| VariantValue::I4(landmark.0));
-            }
-            match value.downcast_ref::<ExpandCollapseState>() {
-                Some(state) => Some(VariantValue::I4(AutomationNode::to_uia_expand_collapse_state(*state))),
-                None => VariantValue::from_any(&**value),
+        fn value(value: &AccessibilityPropertyValue) -> Option<VariantValue> {
+            match value {
+                AccessibilityPropertyValue::None => None,
+                AccessibilityPropertyValue::Bool(v) => Some(VariantValue::Bool(*v)),
+                AccessibilityPropertyValue::Int(v) => Some(VariantValue::I4(*v)),
+                AccessibilityPropertyValue::Float(v) => Some(VariantValue::R8(*v)),
+                AccessibilityPropertyValue::String(v) => Some(VariantValue::Bstr(v.clone())),
+                AccessibilityPropertyValue::ToggleState(v) => Some(VariantValue::I4(*v as i32)),
+                AccessibilityPropertyValue::ExpandCollapseState(state) => {
+                    Some(VariantValue::I4(AutomationNode::to_uia_expand_collapse_state(*state)))
+                }
+                AccessibilityPropertyValue::LiveSetting(v) => Some(VariantValue::I4(*v as i32)),
+                AccessibilityPropertyValue::Landmark(landmark) => {
+                    AutomationNode::to_uia_landmark_type(Some(*landmark)).map(|landmark| VariantValue::I4(landmark.0))
+                }
+                AccessibilityPropertyValue::WindowVisualState(v) => Some(VariantValue::I4(*v as i32)),
+                AccessibilityPropertyValue::WindowInteractionState(v) => Some(VariantValue::I4(*v as i32)),
+                AccessibilityPropertyValue::Rect(_)
+                | AccessibilityPropertyValue::Node(_)
+                | AccessibilityPropertyValue::Nodes(_) => None,
             }
         }
 
@@ -759,7 +843,7 @@ impl AutomationNode {
         }
 
         if property_id == Some(UiaPropertyId::Name)
-            && Self::peer_of(id).is_some_and(|peer| peer.get_live_setting() != AutomationLiveSetting::Off)
+            && Self::peer_of(id).is_some_and(|peer| peer.live_setting() != AutomationLiveSetting::Off)
         {
             Self::raise_live_region_changed(id);
         }
@@ -767,16 +851,16 @@ impl AutomationNode {
 
     fn on_embedded_root_focus_changed(id: i32) {
         let Some(peer) = Self::peer_of(id) else { return };
-        if let Some(embedded_root) = peer.get_provider::<dyn aap::IEmbeddedRootProvider>() {
+        if let Some(embedded_root) = peer.as_embedded_root() {
             Self::raise_focus_changed(Self::get_or_create(embedded_root.get_focus().as_ref()).as_ref());
         }
     }
 
     /// `Create`: the node of the kind of the peer.
-    fn create(peer: &Ref<AutomationPeer>) -> Rc<NodeEntry> {
-        if let Some(interop) = peer.cast::<InteropAutomationPeer>() {
-            Self::new(peer, NodeKind::Interop { handle: InteropAutomationNode::new(&interop) })
-        } else if peer.get_provider::<dyn aap::IRootProvider>().is_some() {
+    fn create(peer: &Rc<dyn IAccessibilityNode>) -> Rc<NodeEntry> {
+        if let Some(native_handle) = peer.interop_native_handle() {
+            Self::new(peer, NodeKind::Interop { handle: InteropAutomationNode::new(native_handle) })
+        } else if peer.as_root().is_some() {
             Self::new(peer, NodeKind::Root)
         } else {
             Self::new(peer, NodeKind::Node)
@@ -996,8 +1080,7 @@ impl IRawElementProviderFragmentRootImpl for AutomationNode {
 
 impl IInvokeProviderImpl for AutomationNode {
     fn invoke(&self) -> Result<(), HResult> {
-        let enabled =
-            self.invoke_sync(|peer| peer.get_provider::<dyn aap::IInvokeProvider>().map(|_| peer.is_enabled()))?;
+        let enabled = self.invoke_sync(|peer| peer.as_invoke().map(|_| peer.is_enabled()))?;
         match enabled {
             None => return Err(NOT_SUPPORTED),
             Some(false) => return Err(ELEMENT_NOT_ENABLED),
@@ -1009,7 +1092,7 @@ impl IInvokeProviderImpl for AutomationNode {
         let id = self.id;
         self.dispatcher.post(
             move || {
-                let provider = Self::peer_of(id).and_then(|peer| peer.get_provider::<dyn aap::IInvokeProvider>());
+                let provider = Self::peer_of(id).and_then(|peer| peer.as_invoke());
                 if let Some(provider) = provider {
                     // The state can have changed since the call: a refusal has no one to go to.
                     let _ = provider.invoke();

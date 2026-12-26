@@ -1,7 +1,6 @@
-use ferroui_base::interactivity::RoutedEventArgs;
-use ferroui_base::platform::ISystemNavigationManagerImpl;
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::HandlerList;
+use ferroui_windowing_contracts::platform::{ISystemNavigationManagerImpl, PlatformBackRequestedEvent};
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::HandlerList;
 use std::rc::Rc;
 
 /// The system navigation of the page: the back navigation of the browser,
@@ -9,24 +8,24 @@ use std::rc::Rc;
 /// has made it a back request.
 #[derive(Default)]
 pub struct BrowserSystemNavigationManagerImpl {
-    back_requested: Rc<HandlerList<dyn Fn(&Rc<RoutedEventArgs>)>>,
+    back_requested: Rc<HandlerList<dyn Fn(&Rc<PlatformBackRequestedEvent>)>>,
 }
 
 impl BrowserSystemNavigationManagerImpl {
     /// Raises the back request. Returns whether a handler handled it.
     pub fn on_back_requested(&self) -> bool {
-        let routed_event_args = Rc::new(RoutedEventArgs::new());
+        let event = Rc::new(PlatformBackRequestedEvent::new());
 
         for (_, handler) in self.back_requested.snapshot().iter() {
-            handler(&routed_event_args);
+            handler(&event);
         }
 
-        routed_event_args.handled()
+        event.handled()
     }
 }
 
 impl ISystemNavigationManagerImpl for BrowserSystemNavigationManagerImpl {
-    fn back_requested(&self, handler: Rc<dyn Fn(&Rc<RoutedEventArgs>)>) -> Rc<dyn IDisposable> {
+    fn back_requested(&self, handler: Rc<dyn Fn(&Rc<PlatformBackRequestedEvent>)>) -> Rc<dyn IDisposable> {
         let token = self.back_requested.add(handler);
         let handlers = self.back_requested.clone();
         Disposable::create(move || {
@@ -51,7 +50,7 @@ mod tests {
         let calls = Rc::new(Cell::new(0));
         let subscription = manager.back_requested({
             let calls = calls.clone();
-            Rc::new(move |args: &Rc<RoutedEventArgs>| {
+            Rc::new(move |args: &Rc<PlatformBackRequestedEvent>| {
                 calls.set(calls.get() + 1);
                 args.set_handled(true);
             })
@@ -72,7 +71,7 @@ mod tests {
         let mut subscriptions = Vec::new();
         for _ in 0..2 {
             let seen = seen.clone();
-            subscriptions.push(manager.back_requested(Rc::new(move |_: &Rc<RoutedEventArgs>| seen.set(seen.get() + 1))));
+            subscriptions.push(manager.back_requested(Rc::new(move |_: &Rc<PlatformBackRequestedEvent>| seen.set(seen.get() + 1))));
         }
 
         assert!(!manager.on_back_requested());

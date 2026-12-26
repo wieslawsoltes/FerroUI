@@ -19,19 +19,24 @@ use crate::server::persistent::w_surface::WSurfaceId;
 use crate::server::transient::i_wayland_text_input_v3_events::{IWaylandTextInputV3Events, WaylandTextInputV3EventsProxy};
 use crate::window_impl::WindowImpl;
 use crate::window_impl_base::get;
-use ferroui_base::input::raw::{RawKeyEventArgs, RawKeyEventType, RawTextInputEventArgs};
-use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClient, TextInputOptions, TextSelection};
-use ferroui_base::input::{InputScopeNameValue, Key, KeyDeviceType, PhysicalKey, RawInputModifiers};
-use ferroui_base::reactive::Subscription;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::Rect;
+use ferroui_geometry::Rect;
+use ferroui_platform_core::Subscription;
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawKeyEvent,
+    PlatformRawTextEvent, RawKeyEventType,
+};
+use ferroui_windowing_contracts::input::text_input::{
+    ITextInputMethodClient, ITextInputMethodImpl, TextInputOptionsData, TextSelection,
+};
+use ferroui_windowing_contracts::input::{InputScopeNameValue, Key, KeyDeviceType, PhysicalKey, RawInputModifiers};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
 pub(crate) struct WaylandTextInputMethod {
     this: Weak<WaylandTextInputMethod>,
     owner: Weak<WindowImpl>,
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
     /// The subscriptions to the events of the client (the reference adds and removes
     /// handlers).
     client_subscriptions: RefCell<Vec<Subscription>>,
@@ -40,7 +45,7 @@ pub(crate) struct WaylandTextInputMethod {
     /// before it sets the client, and the worker forgets the state of a surface when its
     /// client changes: they are sent again after the client (the port's own; the reference
     /// loses them, DEVIATIONS.md).
-    options: RefCell<Option<TextInputOptions>>,
+    options: RefCell<Option<TextInputOptionsData>>,
     sink_proxy: RefCell<Option<WaylandTextInputV3EventsProxy>>,
 
     // Each callback the worker emits carries the session token most
@@ -72,7 +77,7 @@ impl WaylandTextInputMethod {
         })
     }
 
-    fn current_client(&self) -> Option<Rc<dyn TextInputMethodClient>> {
+    fn current_client(&self) -> Option<Rc<dyn ITextInputMethodClient>> {
         self.client.borrow().clone()
     }
 
@@ -154,7 +159,7 @@ impl WaylandTextInputMethod {
 }
 
 impl ITextInputMethodImpl for WaylandTextInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         let old_client = self.current_client();
         let same = match (&old_client, &client) {
             (Some(old), Some(new)) => Rc::ptr_eq(old, new),
@@ -207,7 +212,7 @@ impl ITextInputMethodImpl for WaylandTextInputMethod {
         }
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         *self.options.borrow_mut() = Some(options.clone());
         if let Some(proxy) = self.owner.upgrade().and_then(|owner| owner.surface_proxy()) {
             proxy.set_text_input_options_with_input_scope(options, self.connection_input_scope());
@@ -244,11 +249,8 @@ impl IWaylandTextInputV3Events for WaylandTextInputMethod {
         let Some(owner) = self.owner.upgrade() else {
             return;
         };
-        let Some(input_root) = owner.base().input_root() else {
-            return;
-        };
 
-        let input = get(&owner.base().input);
+        let has_input = get(&owner.base().input).is_some();
 
         // Per spec, in this exact order:
         //   1. clear current preedit (implicit before commit/delete);
@@ -280,7 +282,7 @@ impl IWaylandTextInputV3Events for WaylandTextInputMethod {
                     0,
                 );
             }
-        } else if let (true, Some(input)) = (has_delete, &input) {
+        } else if has_delete && has_input {
             // Select the to-be-deleted range, then synthesize a Backspace
             // keypress. TextBox handles "Backspace with non-empty selection"
             // by deleting the selection — same pattern iOS uses for
@@ -297,16 +299,25 @@ impl IWaylandTextInputV3Events for WaylandTextInputMethod {
                 if self.client_epoch.get() != session_token {
                     return;
                 }
-                input(Rc::new(RawKeyEventArgs::new(
-                    owner.base().keyboard(),
+                owner.base().raise_input(Rc::new(PlatformRawInputEvent::new(
+                    owner.base().window_id,
+                    InputDeviceId::PRIMARY,
+                    InputDeviceKind::Keyboard,
                     0,
-                    input_root.clone(),
-                    type_,
-                    Key::Back,
-                    RawInputModifiers::NONE,
-                    PhysicalKey::Backspace,
-                    Some("\u{8}".to_string()),
-                    KeyDeviceType::Keyboard,
+                    PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                        event_type: type_,
+                        key: Key::Back,
+                        modifiers: RawInputModifiers::NONE,
+                        physical_key: PhysicalKey::Backspace,
+                        key_device_type: KeyDeviceType::Keyboard,
+                        key_symbol: Some("\u{8}".to_string()),
+                        key_text: None,
+                        alternate_key_text: None,
+                        consumed_modifiers: None,
+                        platform_key_info: None,
+                        platform_event_cookie: None,
+                        platform_cookie_data: None,
+                    }),
                 )));
             }
         }
@@ -314,8 +325,18 @@ impl IWaylandTextInputV3Events for WaylandTextInputMethod {
         if self.client_epoch.get() != session_token {
             return;
         }
-        if let (false, Some(commit_text), Some(input)) = (contextual, commit_text, &input) {
-            input(Rc::new(RawTextInputEventArgs::new(owner.base().keyboard(), 0, input_root.clone(), commit_text).with_input_method_origin()));
+        if let (false, Some(commit_text), true) = (contextual, commit_text, has_input) {
+            owner.base().raise_input(Rc::new(PlatformRawInputEvent::new(
+                owner.base().window_id,
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::Keyboard,
+                0,
+                PlatformRawInputEventKind::Text(PlatformRawTextEvent {
+                    text: commit_text,
+                    from_input_method: true,
+                    input_method_commit: None,
+                }),
+            )));
         }
 
         if self.client_epoch.get() != session_token {

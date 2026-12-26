@@ -39,11 +39,12 @@ ferroribbon-core = { workspace = true }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-skia = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, optional = true }
 
 [features]
 default = ["skia"]
 desktop = ["dep:ferroui-desktop"]
-preview = ["dep:ferroui-headless", "dep:ferroui-skia"]
+preview = ["dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-platform-integration", "ferroui-platform-integration/skia", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz"]
 skia = ["desktop", "ferroui-desktop/skia"]
 direct2d = ["desktop", "ferroui-desktop/direct2d-runtime-shaders", "dep:ferroui-direct2d"]
 quartz = ["desktop", "ferroui-desktop/quartz", "dep:ferroui-native"]

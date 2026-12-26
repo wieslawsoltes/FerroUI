@@ -5,7 +5,7 @@ use crate::event::Event;
 use crate::x11_info::X11Info;
 use crate::x11_platform::FerroX11Platform;
 use crate::xlib;
-use ferroui_base::platform::surfaces::{PlatformTextRenderingParameters, SubpixelGeometry};
+use ferroui_graphics_contracts::platform::surfaces::{PlatformTextRenderingParameters, SubpixelGeometry};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;

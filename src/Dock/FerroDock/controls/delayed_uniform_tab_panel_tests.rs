@@ -4,7 +4,7 @@ use ferroui_base::threading::{
     CancellationToken, Dispatcher, DispatcherImplEvent, IDispatcherImpl, IDispatcherSignal,
 };
 use ferroui_controls::{AppBuilder, Application, Border, Control, Dock, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

@@ -11,9 +11,9 @@
 //! system is one per process and counted, so every display object is the
 //! same display (docs/porting/android-platform.md, section 6).
 
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::reactive::IDisposable;
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_platform_core::IDisposable;
 use ferroui_opengl::egl::{
     EglContext, EglContextOptions, EglDisplay, EglDisplayCreationOptions, EglDisplayOptions, EglInterface,
 };

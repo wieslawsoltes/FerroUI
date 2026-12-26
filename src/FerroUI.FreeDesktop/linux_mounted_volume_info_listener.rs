@@ -2,10 +2,9 @@
 //! of `LinuxMountedVolumeInfoListener.cs`).
 
 use crate::native_methods;
-use ferroui_base::collections::FerroList;
-use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_controls::platform::MountedVolumeInfo;
+use ferroui_platform_core::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_platform_core::{IDisposable, Subscription};
+use ferroui_windowing_contracts::platform::MountedVolumeInfo;
 use std::cell::{Cell, RefCell};
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
@@ -17,7 +16,8 @@ const PROC_MOUNTS_DIR: &str = "/proc/mounts";
 
 pub struct LinuxMountedVolumeInfoListener {
     disposable: RefCell<Option<Subscription>>,
-    target_obs: FerroList<MountedVolumeInfo>,
+    on_changed: Rc<dyn Fn(Vec<MountedVolumeInfo>)>,
+    last_volumes: RefCell<Option<Vec<MountedVolumeInfo>>>,
     been_disposed: Cell<bool>,
 }
 
@@ -151,13 +151,18 @@ fn read_labels() -> Vec<(String, String)> {
 }
 
 impl LinuxMountedVolumeInfoListener {
-    /// Fills `target` now and keeps it current until the listener is
+    /// Fills `on_changed` now and keeps it current until the listener is
     /// disposed.
     ///
     /// # Panics
     /// Panics when called from a thread other than the UI thread.
-    pub fn new(target: FerroList<MountedVolumeInfo>) -> Rc<Self> {
-        let this = Rc::new(Self { disposable: RefCell::new(None), target_obs: target, been_disposed: Cell::new(false) });
+    pub fn new(on_changed: Rc<dyn Fn(Vec<MountedVolumeInfo>)>) -> Rc<Self> {
+        let this = Rc::new(Self {
+            disposable: RefCell::new(None),
+            on_changed,
+            last_volumes: RefCell::new(None),
+            been_disposed: Cell::new(false),
+        });
 
         let weak = Rc::downgrade(&this);
         let timer = DispatcherTimer::run(
@@ -180,16 +185,12 @@ impl LinuxMountedVolumeInfoListener {
 
         let mount_vol_infos = mounted_volumes(&f_proc_partitions, &f_proc_mounts, &label_dev_path_pairs);
 
-        if self.target_obs.to_vec() == mount_vol_infos {
-            true
-        } else {
-            self.target_obs.clear();
-
-            for i in mount_vol_infos {
-                self.target_obs.add(i);
-            }
-            true
+        let unchanged = self.last_volumes.borrow().as_ref() == Some(&mount_vol_infos);
+        if !unchanged {
+            *self.last_volumes.borrow_mut() = Some(mount_vol_infos.clone());
+            (self.on_changed)(mount_vol_infos);
         }
+        true
     }
 }
 
@@ -199,7 +200,8 @@ impl IDisposable for LinuxMountedVolumeInfoListener {
             if let Some(disposable) = self.disposable.borrow_mut().take() {
                 disposable.dispose();
             }
-            self.target_obs.clear();
+            *self.last_volumes.borrow_mut() = None;
+            (self.on_changed)(Vec::new());
         }
     }
 }
@@ -294,13 +296,15 @@ mod tests {
     #[test]
     fn a_listener_fills_its_list_and_empties_it_when_disposed() {
         let _scope = crate::test_support::scope();
-        let list = FerroList::new();
-        list.add(volume("/stale", 1, None));
-        let listener = LinuxMountedVolumeInfoListener::new(list.clone());
+        let list = Rc::new(RefCell::new(vec![volume("/stale", 1, None)]));
+        let list_cb = list.clone();
+        let listener = LinuxMountedVolumeInfoListener::new(Rc::new(move |volumes| {
+            *list_cb.borrow_mut() = volumes;
+        }));
         // What the system has now (nothing, where the files of a Linux system are not there).
-        assert!(list.to_vec().iter().all(|volume| volume.volume_path.as_deref() != Some("/stale")));
+        assert!(list.borrow().iter().all(|volume| volume.volume_path.as_deref() != Some("/stale")));
         listener.dispose();
-        assert!(list.is_empty());
+        assert!(list.borrow().is_empty());
         listener.dispose();
     }
 }

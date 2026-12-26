@@ -164,14 +164,6 @@ theorem platform_settings_lifecycle_close_fail_closed (s : FerroLean.Core.Models
     (FerroLean.Core.Models.FileInvariants.closeLifecycle (FerroLean.Core.Models.FileInvariants.closeLifecycle s)).isOpen = false :=
   FerroLean.Core.Models.FileInvariants.close_lifecycle_laws s
 
-/-- `src/iOS/FerroUI.iOS/single_view_lifetime.rs` (L17-L42): single_view_lifetime.rs (`SingleViewLifetime` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem single_view_lifetime_single_view_lifetime_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [668108398] = true ∧
-    ([668108398] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/iOS/FerroUI.iOS/spell_checker.rs` (L66-L86): spell_checker.rs: capped geometric buffer growth satisfies req <= cap <= maxCap and nested subslices stay within buffer bounds. -/
 theorem spell_checker_buffer_capacity_and_subslice_safe (cur req maxCap off len total subOff subLen : Nat)
     (hreq : req ≤ maxCap) (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :

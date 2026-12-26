@@ -25,6 +25,7 @@ base64 = "0.22"
 
 [dev-dependencies]
 ferroui-skia.workspace = true
+ferroui-platform-integration = { path = "../FerroUI.Platform.Integration", features = ["skia", "headless", "headless-harfbuzz"] }
 ferroui-themes-simple.workspace = true
 ferroui-headless.workspace = true
 ferroui-controls = { workspace = true, features = ["testing"] }

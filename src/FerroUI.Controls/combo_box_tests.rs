@@ -11,6 +11,7 @@
 //!   the test theme, instead of once for each of the two themes of the
 //!   reference (which are not available).
 
+use ferroui_base::media::MediaObjectExt;
 use crate::mouse_test_helper::MouseTestHelper;
 use crate::presenters::{ContentPresenter, ItemsPresenter, ScrollContentPresenter};
 use crate::primitives::{Popup, SelectingItemsControl, TextSearch};

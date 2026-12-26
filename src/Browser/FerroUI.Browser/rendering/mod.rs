@@ -47,7 +47,10 @@ pub use browser_surface::BrowserSurface;
 pub use browser_surface_shared::BrowserSurfaceShared;
 pub use browser_web_gl_render_target::{BrowserWebGlRenderTarget, WebGlContext};
 pub use render_statistics::RenderStatistics;
-pub use render_target_browser_surface::RenderTargetBrowserSurface;
+pub use render_target_browser_surface::{
+    register_browser_compositor_factory, BrowserCompositorFactory, IBrowserSurfaceCompositor,
+    RenderTargetBrowserSurface,
+};
 pub use render_worker::RenderWorker;
 pub use skia_web_gpu_render_target::{
     SkiaWebGpuContext, SkiaWebGpuDevice, SkiaWebGpuHandles, SkiaWebGpuRenderTarget,
@@ -55,7 +58,6 @@ pub use skia_web_gpu_render_target::{
 };
 pub use web_gl_frame_completion::schedule_webgl_completion;
 pub use web_render_target::{
-    get_render_target, initialize_worker, remove_render_target, BrowserRenderTarget,
-    PENDING_RENDER_THREAD,
+    get_render_target, initialize_worker, remove_render_target, set_fail_if_major_performance_caveat,
+    BrowserRenderTarget, PENDING_RENDER_THREAD,
 };
-pub(crate) use web_render_target::set_fail_if_major_performance_caveat;

@@ -4467,7 +4467,7 @@ extension type const CommandBarOverflowButtonVisibility(int value) {
   static const CommandBarOverflowButtonVisibility collapsed = CommandBarOverflowButtonVisibility(2);
 }
 
-/// The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`).
+/// Identifies a button on a content/platform alert dialog.
 extension type const ContentDialogButton(int value) {
   static const ContentDialogButton none = ContentDialogButton(0);
   static const ContentDialogButton primary = ContentDialogButton(1);
@@ -5071,7 +5071,7 @@ extension type const MarkerType(int value) {
   static const MarkerType devanagariNumeric = MarkerType(23);
 }
 
-/// Defines how a menu item or a native menu item reacts to clicks.
+/// Defines how a menu item can be toggled.
 extension type const MenuItemToggleType(int value) {
   static const MenuItemToggleType none = MenuItemToggleType(0);
   static const MenuItemToggleType checkBox = MenuItemToggleType(1);
@@ -7159,7 +7159,7 @@ extension type Inline._(int handle) implements TextElement {
   static void setTextDecorations(FerroObject target, String value) => _setString(target.handle, 414, value);
 }
 
-/// Span element used for grouping other `Inline` elements.
+/// An element and the number of character positions it covers.
 extension type Span._(int handle) implements Inline {
   static const int typeId = 399;
   factory Span() => Span._(_create(typeId));

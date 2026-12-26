@@ -1,5 +1,6 @@
 //! Port of `Pages/Transitions/CardStackPageTransition.cs`.
 
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::animation::{
     Animation, AnimationTask, Cue, IPageTransition, IProgressPageTransition, KeyFrame, PageSlide, PageTransitionItem,
     SlideAxis, SignedDuration,

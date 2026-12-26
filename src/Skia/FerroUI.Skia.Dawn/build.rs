@@ -3,7 +3,7 @@ use std::env;
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rustc-check-cfg=cfg(ferro_memory_diagnostics)");
-    if env::var_os("DEP_FERROUI_BASE_XAML_MEMORY_DIAGNOSTICS").is_some() {
+    if env::var_os("DEP_FERROUI_RENDERING_CONTRACTS_MEMORY_DIAGNOSTICS").is_some() {
         println!("cargo:rustc-cfg=ferro_memory_diagnostics");
     }
 

@@ -1,7 +1,7 @@
 //! Data formats of the framework as MIME types of the clipboard of the
 //! system, and back.
 
-use ferroui_base::input::{DataFormat, DataFormatOf};
+use ferroui_windowing_contracts::input::{DataFormat, DataFormatOf};
 use std::rc::Rc;
 
 const APP_PREFIX: &str = "application/frn-fmt.";
@@ -95,7 +95,7 @@ impl AndroidDataFormatHelper {
 mod tests {
     // Not from the reference, which has no tests of the helper.
     use super::*;
-    use ferroui_base::input::DataFormatKind;
+    use ferroui_windowing_contracts::input::DataFormatKind;
 
     #[test]
     fn the_three_universal_formats_have_their_mime_types() {

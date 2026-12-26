@@ -8,7 +8,7 @@ use ferroui_base::{
     threading::Dispatcher,
 };
 use ferroui_controls::{Control, Flyout, StackPanel, TopLevel, Window};
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use serde_json::{Value, json};
 use std::{cell::RefCell, rc::Rc};
 fn cast<T: Clone + 'static>(v: &BoxedValue) -> T {

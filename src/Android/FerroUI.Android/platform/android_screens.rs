@@ -5,9 +5,10 @@
 //! screens are made from the descriptions, through a source the tests
 //! replace.
 
-use ferroui_base::{PixelPoint, PixelRect};
-use ferroui_controls::platform::{
-    ITopLevelImpl, PlatformHandle, PlatformScreen, Screen, ScreenOrientation, ScreensBase, ScreensBaseImpl,
+use ferroui_geometry::{PixelPoint, PixelRect};
+use ferroui_platform_core::PlatformHandle;
+use ferroui_windowing_contracts::platform::{
+    ITopLevelImpl, PlatformScreen, Screen, ScreenOrientation, ScreensBase, ScreensBaseImpl,
     ScreensBaseImplExt,
 };
 use std::cell::RefCell;
@@ -256,12 +257,12 @@ mod imp {
     };
     use crate::interop::natives::{next_handle, PLATFORM_HELPER};
     use crate::platform::skia_platform::TopLevelImpl;
-    use ferroui_controls::platform::ITopLevelImpl;
+    use ferroui_windowing_contracts::platform::ITopLevelImpl;
     use std::cell::RefCell;
     use std::collections::HashMap;
     use std::rc::{Rc, Weak};
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static SCREENS: RefCell<HashMap<i64, Weak<AndroidScreens>>> = RefCell::new(HashMap::new());
     }
 
@@ -346,7 +347,7 @@ mod imp {
 mod tests {
     // Not from the reference, which has no tests of the screens.
     use super::*;
-    use ferroui_controls::platform::IScreenImpl;
+    use ferroui_windowing_contracts::platform::IScreenImpl;
     use std::cell::Cell;
 
     fn display(display_id: i32, rotation: i32, orientation: i32) -> DisplayInfo {
@@ -432,7 +433,7 @@ mod tests {
 
     #[test]
     fn the_screens_follow_the_displays_of_the_source() {
-        let _scope = ferroui_base::threading::Dispatcher::unit_test_scope();
+        let _scope = ferroui_platform_core::threading::Dispatcher::unit_test_scope();
         let displays = Rc::new(RefCell::new(vec![display(0, 0, android_orientation::PORTRAIT)]));
         let top_level_display = Rc::new(Cell::new(None));
         let screens = AndroidScreens::with_source(Box::new(Source {
@@ -466,7 +467,7 @@ mod tests {
         screens.on_changed();
         // The changes are gathered into one job of the dispatcher.
         assert_eq!(changed.get(), 0);
-        ferroui_base::threading::Dispatcher::ui_thread().run_jobs(None);
+        ferroui_platform_core::threading::Dispatcher::ui_thread().run_jobs(None);
 
         assert_eq!(changed.get(), 1);
         let all = screens.all_screens();

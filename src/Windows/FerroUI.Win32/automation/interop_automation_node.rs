@@ -12,8 +12,7 @@ use super::interop::{
     ProviderOptions, UiaCoreProviderApi,
 };
 use super::marshalling::VariantValue;
-use ferroui_base::{Rect, Ref};
-use ferroui_controls::automation::peers::InteropAutomationPeer;
+use ferroui_geometry::Rect;
 use ferroui_microcom::{ComPtr, HResult, IUnknown};
 
 /// What the node of an embedded native control answers.
@@ -22,8 +21,8 @@ pub(crate) struct InteropAutomationNode;
 impl InteropAutomationNode {
     /// The constructor of the reference: the handle of the native control
     /// of the peer.
-    pub fn new(peer: &Ref<InteropAutomationPeer>) -> isize {
-        peer.native_control_handle().handle()
+    pub fn new(native_handle: isize) -> isize {
+        native_handle
     }
 
     pub fn get_bounding_rectangle() -> Rect {

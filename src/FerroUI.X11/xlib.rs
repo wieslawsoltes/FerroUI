@@ -1199,12 +1199,12 @@ pub unsafe fn x_put_image_32_region(
     width: c_int,
     height: c_int,
     bytes_per_line: c_int,
-    dirty: &ferroui_base::PixelRegion,
+    dirty: &ferroui_rendering_contracts::PixelRegion,
 ) {
     if dirty.is_empty() || width <= 0 || height <= 0 {
         return;
     }
-    let bounds = ferroui_base::PixelRect::new(0, 0, width, height);
+    let bounds = ferroui_geometry::PixelRect::new(0, 0, width, height);
     let bits_per_pixel = 32;
     let mut image: XImage = std::mem::zeroed();
     image.width = width;
@@ -2497,7 +2497,7 @@ pub fn x_fixes_set_input_shape(display: XDisplay, windows: &[XID], empty: bool) 
 }
 
 /// Sets the XFixes `ShapeInput` region of `windows` directly from a debanded
-/// [`PixelRegion`](ferroui_base::PixelRegion), using a 16-entry stack buffer
+/// [`PixelRegion`](ferroui_rendering_contracts::PixelRegion), using a 16-entry stack buffer
 /// with zero heap allocation for `<= 16` rectangles (#2498).
 ///
 /// Passing `None` restores the default full-window input shape (`region = 0`).
@@ -2506,7 +2506,7 @@ pub fn x_fixes_set_input_shape(display: XDisplay, windows: &[XID], empty: bool) 
 pub fn x_fixes_set_input_pixel_region(
     display: XDisplay,
     windows: &[XID],
-    region: Option<&ferroui_base::PixelRegion>,
+    region: Option<&ferroui_rendering_contracts::PixelRegion>,
 ) {
     let Some(fixes) = libraries().xfixes.as_ref() else {
         return;

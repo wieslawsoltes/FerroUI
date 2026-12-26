@@ -1,8 +1,20 @@
-use super::{IKeyModifiersEventArgs, Key, KeyDeviceType, KeyModifiers, PhysicalKey, PlatformKeyInfo};
+use super::{IKeyEventData, IKeyModifiersEventArgs, Key, KeyDeviceType, KeyModifiers, PhysicalKey, PlatformKeyInfo};
 use std::any::Any;
 use std::rc::Rc;
 use crate::ferro_routed_event_args;
 use crate::interactivity::RoutedEventArgs;
+
+impl IKeyEventData for KeyEventArgs {
+    #[inline]
+    fn key(&self) -> Key {
+        self.key
+    }
+
+    #[inline]
+    fn key_modifiers(&self) -> KeyModifiers {
+        self.key_modifiers
+    }
+}
 
 /// Provides information specific to a keyboard event.
 #[derive(Clone, Default)]

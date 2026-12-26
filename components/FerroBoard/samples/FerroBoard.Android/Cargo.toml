@@ -18,4 +18,5 @@ ferroui-controls = { path = "../../../../src/FerroUI.Controls" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 ferroui-android = { path = "../../../../src/Android/FerroUI.Android" }
+ferroui-platform-integration = { path = "../../../../src/FerroUI.Platform.Integration", features = ["android-skia"] }
 jni-sys = "=0.4.1"

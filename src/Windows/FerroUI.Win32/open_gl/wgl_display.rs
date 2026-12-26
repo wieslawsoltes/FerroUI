@@ -105,7 +105,7 @@ mod imp {
         wgl_create_context, wgl_delete_context, wgl_get_proc_address, wgl_make_current,
     };
     use crate::interop::unmanaged_methods::PixelFormatDescriptor;
-    use ferroui_base::reactive::IDisposable;
+    use ferroui_platform_core::IDisposable;
     use ferroui_opengl::{GlProfileType, GlVersion, OpenGlError};
     use std::ffi::{c_char, c_void};
     use std::rc::Rc;

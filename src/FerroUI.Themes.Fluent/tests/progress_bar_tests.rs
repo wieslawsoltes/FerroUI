@@ -7,7 +7,7 @@
 use super::support::*;
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::controls::NameScopeRef;
-use ferroui_base::media::{TransformGroup, TranslateTransform};
+use ferroui_base::media::{MediaObjectExt, TransformGroup, TranslateTransform};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::Ref;
 use ferroui_controls::{Border, Control, ProgressBar, Window};

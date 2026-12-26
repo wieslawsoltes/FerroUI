@@ -96,7 +96,7 @@ mod imp {
 
     static INTERFACE: libinput_interface = libinput_interface { open_restricted, close_restricted };
 
-    ferroui_base::native_functions! {
+    ferroui_platform_core::native_functions! {
         /// The functions of the library, resolved.
         pub struct LibInput(lib) {
             lib::libinput_path_create_context: unsafe extern "C" fn(*const libinput_interface, *mut c_void) -> *mut c_void;

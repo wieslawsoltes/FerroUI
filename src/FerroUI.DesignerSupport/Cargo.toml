@@ -27,7 +27,8 @@ default = ["previewer"]
 # framework.
 previewer = [
     "previewer-platform", "ferroui-base/full-themes", "dep:ferroui-designer-animation", "dep:ferroui-designer-core",
-    "dep:ferroui-inspect", "dep:ferroui-markup-xaml", "dep:ferroui-win32", "dep:serde_json", "dep:xamlx",
+    "dep:ferroui-inspect", "dep:ferroui-markup-xaml", "dep:ferroui-win32", "dep:ferroui-platform-integration",
+    "dep:serde_json", "dep:xamlx",
 ]
 # The windowing platform of the previewer alone: its window, whose frames go over the connection. For
 # a host that has a previewer of its own, as the .NET binding, which links no more than that and the
@@ -54,6 +55,7 @@ url.workspace = true
 # The windowing platform of the `win32` method of the previewer.
 [target.'cfg(windows)'.dependencies]
 ferroui-win32 = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, features = ["win32"], optional = true }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }

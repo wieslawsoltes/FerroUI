@@ -10,6 +10,7 @@
 //! handles around the same `Rc` ([`CompositionSolidColorBrush`],
 //! [`CompositionLinearGradientBrush`], ...), as for the composition visuals.
 
+use crate::media::GradientStopCompositionExt;
 use super::{
     ServerCompositionConicGradientBrush, ServerCompositionLinearGradientBrush, ServerCompositionRadialGradientBrush,
     ServerCompositionSolidColorBrush, ServerCompositionSurfaceBrush,
@@ -592,10 +593,6 @@ impl IBrush for CompositionBrush {
 
     fn as_conic_gradient_brush(&self) -> Option<&dyn IConicGradientBrush> {
         matches!(self.kind, CompositionBrushKind::ConicGradient(..)).then_some(self as &dyn IConicGradientBrush)
-    }
-
-    fn as_composition_brush(&self) -> Option<&CompositionBrush> {
-        Some(self)
     }
 }
 

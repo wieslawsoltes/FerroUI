@@ -41,7 +41,7 @@ use ferroui_base::input::platform::{
 };
 use ferroui_base::input::raw::{RawKeyEventArgs, RawKeyEventType};
 use ferroui_base::input::text_input::{
-    ITextInputMethodImpl, TextInputMethodClient, TextInputMethodClientRequestedEventArgs, TextInputOptions, TextSelection,
+    ITextInputMethodImpl, TextInputMethodClient, TextInputMethodClientRequestedEventArgs, TextSelection,
 };
 use ferroui_base::input::{
     ICommand, ICommandSource, IInputDevice, InputElement, InputElementImpl, Key, KeyDeviceType, KeyEventArgs,
@@ -2258,17 +2258,17 @@ fn input_method_client_surrounding_text_uses_full_document_for_multiline_text() 
 /// was last given.
 #[derive(Default)]
 struct RecordingInputMethod {
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+    client: RefCell<Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>>,
 }
 
 impl ITextInputMethodImpl for RecordingInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>) {
         drop(self.client.replace(client));
     }
 
     fn set_cursor_rect(&self, _rect: Rect) {}
 
-    fn set_options(&self, _options: &TextInputOptions) {}
+    fn set_options(&self, _options: &ferroui_base::input::text_input::TextInputOptionsData) {}
 
     fn reset(&self) {}
 }
@@ -2293,7 +2293,8 @@ fn text_box_without_template_is_focused_with_an_input_method() {
 
     assert!(target.is_focused());
     let client = input_method.client.borrow().clone().expect("the focused text box is the client of the input method");
-    assert!(client.text_view_visual().is_none());
+    let ui_client = ferroui_base::input::text_input::unwrap_text_input_method_client(&*client).expect("UI text input method client");
+    assert!(ui_client.text_view_visual().is_none());
     assert_eq!("text", client.surrounding_text());
     assert_eq!(Rect::default(), client.cursor_rectangle());
 

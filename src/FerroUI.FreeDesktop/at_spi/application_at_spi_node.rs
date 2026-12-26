@@ -4,7 +4,6 @@
 use super::at_spi_constants::ROOT_PATH;
 use super::at_spi_node::AtSpiNode;
 use super::at_spi_role::AtSpiRole;
-use ferroui_controls::Application;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -16,7 +15,7 @@ pub(crate) struct ApplicationAtSpiNode {
 impl ApplicationAtSpiNode {
     pub(crate) fn new(application_name: Option<String>) -> Self {
         let name = application_name
-            .or_else(|| Application::current().and_then(|application| application.name()))
+            .or_else(ferroui_platform_core::application_name)
             .unwrap_or_else(process_name);
         Self { window_children: RefCell::new(Vec::new()), name }
     }

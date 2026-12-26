@@ -1,15 +1,15 @@
 //! GPU-only interop through the Apple platform Metal contracts. Producer leases live through actual GPU completion.
 use crate::{bitmap::Bitmap, ffi};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle,
     IPlatformRenderInterfaceImportedImage, IPlatformRenderInterfaceImportedObject,
     IPlatformRenderInterfaceImportedSemaphore, PlatformGraphicsContextLostError, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities,
     ICompositionImportableSharedGpuContextImage,
 };
@@ -289,8 +289,8 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
             return Err(PlatformGraphicsContextLostError);
         };
         let bitmap = Bitmap::try_new(
-            ferroui_base::PixelSize::new(self.properties.width, self.properties.height),
-            ferroui_base::Vector::new(96., 96.),
+            ferroui_rendering_contracts::PixelSize::new(self.properties.width, self.properties.height),
+            ferroui_rendering_contracts::Vector::new(96., 96.),
         )
         .map_err(|_| PlatformGraphicsContextLostError)?;
         let copied = bitmap.context(|p| unsafe {
@@ -319,8 +319,8 @@ impl IPlatformRenderInterfaceImportedImage for ImportedImage {
             "The Metal device has been lost"
         );
         let bitmap = Bitmap::try_new(
-            ferroui_base::PixelSize::new(self.properties.width, self.properties.height),
-            ferroui_base::Vector::new(96., 96.),
+            ferroui_rendering_contracts::PixelSize::new(self.properties.width, self.properties.height),
+            ferroui_rendering_contracts::Vector::new(96., 96.),
         )
         .expect("Failed to allocate Quartz snapshot bitmap");
         let copied = bitmap.context(|p| unsafe {
@@ -421,7 +421,7 @@ impl IExternalObjectsRenderInterfaceContextFeature for ExternalObjects {
 /// Wraps producer storage until first draw, then caches a GPU-only color/format conversion.
 /// The producer allocation retires after Metal's completion callback, never on submission.
 pub(crate) struct SharedFrameBitmap {
-    size: ferroui_base::PixelSize,
+    size: ferroui_rendering_contracts::PixelSize,
     state: std::sync::Mutex<FrameState>,
     generation: u64,
 }
@@ -434,7 +434,7 @@ impl SharedFrameBitmap {
     fn new(texture: ffi::Ptr, frame: FrameLease, generation: u64) -> Self {
         let m = frame.metadata();
         Self {
-            size: ferroui_base::PixelSize::new(m.width as i32, m.height as i32),
+            size: ferroui_rendering_contracts::PixelSize::new(m.width as i32, m.height as i32),
             generation,
             state: std::sync::Mutex::new(FrameState {
                 // The Metal texture's immutable sampling view can be retained on the render thread
@@ -462,13 +462,13 @@ impl SharedFrameBitmap {
         let flipped = !m.top_left_origin;
         let opaque = m.alpha == FrameAlpha::Opaque;
         let reason = if rec709 {
-            ferroui_base::rendering::composition::frames::GpuTransferReason::ColorSpaceConversion
+            ferroui_rendering_contracts::rendering::composition::frames::GpuTransferReason::ColorSpaceConversion
         } else {
-            ferroui_base::rendering::composition::frames::GpuTransferReason::PixelFormatConversion
+            ferroui_rendering_contracts::rendering::composition::frames::GpuTransferReason::PixelFormatConversion
         };
-        let completion = ferroui_base::rendering::composition::frames::GpuCompletion::new();
+        let completion = ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion::new();
         completion.retain(frame.clone()).ok()?;
-        let output = Bitmap::new(self.size, ferroui_base::Vector::new(96., 96.));
+        let output = Bitmap::new(self.size, ferroui_rendering_contracts::Vector::new(96., 96.));
         let callback = Box::into_raw(Box::new(completion.clone())).cast();
         let submitted = output.context(|p| unsafe {
             ffi::qm_convert_frame(
@@ -484,7 +484,7 @@ impl SharedFrameBitmap {
         if submitted == 0 {
             unsafe {
                 drop(Box::from_raw(
-                    callback.cast::<ferroui_base::rendering::composition::frames::GpuCompletion>(),
+                    callback.cast::<ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion>(),
                 ));
             }
             completion.complete(); // No GPU read was submitted.
@@ -501,7 +501,7 @@ extern "C" fn frame_completed(context: ffi::Ptr, success: i32) {
     // Metal invokes exactly once, on its completion thread. Only Send/Sync frame ownership
     // crosses this boundary; no Rc, UI objects, native session or render context is accessed.
     let completion = unsafe {
-        Box::from_raw(context.cast::<ferroui_base::rendering::composition::frames::GpuCompletion>())
+        Box::from_raw(context.cast::<ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion>())
     };
     if success != 0 {
         completion.complete();
@@ -509,11 +509,11 @@ extern "C" fn frame_completed(context: ffi::Ptr, success: i32) {
         completion.mark_indeterminate();
     }
 }
-impl ferroui_base::platform::IBitmapImpl for SharedFrameBitmap {
-    fn dpi(&self) -> ferroui_base::Vector {
-        ferroui_base::Vector::new(96., 96.)
+impl ferroui_rendering_contracts::platform::IBitmapImpl for SharedFrameBitmap {
+    fn dpi(&self) -> ferroui_rendering_contracts::Vector {
+        ferroui_rendering_contracts::Vector::new(96., 96.)
     }
-    fn pixel_size(&self) -> ferroui_base::PixelSize {
+    fn pixel_size(&self) -> ferroui_rendering_contracts::PixelSize {
         self.size
     }
     fn version(&self) -> i32 {
@@ -522,7 +522,7 @@ impl ferroui_base::platform::IBitmapImpl for SharedFrameBitmap {
     fn save(
         &self,
         _: &mut dyn std::io::Write,
-        _: &ferroui_base::media::imaging::BitmapEncoderOptions,
+        _: &ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions,
     ) -> std::io::Result<()> {
         Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,

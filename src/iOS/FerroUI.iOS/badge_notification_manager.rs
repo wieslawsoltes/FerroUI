@@ -10,8 +10,8 @@
 
 use crate::app_notification_manager::{class, framework_loaded, AUTHORIZATION_OPTIONS};
 use block2::RcBlock;
-use ferroui_base::platform::notifications::{BadgeNotificationGlyph, IBadgeNotificationManagerImpl};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_windowing_contracts::platform::notifications::{BadgeNotificationGlyph, IBadgeNotificationManagerImpl};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Bool};
 use objc2::{msg_send, sel};
@@ -39,7 +39,7 @@ impl IosBadgeNotificationManager {
     /// Registers the badge count of the application's icon as the badge service of the
     /// application.
     pub fn register() {
-        ferroui_base::platform::notifications::register_badge_notification_manager_impl(std::rc::Rc::new(Self::new()));
+        ferroui_windowing_contracts::platform::notifications::register_badge_notification_manager_impl(std::rc::Rc::new(Self::new()));
     }
 
     fn center() -> Retained<AnyObject> {

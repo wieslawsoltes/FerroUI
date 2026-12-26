@@ -14,8 +14,8 @@ pub use graphite_vulkan_gpu::{
     selects_graphite_preference, GraphiteVulkanRenderTarget, GraphiteVulkanSkiaGpu,
 };
 
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::IOptionalFeatureProvider;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::IOptionalFeatureProvider;
 use ferroui_vulkan::{
     try_get_vulkan_khr_surface, try_get_vulkan_render_target_surface,
     IVulkanKhrSurfacePlatformSurfaceFactory, IVulkanPlatformGraphicsContext, VulkanImageInfo,

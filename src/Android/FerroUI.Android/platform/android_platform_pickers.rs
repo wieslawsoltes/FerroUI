@@ -5,12 +5,12 @@
 //! (`org.ferroui.android.FerroPickers`). The dialogs and the popup follow the light or dark theme
 //! of the application. FerroUI keeps drawing the controls; created on first use.
 
-use ferroui_base::animation::SignedDuration;
-use ferroui_base::platform::{
+use ferroui_platform_core::utilities::SignedDuration;
+use ferroui_windowing_contracts::platform::{
     DatePickRequest, IPlatformPickerImpl, ItemPickRequest, PlatformPickerKind, TimePickRequest,
 };
-use ferroui_base::utilities::DateTime;
-use ferroui_base::Rect;
+use ferroui_platform_core::utilities::DateTime;
+use ferroui_geometry::Rect;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -414,8 +414,8 @@ mod imp {
 mod tests {
     // Not from the reference, which has no pickers of the platform.
     use super::*;
-    use ferroui_base::platform::PlatformPickerItem;
-    use ferroui_base::utilities::{CultureInfo, DayOfWeek};
+    use ferroui_windowing_contracts::platform::PlatformPickerItem;
+    use ferroui_platform_core::utilities::{CultureInfo, DayOfWeek};
 
     #[derive(Default)]
     struct HostState {

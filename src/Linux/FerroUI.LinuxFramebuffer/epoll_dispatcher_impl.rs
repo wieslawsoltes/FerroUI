@@ -27,11 +27,12 @@ pub use imp::EpollDispatcherImpl;
 #[cfg(target_os = "linux")]
 mod imp {
     use super::timer_value;
-    use ferroui_base::platform::IManagedDispatcherInputProvider;
-    use ferroui_base::threading::{
-        CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
+    use ferroui_platform_core::platform::IManagedDispatcherInputProvider;
+    use ferroui_platform_core::threading::{
+        DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
         IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherImplWithPendingInput, IDispatcherSignal,
     };
+    use ferroui_system::threading::CancellationToken;
     use std::cell::Cell;
     use std::rc::Rc;
     use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -312,7 +313,7 @@ mod imp {
         // Not from the reference, which has no tests for this file. They
         // run the loop on a real event poll, on Linux only.
         use super::*;
-        use ferroui_base::threading::CancellationToken;
+        use ferroui_system::threading::CancellationToken;
         use std::cell::RefCell;
         use std::collections::VecDeque;
 

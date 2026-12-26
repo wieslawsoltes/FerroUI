@@ -3,7 +3,7 @@
 
 use super::popup_tests::get_popup_top_level;
 use super::test_application::{ferro_fact, TestApplication};
-use crate::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use ferroui_base::input::{IPointer, InputElement, MouseButton, RawInputModifiers};
 use ferroui_base::interactivity::Interactive;
 use ferroui_base::media::Brushes;

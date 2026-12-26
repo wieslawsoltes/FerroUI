@@ -4,10 +4,10 @@
 use crate::font::{FontFace, OBLIQUE_SKEW, WEIGHT_STEPS_PER_EM};
 use crate::geometry::{PathBuilder, PathData};
 use crate::typeface::ProGpuTypeface;
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{FontSimulations, GlyphTypeface};
-use ferroui_base::platform::{IGeometryContext, IGlyphRunImpl};
-use ferroui_base::{Point, Rect};
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::media::{FontSimulations, GlyphTypeface};
+use ferroui_rendering_contracts::platform::{IGeometryContext, IGlyphRunImpl};
+use ferroui_rendering_contracts::{Point, Rect};
 use progpu_native_sys::progpu::{
     progpu_native_glyph_outline_key, progpu_native_path_segment, progpu_native_scene_glyph_key,
     progpu_native_scene_glyph_outline, PROGPU_NATIVE_PATH_SEGMENT_CUBIC, PROGPU_NATIVE_PATH_SEGMENT_LINE,
@@ -25,7 +25,7 @@ struct RasterScratch {
     phase_slots: Vec<(u32, u32)>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static RASTER_SCRATCH: RefCell<RasterScratch> = RefCell::new(RasterScratch::default());
 }
 
@@ -467,7 +467,7 @@ impl ProGpuGlyphRun {
     }
 
     /// Builds the outline of `glyph_id` in raw font design units (Y up), transformed by `matrix`.
-    pub(crate) fn single_glyph_design_path(&self, glyph_id: u16, matrix: ferroui_base::Matrix) -> Option<PathData> {
+    pub(crate) fn single_glyph_design_path(&self, glyph_id: u16, matrix: ferroui_rendering_contracts::Matrix) -> Option<PathData> {
         let font = self.font.as_ref()?;
         let outline = font.face.cached_outline(glyph_id, &font.coordinates, 0, false)?;
         if !outline.drawable() {
@@ -499,7 +499,7 @@ pub(crate) fn add_outline(builder: &mut PathBuilder, segments: &[progpu_native_p
 }
 
 /// Adds the outline of a glyph (design units, Y up) to a path transformed by `matrix`.
-pub(crate) fn add_outline_matrix(builder: &mut PathBuilder, segments: &[progpu_native_path_segment], matrix: ferroui_base::Matrix) {
+pub(crate) fn add_outline_matrix(builder: &mut PathBuilder, segments: &[progpu_native_path_segment], matrix: ferroui_rendering_contracts::Matrix) {
     add_outline_with(builder, segments, |point| matrix.transform(Point::new(f64::from(point.x), f64::from(point.y))));
 }
 

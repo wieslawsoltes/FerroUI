@@ -4,10 +4,10 @@
 use crate::font::{FontFace, OBLIQUE_SKEW, WEIGHT_STEPS_PER_EM};
 use crate::geometry::{PathBuilder, PathData};
 use crate::typeface::ProGpuTypeface;
-use ferroui_base::media::text_formatting::GlyphInfo;
-use ferroui_base::media::{FontSimulations, GlyphTypeface};
-use ferroui_base::platform::{IGeometryContext, IGlyphRunImpl};
-use ferroui_base::{Point, Rect};
+use ferroui_rendering_contracts::media::text_formatting::GlyphInfo;
+use ferroui_rendering_contracts::media::{FontSimulations, GlyphTypeface};
+use ferroui_rendering_contracts::platform::{IGeometryContext, IGlyphRunImpl};
+use ferroui_rendering_contracts::{Point, Rect};
 use crate::native_abi::progpu::{
     progpu_native_glyph_outline_key, progpu_native_path_segment, progpu_native_scene_glyph_key,
     progpu_native_scene_glyph_outline, PROGPU_NATIVE_PATH_SEGMENT_CUBIC, PROGPU_NATIVE_PATH_SEGMENT_LINE,
@@ -25,7 +25,7 @@ struct RasterScratch {
     phase_slots: Vec<(u32, u32)>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static RASTER_SCRATCH: RefCell<RasterScratch> = RefCell::new(RasterScratch::default());
 }
 

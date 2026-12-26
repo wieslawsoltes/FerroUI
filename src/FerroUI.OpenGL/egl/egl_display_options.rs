@@ -1,6 +1,6 @@
 use super::{EglContext, EglInterface, EglSurface};
 use crate::GlVersion;
-use ferroui_base::reactive::IDisposable;
+use ferroui_rendering_contracts::reactive::IDisposable;
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::rc::Rc;

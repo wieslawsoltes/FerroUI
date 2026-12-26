@@ -1,6 +1,7 @@
 //! Port of `Pages/DrawerPage/DrawerPageCustomFlyoutPage.xaml.cs`: the class of the document
 //! `Pages/DrawerPage/DrawerPageCustomFlyoutPage.xaml`.
 
+use ferroui_base::media::MediaObjectExt;
 use crate::markup::{user_control_class, xaml_class};
 use crate::pages::navigation_demo_helper::{value_text, NavigationDemoHelper};
 use ferroui_base::data::core::ValueTypes;

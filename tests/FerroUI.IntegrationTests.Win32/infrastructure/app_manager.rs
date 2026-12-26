@@ -12,9 +12,7 @@ use ferroui_themes_fluent::FluentTheme;
 
 #[cfg(windows)]
 fn use_platform(builder: AppBuilder) -> AppBuilder {
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-    use ferroui_skia::SkiaApplicationExtensions;
-    use ferroui_win32::Win32ApplicationExtensions;
+    use ferroui_platform_integration::{HarfBuzzApplicationExtensions, SkiaApplicationExtensions, Win32ApplicationExtensions};
 
     rendering_options(builder).use_win32().use_skia().use_harfbuzz()
 }

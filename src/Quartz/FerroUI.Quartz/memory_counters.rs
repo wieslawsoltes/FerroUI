@@ -7,7 +7,7 @@
 //! statistics include the errors of everything submitted before), so they are read on demand
 //! only: when the counters are read.
 
-use ferroui_base::diagnostics::{MemoryCounter, MemoryDiagnostics};
+use ferroui_rendering_contracts::diagnostics::{MemoryCounter, MemoryDiagnostics};
 
 /// The labels of the slots of the native statistics, in their order.
 const NAMES: [&str; 9] = [

@@ -4,8 +4,8 @@
 use crate::selections::i_x_event_waiter::{IXEventWaiter, XEventPredicate};
 use crate::x11_structs::XEventName;
 use crate::xlib::{self, XDisplay, XEvent};
-use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::reactive::IDisposable;
+use ferroui_windowing_contracts::input::LocalBoxFuture;
+use ferroui_platform_core::IDisposable;
 use std::time::{Duration, Instant};
 
 /// An implementation of [`IXEventWaiter`] that waits for an event synchronously by using its own event loop.

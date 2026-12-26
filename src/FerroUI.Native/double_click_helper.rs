@@ -1,6 +1,7 @@
-use ferroui_base::input::PointerType;
-use ferroui_base::platform::IPlatformSettings;
-use ferroui_base::{FerroLocator, LocatorExtensions, Point, Rect, Size, Thickness};
+use ferroui_windowing_contracts::input::PointerType;
+use ferroui_windowing_contracts::platform::IPlatformSettings;
+use ferroui_geometry::{Point, Rect, Size, Thickness};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use std::cell::Cell;
 
 /// Detects double clicks on the window chrome.

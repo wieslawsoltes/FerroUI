@@ -17,8 +17,8 @@ version allows it, or a compare-and-swap loop written out.
 | Location | Lint | Why it is performance-sensitive | What a fix needs |
 |---|---|---|---|
 | `src/FerroUI.Base/property_store/hot_value.rs:36` | `deprecated` (`AtomicU32::fetch_update`) | The metadata generation of the property system: every kept copy of a property value (`HotValue`) compares against it on each read of a property. | Replace the call, then a gate run of `property_subsystem`, `styling_subsystem` and `layout_subsystem`. |
-| `src/FerroUI.Base/rendering/composition/frames/lifetime.rs:280` | `deprecated` (`AtomicU64::fetch_update`) | The GPU read budget of a frame, taken on each read of a frame by the compositor. | Replace the call, then a gate run of `gauntlet` and `wall`. |
-| `src/FerroUI.Base/rendering/composition/frames/lifetime.rs:499` | `deprecated` (`AtomicU64::fetch_update`) | The publication epoch of a frame, advanced on each publication of a frame to the compositor. | Replace the call, then a gate run of `gauntlet` and `wall`. |
+| `src/FerroUI.Graphics.Contracts/frames/lifetime.rs:281` | `deprecated` (`AtomicU64::fetch_update`) | The GPU read budget of a frame, taken on each read of a frame by the compositor. | Replace the call, then a gate run of `gauntlet` and `wall`. |
+| `src/FerroUI.Graphics.Contracts/frames/lifetime.rs:500` | `deprecated` (`AtomicU64::fetch_update`) | The publication epoch of a frame, advanced on each publication of a frame to the compositor. | Replace the call, then a gate run of `gauntlet` and `wall`. |
 
 ## Dead code in the property system
 

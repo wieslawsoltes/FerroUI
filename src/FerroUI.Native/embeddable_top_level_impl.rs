@@ -4,7 +4,7 @@ use crate::popup_impl::PopupImpl;
 use crate::top_level_impl::{
     impl_top_level_contract, MacOSTopLevelHandle, TopLevelEvents, TopLevelImpl, TopLevelParent,
 };
-use ferroui_controls::platform::{IPopupImpl, ITopLevelImpl};
+use ferroui_windowing_contracts::platform::{IPopupImpl, ITopLevelImpl};
 use ferroui_microcom::ComPtr;
 use std::rc::{Rc, Weak};
 

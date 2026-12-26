@@ -4,11 +4,11 @@ use crate::{
     IGlContext, IGlContextExternalObjectsFeature, IGlExportableExternalImageTexture, IGlExternalImageTexture,
     IGlExternalSemaphore, OpenGlError,
 };
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPlatformHandle, PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
 };
-use ferroui_base::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities;
+use ferroui_rendering_contracts::PixelSize;
 use std::rc::Rc;
 
 /// The external objects feature of a context that has the extensions
@@ -104,8 +104,8 @@ mod tests {
     use crate::gl_consts::GL_EXTENSIONS;
     use crate::testing::FakeGl;
     use crate::{GlInterface, GlProfileType, GlVersion};
-    use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
-    use ferroui_base::reactive::{Disposable, IDisposable};
+    use ferroui_rendering_contracts::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
+    use ferroui_rendering_contracts::reactive::{Disposable, IDisposable};
     use std::any::{Any, TypeId};
 
     struct TestContext {

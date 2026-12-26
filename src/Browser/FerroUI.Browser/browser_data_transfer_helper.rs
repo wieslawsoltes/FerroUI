@@ -5,10 +5,10 @@ use crate::interop::completion_helper::PromiseError;
 use crate::interop::input_helper::{self, ReadableDataValueContent};
 use crate::interop::JsObject;
 use crate::storage::JsStorageFile;
-use ferroui_base::input::platform::ClipboardError;
-use ferroui_base::input::{DataFormat, LocalBoxFuture};
-use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::platform::storage::IStorageItem;
+use ferroui_windowing_contracts::input::platform::ClipboardError;
+use ferroui_windowing_contracts::input::{DataFormat, LocalBoxFuture};
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_windowing_contracts::storage::IStorageItem;
 use std::any::Any;
 use std::rc::Rc;
 
@@ -167,7 +167,7 @@ pub(crate) fn try_get_value(
 /// Whether the values of a format are strings: see [`try_get_value`].
 fn is_string_format(format: &DataFormat) -> bool {
     match format.kind() {
-        ferroui_base::input::DataFormatKind::Platform => is_text_format(format.identifier()),
+        ferroui_windowing_contracts::input::DataFormatKind::Platform => is_text_format(format.identifier()),
         _ => false,
     }
 }

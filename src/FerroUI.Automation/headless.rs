@@ -6,7 +6,7 @@ use crate::error::{AutomationError, Result};
 use crate::host::AutomationHost;
 use crate::protocol::Command;
 use ferroui_base::threading::Dispatcher;
-use ferroui_headless::FerroHeadlessPlatform;
+use ferroui_platform_integration::headless::FerroHeadlessPlatform;
 use serde_json::Value;
 
 /// In-process automation driver that executes commands synchronously on the UI thread with zero

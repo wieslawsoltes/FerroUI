@@ -146,7 +146,7 @@ use ferroui_controls::{AppBuilder, Application, ComboBox, MenuItem, ShutdownMode
     all(feature = "direct2d", windows)
 ))]
 use ferroui_desktop::AppBuilderDesktopExtensions;
-use ferroui_headless_vnc::HeadlessVncPlatformExtensions;
+use ferroui_platform_integration::headless_vnc::HeadlessVncPlatformExtensions;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -311,27 +311,27 @@ fn configure_platform(builder: AppBuilder) -> AppBuilder {
 fn configure_platform(builder: AppBuilder) -> AppBuilder {
     #[cfg(target_os = "macos")]
     let builder = {
-        use ferroui_native::FerroNativePlatformExtensions;
+        use ferroui_platform_integration::FerroNativePlatformExtensions;
         builder.use_ferro_native()
     };
     #[cfg(windows)]
     let builder = {
-        use ferroui_win32::Win32ApplicationExtensions;
+        use ferroui_platform_integration::Win32ApplicationExtensions;
         builder.use_win32()
     };
     #[cfg(target_os = "linux")]
     let builder = {
-        use ferroui_x11::FerroX11PlatformExtensions;
+        use ferroui_platform_integration::FerroX11PlatformExtensions;
         builder.use_x11()
     };
     #[cfg(feature = "progpu")]
     let builder = {
-        use ferroui_progpu::ProGpuApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
         builder.use_progpu()
     };
     #[cfg(all(feature = "progpu-rust", not(feature = "progpu")))]
     let builder = {
-        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
         builder.use_progpu_rust()
     };
     builder
@@ -424,7 +424,8 @@ fn select_macos_increase_contrast_of_the_environment() {
 /// the options of the backend say (EGL when the compositor and the driver have it).
 #[cfg(target_os = "linux")]
 fn use_wayland_of_the_environment(builder: AppBuilder) -> AppBuilder {
-    use ferroui_wayland::{FerroWaylandPlatformExtensions, WaylandPlatformOptions};
+    use ferroui_platform_integration::FerroWaylandPlatformExtensions;
+    use ferroui_wayland::WaylandPlatformOptions;
     let mut options = WaylandPlatformOptions::new();
     match std::env::var("FERROUI_CATALOG_WAYLAND").ok().as_deref() {
         Some("0") | Some("x11") => return builder,
@@ -590,7 +591,7 @@ fn apply_requested_renderer(builder: AppBuilder, requested: Option<&str>) -> Res
         Some("progpu") => {
             #[cfg(feature = "progpu")]
             {
-                use ferroui_progpu::ProGpuApplicationExtensions;
+                use ferroui_progpu_integration::ProGpuApplicationExtensions;
                 eprintln!("ControlCatalog: the ProGPU backend");
                 return Ok(builder.use_progpu());
             }
@@ -600,7 +601,7 @@ fn apply_requested_renderer(builder: AppBuilder, requested: Option<&str>) -> Res
         Some("progpu-rust") => {
             #[cfg(feature = "progpu-rust")]
             {
-                use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+                use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
                 eprintln!("ControlCatalog: the ProGPU.Rust pure-Rust backend");
                 return Ok(builder.use_progpu_rust());
             }
@@ -610,7 +611,8 @@ fn apply_requested_renderer(builder: AppBuilder, requested: Option<&str>) -> Res
         Some(mode @ ("vello" | "vello-hybrid" | "vello-gpu" | "vello-cpu")) => {
             #[cfg(feature = "vello")]
             {
-                use ferroui_vello::{VelloApplicationExtensions, VelloOptions, VelloRenderingMode};
+                use ferroui_platform_integration::VelloApplicationExtensions;
+                use ferroui_vello::{VelloOptions, VelloRenderingMode};
                 let options = match mode {
                     "vello" => VelloOptions::default(),
                     "vello-hybrid" => VelloOptions::with_rendering_mode(VelloRenderingMode::Hybrid),

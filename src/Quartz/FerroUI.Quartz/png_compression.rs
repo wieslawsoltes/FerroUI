@@ -1,6 +1,6 @@
 //! ImageIO supplies PNG encoding and metadata. Recompress its lossless IDAT stream
 //! through macOS's system zlib to honor Ferro's explicit compression-level contract.
-use ferroui_base::media::imaging::CompressionLevel;
+use ferroui_rendering_contracts::media::imaging::CompressionLevel;
 use std::{
     ffi::{c_int, c_uint, c_ulong},
     io,

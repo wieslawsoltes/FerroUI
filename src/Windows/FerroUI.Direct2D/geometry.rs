@@ -2,7 +2,7 @@ use crate::{
     ffi::{self, Command, Owned},
     path_measure::PathMeasure,
 };
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::{
         FillRule, GeometryCombineMode, GeometryPath, GeometryPathData, GeometryPathSegment, IPen,
         IntersectionResult, PenLineCap, PenLineJoin, SweepDirection,

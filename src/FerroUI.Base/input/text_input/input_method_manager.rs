@@ -169,7 +169,8 @@ impl TextInputMethodManager {
             return;
         }
         let connection = TextInputMethodConnection::new(&owner, &client);
-        client.events().set_connection(Some(&connection));
+        let dyn_connection: Rc<dyn super::ITextInputMethodConnection> = connection.clone();
+        client.events().set_connection(Some(&dyn_connection));
         *self.connection.borrow_mut() = Some(connection);
     }
 
@@ -180,8 +181,6 @@ impl TextInputMethodManager {
             (None, None) => true,
             _ => false,
         };
-        // Only a connection client has an owner of its own; a legacy client
-        // follows the focused element, as upstream.
         let owner = owner.filter(|_| value.as_ref().is_some_and(|value| uses_connection(&**value)));
         let owner_unchanged = self.owner.borrow().as_ref().and_then(WeakRef::upgrade) == owner;
         if unchanged && owner_unchanged {
@@ -280,15 +279,16 @@ impl TextInputMethodManager {
                 Some(target) => {
                     let generation = self.generation.get();
                     let options = TextInputOptions::from_styled_element(&target);
+                    let scopes = TextInputOptions::get_input_scope_names(&target);
                     let options = match self.client() {
                         Some(client) => client.input_options(&target, options),
                         None => options,
                     };
                     if !self.is_current(generation) { return; }
-                    im.set_options(&options);
+                    im.set_options(&options.to_data_with_scopes(scopes));
                     if !self.is_current(generation) { return; }
                 },
-                None => im.set_options(&TextInputOptions::default_options()),
+                None => im.set_options(&super::TextInputOptionsData::default_options()),
             }
         }
 
@@ -297,7 +297,7 @@ impl TextInputMethodManager {
         self.transform_tracker.set_visual(text_view_visual.as_ref());
 
         if let Some(im) = &im {
-            im.set_client(client);
+            im.set_client(client.map(super::adapt_text_input_method_client));
         }
 
         self.update_cursor_rect();
@@ -320,17 +320,14 @@ impl TextInputMethodManager {
         if !self.is_current(generation) {
             return;
         }
-        im.set_client(client);
+        im.set_client(client.map(super::adapt_text_input_method_client));
         if self.is_current(generation) {
             self.update_cursor_rect();
         }
     }
 
     /// Publishes the options of the owner of a connection client again, after
-    /// one of them changed. A backend may run application code from
-    /// `set_options`; when that code changes the options once more, the latest
-    /// ones are published after the older call returns, and nothing is
-    /// published once the client or its connection has been replaced.
+    /// one of them changed.
     fn update_input_options(&self, mut generation: u64) {
         loop {
             if !self.is_current(generation) {
@@ -344,11 +341,8 @@ impl TextInputMethodManager {
             if !self.is_current(generation) {
                 return;
             }
-            im.set_options(&options);
+            im.set_options(&options.to_data_with_scopes(scopes.clone()));
 
-            // A backend may finish applying the old value after a callback in it
-            // published newer options or bound another client. Publish the current
-            // owner's values once more after that older call returns.
             generation = self.generation.get();
             if !self.is_current(generation)
                 || self.client().is_none()

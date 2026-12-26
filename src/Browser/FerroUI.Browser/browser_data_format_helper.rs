@@ -1,7 +1,7 @@
 //! The data formats of the framework and the format strings of the page.
 
-use ferroui_base::input::DataFormat;
-pub(crate) use ferroui_base::input::platform::web_clipboard_format::{
+use ferroui_windowing_contracts::input::DataFormat;
+pub(crate) use ferroui_windowing_contracts::input::platform::web_clipboard_format::{
     from_web_clipboard_format, to_web_clipboard_format,
 };
 use std::rc::Rc;
@@ -51,7 +51,7 @@ pub(crate) fn to_browser_format(format: &DataFormat) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::input::DataFormatKind;
+    use ferroui_windowing_contracts::input::DataFormatKind;
 
     #[test]
     fn plain_text_is_the_text_format() {

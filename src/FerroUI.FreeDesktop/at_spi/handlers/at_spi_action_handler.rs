@@ -8,11 +8,7 @@ use crate::at_spi::at_spi_server::AtSpiServer;
 use crate::at_spi::dbus::descriptions::ACTION;
 use crate::at_spi::dbus::interface::{args, reply, CallResult, DBusError, DBusInterface, InterfaceDescription};
 use crate::at_spi::dbus::types::AtSpiAction;
-use ferroui_controls::automation::peers::AutomationPeer;
-use ferroui_controls::automation::provider::{
-    IExpandCollapseProvider, IInvokeProvider, IScrollProvider, ISelectionItemProvider, IToggleProvider, ScrollAmount,
-};
-use ferroui_controls::automation::ExpandCollapseState;
+use ferroui_accessibility_contracts::{ExpandCollapseState, IAccessibilityNode, ScrollAmount};
 use std::rc::Weak;
 use zbus::Variant;
 
@@ -49,7 +45,7 @@ pub(crate) struct AtSpiActionHandler {
 
 impl AtSpiActionHandler {
     pub(crate) fn new(_server: Weak<AtSpiServer>, node: Weak<AtSpiNode>) -> Self {
-        let actions = node.upgrade().map(|node| Self::build_action_list(node.peer())).unwrap_or_default();
+        let actions = node.upgrade().map(|node| Self::build_action_list(&**node.peer())).unwrap_or_default();
         Self { node, actions }
     }
 
@@ -95,21 +91,21 @@ impl AtSpiActionHandler {
     fn execute_action(&self, action_name: &str) -> Result<(), DBusError> {
         let Some(node) = self.node.upgrade() else { return Ok(()) };
         let peer = node.peer();
-        let scroll = |horizontal: ScrollAmount, vertical: ScrollAmount| match peer.get_provider::<dyn IScrollProvider>() {
+        let scroll = |horizontal: ScrollAmount, vertical: ScrollAmount| match peer.as_scroll() {
             Some(provider) => provider.scroll(horizontal, vertical).map_err(DBusError::failed),
             None => Ok(()),
         };
 
         match action_name {
-            "click" => match peer.get_provider::<dyn IInvokeProvider>() {
+            "click" => match peer.as_invoke() {
                 Some(provider) => provider.invoke().map_err(DBusError::failed),
                 None => Ok(()),
             },
-            "toggle" => match peer.get_provider::<dyn IToggleProvider>() {
+            "toggle" => match peer.as_toggle() {
                 Some(provider) => provider.toggle().map_err(DBusError::failed),
                 None => Ok(()),
             },
-            "expand or collapse" => match peer.get_provider::<dyn IExpandCollapseProvider>() {
+            "expand or collapse" => match peer.as_expand_collapse() {
                 Some(expand_collapse_action) => {
                     if expand_collapse_action.expand_collapse_state() == ExpandCollapseState::Collapsed {
                         expand_collapse_action.expand().map_err(DBusError::failed)
@@ -124,7 +120,7 @@ impl AtSpiActionHandler {
             "scroll left" => scroll(ScrollAmount::SmallDecrement, ScrollAmount::NoAmount),
             "scroll right" => scroll(ScrollAmount::SmallIncrement, ScrollAmount::NoAmount),
             // Provisional: activate selectable items (TabItem, ListBoxItem) via Action.
-            "select" => match peer.get_provider::<dyn ISelectionItemProvider>() {
+            "select" => match peer.as_selection_item() {
                 Some(provider) => provider.select().map_err(DBusError::failed),
                 None => Ok(()),
             },
@@ -132,17 +128,17 @@ impl AtSpiActionHandler {
         }
     }
 
-    fn build_action_list(peer: &AutomationPeer) -> Vec<ActionEntry> {
-        let invoke = peer.get_provider::<dyn IInvokeProvider>().is_some();
+    fn build_action_list(peer: &dyn IAccessibilityNode) -> Vec<ActionEntry> {
+        let invoke = peer.as_invoke().is_some();
         action_list(&ActionFacts {
             invoke,
-            accelerator_key: if invoke { peer.get_accelerator_key() } else { None },
-            toggle: peer.get_provider::<dyn IToggleProvider>().is_some(),
-            expand_collapse: peer.get_provider::<dyn IExpandCollapseProvider>().is_some(),
+            accelerator_key: if invoke { peer.accelerator_key() } else { None },
+            toggle: peer.as_toggle().is_some(),
+            expand_collapse: peer.as_expand_collapse().is_some(),
             scroll: peer
-                .get_provider::<dyn IScrollProvider>()
+                .as_scroll()
                 .map(|scroll| (scroll.vertically_scrollable(), scroll.horizontally_scrollable())),
-            selection_item: peer.get_provider::<dyn ISelectionItemProvider>().is_some(),
+            selection_item: peer.as_selection_item().is_some(),
         })
     }
 }

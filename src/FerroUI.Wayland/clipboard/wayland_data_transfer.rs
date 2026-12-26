@@ -10,14 +10,14 @@ use super::wayland_mime_mapper;
 use crate::server::cross_thread_result::CrossThreadResult;
 use crate::server::interop::pipe2_stream::{Pipe2Stream, PipeDirection};
 use crate::server::transient::clipboard::wayland_offer_cookie::WaylandOfferCookie;
-use ferroui_base::input::platform::chromium_clipboard::{ChromiumClipboard, FormatAlias, MAX_MAP_BYTES};
-use ferroui_base::input::platform::{ClipboardError, PlatformDataTransferItem};
-use ferroui_base::input::{
+use ferroui_windowing_contracts::input::platform::chromium_clipboard::{ChromiumClipboard, FormatAlias, MAX_MAP_BYTES};
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformDataTransferItem};
+use ferroui_windowing_contracts::input::{
     DataFormat, IAsyncDataTransfer, IAsyncDataTransferItem, IDataTransfer, IDataTransferItem, LocalBoxFuture,
 };
-use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::platform::storage::IStorageItem;
-use ferroui_base::reactive::IDisposable;
+use ferroui_rendering_contracts::media::imaging::Bitmap;
+use ferroui_windowing_contracts::storage::IStorageItem;
+use ferroui_platform_core::IDisposable;
 use ferroui_linux_common::selections::uri_list_helper;
 use std::any::{Any, TypeId};
 use std::cell::RefCell;

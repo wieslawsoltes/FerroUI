@@ -1,4 +1,5 @@
 //! Original Simple theme density, caching, preset and runtime resource scenarios.
+use ferroui_base::media::MediaObjectExt;
 use crate::themes::simple::{DockSimpleTheme, DockSimpleThemeManager};
 use crate::{
     controls::ToolChromeControl,
@@ -13,7 +14,7 @@ use ferroui_base::{
     utilities::UriRef,
 };
 use ferroui_controls::{AppBuilder, Application, Control, Grid, Panel, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

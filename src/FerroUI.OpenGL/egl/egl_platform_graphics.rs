@@ -1,8 +1,8 @@
 use super::{EglDisplay, EglDisplayCreationOptions, EglDisplayOptions, EglInterface};
 use crate::OpenGlError;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::utilities::ThreadBound;
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_rendering_contracts::utilities::ThreadBound;
 use std::rc::Rc;
 
 /// The platform graphics of an EGL display: every context is a new context of the display.

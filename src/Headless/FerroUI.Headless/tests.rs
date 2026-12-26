@@ -9,8 +9,8 @@
 //! up an application of its own with the headless platform, on the test
 //! thread. Tests that are not from upstream say so.
 
-use crate::headless_platform_render_interface::HeadlessPlatformRenderInterface;
-use crate::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessWindowExtensions};
+use ferroui_headless::{FerroHeadlessPlatformOptions, HeadlessPlatformRenderInterface};
+use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, HeadlessWindowExtensions};
 use ferroui_base::media::IntersectionResult;
 use ferroui_base::platform::{IPlatformRenderInterface, PixelFormats};
 use ferroui_base::reactive::IDisposable;

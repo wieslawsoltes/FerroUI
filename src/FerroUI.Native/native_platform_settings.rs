@@ -1,15 +1,15 @@
 use crate::frn_string::frn_string_to_string;
 use crate::helpers::ComResultExt;
 use crate::interop::*;
-use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::PointerType;
-use ferroui_base::media::Color;
-use ferroui_base::platform::{
+use ferroui_windowing_contracts::input::platform::PlatformHotkeyConfiguration;
+use ferroui_windowing_contracts::input::PointerType;
+use ferroui_graphics_contracts::Color;
+use ferroui_windowing_contracts::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
     SystemColors,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::Size;
+use ferroui_platform_core::IDisposable;
+use ferroui_geometry::Size;
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -276,7 +276,7 @@ impl IPlatformSettings for NativePlatformSettings {
         self.base.energy_saver_changed(handler)
     }
 
-    fn thermal_state(&self) -> ferroui_base::platform::ThermalState {
+    fn thermal_state(&self) -> ferroui_windowing_contracts::platform::ThermalState {
         #[cfg(target_os = "macos")]
         {
             use objc2::rc::Retained;
@@ -291,7 +291,7 @@ impl IPlatformSettings for NativePlatformSettings {
                     None => 0,
                 }
             };
-            return ferroui_base::platform::ThermalState::from_u8(raw.clamp(0, 3) as u8);
+            return ferroui_windowing_contracts::platform::ThermalState::from_u8(raw.clamp(0, 3) as u8);
         }
         #[cfg(not(target_os = "macos"))]
         {
@@ -301,7 +301,7 @@ impl IPlatformSettings for NativePlatformSettings {
 
     fn thermal_state_changed(
         &self,
-        handler: Rc<dyn Fn(ferroui_base::platform::ThermalState)>,
+        handler: Rc<dyn Fn(ferroui_windowing_contracts::platform::ThermalState)>,
     ) -> Rc<dyn IDisposable> {
         self.base.thermal_state_changed(handler)
     }

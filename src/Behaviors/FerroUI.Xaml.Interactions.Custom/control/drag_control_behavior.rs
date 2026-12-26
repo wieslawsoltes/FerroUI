@@ -3,7 +3,7 @@
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::input::{InputElement, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs};
 use ferroui_base::interactivity::{Interactive, RoutedEventHandlerToken};
-use ferroui_base::media::{ITransform, TranslateTransform};
+use ferroui_base::media::{ITransform, MediaObjectExt, TranslateTransform};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_properties, instantiate, ElementRef, FerroObjectImpl, FerroProperty, Nullable,
     Point, Ref, StaticType, StyledElementImpl, StyledProperty, Visual,

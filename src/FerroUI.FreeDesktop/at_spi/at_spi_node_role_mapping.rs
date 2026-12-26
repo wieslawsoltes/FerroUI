@@ -2,36 +2,34 @@
 
 use super::at_spi_node::AtSpiNode;
 use super::at_spi_role::AtSpiRole;
-use ferroui_controls::automation::peers::{AutomationControlType, AutomationPeer, ControlAutomationPeer};
-use ferroui_controls::automation::provider::IToggleProvider;
-use ferroui_controls::primitives::PopupRoot;
+use ferroui_accessibility_contracts::{AccessibilityState, AutomationControlType, IAccessibilityNode};
 
 impl AtSpiNode {
-    pub(crate) fn to_at_spi_role(control_type: AutomationControlType, peer: Option<&AutomationPeer>) -> AtSpiRole {
-        if peer.is_some_and(AutomationPeer::is_dialog) {
+    pub(crate) fn to_at_spi_role(
+        control_type: AutomationControlType,
+        peer: Option<&dyn IAccessibilityNode>,
+    ) -> AtSpiRole {
+        if peer.is_some_and(|peer| peer.state().contains(AccessibilityState::DIALOG)) {
             return AtSpiRole::Dialog;
         }
-        if peer.is_some_and(|peer| peer.get_heading_level() > 0) {
+        if peer.is_some_and(|peer| peer.heading_level() > 0) {
             return AtSpiRole::Heading;
         }
         // Deviation (DEVIATIONS.md, Automation peers): AutomationProperties.LandmarkType
         // makes the element a landmark, which the reference does not map.
-        if peer.is_some_and(|peer| peer.get_landmark_type().is_some()) {
+        if peer.is_some_and(|peer| peer.landmark_type().is_some()) {
             return AtSpiRole::Landmark;
         }
 
         // A frame has a title bar and border; a popup is a window without them.
         if control_type == AutomationControlType::Window
-            && peer
-                .and_then(|peer| peer.downcast_ref::<ControlAutomationPeer>())
-                .and_then(|peer| peer.try_owner())
-                .is_some_and(|owner| owner.is::<PopupRoot>())
+            && peer.is_some_and(|peer| peer.state().contains(AccessibilityState::POPUP))
         {
             return AtSpiRole::Window;
         }
 
         Self::to_at_spi_role_with(control_type, || {
-            peer.is_some_and(|peer| peer.get_provider::<dyn IToggleProvider>().is_some())
+            peer.is_some_and(|peer| peer.as_toggle().is_some())
         })
     }
 
@@ -154,14 +152,17 @@ mod tests {
 
     #[test]
     fn a_dialog_is_distinct_from_its_top_level_window() {
-        use ferroui_controls::automation::{AutomationProperties, peers::ControlAutomationPeer};
+        use ferroui_controls::automation::{
+            accessibility_node_for_peer, peers::ControlAutomationPeer, AutomationProperties,
+        };
         use ferroui_controls::Control;
 
         let control = Control::new();
         let peer = ControlAutomationPeer::create_peer_for_element(&control);
-        assert_eq!(AtSpiNode::to_at_spi_role(AutomationControlType::Window, Some(&peer)), AtSpiRole::Frame);
+        let node = accessibility_node_for_peer(&peer);
+        assert_eq!(AtSpiNode::to_at_spi_role(AutomationControlType::Window, Some(&*node)), AtSpiRole::Frame);
         AutomationProperties::set_is_dialog(&control, true);
-        assert_eq!(AtSpiNode::to_at_spi_role(AutomationControlType::Window, Some(&peer)), AtSpiRole::Dialog);
+        assert_eq!(AtSpiNode::to_at_spi_role(AutomationControlType::Window, Some(&*node)), AtSpiRole::Dialog);
     }
 
     #[test]

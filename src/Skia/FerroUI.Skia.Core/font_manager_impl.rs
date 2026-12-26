@@ -1,11 +1,11 @@
 use crate::skia_sharp_extensions::{font_style_to_slant, slant_to_font_style};
 use crate::skia_typeface::SkiaTypeface;
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::{
     FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface, Typeface,
 };
-use ferroui_base::media::fonts::tables::{FontSelectionFlags, OS2Table};
-use ferroui_base::platform::IFontManagerImpl;
-use ferroui_base::utilities::{current_ui_locale, Locale};
+use ferroui_rendering_contracts::media::fonts::tables::{FontSelectionFlags, OS2Table};
+use ferroui_rendering_contracts::platform::IFontManagerImpl;
+use ferroui_rendering_contracts::utilities::{current_ui_locale, Locale};
 use skia_safe::font_style::{Weight, Width};
 use skia_safe::{Data, FontMgr};
 use std::cell::{OnceCell, RefCell};
@@ -150,7 +150,7 @@ fn first_font_mgr() -> FontMgr {
     static SYSTEM_FONTS: std::sync::OnceLock<SystemFonts> = std::sync::OnceLock::new();
     SYSTEM_FONTS
         .get_or_init(|| {
-            ferroui_base::start_time!(FontList);
+            ferroui_rendering_contracts::start_time!(FontList);
             SystemFonts(new_font_mgr())
         })
         .0
@@ -371,7 +371,7 @@ impl IFontManagerImpl for FontManagerImpl {
         let font_style =
             skia_safe::FontStyle::new(Weight::from(weight.0), Width::from(stretch as i32), font_style_to_slant(style));
 
-        ferroui_base::start_time!(Typeface);
+        ferroui_rendering_contracts::start_time!(Typeface);
         let sk_typeface = self.font_mgr().match_family_style(family_name, font_style).or_else(|| {
             // If the default family name alias (e.g. Android "sans-serif" or FAST_DEFAULT_FAMILIES)
             // fails a direct lookup in SkFontMgr, fall back to Skia's platform default typeface so

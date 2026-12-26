@@ -66,7 +66,7 @@ pub(crate) fn xyz(a: Float4) -> Float3 {
 /// `[x, y, z, w] * matrix`: the row-vector product of the numerics (and of WPF), which the tests
 /// compare the uniform form with.
 #[cfg(test)]
-pub(crate) fn transform4(v: Float4, m: &ferroui_base::numerics::Matrix4x4) -> Float4 {
+pub(crate) fn transform4(v: Float4, m: &ferroui_rendering_contracts::numerics::Matrix4x4) -> Float4 {
     [
         v[0] * m.m11 + v[1] * m.m21 + v[2] * m.m31 + v[3] * m.m41,
         v[0] * m.m12 + v[1] * m.m22 + v[2] * m.m32 + v[3] * m.m42,

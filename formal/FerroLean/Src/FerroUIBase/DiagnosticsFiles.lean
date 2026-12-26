@@ -111,14 +111,4 @@ theorem diagnostics_value_store_diagnostic_value_store_diagnostic_type_contract 
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/FerroUI.Base/diagnostics/memory_diagnostics.rs` (L17-L120): `MemoryCounterUnit` discriminants `[0, 1]` are pairwise distinct, bitmap create/release accounting conserves totals, and unit index clamps cleanly below 4. -/
-theorem diagnostics_memory_diagnostics_unit_and_balance (live bytes added rawUnit : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1] = true ∧
-    (live + 1) - 1 = live ∧
-    (bytes + added) - added = bytes ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 3 rawUnit < 4 := by
-  refine ⟨by decide, by omega, by omega, ?_⟩
-  have h := (FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (lo := 0) (hi := 3) (x := rawUnit) (by omega)).2
-  omega
-
 end FerroLean.Src.FerroUIBase.DiagnosticsFiles

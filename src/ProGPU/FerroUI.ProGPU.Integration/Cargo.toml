@@ -1,0 +1,26 @@
+[package]
+name = "ferroui-progpu-integration"
+description = "FerroUI AppBuilder integration glue for standalone ProGPU and ProGPU.Rust render backends"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[features]
+default = []
+progpu = ["dep:ferroui-progpu"]
+progpu-rust = ["dep:ferroui-progpu-rust"]
+
+[dependencies]
+ferroui-controls.workspace = true
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-rust = { workspace = true, optional = true }

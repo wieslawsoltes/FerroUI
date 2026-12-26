@@ -1406,8 +1406,8 @@ impl RichEditBox {
     pub fn input_scope(&self) -> Option<Ref<InputScope>> {
         self.get_value(Self::input_scope_property())
     }
-    pub fn set_input_scope(&self, value: impl Into<Option<Ref<InputScope>>>) {
-        self.set_value(Self::input_scope_property(), value.into());
+    pub fn set_input_scope(&self, value: impl ferroui_base::input::IntoInputScope) {
+        self.set_value(Self::input_scope_property(), value.into_input_scope());
     }
     pub fn placeholder_text(&self) -> String {
         self.get_value(Self::placeholder_text_property())
@@ -2693,10 +2693,4 @@ impl ferroui_base::data::core::ValueTypeRegistration for DisabledFormattingAccel
     }
 }
 
-impl ferroui_base::data::core::ValueTypeRegistration for crate::automation::provider::TextEditChangeType {
-    fn register_value_conversions() {
-        use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable_enum::<crate::automation::provider::TextEditChangeType>();
-    }
-}
 

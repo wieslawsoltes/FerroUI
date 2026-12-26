@@ -3,7 +3,7 @@ use crate::interop::canvas_helper::{
     RENDER_TARGET_KIND_WEB_GPU,
 };
 use crate::interop::thread_proxy;
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, AtomicUsize, Ordering};
@@ -88,7 +88,7 @@ fn registry() -> MutexGuard<'static, SurfaceRegistry> {
 /// What a thread runs when the first frame of a canvas has been drawn.
 type FirstFrameHandler = Box<dyn FnOnce()>;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// What the calling thread runs when the first frame of a canvas has
     /// been drawn, by the id of the render target of the canvas
     /// ([`BrowserSurfaceShared::on_first_frame`]). A handler holds objects

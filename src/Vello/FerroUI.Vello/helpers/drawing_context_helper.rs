@@ -1,4 +1,4 @@
-use ferroui_base::media::IPen;
+use ferroui_rendering_contracts::media::IPen;
 
 /// Tries to create the dash pattern of the pen's dash style: the on and off
 /// lengths and the offset into them.

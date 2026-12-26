@@ -1,15 +1,9 @@
 //! The keyboard of the Windows backend.
 
 use crate::interop::unmanaged_methods::VirtualKeyStates;
-use ferroui_base::input::RawInputModifiers;
+use ferroui_windowing_contracts::input::RawInputModifiers;
 
-/// The keyboard device of the Windows backend: the keyboard device of the
-/// toolkit, and the state of the modifier keys as the system reports it.
-///
-/// In the reference this is a class that derives from the keyboard device.
-/// Here the device stays the keyboard device of the base library, which is
-/// what the input manager and the focus code recover from the device
-/// contract; this type holds the one instance and adds the modifiers.
+/// Keyboard modifier state queries for the Windows backend.
 pub struct WindowsKeyboardDevice;
 
 impl WindowsKeyboardDevice {
@@ -42,14 +36,6 @@ impl WindowsKeyboardDevice {
 
 #[cfg(windows)]
 impl WindowsKeyboardDevice {
-    /// The keyboard device of the calling thread.
-    pub fn instance() -> std::rc::Rc<ferroui_base::input::KeyboardDevice> {
-        ferroui_base::ferro_thread_local! {
-            static INSTANCE: std::rc::Rc<ferroui_base::input::KeyboardDevice> = ferroui_base::input::KeyboardDevice::new();
-        }
-        INSTANCE.with(std::rc::Rc::clone)
-    }
-
     /// The modifier keys that are down, as the calling thread has seen
     /// them.
     pub fn modifiers() -> RawInputModifiers {

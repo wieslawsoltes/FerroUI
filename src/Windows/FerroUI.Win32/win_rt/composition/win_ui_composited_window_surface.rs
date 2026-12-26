@@ -38,10 +38,11 @@ mod imp {
         DirectXAlphaMode, DirectXPixelFormat, ICompositionDrawingSurface, ICompositionDrawingSurfaceInterop,
         ICompositionGraphicsDevice, ICompositionGraphicsDevice2, ICompositionSurface, ICompositor, ICompositorInterop,
     };
-    use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-    use ferroui_base::platform::{IPlatformGraphicsContext, PlatformRenderTargetState, PlatformThemeVariant, RenderTargetSceneInfo};
-    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
-    use ferroui_base::{PixelPoint, PixelSize, RenderTargetCorruptedError};
+    use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+    use ferroui_graphics_contracts::platform::{IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetSceneInfo};
+use ferroui_windowing_contracts::platform::PlatformThemeVariant;
+    use ferroui_graphics_contracts::platform::CompositionTransparencyLevel;
+    use ferroui_geometry::{PixelPoint, PixelSize, RenderTargetCorruptedError};
     use ferroui_microcom::{ComPtr, Guid, HResult, IUnknown, Interface};
     use ferroui_opengl::egl::IEglWindowGlPlatformSurfaceInfo;
     use std::any::{Any, TypeId};

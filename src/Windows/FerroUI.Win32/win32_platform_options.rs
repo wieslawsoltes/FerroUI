@@ -1,6 +1,6 @@
 //! The options of the Windows backend.
 
-use ferroui_base::platform::{IPlatformGraphics, PlatformGraphicsDeviceAdapterDescription};
+use ferroui_graphics_contracts::{IPlatformGraphics, PlatformGraphicsDeviceAdapterDescription};
 use ferroui_opengl::{GlProfileType, GlVersion};
 use std::rc::Rc;
 use std::sync::Arc;

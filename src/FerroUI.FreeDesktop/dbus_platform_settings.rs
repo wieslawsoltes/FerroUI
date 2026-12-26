@@ -4,16 +4,16 @@
 
 use crate::dbus_helper::DBusHelper;
 use crate::signal_watch::watch_stream;
-use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::PointerType;
-use ferroui_base::media::Color;
-use ferroui_base::platform::{
+use ferroui_geometry::Size;
+use ferroui_graphics_contracts::Color;
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::{IDisposable, Subscription};
+use ferroui_windowing_contracts::input::platform::PlatformHotkeyConfiguration;
+use ferroui_windowing_contracts::input::PointerType;
+use ferroui_windowing_contracts::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues,
     PlatformThemeVariant,
 };
-use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::Size;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
@@ -612,7 +612,7 @@ mod tests {
 
     #[test]
     fn the_motion_preference_and_the_contrast_follow_the_portal() {
-        use ferroui_base::platform::PlatformContrast;
+        use ferroui_windowing_contracts::platform::PlatformContrast;
         let _scope = scope();
         let f = fixture(2, vec![("color-scheme", Variant::U32(0)), ("reduced-motion", Variant::U32(1))]);
         let settings = DBusPlatformSettings::with_connection(Some(f.connections.client.clone()));

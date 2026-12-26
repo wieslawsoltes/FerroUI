@@ -39,7 +39,7 @@ fn main() {
 
 #[cfg(target_os = "ios")]
 fn main() {
-    ferroui_ios::run_application_with(std::rc::Rc::new(host::AppDelegate))
+    ferroui_platform_integration::ios::run_application_with(std::rc::Rc::new(host::AppDelegate))
 }
 
 #[cfg(target_os = "ios")]
@@ -56,9 +56,8 @@ mod host {
     use ferroui_base::metadata::from_markup_value;
     use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     use ferroui_controls::{AppBuilder, Application, PageNavigationHost};
-    use ferroui_ios::{
-        FerroApplicationDelegate, IFerroAppDelegate, IosApplicationExtensions, IosPlatformOptions, IosRenderingMode,
-    };
+    use ferroui_ios::{IFerroAppDelegate, IosPlatformOptions, IosRenderingMode};
+    use ferroui_platform_integration::ios::{FerroApplicationDelegate, IosApplicationExtensions, SingleViewLifetime};
     use std::cell::Cell;
     use std::rc::Rc;
     use std::time::Duration;
@@ -79,14 +78,14 @@ mod host {
             if matches!(requested, Some("progpu-rust"))
                 || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal", feature = "progpu")))
             {
-                use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+                use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
                 return builder.use_progpu_rust();
             }
             #[cfg(feature = "progpu")]
             if matches!(requested, Some("progpu"))
                 || (requested.is_none() && !cfg!(any(feature = "skia", feature = "quartz-metal")))
             {
-                use ferroui_progpu::ProGpuApplicationExtensions;
+                use ferroui_progpu_integration::ProGpuApplicationExtensions;
                 return builder.use_progpu();
             }
             builder
@@ -193,7 +192,7 @@ mod host {
         let lifetime = Application::current().and_then(|application| application.application_lifetime());
         let view = lifetime
             .as_ref()
-            .and_then(|lifetime| lifetime.as_any().downcast_ref::<ferroui_ios::single_view_lifetime::SingleViewLifetime>())
+            .and_then(|lifetime| lifetime.as_any().downcast_ref::<SingleViewLifetime>())
             .and_then(|lifetime| lifetime.view());
         let Some(view) = view else {
             return "no view".to_string();

@@ -1,7 +1,7 @@
 //! The icon of a window: the data of an icon file (or of an image), from
 //! which an icon of the system is made for each size that is asked for.
 
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
 
 /// The size of an icon of `base_size` pixels at 96 DPI on a display with
 /// the scale factor.
@@ -29,13 +29,13 @@ mod imp {
     use crate::interop::win32_icon::Win32Icon;
     use crate::platform_constants::PlatformConstants;
     use crate::win32_platform::Win32Platform;
-    use ferroui_controls::platform::IWindowIconImpl;
+    use ferroui_windowing_contracts::platform::IWindowIconImpl;
     use std::cell::RefCell;
     use std::io;
     use std::rc::{Rc, Weak};
     use std::sync::Arc;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         // The icons of the thread that are alive. The reference casts the
         // icon a window is given to this class; the contract of an icon has
         // no way to ask for its type, so a window finds the icon it was

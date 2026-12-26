@@ -11,10 +11,10 @@
 
 use crate::frn_string::to_c_string;
 use crate::interop::*;
-use ferroui_controls::platform::{
+use ferroui_windowing_contracts::platform::{
     IPlatformDialogImpl, PlatformAlertRequest, PlatformDialogCompletion, PlatformDialogOperation,
 };
-use ferroui_controls::{ContentDialogButton, ContentDialogResult};
+use ferroui_windowing_contracts::{ContentDialogButton, ContentDialogResult};
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};

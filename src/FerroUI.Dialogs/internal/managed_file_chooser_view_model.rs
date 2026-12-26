@@ -191,7 +191,17 @@ impl ManagedFileChooserViewModel {
         let sub1 = FerroLocator::current()
             .get_service::<dyn IMountedVolumeInfoProvider>()
             .unwrap_or_else(|| Rc::new(BclMountedVolumeInfoProvider))
-            .listen(ManagedFileChooserSources::mounted_volumes());
+            .listen(Rc::new({
+                let mounted_volumes = ManagedFileChooserSources::mounted_volumes();
+                move |volumes| {
+                    if mounted_volumes.to_vec() != volumes {
+                        mounted_volumes.clear();
+                        for volume in volumes {
+                            mounted_volumes.add(volume);
+                        }
+                    }
+                }
+            }));
 
         // Holds the view model weakly, as the weak collection change
         // subscription of the original.

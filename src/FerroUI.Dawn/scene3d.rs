@@ -5,8 +5,8 @@
 //! shader translation.
 
 use crate::{DawnError, DawnTextureFormat, DawnTextureInfo, DawnTextureUsage};
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::PixelSize;
 
 /// Returns the shared WGSL shader source for `Viewport3D` rendering on Dawn.
 pub const fn scene3d_wgsl_source() -> &'static str {

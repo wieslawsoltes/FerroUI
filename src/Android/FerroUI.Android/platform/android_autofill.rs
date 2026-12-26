@@ -11,9 +11,9 @@ use super::input::android_input_method::input_types::{
     CLASS_NUMBER, CLASS_PHONE, CLASS_TEXT, NUMBER_VARIATION_PASSWORD, TEXT_VARIATION_EMAIL_ADDRESS,
     TEXT_VARIATION_PASSWORD, TEXT_VARIATION_PERSON_NAME, TEXT_VARIATION_URI,
 };
-use ferroui_base::input::text_input::TextInputContentType;
-use ferroui_base::platform::{AutofillField, AutofillFieldId, AutofillSession, AutofillSessionId, IAutofillImpl};
-use ferroui_base::Rect;
+use ferroui_windowing_contracts::input::text_input::TextInputContentType;
+use ferroui_windowing_contracts::platform::{AutofillField, AutofillFieldId, AutofillSession, AutofillSessionId, IAutofillImpl};
+use ferroui_geometry::Rect;
 use std::cell::RefCell;
 
 /// `InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS`.
@@ -335,7 +335,7 @@ pub(crate) use imp::{write_structure, ViewAutofill};
 mod imp {
     use super::{AndroidAutofill, IAutofillView};
     use crate::interop::java::{call_void, JavaObject, JavaRef, JavaValue};
-    use ferroui_base::Rect;
+    use ferroui_geometry::Rect;
 
     fn bounds(rect: Rect) -> [JavaValue<'static>; 4] {
         [

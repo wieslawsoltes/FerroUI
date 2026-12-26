@@ -1,9 +1,9 @@
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{FerroLocator, LocatorExtensions};
-use ferroui_controls::application_lifetimes::{
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::platform::{
     ActivatableLifetimeBase, ActivatedEventArgs, ActivationKind, IActivatableLifetime,
 };
-use ferroui_controls::platform::INativeApplicationCommands;
+use ferroui_windowing_contracts::platform::INativeApplicationCommands;
 use std::rc::Rc;
 
 /// The activatable lifetime of a macOS application: entering the background

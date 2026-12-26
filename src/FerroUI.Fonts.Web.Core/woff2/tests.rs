@@ -31,9 +31,9 @@ fn font(path: &str) -> Vec<u8> {
     std::fs::read(&full).unwrap_or_else(|error| panic!("{}: {error}", full.display()))
 }
 
-const INTER: &str = "FerroUI.Base/test_assets/fonts/Inter-Regular.ttf";
+const INTER: &str = "FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf";
 const SMALL: &str = "Headless/FerroUI.Headless/BareMinimum.ttf";
-const VARIABLE: &str = "FerroUI.Base/test_assets/fonts/InterVariable.ttf";
+const VARIABLE: &str = "FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf";
 const ROBOTO: &str = "FerroUI.Themes.Material/Assets/Roboto-Regular.ttf";
 
 const ALL: EncodeOptions = EncodeOptions { transform_glyf: true, transform_hmtx: true };

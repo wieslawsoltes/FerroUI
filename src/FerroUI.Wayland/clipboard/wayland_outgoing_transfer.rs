@@ -18,10 +18,10 @@ use crate::server::transient::clipboard::wayland_data_source::WaylandDataSource;
 use crate::server::transient::wayland_globals::WaylandGlobals;
 use crate::server::wayland_marshallers::UiThreadRef;
 use crate::server::wayland_worker::WaylandWorker;
-use ferroui_base::input::{
+use ferroui_windowing_contracts::input::{
     DataFormatKind, DataTransfer, DragDropEffects, IAsyncDataTransfer, IDataTransfer, LocalBoxFuture, StandardCursorType,
 };
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
 use std::cell::{Cell, RefCell};
 use std::collections::hash_map::RandomState;
 use std::collections::HashMap;
@@ -57,7 +57,7 @@ fn instance_prefix() -> &'static str {
     INSTANCE_PREFIX.get_or_init(|| format!("{IN_PROCESS_MIME_PREFIX}{}-", new_identifier()))
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// Maps in-process DnD operation keys to the original data transfer.
     /// Accessed exclusively from the UI thread.
     /// When the receive side sees a sentinel MIME type matching this instance's prefix,
@@ -407,7 +407,7 @@ mod tests {
 
     #[test]
     fn in_process_formats_are_not_offered() {
-        use ferroui_base::input::{DataFormat, DataTransferItem};
+        use ferroui_windowing_contracts::input::{DataFormat, DataTransferItem};
         let transfer = DataTransfer::new();
         let item = DataTransferItem::new();
         item.set(&DataFormat::text(), Some("text".to_string()));

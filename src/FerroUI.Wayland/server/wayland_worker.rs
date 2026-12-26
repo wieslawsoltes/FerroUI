@@ -39,9 +39,8 @@ use super::wayland_worker_render_timer::{RenderLoopImpl, WaylandRenderTimer};
 use crate::screens::i_wayland_outputs_sink::WaylandOutputsSinkProxy;
 use crate::ferro_wayland_exception::FerroWaylandError;
 use crate::wayland_platform_options::WaylandWorkerOptions;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::RenderTargetSceneInfo;
-use ferroui_base::rendering::composition::server::LockedServerCompositor;
+use ferroui_graphics_contracts::platform::RenderTargetSceneInfo;
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::rc::Rc;
@@ -51,6 +50,16 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::ThreadId;
 use std::time::Duration;
 use wayland_client::Connection;
+
+/// Render-host lifecycle hook notified by [`WaylandWorker`] when the Wayland compositor
+/// connection drops or reconnects (for example, FerroUI's `LockedServerCompositor`).
+pub trait IWaylandRenderHost: Send + Sync {
+    /// Drops cached GPU resources after the compositor connection is lost.
+    fn reset_all_gpu_resources(&self);
+
+    /// Invalidates active composition targets once a connection is established.
+    fn invalidate_all_composition_targets(&self);
+}
 
 /// A command for the worker thread.
 pub type WorkerJob = Box<dyn FnOnce(&mut WaylandWorkerThread) + Send>;
@@ -66,7 +75,7 @@ const THREAD_NAME: &str = "FerroWayland";
 /// the platform's normal verbose ("Wayland") traffic (`Tracer.TraceArea`).
 pub const TRACE_AREA: &str = "WaylandProtocol";
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The state of the worker, on the worker thread.
     static WORKER_THREAD: RefCell<Option<WaylandWorkerThread>> = const { RefCell::new(None) };
 }
@@ -96,7 +105,7 @@ pub struct WaylandWorker {
     platform_graphics: Arc<WaylandPlatformGraphics>,
     render_timer: Arc<WaylandRenderTimer>,
     thread: Mutex<Option<ThreadId>>,
-    server_compositor: Mutex<Option<Arc<LockedServerCompositor>>>,
+    render_host: Mutex<Option<Arc<dyn IWaylandRenderHost>>>,
     /// The clipboard of the UI thread while it listens for changes of the selection.
     clipboard_observer: Mutex<Option<UiThreadRef<ClipboardChanges>>>,
 }
@@ -128,7 +137,7 @@ impl WaylandWorker {
                 platform_graphics: WaylandPlatformGraphics::new(),
                 render_timer,
                 thread: Mutex::new(None),
-                server_compositor: Mutex::new(None),
+                render_host: Mutex::new(None),
                 clipboard_observer: Mutex::new(None),
             }
         }))
@@ -155,14 +164,14 @@ impl WaylandWorker {
         self.render_timer.render_loop()
     }
 
-    /// Gives the worker the server side of the compositor of the framework, which it resets
-    /// and invalidates when a connection is lost and made.
-    pub fn set_server_compositor(&self, server: Arc<LockedServerCompositor>) {
-        *self.server_compositor.lock().unwrap_or_else(PoisonError::into_inner) = Some(server);
+    /// Gives the worker the render host (e.g. FerroUI's server compositor), which it resets
+    /// and invalidates when a connection is lost and re-established.
+    pub fn set_render_host(&self, host: Arc<dyn IWaylandRenderHost>) {
+        *self.render_host.lock().unwrap_or_else(PoisonError::into_inner) = Some(host);
     }
 
-    fn server_compositor(&self) -> Option<Arc<LockedServerCompositor>> {
-        self.server_compositor.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    fn render_host(&self) -> Option<Arc<dyn IWaylandRenderHost>> {
+        self.render_host.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// Notes that a command was posted with the current batch of the compositor
@@ -348,8 +357,8 @@ impl WaylandWorker {
             init = None;
 
             with_worker_thread(|worker| worker.disconnect_persistent_objects());
-            if let Some(server) = self.server_compositor() {
-                server.with(|server| server.reset_all_gpu_resources());
+            if let Some(host) = self.render_host() {
+                host.reset_all_gpu_resources();
             }
             with_worker_thread(|worker| worker.disconnect());
 
@@ -408,8 +417,8 @@ impl WaylandWorker {
         with_worker_thread(|worker| worker.connect_persistent_objects());
 
         self.wakeup_render_loop();
-        if let Some(server) = self.server_compositor() {
-            server.with(|server| server.invalidate_all_composition_targets());
+        if let Some(host) = self.render_host() {
+            host.invalidate_all_composition_targets();
         }
 
         loop {
@@ -601,7 +610,12 @@ impl WaylandWorkerThread {
             let Some(globals) = globals.as_ref() else {
                 return;
             };
-            let cx = ConnectionContext { connection_id: connection.id(), queue_handle: connection.queue_handle(), globals };
+            let cx = ConnectionContext {
+                connection_id: connection.id(),
+                display_ptr: connection.display_ptr() as usize,
+                queue_handle: connection.queue_handle(),
+                globals,
+            };
             let enforce_roundtrip = match key {
                 PersistentKey::Surface(id) => match (top_levels.get_mut(&id), popups.get_mut(&id)) {
                     (Some(top_level), _) => {

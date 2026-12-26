@@ -3,7 +3,7 @@
 //! chain before taking their bounds, then apply rasterization and screen offset.
 use crate::interop::{Point, Rect};
 use ferroui_base::input::text_input::{
-    TextInputMethodClient, TextInputMethodError, TextInputMethodRangeGeometry,
+    ITextInputMethodClient, TextInputMethodError, TextInputMethodRangeGeometry,
     TextInputMethodTextBounds, TextSelection,
 };
 use ferroui_base::{Matrix, Point as FerroPoint, Rect as FerroRect};
@@ -24,7 +24,7 @@ pub(crate) enum CoreTextTextGeometry {
 
 impl CoreTextTextGeometry {
     pub(crate) fn query(
-        client: &dyn TextInputMethodClient,
+        client: &dyn ITextInputMethodClient,
         range: TextSelection,
         legacy_caret: FerroRect,
     ) -> Result<Self, TextInputMethodError> {

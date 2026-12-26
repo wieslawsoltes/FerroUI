@@ -46,14 +46,6 @@ theorem animation_easings_exponential_ease_out_exponential_ease_out_type_contrac
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/FerroUI.Base/animation/easings/i_easing.rs` (L6-L31): i_easing.rs (`IEasing` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem animation_easings_i_easing_ieasing_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [573511149] = true ∧
-    ([573511149] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/FerroUI.Base/animation/easings/linear_easing.rs` (L5-L21): linear_easing.rs (`LinearEasing` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem animation_easings_linear_easing_linear_easing_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [262482970] = true ∧

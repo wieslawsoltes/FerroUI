@@ -3,7 +3,7 @@
 use crate::argument_out_of_range::throw_if_less_than;
 use crate::AnimationRunner;
 use ferroui_base::animation::{Animatable, Animation, Cue, FillMode, IAnimationSetter, KeyFrame, SignedDuration};
-use ferroui_base::media::{ITransform, TranslateTransform};
+use ferroui_base::media::{ITransform, MediaObjectExt, TranslateTransform};
 use ferroui_base::styling::Setter;
 use ferroui_base::Ref;
 use ferroui_controls::Control;

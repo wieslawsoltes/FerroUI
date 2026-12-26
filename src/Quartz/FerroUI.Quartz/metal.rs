@@ -1,6 +1,6 @@
 //! Direct Metal presentation. Drawing surfaces and retained layers stay on the GPU.
 use crate::{bitmap::Bitmap, ffi};
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     platform::{surfaces::*, *},
     PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError, Vector,
 };
@@ -287,14 +287,14 @@ pub fn submission_count() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+    use ferroui_rendering_contracts::rendering::composition::CompositionTransparencyLevel;
     use ferroui_metal::IMetalPlatformSurfaceRenderingSession;
     use std::cell::Cell;
     use std::ffi::c_void;
 
     struct DummyDevice;
     struct EmptyDisposable;
-    impl ferroui_base::reactive::IDisposable for EmptyDisposable {
+    impl ferroui_rendering_contracts::reactive::IDisposable for EmptyDisposable {
         fn dispose(&self) {}
     }
     impl IOptionalFeatureProvider for DummyDevice {
@@ -306,7 +306,7 @@ mod tests {
         fn is_lost(&self) -> bool {
             false
         }
-        fn ensure_current(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+        fn ensure_current(&self) -> Rc<dyn ferroui_rendering_contracts::reactive::IDisposable> {
             Rc::new(EmptyDisposable)
         }
         fn dispose(&self) {}

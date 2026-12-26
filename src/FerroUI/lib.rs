@@ -239,7 +239,7 @@ pub use ferroui_reactiveui as reactiveui;
 pub use ferroui_reactiveui_controls as reactiveui_controls;
 
 #[cfg(any(feature = "browser", feature = "browser-vello"))]
-pub use ferroui_browser as browser;
+pub use ferroui_platform_integration::browser;
 #[cfg(feature = "headless")]
 pub use ferroui_headless as headless;
 #[cfg(feature = "media3d")]
@@ -260,7 +260,7 @@ pub use ferroui_vello as vello;
 #[cfg(feature = "metal")]
 pub use ferroui_metal as metal;
 #[cfg(feature = "opengl")]
-pub use ferroui_opengl as opengl;
+pub use ferroui_controls_opengl as opengl;
 #[cfg(feature = "vulkan")]
 pub use ferroui_vulkan as vulkan;
 

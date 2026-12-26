@@ -24,17 +24,17 @@ pub use ferroui_system::__ferro_thread_local_table;
 pub mod input;
 pub mod interactivity;
 pub mod layout;
-pub mod logging;
+pub use ferroui_platform_core::logging;
 pub mod logical_tree;
 pub mod media;
 pub mod metadata;
-pub mod numerics;
+pub use ferroui_rendering_contracts::numerics;
 pub mod platform;
 pub mod reactive;
 pub mod rendering;
 mod stored_call;
 pub mod styling;
-pub mod threading;
+pub use ferroui_platform_core::threading;
 pub mod utilities;
 pub mod visual_tree;
 
@@ -42,10 +42,34 @@ pub mod visual_tree;
 pub mod property_store;
 
 #[doc(hidden)]
-pub mod refusal;
+pub use ferroui_platform_core::refusal;
+
+#[doc(hidden)]
+pub use ferroui_platform_core::{count_activity, perf_count, perf_count_virtual, refuse, start_time, unless_refused};
+#[cfg(all(unix, not(target_os = "emscripten")))]
+#[doc(hidden)]
+pub use ferroui_platform_core::native_functions;
 
 #[doc(hidden)]
 pub mod type_names;
+
+#[doc(hidden)]
+pub mod contract_types {
+    pub use ferroui_accessibility_contracts::{
+        AccessibilityView, AutomationControlType, AutomationLandmarkType, AutomationLiveSetting,
+        ExpandCollapseState, IsOffscreenBehavior, TextEditChangeType,
+    };
+    pub use ferroui_windowing_contracts::menu::MenuItemToggleType;
+    pub use ferroui_windowing_contracts::platform::{
+        AcrylicPlatformCompensationLevels, ContentDialogButton, FeedbackType, Win32HitTestValue,
+        WindowCloseReason, WindowCornerPreference, WindowDecorations, WindowEdge,
+        WindowResizeReason, WindowStartupLocation, WindowState, WindowTransparencyLevel,
+        WindowTransparencyLevelCollection, X11NetWmWindowType,
+    };
+    pub use ferroui_windowing_contracts::popup_positioning::{
+        PopupAnchor, PopupGravity, PopupPositionerConstraintAdjustment,
+    };
+}
 
 #[cfg(feature = "language-binding")]
 #[doc(hidden)]
@@ -55,7 +79,7 @@ mod class_binding_manager;
 mod combined_geometry;
 mod direct_property;
 mod ferro_internal_exception;
-mod ferro_locator;
+pub(crate) use ferroui_platform_core::ferro_locator;
 mod ferro_object;
 mod ferro_object_extensions;
 mod ferro_property;
@@ -66,7 +90,7 @@ mod i_data_context_provider;
 mod i_named;
 mod i_support_initialize;
 mod markup_types;
-mod pixel_region;
+pub use ferroui_rendering_contracts::pixel_region;
 mod property_change_handler;
 mod register_types;
 mod rust_paths;
@@ -80,10 +104,43 @@ mod element_ref;
 mod visual;
 mod visual_tree_attachment_event_args;
 
+pub(crate) fn ensure_platform_core_hooks() {
+    use std::sync::Once;
+    static ONCE: Once = Once::new();
+    ONCE.call_once(|| {
+        ferroui_platform_core::register_log_source_type_name(|source| {
+            source.downcast_ref::<FerroObject>().map(|object| object.get_type().name())
+        });
+        type_names::install_resolver();
+        ferroui_rendering_contracts::rendering::scene3d::register_scene3d_brush_content_recorder(
+            rendering::scene3d::record_brush_content,
+        );
+        ferroui_rendering_contracts::rendering::composition::effects::register_custom_effect_graph_painter(
+            rendering::composition::effects::push_custom_effect_graph_impl,
+            rendering::composition::effects::pop_custom_effect_graph_impl,
+        );
+        ferroui_rendering_contracts::markup_shims::register_markup_parsers(
+            media::Brush::parse,
+            |s| {
+                media::transformation::TransformOperations::parse(s)
+                    .map(|operations| -> std::rc::Rc<dyn media::ITransform> { operations })
+            },
+            media::effects::Effect::parse,
+        );
+        #[cfg(feature = "language-binding")]
+        {
+            ferroui_platform_core::utilities::register_extra_asset_scheme_predicate(language_binding::is_asset_scheme);
+            ferroui_platform_core::platform::register_foreign_asset_lookup(language_binding::asset);
+        }
+    });
+}
+
 pub use class_binding_manager::ClassBindingManager;
 pub use direct_property::{DirectProperty, DirectPropertyBase};
 pub use ferro_internal_exception::FerroInternalError;
-pub use ferro_locator::{FerroLocator, IFerroDependencyResolver, LocatorExtensions, RegistrationHelper, ServiceHandle};
+pub use ferroui_platform_core::{
+    FerroLocator, IFerroDependencyResolver, LocatorExtensions, RegistrationHelper, ServiceHandle,
+};
 pub use ferro_object::{FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroObjectVTable, DEVELOPMENT_OBJECT_BYTES};
 pub use ferro_object_extensions::{to_binding, FerroObjectExtensions, ObjectPropertyChangedObservable, TypedProperty};
 pub use ferro_property::{

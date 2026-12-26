@@ -1296,7 +1296,7 @@ fn skewTransform() = ferro_create(typeId: 395)
 fn slider() = ferro_create(typeId: 396)
 // solidColorBrush() -> int: creates a SolidColorBrush. Fills an area with a solid color.
 fn solidColorBrush() = ferro_create(typeId: 398)
-// span() -> int: creates a Span. Span element used for grouping other `Inline` elements.
+// span() -> int: creates a Span. An element and the number of character positions it covers.
 fn span() = ferro_create(typeId: 399)
 // splineColorKeyFrame() -> int: creates a SplineColorKeyFrame. Interpolates along a
 // `KeySpline` from the value before it (WinUI's `SplineColorKeyFrame`).

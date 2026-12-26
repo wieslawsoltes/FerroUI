@@ -16,7 +16,7 @@ use ferroui_base::{
 use ferroui_controls::{
     Control, Grid, StackPanel, TextBox, Window, automation::AutomationProperties,
 };
-use ferroui_headless::HeadlessWindowExtensions;
+use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,

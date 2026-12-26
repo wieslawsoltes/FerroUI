@@ -12,23 +12,38 @@ use crate::ferro_android_application::FerroAndroidApplication;
 use crate::ferro_view::FerroView;
 use crate::i_ferro_activity::IFerroActivity;
 use crate::platform::AndroidActivatableLifetime;
-use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions};
-use ferroui_controls::application_lifetimes::IActivityApplicationLifetime;
-use ferroui_controls::Control;
+use ferroui_platform_core::{BoxedValue, FerroLocator, LocatorExtensions};
+use std::cell::RefCell;
 use std::rc::Rc;
+
+/// Factory supplying the initial content for a [`FerroMainActivity`]'s view.
+pub type AndroidMainViewFactory = Rc<dyn Fn() -> Option<BoxedValue>>;
+
+ferroui_platform_core::ferro_thread_local! {
+    static MAIN_VIEW_FACTORY: RefCell<Option<AndroidMainViewFactory>> = const { RefCell::new(None) };
+}
+
+/// Registers (or clears) the factory invoked by [`FerroMainActivity`] to produce initial content.
+pub fn register_android_main_view_factory(factory: Option<AndroidMainViewFactory>) {
+    MAIN_VIEW_FACTORY.with(|slot| *slot.borrow_mut() = factory);
+}
 
 /// The overrides of the main activity.
 pub struct FerroMainActivity;
 
 impl FerroMainActivity {
     pub(crate) fn initialize_ferro_view(activity: &Rc<FerroActivity>, initial_content: Option<BoxedValue>) {
-        if let Some(lifetime) = FerroAndroidApplication::lifetime() {
-            let initial_content =
-                initial_content.or_else(|| lifetime.main_view_factory().map(|factory| Control::boxed(factory())));
+        if FerroAndroidApplication::is_initialized() {
+            let initial_content = initial_content
+                .or_else(|| MAIN_VIEW_FACTORY.with(|slot| slot.borrow().clone()).and_then(|factory| factory()));
 
             activity.set_view(Some(FerroView::new(activity.java_object())));
 
-            activity.set_content(initial_content);
+            if initial_content.is_some() {
+                activity.set_content(initial_content);
+            } else {
+                activity.attach_content_view();
+            }
         }
 
         if activity.view().is_none() {

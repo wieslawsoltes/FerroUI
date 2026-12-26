@@ -3,8 +3,8 @@
 //! pane of the shell tells a handler when the pane is about to show over
 //! the window and when it hides.
 
-use ferroui_base::{PixelSize, Point, Rect};
-use ferroui_controls::platform::InputPaneState;
+use ferroui_geometry::{PixelSize, Point, Rect};
+use ferroui_windowing_contracts::platform::InputPaneState;
 
 /// The rectangle of the pane, which the shell gives in pixels of the
 /// screen, in the coordinates of the client area of the window: its
@@ -36,9 +36,9 @@ mod imp {
     use crate::win32_com::{IFrameworkInputPane, IFrameworkInputPaneHandler, IFrameworkInputPaneHandlerImpl};
     use crate::win_rt::WinRTApiInformation;
     use crate::window_impl::WindowImpl;
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::{PixelPoint, PixelSize, Rect};
-    use ferroui_controls::platform::{IInputPane, InputPaneBase, InputPaneState, InputPaneStateEventArgs};
+    use ferroui_platform_core::IDisposable;
+    use ferroui_geometry::{PixelPoint, PixelSize, Rect};
+    use ferroui_windowing_contracts::platform::{IInputPane, InputPaneBase, InputPaneState, InputPaneStateEventArgs};
     use ferroui_microcom::{ComPtr, Guid, HResult};
     use std::cell::{Cell, RefCell};
     use std::rc::{Rc, Weak};
@@ -49,7 +49,7 @@ mod imp {
     const SID_I_FRAMEWORK_INPUT_PANE: Guid = Guid::from_u128(0x5752238B_24F0_495A_82F1_2FD593056796);
     const CLSCTX_INPROC_SERVER: u32 = 1;
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static INPUT_PANE_SUPPORTED: bool = WinRTApiInformation::is_type_present("Windows.UI.ViewManagement.InputPane");
     }
 

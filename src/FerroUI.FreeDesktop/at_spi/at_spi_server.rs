@@ -15,11 +15,10 @@ use super::dbus::interface::DBusInterface;
 use super::dbus::proxies::{OrgA11yAtspiSocketProxy, OrgA11yBusProxy};
 use super::dbus::types::AtSpiObjectReference;
 use super::handlers::at_spi_event_object_handler::AtSpiEventObjectHandler;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::Subscription;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::Ref;
-use ferroui_controls::automation::peers::AutomationPeer;
+use ferroui_accessibility_contracts::{AccessibilityNodeId, IAccessibilityNode};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::Subscription;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
@@ -29,7 +28,7 @@ use zbus::Variant;
 pub struct AtSpiServer {
     weak_self: Weak<AtSpiServer>,
     nodes_by_path: RefCell<HashMap<String, Rc<AtSpiNode>>>,
-    nodes_by_peer: RefCell<HashMap<Ref<AutomationPeer>, Rc<AtSpiNode>>>,
+    nodes_by_peer: RefCell<HashMap<AccessibilityNodeId, Rc<AtSpiNode>>>,
 
     next_node_id: Cell<i32>,
     a11y_connection: RefCell<Option<Rc<AtSpiConnection>>>,
@@ -125,11 +124,11 @@ impl AtSpiServer {
         ));
     }
 
-    pub fn add_window(&self, window_peer: &Ref<AutomationPeer>) {
+    pub fn add_window(&self, window_peer: &Rc<dyn IAccessibilityNode>) {
         let (Some(_), Some(app_root)) = (self.a11y_connection(), self.app_root.borrow().clone()) else { return };
 
         // Idempotent check
-        if self.try_get_attached_node(Some(window_peer)).is_some_and(|node| node.as_root().is_some()) {
+        if self.try_get_attached_node(Some(&**window_peer)).is_some_and(|node| node.as_root().is_some()) {
             return;
         }
 
@@ -217,10 +216,10 @@ impl AtSpiServer {
         event_handler.emit_children_changed_signal("add", index_of(count) - 1, child_ref.to_dbus_struct());
     }
 
-    pub fn remove_window(&self, window_peer: &Ref<AutomationPeer>) {
+    pub fn remove_window(&self, window_peer: &Rc<dyn IAccessibilityNode>) {
         let (Some(_), Some(app_root)) = (self.a11y_connection(), self.app_root.borrow().clone()) else { return };
 
-        let Some(window_node) = self.try_get_attached_node(Some(window_peer)).filter(|node| node.as_root().is_some())
+        let Some(window_node) = self.try_get_attached_node(Some(&**window_peer)).filter(|node| node.as_root().is_some())
         else {
             return;
         };
@@ -333,22 +332,23 @@ impl AtSpiServer {
         node_path(id)
     }
 
-    pub(crate) fn get_or_create_node(&self, peer: &Ref<AutomationPeer>) -> Rc<AtSpiNode> {
-        if let Some(node) = self.nodes_by_peer.borrow().get(peer) {
+    pub(crate) fn get_or_create_node(&self, peer: &Rc<dyn IAccessibilityNode>) -> Rc<AtSpiNode> {
+        let key = peer.node_id();
+        if let Some(node) = self.nodes_by_peer.borrow().get(&key) {
             return node.clone();
         }
 
         let this = self.weak_self.upgrade().expect("the server is alive while it is called");
         let node = AtSpiNode::create(peer, &this);
-        self.nodes_by_peer.borrow_mut().insert(peer.clone(), node.clone());
+        self.nodes_by_peer.borrow_mut().insert(key, node.clone());
         node
     }
 
-    pub(crate) fn try_get_node(&self, peer: Option<&Ref<AutomationPeer>>) -> Option<Rc<AtSpiNode>> {
-        self.nodes_by_peer.borrow().get(peer?).cloned()
+    pub(crate) fn try_get_node(&self, peer: Option<&dyn IAccessibilityNode>) -> Option<Rc<AtSpiNode>> {
+        self.nodes_by_peer.borrow().get(&peer?.node_id()).cloned()
     }
 
-    pub(crate) fn try_get_attached_node(&self, peer: Option<&Ref<AutomationPeer>>) -> Option<Rc<AtSpiNode>> {
+    pub(crate) fn try_get_attached_node(&self, peer: Option<&dyn IAccessibilityNode>) -> Option<Rc<AtSpiNode>> {
         self.try_get_node(peer)
             .filter(|node| node.is_attached() && self.nodes_by_path.borrow().contains_key(node.path()))
     }
@@ -500,7 +500,7 @@ impl AtSpiServer {
 
     fn release_node(&self, node: &Rc<AtSpiNode>) {
         node.detach();
-        self.nodes_by_peer.borrow_mut().remove(node.peer());
+        self.nodes_by_peer.borrow_mut().remove(&node.peer().node_id());
     }
 }
 

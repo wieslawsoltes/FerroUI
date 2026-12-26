@@ -1,43 +1,37 @@
-//! Port of `HeadlessWindowImpl.cs`: the platform implementation of the
-//! windows and popups of the headless platform.
+//! Standalone virtual window & popup implementation of the headless platform,
+//! implementing `ITopLevelImpl`, `IWindowBaseImpl`, `IWindowImpl`, `IPopupImpl`,
+//! and `raw-window-handle` 0.6 (`HasWindowHandle` + `HasDisplayHandle`).
 
-use crate::ferro_headless_platform::{FerroHeadlessPlatform, SharedHeadlessOptions};
+use crate::ferro_headless_platform::{query_headless_extra_feature, SharedHeadlessOptions};
 use crate::headless_platform_stubs::HeadlessScreensStub;
 use crate::headless_window_surface::HeadlessWindowSurface;
-use ferroui_base::input::platform::IClipboard;
-use ferroui_base::input::raw::{
-    IDragDropDevice, IRawInputEventArgs, RawDragEvent, RawDragEventType, RawKeyEventArgs, RawKeyEventType,
-    RawMouseWheelEventArgs, RawPointerEventArgs, RawPointerEventType, RawTextInputEventArgs, RawTouchEventArgs,
+use ferroui_geometry::{Matrix, PixelPoint, Point, Rect, Size, Thickness, Vector};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::{FerroLocator, IDisposable, IOptionalFeatureProvider, IPlatformHandle, LocatorExtensions, PlatformHandle};
+use ferroui_windowing_contracts::input::platform::IClipboard;
+use ferroui_windowing_contracts::input::{
+    DragDropEffects, IDataTransfer, InputDeviceId, InputDeviceKind, Key, KeyDeviceType, MouseButton, PhysicalKey,
+    PlatformRawDragEvent, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawKeyEvent,
+    PlatformRawPointerEvent, PlatformRawTextEvent, PlatformRawTouchEvent, PlatformRawWheelEvent, RawDragEventType,
+    RawInputModifiers, RawKeyEventType, RawPointerEventType, RawPointerPoint, WindowDragTrigger, WindowId,
 };
-use ferroui_base::input::{
-    DragDropEffects, IDataTransfer, IInputDevice, IInputRoot, IKeyboardDevice, Key, KeyDeviceType, MouseButton,
-    MouseDevice, PhysicalKey, Pointer, PointerPressedEventArgs, PointerType, RawInputModifiers, TouchDevice,
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, IPopupImpl, IScreenImpl, ITopLevelImpl, IWindowBaseImpl,
+    IWindowIconImpl, IWindowImpl, PlatformRequestedDrawnDecoration, PlatformThemeVariant, WindowCloseReason,
+    WindowDecorations, WindowEdge, WindowResizeReason, WindowState, WindowTransparencyLevel,
 };
-use ferroui_base::media::imaging::WriteableBitmap;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Point, Rect, Size, Thickness, Vector};
-use ferroui_controls::platform::{
-    IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl,
-    PlatformHandle, PlatformRequestedDrawnDecoration, PlatformThemeVariant,
-};
-use ferroui_controls::primitives::popup_positioning::{
+use ferroui_windowing_contracts::popup_positioning::{
     IPopupPositioner, ManagedPopupPositioner, ManagedPopupPositionerPopupImplHelper,
 };
-use ferroui_controls::{
-    AcrylicPlatformCompensationLevels, WindowCloseReason, WindowDecorations, WindowEdge, WindowResizeReason,
-    WindowState, WindowTransparencyLevel,
-};
+use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::Instant;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// `_nextGlobalZOrder`: per thread, as the windows of a headless
     /// application live on its one UI thread.
     static NEXT_GLOBAL_Z_ORDER: Cell<i32> = const { Cell::new(1) };
@@ -62,15 +56,14 @@ fn set<F: ?Sized>(callback: &Callback<F>, value: Option<Rc<F>>) {
     drop(old);
 }
 
-pub(crate) struct HeadlessWindowImpl {
+/// Virtual top-level window and popup implementation for standalone headless execution.
+pub struct HeadlessWindowImpl {
     this: Weak<HeadlessWindowImpl>,
-    keyboard: Rc<dyn IKeyboardDevice>,
+    window_id: WindowId,
     screen: Rc<dyn IScreenImpl>,
     st: Instant,
-    touch_device: Rc<TouchDevice>,
     // What a frame uses of the window (the size and the scaling a framebuffer is created with,
-    // and the last rendered frame under its lock): upstream keeps it in the window, which is its
-    // own surface; here it is an object the thread that renders shares with the window.
+    // and the last rendered frame under its lock): shared with the render thread.
     surface: Arc<HeadlessWindowSurface>,
     #[cfg(feature = "vulkan")]
     vulkan_surface: Option<Arc<ferroui_vulkan::offscreen::OffscreenVulkanSurface>>,
@@ -80,14 +73,12 @@ pub(crate) struct HeadlessWindowImpl {
     is_popup: bool,
 
     z_order: Cell<i32>,
-    input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
-    mouse_device: Rc<MouseDevice>,
     position: Cell<PixelPoint>,
     handle: Rc<dyn IPlatformHandle>,
     window_state: Cell<WindowState>,
     transparency_level: Cell<WindowTransparencyLevel>,
 
-    input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
+    input: Callback<dyn Fn(Rc<PlatformRawInputEvent>)>,
     paint: Callback<dyn Fn(Rect)>,
     resized: Callback<dyn Fn(Size, WindowResizeReason)>,
     scaling_changed: Callback<dyn Fn(f64)>,
@@ -104,11 +95,12 @@ pub(crate) struct HeadlessWindowImpl {
 }
 
 impl HeadlessWindowImpl {
-    pub(crate) fn new(options: &SharedHeadlessOptions) -> Rc<HeadlessWindowImpl> {
+    /// Creates a new top-level virtual headless window governed by `options`.
+    pub fn new(options: &SharedHeadlessOptions) -> Rc<HeadlessWindowImpl> {
         Self::create(options, None)
     }
 
-    /// The private constructor of the original: a popup of `popup_parent`.
+    /// Creates a popup owned by `popup_parent`.
     fn new_popup(popup_parent: Rc<HeadlessWindowImpl>) -> Rc<HeadlessWindowImpl> {
         let options = popup_parent.options.clone();
         let popup = Self::create(&options, Some(popup_parent.clone()));
@@ -129,25 +121,16 @@ impl HeadlessWindowImpl {
     }
 
     fn create(options: &SharedHeadlessOptions, popup_parent: Option<Rc<HeadlessWindowImpl>>) -> Rc<HeadlessWindowImpl> {
-        let keyboard = FerroLocator::current().get_required_service::<dyn IKeyboardDevice>();
         let screen: Rc<dyn IScreenImpl> = HeadlessScreensStub::new();
-        let (use_shared_mouse_device, frame_buffer_format) = {
-            let options = options.read();
-            (options.use_shared_mouse_device, options.frame_buffer_format)
-        };
+        let frame_buffer_format = options.read().frame_buffer_format;
         // A popup starts with the render scaling of its parent.
         let render_scaling = popup_parent.as_ref().map_or(1.0, |popup_parent| popup_parent.surface.render_scaling());
-        let mouse_device = if use_shared_mouse_device == Some(true) {
-            MouseDevice::primary()
-        } else {
-            MouseDevice::with_pointer(Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true))
-        };
         let is_popup = popup_parent.is_some();
 
         let initial_size = Size::new(1024.0, 768.0);
         #[cfg(feature = "vulkan")]
-        let vulkan_surface = FerroHeadlessPlatform::vulkan_graphics().map(|_| {
-            let pixel_size = ferroui_base::PixelSize::new(
+        let vulkan_surface = crate::ferro_headless_platform::FerroHeadlessPlatform::vulkan_graphics().map(|_| {
+            let pixel_size = ferroui_geometry::PixelSize::new(
                 (initial_size.width * render_scaling).round().max(1.0) as i32,
                 (initial_size.height * render_scaling).round().max(1.0) as i32,
             );
@@ -161,10 +144,9 @@ impl HeadlessWindowImpl {
 
         Rc::new_cyclic(|this| HeadlessWindowImpl {
             this: this.clone(),
-            keyboard,
+            window_id: WindowId::next(),
             screen,
             st: Instant::now(),
-            touch_device: TouchDevice::new(),
             surface: HeadlessWindowSurface::new(frame_buffer_format, initial_size, render_scaling),
             #[cfg(feature = "vulkan")]
             vulkan_surface,
@@ -173,8 +155,6 @@ impl HeadlessWindowImpl {
             popup_positioner: RefCell::new(None),
             is_popup,
             z_order: Cell::new(0),
-            input_root: RefCell::new(None),
-            mouse_device,
             position: Cell::new(PixelPoint::default()),
             handle: Rc::new(PlatformHandle::new(0, Some("STUB"))),
             window_state: Cell::new(WindowState::Normal),
@@ -200,28 +180,19 @@ impl HeadlessWindowImpl {
         self.this.upgrade().expect("the window implementation is alive while it is used")
     }
 
-    #[allow(dead_code)] // public property of the original, read by its own class only
-    pub(crate) fn is_popup(&self) -> bool {
+    /// Whether this virtual window was created as a popup.
+    pub fn is_popup(&self) -> bool {
         self.is_popup
     }
 
-    /// The parent of a popup.
-    #[allow(dead_code)] // as upstream, the field is kept and not read
-    pub(crate) fn popup_parent(&self) -> Option<&Rc<HeadlessWindowImpl>> {
+    /// The parent of a popup, if any.
+    pub fn popup_parent(&self) -> Option<&Rc<HeadlessWindowImpl>> {
         self.popup_parent.as_ref()
     }
 
-    pub(crate) fn z_order(&self) -> i32 {
+    /// Returns the window's virtual Z-order counter.
+    pub fn z_order(&self) -> i32 {
         self.z_order.get()
-    }
-
-    pub(crate) fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.input_root.borrow().clone()
-    }
-
-    #[allow(dead_code)] // public property of the original; the tests of the crate read it
-    pub(crate) fn mouse_device(&self) -> &Rc<MouseDevice> {
-        &self.mouse_device
     }
 
     fn popup_move_resize(&self, position: PixelPoint, size: Size, scaling: f64) {
@@ -240,7 +211,7 @@ impl HeadlessWindowImpl {
         if let Some(vk_surface) = &self.vulkan_surface {
             let size = self.surface.client_size();
             let scaling = self.surface.render_scaling();
-            let pixel_size = ferroui_base::PixelSize::new(
+            let pixel_size = ferroui_geometry::PixelSize::new(
                 (size.width * scaling).round().max(1.0) as i32,
                 (size.height * scaling).round().max(1.0) as i32,
             );
@@ -249,7 +220,6 @@ impl HeadlessWindowImpl {
     }
 
     fn do_resize(&self, client_size: Size, reason: WindowResizeReason) {
-        // Uncomment this check and experience a weird bug in layout engine
         if self.surface.client_size() != client_size {
             self.surface.set_client_size(client_size);
             #[cfg(feature = "vulkan")]
@@ -278,38 +248,33 @@ impl HeadlessWindowImpl {
         crate::headless_clock::manual_time().unwrap_or_else(|| self.st.elapsed()).as_millis() as u64
     }
 
-    fn invoke_input(&self, args: Rc<dyn IRawInputEventArgs>) {
+    fn invoke_input(&self, event: PlatformRawInputEvent) {
         if let Some(input) = get(&self.input) {
-            input(args);
+            input(Rc::new(event));
         }
     }
+}
 
-    /// `InputRoot!`.
-    ///
-    /// # Panics
-    /// Panics if the input root is not set (the null reference of the original).
-    fn required_input_root(&self) -> Rc<dyn IInputRoot> {
-        match self.input_root() {
-            Some(input_root) => input_root,
-            None => panic!("The input root of the headless window is not set."),
-        }
+impl HasWindowHandle for HeadlessWindowImpl {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        Err(HandleError::NotSupported)
     }
+}
 
-    fn keyboard_device(&self) -> Rc<dyn IInputDevice> {
-        let device: Rc<dyn IInputDevice> = self.keyboard.clone();
-        device
-    }
-
-    fn mouse_input_device(&self) -> Rc<dyn IInputDevice> {
-        let device: Rc<dyn IInputDevice> = self.mouse_device.clone();
-        device
+impl HasDisplayHandle for HeadlessWindowImpl {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        Err(HandleError::NotSupported)
     }
 }
 
 impl IOptionalFeatureProvider for HeadlessWindowImpl {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        if let Some(feature) = query_headless_extra_feature(self, feature_type) {
+            return Some(feature);
+        }
+
         if feature_type == TypeId::of::<dyn IClipboard>() {
-            let clipboard = FerroLocator::current().get_required_service::<dyn IClipboard>();
+            let clipboard = FerroLocator::current().get_service::<dyn IClipboard>()?;
             return Some(Rc::new(clipboard));
         }
 
@@ -326,7 +291,6 @@ impl IDisposable for HeadlessWindowImpl {
         if let Some(closed) = get(&self.closed) {
             closed();
         }
-        self.touch_device.dispose();
         #[cfg(feature = "vulkan")]
         if let Some(vk_surface) = &self.vulkan_surface {
             vk_surface.dispose();
@@ -336,6 +300,10 @@ impl IDisposable for HeadlessWindowImpl {
 }
 
 impl ITopLevelImpl for HeadlessWindowImpl {
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         if self.options.read().use_logical_desktop_coordinates {
             1.0
@@ -366,9 +334,6 @@ impl ITopLevelImpl for HeadlessWindowImpl {
         surfaces
     }
 
-    // As upstream, whose `Surfaces` is set once and never cleared, the surface is handed out
-    // for as long as someone asks: a frame rendered after the window is disposed is kept by
-    // the surface and released with it.
     fn render_surfaces(&self) -> Arc<dyn Fn() -> Vec<Arc<dyn IPlatformRenderSurface>> + Send + Sync> {
         let surface = self.surface.clone();
         #[cfg(feature = "vulkan")]
@@ -384,15 +349,11 @@ impl ITopLevelImpl for HeadlessWindowImpl {
         })
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        FerroHeadlessPlatform::compositor()
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         get(&self.input)
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         set(&self.input, value)
     }
 
@@ -428,10 +389,6 @@ impl ITopLevelImpl for HeadlessWindowImpl {
         set(&self.transparency_level_changed, value)
     }
 
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        *self.input_root.borrow_mut() = Some(input_root);
-    }
-
     fn point_to_client(&self, point: PixelPoint) -> Point {
         (point - IWindowBaseImpl::position(self)).to_point(ITopLevelImpl::desktop_scaling(self))
     }
@@ -440,10 +397,10 @@ impl ITopLevelImpl for HeadlessWindowImpl {
         PixelPoint::from_point(point, ITopLevelImpl::desktop_scaling(self)) + IWindowBaseImpl::position(self)
     }
 
-    fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+    fn client_to_screen_transform(&self) -> Option<Matrix> {
         let origin = IWindowBaseImpl::position(self);
         let scale = ITopLevelImpl::desktop_scaling(self);
-        Some(ferroui_base::Matrix::new(scale, 0.0, 0.0, scale, f64::from(origin.x), f64::from(origin.y)))
+        Some(Matrix::new(scale, 0.0, 0.0, scale, f64::from(origin.x), f64::from(origin.y)))
     }
 
     fn set_cursor(&self, _cursor: Option<Rc<dyn ICursorImpl>>) {}
@@ -671,9 +628,9 @@ impl IWindowImpl for HeadlessWindowImpl {
         Thickness::default()
     }
 
-    fn begin_move_drag(&self, _e: &PointerPressedEventArgs) {}
+    fn begin_move_drag(&self, _e: &WindowDragTrigger) {}
 
-    fn begin_resize_drag(&self, _edge: WindowEdge, _e: &PointerPressedEventArgs) {}
+    fn begin_resize_drag(&self, _edge: WindowEdge, _e: &WindowDragTrigger) {}
 
     fn resize(&self, client_size: Size, reason: WindowResizeReason) {
         if self.surface.client_size() == client_size {
@@ -725,48 +682,36 @@ impl IPopupImpl for HeadlessWindowImpl {
     fn set_hit_test_visible(&self, _is_hit_test_visible: bool) {}
 }
 
-/// What the input and rendering extensions of a top-level need from the platform implementation of
-/// a headless window (upstream's internal interface `IHeadlessWindow`, which has this one
-/// implementation; docs/porting/data/upstream-names.toml).
+/// Standalone simulated input and framebuffer capture methods on [`HeadlessWindowImpl`].
 impl HeadlessWindowImpl {
-    pub(crate) fn get_last_rendered_frame(&self) -> Option<WriteableBitmap> {
-        if let Some(frame) = self.surface.get_last_rendered_frame() {
+    /// The last rendered frame, shared without a copy (not from upstream, #2042).
+    pub fn last_frame(&self) -> Option<crate::HeadlessFrame> {
+        if let Some(frame) = self.surface.last_frame() {
             return Some(frame);
         }
         #[cfg(feature = "vulkan")]
         if let Some(vk_surface) = &self.vulkan_surface {
             if let Some((size, pixels)) = vk_surface.last_frame() {
                 let dpi = Vector::new(96.0 * self.surface.render_scaling(), 96.0 * self.surface.render_scaling());
-                return Some(WriteableBitmap::from_pixels(
-                    ferroui_base::platform::PixelFormats::RGBA8888,
-                    ferroui_base::platform::AlphaFormat::Premul,
-                    &pixels,
-                    size,
-                    dpi,
-                    size.width.saturating_mul(4),
-                ));
+                return Some(crate::HeadlessFrame::from_rgba(size, dpi, pixels, u64::from(vk_surface.frames())));
             }
         }
         None
     }
 
-    pub(crate) fn key_press(&self, key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>) {
-        self.invoke_input(Rc::new(RawKeyEventArgs::new(
-            self.keyboard_device(),
-            self.timestamp(),
-            self.required_input_root(),
-            RawKeyEventType::KeyDown,
-            key,
-            modifiers,
-            physical_key,
-            key_symbol.map(str::to_owned),
-            KeyDeviceType::Keyboard,
-        )));
+    /// Simulates a keyboard key-down event.
+    pub fn key_press(&self, key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>) {
+        self.key_event(true, key, modifiers, physical_key, key_symbol, KeyDeviceType::Keyboard);
+    }
+
+    /// Simulates a keyboard key-up event.
+    pub fn key_release(&self, key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>) {
+        self.key_event(false, key, modifiers, physical_key, key_symbol, KeyDeviceType::Keyboard);
     }
 
     /// A key of a device going down or up (not from upstream, #2042): the buttons of a gamepad
     /// and of a remote arrive as keys of their device.
-    pub(crate) fn key_event(
+    pub fn key_event(
         &self,
         down: bool,
         key: Key,
@@ -775,127 +720,133 @@ impl HeadlessWindowImpl {
         key_symbol: Option<&str>,
         device: KeyDeviceType,
     ) {
-        self.invoke_input(Rc::new(RawKeyEventArgs::new(
-            self.keyboard_device(),
+        self.invoke_input(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Keyboard,
             self.timestamp(),
-            self.required_input_root(),
-            if down { RawKeyEventType::KeyDown } else { RawKeyEventType::KeyUp },
-            key,
-            modifiers,
-            physical_key,
-            key_symbol.map(str::to_owned),
-            device,
-        )));
+            PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                event_type: if down { RawKeyEventType::KeyDown } else { RawKeyEventType::KeyUp },
+                key,
+                modifiers,
+                physical_key,
+                key_device_type: device,
+                key_symbol: key_symbol.map(str::to_owned),
+                key_text: None,
+                alternate_key_text: None,
+                consumed_modifiers: None,
+                platform_key_info: None,
+                platform_event_cookie: None,
+                platform_cookie_data: None,
+            }),
+        ));
     }
 
-    /// The last rendered frame, shared without a copy (not from upstream, #2042).
-    pub(crate) fn last_frame(&self) -> Option<crate::HeadlessFrame> {
-        if let Some(frame) = self.surface.last_frame() {
-            return Some(frame);
-        }
-        #[cfg(feature = "vulkan")]
-        if let Some(vk_surface) = &self.vulkan_surface {
-            if let Some((size, pixels)) = vk_surface.last_frame() {
-                return Some(crate::HeadlessFrame::from_rgba(size, pixels, u64::from(vk_surface.frames())));
-            }
-        }
-        None
+    /// Simulates committed text input.
+    pub fn text_input(&self, text: &str) {
+        self.invoke_input(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Keyboard,
+            0,
+            PlatformRawInputEventKind::Text(PlatformRawTextEvent::new(text.to_owned())),
+        ));
     }
 
-    pub(crate) fn key_release(&self, key: Key, modifiers: RawInputModifiers, physical_key: PhysicalKey, key_symbol: Option<&str>) {
-        self.invoke_input(Rc::new(RawKeyEventArgs::new(
-            self.keyboard_device(),
-            self.timestamp(),
-            self.required_input_root(),
-            RawKeyEventType::KeyUp,
-            key,
-            modifiers,
-            physical_key,
-            key_symbol.map(str::to_owned),
-            KeyDeviceType::Keyboard,
-        )));
-    }
-
-    pub(crate) fn text_input(&self, text: &str) {
-        let Some(input_root) = self.input_root() else {
-            return;
+    /// Simulates a mouse button press.
+    pub fn mouse_down(&self, point: Point, button: MouseButton, modifiers: RawInputModifiers) {
+        let event_type = match button {
+            MouseButton::Left => RawPointerEventType::LeftButtonDown,
+            MouseButton::Right => RawPointerEventType::RightButtonDown,
+            MouseButton::Middle => RawPointerEventType::MiddleButtonDown,
+            MouseButton::XButton1 => RawPointerEventType::XButton1Down,
+            MouseButton::XButton2 => RawPointerEventType::XButton2Down,
+            _ => RawPointerEventType::Move,
         };
-
-        self.invoke_input(Rc::new(RawTextInputEventArgs::new(self.keyboard_device(), 0, input_root, text)));
-    }
-
-    pub(crate) fn mouse_down(&self, point: Point, button: MouseButton, modifiers: RawInputModifiers) {
-        self.invoke_input(Rc::new(RawPointerEventArgs::new(
-            self.mouse_input_device(),
+        self.invoke_input(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Mouse,
             self.timestamp(),
-            self.required_input_root(),
-            match button {
-                MouseButton::Left => RawPointerEventType::LeftButtonDown,
-                MouseButton::Right => RawPointerEventType::RightButtonDown,
-                MouseButton::Middle => RawPointerEventType::MiddleButtonDown,
-                MouseButton::XButton1 => RawPointerEventType::XButton1Down,
-                MouseButton::XButton2 => RawPointerEventType::XButton2Down,
-                _ => RawPointerEventType::Move,
-            },
-            point,
-            modifiers,
-        )));
+            PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                event_type,
+                RawPointerPoint::at(point),
+                modifiers,
+            )),
+        ));
     }
 
-    pub(crate) fn mouse_move(&self, point: Point, modifiers: RawInputModifiers) {
-        self.invoke_input(Rc::new(RawPointerEventArgs::new(
-            self.mouse_input_device(),
+    /// Simulates a mouse move.
+    pub fn mouse_move(&self, point: Point, modifiers: RawInputModifiers) {
+        self.invoke_input(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Mouse,
             self.timestamp(),
-            self.required_input_root(),
-            RawPointerEventType::Move,
-            point,
-            modifiers,
-        )));
+            PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                RawPointerEventType::Move,
+                RawPointerPoint::at(point),
+                modifiers,
+            )),
+        ));
     }
 
-    pub(crate) fn mouse_up(&self, point: Point, button: MouseButton, modifiers: RawInputModifiers) {
-        self.invoke_input(Rc::new(RawPointerEventArgs::new(
-            self.mouse_input_device(),
+    /// Simulates a mouse button release.
+    pub fn mouse_up(&self, point: Point, button: MouseButton, modifiers: RawInputModifiers) {
+        let event_type = match button {
+            MouseButton::Left => RawPointerEventType::LeftButtonUp,
+            MouseButton::Right => RawPointerEventType::RightButtonUp,
+            MouseButton::Middle => RawPointerEventType::MiddleButtonUp,
+            MouseButton::XButton1 => RawPointerEventType::XButton1Up,
+            MouseButton::XButton2 => RawPointerEventType::XButton2Up,
+            _ => RawPointerEventType::Move,
+        };
+        self.invoke_input(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Mouse,
             self.timestamp(),
-            self.required_input_root(),
-            match button {
-                MouseButton::Left => RawPointerEventType::LeftButtonUp,
-                MouseButton::Right => RawPointerEventType::RightButtonUp,
-                MouseButton::Middle => RawPointerEventType::MiddleButtonUp,
-                MouseButton::XButton1 => RawPointerEventType::XButton1Up,
-                MouseButton::XButton2 => RawPointerEventType::XButton2Up,
-                _ => RawPointerEventType::Move,
-            },
-            point,
-            modifiers,
-        )));
+            PlatformRawInputEventKind::Pointer(PlatformRawPointerEvent::new(
+                event_type,
+                RawPointerPoint::at(point),
+                modifiers,
+            )),
+        ));
     }
 
-    pub(crate) fn mouse_wheel(&self, point: Point, delta: Vector, modifiers: RawInputModifiers) {
-        self.invoke_input(Rc::new(RawMouseWheelEventArgs::new(
-            self.mouse_input_device(),
+    /// Simulates a mouse wheel event.
+    pub fn mouse_wheel(&self, point: Point, delta: Vector, modifiers: RawInputModifiers) {
+        self.invoke_input(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Mouse,
             self.timestamp(),
-            self.required_input_root(),
-            point,
-            delta,
-            modifiers,
-        )));
+            PlatformRawInputEventKind::Wheel(PlatformRawWheelEvent::new(
+                RawPointerPoint::at(point),
+                delta,
+                modifiers,
+            )),
+        ));
     }
 
-    pub(crate) fn touch(&self, point: Point, touch_point_id: i64, type_: RawPointerEventType, modifiers: RawInputModifiers) {
-        let device: Rc<dyn IInputDevice> = self.touch_device.clone();
-        self.invoke_input(Rc::new(RawTouchEventArgs::new(
-            device,
+    /// Simulates a touch contact event.
+    pub fn touch(&self, point: Point, touch_point_id: i64, type_: RawPointerEventType, modifiers: RawInputModifiers) {
+        self.invoke_input(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Touch,
             self.timestamp(),
-            self.required_input_root(),
-            type_,
-            point,
-            modifiers,
-            touch_point_id,
-        )));
+            PlatformRawInputEventKind::Touch(PlatformRawTouchEvent::new(
+                type_,
+                RawPointerPoint::at(point),
+                touch_point_id,
+                modifiers,
+            )),
+        ));
     }
 
-    pub(crate) fn drag_drop(
+    /// Simulates a drag-and-drop target event.
+    pub fn drag_drop(
         &self,
         point: Point,
         type_: RawDragEventType,
@@ -903,19 +854,23 @@ impl HeadlessWindowImpl {
         effects: DragDropEffects,
         modifiers: RawInputModifiers,
     ) {
-        let device = FerroLocator::current().get_required_service::<dyn IDragDropDevice>();
-        self.invoke_input(Rc::new(RawDragEvent::new(
-            device,
-            type_,
-            self.required_input_root(),
-            point,
-            data,
-            effects,
-            modifiers,
-        )));
+        self.invoke_input(PlatformRawInputEvent::new(
+            self.window_id,
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::DragDrop,
+            self.timestamp(),
+            PlatformRawInputEventKind::Drag(PlatformRawDragEvent {
+                event_type: type_,
+                location: Cell::new(point),
+                data_transfer: data,
+                effects: Cell::new(effects),
+                input_modifiers: modifiers,
+            }),
+        ));
     }
 
-    pub(crate) fn set_render_scaling(&self, scaling: f64) {
+    /// Changes the render scaling (DPI scaling) of the headless window.
+    pub fn set_render_scaling(&self, scaling: f64) {
         if scaling <= 0.0 {
             panic!("Scaling must be greater than zero. (Parameter 'scaling')");
         }

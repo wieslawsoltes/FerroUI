@@ -2,9 +2,9 @@
 //! fake native menu.
 
 use super::*;
-use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
-use ferroui_base::platform::PlatformMenuKind;
-use ferroui_base::PixelSize;
+use ferroui_windowing_contracts::input::{Key, KeyGesture, KeyModifiers};
+use ferroui_windowing_contracts::platform::PlatformMenuKind;
+use ferroui_geometry::PixelSize;
 
 type Log = Rc<RefCell<Vec<String>>>;
 

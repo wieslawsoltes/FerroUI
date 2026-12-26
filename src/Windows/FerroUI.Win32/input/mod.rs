@@ -16,7 +16,7 @@ pub use key_interop::KeyInterop;
 pub(crate) use keyboard_layout_table::KeyboardLayoutTable;
 pub use windows_keyboard_device::WindowsKeyboardDevice;
 #[cfg(windows)]
-pub use windows_mouse_device::{WindowsMouseDevice, WindowsMousePointer};
+pub use windows_mouse_device::{release_window_capture, set_window_capture};
 
 #[cfg(windows)]
 pub(crate) use imm32_input_method::{Imm32InputMethod, Imm32Parent};

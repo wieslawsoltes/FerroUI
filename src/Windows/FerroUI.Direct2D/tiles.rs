@@ -1,7 +1,7 @@
 //! Image and scene brushes share the tile layout calculator with the other backends.
 //! Content and intermediate tiles remain GPU textures, including imported media.
 use super::*;
-use ferroui_base::{RelativeUnit, Size};
+use ferroui_rendering_contracts::{RelativeUnit, Size};
 impl DrawingContext {
     pub(super) fn brush_transform<B: IBrush + ?Sized>(brush: &B, bounds: Rect) -> Matrix {
         let mut paint = Matrix::IDENTITY;
@@ -48,7 +48,7 @@ impl DrawingContext {
         bounds: Rect,
     ) {
         let source_size = source.pixel_size().to_size_with_dpi_vector(source.dpi());
-        let calc = ferroui_base::rendering::utilities::TileBrushCalculator::from_brush(
+        let calc = ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator::from_brush(
             brush,
             source_size,
             bounds.size(),

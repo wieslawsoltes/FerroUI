@@ -18,29 +18,29 @@ use crate::skia_sharp_extensions::{
 use crate::surface_render_target::{SurfaceRenderTarget, SurfaceRenderTargetCreateInfo};
 use crate::text_rendering_settings::TextRenderingSettings;
 use crate::picture_render_target::PictureRenderTarget;
-use ferroui_base::media::effects::IEffect;
-use ferroui_base::media::imaging::BitmapBlendingMode;
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::effects::IEffect;
+use ferroui_rendering_contracts::media::imaging::BitmapBlendingMode;
+use ferroui_rendering_contracts::media::{
     AcrylicBackgroundSource, BaselinePixelAlignment, BoxShadow, BoxShadows, Color, Colors, EdgeMode, IBrush,
     IExperimentalAcrylicMaterial, IGradientBrush, IPen, ISceneBrushContent, ITileBrush, MediaExtensions, RenderOptions,
     StretchDirection, TextHintingMode, TextOptions, TextRenderingMode, TileMode,
 };
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IBitmapImpl, IDrawingContextImpl, IDrawingContextImplWithEffects, IDrawingContextLayerImpl,
     IDrawingContextWithAcrylicLikeSupport, IGeometryImpl, IGlyphRunImpl, IPlatformGraphicsContext,
     IPlatformRenderInterfaceRegion, PixelFormat,
 };
-use ferroui_base::rendering::utilities::TileBrushCalculator;
-use ferroui_base::RelativeUnit;
-use ferroui_base::utilities::MathUtilities;
-use ferroui_base::{FerroLocator, LocatorExtensions, Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
+use ferroui_rendering_contracts::rendering::utilities::TileBrushCalculator;
+use ferroui_rendering_contracts::RelativeUnit;
+use ferroui_rendering_contracts::utilities::MathUtilities;
+use ferroui_rendering_contracts::{FerroLocator, LocatorExtensions, Matrix, PixelSize, Point, Rect, RoundedRect, Vector};
 use skia_safe as sk;
 use skia_safe::canvas::SaveLayerRec;
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The device rows of the draws of the recorded frames of pipelined layers on this thread,
     /// with the feature `perf-counters` only (`DrawingContextImpl::note_band_draw`).
     static BAND_DRAW_ROWS: RefCell<Vec<(f32, f32)>> = const { RefCell::new(Vec::new()) };
@@ -56,7 +56,7 @@ pub fn take_band_draw_rows(rows: &mut Vec<(f32, f32)>) {
 
 /// The Skia rounded rectangle of `rounded_rect` with the bounds `rectangle`, a value on the stack.
 pub(crate) fn sk_round_rect(rectangle: &sk::Rect, rounded_rect: &RoundedRect) -> sk::RRect {
-    let radius = |radius: ferroui_base::Vector| sk::Vector::new(radius.x as f32, radius.y as f32);
+    let radius = |radius: ferroui_rendering_contracts::Vector| sk::Vector::new(radius.x as f32, radius.y as f32);
     let radii = [
         radius(rounded_rect.radii_top_left),
         radius(rounded_rect.radii_top_right),
@@ -869,7 +869,7 @@ impl DrawingContextImpl {
         opacity: f64,
         scale: f32,
     ) -> (sk::Paint, sk::ClipOp) {
-        ferroui_base::ferro_thread_local! {
+        ferroui_rendering_contracts::ferro_thread_local! {
             static BLUR_MASK_CACHE: RefCell<Vec<(u32, sk::MaskFilter)>> = const { RefCell::new(Vec::new()) };
         }
         let cached_blur_mask_filter = |sigma: f32| -> Option<sk::MaskFilter> {
@@ -934,7 +934,7 @@ impl DrawingContextImpl {
     /// frame walk every draw of its picture, and the count tells how many of them a band draws.
     #[inline]
     fn note_band_draw(&self, local: Rect) {
-        if !ferroui_base::diagnostics::perf_counters::ENABLED {
+        if !ferroui_rendering_contracts::diagnostics::perf_counters::ENABLED {
             return;
         }
         if !self.canvas.source.records_frame() {
@@ -1591,7 +1591,7 @@ impl DrawingContextImpl {
     /// The noise texture of acrylic materials as a repeating, nearly
     /// transparent shader.
     fn acrylic_noise_shader(&self) -> Option<sk::Shader> {
-        ferroui_base::ferro_thread_local! {
+        ferroui_rendering_contracts::ferro_thread_local! {
             static ACRYLIC_NOISE: std::cell::OnceCell<Option<(sk::Image, sk::Shader)>> =
                 const { std::cell::OnceCell::new() };
         }
@@ -1653,7 +1653,7 @@ impl DrawingContextImpl {
     }
 
     fn create_effect(&self, effect: &dyn IEffect) -> Option<sk::ImageFilter> {
-        if effect.as_any().is::<ferroui_base::media::ImmutableLuminanceToAlphaEffect>() {
+        if effect.as_any().is::<ferroui_rendering_contracts::media::ImmutableLuminanceToAlphaEffect>() {
             return sk::image_filters::color_filter(sk::ColorFilter::luma(), None, None);
         }
         if let Some(blur) = effect.as_blur_effect() {
@@ -1706,7 +1706,7 @@ impl DrawingContextImpl {
     pub fn try_push_custom_effect(
         &mut self,
         clip_rect: Option<Rect>,
-        effect: &ferroui_base::media::effects::ImmutableCustomEffect,
+        effect: &ferroui_rendering_contracts::media::effects::ImmutableCustomEffect,
     ) -> bool {
         self.check_lease();
         let Some(pushed) = self.try_push_shader_effect(clip_rect, effect) else {
@@ -1729,7 +1729,7 @@ impl DrawingContextImpl {
     fn try_push_shader_effect(
         &mut self,
         clip_rect: Option<Rect>,
-        effect: &ferroui_base::media::effects::ImmutableCustomEffect,
+        effect: &ferroui_rendering_contracts::media::effects::ImmutableCustomEffect,
     ) -> Option<PushedEffect> {
         use crate::custom_shader_effects::{content_filter, overlay_shader, program, ShaderLayer};
 
@@ -1824,7 +1824,7 @@ impl DrawingContextImpl {
         let mut paint_wrapper = PaintWrapper::new(paint);
 
         let tile_brush = brush.as_tile_brush();
-        let mut tile_brush_image: Option<std::sync::Arc<ferroui_base::platform::SharedBitmapImpl>> = None;
+        let mut tile_brush_image: Option<std::sync::Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl>> = None;
 
         if let Some(scene_brush) = brush.as_scene_brush() {
             match scene_brush.create_content() {
@@ -2011,7 +2011,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
     fn draw_color(
         &mut self,
         color: Color,
-        blend: ferroui_base::media::imaging::BitmapBlendingMode,
+        blend: ferroui_rendering_contracts::media::imaging::BitmapBlendingMode,
     ) {
         self.check_lease();
         let alpha = (f64::from(color.a) * self.current_opacity) as u8;
@@ -2653,8 +2653,8 @@ impl IDrawingContextImpl for DrawingContextImpl {
         false
     }
 
-    fn draw_primitive_batches(&mut self, batches: &[ferroui_base::rendering::UiPrimitiveBatch<'_>]) {
-        use ferroui_base::rendering::{
+    fn draw_primitive_batches(&mut self, batches: &[ferroui_rendering_contracts::rendering::UiPrimitiveBatch<'_>]) {
+        use ferroui_rendering_contracts::rendering::{
             rgba_f32_to_color, UiPrimitiveBatch, UI_QUAD_HAS_BORDER, UI_QUAD_HAS_FILL, UI_QUAD_IS_ROUNDED,
         };
 
@@ -2921,20 +2921,20 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
     fn as_drawing_context_impl_with_layer_effects(
         &mut self,
-    ) -> Option<&mut dyn ferroui_base::platform::IDrawingContextImplWithLayerEffects> {
+    ) -> Option<&mut dyn ferroui_rendering_contracts::platform::IDrawingContextImplWithLayerEffects> {
         Some(self)
     }
 
     #[cfg(feature = "media3d")]
     fn as_drawing_context_impl_with_scene_3d(
         &mut self,
-    ) -> Option<&mut dyn ferroui_base::platform::IDrawingContextImplWithScene3D> {
+    ) -> Option<&mut dyn ferroui_rendering_contracts::platform::IDrawingContextImplWithScene3D> {
         Some(self)
     }
 
     fn get_feature(&mut self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
         self.check_lease();
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPartialPresentationFeature>() {
+        if feature_type == TypeId::of::<dyn ferroui_rendering_contracts::platform::IPartialPresentationFeature>() {
             let feature = self.session.as_ref()?.partial_presentation()?;
             return Some(Rc::new(feature));
         }
@@ -3039,7 +3039,7 @@ impl IDrawingContextImpl for DrawingContextImpl {
 /// (up to 8 banded recorders + 2 spare).
 const KEPT_PICTURE_RECORDERS: usize = 10;
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static PICTURE_RECORDERS: RefCell<Vec<sk::PictureRecorder>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -3064,8 +3064,8 @@ fn recycle_picture_recorder(recorder: sk::PictureRecorder) {
 /// 3D scenes: on Graphite drawn by the Metal executor, elsewhere the CPU reference drawn as an image
 /// (`scene3d.rs`, #608).
 #[cfg(feature = "media3d")]
-impl ferroui_base::platform::IDrawingContextImplWithScene3D for DrawingContextImpl {
-    fn draw_scene_3d(&mut self, frame: &ferroui_base::rendering::scene3d::Scene3DFrame) -> bool {
+impl ferroui_rendering_contracts::platform::IDrawingContextImplWithScene3D for DrawingContextImpl {
+    fn draw_scene_3d(&mut self, frame: &ferroui_rendering_contracts::rendering::scene3d::Scene3DFrame) -> bool {
         self.check_lease();
         let mut device = self.transform();
         if let Some(post_transform) = self.post_transform {
@@ -3180,8 +3180,8 @@ enum PushedEffect {
 
 /// The layers of the effects of WinUI's composition: a save layer whose
 /// paint has the blend mode, or a colour filter of the matrix.
-impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingContextImpl {
-    fn push_blend_layer(&mut self, bounds: Rect, mode: ferroui_base::media::imaging::BitmapBlendingMode) {
+impl ferroui_rendering_contracts::platform::IDrawingContextImplWithLayerEffects for DrawingContextImpl {
+    fn push_blend_layer(&mut self, bounds: Rect, mode: ferroui_rendering_contracts::media::imaging::BitmapBlendingMode) {
         self.check_lease();
         let mut paint = SkPaintCache::get();
         paint.set_blend_mode(crate::skia_sharp_extensions::to_sk_blend_mode(mode));
@@ -3200,8 +3200,8 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
     fn push_color_matrix_layer(
         &mut self,
         bounds: Rect,
-        matrix: &ferroui_base::media::ColorMatrix,
-        alpha_mode: ferroui_base::media::ColorMatrixAlphaMode,
+        matrix: &ferroui_rendering_contracts::media::ColorMatrix,
+        alpha_mode: ferroui_rendering_contracts::media::ColorMatrixAlphaMode,
     ) {
         self.check_lease();
         let mut paint = SkPaintCache::get();
@@ -3223,7 +3223,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         self.restore_canvas();
     }
 
-    fn push_multiply_layer(&mut self, bounds: Rect, factors: &ferroui_base::platform::MultiplyLayerFactors) {
+    fn push_multiply_layer(&mut self, bounds: Rect, factors: &ferroui_rendering_contracts::platform::MultiplyLayerFactors) {
         self.check_lease();
         let (width, height) = (factors.size.width.max(1), factors.size.height.max(1));
         let info = sk::ImageInfo::new((width, height), sk::ColorType::RGBA8888, sk::AlphaType::Premul, None);
@@ -3234,9 +3234,9 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         let scaled = factors.scale > 1.0;
         let scaled_paint = scaled.then(|| {
             let scale = factors.scale;
-            let matrix = ferroui_base::media::ColorMatrix::scale_and_offset([scale, scale, scale, 1.0], [0.0; 4]);
+            let matrix = ferroui_rendering_contracts::media::ColorMatrix::scale_and_offset([scale, scale, scale, 1.0], [0.0; 4]);
             let mut paint = SkPaintCache::get();
-            paint.set_color_filter(color_matrix_filter(&matrix, ferroui_base::media::ColorMatrixAlphaMode::Premultiplied));
+            paint.set_color_filter(color_matrix_filter(&matrix, ferroui_rendering_contracts::media::ColorMatrixAlphaMode::Premultiplied));
             paint
         });
         self.canvas.for_each_state(|canvas| {
@@ -3299,7 +3299,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
     /// turned by half a turn (Skia correlates, SVG and Direct2D convolve),
     /// the bias on Skia's scale of 0 to 255; the hard edges are a crop of
     /// the layer to the bounds that repeats its edge pixels.
-    fn push_convolve_matrix_layer(&mut self, bounds: Rect, convolution: &ferroui_base::media::ConvolveMatrix) {
+    fn push_convolve_matrix_layer(&mut self, bounds: Rect, convolution: &ferroui_rendering_contracts::media::ConvolveMatrix) {
         self.check_lease();
         let kernel = convolution.correlation_kernel();
         let (target_x, target_y) = convolution.target();
@@ -3343,7 +3343,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         self.restore_canvas();
     }
 
-    fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+    fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_rendering_contracts::platform::LightingParameters) -> bool {
         self.check_lease();
         let Some(shader) =
             crate::composition_effects::lighting_shader(lighting, crate::composition_effects::LightingOutput::Light)
@@ -3365,7 +3365,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         true
     }
 
-    fn push_lighting_multiply_layer(&mut self, bounds: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
+    fn push_lighting_multiply_layer(&mut self, bounds: Rect, lighting: &ferroui_rendering_contracts::platform::LightingParameters) -> bool {
         self.check_lease();
         if !self.destination_reads_supported() {
             return false;
@@ -3387,7 +3387,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         true
     }
 
-    fn push_pixel_operation(&mut self, bounds: Rect, operation: &ferroui_base::platform::PixelOperation) -> bool {
+    fn push_pixel_operation(&mut self, bounds: Rect, operation: &ferroui_rendering_contracts::platform::PixelOperation) -> bool {
         self.check_lease();
         if !self.destination_reads_supported() {
             return false;
@@ -3463,7 +3463,7 @@ struct PixelOperationLayer {
     inherited_opacity: f64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// Whether the clips of rounded rectangles are coverage shaders on
     /// raster surfaces too (the tests compare them with Skia's clips).
     static COVERAGE_CLIPS_ON_RASTER: Cell<bool> = Cell::new(false);
@@ -3503,13 +3503,13 @@ impl DrawingContextImpl {
             device *= post_transform;
         }
         let world = local_rect.transform_to_aabb(device);
-        let ltrb = ferroui_base::platform::LtrbRect::new(
+        let ltrb = ferroui_rendering_contracts::platform::LtrbRect::new(
             world.x,
             world.y,
             world.x + world.width,
             world.y + world.height,
         );
-        Some(ferroui_base::rendering::composition::server::compute_band_mask(ltrb, bands))
+        Some(ferroui_rendering_contracts::rendering::composition::server::compute_band_mask(ltrb, bands))
     }
 
     /// Temporarily overrides `active_mask` on [`CanvasSource::BandedRecorders`] for a batched
@@ -3610,10 +3610,10 @@ impl DrawingContextImpl {
     /// target runs them all with its second frame
     /// (`skia_gpu_render_target::prewarm_frame`).
     fn prewarm_runtime_effects_stage(&mut self, stage: usize) {
-        use ferroui_base::media::immutable::ImmutableSolidColorBrush;
-        use ferroui_base::platform::{IDrawingContextImplWithLayerEffects, LightingParameters, PixelOperation, PositionedLight};
-        use ferroui_base::rendering::composition::effects::BlendEffectMode;
-        use ferroui_base::rendering::composition::server::{LightAttenuation, LightColor, LightSource, LightingMaterial};
+        use ferroui_rendering_contracts::media::immutable::ImmutableSolidColorBrush;
+        use ferroui_rendering_contracts::platform::{IDrawingContextImplWithLayerEffects, LightingParameters, PixelOperation, PositionedLight};
+        use ferroui_rendering_contracts::rendering::composition::effects::BlendEffectMode;
+        use ferroui_rendering_contracts::rendering::composition::server::{LightAttenuation, LightColor, LightSource, LightingMaterial};
 
         self.check_lease();
         if stage >= Self::PREWARM_STAGES {
@@ -3638,7 +3638,7 @@ impl DrawingContextImpl {
             lights: vec![PositionedLight {
                 source: LightSource::Point {
                     color: LightColor::WHITE,
-                    position: ferroui_base::Vector3D::new(0.5, 0.5, 10.0),
+                    position: ferroui_rendering_contracts::Vector3D::new(0.5, 0.5, 10.0),
                     attenuation: LightAttenuation::NONE,
                 },
                 to_light_space: Matrix::IDENTITY,
@@ -3647,8 +3647,8 @@ impl DrawingContextImpl {
         };
         let grid = Rect::new(0.0, 0.0, 4.0, 4.0);
         let operation = |stage: usize| match stage {
-            3 => PixelOperation::Blend { mode: BlendEffectMode::Subtract, noise_grid: grid, noise_size: ferroui_base::PixelSize::new(4, 4) },
-            4 => PixelOperation::Blend { mode: BlendEffectMode::Dissolve, noise_grid: grid, noise_size: ferroui_base::PixelSize::new(4, 4) },
+            3 => PixelOperation::Blend { mode: BlendEffectMode::Subtract, noise_grid: grid, noise_size: ferroui_rendering_contracts::PixelSize::new(4, 4) },
+            4 => PixelOperation::Blend { mode: BlendEffectMode::Dissolve, noise_grid: grid, noise_size: ferroui_rendering_contracts::PixelSize::new(4, 4) },
             5 => PixelOperation::Arithmetic { k: [0.5, 0.5, 0.5, 0.0] },
             _ => PixelOperation::MaskInvert,
         };
@@ -3768,14 +3768,14 @@ impl IDrawingContextWithAcrylicLikeSupport for DrawingContextImpl {
 /// premultiplied mode is a runtime colour filter, whose input is
 /// premultiplied.
 fn color_matrix_filter(
-    matrix: &ferroui_base::media::ColorMatrix,
-    alpha_mode: ferroui_base::media::ColorMatrixAlphaMode,
+    matrix: &ferroui_rendering_contracts::media::ColorMatrix,
+    alpha_mode: ferroui_rendering_contracts::media::ColorMatrixAlphaMode,
 ) -> sk::ColorFilter {
-    use ferroui_base::media::ColorMatrixAlphaMode;
+    use ferroui_rendering_contracts::media::ColorMatrixAlphaMode;
     if alpha_mode == ColorMatrixAlphaMode::Premultiplied {
         return sk::color_filters::matrix_row_major(&matrix.to_row_major_4x5(), None);
     }
-    ferroui_base::ferro_thread_local! {
+    ferroui_rendering_contracts::ferro_thread_local! {
         static PREMULTIPLIED_MATRIX: Option<sk::RuntimeEffect> = sk::RuntimeEffect::make_for_color_filter(
             "uniform float4 r0; uniform float4 r1; uniform float4 r2; uniform float4 r3; uniform float4 r4;\n\
              half4 main(half4 c) {\n\
@@ -4081,7 +4081,7 @@ fn round_shadow_in_pixels(shadow: &sk::RRect, to_device: Matrix) -> Option<(sk::
 #[cfg(test)]
 mod shadow_offset_tests {
     use super::{round_shadow_in_pixels, shadow_offset_transform, to_sk_matrix};
-    use ferroui_base::Matrix;
+    use ferroui_rendering_contracts::Matrix;
     use skia_safe as sk;
 
     fn card() -> sk::RRect {

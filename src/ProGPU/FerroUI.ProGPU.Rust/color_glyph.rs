@@ -6,8 +6,8 @@
 
 use crate::bitmap::ProGpuBitmap;
 use crate::font::FontFace;
-use ferroui_base::media::Color;
-use ferroui_base::platform::IBitmapImpl;
+use ferroui_rendering_contracts::media::Color;
+use ferroui_rendering_contracts::platform::IBitmapImpl;
 use std::sync::Arc;
 
 /// A decoded bitmap glyph strike ready to draw as an image relative to the glyph's baseline origin.

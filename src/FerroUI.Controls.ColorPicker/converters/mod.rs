@@ -19,7 +19,7 @@ pub use to_brush_converter::ToBrushConverter;
 pub use to_color_converter::ToColorConverter;
 
 use ferroui_base::data::converters::cast_value;
-use ferroui_base::media::{IBrush, SolidColorBrush};
+use ferroui_base::media::{IBrush, MediaObjectExt, SolidColorBrush};
 use ferroui_base::{BoxedValue, Ref};
 use std::rc::Rc;
 

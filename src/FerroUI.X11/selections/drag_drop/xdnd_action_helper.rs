@@ -3,7 +3,7 @@
 
 use crate::x11_atoms::X11Atoms;
 use crate::xlib::Atom;
-use ferroui_base::input::DragDropEffects;
+use ferroui_windowing_contracts::input::DragDropEffects;
 
 /// The three action atoms of the protocol.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

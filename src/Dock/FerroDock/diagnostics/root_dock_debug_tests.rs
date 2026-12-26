@@ -22,7 +22,7 @@ use ferroui_controls::{
     application_lifetimes::{ClassicDesktopStyleApplicationLifetime, ISetupApplicationLifetime},
     AppBuilder, Application, Button, Control, ListBox, ShutdownMode, TabControl, TreeView, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };

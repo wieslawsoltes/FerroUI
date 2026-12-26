@@ -42,7 +42,7 @@ impl DrmModeSubPixel {
 /// `LibDrm` of the reference).
 pub mod lib_drm {
     use super::{DrmModeConnection, DrmModeSubPixel};
-    use ferroui_base::PixelSize;
+    use ferroui_geometry::PixelSize;
     use std::ffi::{c_char, c_int, c_uint, c_void};
 
     /// The handler of a vertical blank event.
@@ -317,7 +317,7 @@ pub mod lib_drm {
         use std::io;
         use std::sync::OnceLock;
 
-        ferroui_base::native_functions! {
+        ferroui_platform_core::native_functions! {
             /// The functions of `libdrm` the output calls.
             pub struct LibDrmFunctions(lib) {
                 lib::drmModeGetResources: unsafe extern "C" fn(c_int) -> *mut drmModeRes;
@@ -338,7 +338,7 @@ pub mod lib_drm {
             }
         }
 
-        ferroui_base::native_functions! {
+        ferroui_platform_core::native_functions! {
             /// The functions of `libgbm` the output calls.
             pub struct LibGbmFunctions(lib) {
                 lib::gbm_create_device: unsafe extern "C" fn(c_int) -> *mut c_void;

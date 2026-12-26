@@ -2,20 +2,20 @@ use crate::framebuffer_render_target::FramebufferRenderTarget;
 use crate::gpu::ISkiaGrContext;
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::writeable_bitmap_impl::WriteableBitmapImpl;
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::surfaces::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::surfaces::{
     FuncFramebufferRenderTarget, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
 };
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     AlphaFormat, IBitmapImpl, IDrawingContextImpl, ILockedFramebuffer, IReadableBitmapImpl, IRenderTarget,
     IRenderTargetBitmapImpl, IWriteableBitmapImpl, PixelFormat, RenderTargetSceneInfo,
 };
-use ferroui_base::rendering::composition::CompositionTransparencyLevel;
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::rendering::composition::CompositionTransparencyLevel;
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use skia_safe::{Canvas, ColorType, Paint, Rect, SamplingOptions};
 use std::any::Any;
 use std::io::{self, Write};
-use ferroui_base::utilities::ThreadBound;
+use ferroui_rendering_contracts::utilities::ThreadBound;
 use std::rc::Rc;
 use std::sync::Arc;
 

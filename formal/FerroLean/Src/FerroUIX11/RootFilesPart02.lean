@@ -27,11 +27,6 @@ theorem x11_window_xim_rect_extents_nonneg (w h : Int) :
     (0 ≤ FerroLean.Core.Models.FileInvariants.rectDim h ∧ FerroLean.Core.Models.FileInvariants.rectDim (FerroLean.Core.Models.FileInvariants.rectDim h) = FerroLean.Core.Models.FileInvariants.rectDim h) :=
   ⟨FerroLean.Core.Models.FileInvariants.rect_dim_laws w, FerroLean.Core.Models.FileInvariants.rect_dim_laws h⟩
 
-/-- `src/FerroUI.X11/x_embed_plug.rs` (L8-L28): x_embed_plug.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255. -/
-theorem x_embed_plug_color_premul8_bounds (c a : Nat) (hc : c ≤ 255) (ha : a ≤ 255) :
-    FerroLean.Core.Models.FileInvariants.premul8 c a ≤ a ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ c ∧ FerroLean.Core.Models.FileInvariants.premul8 c a ≤ 255 :=
-  FerroLean.Core.Models.FileInvariants.premul8_bounds hc ha
-
 /-- `src/FerroUI.X11/x_embed_tray_icon_impl.rs` (L7-L27): x_embed_tray_icon_impl.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem x_embed_tray_icon_impl_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧

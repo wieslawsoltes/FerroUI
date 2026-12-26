@@ -150,7 +150,8 @@ impl Win32Properties {
         Self::window_corner_preference_property().changed().add_class_handler::<Window>(
             |window: &Window, e: &FerroPropertyChangedEventArgs<'_>| {
                 let Some(platform_impl) = window.platform_impl() else { return };
-                if let Some(top_level_impl) = platform_impl.as_win32_options_top_level_impl() {
+                use ferroui_base::platform::IOptionalFeatureProvider;
+                if let Some(top_level_impl) = (&*platform_impl as &dyn IOptionalFeatureProvider).try_get::<dyn IWin32OptionsTopLevelImpl>() {
                     top_level_impl.set_window_corner_preference(e.get_new_value::<WindowCornerPreference>());
                 }
             },
@@ -161,8 +162,9 @@ impl Win32Properties {
     /// has them.
     fn with_options(top_level: &TopLevel, f: impl FnOnce(&dyn IWin32OptionsTopLevelImpl)) {
         let Some(platform_impl) = top_level.platform_impl() else { return };
-        if let Some(top_level_impl) = platform_impl.as_win32_options_top_level_impl() {
-            f(top_level_impl);
+        use ferroui_base::platform::IOptionalFeatureProvider;
+        if let Some(top_level_impl) = (&*platform_impl as &dyn IOptionalFeatureProvider).try_get::<dyn IWin32OptionsTopLevelImpl>() {
+            f(&*top_level_impl);
         }
     }
 
@@ -235,53 +237,9 @@ impl Win32Properties {
     }
 }
 
-/// A callback that customizes the window styles: receives the style and
-/// the extended style and returns the pair to use.
-pub type CustomWindowStylesCallback = Rc<dyn Fn(u32, u32) -> (u32, u32)>;
-
-/// A callback that hooks the window procedure: receives the window handle,
-/// the message and its two parameters, sets the flag when it handled the
-/// message and returns the result of the message.
-pub type CustomWndProcHookCallback = Rc<dyn Fn(isize, u32, isize, isize, &mut bool) -> isize>;
-
-/// Represents a hit test value for a visual.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum Win32HitTestValue {
-    #[default]
-    Nowhere = 0,
-    Client = 1,
-    Caption = 2,
-    MinButton = 8,
-    MaxButton = 9,
-    Left = 10,
-    Right = 11,
-    Top = 12,
-    TopLeft = 13,
-    TopRight = 14,
-    Bottom = 15,
-    BottomLeft = 16,
-    BottomRight = 17,
-    Close = 20,
-}
-
-/// Represents the rounded corner preference for a window.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-#[repr(i32)]
-pub enum WindowCornerPreference {
-    /// Let the system decide when to round window corners.
-    #[default]
-    Default = 0,
-
-    /// Never round window corners.
-    DoNotRound = 1,
-
-    /// Round the corners, if appropriate.
-    Round = 2,
-
-    /// Round the corners if appropriate, with a small radius.
-    RoundSmall = 3,
-}
+pub use ferroui_windowing_contracts::platform::{
+    CustomWindowStylesCallback, CustomWndProcHookCallback, Win32HitTestValue, WindowCornerPreference,
+};
 
 #[cfg(test)]
 mod tests {

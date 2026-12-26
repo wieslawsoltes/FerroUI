@@ -4,7 +4,7 @@
 
 use super::wayland_output_snapshot::WaylandOutputsSnapshot;
 use crate::server::wayland_marshallers::UiThreadRef;
-use ferroui_base::threading::Dispatcher;
+use ferroui_platform_core::threading::Dispatcher;
 use std::rc::Rc;
 use std::sync::Arc;
 

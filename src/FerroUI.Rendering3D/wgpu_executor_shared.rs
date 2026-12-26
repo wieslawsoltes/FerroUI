@@ -8,10 +8,10 @@ use crate::shader::{
     RESOLVE_VERTEX_ENTRY, SCENE3D_WGSL, VERTEX_ATTRIBUTE_OFFSETS, VERTEX_ENTRY, VERTEX_STRIDE,
 };
 use crate::uniforms::{DrawUniforms, Face, FrameUniforms, LayerKind, Std140};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::SharedBitmapImpl;
-use ferroui_base::rendering::scene3d::{MeshData, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot};
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_rendering_contracts::rendering::scene3d::{MeshData, Scene3DMaterialLayer, Scene3DModel, Scene3DSnapshot};
+use ferroui_rendering_contracts::Rect;
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::future::Future;
@@ -161,7 +161,7 @@ impl Scene3DGpuCounters {
     };
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// What the executors of this thread did.
     static COUNTERS: Cell<Scene3DGpuCounters> = const { Cell::new(Scene3DGpuCounters::ZERO) };
     /// What they did with the textures of brushes.

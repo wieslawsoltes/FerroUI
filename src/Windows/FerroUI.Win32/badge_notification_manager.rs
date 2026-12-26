@@ -13,7 +13,7 @@ use crate::win_rt::{
     HStringInterop, IBadgeNotificationFactory, IBadgeUpdateManagerStatics, IBadgeUpdater, IXmlDocument,
     IXmlDocumentIO, NativeWinRTMethods,
 };
-use ferroui_base::platform::notifications::{BadgeNotificationGlyph, IBadgeNotificationManagerImpl};
+use ferroui_windowing_contracts::platform::notifications::{BadgeNotificationGlyph, IBadgeNotificationManagerImpl};
 use ferroui_microcom::{ComPtr, HResult};
 use std::cell::OnceCell;
 
@@ -38,7 +38,7 @@ impl Win32BadgeNotificationManager {
     /// Registers the badge of the application's package as the badge service of the
     /// application.
     pub fn register() {
-        ferroui_base::platform::notifications::register_badge_notification_manager_impl(std::rc::Rc::new(Self::new()));
+        ferroui_windowing_contracts::platform::notifications::register_badge_notification_manager_impl(std::rc::Rc::new(Self::new()));
     }
 
     fn updater(&self) -> Option<ComPtr<IBadgeUpdater>> {

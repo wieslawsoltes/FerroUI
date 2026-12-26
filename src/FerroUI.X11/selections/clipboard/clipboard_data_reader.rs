@@ -9,9 +9,9 @@ use crate::selections::selection_data_reader::{
 use crate::selections::selection_read_session::SelectionReadSession;
 use crate::x11_platform::FerroX11Platform;
 use crate::xlib::{self, Atom, XDisplay, XID};
-use ferroui_base::input::platform::chromium_clipboard::{ChromiumClipboard, FormatAlias, MAX_MAP_BYTES};
-use ferroui_base::input::platform::PlatformDataTransferItem;
-use ferroui_base::input::{DataFormat, IAsyncDataTransferItem};
+use ferroui_windowing_contracts::input::platform::chromium_clipboard::{ChromiumClipboard, FormatAlias, MAX_MAP_BYTES};
+use ferroui_windowing_contracts::input::platform::PlatformDataTransferItem;
+use ferroui_windowing_contracts::input::{DataFormat, IAsyncDataTransferItem};
 use std::cell::{Cell, OnceCell};
 use std::rc::{Rc, Weak};
 

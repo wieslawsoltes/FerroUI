@@ -5,7 +5,7 @@ use crate::controls::deferred_content_control::{
 };
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_controls::{AppBuilder, Application};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

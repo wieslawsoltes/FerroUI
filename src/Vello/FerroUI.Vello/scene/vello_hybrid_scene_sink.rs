@@ -3,7 +3,7 @@ use crate::image_memory::{
     AtlasAlloc, ShelfAtlas, VtS3FifoPolicy, INACTIVE_MAIN_MAX_BYTES, INACTIVE_SMALL_MAX_BYTES,
 };
 use crate::scene::image_textures::{collect_retired_blob_ids, rgba_bytes, RetiredBlobs, IMAGE_TEXTURE_LIFETIME};
-use ferroui_base::platform::MemoryTrimLevel;
+use ferroui_rendering_contracts::platform::MemoryTrimLevel;
 use crate::scene::vello_cpu_scene_sink::{axis_aligned_rect, stroke_outline, with_prepared, ALIASING_THRESHOLD};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilter, VelloSceneFilterCapabilities,

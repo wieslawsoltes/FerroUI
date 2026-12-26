@@ -14,7 +14,7 @@ use ferroui_controls::{
     primitives::{AdornerLayer, VisualLayerManager},
     AppBuilder, Application, Border, Canvas, Control, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };

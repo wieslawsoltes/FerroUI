@@ -211,7 +211,11 @@ pub unsafe extern "C" fn ferro_avalonia_device_process(device: FerroHandle, even
                 None => device.process_raw_event(&*args),
                 Some(platform) => {
                     if let Some(input) = platform.and_then(|platform| platform.input()) {
-                        input(args.clone());
+                        ferroui_base::input::raw::dispatch_legacy_raw_input_event(
+                            &*input,
+                            ferroui_base::input::raw::WindowId::default(),
+                            &args,
+                        );
                     }
                 }
             }

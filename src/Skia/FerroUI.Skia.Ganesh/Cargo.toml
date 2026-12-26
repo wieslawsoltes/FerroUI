@@ -16,8 +16,7 @@ build = "build.rs"
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls = { workspace = true, optional = true }
+ferroui-rendering-contracts.workspace = true
 ferroui-skia-core.workspace = true
 skia-safe = { workspace = true, features = ["ganesh"] }
 ferroui-opengl = { workspace = true, optional = true }
@@ -26,8 +25,8 @@ ferroui-metal = { workspace = true, optional = true }
 ferroui-render3d = { workspace = true, optional = true }
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
-ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-base = { path = "../../FerroUI.Base", features = ["memory-diagnostics"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
@@ -41,10 +40,7 @@ path = "vulkan/frames_test.rs"
 required-features = ["vulkan"]
 
 [features]
-default = ["app-builder", "gl"]
-# Enables the `AppBuilder` extension (`ferroui-controls`). Disable with `default-features = false`
-# to use the driver standalone, without `ferroui-controls`.
-app-builder = ["dep:ferroui-controls"]
+default = ["gl"]
 # Ganesh on OpenGL / OpenGL ES / ANGLE / WebGL2 (`GlSkiaGpu`).
 gl = ["dep:ferroui-opengl", "skia-safe/gl"]
 # Ganesh on Vulkan (`VulkanSkiaGpu`).

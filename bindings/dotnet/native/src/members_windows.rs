@@ -231,8 +231,8 @@ fn with_win32(object: FerroHandle, give: impl FnOnce(WeakRef<TopLevel>, &dyn IWi
     shim::run(|| {
         let window = shim::object::<TopLevel>(object)?;
         if let Some(platform) = window.platform_impl() {
-            if let Some(options) = platform.as_win32_options_top_level_impl() {
-                give(window.downgrade(), options);
+            if let Some(options) = (&*platform as &dyn IOptionalFeatureProvider).try_get::<dyn IWin32OptionsTopLevelImpl>() {
+                give(window.downgrade(), &*options);
             }
         }
         Ok(())

@@ -1,7 +1,7 @@
 //! One frame drawn to a drawable of the Metal layer of a view.
 
 use super::{MetalDevice, SharedLayer, SurfaceShared};
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
 use ferroui_metal::{IMetalDevice, IMetalPlatformSurfaceRenderingSession};
 use objc2::rc::Retained;
 use objc2::runtime::ProtocolObject;

@@ -5,12 +5,12 @@
 //! the path measure (lengths, points, tangents and pieces of the first contour, with the contour
 //! semantics of the other backends).
 
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::{
     FillRule, GeometryCombineMode, GeometryPath, GeometryPathData, GeometryPathSegment, IPen, IntersectionResult,
     PenLineCap, PenLineJoin, SweepDirection,
 };
-use ferroui_base::platform::{IGeometryContext, IGeometryImpl, IStreamGeometryBuilder, ITransformedGeometryImpl};
-use ferroui_base::{Matrix, Point, Rect, RoundedRect, Size, Vector};
+use ferroui_rendering_contracts::platform::{IGeometryContext, IGeometryImpl, IStreamGeometryBuilder, ITransformedGeometryImpl};
+use ferroui_rendering_contracts::{Matrix, Point, Rect, RoundedRect, Size, Vector};
 use crate::native_abi::progpu::*;
 use std::any::Any;
 use std::sync::{Arc, OnceLock};

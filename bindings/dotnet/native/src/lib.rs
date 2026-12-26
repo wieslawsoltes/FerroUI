@@ -686,7 +686,7 @@ mod tests {
         assert_eq!((t.window_show)(win, 0), ferroui_capi::FERRO_OK);
 
         let top = ferroui_capi::object_of(win).and_then(|window| window.cast::<ferroui_controls::TopLevel>()).unwrap();
-        let frame = ferroui_headless::HeadlessWindowExtensions::capture_rendered_frame(&*top).expect("a frame");
+        let frame = ferroui_platform_integration::headless::HeadlessWindowExtensions::capture_rendered_frame(&*top).expect("a frame");
         let locked = frame.lock();
         assert!(CUSTOM_RENDER_HITS.load(Ordering::Relaxed) >= 1, "ICustomDrawOperation::render must run on Skia canvas");
         assert!(locked.size().width >= 120 && locked.size().height >= 120);

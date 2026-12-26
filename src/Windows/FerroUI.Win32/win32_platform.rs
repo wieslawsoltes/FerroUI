@@ -5,9 +5,8 @@ use crate::clipboard_impl::ClipboardImpl;
 use crate::cursor_factory::CursorFactory;
 use crate::embedded_window_impl::EmbeddedWindowImpl;
 use crate::icon_impl::IconImpl;
-use crate::input::WindowsKeyboardDevice;
-use crate::ole_context::OleContext;
 use crate::interop::unmanaged_methods::*;
+use crate::ole_context::OleContext;
 use crate::platform_constants::Version;
 use crate::screen_impl::ScreenImpl;
 use crate::win32_dispatcher_impl::{Win32DispatcherImpl, SIGNAL_L, SIGNAL_W};
@@ -17,22 +16,26 @@ use crate::win32_platform_settings::{setting_change_of, SettingChange, Win32Plat
 use crate::win_screen::WinScreen;
 use crate::window_impl::WindowImpl;
 use crate::wnd_proc_guard;
-use ferroui_base::input::platform::{Clipboard, IClipboard, IClipboardImpl, KeyGestureFormatInfo, PlatformHotkeyConfiguration};
-use ferroui_base::input::{IKeyboardDevice, Key, KeyGesture, KeyModifiers};
-use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
-use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings, SharedBitmapImpl};
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer, UiThreadRenderTimer};
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::HandlerList;
-use ferroui_base::{FerroLocator, LocatorExtensions};
-use ferroui_controls::application_lifetimes::ShutdownRequestedEventArgs;
-use ferroui_controls::platform::{
-    IPlatformIconLoader, IPlatformLifetimeEventsImpl, IScreenImpl, ITopLevelImpl, ITrayIconImpl, IWindowIconImpl,
-    IWindowImpl, IWindowingPlatform, ScreensBaseImplExt,
+use ferroui_graphics_contracts::IPlatformGraphics;
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_platform_core::utilities::HandlerList;
+use ferroui_platform_core::{Disposable, FerroLocator, IDisposable, LocatorExtensions};
+use ferroui_rendering_contracts::media::imaging::{
+    set_platform_image_fetcher, BitmapEncoderOptions, IImageFetcher, PngBitmapEncoderOptions,
 };
-use ferroui_controls::AppBuilder;
+use ferroui_rendering_contracts::platform::{request_memory_trim, MemoryTrimLevel, SharedBitmapImpl};
+use ferroui_platform_core::rendering::{
+    IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer, UiThreadRenderTimer,
+};
+use ferroui_windowing_contracts::input::platform::{
+    Clipboard, IClipboard, IClipboardImpl, IPlatformDragSource, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
+};
+use ferroui_windowing_contracts::input::{Key, KeyGesture, KeyModifiers};
+use ferroui_windowing_contracts::platform::{
+    ICursorFactory, IMountedVolumeInfoProvider, IPlatformIconLoader, IPlatformLifetimeEventsImpl, IPlatformSettings,
+    IScreenImpl, ITopLevelImpl, ITrayIconImpl, IWindowBaseImpl, IWindowIconImpl, IWindowImpl, IWindowingPlatform,
+    ScreensBaseImplExt, ShutdownRequestedEventArgs,
+};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::io;
@@ -46,10 +49,10 @@ const DEFAULT_FRAMES_PER_SECOND: i32 = 60;
 /// `SPI_SETWORKAREA`: the work area of a monitor changed.
 const SPI_SETWORKAREA: usize = 0x002F;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static INSTANCE: RefCell<Option<Rc<Win32Platform>>> = const { RefCell::new(None) };
     static OPTIONS: RefCell<Option<Win32PlatformOptions>> = const { RefCell::new(None) };
-    static COMPOSITOR: RefCell<Option<KeptForTheProcess<Rc<Compositor>>>> = const { RefCell::new(None) };
+    static KEPT_RENDER_SERVICES: RefCell<Option<KeptForTheProcess<KeptWin32RenderServices>>> = const { RefCell::new(None) };
 }
 
 /// A value of the UI thread that lives as long as the process, as a static
@@ -57,13 +60,11 @@ ferroui_base::ferro_thread_local! {
 ///
 /// The values of the main thread are destroyed while the process ends,
 /// after the system has ended every other thread, wherever each was. The
-/// compositor is dropped under the locks it shares with the thread that
-/// renders (the render loop, the server compositor); a render thread that
-/// was ended inside one of them never leaves it, and the process then
-/// waits for ever (`docs/porting/win32-platform.md`, section 11.2: with the
-/// compositor dropped, runs of the smoke example through DirectComposition
-/// did not end on both runners; kept, ten of ten end on each). The reference
-/// releases nothing when the process ends.
+/// render loop, platform graphics (ANGLE/Direct3D), and composition surface
+/// factory are dropped under locks shared with the render/DirectComposition
+/// threads; a thread ended inside one of them never leaves it, causing a
+/// hang or `STATUS_INVALID_PARAMETER` during `DLL_PROCESS_DETACH`
+/// (`docs/porting/win32-platform.md`, section 11.3).
 struct KeptForTheProcess<T>(std::mem::ManuallyDrop<T>);
 
 impl<T> KeptForTheProcess<T> {
@@ -72,25 +73,10 @@ impl<T> KeptForTheProcess<T> {
     }
 }
 
-/// Selects the Windows backend for an application.
-pub trait Win32ApplicationExtensions {
-    /// Uses the standard runtime platform and the Windows windowing
-    /// subsystem. The backend is initialized with the
-    /// [`Win32PlatformOptions`] registered with the builder, or the default
-    /// options.
-    fn use_win32(&self) -> AppBuilder;
-}
-
-impl Win32ApplicationExtensions for AppBuilder {
-    fn use_win32(&self) -> AppBuilder {
-        self.use_standard_runtime_platform_subsystem().use_windowing_subsystem(
-            || {
-                let options = FerroLocator::current().get_service::<Win32PlatformOptions>();
-                Win32Platform::initialize(options.as_deref().cloned().unwrap_or_default());
-            },
-            "Win32",
-        )
-    }
+struct KeptWin32RenderServices {
+    _platform_graphics: Option<Arc<dyn IPlatformGraphics>>,
+    _render_loop: Option<Arc<dyn IRenderLoop>>,
+    _surface_factory: Option<Rc<dyn crate::i_windows_surface_factory::IWindowsSurfaceFactory>>,
 }
 
 /// The Windows windowing platform.
@@ -107,6 +93,8 @@ pub struct Win32Platform {
     /// The render timer, when it is the timer of the sleep loop, whose rate
     /// follows the displays.
     sleep_loop_render_timer: RefCell<Option<Arc<SleepLoopRenderTimer>>>,
+    platform_graphics: RefCell<Option<Arc<dyn IPlatformGraphics>>>,
+    render_loop: RefCell<Option<Arc<dyn IRenderLoop>>>,
     shutdown_requested: HandlerList<dyn Fn(&ShutdownRequestedEventArgs)>,
 }
 
@@ -158,7 +146,7 @@ mod tests {
 }
 
 impl Win32Platform {
-    fn new() -> Rc<Win32Platform> {
+    fn new_instance() -> Rc<Win32Platform> {
         let hwnd = Self::create_message_window();
         Rc::new_cyclic(|weak_self| Win32Platform {
             weak_self: weak_self.clone(),
@@ -167,8 +155,15 @@ impl Win32Platform {
             screen: RefCell::new(None),
             win32_platform_settings: RefCell::new(None),
             sleep_loop_render_timer: RefCell::new(None),
+            platform_graphics: RefCell::new(None),
+            render_loop: RefCell::new(None),
             shutdown_requested: HandlerList::new(),
         })
+    }
+
+    /// Creates and initializes a standalone [`Win32Platform`] with the supplied options.
+    pub fn new(options: Win32PlatformOptions) -> Rc<Win32Platform> {
+        Self::initialize_standalone(options)
     }
 
     /// The platform of the calling thread, which becomes the UI thread: the
@@ -179,13 +174,16 @@ impl Win32Platform {
         if let Some(instance) = INSTANCE.with(|instance| instance.borrow().clone()) {
             return instance;
         }
-        let instance = Win32Platform::new();
+        let instance = Win32Platform::new_instance();
         INSTANCE.with(|slot| *slot.borrow_mut() = Some(instance.clone()));
         instance
     }
 
     pub(crate) fn try_instance() -> Option<Rc<Win32Platform>> {
-        INSTANCE.try_with(|instance| instance.try_borrow().ok().and_then(|instance| instance.clone())).ok().flatten()
+        INSTANCE
+            .try_with(|instance| instance.try_borrow().ok().and_then(|instance| instance.clone()))
+            .ok()
+            .flatten()
     }
 
     #[allow(dead_code)]
@@ -207,6 +205,21 @@ impl Win32Platform {
     /// The handle of the message window.
     pub fn handle(&self) -> isize {
         self.hwnd.get()
+    }
+
+    /// The UI-thread Win32 dispatcher.
+    pub fn dispatcher(&self) -> Rc<Win32DispatcherImpl> {
+        self.dispatcher.clone()
+    }
+
+    /// The initialized platform graphics backend, if GPU rendering was initialized.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.platform_graphics.borrow().clone()
+    }
+
+    /// The initialized render loop.
+    pub fn render_loop(&self) -> Option<Arc<dyn IRenderLoop>> {
+        self.render_loop.borrow().clone()
     }
 
     /// The render timer of the sleep loop, whose rate follows the displays
@@ -248,29 +261,27 @@ impl Win32Platform {
         }
     }
 
-    /// The compositor of the platform.
-    ///
-    /// # Panics
-    /// Panics when the platform has not been initialized.
-    pub(crate) fn compositor() -> Rc<Compositor> {
-        match COMPOSITOR.with(|compositor| compositor.borrow().as_ref().map(|kept| Rc::clone(&kept.0))) {
-            Some(compositor) => compositor,
-            None => panic!("Win32Platform hasn't been initialized"),
-        }
-    }
-
     /// Initializes the platform with the default options.
     pub fn initialize_default() {
         Self::initialize(Win32PlatformOptions::default());
     }
 
     /// Initializes the platform: the calling thread becomes the UI thread,
-    /// and the platform services are registered in the service locator.
+    /// and the standalone platform services are registered in the service locator.
     ///
     /// # Panics
     /// Panics when a custom graphics context is set with a composition
     /// mode that excludes the redirection surface.
     pub fn initialize(options: Win32PlatformOptions) {
+        let _ = Self::initialize_standalone(options);
+    }
+
+    /// Initializes the standalone Win32 platform and returns its instance.
+    ///
+    /// # Panics
+    /// Panics when a custom graphics context is set with a composition
+    /// mode that excludes the redirection surface.
+    pub fn initialize_standalone(options: Win32PlatformOptions) -> Rc<Win32Platform> {
         OPTIONS.with(|slot| *slot.borrow_mut() = Some(options.clone()));
 
         Self::set_dpi_awareness();
@@ -295,11 +306,11 @@ impl Win32Platform {
         let screens: Rc<dyn IScreenImpl> = screens;
 
         let cursor_factory: Rc<dyn ICursorFactory> = CursorFactory::instance();
-        let keyboard_device: Rc<dyn IKeyboardDevice> = WindowsKeyboardDevice::instance();
         let win32_platform_settings = Win32PlatformSettings::new();
         *instance.win32_platform_settings.borrow_mut() = Some(win32_platform_settings.clone());
         let platform_settings: Rc<dyn IPlatformSettings> = win32_platform_settings;
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
+        *instance.render_loop.borrow_mut() = Some(render_loop.clone());
         let windowing_platform: Rc<dyn IWindowingPlatform> = instance.clone();
         let icon_loader: Rc<dyn IPlatformIconLoader> = instance.clone();
         let lifetime_events: Rc<dyn IPlatformLifetimeEventsImpl> = instance.clone();
@@ -316,8 +327,6 @@ impl Win32Platform {
             .to_constant(clipboard)
             .bind::<dyn ICursorFactory>()
             .to_constant(cursor_factory)
-            .bind::<dyn IKeyboardDevice>()
-            .to_constant(keyboard_device)
             .bind::<dyn IPlatformSettings>()
             .to_constant(platform_settings)
             .bind::<dyn IScreenImpl>()
@@ -332,7 +341,7 @@ impl Win32Platform {
             .to_constant(icon_loader)
             .bind::<dyn IPlatformLifetimeEventsImpl>()
             .to_constant(lifetime_events)
-            .bind::<dyn ferroui_controls::platform::IMountedVolumeInfoProvider>()
+            .bind::<dyn IMountedVolumeInfoProvider>()
             .to_constant(Rc::new(crate::windows_mounted_volume_info_provider::WindowsMountedVolumeInfoProvider));
         // The helper of the non-pumping wait is bound here by the
         // reference: the base library has no contract for it.
@@ -341,9 +350,9 @@ impl Win32Platform {
         // fetcher the application binds in the locator. A hook only the loading of a bitmap image
         // reads, so that an application that loads none keeps none of it (docs/binary-size.md,
         // section 4.36).
-        ferroui_base::media::imaging::set_platform_image_fetcher(|| {
+        set_platform_image_fetcher(|| {
             crate::win32_image_fetcher::WinHttpImageFetcher::new()
-                .map(|fetcher| Rc::new(fetcher) as Rc<dyn ferroui_base::media::imaging::IImageFetcher>)
+                .map(|fetcher| Rc::new(fetcher) as Rc<dyn IImageFetcher>)
         });
 
         let platform_graphics: Option<Arc<dyn IPlatformGraphics>> = match &options.custom_platform_graphics {
@@ -360,27 +369,36 @@ impl Win32Platform {
             // The manager registers what it chooses with the services.
             None => Win32GlManager::initialize(&options),
         };
+        *instance.platform_graphics.borrow_mut() = platform_graphics.clone();
 
         if let Some(custom_platform_graphics) = &options.custom_platform_graphics {
-            locator.bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(custom_platform_graphics.clone()));
+            locator
+                .bind::<Arc<dyn IPlatformGraphics>>()
+                .to_constant(Rc::new(custom_platform_graphics.clone()));
         }
 
         if OleContext::current().is_some() {
-            let drag_source: Rc<dyn ferroui_base::input::platform::IPlatformDragSource> =
-                Rc::new(crate::drag_source::DragSource);
-            locator.bind::<dyn ferroui_base::input::platform::IPlatformDragSource>().to_constant(drag_source);
+            let drag_source: Rc<dyn IPlatformDragSource> = Rc::new(crate::drag_source::DragSource);
+            locator.bind::<dyn IPlatformDragSource>().to_constant(drag_source);
         }
 
         Self::update_timer_fps();
 
-        let compositor = Compositor::new(platform_graphics, false);
-        if ferroui_base::rendering::FirstFramePipelines::current()
-            == ferroui_base::rendering::FirstFramePipelines::Prewarm
-        {
-            compositor.prepare_render_interface();
-        }
-        COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(KeptForTheProcess::new(compositor.clone())));
-        locator.bind_to_self(compositor);
+        let active_render_loop = FerroLocator::current()
+            .get_service::<Arc<dyn IRenderLoop>>()
+            .map(|r| Arc::clone(&*r));
+        *instance.render_loop.borrow_mut() = active_render_loop.clone();
+        let active_surface_factory = FerroLocator::current()
+            .get_service::<dyn crate::i_windows_surface_factory::IWindowsSurfaceFactory>();
+        KEPT_RENDER_SERVICES.with(|slot| {
+            *slot.borrow_mut() = Some(KeptForTheProcess::new(KeptWin32RenderServices {
+                _platform_graphics: platform_graphics,
+                _render_loop: active_render_loop,
+                _surface_factory: active_surface_factory,
+            }));
+        });
+
+        instance
     }
 
     /// The window procedure of the message window.
@@ -424,7 +442,7 @@ impl Win32Platform {
         }
 
         if msg == WindowsMessage::WM_COMPACTING {
-            Compositor::request_memory_trim(ferroui_base::platform::MemoryTrimLevel::Critical);
+            request_memory_trim(MemoryTrimLevel::Critical);
         }
 
         if msg == WindowsMessage::WM_SETTINGCHANGE {
@@ -600,8 +618,6 @@ impl IWindowingPlatform for Win32Platform {
     }
 
     fn create_embeddable_window(&self) -> Rc<dyn IWindowImpl> {
-        use ferroui_controls::platform::IWindowBaseImpl;
-
         let embedded = EmbeddedWindowImpl::new();
         embedded.show(false, false);
         embedded

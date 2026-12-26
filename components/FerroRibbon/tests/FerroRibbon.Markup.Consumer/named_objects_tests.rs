@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::{
     Rect, Ref, Size, controls::NameScope, data::core::ValueTypes, media::ScaleTransform,
 };

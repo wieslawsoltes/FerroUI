@@ -3,7 +3,7 @@
 //! The declarations of the NDK the reference has in this file are in
 //! `interop/ndk.rs`.
 
-use ferroui_base::platform::{AlphaFormat, PixelFormat};
+use ferroui_graphics_contracts::{AlphaFormat, PixelFormat};
 
 /// The formats of the buffer of a window (`WINDOW_FORMAT_*`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,8 +32,8 @@ pub(crate) use imp::{AndroidFramebuffer, DiscardedFramebuffer};
 mod imp {
     use super::buffer_layout;
     use crate::interop::ndk::{LockedBuffer, NativeWindow};
-    use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
-    use ferroui_base::{PixelSize, Vector};
+    use ferroui_graphics_contracts::{AlphaFormat, ILockedFramebuffer, PixelFormat};
+    use ferroui_geometry::{PixelSize, Vector};
     use std::cell::RefCell;
 
     /// The locked buffer of a native window. Disposing it posts the buffer

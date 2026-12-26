@@ -13,6 +13,7 @@
 //! calls; the mock of these tests records calls without their objects, so
 //! nothing is cleared.
 
+use ferroui_base::media::MediaObjectExt;
 use crate::leak::{assert_all_freed, Tracked};
 use crate::services::{collect_garbage, start_control_test};
 use ferroui_base::collections::FerroList;

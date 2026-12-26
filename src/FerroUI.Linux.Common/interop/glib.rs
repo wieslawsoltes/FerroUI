@@ -13,10 +13,10 @@
 //! GLib, so a callback that panics is caught at the boundary and logged;
 //! callers that want the panic (the dispatcher) catch it themselves first.
 
-use ferroui_base::native_functions;
-use ferroui_base::platform::native_library::{NativeLibrary, NativeLibraryError};
 use bitflags::bitflags;
-use ferroui_base::logging::{LogEventLevel, Logger};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_platform_core::native_functions;
+use ferroui_platform_core::platform::native_library::{NativeLibrary, NativeLibraryError};
 use ferroui_system::task::oneshot;
 use std::any::Any;
 use std::ffi::{c_char, c_int, c_uint, c_ulong, c_void, CString};

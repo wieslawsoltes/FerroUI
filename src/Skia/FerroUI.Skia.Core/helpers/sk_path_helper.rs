@@ -1,8 +1,8 @@
 use crate::helpers::drawing_context_helper::try_create_dash_effect;
 use crate::sk_paint_cache::SkPaintCache;
 use crate::skia_sharp_extensions::{to_sk_stroke_cap, to_sk_stroke_join};
-use ferroui_base::media::IPen;
-use ferroui_base::utilities::MathUtilities;
+use ferroui_rendering_contracts::media::IPen;
+use ferroui_rendering_contracts::utilities::MathUtilities;
 use skia_safe::{path_utils, Path, PathBuilder, PathVerb, Point};
 
 /// Calls `segment` with the verb, the points and the conic weight of each segment of `path`, in the order and with the points of

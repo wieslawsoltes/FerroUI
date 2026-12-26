@@ -39,3 +39,4 @@ missing_docs = "deny"
 ferroui-build.workspace = true
 [dev-dependencies]
 ferroui-headless = { workspace = true, features = ["testing"] }
+ferroui-platform-integration = { workspace = true, features = ["headless", "headless-harfbuzz"] }

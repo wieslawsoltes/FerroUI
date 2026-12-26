@@ -16,12 +16,10 @@ use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry};
 use crate::styling::engine::Change;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
 use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
-use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
-use std::future::Future;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 /// What is different in the classes a host language has for an element (`Classes::change_to`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -283,6 +281,7 @@ static ASSET_SCHEME: OnceLock<&'static str> = OnceLock::new();
 
 /// Sets the scheme of the addresses of the binding's assets, once for the process: they are read as those of the crates.
 pub fn set_asset_scheme(scheme: &'static str) {
+    crate::ensure_platform_core_hooks();
     let _ = ASSET_SCHEME.set(scheme);
 }
 
@@ -304,6 +303,7 @@ pub mod assets {
     impl Question {
         /// With the assembly that is meant where the address of a resource names none.
         pub fn new(resolver: Box<dyn IAssemblyDescriptorResolver>, default: Option<Rc<dyn IAssemblyDescriptor>>) -> Self {
+            crate::ensure_platform_core_hooks();
             Self(StandardAssetLoader::with_resolver(resolver, default))
         }
 
@@ -344,13 +344,8 @@ pub(crate) fn run_key_bindings(element: &Ref<InputElement>, args: &KeyEventArgs)
     }
 }
 
-/// A poll of a task that waits for its turn.
-type Turn = Box<dyn FnOnce() + Send>;
-
 crate::ferro_thread_local! {
     static HOOKS: Cell<Option<&'static Hooks>> = const { Cell::new(None) };
-    /// The polls of the tasks that a call of [`go_on`] woke, while it wakes.
-    static WOKEN: RefCell<Option<Vec<Turn>>> = const { RefCell::new(None) };
     /// What the binding does after the handlers of the property whose change is raised now ([`after_handlers`]).
     static AFTER_HANDLERS: Cell<Option<Handler>> = const { Cell::new(None) };
 }
@@ -368,43 +363,11 @@ pub(crate) fn take_after_handlers(property: &'static FerroProperty) -> Option<Ha
     if property.changed().has_observers() { AFTER_HANDLERS.with(Cell::take) } else { None }
 }
 
-/// Runs `wake`, and then within this call the tasks of the dispatcher of this thread it woke. A binding calls it where its own scheduler
-/// has given the turn to what goes on after a task of its own (a `TaskScheduler` of .NET): a job of the dispatcher would be a second turn,
-/// after what that scheduler does next. What these tasks wake themselves has jobs, as ever.
-pub fn go_on(wake: impl FnOnce()) {
-    /// Has the wakes from before this call their place again, also when `wake` panics.
-    struct Above(Option<Vec<Turn>>);
-    impl Drop for Above {
-        fn drop(&mut self) {
-            WOKEN.with(|woken| woken.replace(self.0.take()));
-        }
-    }
-    let above = Above(WOKEN.with(|woken| woken.replace(Some(Vec::new()))));
-    wake();
-    let woken = WOKEN.with(RefCell::take);
-    drop(above);
-    woken.into_iter().flatten().for_each(|poll| poll());
-}
-
-/// Starts a task that goes on inside the call that wakes it: one that has no more to do then than to end, so that who waits for it is woken
-/// there ([`go_on`]). UI thread only.
-pub fn start_at_once<F: Future<Output: 'static> + 'static>(future: F) -> JoinHandle<F::Output> {
-    task::spawn_local_on(future, Arc::new(|poll: Turn| poll()), FirstPoll::Now)
-}
-
-/// Takes the poll of a task of this thread that is woken in a call of [`go_on`], or gives it back.
-pub(crate) fn woken(poll: Turn) -> Option<Turn> {
-    WOKEN.with(|woken| match &mut *woken.borrow_mut() {
-        Some(woken) => {
-            woken.push(poll);
-            None
-        }
-        None => Some(poll),
-    })
-}
+pub use ferroui_platform_core::threading::task_wake::{go_on, start_at_once};
 
 /// Sets the functions of the binding of this thread.
 pub fn set_hooks(hooks: &'static Hooks) {
+    crate::ensure_platform_core_hooks();
     HOOKS.with(|slot| slot.set(Some(hooks)));
 }
 

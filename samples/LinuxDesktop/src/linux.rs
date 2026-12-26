@@ -3,14 +3,14 @@ use crate::session::{commands, wayland_commands, Session};
 use crate::shell::appearance::{Appearance, ThemeController};
 use crate::shell::{self, Scene};
 use ferroui_controls::{AppBuilder, Application, Control, Window};
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::{
+    FerroWaylandPlatformExtensions, FerroX11PlatformExtensions, HarfBuzzApplicationExtensions,
+    SkiaApplicationExtensions,
+};
 use ferroui_themes_material::MaterialAppBuilderExtension;
 use ferroui_view::Owner;
-use ferroui_wayland::{
-    FerroWaylandPlatformExtensions, WaylandPlatformOptions, WaylandRenderingMode,
-};
-use ferroui_x11::{FerroX11PlatformExtensions, X11PlatformOptions, X11RenderingMode};
+use ferroui_wayland::{WaylandPlatformOptions, WaylandRenderingMode};
+use ferroui_x11::{X11PlatformOptions, X11RenderingMode};
 use std::process::ExitCode;
 use std::rc::Rc;
 

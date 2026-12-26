@@ -4,12 +4,12 @@ use super::egl_gl_platform_surface_base::{
 use super::{EglContext, EglSurface};
 use crate::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession};
 use crate::IGlContext;
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_rendering_contracts::platform::{
     PlatformRenderTargetState, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{PixelSize, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::{PixelSize, RenderTargetNotReadyError};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -186,13 +186,13 @@ impl EglPlatformSurfaceRenderTarget for RenderTarget {
         let handle = self.info.handle();
         let size = self.info.size();
         if handle == 0 || size.width <= 0 || size.height <= 0 {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
         if scene_info.size.width > 0
             && scene_info.size.height > 0
             && ((scene_info.size.width - size.width).abs() > 1 || (scene_info.size.height - size.height).abs() > 1)
         {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
         let existing = self.gl_surface.borrow().clone();
         let gl_surface = match existing {
@@ -215,7 +215,7 @@ impl EglPlatformSurfaceRenderTarget for RenderTarget {
 
         self.base
             .begin_draw(&gl_surface, size, self.info.scaling(), None, false, None, self.skip_waits)
-            .map_err(|error| ferroui_base::RenderTargetCorruptedError::new_with_message(error.to_string()).into())
+            .map_err(|error| ferroui_rendering_contracts::RenderTargetCorruptedError::new_with_message(error.to_string()).into())
     }
 }
 

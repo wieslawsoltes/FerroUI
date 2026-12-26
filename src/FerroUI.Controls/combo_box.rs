@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use crate::assigned_binding::AssignedBinding;
 use crate::generators::RecycleKey;
 use crate::metadata::{PseudoClassesAttribute, TemplatePartAttribute};

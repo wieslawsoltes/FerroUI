@@ -8,9 +8,8 @@ use crate::at_spi::at_spi_server::AtSpiServer;
 use crate::at_spi::dbus::descriptions::COMPONENT;
 use crate::at_spi::dbus::interface::{args, reply, CallResult, DBusError, DBusInterface, InterfaceDescription};
 use crate::at_spi::dbus::types::{AtSpiObjectReference, AtSpiRect};
-use ferroui_base::Point;
-use ferroui_controls::automation::peers::AutomationControlType;
-use ferroui_controls::automation::provider::IRootProvider;
+use ferroui_accessibility_contracts::AutomationControlType;
+use ferroui_geometry::Point;
 use std::rc::{Rc, Weak};
 use zbus::Variant;
 
@@ -95,7 +94,7 @@ impl AtSpiComponentHandler {
     }
 
     fn get_layer_async(node: &AtSpiNode) -> u32 {
-        if node.peer().get_automation_control_type() == AutomationControlType::Window {
+        if node.peer().role() == AutomationControlType::Window {
             WINDOW_LAYER
         } else {
             WIDGET_LAYER
@@ -103,15 +102,10 @@ impl AtSpiComponentHandler {
     }
 
     fn set_position_async(node: &AtSpiNode, x: i32, y: i32, coord_type: u32) -> bool {
-        let Some(platform_impl) =
-            node.peer().get_provider::<dyn IRootProvider>().and_then(|provider| provider.platform_impl())
-        else {
+        let Some(root) = node.peer().as_root() else {
             return false;
         };
-        let Some(window_impl) = platform_impl.as_window_impl() else { return false };
-
-        window_impl.move_(AtSpiCoordinateHelper::screen_point(node, x, y, coord_type));
-        true
+        root.move_window(AtSpiCoordinateHelper::screen_point(node, x, y, coord_type))
     }
 }
 

@@ -25,17 +25,31 @@ pub unsafe extern "C" fn ferro_quartz_is_quartz_supported(out: *mut bool) -> Fer
     })
 }
 
-/// Calls `ferroui_quartz::QuartzApplicationExtensions::use_quartz` (generated; see `include/ferroui_quartz.h`). UI thread only.
+/// Calls `ferroui_quartz::QuartzPlatform::subsystem_name` (generated; see `include/ferroui_quartz.h`). Any thread.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_quartz_application_extensions_use_quartz(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+pub unsafe extern "C" fn ferro_quartz_platform_subsystem_name(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
     shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_quartz::QuartzApplicationExtensions, _>(this, |receiver| {
-            let result = ::ferroui_quartz::QuartzApplicationExtensions::use_quartz(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
-            Ok(())
-        })?;
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_quartz::QuartzPlatform::subsystem_name();
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_quartz::QuartzPlatform::initialize` (generated; see `include/ferroui_quartz.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_quartz_platform_initialize() -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_quartz::QuartzPlatform::initialize();
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_quartz::QuartzPlatform::initialize_text_shaping` (generated; see `include/ferroui_quartz.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_quartz_platform_initialize_text_shaping() -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_quartz::QuartzPlatform::initialize_text_shaping();
         Ok(())
     })
 }

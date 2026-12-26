@@ -30,14 +30,16 @@ ferroui-themes-winui.workspace = true
 # (`build.rs`) names the type of a unit.
 ferroui-markup-xaml.workspace = true
 [target.'cfg(target_os = "ios")'.dependencies]
-ferroui-ios = {workspace=true,features=["skia"]}
+ferroui-ios = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["ios-skia"] }
 ferroui-media-metal.workspace = true
 ferroui-media-apple.workspace = true
 ferroui-media-qr-apple = {workspace=true,features=["test-fixtures"]}
 ferroui-media-video-apple = {workspace=true,features=["controls"]}
 ferroui-media-camera-apple = {workspace=true,features=["controls"]}
 [target.'cfg(target_os = "android")'.dependencies]
-ferroui-android = { workspace = true, features = ["skia"] }
+ferroui-android = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["android-skia"] }
 ferroui-media-qr-android.workspace = true
 ferroui-media-opengl.workspace = true
 ferroui-opengl.workspace = true

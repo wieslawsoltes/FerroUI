@@ -9,12 +9,12 @@ use crate::drawing_context::ProGpuDrawingContext;
 use crate::gpu::{Gpu, GpuTexture};
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_base::platform::surfaces::IFramebufferRenderTarget;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IFramebufferRenderTarget;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, IRenderTarget, PlatformRenderTargetState, RenderTargetDrawingContextProperties, RenderTargetError,
     RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::{PixelSize, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::{PixelSize, RenderTargetNotReadyError};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -162,7 +162,7 @@ impl IRenderTarget for FramebufferRenderTarget {
 
 /// A browser WebGPU canvas surface rendered directly through ProGPU's WinUI-style
 /// JS-WebGPU binary packet bridge (`progpu_native_browser_bridge`).
-pub use ferroui_base::platform::surfaces::IBrowserWebGpuPlatformSurface;
+pub use ferroui_rendering_contracts::platform::surfaces::IBrowserWebGpuPlatformSurface;
 
 #[cfg(target_os = "emscripten")]
 pub(crate) use browser_webgpu::BrowserWebGpuRenderTarget;
@@ -177,12 +177,12 @@ pub(crate) use browser_webgpu::is_device_lost as browser_is_device_lost;
 mod browser_webgpu {
     use super::*;
     use crate::device::TargetFormat;
-    use ferroui_base::media::effects::ImmutableCustomEffect;
-    use ferroui_base::rendering::composition::effects::{
+    use ferroui_rendering_contracts::media::effects::ImmutableCustomEffect;
+    use ferroui_rendering_contracts::rendering::composition::effects::{
         effect_prewarm_all_effects_since, effect_prewarm_generation,
     };
-    use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-    use ferroui_base::RenderTargetCorruptedError;
+    use ferroui_rendering_contracts::threading::{DispatcherPriority, DispatcherTimer};
+    use ferroui_rendering_contracts::RenderTargetCorruptedError;
     use progpu_native_sys::browser::{
         progpu_native_browser_bridge_begin_frame, progpu_native_browser_bridge_end_frame,
         progpu_native_browser_bridge_flush, progpu_native_browser_bridge_is_ready,
@@ -708,10 +708,10 @@ mod metal {
     use super::*;
     use crate::device::TargetFormat;
     use crate::groups::GroupTree;
-    use ferroui_base::rendering::composition::effects::{
+    use ferroui_rendering_contracts::rendering::composition::effects::{
         effect_prewarm_all_effects_since, effect_prewarm_generation,
     };
-    use ferroui_base::RenderTargetCorruptedError;
+    use ferroui_rendering_contracts::RenderTargetCorruptedError;
     use ferroui_metal::IMetalPlatformSurfaceRenderTarget;
     use progpu_native_sys::webgpu::{
         WGPUTextureFormat_BGRA8Unorm, WGPUTextureUsage_CopyDst, WGPUTextureUsage_RenderAttachment,

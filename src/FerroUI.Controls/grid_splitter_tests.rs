@@ -1,6 +1,7 @@
 //! The reference tests register a mocked cursor factory; the tests ported
 //! here never create a cursor, so none is registered.
 
+use ferroui_base::media::MediaObjectExt;
 use crate::primitives::{AdornerLayer, Thumb, VisualLayerManager};
 use crate::test_support::{test_scope, TestRoot};
 use crate::templates::FuncTemplate;

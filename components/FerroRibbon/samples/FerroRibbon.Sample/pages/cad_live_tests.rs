@@ -10,7 +10,7 @@ use ferroribbon::{
 };
 use ferroui_base::{Ref, threading::CancellationToken, utilities::CancelEventArgs};
 use ferroui_controls::{Application, Button, Control, MenuFlyout};
-use ferroui_headless::HeadlessUnitTestSession;
+use ferroui_platform_integration::headless::HeadlessUnitTestSession;
 use serde_json::{Value, json};
 use std::{cell::RefCell, rc::Rc};
 fn run(f: impl FnOnce() + Send + 'static) {

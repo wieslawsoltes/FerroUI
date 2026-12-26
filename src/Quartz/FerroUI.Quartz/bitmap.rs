@@ -2,7 +2,7 @@ use crate::{
     drawing::DrawingContext,
     ffi::{self, Owned},
 };
-use ferroui_base::{media::imaging::BitmapEncoderOptions, platform::*, PixelSize, Rect, Vector};
+use ferroui_rendering_contracts::{media::imaging::BitmapEncoderOptions, platform::*, PixelSize, Rect, Vector};
 use std::{
     any::Any,
     cell::{Cell, RefCell},
@@ -138,7 +138,7 @@ impl Bitmap {
         stream: &mut dyn Read,
         dimension: i32,
         is_width: bool,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> io::Result<Self> {
         if dimension <= 0 {
             return Err(io::Error::new(
@@ -230,7 +230,7 @@ impl Bitmap {
         bytes: &[u8],
         width: i32,
         height: i32,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> io::Result<Self> {
         let undecodable = || io::Error::new(io::ErrorKind::InvalidData, "ImageIO could not decode this image");
         let (mut w, mut h) = (0usize, 0usize);
@@ -257,7 +257,7 @@ impl Bitmap {
     pub fn resized(
         source: &dyn IBitmapImpl,
         size: PixelSize,
-        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+        mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode,
     ) -> Self {
         let src = Self::from_impl(source).expect("Quartz bitmap");
         let out = Self::new(size, source.dpi());
@@ -288,8 +288,8 @@ impl Bitmap {
     }
 }
 /// The `CGInterpolationQuality` of an interpolation mode.
-pub fn interpolation_quality(mode: ferroui_base::media::imaging::BitmapInterpolationMode) -> i32 {
-    use ferroui_base::media::imaging::BitmapInterpolationMode;
+pub fn interpolation_quality(mode: ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode) -> i32 {
+    use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
     match mode {
         BitmapInterpolationMode::Unspecified => 0,   // kCGInterpolationDefault
         BitmapInterpolationMode::None => 1,          // kCGInterpolationNone

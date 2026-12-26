@@ -1,8 +1,8 @@
 //! The Metal render surface of a view: its Metal layer.
 
 use super::{FrameCapture, MetalDevice, MetalRenderTarget};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_geometry::PixelSize;
 use ferroui_metal::{IMetalDevice, IMetalPlatformSurface, IMetalPlatformSurfaceRenderTarget};
 use objc2::rc::Retained;
 use objc2_quartz_core::CAMetalLayer;

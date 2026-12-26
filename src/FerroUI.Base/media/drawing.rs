@@ -1,3 +1,4 @@
+use crate::media::MediaObjectExt;
 use crate::media::effects::{Effect, IEffect};
 use crate::media::{DrawingContext, IImage, Transform};
 use crate::reactive::{Disposable, Subscription};

@@ -1,5 +1,5 @@
 use super::ISkiaGrContext;
-use ferroui_base::platform::IPartialPresentationFeature;
+use ferroui_rendering_contracts::platform::IPartialPresentationFeature;
 use skia_safe::Surface;
 use std::rc::Rc;
 

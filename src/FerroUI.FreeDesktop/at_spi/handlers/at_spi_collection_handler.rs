@@ -40,7 +40,7 @@ impl MatchSubject {
     pub(crate) fn of(node: &AtSpiNode) -> Self {
         Self {
             states: node.compute_states(),
-            role: AtSpiNode::to_at_spi_role(node.peer().get_automation_control_type(), Some(node.peer())) as u32,
+            role: AtSpiNode::to_at_spi_role(node.peer().role(), Some(&**node.peer())) as u32,
             interfaces: node.get_supported_interfaces(),
             attributes: node.get_attributes(),
         }

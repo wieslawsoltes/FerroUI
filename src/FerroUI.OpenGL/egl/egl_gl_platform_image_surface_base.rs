@@ -6,11 +6,11 @@ use crate::gl_consts::{
 };
 use crate::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderingSession};
 use crate::{GlInterface, IGlContext, OpenGlError};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPlatformGraphicsContext, PlatformRenderTargetState, RenderTargetError, RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::{PixelSize, RenderTargetCorruptedError};
+use ferroui_rendering_contracts::reactive::IDisposable;
+use ferroui_rendering_contracts::{PixelSize, RenderTargetCorruptedError};
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;

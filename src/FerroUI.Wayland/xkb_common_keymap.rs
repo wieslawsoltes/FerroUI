@@ -221,7 +221,7 @@ mod tests {
     // pass without checking anything where it is missing.
     use super::*;
     use crate::xkb_key_transform::XkbKeyTransform;
-    use ferroui_base::input::{Key, PhysicalKey};
+    use ferroui_windowing_contracts::input::{Key, PhysicalKey};
 
     /// A keymap of two layouts, written out so that no rules have to be found: "a" and "q" on
     /// the first, Cyrillic letters on the second.

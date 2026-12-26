@@ -16,7 +16,7 @@ use ferroui_controls::{
     AppBuilder, Application, Button, ComboBox, Control, ShutdownMode, Window,
 };
 use ferroui_fonts_inter::AppBuilderExtension;
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };
@@ -297,7 +297,7 @@ fn sample_tab_selector_switches_live_browser_and_fluent_without_replacing_layout
             input::{MouseButton, RawInputModifiers},
             Point,
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let app = Application::current().unwrap();
         let baseline_styles = app.styles().count();
         let model = MainWindowViewModel::new();

@@ -7,8 +7,8 @@
 //! `src/ibustypes.h`. They are hints to the input method; they never validate or mask the text.
 
 use super::ibus_enums::{IBusInputHints as Hints, IBusInputPurpose as Purpose};
-use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
-use ferroui_base::input::InputScopeNameValue as Scope;
+use ferroui_windowing_contracts::input::text_input::{TextInputContentType, TextInputOptionsData};
+use ferroui_windowing_contracts::input::InputScopeNameValue as Scope;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct IBusInputOptions {
@@ -19,7 +19,7 @@ pub(crate) struct IBusInputOptions {
 impl IBusInputOptions {
     /// The content type of `options` and the first input scope of the owner (`scope`), which
     /// wins over the content type.
-    pub(crate) fn from_options(options: &TextInputOptions, scope: Option<Scope>) -> Self {
+    pub(crate) fn from_options(options: &TextInputOptionsData, scope: Option<Scope>) -> Self {
         let purpose = scope.map_or_else(
             || match options.content_type {
                 TextInputContentType::Normal | TextInputContentType::Social | TextInputContentType::Search => {
@@ -136,7 +136,7 @@ fn purpose_for_scope(scope: Scope) -> Purpose {
 mod tests {
     use super::*;
 
-    fn wire(options: &TextInputOptions, scope: Option<Scope>) -> (u32, u32) {
+    fn wire(options: &TextInputOptionsData, scope: Option<Scope>) -> (u32, u32) {
         IBusInputOptions::from_options(options, scope).wire_value()
     }
 
@@ -187,13 +187,13 @@ mod tests {
         ];
         assert_eq!(Scope::ALL.len(), purposes.len());
         for (scope, expected) in Scope::ALL.into_iter().zip(purposes) {
-            assert_eq!(wire(&TextInputOptions::default(), Some(scope)).0, expected, "{scope:?}");
+            assert_eq!(wire(&TextInputOptionsData::default(), Some(scope)).0, expected, "{scope:?}");
         }
     }
 
     #[test]
     fn ibus_input_scope_wins_over_the_content_type_and_without_one_the_content_type_is_mapped() {
-        let mut options = TextInputOptions { content_type: TextInputContentType::Email, ..Default::default() };
+        let mut options = TextInputOptionsData { content_type: TextInputContentType::Email, ..Default::default() };
         assert_eq!(wire(&options, Some(Scope::Digits)), (2, 0));
         assert_eq!(wire(&options, Some(Scope::Default)), (0, 0));
         assert_eq!(wire(&options, None), (6, 0));
@@ -206,22 +206,22 @@ mod tests {
     #[test]
     fn ibus_input_scope_privacy_survives_keyboard_overrides_and_suppresses_learning_hints() {
         for content_type in [TextInputContentType::Password, TextInputContentType::Pin] {
-            let options = TextInputOptions { content_type, show_suggestions: Some(true), ..Default::default() };
+            let options = TextInputOptionsData { content_type, show_suggestions: Some(true), ..Default::default() };
             assert_eq!(wire(&options, Some(Scope::Text)), (0, (Hints::PRIVATE | Hints::NO_SPELLCHECK).bits()));
         }
         for scope in [Scope::Password, Scope::AlphanumericPin, Scope::NumericPin, Scope::NumericPassword] {
-            let options = TextInputOptions { show_suggestions: Some(true), ..Default::default() };
+            let options = TextInputOptionsData { show_suggestions: Some(true), ..Default::default() };
             let mapped = IBusInputOptions::from_options(&options, Some(scope));
             assert!(mapped.hints.contains(Hints::PRIVATE | Hints::NO_SPELLCHECK));
             assert!(!mapped.hints.intersects(Hints::SPELLCHECK | Hints::WORD_COMPLETION));
         }
-        let options = TextInputOptions { is_sensitive: true, ..Default::default() };
+        let options = TextInputOptionsData { is_sensitive: true, ..Default::default() };
         assert_eq!(wire(&options, Some(Scope::EmailSmtpAddress)), (6, (Hints::PRIVATE | Hints::NO_SPELLCHECK).bits()));
     }
 
     #[test]
     fn ibus_input_scope_suggestion_case_and_emoji_hints_remain_independent() {
-        let mut options = TextInputOptions {
+        let mut options = TextInputOptionsData {
             lowercase: true,
             uppercase: true,
             auto_capitalization: true,

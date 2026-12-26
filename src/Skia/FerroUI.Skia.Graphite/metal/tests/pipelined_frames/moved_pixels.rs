@@ -3,7 +3,7 @@
 //! and no texture that is made anew. When they may be moved is decided by the compositor, whose tests are in `FerroUI.Base`.
 
 use super::*;
-use ferroui_base::platform::{IDrawingContextLayerImpl, LtrbPixelRect, MovedPixels};
+use ferroui_rendering_contracts::platform::{IDrawingContextLayerImpl, LtrbPixelRect, MovedPixels};
 
 const MODES: [SkiaFramePipelining; 2] = [SkiaFramePipelining::Adaptive, SkiaFramePipelining::On];
 

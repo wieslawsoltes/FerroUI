@@ -12,19 +12,19 @@
 
 use crate::gpu::{Gpu, GpuTexture};
 use crate::shared_frame::ProGpuSharedFrameBitmap;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IExternalObjectsRenderInterfaceContextFeature, IPlatformHandle, IPlatformRenderInterfaceImportedImage,
     IPlatformRenderInterfaceImportedObject, IPlatformRenderInterfaceImportedSemaphore,
     PlatformGraphicsContextLostError, PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
     SharedBitmapImpl,
 };
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::rendering::composition::frames::{
     DeviceIdentity, FrameAlpha, FrameColor, FrameError, FrameFormat, FrameLease,
 };
-use ferroui_base::rendering::composition::{
+use ferroui_rendering_contracts::rendering::composition::{
     CompositionGpuImportedImageSynchronizationCapabilities, ICompositionImportableSharedGpuContextImage,
 };
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_metal::{IMetalExternalObjectsFeature, IMetalExternalTexture, IMetalSharedEvent};
 use progpu_native_sys::webgpu::{
     WGPUTextureFormat_BGRA8Unorm, WGPUTextureFormat_RGBA8Unorm, WGPUTextureUsage_TextureBinding,

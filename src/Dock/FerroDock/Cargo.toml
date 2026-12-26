@@ -67,6 +67,7 @@ ferroui-base = { workspace = true, features = ["full-reflection"] }
 ferroui-build-scan.workspace = true
 ferroui-fonts-inter.workspace = true
 ferroui-headless = { workspace = true, features = ["testing"] }
+ferroui-platform-integration = { workspace = true, features = ["headless", "headless-harfbuzz"] }
 ferroui-reactive.workspace = true
 ferroui-themes-fluent.workspace = true
 ferroui-themes-simple.workspace = true

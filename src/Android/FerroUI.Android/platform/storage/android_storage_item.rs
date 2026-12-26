@@ -194,15 +194,15 @@ mod imp {
     use crate::interop::natives::sdk_int;
     use crate::platform::platform_support::check_permission;
     use crate::platform::storage::android_storage_provider::{all_mime_type, ANDROID_KEY};
-    use ferroui_base::input::LocalBoxFuture;
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::storage::file_io::StorageBookmarkHelper;
-    use ferroui_base::platform::storage::{
+    use ferroui_windowing_contracts::input::LocalBoxFuture;
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_windowing_contracts::storage::file_io::StorageBookmarkHelper;
+    use ferroui_windowing_contracts::storage::{
         IStorageBookmarkFile, IStorageBookmarkFolder, IStorageBookmarkItem, IStorageFile, IStorageFolder,
         IStorageItem, StorageItemProperties,
     };
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::utilities::UriRef;
+    use ferroui_platform_core::IDisposable;
+    use ferroui_platform_core::utilities::UriRef;
     use std::any::Any;
     use std::cell::RefCell;
     use std::fmt::Display;

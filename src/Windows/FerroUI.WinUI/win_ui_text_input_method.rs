@@ -59,8 +59,8 @@ mod imp {
     use crate::interop::*;
     use ferroui_base::input::raw::{IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawTextInputEventArgs};
     use ferroui_base::input::text_input::{
-        ITextInputMethodImpl, TextInputMethodClient, TextInputMethodComposition, TextInputMethodConnection, TextInputMethodEdit,
-        TextInputMethodError, TextInputMethodState, TextInputOptions, TextSelection,
+        ITextInputMethodClient, ITextInputMethodImpl, TextInputMethodComposition, TextInputMethodConnection, TextInputMethodEdit,
+        TextInputMethodError, TextInputMethodState, TextInputOptionsData, TextSelection,
     };
     use ferroui_base::input::{IInputDevice, IInputRoot, IKeyboardDevice, Key, KeyDeviceType, PhysicalKey, RawInputModifiers};
     use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
@@ -85,7 +85,7 @@ mod imp {
         edit_context: RefCell<Option<ComPtr<ICoreTextEditContext>>>,
         /// The options and input scopes of a client of the exact-edit connection.
         input_options: CoreTextInputOptions,
-        client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
+        client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
         /// The subscriptions to the events of the client.
         client_events: RefCell<Vec<Subscription>>,
         has_focus: Cell<bool>,
@@ -564,7 +564,7 @@ mod imp {
     }
 
     impl ITextInputMethodImpl for WinUITextInputMethod {
-        fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+        fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
             // Client accessors, subscriptions and native calls can synchronously
             // install another client: every step below ends once that happened.
             let generation = self.client_generation.get().wrapping_add(1);
@@ -572,8 +572,13 @@ mod imp {
             if self.exact_client.get() && self.is_composing.get() {
                 let old = self.client.borrow().clone();
                 let suppression = FlagGuard::set(&self.suppress_client_echo);
-                if let Some(editing) = old.as_ref().and_then(|old| old.input_method_editing()) {
-                    let _ = editing.cancel_composition();
+                if let Some(old_ui) = old
+                    .as_ref()
+                    .and_then(|old| ferroui_base::input::text_input::unwrap_text_input_method_client(&**old))
+                {
+                    if let Some(editing) = old_ui.input_method_editing() {
+                        let _ = editing.cancel_composition();
+                    }
                 }
                 drop(suppression);
                 if generation != self.client_generation.get() {
@@ -586,7 +591,10 @@ mod imp {
             }
 
             // Stage the client's connection without borrowing the adapter.
-            let connection = client.as_ref().and_then(|client| client.input_method_connection());
+            let connection = client
+                .as_ref()
+                .and_then(|client| ferroui_base::input::text_input::unwrap_text_input_method_client(&**client))
+                .and_then(|client| client.input_method_connection());
             if generation != self.client_generation.get() {
                 return;
             }
@@ -670,7 +678,7 @@ mod imp {
             }
         }
 
-        fn set_options(&self, options: &TextInputOptions) {
+        fn set_options(&self, options: &TextInputOptionsData) {
             // The manager publishes a new owner's options before it installs the
             // owner's client; they are kept for a connection client (`set_client`).
             // The options of the installed connection client apply with its input

@@ -303,6 +303,7 @@ ferro_markup_type!(struct RoundedRect {
 // FerroUI.Media
 
 ferro_markup_type!(struct Color {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Color],
     parse: Color::parse,
@@ -321,6 +322,7 @@ ferro_markup_type!(struct Color {
 });
 
 ferro_markup_type!(struct HslColor {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [HslColor],
     parse: HslColor::parse,
@@ -342,6 +344,7 @@ ferro_markup_type!(struct HslColor {
 });
 
 ferro_markup_type!(struct HsvColor {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [HsvColor],
     parse: HsvColor::parse,
@@ -365,6 +368,7 @@ ferro_markup_type!(struct HsvColor {
 // An enumeration in the managed original (any weight from 1 to 999 is a
 // value of it); the named weights are its members.
 ferro_markup_type!(struct FontWeight {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [FontWeight],
     parse: |s: &str| s.parse::<FontWeight>(),
@@ -392,6 +396,7 @@ ferro_markup_type!(struct FontWeight {
 });
 
 ferro_markup_type!(class FontFamily {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [FontFamily, Option<FontFamily>],
     parse: FontFamily::parse,
@@ -410,6 +415,7 @@ ferro_markup_type!(class FontFamily {
 });
 
 ferro_markup_type!(class FontFeature {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [FontFeature, Option<FontFeature>],
     parse: |s: &str| Ok::<_, FormatError>(FontFeature::parse(s)),
@@ -425,6 +431,7 @@ ferro_markup_type!(class FontFeatureCollection {
 });
 
 ferro_markup_type!(class FontVariationSettings {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [FontVariationSettings, Option<FontVariationSettings>],
     parse: FontVariationSettings::parse,
@@ -452,7 +459,13 @@ ferro_markup_type!(static TextDecorations {
     ],
 });
 
+ferro_markup_enum!(
+    TextLineBounds { Full: 0, TrimToCapHeight: 1, TrimToBaseline: 2, Tight: 3 },
+    { external_styled: true, namespace: "FerroUI.Media" }
+);
+
 ferro_markup_type!(struct BoxShadow {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [BoxShadow],
     parse: BoxShadow::parse,
@@ -468,6 +481,7 @@ ferro_markup_type!(struct BoxShadow {
 });
 
 ferro_markup_type!(struct BoxShadows {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [BoxShadows],
     parse: BoxShadows::parse,
@@ -477,6 +491,7 @@ ferro_markup_type!(struct BoxShadows {
 // FerroUI.Input
 
 ferro_markup_type!(class KeyGesture {
+    external_fns: true,
     namespace: "FerroUI.Input",
     handles: [KeyGesture, Option<KeyGesture>],
     parse: KeyGesture::parse,
@@ -491,6 +506,7 @@ ferro_markup_type!(class KeyGesture {
 });
 
 ferro_markup_type!(class Cursor {
+    external_fns: true,
     this: Rc<Cursor>,
     namespace: "FerroUI.Input",
     handles: [Rc<Cursor>, Option<Rc<Cursor>>],
@@ -582,6 +598,7 @@ ferro_markup_type!(class ThemeVariant {
 // System
 
 ferro_markup_type!(struct SignedDuration as "TimeSpan" {
+    external_fns: true,
     namespace: "System",
     handles: [SignedDuration],
     parse: SignedDuration::parse,
@@ -601,6 +618,7 @@ ferro_markup_type!(struct SignedDuration as "TimeSpan" {
 
 // The dates of the runtime library, written in the invariant culture.
 ferro_markup_type!(struct DateTime {
+    external_fns: true,
     namespace: "System",
     handles: [DateTime],
     parse: |s: &str| DateTime::parse(s, &CultureInfo::invariant_culture()),
@@ -636,6 +654,7 @@ ferro_markup_type!(struct DateTime {
 });
 
 ferro_markup_type!(struct DateTimeOffset {
+    external_fns: true,
     namespace: "System",
     handles: [DateTimeOffset],
     parse: |s: &str| DateTimeOffset::parse(s, &CultureInfo::invariant_culture()),
@@ -645,6 +664,7 @@ ferro_markup_type!(struct DateTimeOffset {
 // The culture of the runtime library. Its conversion from text is the one of the converter
 // of the `ConverterCulture` property of the bindings: an IETF language tag.
 ferro_markup_type!(class CultureInfo {
+    external_fns: true,
     namespace: "System.Globalization",
     handles: [CultureInfo, Option<CultureInfo>],
     parse: CultureInfoIetfLanguageTagConverter::convert_from,
@@ -658,6 +678,7 @@ ferro_markup_type!(class CultureInfo {
 });
 
 ferro_markup_type!(class Uri {
+    external_fns: true,
     namespace: "System",
     handles: [Uri, Option<Uri>],
     parse: |s: &str| Uri::new(s, UriKind::RelativeOrAbsolute),
@@ -666,6 +687,78 @@ ferro_markup_type!(class Uri {
         try (String, UriKind) => |uri: String, kind: UriKind| Uri::new(&uri, kind),
     ],
 });
+
+
+ferro_markup_type!(struct Decimal {
+    external_fns: true,
+    namespace: "System",
+    handles: [Decimal],
+    parse: Decimal::parse,
+    constructors: [() => Decimal::default],
+});
+
+pub(crate) fn register_decimal_value_type() {
+    use crate::data::core::ValueTypes;
+    ValueTypes::register_display::<Decimal>();
+    ValueTypes::register_nullable::<Decimal>();
+    ValueTypes::register_parse::<Decimal>(|s| Decimal::parse(s).ok());
+    ValueTypes::register_conversion::<String, Option<Decimal>>(|s| Decimal::parse(s).ok().map(Some));
+    ValueTypes::register_conversion::<&'static str, Decimal>(|s| Decimal::parse(s).ok());
+    ValueTypes::register_conversion::<&'static str, Option<Decimal>>(|s| Decimal::parse(s).ok().map(Some));
+
+    macro_rules! integers {
+        ($($ty:ty),*) => {
+            $(
+                ValueTypes::register_conversion::<$ty, Decimal>(|v| Some(Decimal::from(*v)));
+                ValueTypes::register_conversion::<$ty, Option<Decimal>>(|v| Some(Some(Decimal::from(*v))));
+            )*
+        };
+    }
+    integers!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize);
+
+    ValueTypes::register_conversion::<f64, Decimal>(|v| Decimal::try_from_f64(*v));
+    ValueTypes::register_conversion::<f64, Option<Decimal>>(|v| Decimal::try_from_f64(*v).map(Some));
+    ValueTypes::register_conversion::<f32, Decimal>(|v| Decimal::try_from_f32(*v));
+    ValueTypes::register_conversion::<f32, Option<Decimal>>(|v| Decimal::try_from_f32(*v).map(Some));
+    ValueTypes::register_conversion::<Decimal, f64>(|v| Some(v.to_f64()));
+    ValueTypes::register_conversion::<Decimal, Option<f64>>(|v| Some(Some(v.to_f64())));
+    ValueTypes::register_conversion::<Decimal, f32>(|v| Some(v.to_f32()));
+    ValueTypes::register_conversion::<Decimal, Option<f32>>(|v| Some(Some(v.to_f32())));
+
+    macro_rules! to_integers {
+        ($($ty:ty),*) => {
+            $(
+                ValueTypes::register_conversion::<Decimal, $ty>(|v| <$ty>::try_from(v.round_to_integer()).ok());
+                ValueTypes::register_conversion::<Decimal, Option<$ty>>(|v| {
+                    <$ty>::try_from(v.round_to_integer()).ok().map(Some)
+                });
+            )*
+        };
+    }
+    to_integers!(i8, i16, i32, i64, u8, u16, u32, u64, isize, usize);
+}
+
+ferro_markup_enum!(flags NumberStyles {
+    None = NumberStyles::NONE => 0x0000,
+    AllowLeadingWhite = NumberStyles::ALLOW_LEADING_WHITE => 0x0001,
+    AllowTrailingWhite = NumberStyles::ALLOW_TRAILING_WHITE => 0x0002,
+    AllowLeadingSign = NumberStyles::ALLOW_LEADING_SIGN => 0x0004,
+    AllowTrailingSign = NumberStyles::ALLOW_TRAILING_SIGN => 0x0008,
+    AllowParentheses = NumberStyles::ALLOW_PARENTHESES => 0x0010,
+    AllowDecimalPoint = NumberStyles::ALLOW_DECIMAL_POINT => 0x0020,
+    AllowThousands = NumberStyles::ALLOW_THOUSANDS => 0x0040,
+    AllowExponent = NumberStyles::ALLOW_EXPONENT => 0x0080,
+    AllowCurrencySymbol = NumberStyles::ALLOW_CURRENCY_SYMBOL => 0x0100,
+    AllowHexSpecifier = NumberStyles::ALLOW_HEX_SPECIFIER => 0x0200,
+    AllowBinarySpecifier = NumberStyles::ALLOW_BINARY_SPECIFIER => 0x0400,
+    Integer = NumberStyles::INTEGER => 0x0007,
+    HexNumber = NumberStyles::HEX_NUMBER => 0x0203,
+    BinaryNumber = NumberStyles::BINARY_NUMBER => 0x0403,
+    Number = NumberStyles::NUMBER => 0x006F,
+    Float = NumberStyles::FLOAT => 0x00A7,
+    Currency = NumberStyles::CURRENCY => 0x017F,
+    Any = NumberStyles::ANY => 0x01FF,
+}, { external_styled: true, namespace: "System.Globalization" });
 
 /// The types declared in this file.
 pub(super) const TYPES: &[&MarkupType] = &[

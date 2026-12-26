@@ -1,0 +1,399 @@
+//! Multi-backend standalone [`Renderer`] orchestrating 2D drawing, font lookup,
+//! text shaping, offscreen targets, and native surfaces with zero UI framework deps.
+
+use crate::error::{RenderError, Result};
+use crate::paint::PathBuilder;
+use crate::target::{OffscreenTarget, Surface};
+use ferroui_geometry::{PixelSize, Point, Vector};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::IPlatformGraphics;
+use ferroui_platform_core::utilities::ReadOnlyMemory;
+use ferroui_rendering_contracts::media::text_formatting::TextShaperOptions;
+use ferroui_rendering_contracts::media::{FontSimulations, FontStretch, FontStyle, FontWeight, GlyphTypeface};
+use ferroui_rendering_contracts::{
+    IFontManagerImpl, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
+    ITextShaperImpl,
+};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::io::Cursor;
+use std::rc::Rc;
+use std::sync::Arc;
+
+/// Identifies which 2D rendering backend powers a [`Renderer`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RenderBackendKind {
+    /// Pure-Rust Vello CPU rasterizer (`ferroui-vello` default).
+    VelloCpu,
+    /// Pure-Rust Vello GPU / hybrid renderer (`ferroui-vello`).
+    Vello,
+    /// Google Skia renderer (`ferroui-skia`).
+    Skia,
+    /// Apple Quartz / CoreGraphics / CoreText renderer (`ferroui-quartz`).
+    Quartz,
+    /// Windows Direct2D / DirectWrite renderer (`ferroui-direct2d`).
+    Direct2D,
+    /// Caller-provided custom [`IPlatformRenderInterface`].
+    Custom,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct TypefaceCacheKey {
+    family: Option<String>,
+    style: FontStyle,
+    weight: i32,
+    stretch: i32,
+}
+
+struct RendererInner {
+    kind: RenderBackendKind,
+    render_interface: Rc<dyn IPlatformRenderInterface>,
+    font_manager: Rc<dyn IFontManagerImpl>,
+    text_shaper: Option<Rc<dyn ITextShaperImpl>>,
+    platform_graphics: Option<Arc<dyn IPlatformGraphics>>,
+    backend_context: RefCell<Option<Rc<dyn IPlatformRenderInterfaceContext>>>,
+    typeface_cache: RefCell<HashMap<TypefaceCacheKey, Rc<GlyphTypeface>>>,
+}
+
+/// Standalone 2D renderer handle (cheaply cloneable via internal `Rc`).
+///
+/// Supports Vello CPU/GPU, Skia, Apple Quartz, Windows Direct2D, HarfBuzz text shaping,
+/// offscreen PNG targets, native surfaces (including optional `ferroui-window::Window`
+/// integration), and direct escape hatches to FerroUI's Layer 2 contracts.
+#[derive(Clone)]
+pub struct Renderer {
+    inner: Rc<RendererInner>,
+}
+
+impl Renderer {
+    /// Auto-selects the first enabled rendering backend (`vello-cpu` / `vello` -> `skia`
+    /// -> `quartz` -> `direct2d`) with default options and zero global locator state.
+    pub fn new() -> Result<Self> {
+        #[cfg(feature = "vello-cpu")]
+        {
+            return Ok(Self::vello_cpu());
+        }
+        #[cfg(all(not(feature = "vello-cpu"), feature = "skia"))]
+        {
+            return Ok(Self::skia(ferroui_skia::SkiaOptions::default()));
+        }
+        #[cfg(all(
+            not(feature = "vello-cpu"),
+            not(feature = "skia"),
+            feature = "quartz",
+            any(target_os = "macos", target_os = "ios")
+        ))]
+        {
+            return Ok(Self::quartz());
+        }
+        #[cfg(all(
+            not(feature = "vello-cpu"),
+            not(feature = "skia"),
+            not(all(feature = "quartz", any(target_os = "macos", target_os = "ios"))),
+            feature = "direct2d",
+            windows
+        ))]
+        {
+            return Ok(Self::direct2d());
+        }
+        #[allow(unreachable_code)]
+        Err(RenderError::NoBackendEnabled)
+    }
+
+    /// Creates a standalone pure-Rust Vello CPU renderer paired with HarfBuzz (when enabled).
+    #[cfg(feature = "vello-cpu")]
+    pub fn vello_cpu() -> Self {
+        let mut opts = ferroui_vello::VelloOptions::default();
+        opts.rendering_modes = [Some(ferroui_vello::VelloRenderingMode::Cpu), None, None];
+        let (render_interface, font_manager) = ferroui_vello::VelloPlatform::create_standalone(opts);
+        Self::from_parts(
+            RenderBackendKind::VelloCpu,
+            render_interface,
+            font_manager,
+            default_harfbuzz_shaper(),
+            None,
+        )
+    }
+
+    /// Creates a standalone Vello renderer with explicit [`ferroui_vello::VelloOptions`].
+    #[cfg(feature = "vello-cpu")]
+    pub fn vello(options: ferroui_vello::VelloOptions) -> Self {
+        let is_cpu_only = options
+            .rendering_modes
+            .iter()
+            .flatten()
+            .all(|m| *m == ferroui_vello::VelloRenderingMode::Cpu);
+        let (render_interface, font_manager) = ferroui_vello::VelloPlatform::create_standalone(options);
+        Self::from_parts(
+            if is_cpu_only { RenderBackendKind::VelloCpu } else { RenderBackendKind::Vello },
+            render_interface,
+            font_manager,
+            default_harfbuzz_shaper(),
+            None,
+        )
+    }
+
+    /// Creates a standalone Skia renderer with explicit [`ferroui_skia::SkiaOptions`].
+    #[cfg(feature = "skia")]
+    pub fn skia(options: ferroui_skia::SkiaOptions) -> Self {
+        let (render_interface, font_manager) = ferroui_skia::SkiaPlatform::create_standalone(options);
+        Self::from_parts(
+            RenderBackendKind::Skia,
+            render_interface,
+            font_manager,
+            default_harfbuzz_shaper(),
+            None,
+        )
+    }
+
+    /// Creates a standalone Apple Quartz / CoreText renderer.
+    #[cfg(all(feature = "quartz", any(target_os = "macos", target_os = "ios")))]
+    pub fn quartz() -> Self {
+        let (render_interface, font_manager, text_shaper) = ferroui_quartz::QuartzRenderInterface::create_standalone();
+        Self::from_parts(RenderBackendKind::Quartz, render_interface, font_manager, Some(text_shaper), None)
+    }
+
+    /// Creates a standalone Windows Direct2D / DirectWrite renderer.
+    #[cfg(all(feature = "direct2d", windows))]
+    pub fn direct2d() -> Self {
+        let (render_interface, font_manager, text_shaper) =
+            ferroui_direct2d::Direct2DRenderInterface::create_standalone();
+        Self::from_parts(RenderBackendKind::Direct2D, render_interface, font_manager, Some(text_shaper), None)
+    }
+
+    /// Constructs a [`Renderer`] from raw Layer 2 contract implementations with zero global state.
+    pub fn from_parts(
+        kind: RenderBackendKind,
+        render_interface: Rc<dyn IPlatformRenderInterface>,
+        font_manager: Rc<dyn IFontManagerImpl>,
+        text_shaper: Option<Rc<dyn ITextShaperImpl>>,
+        platform_graphics: Option<Arc<dyn IPlatformGraphics>>,
+    ) -> Self {
+        Self {
+            inner: Rc::new(RendererInner {
+                kind,
+                render_interface,
+                font_manager,
+                text_shaper,
+                platform_graphics,
+                backend_context: RefCell::new(None),
+                typeface_cache: RefCell::new(HashMap::new()),
+            }),
+        }
+    }
+
+    /// Returns a cloned [`Renderer`] bound to an explicit [`IPlatformGraphics`] GPU provider.
+    pub fn with_platform_graphics(&self, graphics: Arc<dyn IPlatformGraphics>) -> Self {
+        Self::from_parts(
+            self.inner.kind,
+            self.inner.render_interface.clone(),
+            self.inner.font_manager.clone(),
+            self.inner.text_shaper.clone(),
+            Some(graphics),
+        )
+    }
+
+    /// Identifies the active rendering backend.
+    pub fn backend_kind(&self) -> RenderBackendKind {
+        self.inner.kind
+    }
+
+    /// Creates an offscreen 2D render target of `width × height` pixels at 96 DPI.
+    pub fn create_offscreen(&self, width: u32, height: u32) -> OffscreenTarget {
+        self.create_offscreen_with_dpi(
+            PixelSize::new(width.max(1) as i32, height.max(1) as i32),
+            Vector::new(96.0, 96.0),
+        )
+    }
+
+    /// Creates an offscreen 2D render target with explicit pixel dimensions and DPI.
+    pub fn create_offscreen_with_dpi(&self, size: PixelSize, dpi: Vector) -> OffscreenTarget {
+        let bitmap = self.inner.render_interface.create_render_target_bitmap(size, dpi);
+        OffscreenTarget::new(bitmap, self.clone())
+    }
+
+    /// Creates a presentable [`Surface`] over native platform render surfaces.
+    pub fn create_surface(
+        &self,
+        surfaces: &[Arc<dyn IPlatformRenderSurface>],
+        physical_size: PixelSize,
+        scale_factor: f64,
+    ) -> Surface {
+        let ctx = self.backend_context();
+        let target = ctx.create_render_target(surfaces);
+        Surface::new(target, self.clone(), physical_size, scale_factor)
+    }
+
+    /// Creates a presentable [`Surface`] directly for a standalone [`ferroui_window::Window`].
+    #[cfg(feature = "window")]
+    pub fn create_window_surface(&self, window: &ferroui_window::Window) -> Surface {
+        let surfaces = window.render_surfaces();
+        self.create_surface(&surfaces, window.physical_size(), window.scale_factor())
+    }
+
+    /// Builds an immutable vector geometry using [`PathBuilder`].
+    pub fn build_path(&self, build: impl FnOnce(&mut PathBuilder)) -> Arc<dyn IGeometryImpl> {
+        let mut builder = PathBuilder::new(self.inner.render_interface.create_stream_geometry_builder(None));
+        build(&mut builder);
+        builder.finish()
+    }
+
+    /// Loads an OpenType/TrueType [`GlyphTypeface`] directly from in-memory font bytes.
+    pub fn load_font_bytes(&self, bytes: &[u8]) -> Result<Rc<GlyphTypeface>> {
+        let mut cursor = Cursor::new(bytes);
+        let platform_typeface = self
+            .inner
+            .font_manager
+            .try_create_glyph_typeface_from_stream(&mut cursor, FontSimulations::None)
+            .ok_or_else(|| RenderError::FontLoadFailed("font manager could not decode font stream".to_string()))?;
+        GlyphTypeface::new(platform_typeface, FontSimulations::None)
+            .map_err(|err| RenderError::FontLoadFailed(format!("{err:?}")))
+    }
+
+    /// Resolves and caches a system [`GlyphTypeface`] by family name (or platform default when `None`).
+    pub fn resolve_typeface(
+        &self,
+        family: Option<&str>,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Result<Rc<GlyphTypeface>> {
+        let key = TypefaceCacheKey {
+            family: family.map(str::to_string),
+            style,
+            weight: weight.value(),
+            stretch: stretch as i32,
+        };
+        if let Some(cached) = self.inner.typeface_cache.borrow().get(&key) {
+            return Ok(cached.clone());
+        }
+
+        let family_name = family
+            .map(str::to_string)
+            .unwrap_or_else(|| self.inner.font_manager.get_default_font_family_name());
+
+        let platform_typeface = self
+            .inner
+            .font_manager
+            .try_create_glyph_typeface(&family_name, style, weight, stretch)
+            .or_else(|| {
+                let fallback = self.inner.font_manager.get_default_font_family_name();
+                self.inner
+                    .font_manager
+                    .try_create_glyph_typeface(&fallback, style, weight, stretch)
+            })
+            .or_else(|| {
+                self.inner
+                    .font_manager
+                    .try_match_character('A' as i32, style, weight, stretch, Some(&family_name), None)
+            })
+            .or_else(|| {
+                self.inner
+                    .font_manager
+                    .try_match_character('A' as i32, style, weight, stretch, None, None)
+            })
+            .ok_or_else(|| RenderError::FontNotFound(family_name.clone()))?;
+
+        let glyph_typeface = GlyphTypeface::new(platform_typeface, FontSimulations::None)
+            .map_err(|err| RenderError::FontLoadFailed(format!("{err:?}")))?;
+        self.inner
+            .typeface_cache
+            .borrow_mut()
+            .insert(key, glyph_typeface.clone());
+        Ok(glyph_typeface)
+    }
+
+    /// Shapes `text` into a backend [`IGlyphRunImpl`] ready for drawing.
+    pub fn shape_glyph_run(
+        &self,
+        text: &str,
+        typeface: &Rc<GlyphTypeface>,
+        font_size: f64,
+        baseline_origin: Point,
+        letter_spacing: f64,
+    ) -> Result<Arc<dyn IGlyphRunImpl>> {
+        let shaper = self
+            .inner
+            .text_shaper
+            .as_ref()
+            .ok_or(RenderError::TextShapingUnavailable)?;
+        let _ = typeface.text_shaper_typeface_with(&**shaper);
+        let utf16: Vec<u16> = text.encode_utf16().collect();
+        let memory = ReadOnlyMemory::new(utf16.into());
+        let options = TextShaperOptions::with_all(
+            typeface.clone(),
+            font_size,
+            0,
+            None,
+            0.0,
+            letter_spacing,
+            None,
+        );
+        let shaped = shaper.shape_text(&memory, &options);
+        let run = self.inner.render_interface.create_glyph_run(
+            typeface,
+            font_size,
+            &shaped.glyph_infos(),
+            baseline_origin,
+        );
+        Ok(run)
+    }
+
+    /// Lazily creates or returns the cached [`IPlatformRenderInterfaceContext`].
+    pub fn backend_context(&self) -> Rc<dyn IPlatformRenderInterfaceContext> {
+        let mut slot = self.inner.backend_context.borrow_mut();
+        if let Some(existing) = slot.as_ref() {
+            if !existing.is_lost() {
+                return existing.clone();
+            }
+        }
+        let gfx_ctx = self.inner.platform_graphics.as_ref().map(|g| g.get_shared_context());
+        let created = self.inner.render_interface.create_backend_context(gfx_ctx);
+        *slot = Some(created.clone());
+        created
+    }
+
+    /// Escape hatch exposing the underlying [`IPlatformRenderInterface`].
+    pub fn render_interface(&self) -> &Rc<dyn IPlatformRenderInterface> {
+        &self.inner.render_interface
+    }
+
+    /// Escape hatch exposing the underlying [`IFontManagerImpl`].
+    pub fn font_manager(&self) -> &Rc<dyn IFontManagerImpl> {
+        &self.inner.font_manager
+    }
+
+    /// Escape hatch exposing the active [`ITextShaperImpl`], if any.
+    pub fn text_shaper(&self) -> Option<&Rc<dyn ITextShaperImpl>> {
+        self.inner.text_shaper.as_ref()
+    }
+
+    /// Escape hatch exposing the attached [`IPlatformGraphics`], if any.
+    pub fn platform_graphics(&self) -> Option<&Arc<dyn IPlatformGraphics>> {
+        self.inner.platform_graphics.as_ref()
+    }
+}
+
+#[cfg(feature = "vello-cpu")]
+fn default_harfbuzz_shaper() -> Option<Rc<dyn ITextShaperImpl>> {
+    #[cfg(feature = "harfbuzz")]
+    {
+        Some(ferroui_harfbuzz::HarfBuzzPlatform::create_standalone())
+    }
+    #[cfg(not(feature = "harfbuzz"))]
+    {
+        None
+    }
+}
+
+#[cfg(all(not(feature = "vello-cpu"), feature = "skia"))]
+fn default_harfbuzz_shaper() -> Option<Rc<dyn ITextShaperImpl>> {
+    #[cfg(feature = "harfbuzz")]
+    {
+        Some(ferroui_harfbuzz::HarfBuzzPlatform::create_standalone())
+    }
+    #[cfg(not(feature = "harfbuzz"))]
+    {
+        None
+    }
+}

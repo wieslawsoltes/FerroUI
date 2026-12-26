@@ -20,98 +20,110 @@ use super::transient::rendering::i_wayland_framebuffer_surface::WaylandRenderSur
 use super::transient::rendering::wayland_egl_dma_buf_surface::WaylandEglDmaBufSurface;
 use super::transient::rendering::wayland_egl_wsi_surface::WaylandEglWsiSurface;
 use super::transient::rendering::wayland_framebuffer::WaylandFramebuffer;
-use super::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics;
+use super::transient::rendering::wayland_vulkan_platform_graphics::{
+    WaylandPlatformHandle, WaylandVulkanSurfaceMetrics,
+};
 use super::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurface;
 use super::wayland_dispatch_priority::WaylandDispatchPriority;
-use super::wayland_worker::{with_worker_thread, WaylandWorker, WaylandWorkerThread, WorkerJob, WorkerMarshaller};
+use super::wayland_worker::{WaylandWorker, WaylandWorkerThread, WorkerJob, WorkerMarshaller};
 use crate::wayland_surface_create_result::WaylandSurfaceCreateResult;
-use ferroui_base::input::StandardCursorType;
-use ferroui_base::media::MediaContext;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::IPlatformGraphics;
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::rendering::IRenderLoop;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::IPlatformGraphics;
 use ferroui_linux_common::raw_event_grouping::{AutomaticRawEventGrouperDispatchQueue, IRawEventGrouperDispatchQueue};
+use ferroui_platform_core::IDisposable;
+use ferroui_rendering_contracts::rendering::IRenderLoop;
+use ferroui_windowing_contracts::input::StandardCursorType;
+use ferroui_windowing_contracts::storage::IStorageProviderFactory;
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
+
+/// Optional UI-thread callback that schedules a Wayland worker job alongside a
+/// host compositor commit batch.
+pub type CommitJobDispatcher = Rc<dyn Fn(WorkerJob)>;
 
 /// UI-thread-safe interface to the wayland worker.
 /// UI thread code should use this instead of accessing the worker directly.
 pub struct WaylandWorkerClient {
     worker: Arc<WaylandWorker>,
-    compositor: Rc<Compositor>,
+    commit_dispatcher: Rc<RefCell<Option<CommitJobDispatcher>>>,
+    after_commit_guard: RefCell<Option<Rc<dyn IDisposable>>>,
+    fallback_storage_provider_factory: Option<Rc<dyn IStorageProviderFactory>>,
     input_dispatch_queue: Rc<dyn IRawEventGrouperDispatchQueue>,
     marshaller: WorkerMarshaller,
-    _after_commit: Rc<dyn IDisposable>,
 }
 
 impl WaylandWorkerClient {
-    /// The client of a worker, on the UI thread, with the compositor of the framework.
+    /// Creates a standalone UI-thread client for `worker` (no compositor required).
     pub fn new(worker: Arc<WaylandWorker>) -> Rc<Self> {
-        let render_loop: Arc<dyn IRenderLoop> = worker.render_loop().clone();
-        let graphics: Arc<dyn IPlatformGraphics> = worker.platform_graphics().clone();
-        // `new Compositor(_renderLoop, PlatformGraphics)`: a loop that runs in the background
-        // and no synchronous commits on the UI thread, so the thread that ticks the loop, the
-        // worker, renders.
-        let compositor = Compositor::with_render_thread(
-            render_loop,
-            Some(graphics),
-            false,
-            &MediaContext::instance().scheduler(),
-            Dispatcher::ui_thread(),
-            None,
-            None,
-        );
-        worker.set_server_compositor(compositor.locked_server());
-        if ferroui_base::rendering::FirstFramePipelines::current()
-            == ferroui_base::rendering::FirstFramePipelines::Prewarm
-        {
-            compositor.prepare_render_interface();
-        }
+        Self::with_fallback_storage(worker, None)
+    }
 
-        let after_commit = {
-            let worker = worker.clone();
-            compositor.after_commit(move || worker.on_after_commit()).detach()
-        };
-
+    /// Creates a UI-thread client for `worker` with an optional fallback storage provider factory.
+    pub fn with_fallback_storage(
+        worker: Arc<WaylandWorker>,
+        fallback_storage_provider_factory: Option<Rc<dyn IStorageProviderFactory>>,
+    ) -> Rc<Self> {
+        let commit_dispatcher: Rc<RefCell<Option<CommitJobDispatcher>>> = Rc::new(RefCell::new(None));
         let marshaller: WorkerMarshaller = {
             let worker = worker.clone();
-            let compositor = Rc::downgrade(&compositor);
+            let commit_dispatcher = commit_dispatcher.clone();
             Rc::new(move |job: WorkerJob, priority: WaylandDispatchPriority| {
                 if priority == WaylandDispatchPriority::Oob {
                     worker.post_oob(job);
-                } else if let Some(compositor) = compositor.upgrade() {
-                    Self::post_with_commit_to(&worker, &compositor, job);
+                } else {
+                    let dispatcher = commit_dispatcher.borrow().clone();
+                    if let Some(dispatcher) = dispatcher {
+                        worker.note_pending_server_job();
+                        dispatcher(job);
+                    } else {
+                        worker.post_oob(job);
+                    }
                 }
             })
         };
 
         Rc::new(Self {
             worker,
-            compositor,
+            commit_dispatcher,
+            after_commit_guard: RefCell::new(None),
+            fallback_storage_provider_factory,
             input_dispatch_queue: AutomaticRawEventGrouperDispatchQueue::new(None),
             marshaller,
-            _after_commit: after_commit,
         })
     }
 
-    fn post_with_commit_to(worker: &Arc<WaylandWorker>, compositor: &Rc<Compositor>, job: WorkerJob) {
-        worker.note_pending_server_job();
-        // The job runs on the thread that renders, which is the worker.
-        compositor.post_server_job(
-            move |_| {
-                with_worker_thread(job);
-            },
-            false,
-        );
+    /// Underlying cross-thread Wayland worker handle.
+    pub fn worker(&self) -> &Arc<WaylandWorker> {
+        &self.worker
     }
 
-    pub fn compositor(&self) -> &Rc<Compositor> {
-        &self.compositor
+    /// The render loop driven by the Wayland worker thread.
+    pub fn render_loop(&self) -> Arc<dyn IRenderLoop> {
+        self.worker.render_loop().clone()
+    }
+
+    /// The platform graphics provider of the Wayland worker.
+    pub fn platform_graphics(&self) -> Arc<dyn IPlatformGraphics> {
+        self.worker.platform_graphics().clone()
+    }
+
+    /// Optional fallback storage provider factory configured on [`WaylandPlatformOptions`].
+    pub fn fallback_storage_provider_factory(&self) -> Option<Rc<dyn IStorageProviderFactory>> {
+        self.fallback_storage_provider_factory.clone()
+    }
+
+    /// Attaches a host compositor commit dispatcher (e.g. from `ferroui-platform-integration`)
+    /// so commit-batched Wayland commands run synchronized with compositor commits.
+    pub fn attach_commit_dispatcher(
+        &self,
+        dispatcher: CommitJobDispatcher,
+        after_commit_guard: Option<Rc<dyn IDisposable>>,
+    ) {
+        *self.commit_dispatcher.borrow_mut() = Some(dispatcher);
+        *self.after_commit_guard.borrow_mut() = after_commit_guard;
     }
 
     /// Shared platform-wide input-dispatch queue.
@@ -135,9 +147,10 @@ impl WaylandWorkerClient {
         self.worker.post_oob(Box::new(job));
     }
 
-    /// Posts a callback to the wayland thread batched with the current compositor commit.
+    /// Posts a callback to the wayland thread batched with the current compositor commit
+    /// (or directly out-of-band when running standalone without a compositor).
     pub fn post_with_commit(&self, job: impl FnOnce(&mut WaylandWorkerThread) + Send + 'static) {
-        Self::post_with_commit_to(&self.worker, &self.compositor, Box::new(job));
+        (self.marshaller)(Box::new(job), WaylandDispatchPriority::Normal);
     }
 
     /// Posts a callback to the wayland thread queue out-of-band (bypassing the compositor batch)
@@ -171,7 +184,8 @@ impl WaylandWorkerClient {
 
     /// The render surfaces of a surface of the worker: Vulkan (`VK_KHR_wayland_surface`),
     /// the two surfaces of EGL (the window system integration of the driver, the dmabuf
-    /// swapchain), optional Dawn surface, then the software `wl_shm` framebuffer.
+    /// swapchain), optional Dawn surface, the software `wl_shm` framebuffer, and the
+    /// native `raw-window-handle` 0.6 platform handle surface.
     fn render_surfaces(
         &self,
         id: WSurfaceId,
@@ -179,7 +193,7 @@ impl WaylandWorkerClient {
     ) -> Vec<Arc<dyn IPlatformRenderSurface>> {
         let graphics = self.worker.platform_graphics().clone();
         let mut surfaces: Vec<Arc<dyn IPlatformRenderSurface>> = vec![
-            Arc::new(WaylandVulkanSurface::new(id, graphics.clone(), metrics)),
+            Arc::new(WaylandVulkanSurface::new(id, graphics.clone(), metrics.clone())),
             Arc::new(WaylandEglWsiSurface::new(id, graphics.clone())),
             Arc::new(WaylandEglDmaBufSurface::new(id, graphics.clone())),
         ];
@@ -189,6 +203,7 @@ impl WaylandWorkerClient {
             graphics,
         ));
         surfaces.push(Arc::new(WaylandFramebuffer::new(WaylandRenderSurfaceTarget::Surface(id))));
+        surfaces.push(Arc::new(WaylandPlatformHandle::new(metrics)));
         surfaces
     }
 
@@ -208,9 +223,10 @@ impl WaylandWorkerClient {
         let id = WSurfaceId::new();
         let (basic_init_sender, basic_init_completed) = channel();
         let worker_handle = self.worker.clone();
+        let surface_metrics = metrics.clone();
         // The constructor of a surface of the reference posts its registration out of band.
         self.post_oob(move |worker| {
-            let mut window = WXdgTopLevel::new(id, worker_handle, sink, basic_init_sender);
+            let mut window = WXdgTopLevel::new(id, worker_handle, surface_metrics, sink, basic_init_sender);
             window.set_initial_layer_role(role);
             worker.register_top_level(window);
         });
@@ -248,7 +264,10 @@ impl WaylandWorkerClient {
         let id = WSurfaceId::new();
         let parent = parent.id();
         let worker_handle = self.worker.clone();
-        self.post_oob(move |worker| worker.register_popup(WXdgPopup::new(id, worker_handle, sink, parent)));
+        let surface_metrics = metrics.clone();
+        self.post_oob(move |worker| {
+            worker.register_popup(WXdgPopup::new(id, worker_handle, surface_metrics, sink, parent));
+        });
 
         let render_surfaces = self.render_surfaces(id, metrics);
 

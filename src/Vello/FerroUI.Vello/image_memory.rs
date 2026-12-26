@@ -12,7 +12,7 @@
 //! - Pure-CPU separable pre-filtered resampler (`resample_rgba_premul`) eliminating
 //!   `VelloCpuSceneSink` / `RenderContext` overhead from `scale_image` & `decode_to_width`.
 
-use ferroui_base::media::imaging::BitmapInterpolationMode;
+use ferroui_rendering_contracts::media::imaging::BitmapInterpolationMode;
 use std::collections::{HashMap, VecDeque};
 
 /// 1px extruded border halo on every side of each atlas tile (prevents bilinear edge bleed

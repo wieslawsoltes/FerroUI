@@ -17,7 +17,7 @@ use ferroui_base::{
 };
 use ferroui_controls::{AppBuilder, Application, TextBox, TopLevel};
 use ferroui_desktop::AppBuilderDesktopExtensions;
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
 };

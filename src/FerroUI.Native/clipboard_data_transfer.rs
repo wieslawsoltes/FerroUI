@@ -2,11 +2,11 @@ use crate::clipboard_data_format_helper::to_data_formats;
 use crate::clipboard_data_transfer_item::ClipboardDataTransferItem;
 use crate::clipboard_read_session::ClipboardReadSession;
 #[cfg(feature = "chromium-clipboard-map")]
-use ferroui_base::input::platform::chromium_clipboard::ChromiumClipboard;
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::chromium_clipboard::ChromiumClipboard;
+use ferroui_windowing_contracts::input::platform::{
     ClipboardError, PlatformDataTransfer, PlatformDataTransferImpl, PlatformDataTransferItem,
 };
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::DataFormat;
 #[cfg(feature = "chromium-clipboard-map")]
 use std::cell::OnceCell;
 use std::rc::Rc;
@@ -100,7 +100,7 @@ mod tests {
     use super::*;
     use crate::frn_string::{FrnString, FrnStringArray};
     use crate::interop::*;
-    use ferroui_base::input::DataTransferExtensions;
+    use ferroui_windowing_contracts::input::DataTransferExtensions;
     use ferroui_microcom::{ComPtr, HResult};
     use std::cell::Cell;
     use std::ffi::CStr;

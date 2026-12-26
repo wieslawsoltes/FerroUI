@@ -13,7 +13,7 @@ fn state(s: &DemoSettings) -> Value {
 }
 fn run(f: impl FnOnce() + Send + 'static) {
     use ferroui_controls::{AppBuilder, Application};
-    use ferroui_headless::{FerroHeadlessPlatformExtensions, HeadlessUnitTestSession};
+    use ferroui_platform_integration::headless::{FerroHeadlessPlatformExtensions, HeadlessUnitTestSession};
     let session = HeadlessUnitTestSession::start_new(|| {
         AppBuilder::configure::<Application>().use_headless(Default::default())
     });
@@ -368,7 +368,7 @@ fn local_clock_zone_child() {
 fn actual_cad_pages_share_the_source_log_and_release_injected_services() {
     use ferroui_controls::{AppBuilder, Application};
     use ferroui_desktop::AppBuilderDesktopExtensions;
-    use ferroui_headless::{
+    use ferroui_platform_integration::headless::{
         FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     };
     let session = HeadlessUnitTestSession::start_new(|| {

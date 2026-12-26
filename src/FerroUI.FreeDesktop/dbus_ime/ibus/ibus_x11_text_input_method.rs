@@ -11,11 +11,12 @@ use crate::dbus_call_queue::DBusResult;
 use crate::dbus_ime::dbus_text_input_method_base::{DBusTextInputMethodBase, DBusTextInputMethodCore};
 use crate::ix11_input_method::X11InputMethodForwardedKey;
 use crate::signal_watch::watch_stream;
-use ferroui_base::input::raw::{IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType};
-use ferroui_base::input::text_input::TextInputOptions;
-use ferroui_base::input::{KeyModifiers, LocalBoxFuture, RawInputModifiers};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::PixelRect;
+use ferroui_geometry::PixelRect;
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_windowing_contracts::input::text_input::TextInputOptionsData;
+use ferroui_windowing_contracts::input::{
+    KeyModifiers, LocalBoxFuture, PlatformRawInputEvent, PlatformRawInputEventKind, RawInputModifiers, RawKeyEventType,
+};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use zbus::message::Sequence;
@@ -35,7 +36,7 @@ pub struct IBusX11TextInputMethod {
     /// context changes nothing.
     context_generation: Cell<u64>,
     /// The options set last (`SetOptions`), kept for the next context.
-    options: RefCell<Option<TextInputOptions>>,
+    options: RefCell<Option<TextInputOptionsData>>,
     /// The `ContentType` the context was given; `None` while it has the one it was created with.
     content_type: Cell<Option<(u32, u32)>>,
     /// The context refused `ContentType`: it is not set again on that context.
@@ -454,16 +455,16 @@ impl DBusTextInputMethodCore for IBusX11TextInputMethod {
 
     fn handle_key_core(
         &self,
-        args: Rc<dyn IRawInputEventArgs>,
+        args: Rc<PlatformRawInputEvent>,
         key_val: i32,
         key_code: i32,
     ) -> LocalBoxFuture<DBusResult<bool>> {
         let context = self.context();
         Box::pin(async move {
-            let Some(key) = args.downcast_ref::<RawKeyEventArgs>() else {
+            let PlatformRawInputEventKind::Key(key) = args.kind() else {
                 return Ok(false);
             };
-            let state = ibus_state(key.modifiers(), key.type_());
+            let state = ibus_state(key.modifiers, key.event_type);
 
             match context {
                 // IBus expects evdev keycodes, which are X11 keycodes minus 8.
@@ -475,7 +476,7 @@ impl DBusTextInputMethodCore for IBusX11TextInputMethod {
         })
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         // No-op, because ibus: for every client but one of the exact-edit connection, whose
         // options and input scope become the ContentType property (D5; not in the reference).
         *self.options.borrow_mut() = Some(options.clone());

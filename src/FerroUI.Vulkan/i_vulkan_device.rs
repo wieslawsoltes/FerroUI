@@ -1,9 +1,9 @@
 use crate::unmanaged_interop::{VulkanDeviceApi, VulkanInstanceApi};
 use crate::IVulkanRenderTarget;
 use ash::vk;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
-use ferroui_base::reactive::IDisposable;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext};
+use ferroui_rendering_contracts::reactive::IDisposable;
 use std::rc::Rc;
 use std::sync::Arc;
 

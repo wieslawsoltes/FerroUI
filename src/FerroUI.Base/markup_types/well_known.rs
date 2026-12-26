@@ -278,6 +278,7 @@ ferro_markup_type!(class crate::data::DataValidationError as "DataValidationExce
 // FerroUI.Media.Imaging
 
 ferro_markup_type!(class Bitmap {
+    external_fns: true,
     namespace: "FerroUI.Media.Imaging",
     handles: [Rc<Bitmap>, Option<Rc<Bitmap>>],
     interfaces: [
@@ -290,6 +291,7 @@ ferro_markup_type!(class Bitmap {
 // FerroUI.Media.Immutable
 
 ferro_markup_type!(class ImmutableSolidColorBrush {
+    external_fns: true,
     namespace: "FerroUI.Media.Immutable",
     handles: [Rc<ImmutableSolidColorBrush>, Option<Rc<ImmutableSolidColorBrush>>],
     interfaces: [
@@ -369,6 +371,7 @@ ferro_markup_type!(static StyleQueries {
 // FerroUI.Platform
 
 ferro_markup_type!(struct RuntimePlatformInfo {
+    external_fns: true,
     namespace: "FerroUI.Platform",
     handles: [RuntimePlatformInfo],
     properties: [
@@ -381,6 +384,7 @@ ferro_markup_type!(struct RuntimePlatformInfo {
 });
 
 ferro_markup_type!(interface dyn IRuntimePlatform as "IRuntimePlatform" {
+    external_fns: true,
     namespace: "FerroUI.Platform",
     handles: [Rc<dyn IRuntimePlatform>, Option<Rc<dyn IRuntimePlatform>>],
     this: Rc<dyn IRuntimePlatform>,
@@ -393,6 +397,7 @@ ferro_markup_type!(interface dyn IRuntimePlatform as "IRuntimePlatform" {
 
 // The arguments of an event without data.
 ferro_markup_type!(class EventArgs {
+    external_fns: true,
     namespace: "System",
     handles: [EventArgs, Option<EventArgs>],
     constructors: [() => || EventArgs],
@@ -400,6 +405,7 @@ ferro_markup_type!(class EventArgs {
 });
 
 ferro_markup_type!(class CancelEventArgs {
+    external_fns: true,
     namespace: "System.ComponentModel",
     handles: [CancelEventArgs, Option<CancelEventArgs>],
     base: EventArgs,

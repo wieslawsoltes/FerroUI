@@ -15,7 +15,7 @@ use ferroui_controls::{
     AppBuilder, Application, Button, ComboBox, Control, TextBlock, TextBox, Window,
 };
 use ferroui_desktop::AppBuilderDesktopExtensions;
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 use serde_json::{Value, json};
@@ -533,7 +533,7 @@ fn actual_word_commands_use_public_state_customization_and_palette_apis() {
         assert!(popup.is_open());
         {
             use ferroui_base::input::{PhysicalKey, RawInputModifiers};
-            use ferroui_headless::HeadlessWindowExtensions;
+            use ferroui_platform_integration::headless::HeadlessWindowExtensions;
             word_window.key_press_qwerty(PhysicalKey::Escape, RawInputModifiers::NONE);
             word_window.key_release_qwerty(PhysicalKey::Escape, RawInputModifiers::NONE);
         }
@@ -602,7 +602,7 @@ fn settings_class_compiled_and_runtime_markup_use_the_same_native_view() {
 fn actual_settings_button_keyboard_input_executes_one_reactive_action() {
     run(|| {
         use ferroui_base::input::{PhysicalKey, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let s = settings();
         let page = SettingsPage::new_with_settings(s.clone());
         let window = mount(&page);

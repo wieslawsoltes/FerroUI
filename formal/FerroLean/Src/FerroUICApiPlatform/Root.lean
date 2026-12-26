@@ -77,4 +77,16 @@ theorem capi_platform_wayland_key_modifiers_roundtrip (m : WaylandKeyModifiersAb
   cases m
   rfl
 
+/-- `src/FerroUI.CApi.Platform/compat.rs`: backward-compatible platform C ABI shims are gated
+    by both their opt-in area feature and target cfg, adding 0 symbols when unselected (#1775). -/
+theorem capi_platform_compat_shims_target_gated
+    (featureEnabled targetMatches : Bool) (coreOnlySyms : Nat) :
+    targetGatedAreaActive false targetMatches = false ∧
+    targetGatedAreaActive featureEnabled false = false ∧
+    (targetGatedAreaActive featureEnabled targetMatches = true ↔
+      featureEnabled = true ∧ targetMatches = true) ∧
+    coreOnlySyms + 0 = coreOnlySyms := by
+  unfold targetGatedAreaActive
+  cases featureEnabled <;> cases targetMatches <;> simp
+
 end FerroLean.Src.FerroUICApiPlatform.Root

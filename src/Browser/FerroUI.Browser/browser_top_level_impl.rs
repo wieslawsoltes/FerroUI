@@ -1,18 +1,16 @@
-use crate::browser_app_builder::BrowserPlatformOptions;
-#[cfg(feature = "autofill")]
-use crate::browser_autofill::BrowserAutofill;
-#[cfg(feature = "passkeys")]
-use crate::browser_credential_impl::BrowserCredentialImpl;
 use crate::browser_element_bridge::BrowserElementBridge;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
 use crate::browser_insets_manager::BrowserInsetsManager;
 use crate::browser_native_control_host::BrowserNativeControlHost;
+use crate::browser_options::BrowserPlatformOptions;
+#[cfg(feature = "passkeys")]
+use crate::browser_credential_impl::BrowserCredentialImpl;
 #[cfg(feature = "haptics")]
 use crate::browser_platform_feedback::BrowserPlatformFeedback;
-#[cfg(feature = "share")]
-use crate::browser_share::BrowserShare;
 #[cfg(feature = "system-pickers")]
 use crate::browser_platform_picker::BrowserPlatformPicker;
+#[cfg(feature = "share")]
+use crate::browser_share::BrowserShare;
 use crate::clipboard_impl::ClipboardImpl;
 use crate::cursor::CssCursor;
 #[cfg(target_arch = "wasm32")]
@@ -20,36 +18,82 @@ use crate::interop::dom_helper;
 use crate::interop::{input_helper, window_helper, JsObject};
 use crate::js_object_control_handle::JsObjectControlHandle;
 use crate::rendering::{RenderTargetBrowserSurface, RenderWorker};
-use crate::storage::BrowserLauncher;
-use crate::storage::BrowserStorageProvider;
+use crate::storage::{BrowserLauncher, BrowserStorageProvider};
 #[cfg(target_arch = "wasm32")]
 use crate::windowing_platform::BrowserWindowingPlatform;
-use ferroui_base::input::platform::{Clipboard, IClipboard};
-use ferroui_base::input::raw::IRawInputEventArgs;
-use ferroui_base::input::text_input::ITextInputMethodImpl;
-use ferroui_base::input::IInputRoot;
-use ferroui_base::media::MediaContext;
-use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::Compositor;
-use ferroui_base::{FerroLocator, LocatorExtensions, Matrix, PixelPoint, Point, Rect, Size};
-use ferroui_controls::platform::{
-    IInputPane, IInsetsManager, INativeControlHostImpl, IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl,
-    PlatformThemeVariant,
+use ferroui_accessibility_contracts::IAccessibilityNode;
+use ferroui_geometry::{Matrix, PixelPoint, Point, Rect, Size};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::platform::{IOptionalFeatureProvider, IPlatformHandle};
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::input::platform::{Clipboard, IClipboard};
+use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
+use ferroui_windowing_contracts::input::{PlatformRawInputEvent, WindowId};
+use ferroui_windowing_contracts::storage::{ILauncher, IStorageProvider};
+use ferroui_windowing_contracts::platform::{
+    AcrylicPlatformCompensationLevels, ICursorImpl, IInputPane, IInsetsManager, INativeControlHostImpl, IPopupImpl,
+    IScreenImpl, ISystemNavigationManagerImpl, ITopLevelImpl, PlatformThemeVariant, WindowResizeReason,
+    WindowTransparencyLevel,
 };
-use ferroui_controls::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
+use raw_window_handle::{
+    DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, RawWindowHandle, WebCanvasWindowHandle,
+    WindowHandle,
+};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::ffi::c_void;
+use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex, PoisonError};
 
-ferroui_base::ferro_thread_local! {
+/// Extra feature provider hook registered by `ferroui-platform-integration` so
+/// FerroUI-coupled features (`Compositor`, `IPrintProvider`, `IAutofillImpl`) can be
+/// served from [`BrowserTopLevelImpl::try_get_feature`] without coupling `ferroui-browser`
+/// to `ferroui-base`, `ferroui-controls`, or `ferroui-printing`.
+pub type BrowserExtraFeatureProvider = Rc<dyn Fn(&BrowserTopLevelImpl, TypeId) -> Option<Rc<dyn Any>>>;
+
+/// Dispose callback registered by `ferroui-platform-integration` to tear down per-view
+/// UI-layer state (such as `BrowserAutofill`) when a [`BrowserTopLevelImpl`] is disposed.
+pub type BrowserTopLevelDisposeHook = Rc<dyn Fn(i32)>;
+
+/// Listener notified when conditional passkey mediation waiting state changes on a view.
+pub type ConditionalMediationListener = Rc<dyn Fn(i32, bool)>;
+
+/// Accessibility root factory signature matching [`ITopLevelImpl::accessibility_root`].
+pub type BrowserAccessibilityRootFactory = Rc<dyn Fn() -> Option<Rc<dyn IAccessibilityNode>>>;
+
+ferroui_platform_core::ferro_thread_local! {
     static LAST_TOP_LEVEL_ID: Cell<i32> = const { Cell::new(0) };
     static TOP_LEVELS: RefCell<HashMap<i32, Weak<BrowserTopLevelImpl>>> = RefCell::new(HashMap::new());
     static GLOBAL_EVENTS_INITIALIZED: Cell<bool> = const { Cell::new(false) };
+    static EXTRA_FEATURE_PROVIDERS: RefCell<Vec<BrowserExtraFeatureProvider>> = const { RefCell::new(Vec::new()) };
+    static DISPOSE_HOOKS: RefCell<Vec<BrowserTopLevelDisposeHook>> = const { RefCell::new(Vec::new()) };
+    static CONDITIONAL_MEDIATION_LISTENERS: RefCell<Vec<ConditionalMediationListener>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Registers an extra feature provider queried by [`BrowserTopLevelImpl::try_get_feature`].
+pub fn register_browser_extra_feature_provider(provider: BrowserExtraFeatureProvider) {
+    EXTRA_FEATURE_PROVIDERS.with(|list| list.borrow_mut().push(provider));
+}
+
+/// Registers a callback invoked with `top_level_id` when a [`BrowserTopLevelImpl`] is disposed.
+pub fn register_browser_top_level_dispose_hook(hook: BrowserTopLevelDisposeHook) {
+    DISPOSE_HOOKS.with(|list| list.borrow_mut().push(hook));
+}
+
+/// Registers a callback invoked when conditional passkey mediation begins or ends for a view.
+pub fn register_conditional_mediation_listener(listener: ConditionalMediationListener) {
+    CONDITIONAL_MEDIATION_LISTENERS.with(|list| list.borrow_mut().push(listener));
+}
+
+#[allow(dead_code)]
+pub(crate) fn notify_conditional_mediation_changed(top_level_id: i32, waiting: bool) {
+    let listeners = CONDITIONAL_MEDIATION_LISTENERS.with(|list| list.borrow().clone());
+    for listener in listeners {
+        listener(top_level_id, waiting);
+    }
 }
 
 type Callback<T> = RefCell<Option<Rc<T>>>;
@@ -57,12 +101,16 @@ type Callback<T> = RefCell<Option<Rc<T>>>;
 /// The top-level of a view or browser window: a canvas inside an element of the
 /// main page or a child browser popup window.
 pub struct BrowserTopLevelImpl {
+    window_id: WindowId,
     weak_self: Weak<BrowserTopLevelImpl>,
     container: RefCell<Option<JsObject>>,
+    /// Heap-pinned copy of the active container `JsObject` for `raw-window-handle` 0.6.
+    container_rwh: RefCell<Option<Box<JsObject>>>,
+    /// Stable pointer into `container_rwh`, or null while detached/disposed.
+    container_rwh_ptr: Cell<*mut c_void>,
     native_control_host: RefCell<Option<Rc<dyn INativeControlHostImpl>>>,
     overlay_surface_provider: RefCell<Option<Rc<crate::browser_overlay_surface_provider::BrowserOverlaySurfaceProvider>>>,
     input_handler: RefCell<Option<Rc<BrowserInputHandler>>>,
-    pending_input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     pending_client_size: Cell<Option<Size>>,
     insets_manager: Rc<BrowserInsetsManager>,
     clipboard: Rc<Clipboard>,
@@ -72,15 +120,12 @@ pub struct BrowserTopLevelImpl {
     /// The surfaces as the thread that renders reads them; see `publish_render_surfaces`.
     render_surfaces: Arc<Mutex<Vec<Arc<dyn IPlatformRenderSurface>>>>,
     top_level_id: i32,
-    compositor: Rc<Compositor>,
     handle: RefCell<Option<Rc<dyn IPlatformHandle>>>,
     acrylic_compensation_levels: AcrylicPlatformCompensationLevels,
     /// The element bridge of the view, created when a feature first asks for it.
     element_bridge: RefCell<Option<Rc<BrowserElementBridge>>>,
-    /// The autofill of the view, created when a text box that takes part first gets the focus;
-    /// the `autofill` feature.
-    #[cfg(feature = "autofill")]
-    autofill: std::cell::OnceCell<Rc<BrowserAutofill>>,
+    /// Optional accessibility root factory set via [`ITopLevelImpl::set_accessibility_root`].
+    accessibility_root: RefCell<Option<BrowserAccessibilityRootFactory>>,
     /// The passkeys of the view (#1821), created when `CredentialManager` first asks; the
     /// `passkeys` feature.
     #[cfg(feature = "passkeys")]
@@ -90,7 +135,7 @@ pub struct BrowserTopLevelImpl {
     #[cfg(feature = "system-pickers")]
     platform_picker: std::cell::OnceCell<Rc<BrowserPlatformPicker>>,
 
-    input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
+    input: Callback<dyn Fn(Rc<PlatformRawInputEvent>)>,
     paint: Callback<dyn Fn(Rect)>,
     resized: Callback<dyn Fn(Size, WindowResizeReason)>,
     scaling_changed: Callback<dyn Fn(f64)>,
@@ -106,8 +151,6 @@ impl BrowserTopLevelImpl {
     }
 
     fn ensure_global_events_initialized() {
-        // Once, before the first top-level: the events and the handlers of the page that are not
-        // bound to a view.
         #[cfg(target_arch = "wasm32")]
         if !GLOBAL_EVENTS_INITIALIZED.with(|initialized| initialized.replace(true)) {
             dom_helper::init_global_dom_events(&BrowserWindowingPlatform::global_this());
@@ -122,6 +165,17 @@ impl BrowserTopLevelImpl {
         })
     }
 
+    fn set_rwh_container(&self, container: Option<JsObject>) {
+        self.container_rwh_ptr.set(std::ptr::null_mut());
+        *self.container_rwh.borrow_mut() = None;
+        if let Some(js) = container {
+            let mut boxed = Box::new(js);
+            let ptr = (&mut *boxed as *mut JsObject).cast::<c_void>();
+            *self.container_rwh.borrow_mut() = Some(boxed);
+            self.container_rwh_ptr.set(ptr);
+        }
+    }
+
     /// Creates the top-level of `container`.
     ///
     /// `native_control_host` is the element native controls are placed in
@@ -133,8 +187,6 @@ impl BrowserTopLevelImpl {
         let this = Rc::new_cyclic(|this: &Weak<Self>| {
             TOP_LEVELS.with(|top_levels| top_levels.borrow_mut().insert(top_level_id, this.clone()));
 
-            // The input handler reaches its top-level through a weak reference: the top-level
-            // owns the handler.
             let input_top_level: Weak<dyn IInputTopLevel> = this.clone();
             let input_handler =
                 BrowserInputHandler::new(input_top_level, container.clone(), input_element, top_level_id);
@@ -145,16 +197,20 @@ impl BrowserTopLevelImpl {
                 &opts.renderer.rendering_modes(&opts.rendering_mode),
                 top_level_id,
             );
-            let compositor = surface.compositor();
+
+            let mut rwh_box = Box::new(container.clone());
+            let rwh_ptr = (&mut *rwh_box as *mut JsObject).cast::<c_void>();
 
             Self {
+                window_id: WindowId::next(),
                 weak_self: this.clone(),
                 handle: RefCell::new(Some(Rc::new(JsObjectControlHandle::new(container.clone())))),
                 container: RefCell::new(Some(container)),
+                container_rwh: RefCell::new(Some(rwh_box)),
+                container_rwh_ptr: Cell::new(rwh_ptr),
                 native_control_host: RefCell::new(Some(BrowserNativeControlHost::new(native_control_host))),
                 overlay_surface_provider: RefCell::new(None),
                 input_handler: RefCell::new(Some(input_handler)),
-                pending_input_root: RefCell::new(None),
                 pending_client_size: Cell::new(None),
                 insets_manager: Rc::new(BrowserInsetsManager::new()),
                 clipboard: Clipboard::new(Rc::new(ClipboardImpl::new())),
@@ -163,11 +219,9 @@ impl BrowserTopLevelImpl {
                 surface: RefCell::new(Some(surface)),
                 render_surfaces: Arc::new(Mutex::new(Vec::new())),
                 top_level_id,
-                compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: RefCell::new(None),
-                #[cfg(feature = "autofill")]
-                autofill: std::cell::OnceCell::new(),
+                accessibility_root: RefCell::new(None),
                 #[cfg(feature = "passkeys")]
                 credentials: std::cell::OnceCell::new(),
                 #[cfg(feature = "system-pickers")]
@@ -186,10 +240,9 @@ impl BrowserTopLevelImpl {
         this
     }
 
-    /// Creates a top-level with a live compositor whose DOM host and canvas will
-    /// be attached later via [`attach_host`](Self::attach_host). Used by
-    /// [`BrowserWindowImpl`](crate::BrowserWindowImpl) so `Window::new()` does
-    /// not call `window.open()` until `Window::show()` runs inside a user gesture.
+    /// Creates a top-level whose DOM host and canvas will be attached later via
+    /// [`attach_host`](Self::attach_host). Used by [`BrowserWindowImpl`](crate::BrowserWindowImpl)
+    /// so creating a window does not call `window.open()` until `show()` runs.
     pub(crate) fn new_deferred(initial_size: Size) -> Rc<Self> {
         Self::ensure_global_events_initialized();
         let top_level_id = Self::next_top_level_id();
@@ -198,16 +251,17 @@ impl BrowserTopLevelImpl {
             TOP_LEVELS.with(|top_levels| top_levels.borrow_mut().insert(top_level_id, this.clone()));
 
             let surface = RenderTargetBrowserSurface::new_deferred();
-            let compositor = surface.compositor();
 
             Self {
+                window_id: WindowId::next(),
                 weak_self: this.clone(),
                 handle: RefCell::new(None),
                 container: RefCell::new(None),
+                container_rwh: RefCell::new(None),
+                container_rwh_ptr: Cell::new(std::ptr::null_mut()),
                 native_control_host: RefCell::new(None),
                 overlay_surface_provider: RefCell::new(None),
                 input_handler: RefCell::new(None),
-                pending_input_root: RefCell::new(None),
                 pending_client_size: Cell::new(Some(initial_size)),
                 insets_manager: Rc::new(BrowserInsetsManager::new()),
                 clipboard: Clipboard::new(Rc::new(ClipboardImpl::new())),
@@ -216,11 +270,9 @@ impl BrowserTopLevelImpl {
                 surface: RefCell::new(Some(surface)),
                 render_surfaces: Arc::new(Mutex::new(Vec::new())),
                 top_level_id,
-                compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: RefCell::new(None),
-                #[cfg(feature = "autofill")]
-                autofill: std::cell::OnceCell::new(),
+                accessibility_root: RefCell::new(None),
                 #[cfg(feature = "passkeys")]
                 credentials: std::cell::OnceCell::new(),
                 #[cfg(feature = "system-pickers")]
@@ -260,8 +312,7 @@ impl BrowserTopLevelImpl {
         }
     }
 
-    /// Attaches a real DOM host (main page container, popup window host, or
-    /// in-page overlay container) to a deferred or previously detached top-level.
+    /// Attaches a real DOM host to a deferred or previously detached top-level.
     pub(crate) fn attach_host(
         &self,
         container: JsObject,
@@ -273,12 +324,9 @@ impl BrowserTopLevelImpl {
         let input_top_level: Weak<dyn IInputTopLevel> = self.weak_self.clone();
         let input_handler =
             BrowserInputHandler::new(input_top_level, container.clone(), input_element, self.top_level_id);
-        let pending_input_root = self.pending_input_root.borrow().clone();
-        if let Some(input_root) = pending_input_root {
-            input_handler.set_input_root(input_root);
-        }
 
         *self.container.borrow_mut() = Some(container.clone());
+        self.set_rwh_container(Some(container.clone()));
         *self.handle.borrow_mut() = Some(Rc::new(JsObjectControlHandle::new(container.clone())));
         *self.native_control_host.borrow_mut() = Some(BrowserNativeControlHost::new(native_control_host));
         *self.input_handler.borrow_mut() = Some(input_handler);
@@ -301,7 +349,7 @@ impl BrowserTopLevelImpl {
     }
 
     /// Detaches the current DOM host, input handler, element bridge, and GPU
-    /// render target while keeping the compositor alive for re-attachment.
+    /// render target while keeping the surface alive for re-attachment.
     pub(crate) fn detach_host(&self) {
         let bridge = self.element_bridge.borrow_mut().take();
         if let Some(bridge) = bridge {
@@ -317,6 +365,7 @@ impl BrowserTopLevelImpl {
         *self.native_control_host.borrow_mut() = None;
         *self.handle.borrow_mut() = None;
         *self.container.borrow_mut() = None;
+        self.set_rwh_container(None);
         self.publish_render_surfaces();
     }
 
@@ -326,8 +375,21 @@ impl BrowserTopLevelImpl {
         }
     }
 
-    pub(crate) fn container(&self) -> Option<JsObject> {
+    /// The active container DOM element of this top-level, if attached.
+    pub fn container(&self) -> Option<JsObject> {
         self.container.borrow().clone()
+    }
+
+    /// Whether a conditional passkey mediation request is currently waiting on this view.
+    pub fn is_conditional_passkey_waiting(&self) -> bool {
+        #[cfg(feature = "passkeys")]
+        {
+            self.credentials.get().is_some_and(|credentials| credentials.is_conditional_request_waiting())
+        }
+        #[cfg(not(feature = "passkeys"))]
+        {
+            false
+        }
     }
 
     fn on_scaling_changed(&self) {
@@ -339,22 +401,12 @@ impl BrowserTopLevelImpl {
         }
     }
 
-    /// Writes the surfaces the top-level has now to the cell the renderer reads.
-    ///
-    /// The reference reads `Surfaces` of the top-level whenever the renderer creates its render
-    /// target, and the list changes: it is empty once the top-level is disposed. (Until the
-    /// render target of the canvas exists the list has the surface, which is not ready; the
-    /// reference has an empty list then.) The renderer cannot reach the top-level here
-    /// (its function may be called by another thread), so the top-level publishes the list when
-    /// it can have changed: when the renderer asks for the function, when the canvas changes
-    /// its size, and when the top-level is disposed.
     fn publish_render_surfaces(&self) {
         let surfaces = ITopLevelImpl::surfaces(self);
         *self.render_surfaces.lock().unwrap_or_else(PoisonError::into_inner) = surfaces;
     }
 
-    /// Called from the resize observer of the view, which the browser runs after its layout and
-    /// before it paints the frame.
+    /// Called from the resize observer of the view.
     fn on_size_changed(&self) {
         self.publish_render_surfaces();
         if let Some(surface) = self.surface() {
@@ -365,12 +417,14 @@ impl BrowserTopLevelImpl {
             }
             self.insets_manager.notify_safe_area_padding_changed();
             if RenderWorker::exists() {
-                MediaContext::instance().commit_and_request_frame(&surface.compositor());
-            } else {
-                let paint = self.paint.borrow().clone();
-                if let Some(paint) = paint {
-                    paint(Rect::new(0.0, 0.0, client_size.width, client_size.height));
+                if let Some(compositor) = surface.surface_compositor() {
+                    compositor.commit_and_request_frame();
+                    return;
                 }
+            }
+            let paint = self.paint.borrow().clone();
+            if let Some(paint) = paint {
+                paint(Rect::new(0.0, 0.0, client_size.width, client_size.height));
             }
         }
     }
@@ -390,20 +444,12 @@ impl BrowserTopLevelImpl {
         self.input_handler.borrow().clone()
     }
 
-    /// The input handler of the top-level: what turns the events of the
-    /// page into raw input events.
+    /// The input handler of the top-level.
     ///
     /// # Panics
     /// Panics if called on a deferred top-level before a host is attached.
     pub fn input_handler(&self) -> Rc<BrowserInputHandler> {
         self.try_input_handler().expect("BrowserTopLevelImpl has no attached input handler")
-    }
-
-    /// The input root the top-level delivers input to.
-    pub fn input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-        self.try_input_handler()
-            .and_then(|handler| handler.input_root())
-            .or_else(|| self.pending_input_root.borrow().clone())
     }
 
     /// The element bridge of the view (`browser_element_bridge.rs`), created
@@ -425,14 +471,7 @@ impl BrowserTopLevelImpl {
         self.element_bridge.borrow().clone()
     }
 
-    /// The autofill of the view if a text box has asked for it (`browser_autofill.rs`).
-    #[cfg(feature = "autofill")]
-    pub(crate) fn created_autofill(&self) -> Option<Rc<BrowserAutofill>> {
-        self.autofill.get().cloned()
-    }
-
     /// The keyboard focus of the page left the element of the top-level.
-    // Differs from the original, where the lost-focus notification is never raised.
     pub(crate) fn on_lost_focus(&self) {
         let lost_focus = self.lost_focus.borrow().clone();
         if let Some(lost_focus) = lost_focus {
@@ -452,8 +491,32 @@ impl BrowserTopLevelImpl {
     }
 }
 
+impl HasWindowHandle for BrowserTopLevelImpl {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        let ptr = NonNull::new(self.container_rwh_ptr.get()).ok_or(HandleError::Unavailable)?;
+        let handle = WebCanvasWindowHandle::new(ptr);
+        // SAFETY: `container_rwh_ptr` points to the heap-allocated `JsObject` owned by
+        // `self.container_rwh` and remains valid while attached during `&self`.
+        Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::WebCanvas(handle)) })
+    }
+}
+
+impl HasDisplayHandle for BrowserTopLevelImpl {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        Ok(DisplayHandle::web())
+    }
+}
+
 impl IInputTopLevel for BrowserTopLevelImpl {
-    fn dispatch_input(&self, args: Rc<dyn IRawInputEventArgs>) {
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
+    fn has_input_listener(&self) -> bool {
+        self.input.borrow().is_some()
+    }
+
+    fn dispatch_input(&self, args: Rc<PlatformRawInputEvent>) {
         let input = self.input.borrow().clone();
         if let Some(input) = input {
             input(args);
@@ -476,23 +539,22 @@ impl IDisposable for BrowserTopLevelImpl {
         // The surface is gone: the renderer is handed no surfaces from here on.
         self.publish_render_surfaces();
 
-        // A conditional passkey request ends with the view, before the forms whose fields it
-        // lists passkeys for.
+        // A conditional passkey request ends with the view.
         #[cfg(feature = "passkeys")]
         if let Some(credentials) = self.credentials.get() {
             credentials.dispose();
         }
 
-        // The forms of the autofill go with the view, before the elements of the bridge they use.
-        #[cfg(feature = "autofill")]
-        if let Some(autofill) = self.autofill.get() {
-            autofill.dispose();
+        // Notify UI-layer dispose hooks (e.g. BrowserAutofill) before tearing down the element bridge.
+        let hooks = DISPOSE_HOOKS.with(|list| list.borrow().clone());
+        for hook in hooks {
+            hook(self.top_level_id);
         }
 
         // The open picker closes with the view, before the elements of the bridge.
         #[cfg(feature = "system-pickers")]
         if let Some(picker) = self.platform_picker.get() {
-            use ferroui_base::platform::IPlatformPickerImpl as _;
+            use ferroui_windowing_contracts::platform::IPlatformPickerImpl as _;
             picker.dismiss();
         }
 
@@ -502,8 +564,6 @@ impl IDisposable for BrowserTopLevelImpl {
             bridge.dispose();
         }
 
-        // Differs from the original, which leaves the listeners of the element in place: a
-        // disposed top-level no longer receives the input of the page.
         let handler = self.input_handler.borrow_mut().take();
         if let Some(handler) = handler {
             handler.dispose();
@@ -511,6 +571,7 @@ impl IDisposable for BrowserTopLevelImpl {
         *self.native_control_host.borrow_mut() = None;
         *self.handle.borrow_mut() = None;
         *self.container.borrow_mut() = None;
+        self.set_rwh_container(None);
     }
 }
 
@@ -541,8 +602,8 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
             return Some(Rc::new(host));
         }
 
-        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
-            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+        if feature_type == TypeId::of::<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_rendering_contracts::rendering::composition::INativeOverlaySurfaceProvider> = self
                 .overlay_surface_provider
                 .borrow_mut()
                 .get_or_insert_with(|| {
@@ -575,77 +636,42 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
             return Some(Rc::new(launcher));
         }
 
-        // The browser's print dialog (#1892), created when the print provider of the top level
-        // is first asked for. Only with the feature `printing`.
-        #[cfg(feature = "printing")]
-        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
-            let graphics = self.compositor.platform_graphics();
-            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
-                Rc::new(crate::printing::BrowserPrintProvider::new(graphics));
-            return Some(Rc::new(provider));
-        }
-
-        // Passkeys through navigator.credentials (#1821), created on use; one per view, which
-        // holds its conditional request. With the `passkeys` feature only: this arm names the
-        // passkeys, so an application built without the feature links none of it.
         #[cfg(feature = "passkeys")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
-            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::ICredentialImpl>() {
+            let credentials: Rc<dyn ferroui_windowing_contracts::platform::ICredentialImpl> =
                 self.credentials.get_or_init(|| Rc::new(BrowserCredentialImpl::new(self.top_level_id))).clone();
             return Some(Rc::new(credentials));
         }
 
-        // Not in the original: the autofill of the browser (#1820), asked for when a text box that
-        // takes part first gets the focus, and made then; with the `autofill` feature only: this
-        // arm names the autofill, so an application built without the feature links none of it.
-        #[cfg(feature = "autofill")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
-            self.surface()?;
-            let container = self.container()?;
-            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self
-                .autofill
-                .get_or_init(|| {
-                    let autofill = BrowserAutofill::new(container, self.top_level_id);
-                    // A conditional passkey request may wait already (#1821, the `passkeys`
-                    // feature).
-                    #[cfg(feature = "passkeys")]
-                    autofill.set_conditional_mediation(
-                        self.credentials.get().is_some_and(|credentials| credentials.is_conditional_request_waiting()),
-                    );
-                    autofill
-                })
-                .clone();
-            return Some(Rc::new(autofill));
-        }
-
-        // Not in the original: the haptic feedback of the browser (#1838), made when a control
-        // plays one; it keeps nothing. With the `haptics` feature only: this arm names it, so an
-        // application built without the feature links none of it.
         #[cfg(feature = "haptics")]
-        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformFeedback>() {
-            let feedback: Rc<dyn ferroui_controls::platform::IPlatformFeedback> =
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IPlatformFeedback>() {
+            let feedback: Rc<dyn ferroui_windowing_contracts::platform::IPlatformFeedback> =
                 Rc::new(BrowserPlatformFeedback::new());
             return Some(Rc::new(feedback));
         }
 
-        // Not in the original: the share UI of the browser, `navigator.share` (#1848), made when
-        // the application shares; it keeps nothing. With the `share` feature only: this arm names
-        // the share, so an application built without the feature links none of it.
         #[cfg(feature = "share")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
-            let share: Rc<dyn ferroui_base::platform::IShareImpl> = Rc::new(BrowserShare::new(self.top_level_id));
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_windowing_contracts::platform::IShareImpl> =
+                Rc::new(BrowserShare::new(self.top_level_id));
             return Some(Rc::new(share));
         }
 
-        // Not in the original: the pickers of the input elements and of `<select>` (#1855), made
-        // when a control first asks for one. With the `system-pickers` feature only: this arm
-        // names the pickers, so an application built without the feature links none of them.
         #[cfg(feature = "system-pickers")]
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+        if feature_type == TypeId::of::<dyn ferroui_windowing_contracts::platform::IPlatformPickerImpl>() {
             self.surface()?;
-            let picker: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> =
+            let picker: Rc<dyn ferroui_windowing_contracts::platform::IPlatformPickerImpl> =
                 self.platform_picker.get_or_init(|| BrowserPlatformPicker::new(self.top_level_id)).clone();
             return Some(Rc::new(picker));
+        }
+
+        // Delegate UI-coupled features (`Compositor`, `IPrintProvider`, `IAutofillImpl`) to
+        // providers registered by `ferroui-platform-integration`.
+        let providers = EXTRA_FEATURE_PROVIDERS.with(|list| list.borrow().clone());
+        for provider in providers {
+            if let Some(feature) = provider(self, feature_type) {
+                return Some(feature);
+            }
         }
 
         None
@@ -653,10 +679,10 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
 }
 
 impl ITopLevelImpl for BrowserTopLevelImpl {
-    /// Browser screen and window geometry APIs (`screen.availWidth`, `window.screenX/Y`,
-    /// `moveTo`, `resizeTo`, `MouseEvent.screenX/Y`) operate in CSS logical pixels (1.0 per DIP),
-    /// matching macOS (`FerroUI.Native`). Backing render targets still render at `render_scaling()`
-    /// (`devicePixelRatio`).
+    fn window_id(&self) -> WindowId {
+        self.window_id
+    }
+
     fn desktop_scaling(&self) -> f64 {
         1.0
     }
@@ -690,16 +716,20 @@ impl ITopLevelImpl for BrowserTopLevelImpl {
         Arc::new(move || surfaces.lock().unwrap_or_else(PoisonError::into_inner).clone())
     }
 
-    fn compositor(&self) -> Option<Rc<Compositor>> {
-        Some(self.compositor.clone())
-    }
-
-    fn input(&self) -> Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>> {
+    fn input(&self) -> Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>> {
         self.input.borrow().clone()
     }
 
-    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<dyn IRawInputEventArgs>)>>) {
+    fn set_input(&self, value: Option<Rc<dyn Fn(Rc<PlatformRawInputEvent>)>>) {
         *self.input.borrow_mut() = value;
+    }
+
+    fn accessibility_root(&self) -> Option<BrowserAccessibilityRootFactory> {
+        self.accessibility_root.borrow().clone()
+    }
+
+    fn set_accessibility_root(&self, value: Option<BrowserAccessibilityRootFactory>) {
+        *self.accessibility_root.borrow_mut() = value;
     }
 
     fn paint(&self) -> Option<Rc<dyn Fn(Rect)>> {
@@ -732,13 +762,6 @@ impl ITopLevelImpl for BrowserTopLevelImpl {
 
     fn set_transparency_level_changed(&self, value: Option<Rc<dyn Fn(WindowTransparencyLevel)>>) {
         *self.transparency_level_changed.borrow_mut() = value;
-    }
-
-    fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
-        *self.pending_input_root.borrow_mut() = Some(input_root.clone());
-        if let Some(handler) = self.try_input_handler() {
-            handler.set_input_root(input_root);
-        }
     }
 
     fn point_to_client(&self, point: PixelPoint) -> Point {

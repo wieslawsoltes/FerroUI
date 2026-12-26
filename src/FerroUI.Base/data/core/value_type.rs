@@ -2656,7 +2656,7 @@ fn register_defaults() {
     ValueTypes::register_nullable::<Rc<dyn crate::input::ICommand>>();
     ValueTypes::register_nullable::<crate::data::core::plugins::ObservableValue>();
 
-    crate::utilities::Decimal::register_value_type();
+    crate::markup_types::register_decimal_value_type();
 
     // The order of the values of the primitive types and of the dates (`IComparable`).
     macro_rules! orderings {

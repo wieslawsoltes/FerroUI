@@ -10,7 +10,7 @@
 //! hand from the same descriptions, and the members it calls are the
 //! methods of the class.
 
-use ferroui_base::input::LocalBoxFuture;
+use ferroui_windowing_contracts::input::LocalBoxFuture;
 use zbus::export::serde::ser::Serialize;
 use zbus::export::serde::Deserialize;
 use zbus::{DynamicType, Type, Variant};

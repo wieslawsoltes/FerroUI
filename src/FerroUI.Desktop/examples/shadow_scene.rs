@@ -6,7 +6,7 @@
 //!
 //! `cargo run -p ferroui-desktop --example shadow_scene --no-default-features --features vello-gpu --release`
 
-#[path = "../../Browser/FerroUI.Browser/examples/shadow_scene/scene.rs"]
+#[path = "../../../samples/BrowserShadowScene/scene.rs"]
 mod scene;
 
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};

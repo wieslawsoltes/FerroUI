@@ -7,9 +7,9 @@ use crate::i_blur_host::ICompositionEffectsSurface;
 use crate::i_windows_surface_factory::{IWindowsSurfaceFactory, WindowsSurface};
 use crate::platform_constants::{PlatformConstants, Version};
 #[cfg(windows)]
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::rendering::{IRenderTimer, RenderTimerTick};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_platform_core::rendering::{IRenderTimer, RenderTimerTick};
 use ferroui_opengl::egl::IEglWindowGlPlatformSurfaceInfo;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
@@ -144,8 +144,8 @@ mod imp {
     use super::*;
     use crate::interop::unmanaged_methods::{co_initialize_apartment_threaded, co_uninitialize};
     use crate::win32_platform::Win32Platform;
-    use ferroui_base::rendering::{IRenderLoop, RenderLoop};
-    use ferroui_base::FerroLocator;
+    use ferroui_platform_core::rendering::{IRenderLoop, RenderLoop};
+    use ferroui_platform_core::FerroLocator;
     use ferroui_microcom::HResult;
     use std::rc::Rc;
     use std::sync::mpsc;

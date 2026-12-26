@@ -2,9 +2,9 @@ use crate::geometry_impl::{
     impl_geometry_impl, register, try_get_geometry_impl, FillPath, GeometryImpl, GeometryImplBase, Shared,
 };
 use crate::skia_sharp_extensions::to_rect;
-use ferroui_base::media::GeometryCombineMode;
-use ferroui_base::platform::IGeometryImpl;
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::media::GeometryCombineMode;
+use ferroui_rendering_contracts::platform::IGeometryImpl;
+use ferroui_rendering_contracts::Rect;
 use skia_safe::{Path, PathOp};
 use std::sync::Arc;
 

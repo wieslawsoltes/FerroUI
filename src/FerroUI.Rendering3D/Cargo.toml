@@ -24,9 +24,9 @@ autoexamples = false
 path = "lib.rs"
 
 [dependencies]
-# The base library: the compiled form of a scene (`rendering::scene3d`), the numerics, the
-# brushes of the material layers and the logger.
-ferroui-base.workspace = true
+# Backend-neutral rendering contracts: the compiled form of a scene (`rendering::scene3d`),
+# the numerics, the brushes of the material layers, and the logger.
+ferroui-rendering-contracts.workspace = true
 # The executor of the GPU modes of the Vello backend (feature `wgpu`, step D4).
 wgpu = { workspace = true, optional = true }
 # The wgpu 31 executor for `ferroui-progpu-rust` (feature `wgpu31`).
@@ -61,8 +61,9 @@ naga = { workspace = true, features = ["wgsl-in", "msl-out", "glsl-out", "spv-ou
 [dev-dependencies]
 # The validation of `shaders/scene3d.wgsl` and its translation to GLSL ES 3.00 for WebGL2.
 naga = { workspace = true, features = ["wgsl-in", "glsl-out"] }
-# The mock platform of the base library: the geometry of the drawing brushes of the tests.
-ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-rendering-contracts = { workspace = true, features = ["testing"] }
+# Path-only dev-dependency (omitted from published package per ADR-6): DrawingBrush integration test.
+ferroui-base = { path = "../FerroUI.Base", features = ["testing"] }
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

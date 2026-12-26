@@ -9,8 +9,8 @@
 //! (`server/transient/wayland_text_input_v3.rs`); the conversion is the same
 //! on every system, which is where its tests run.
 
-use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
-use ferroui_base::input::InputScopeNameValue;
+use ferroui_windowing_contracts::input::text_input::{TextInputContentType, TextInputOptionsData};
+use ferroui_windowing_contracts::input::InputScopeNameValue;
 
 bitflags::bitflags! {
     /// `zwp_text_input_v3.content_hint`: a bit field.
@@ -50,14 +50,14 @@ pub enum ContentPurpose {
     Terminal = 13,
 }
 
-pub fn convert(options: &TextInputOptions) -> (ContentHint, ContentPurpose) {
+pub fn convert(options: &TextInputOptionsData) -> (ContentHint, ContentPurpose) {
     convert_with_input_scope(options, None)
 }
 
 /// [`convert`] with the first input scope of the owner of a client of the exact-edit connection,
 /// which wins over the content type (not in the reference; decisions D5 and D8 of
 /// `docs/porting/winui-rich-text.md`). Without a scope the result is that of [`convert`].
-pub fn convert_with_input_scope(options: &TextInputOptions, scope: Option<InputScopeNameValue>) -> (ContentHint, ContentPurpose) {
+pub fn convert_with_input_scope(options: &TextInputOptionsData, scope: Option<InputScopeNameValue>) -> (ContentHint, ContentPurpose) {
     let mut hint = ContentHint::NONE;
     let mut purpose = ContentPurpose::Normal;
 
@@ -210,7 +210,7 @@ mod tests {
             (Scope::Password, ContentPurpose::Password),
         ];
         for (scope, expected) in cases {
-            let options = TextInputOptions {
+            let options = TextInputOptionsData {
                 content_type: TextInputContentType::Url,
                 show_suggestions: Some(true),
                 ..Default::default()
@@ -225,7 +225,7 @@ mod tests {
 
     #[test]
     fn an_input_scope_keeps_the_privacy_hints_of_a_password_content_type() {
-        let options = TextInputOptions {
+        let options = TextInputOptionsData {
             content_type: TextInputContentType::Password,
             show_suggestions: Some(true),
             ..Default::default()
@@ -242,7 +242,7 @@ mod tests {
 
     #[test]
     fn without_an_input_scope_the_content_type_is_converted_as_upstream() {
-        let mut options = TextInputOptions { content_type: TextInputContentType::Password, ..Default::default() };
+        let mut options = TextInputOptionsData { content_type: TextInputContentType::Password, ..Default::default() };
         assert_eq!(
             convert_with_input_scope(&options, None),
             (ContentHint::HIDDEN_TEXT | ContentHint::SENSITIVE_DATA, ContentPurpose::Password)
@@ -260,7 +260,7 @@ mod tests {
 
     #[test]
     fn default_is_none_normal() {
-        let (h, p) = convert(&TextInputOptions::default());
+        let (h, p) = convert(&TextInputOptionsData::default());
         assert_eq!(h, ContentHint::NONE);
         assert_eq!(p, ContentPurpose::Normal);
     }
@@ -276,20 +276,20 @@ mod tests {
             (TextInputContentType::Name, ContentPurpose::Name),
         ];
         for (content_type, expected) in cases {
-            let (_, p) = convert(&TextInputOptions { content_type, ..Default::default() });
+            let (_, p) = convert(&TextInputOptionsData { content_type, ..Default::default() });
             assert_eq!(p, expected);
         }
     }
 
     #[test]
     fn alpha_adds_latin_hint() {
-        let (h, _) = convert(&TextInputOptions { content_type: TextInputContentType::Alpha, ..Default::default() });
+        let (h, _) = convert(&TextInputOptionsData { content_type: TextInputContentType::Alpha, ..Default::default() });
         assert!(h.contains(ContentHint::LATIN));
     }
 
     #[test]
     fn password_forces_hidden_and_sensitive_even_with_show_suggestions() {
-        let (h, p) = convert(&TextInputOptions {
+        let (h, p) = convert(&TextInputOptionsData {
             content_type: TextInputContentType::Password,
             show_suggestions: Some(true),
             ..Default::default()
@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn flags_compose_into_hint() {
-        let (h, _) = convert(&TextInputOptions {
+        let (h, _) = convert(&TextInputOptionsData {
             multiline: true,
             is_sensitive: true,
             lowercase: true,
@@ -323,7 +323,7 @@ mod tests {
 
     #[test]
     fn show_suggestions_false_omits_completion() {
-        let (h, _) = convert(&TextInputOptions { show_suggestions: Some(false), ..Default::default() });
+        let (h, _) = convert(&TextInputOptionsData { show_suggestions: Some(false), ..Default::default() });
         assert!(!h.contains(ContentHint::COMPLETION));
         assert!(!h.contains(ContentHint::SPELLCHECK));
     }

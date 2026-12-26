@@ -453,7 +453,7 @@ def CommandBarOverflowButtonVisibility.ofInt64? (v : Int64) : Option CommandBarO
   | 2 => some .collapsed
   | _ => none
 
-/-- The button of a dialog that Enter invokes (WinUI's `ContentDialogButton`). -/
+/-- Identifies a button on a content/platform alert dialog. -/
 inductive ContentDialogButton where
   | none
   | primary
@@ -2070,7 +2070,7 @@ def MarkerType.ofInt64? (v : Int64) : Option MarkerType := match v.toInt with
   | 23 => some .devanagariNumeric
   | _ => none
 
-/-- Defines how a menu item or a native menu item reacts to clicks. -/
+/-- Defines how a menu item can be toggled. -/
 inductive MenuItemToggleType where
   | none
   | checkBox

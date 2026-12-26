@@ -11,16 +11,17 @@
 use super::drm_output::rotated_size;
 use super::IOutputBackend;
 use crate::DrmOutputOptions;
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{
-    IPlatformGraphics, ISurfaceOrientation, PlatformRenderTargetState, SurfaceOrientation,
-};
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelSize};
 use ferroui_dawn::{
     DawnBackendType, DawnCompositeAlphaMode, DawnError, DawnOffscreenTexture, DawnOptions, DawnPlatformGraphics,
     DawnPlatformSpecificOptions, DawnStatus, DawnTextureFormat, DawnTextureInfo, DawnTextureUsage, IDawnDeviceFactory,
     IDawnPlatformGraphicsContext, IDawnRenderSession, IDawnRenderTarget, IDawnRenderTargetPlatformSurface,
 };
+use ferroui_geometry::{PixelSize, SurfaceOrientation};
+use ferroui_graphics_contracts::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::{
+    IPlatformGraphics, ISurfaceOrientation, PlatformRenderTargetState,
+};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use std::any::{Any, TypeId};
 #[cfg(test)]
 use std::ffi::c_void;
@@ -513,9 +514,9 @@ const _: fn() = || {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::IOptionalFeatureProvider;
-    use ferroui_base::reactive::Disposable;
     use ferroui_dawn::{try_get_dawn_render_target_surface, DawnAdapterInfo, IDawnDevice};
+    use ferroui_platform_core::platform::IOptionalFeatureProvider;
+    use ferroui_platform_core::{Disposable, IDisposable};
 
     struct StubDrmDevice {
         lost: AtomicBool,
@@ -553,7 +554,7 @@ mod tests {
         fn is_lost(&self) -> bool {
             self.lost.load(Ordering::Acquire)
         }
-        fn lock(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+        fn lock(&self) -> Rc<dyn IDisposable> {
             Disposable::empty()
         }
         fn dispose(&self) {

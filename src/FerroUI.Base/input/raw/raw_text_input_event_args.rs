@@ -42,6 +42,13 @@ impl RawTextInputEventArgs {
         self
     }
 
+    /// Attaches a managed platform IME commit token.
+    pub fn with_input_method_commit(mut self, commit: Rc<TextInputMethodCommit>) -> Self {
+        self.input_method_commit = Some(commit);
+        self.from_input_method = true;
+        self
+    }
+
     pub fn is_from_input_method(&self) -> bool {
         self.from_input_method
     }

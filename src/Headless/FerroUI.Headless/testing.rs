@@ -5,7 +5,7 @@
 //! through its access to the internals of the platform.
 
 use crate::headless_platform_render_interface::{HeadlessDrawingContextStub, HeadlessPlatformRenderInterface};
-use ferroui_base::platform::{IDrawingContextImpl, IPlatformRenderInterface};
+use ferroui_rendering_contracts::platform::{IDrawingContextImpl, IPlatformRenderInterface};
 use std::rc::Rc;
 
 /// `new HeadlessPlatformRenderInterface()`: the render interface of the

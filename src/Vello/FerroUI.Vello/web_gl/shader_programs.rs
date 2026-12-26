@@ -15,7 +15,7 @@
 use super::frame_textures::VelloWebGlTexture;
 use super::layer_programs::compile;
 use crate::effect_uniforms::fill_shader_uniforms;
-use ferroui_base::media::effects::{EffectImage, EffectImageWeak, ImmutableCustomEffect, MAX_SHADER_CHILDREN};
+use ferroui_rendering_contracts::media::effects::{EffectImage, EffectImageWeak, ImmutableCustomEffect, MAX_SHADER_CHILDREN};
 use std::any::TypeId;
 use std::borrow::Cow;
 use std::collections::HashMap;

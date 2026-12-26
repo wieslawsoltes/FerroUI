@@ -4,7 +4,7 @@
 use crate::x11_globals::X11Globals;
 use crate::x11_info::X11Info;
 use crate::xlib::{self, PropertyMode, XID};
-use ferroui_controls::WindowTransparencyLevel;
+use ferroui_windowing_contracts::platform::WindowTransparencyLevel;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 

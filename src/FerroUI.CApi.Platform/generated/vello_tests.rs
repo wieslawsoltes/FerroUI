@@ -70,7 +70,6 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_geometry_impl_fill(0, std::ptr::null_mut()) } < 0, "ferro_geometry_impl_fill");
     assert!(unsafe { ferro_geometry_impl_fill_path(0, std::ptr::null_mut()) } < 0, "ferro_geometry_impl_fill_path");
     assert!(unsafe { ferro_vello_geometry_impl_is_fill_same_as_stroke(0, std::ptr::null_mut()) } < 0, "ferro_vello_geometry_impl_is_fill_same_as_stroke");
-    assert!(unsafe { ferro_vello_application_extensions_use_vello(0, std::ptr::null_mut()) } < 0, "ferro_vello_application_extensions_use_vello");
     assert!(unsafe { ferro_vello_oblique_skew(std::ptr::null_mut()) } < 0, "ferro_vello_oblique_skew");
     assert!(unsafe { ferro_vello_bold_simulation_outline_width(0.0, std::ptr::null_mut()) } < 0, "ferro_vello_bold_simulation_outline_width");
     assert!(unsafe { ferro_vello_active_tile_mask_from_pixel_region(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_vello_active_tile_mask_from_pixel_region");
@@ -81,11 +80,11 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_vello_active_tile_mask_active_tile_count(0, std::ptr::null_mut()) } < 0, "ferro_vello_active_tile_mask_active_tile_count");
     assert!(unsafe { ferro_vello_active_tile_mask_active_tile_ratio(0, std::ptr::null_mut()) } < 0, "ferro_vello_active_tile_mask_active_tile_ratio");
     assert!(unsafe { ferro_vello_active_tile_mask_is_tile_active(0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_vello_active_tile_mask_is_tile_active");
+    assert!(unsafe { ferro_vello_active_tile_mask_words(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_active_tile_mask_words");
 }
 
 #[test]
 fn generated_functions_1() {
-    assert!(unsafe { ferro_vello_active_tile_mask_words(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_active_tile_mask_words");
     assert!(unsafe { ferro_vello_active_tile_mask_words_view(0, std::ptr::null_mut()) } < 0, "ferro_vello_active_tile_mask_words_view");
     assert!(unsafe { ferro_mip_levels_blended(0, std::ptr::null_mut()) } < 0, "ferro_mip_levels_blended");
     assert!(unsafe { ferro_path_measure_length(0, std::ptr::null_mut()) } < 0, "ferro_path_measure_length");
@@ -150,11 +149,11 @@ fn generated_functions_1() {
     assert!(ferro_vello_platform_initialize_with_options(0) < 0, "ferro_vello_platform_initialize_with_options");
     assert!(unsafe { ferro_vello_platform_options(std::ptr::null_mut()) } < 0, "ferro_vello_platform_options");
     assert!(unsafe { ferro_vello_platform_default_dpi(std::ptr::null_mut()) } < 0, "ferro_vello_platform_default_dpi");
+    assert!(unsafe { ferro_vello_region_impl_new(std::ptr::null_mut()) } < 0, "ferro_vello_region_impl_new");
 }
 
 #[test]
 fn generated_functions_2() {
-    assert!(unsafe { ferro_vello_region_impl_new(std::ptr::null_mut()) } < 0, "ferro_vello_region_impl_new");
     assert!(unsafe { ferro_vello_font_face_is_drawable(0, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_is_drawable");
     assert!(unsafe { ferro_vello_font_face_normalized_coord_bits(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_normalized_coord_bits");
     assert!(unsafe { ferro_vello_font_face_normalized_coord_bits_view(0, std::ptr::null_mut()) } < 0, "ferro_vello_font_face_normalized_coord_bits_view");

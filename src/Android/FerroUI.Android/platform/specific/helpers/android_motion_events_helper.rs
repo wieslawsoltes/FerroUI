@@ -4,13 +4,12 @@
 //! reference reads of it ([`MotionEventData`]), because the event is only
 //! valid while the view dispatches it, and this helper translates the copy.
 
-use ferroui_base::input::raw::{
-    IRawInputEventArgs, RawMouseWheelEventArgs, RawPointerEventType, RawPointerPoint, RawTouchEventArgs,
+use ferroui_geometry::{Point, Vector};
+use ferroui_windowing_contracts::input::{
+    InputDeviceId, InputDeviceKind, IntermediatePoints, PlatformRawInputEvent, PlatformRawInputEventKind,
+    PlatformRawPointerEvent, PlatformRawTouchEvent, PlatformRawWheelEvent, RawInputModifiers, RawPointerEventType,
+    RawPointerPoint, WindowId,
 };
-use ferroui_base::input::{
-    IInputDevice, IInputRoot, IntermediatePoints, MouseDevice, PenDevice, RawInputModifiers, TouchDevice,
-};
-use ferroui_base::{Point, Vector};
 use std::cell::{Cell, LazyCell};
 use std::rc::{Rc, Weak};
 
@@ -161,21 +160,23 @@ impl MotionEventData {
 
 /// What the helper needs of the top-level it serves.
 pub(crate) trait IMotionEventsTopLevel {
-    /// The input root the events are for; `None` before the top-level has
-    /// one.
-    fn motion_input_root(&self) -> Option<Rc<dyn IInputRoot>>;
+    /// Window identifier of the top-level.
+    fn motion_window_id(&self) -> WindowId;
 
-    /// Delivers a raw input event (`Input?.Invoke`).
-    fn dispatch_input(&self, args: Rc<dyn IRawInputEventArgs>);
+    /// Whether an input consumer is attached (`false` before the top-level is ready).
+    fn motion_has_input(&self) -> bool;
+
+    /// Delivers a raw platform input event (`Input?.Invoke`).
+    fn dispatch_input(&self, event: Rc<PlatformRawInputEvent>);
 
     /// `RenderScaling` of the top-level.
     fn motion_render_scaling(&self) -> f64;
 }
 
 pub(crate) struct AndroidMotionEventsHelper {
-    touch_device: Rc<TouchDevice>,
-    mouse_device: Rc<MouseDevice>,
-    pen_device: Rc<PenDevice>,
+    touch_device_id: InputDeviceId,
+    mouse_device_id: InputDeviceId,
+    pen_device_id: InputDeviceId,
     view: Weak<dyn IMotionEventsTopLevel>,
     disposed: Cell<bool>,
 }
@@ -187,12 +188,37 @@ const RADIANS_TO_DEGREE: f32 = (180.0 * std::f64::consts::PI) as f32;
 impl AndroidMotionEventsHelper {
     pub fn new(view: Weak<dyn IMotionEventsTopLevel>) -> Self {
         Self {
-            touch_device: TouchDevice::new(),
-            pen_device: PenDevice::new(false),
-            mouse_device: MouseDevice::new(),
+            touch_device_id: InputDeviceId::new(1),
+            mouse_device_id: InputDeviceId::new(2),
+            pen_device_id: InputDeviceId::new(3),
             view,
             disposed: Cell::new(false),
         }
+    }
+
+    fn pointer_event(
+        &self,
+        window_id: WindowId,
+        tool_type: i32,
+        event_time: u64,
+        event_type: RawPointerEventType,
+        point: RawPointerPoint,
+        modifiers: RawInputModifiers,
+        raw_pointer_id: i64,
+        intermediate_points: Option<IntermediatePoints>,
+    ) -> Rc<PlatformRawInputEvent> {
+        let (device_id, device_kind) = self.get_device(tool_type);
+        let kind = if device_kind == InputDeviceKind::Touch {
+            let mut touch = PlatformRawTouchEvent::new(event_type, point, raw_pointer_id, modifiers);
+            touch.intermediate_points = intermediate_points;
+            PlatformRawInputEventKind::Touch(touch)
+        } else {
+            let mut pointer = PlatformRawPointerEvent::new(event_type, point, modifiers);
+            pointer.raw_pointer_id = raw_pointer_id;
+            pointer.intermediate_points = intermediate_points;
+            PlatformRawInputEventKind::Pointer(pointer)
+        };
+        Rc::new(PlatformRawInputEvent::new(window_id, device_id, device_kind, event_time, kind))
     }
 
     /// Translates a motion event. The result is `None` when the event was
@@ -207,9 +233,10 @@ impl AndroidMotionEventsHelper {
         let view = self.view.upgrade()?;
 
         let event_time = e.event_time as u64;
-        let Some(input_root) = view.motion_input_root() else {
+        if !view.motion_has_input() {
             return Some(false); // too early to handle events.
-        };
+        }
+        let window_id = view.motion_window_id();
 
         let action_masked = e.action_masked;
         let mut modifiers = Self::get_modifiers(e.meta_state, e.button_state);
@@ -223,21 +250,21 @@ impl AndroidMotionEventsHelper {
                 let Some(event_type) = Self::get_action_type(e.action_button, action_masked, tool_type) else {
                     continue;
                 };
-                let args = RawTouchEventArgs::with_point(
-                    self.get_device(tool_type),
+                let event = self.pointer_event(
+                    window_id,
+                    tool_type,
                     event_time,
-                    input_root.clone(),
                     event_type,
                     Self::create_point(&pointer.current, view.motion_render_scaling()),
                     modifiers | Self::get_tool_modifiers(tool_type),
                     i64::from(pointer.id),
+                    None,
                 );
-                view.dispatch_input(Rc::new(args));
+                view.dispatch_input(event);
             }
         } else if action_masked == motion_event_actions::MOVE {
             for pointer in &e.pointers {
                 let tool_type = pointer.tool_type;
-                let device = self.get_device(tool_type);
                 let event_type = if tool_type == motion_event_tool_type::FINGER {
                     RawPointerEventType::TouchUpdate
                 } else {
@@ -252,55 +279,59 @@ impl AndroidMotionEventsHelper {
                     modifiers |= RawInputModifiers::LEFT_MOUSE_BUTTON;
                 }
 
-                let args = RawTouchEventArgs::with_point(
-                    device,
-                    event_time,
-                    input_root.clone(),
-                    event_type,
-                    point,
-                    modifiers,
-                    i64::from(pointer.id),
-                );
-                if !pointer.history.is_empty() {
+                let intermediate = if !pointer.history.is_empty() {
                     let history = pointer.history.clone();
                     let create: Box<dyn FnOnce() -> Option<Vec<RawPointerPoint>>> =
                         Box::new(move || Some(history.iter().map(|sample| Self::create_point(sample, scaling)).collect()));
                     let intermediate_points: IntermediatePoints = Rc::new(LazyCell::new(create));
-                    args.set_intermediate_points(Some(intermediate_points));
-                }
-                view.dispatch_input(Rc::new(args));
+                    Some(intermediate_points)
+                } else {
+                    None
+                };
+                let event = self.pointer_event(
+                    window_id,
+                    tool_type,
+                    event_time,
+                    event_type,
+                    point,
+                    modifiers,
+                    i64::from(pointer.id),
+                    intermediate,
+                );
+                view.dispatch_input(event);
             }
         } else {
             let Some(pointer) = usize::try_from(e.action_index).ok().and_then(|index| e.pointers.get(index)) else {
                 return Some(true);
             };
             let tool_type = pointer.tool_type;
-            let device = self.get_device(tool_type);
             modifiers |= Self::get_tool_modifiers(tool_type);
             let point = Self::create_point(&pointer.current, view.motion_render_scaling());
 
             if action_masked == motion_event_actions::SCROLL && tool_type == motion_event_tool_type::MOUSE {
+                let (device_id, device_kind) = self.get_device(tool_type);
                 let delta = Vector::new(f64::from(e.hscroll), f64::from(e.vscroll));
-                let args = RawMouseWheelEventArgs::new(
-                    device,
+                let wheel = PlatformRawWheelEvent::new(point, delta, RawInputModifiers::NONE);
+                let event = Rc::new(PlatformRawInputEvent::new(
+                    window_id,
+                    device_id,
+                    device_kind,
                     event_time,
-                    input_root,
-                    point.position,
-                    delta,
-                    RawInputModifiers::NONE,
-                );
-                view.dispatch_input(Rc::new(args));
+                    PlatformRawInputEventKind::Wheel(wheel),
+                ));
+                view.dispatch_input(event);
             } else if let Some(event_type) = Self::get_action_type(e.action_button, action_masked, tool_type) {
-                let args = RawTouchEventArgs::with_point(
-                    device,
+                let event = self.pointer_event(
+                    window_id,
+                    tool_type,
                     event_time,
-                    input_root,
                     event_type,
                     point,
                     modifiers,
                     i64::from(pointer.id),
+                    None,
                 );
-                view.dispatch_input(Rc::new(args));
+                view.dispatch_input(event);
             }
         }
 
@@ -394,13 +425,13 @@ impl AndroidMotionEventsHelper {
         }
     }
 
-    fn get_device(&self, tool_type: i32) -> Rc<dyn IInputDevice> {
+    fn get_device(&self, tool_type: i32) -> (InputDeviceId, InputDeviceKind) {
         match tool_type {
-            motion_event_tool_type::MOUSE => self.mouse_device.clone(),
-            motion_event_tool_type::STYLUS => self.pen_device.clone(),
-            motion_event_tool_type::ERASER => self.pen_device.clone(),
-            motion_event_tool_type::FINGER => self.touch_device.clone(),
-            _ => self.touch_device.clone(),
+            motion_event_tool_type::MOUSE => (self.mouse_device_id, InputDeviceKind::Mouse),
+            motion_event_tool_type::STYLUS | motion_event_tool_type::ERASER => {
+                (self.pen_device_id, InputDeviceKind::Pen)
+            }
+            motion_event_tool_type::FINGER | _ => (self.touch_device_id, InputDeviceKind::Touch),
         }
     }
 
@@ -431,42 +462,7 @@ impl AndroidMotionEventsHelper {
 mod tests {
     // Not from the reference, which has no tests of the helper.
     use super::*;
-    use ferroui_base::input::raw::RawPointerEventArgs;
-    use ferroui_base::input::{FocusManager, InputElement};
-    use ferroui_base::Ref;
     use std::cell::RefCell;
-
-    struct TestRoot {
-        element: Ref<InputElement>,
-    }
-
-    impl IInputRoot for TestRoot {
-        fn focus_manager(&self) -> Option<Rc<FocusManager>> {
-            None
-        }
-
-        fn pointer_over_element(&self) -> Option<Ref<InputElement>> {
-            None
-        }
-
-        fn set_pointer_over_element(&self, _value: Option<Ref<InputElement>>) {}
-
-        fn cursor_element(&self) -> Option<Ref<InputElement>> {
-            None
-        }
-
-        fn set_cursor_element(&self, _value: Option<Ref<InputElement>>) {}
-
-        fn root_element(&self) -> Ref<InputElement> {
-            self.element.clone()
-        }
-
-        fn focus_root(&self) -> Ref<InputElement> {
-            self.element.clone()
-        }
-
-        fn pointer_over_invalidated(&self) {}
-    }
 
     /// What the helper dispatched: the kind of event, the id of the pointer, the point,
     /// the modifiers, the time, the intermediate points and the wheel delta.
@@ -483,32 +479,71 @@ mod tests {
     }
 
     struct TopLevel {
-        root: RefCell<Option<Rc<dyn IInputRoot>>>,
+        window_id: WindowId,
+        has_input: bool,
         scaling: f64,
         seen: RefCell<Vec<Seen>>,
     }
 
     impl IMotionEventsTopLevel for TopLevel {
-        fn motion_input_root(&self) -> Option<Rc<dyn IInputRoot>> {
-            self.root.borrow().clone()
+        fn motion_window_id(&self) -> WindowId {
+            self.window_id
         }
 
-        fn dispatch_input(&self, args: Rc<dyn IRawInputEventArgs>) {
-            let pointer = args.downcast_ref::<RawPointerEventArgs>().expect("a pointer event");
-            let intermediate = pointer
-                .intermediate_points()
-                .and_then(|points| (**points).clone())
-                .map(|points| points.iter().map(|point| point.position).collect());
-            self.seen.borrow_mut().push(Seen {
-                type_: pointer.type_(),
-                id: pointer.raw_pointer_id(),
-                position: pointer.position(),
-                pressure: pointer.point().pressure,
-                modifiers: pointer.input_modifiers(),
-                timestamp: pointer.timestamp(),
-                intermediate,
-                delta: args.downcast_ref::<RawMouseWheelEventArgs>().map(RawMouseWheelEventArgs::delta),
-            });
+        fn motion_has_input(&self) -> bool {
+            self.has_input
+        }
+
+        fn dispatch_input(&self, event: Rc<PlatformRawInputEvent>) {
+            match event.kind() {
+                PlatformRawInputEventKind::Touch(touch) => {
+                    let intermediate = touch
+                        .intermediate_points
+                        .as_ref()
+                        .and_then(|points| (**points).clone())
+                        .map(|points| points.iter().map(|point| point.position).collect());
+                    self.seen.borrow_mut().push(Seen {
+                        type_: touch.event_type,
+                        id: touch.raw_pointer_id,
+                        position: touch.point.position,
+                        pressure: touch.point.pressure,
+                        modifiers: touch.input_modifiers,
+                        timestamp: event.timestamp(),
+                        intermediate,
+                        delta: None,
+                    });
+                }
+                PlatformRawInputEventKind::Pointer(pointer) => {
+                    let intermediate = pointer
+                        .intermediate_points
+                        .as_ref()
+                        .and_then(|points| (**points).clone())
+                        .map(|points| points.iter().map(|point| point.position).collect());
+                    self.seen.borrow_mut().push(Seen {
+                        type_: pointer.event_type,
+                        id: pointer.raw_pointer_id,
+                        position: pointer.point.position,
+                        pressure: pointer.point.pressure,
+                        modifiers: pointer.input_modifiers,
+                        timestamp: event.timestamp(),
+                        intermediate,
+                        delta: None,
+                    });
+                }
+                PlatformRawInputEventKind::Wheel(wheel) => {
+                    self.seen.borrow_mut().push(Seen {
+                        type_: RawPointerEventType::Wheel,
+                        id: wheel.raw_pointer_id,
+                        position: wheel.point.position,
+                        pressure: wheel.point.pressure,
+                        modifiers: wheel.input_modifiers,
+                        timestamp: event.timestamp(),
+                        intermediate: None,
+                        delta: Some(wheel.delta),
+                    });
+                }
+                _ => panic!("expected a touch, pointer, or wheel event"),
+            }
         }
 
         fn motion_render_scaling(&self) -> f64 {
@@ -516,10 +551,13 @@ mod tests {
         }
     }
 
-    fn fixture(with_root: bool) -> (Rc<TopLevel>, AndroidMotionEventsHelper) {
-        let root: Option<Rc<dyn IInputRoot>> =
-            with_root.then(|| Rc::new(TestRoot { element: InputElement::new() }) as Rc<dyn IInputRoot>);
-        let top_level = Rc::new(TopLevel { root: RefCell::new(root), scaling: 2.0, seen: RefCell::new(Vec::new()) });
+    fn fixture(has_input: bool) -> (Rc<TopLevel>, AndroidMotionEventsHelper) {
+        let top_level = Rc::new(TopLevel {
+            window_id: WindowId::next(),
+            has_input,
+            scaling: 2.0,
+            seen: RefCell::new(Vec::new()),
+        });
         let as_trait: Rc<dyn IMotionEventsTopLevel> = top_level.clone();
         (top_level, AndroidMotionEventsHelper::new(Rc::downgrade(&as_trait)))
     }

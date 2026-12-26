@@ -2,8 +2,8 @@
 //! dragged (#1794, docs/porting/native-text-services.md): `android.widget.Magnifier` on the
 //! surface of the FerroUI view, from API 28. Below API 28 the top level offers no magnifier.
 
-use ferroui_base::platform::ITextMagnifierImpl;
-use ferroui_base::Point;
+use ferroui_windowing_contracts::platform::ITextMagnifierImpl;
+use ferroui_geometry::Point;
 use std::cell::Cell;
 
 /// The API level of `android.widget.Magnifier`.

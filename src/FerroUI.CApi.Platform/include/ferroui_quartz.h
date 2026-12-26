@@ -29,9 +29,17 @@ extern "C" {
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_quartz_is_quartz_supported(bool* out);
 
-// Calls `ferroui_quartz::QuartzApplicationExtensions::use_quartz`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_quartz_application_extensions_use_quartz(FerroHandle this, FerroHandle* out);
+// Calls `ferroui_quartz::QuartzPlatform::subsystem_name`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quartz_platform_subsystem_name(char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_quartz::QuartzPlatform::initialize`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quartz_platform_initialize(void);
+
+// Calls `ferroui_quartz::QuartzPlatform::initialize_text_shaping`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_quartz_platform_initialize_text_shaping(void);
 
 // Calls `ferroui_quartz::QuartzRenderInterface::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

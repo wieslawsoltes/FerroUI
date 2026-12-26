@@ -58,12 +58,15 @@ ferroui-desktop = { workspace = true }
 ferroui-native = { workspace = true }
 ferroui-skia = { workspace = true }
 ferroui-harfbuzz = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["harfbuzz", "skia", "macos"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-ferroui-android = { workspace = true, features = ["skia"] }
+ferroui-android = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["android-skia"] }
 
 [target.'cfg(target_os = "ios")'.dependencies]
-ferroui-ios = { workspace = true, features = ["skia"] }
+ferroui-ios = { workspace = true }
+ferroui-platform-integration = { workspace = true, features = ["ios-skia"] }
 
 [build-dependencies]
 sample-build = { path = "../SampleBuild" }

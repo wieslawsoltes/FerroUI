@@ -364,7 +364,7 @@ fn source_slider_actual_headless_track_press_captures_container_and_commits_once
             Point, Vector,
             input::{MouseButton, RawInputModifiers},
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let c = RibbonSlider::new();
         c.set_minimum(3.);
         c.set_maximum(13.);
@@ -539,7 +539,7 @@ fn source_slider_raw_thumb_fractional_moves_keep_source_drag_sequence_and_releas
             Point, Vector,
             input::{MouseButton, RawInputModifiers},
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         for case in corpus()["corpus"]["cases"]
             .as_array()
             .unwrap()
@@ -601,7 +601,7 @@ fn source_slider_right_button_on_thumb_does_not_start_drag_or_change_value() {
             Point, Vector,
             input::{MouseButton, RawInputModifiers},
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let (p, w) = inner_geometry(false);
         p.set_numeric_value(3.25);
         w.update_layout();
@@ -631,7 +631,7 @@ fn source_thumb_keeps_press_coordinate_transform_when_track_transform_changes() 
             input::{MouseButton, RawInputModifiers},
             media::ScaleTransform,
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let (p, w) = inner_geometry(false);
         p.set_numeric_value(3.25);
         w.update_layout();

@@ -2,7 +2,7 @@ use super::{non_null, JsObject};
 use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_platform_settings::BrowserPlatformSettings;
 use crate::browser_screens::BrowserScreens;
-use ferroui_base::{FerroLocator, LocatorExtensions};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use wasm_bindgen::prelude::*;
 
 #[wasm_bindgen(raw_module = "./ferroui.js")]

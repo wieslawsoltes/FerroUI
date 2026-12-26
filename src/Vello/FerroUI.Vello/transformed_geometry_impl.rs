@@ -1,7 +1,7 @@
 use crate::geometry_impl::{impl_geometry_impl, register, FillPath, GeometryImpl, GeometryImplBase, VelloPath};
 use crate::vello_extensions::to_affine;
-use ferroui_base::platform::{IGeometryImpl, ITransformedGeometryImpl};
-use ferroui_base::{Matrix, Rect};
+use ferroui_rendering_contracts::platform::{IGeometryImpl, ITransformedGeometryImpl};
+use ferroui_rendering_contracts::{Matrix, Rect};
 use std::sync::Arc;
 
 /// A kurbo implementation of a transformed geometry.

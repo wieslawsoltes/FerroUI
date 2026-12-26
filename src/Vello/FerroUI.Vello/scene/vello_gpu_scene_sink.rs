@@ -3,7 +3,7 @@ use crate::image_memory::{
     AtlasAlloc, ShelfAtlas, VtS3FifoPolicy, GPU_SINK_INACTIVE_MAIN_MAX_BYTES, GPU_SINK_INACTIVE_SMALL_MAX_BYTES,
 };
 use crate::scene::image_textures::{collect_retired_blob_ids, rgba_bytes, RetiredBlobs};
-use ferroui_base::platform::MemoryTrimLevel;
+use ferroui_rendering_contracts::platform::MemoryTrimLevel;
 use crate::scene::vello_cpu_scene_sink::{axis_aligned_rect, closed_form_std_dev, prepare, stroke_outline, with_prepared};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilterCapabilities, VelloSceneGlyphRun,
@@ -1176,7 +1176,7 @@ impl VelloGpuSceneSink {
                 self.target_size.0,
                 self.target_size.1,
             );
-            let cov = cr.contains_ltrb(ferroui_base::platform::LtrbPixelRect::new(
+            let cov = cr.contains_ltrb(ferroui_rendering_contracts::platform::LtrbPixelRect::new(
                 i32::from(region.x0),
                 i32::from(region.y0),
                 i32::from(region.x1),

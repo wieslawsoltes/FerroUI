@@ -35,6 +35,7 @@ ferroui-render3d = { workspace = true, features = ["wgpu"] }
 # for the one thing the contracts have no member for, an instance of a
 # variable font.
 ferroui-harfbuzz.workspace = true
+ferroui-platform-integration = { workspace = true, features = ["harfbuzz", "skia", "vello", "headless", "headless-harfbuzz"] }
 skia-safe.workspace = true
 
 # Skia on Graphite (Metal) for the 3D scenes (`scene3d_graphite_tests.rs`, step D5 of #608): a Graphite

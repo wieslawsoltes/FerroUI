@@ -29,8 +29,8 @@ mod example {
     use ferroui_controls::{
         AppBuilder, Application, ApplicationImpl, Border, Canvas, ContentControl, Control, NewApplication, Window,
     };
-    use ferroui_native::FerroNativePlatformExtensions;
-    use ferroui_progpu::ProGpuApplicationExtensions;
+    use ferroui_platform_integration::FerroNativePlatformExtensions;
+    use ferroui_progpu_integration::ProGpuApplicationExtensions;
     use std::rc::Rc;
     use std::time::Duration;
 

@@ -130,27 +130,27 @@ mod desktop {
     fn configure_platform(builder: AppBuilder) -> AppBuilder {
         #[cfg(target_os = "macos")]
         let builder = {
-            use ferroui_native::FerroNativePlatformExtensions;
+            use ferroui_platform_integration::FerroNativePlatformExtensions;
             builder.use_ferro_native()
         };
         #[cfg(windows)]
         let builder = {
-            use ferroui_win32::Win32ApplicationExtensions;
+            use ferroui_platform_integration::Win32ApplicationExtensions;
             builder.use_win32()
         };
         #[cfg(target_os = "linux")]
         let builder = {
-            use ferroui_x11::FerroX11PlatformExtensions;
+            use ferroui_desktop::FerroX11PlatformExtensions;
             builder.use_x11()
         };
         #[cfg(feature = "progpu")]
         let builder = {
-            use ferroui_progpu::ProGpuApplicationExtensions;
+            use ferroui_progpu_integration::ProGpuApplicationExtensions;
             builder.use_progpu()
         };
         #[cfg(all(feature = "progpu-rust", not(feature = "progpu")))]
         let builder = {
-            use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+            use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
             builder.use_progpu_rust()
         };
         builder
@@ -204,7 +204,8 @@ mod desktop {
 
     #[cfg(target_os = "linux")]
     fn configure_wayland(builder: AppBuilder) -> AppBuilder {
-        use ferroui_wayland::{FerroWaylandPlatformExtensions, WaylandPlatformOptions};
+        use ferroui_platform_integration::FerroWaylandPlatformExtensions;
+        use ferroui_wayland::WaylandPlatformOptions;
         match std::env::var("FERROUI_WAYLAND").ok().as_deref().map(str::trim) {
             Some("1") | Some("true") | Some("wayland") => {
                 builder.with(Rc::new(WaylandPlatformOptions::new())).use_wayland_with_fallback()
@@ -220,7 +221,8 @@ mod desktop {
 
     #[cfg(feature = "vello")]
     fn use_vello_of_the_environment(builder: AppBuilder) -> AppBuilder {
-        use ferroui_vello::{VelloApplicationExtensions, VelloOptions, VelloRenderingMode};
+        use ferroui_platform_integration::VelloApplicationExtensions;
+        use ferroui_vello::{VelloOptions, VelloRenderingMode};
         let options = match std::env::var("FERROUI_RENDERER").ok().as_deref() {
             Some("vello") => VelloOptions::default(),
             Some("vello-hybrid") => VelloOptions::with_rendering_mode(VelloRenderingMode::Hybrid),
@@ -233,7 +235,7 @@ mod desktop {
 
     #[cfg(feature = "progpu")]
     fn use_progpu_of_the_environment(builder: AppBuilder) -> AppBuilder {
-        use ferroui_progpu::ProGpuApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
         match std::env::var("FERROUI_RENDERER").ok().as_deref() {
             Some("progpu") => builder.use_progpu(),
             _ => builder,
@@ -242,7 +244,7 @@ mod desktop {
 
     #[cfg(feature = "progpu-rust")]
     fn use_progpu_rust_of_the_environment(builder: AppBuilder) -> AppBuilder {
-        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
         match std::env::var("FERROUI_RENDERER").ok().as_deref() {
             Some("progpu-rust") => builder.use_progpu_rust(),
             _ => builder,

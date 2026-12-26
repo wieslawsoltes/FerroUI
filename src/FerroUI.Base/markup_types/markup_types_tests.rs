@@ -90,6 +90,7 @@ fn every_declaration_of_this_module_is_registered() {
         include_str!("classes.rs"),
         include_str!("well_known.rs"),
         include_str!("animation.rs"),
+        include_str!("windowing_contracts.rs"),
     ];
     let declared: usize = sources
         .iter()
@@ -99,12 +100,13 @@ line.starts_with("ferro_markup_type!(") || line.starts_with("ferro_markup_enum!(
         })
         .count();
     let types = declared_types();
-    // `Decimal`, `NumberStyles` and `TextLineBounds` (a FerroUI addition), the three enums of
-    // the system backdrops, `AcrylicBrushBackgroundSource`, the two enums of the scroll physics
-    // and the two options of the bitmap image (`DecodePixelType`, `BitmapCreateOptions`) declare
-    // their metadata next to the type and are registered with the values; so do the rich text
-    // types registered by `rich_text`.
-    assert_eq!(types.len(), declared + 11 + super::rich_text::TYPES.len());
+    // The three enums of the system backdrops, `AcrylicBrushBackgroundSource`, the two enums of
+    // the scroll physics and the two options of the bitmap image (`DecodePixelType`,
+    // `BitmapCreateOptions`) declare their metadata next to the type and are registered with the
+    // values; so do the rich text types registered by `rich_text`. (`Decimal`, `NumberStyles`,
+    // and `TextLineBounds` moved into `values.rs` when their underlying types were extracted to
+    // `ferroui-platform-core` and `ferroui-rendering-contracts`.)
+    assert_eq!(types.len(), declared + 8 + super::rich_text::TYPES.len());
 
     for type_ in &types {
         let found = MarkupType::find(type_.namespace(), type_.name)
@@ -188,7 +190,9 @@ fn enumeration_members_are_found_by_name() {
     // `BitmapCreateOptions` and the rich text enumerations are declared next to the type;
     // `FillBehavior` of the storyboards with the values; `BackGestureEdge` with the plain types.
     let rich_text_enums = super::rich_text::TYPES.iter().filter(|type_| type_.kind == MarkupTypeKind::Enum).count();
-    assert_eq!(enums.len(), super::enums::TYPES.len() + 12 + rich_text_enums);
+    let contract_enums =
+        super::windowing_contracts::TYPES.iter().filter(|type_| type_.kind == MarkupTypeKind::Enum).count();
+    assert_eq!(enums.len(), super::enums::TYPES.len() + 12 + rich_text_enums + contract_enums);
     for type_ in enums {
         assert!(!type_.enum_members.is_empty(), "{type_:?}");
         for member in type_.enum_members {
@@ -273,6 +277,8 @@ const PARSE_SAMPLES: &[(&str, &str)] = &[
     ("FerroUI.Animation.RepeatBehavior", "2x"),
     ("FerroUI.Animation.Easings.Easing", "LinearEasing"),
     ("FerroUI.Styling.ThemeVariant", "Dark"),
+    ("FerroUI.Controls.WindowTransparencyLevel", "Mica"),
+    ("FerroUI.Controls.WindowTransparencyLevelCollection", "Mica, AcrylicBlur"),
     ("System.TimeSpan", "0:0:1"),
     ("System.Uri", "https://example.org/a"),
     ("System.Globalization.CultureInfo", "de-DE"),

@@ -18,14 +18,18 @@ fn main() {
 }
 
 #[cfg(target_os = "macos")]
+mod common;
+
+#[cfg(target_os = "macos")]
 mod macos {
+    use super::common::FerroNativePlatformExtensions;
     use ferroui_base::{FerroLocator, LocatorExtensions};
     use ferroui_controls::{AppBuilder, Application};
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+    use ferroui_platform_integration::HarfBuzzApplicationExtensions;
     use ferroui_microcom::ComPtr;
     use ferroui_native::interop::IFerroNativeFactory;
-    use ferroui_native::{FerroNativePlatformExtensions, FerroNativePlatformOptions, FerroNativeRenderingMode};
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_native::{FerroNativePlatformOptions, FerroNativeRenderingMode};
+    use ferroui_platform_integration::SkiaApplicationExtensions;
     use std::ffi::{c_char, c_int, c_void, CStr, CString};
     use std::fs;
     use std::path::{Path, PathBuf};

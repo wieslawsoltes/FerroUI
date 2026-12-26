@@ -10,16 +10,15 @@ use super::ibus::{IBusCapability, IBusModifierMask, IBusX11TextInputMethod};
 use super::DBusTextInputMethodBase;
 use crate::ix11_input_method::{IX11InputMethodControl, X11InputMethodForwardedKey};
 use crate::test_support::{emit_from_service, log, pump_until, scope, Log, ServiceBuilder, TestConnections};
-use ferroui_base::input::raw::{IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType};
+use ferroui_base::input::raw::RawKeyEventType;
 use ferroui_base::input::text_input::{
-    ITextInputMethodImpl, TextInputContentType, TextInputMethodClient, TextInputMethodClientEvents, TextInputOptions,
-    TextSelection,
+    ITextInputMethodClient, ITextInputMethodImpl, TextInputContentType, TextInputMethodClientEvents, TextInputOptions,
+    TextInputOptionsData, TextSelection,
 };
 use ferroui_base::input::{
-    FocusManager, IInputDevice, IInputRoot, InputElement, InputScopeNameValue, Key, KeyDeviceType, KeyModifiers,
-    PhysicalKey, RawInputModifiers,
+    InputScopeNameValue, Key, KeyDeviceType, KeyModifiers, PhysicalKey, RawInputModifiers,
 };
-use ferroui_base::{PixelPoint, Rect, Ref, Visual};
+use ferroui_base::{PixelPoint, Rect, Ref};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -392,13 +391,9 @@ impl TestClient {
     }
 }
 
-impl TextInputMethodClient for TestClient {
+impl ITextInputMethodClient for TestClient {
     fn events(&self) -> &TextInputMethodClientEvents {
         &self.events
-    }
-
-    fn text_view_visual(&self) -> Option<Ref<Visual>> {
-        None
     }
 
     fn supports_preedit(&self) -> bool {
@@ -426,66 +421,43 @@ impl TextInputMethodClient for TestClient {
     fn set_preedit_text_with_cursor(&self, preedit_text: Option<&str>, cursor_pos: Option<i32>) {
         self.preedit.borrow_mut().push((preedit_text.map(str::to_string), cursor_pos));
     }
-}
-
-struct TestDevice;
-
-impl IInputDevice for TestDevice {
-    fn process_raw_event(&self, _ev: &dyn IRawInputEventArgs) {}
 
     fn as_any(&self) -> &dyn Any {
         self
     }
 }
 
-struct TestRoot;
-
-impl IInputRoot for TestRoot {
-    fn focus_manager(&self) -> Option<Rc<FocusManager>> {
-        None
-    }
-
-    fn pointer_over_element(&self) -> Option<Ref<InputElement>> {
-        None
-    }
-
-    fn set_pointer_over_element(&self, _value: Option<Ref<InputElement>>) {}
-
-    fn cursor_element(&self) -> Option<Ref<InputElement>> {
-        None
-    }
-
-    fn set_cursor_element(&self, _value: Option<Ref<InputElement>>) {}
-
-    fn root_element(&self) -> Ref<InputElement> {
-        unreachable!("the input methods do not ask for the root element")
-    }
-
-    fn focus_root(&self) -> Ref<InputElement> {
-        unreachable!("the input methods do not ask for the focus root")
-    }
-
-    fn pointer_over_invalidated(&self) {}
-}
-
-fn key(type_: RawKeyEventType, modifiers: RawInputModifiers, timestamp: u64) -> Rc<dyn IRawInputEventArgs> {
-    Rc::new(RawKeyEventArgs::new(
-        Rc::new(TestDevice),
+fn key(type_: RawKeyEventType, modifiers: RawInputModifiers, timestamp: u64) -> Rc<ferroui_windowing_contracts::input::PlatformRawInputEvent> {
+    use ferroui_windowing_contracts::input::{
+        InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawKeyEvent,
+        WindowId,
+    };
+    Rc::new(PlatformRawInputEvent::new(
+        WindowId(1),
+        InputDeviceId(1),
+        InputDeviceKind::Keyboard,
         timestamp,
-        Rc::new(TestRoot),
-        type_,
-        Key::A,
-        modifiers,
-        PhysicalKey::A,
-        None,
-        KeyDeviceType::Keyboard,
+        PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+            event_type: type_,
+            key: Key::A,
+            modifiers,
+            physical_key: PhysicalKey::A,
+            key_device_type: KeyDeviceType::Keyboard,
+            key_symbol: None,
+            key_text: None,
+            alternate_key_text: None,
+            consumed_modifiers: None,
+            platform_key_info: None,
+            platform_event_cookie: None,
+            platform_cookie_data: None,
+        }),
     ))
 }
 
 /// Offers a key to the input method and waits for its answer.
 fn handle(
     im: &Rc<DBusTextInputMethodBase>,
-    args: Rc<dyn IRawInputEventArgs>,
+    args: Rc<ferroui_windowing_contracts::input::PlatformRawInputEvent>,
     key_val: u32,
     key_code: i32,
 ) -> bool {
@@ -1004,7 +976,7 @@ fn ibus_never_sets_the_content_type_for_a_legacy_client() {
     pump_until(|| im.is_connected());
     im.set_window_active(true);
     bus.expect_calls(&["FocusOut"]);
-    let options = TextInputOptions {
+    let options = TextInputOptionsData {
         content_type: TextInputContentType::Password,
         is_sensitive: true,
         show_suggestions: Some(false),
@@ -1013,7 +985,7 @@ fn ibus_never_sets_the_content_type_for_a_legacy_client() {
     im.set_options(&options);
     im.set_client(Some(TestClient::new(true)));
     bus.expect_calls(&["FocusIn", &caps(IBusCapability::CAP_FOCUS | IBusCapability::CAP_PREEDIT_TEXT)]);
-    im.set_options(&TextInputOptions { content_type: TextInputContentType::Email, ..options });
+    im.set_options(&TextInputOptionsData { content_type: TextInputContentType::Email, ..options });
     im.set_client(None);
     bus.expect_calls(&["FocusOut", &caps(IBusCapability::CAP_FOCUS)]);
 }
@@ -1135,10 +1107,10 @@ fn ibus_gives_a_connection_client_its_input_scope_and_any_other_client_the_defau
     expect_content_types(&bus, &[&format!("SetContentType(6, {RICH_HINTS})")]);
 
     // A legacy client: the default again, and nothing of its options.
-    im.set_options(&TextInputOptions { content_type: TextInputContentType::Url, ..Default::default() });
+    im.set_options(&TextInputOptionsData { content_type: TextInputContentType::Url, ..Default::default() });
     im.set_client(Some(TestClient::new(true)));
     expect_content_types(&bus, &["SetContentType(0, 0)"]);
-    im.set_options(&TextInputOptions { content_type: TextInputContentType::Number, ..Default::default() });
+    im.set_options(&TextInputOptionsData { content_type: TextInputContentType::Number, ..Default::default() });
     bus.settle();
     assert!(content_types(&bus.take_log()).is_empty());
 }
@@ -1294,7 +1266,7 @@ fn fcitx_gives_a_connection_client_the_capabilities_of_its_input_scope() {
     // A legacy client is given the flags of its content type only.
     f.set_scopes(Some(&[Scope::Digits]));
     expect_capability(FcitxCapabilityFlags::CAPACITY_DIGIT);
-    im.set_options(&TextInputOptions { content_type: TextInputContentType::Url, ..Default::default() });
+    im.set_options(&TextInputOptionsData { content_type: TextInputContentType::Url, ..Default::default() });
     im.set_client(Some(TestClient::new(true)));
     expect_capability(FcitxCapabilityFlags::CAPACITY_URL);
 }
@@ -1327,7 +1299,7 @@ fn fcitx_round(name: &str, context_path: &str, interface: &str, modern: bool) {
 
     // The options of the text input are added to the capabilities, and
     // the same flags are not sent twice.
-    let mut options = TextInputOptions::default_options();
+    let mut options = TextInputOptionsData::default();
     options.auto_capitalization = true;
     im.set_options(&options);
     bus.settle();

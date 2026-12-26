@@ -11,7 +11,7 @@
 //! its properties, for any control or application that lays the text out at widths of its own.
 //! Nothing in the framework calls it, so an application that does not use it does not link it.
 
-use std::any::Any;
+use crate::media::FontManagerCacheExt;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -260,11 +260,6 @@ pub(crate) struct PreparedParagraphs {
 }
 
 impl PreparedParagraphs {
-    /// The set as the font manager stores it: behind `Any`, so the font manager of an application
-    /// that never asks for a shared paragraph links none of this.
-    pub(crate) fn boxed() -> Box<dyn Any> {
-        Box::<Self>::default()
-    }
 
     fn get_or_create(
         &self,

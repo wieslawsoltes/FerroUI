@@ -19,12 +19,15 @@ export async function browserBuildWorkspace(workspace, toolkit) {
         'ferroui-browser': ['src/Browser/FerroUI.Browser', 'inspector-example'],
         'ferroui-controls': ['src/FerroUI.Controls', 'testing'],
         'ferroui-fonts-inter': ['src/FerroUI.Fonts.Inter'],
+        'ferroui-platform-integration': ['src/FerroUI.Platform.Integration', ['browser-skia', 'browser-live-inspector']],
         'ferroui-themes-simple': ['src/FerroUI.Themes.Simple'],
         'ferroui-view': ['src/FerroUI.View', 'xaml'],
     };
     const quotePath = directory => JSON.stringify(join(toolkit, directory).replaceAll('\\', '/'));
-    const dependencies = Object.entries(crates).map(([name, [directory, feature]]) =>
-        `${name} = { path = ${quotePath(directory)}${feature ? `, features = ["${feature}"]` : ''} }`).join('\n');
+    const dependencies = Object.entries(crates).map(([name, [directory, feature]]) => {
+        const features = Array.isArray(feature) ? feature : feature ? [feature] : [];
+        return `${name} = { path = ${quotePath(directory)}${features.length ? `, features = ${JSON.stringify(features)}` : ''} }`;
+    }).join('\n');
     await writeFile(join(workspace, 'Cargo.toml'), `[package]
 name = "dispatch-check"
 version = "0.1.0"

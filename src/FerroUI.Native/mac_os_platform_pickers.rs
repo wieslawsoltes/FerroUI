@@ -9,8 +9,8 @@
 
 use crate::frn_string::to_c_string;
 use crate::interop::*;
-use ferroui_base::media::Color;
-use ferroui_base::platform::{ColorPickRequest, FontPickRequest, IPlatformPickerImpl, PickedFont, PlatformPickerKind};
+use ferroui_graphics_contracts::Color;
+use ferroui_windowing_contracts::platform::{ColorPickRequest, FontPickRequest, IPlatformPickerImpl, PickedFont, PlatformPickerKind};
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
 use std::ffi::CStr;
@@ -205,7 +205,7 @@ impl IFrnPickerPanelEventsImpl for PickerPanelEvents {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::Rect;
+    use ferroui_geometry::Rect;
 
     type Log = Rc<RefCell<Vec<String>>>;
 

@@ -1,9 +1,9 @@
 //! The region of the backend backed by [`PlatformPixelRegion`] (#2495).
 
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect, PlatformPixelRegion,
 };
-use ferroui_base::{PixelRegion, Point};
+use ferroui_rendering_contracts::{PixelRegion, Point};
 use std::any::Any;
 
 /// Canonical Y-X banded pixel region for the pure-Rust ProGPU backend.

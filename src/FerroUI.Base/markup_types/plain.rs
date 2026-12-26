@@ -130,9 +130,10 @@ ferro_markup_type!(class TypeInfo as "Type" {
 // `NumberFormat` of numeric inputs (the colour view of the colour picker). Its numeric
 // properties are settable; the text properties are not declared.
 ferro_markup_type!(class NumberFormatInfo {
+    external_fns: true,
+    this: Rc<NumberFormatInfo>,
     namespace: "System.Globalization",
     handles: [Rc<NumberFormatInfo>, Option<Rc<NumberFormatInfo>>],
-    this: Rc<NumberFormatInfo>,
     constructors: [() => || Rc::new(NumberFormatInfo::new())],
     properties: [
         CurrencyDecimalDigits: i32 {
@@ -777,6 +778,7 @@ ferro_markup_type!(class DrawingCollection {
 // The font manager: markup names the current one (`{x:Static FontManager.Current}`) and binds
 // to the fonts of the system.
 ferro_markup_type!(class crate::media::FontManager as "FontManager" {
+    external_fns: true,
     namespace: "FerroUI.Media",
     handles: [Rc<crate::media::FontManager>, Option<Rc<crate::media::FontManager>>],
     this: Rc<crate::media::FontManager>,
@@ -1084,7 +1086,7 @@ ferro_markup_type!(class FerroDictionary<ThemeVariant, Rc<dyn IThemeVariantProvi
 
 // The back gesture of the platform (#1824): the arguments of the routed events of a top level.
 
-ferro_markup_enum!(BackGestureEdge { Left, Right, None }, { namespace: "FerroUI.Platform" });
+ferro_markup_enum!(BackGestureEdge { Left: 0, Right: 1, None: 2 }, { external_styled: true, namespace: "FerroUI.Platform" });
 
 /// The arguments of a routed event as the arguments of a back gesture.
 fn back_gesture_event_args<R>(

@@ -16,7 +16,8 @@ categories.workspace = true
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
+ferroui-graphics-contracts.workspace = true
+ferroui-system.workspace = true
 
 
 [build-dependencies]

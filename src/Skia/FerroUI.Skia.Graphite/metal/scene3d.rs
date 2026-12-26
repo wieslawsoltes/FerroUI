@@ -1,10 +1,10 @@
 //! 3D scene GPU execution on Graphite Metal (`#608`, `#2423`).
 
 use crate::graphite::{GraphiteGrContext, GraphitePrewarmContext};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::SharedBitmapImpl;
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_metal::scene3d::{
     counters, Scene3DMetalDeviceTextures, Scene3DMetalError, Scene3DMetalExecutor,
     Scene3DMetalTarget, Scene3DMetalTexture, Scene3DMetalViewport,
@@ -54,7 +54,7 @@ struct ContextScenes {
     clock: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static CONTEXTS: RefCell<Vec<ContextScenes>> = const { RefCell::new(Vec::new()) };
 }
 

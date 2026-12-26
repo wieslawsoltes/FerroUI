@@ -1,12 +1,12 @@
 use super::*;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_controls::{AppBuilder, Application, Border, Button, StackPanel, TextBox, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
 };
 use ferroui_markup_xaml::diagnostics::XamlSourceInfo;
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use ferroui_themes_simple::SimpleTheme;
 use std::cell::Cell;
 

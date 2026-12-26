@@ -1,10 +1,10 @@
-use ferroui_base::media::fonts::OpenTypeTag;
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::fonts::OpenTypeTag;
+use ferroui_rendering_contracts::media::{
     FontSimulations, FontStretch, FontStyle, FontVariation, FontVariationAxis, FontVariationDesign,
     FontVariationInstance, FontVariationSettings, FontWeight, IFontMemory, IPlatformTypeface,
     IPlatformTypefaceSimulator,
 };
-use ferroui_base::utilities::ReadOnlyMemory;
+use ferroui_rendering_contracts::utilities::ReadOnlyMemory;
 use kurbo::{Affine, BezPath, Diagonal2, Join, Shape};
 use peniko::{Blob, FontData};
 use skrifa::instance::{LocationRef, NormalizedCoord, Size};
@@ -654,7 +654,7 @@ impl IPlatformTypeface for VelloTypeface {
 mod font_data_tests {
     use super::*;
     use crate::FontManagerImpl;
-    use ferroui_base::platform::IFontManagerImpl;
+    use ferroui_rendering_contracts::platform::IFontManagerImpl;
 
     /// Hands its buffer over instead of copying it, as a decoded web font is passed in.
     struct MovingReader(Vec<u8>);
@@ -673,7 +673,7 @@ mod font_data_tests {
 
     #[test]
     fn the_stream_path_keeps_the_decoded_buffer_itself() {
-        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        let bytes = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf").to_vec();
         let address = bytes.as_ptr();
         let mut reader = MovingReader(bytes);
         let typeface = FontManagerImpl::new()
@@ -686,7 +686,7 @@ mod font_data_tests {
 
     #[test]
     fn a_simulated_variant_shares_the_font_data() {
-        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        let bytes = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf").to_vec();
         let source = VelloTypeface::from_bytes(bytes, FontSimulations::Bold).expect("a typeface");
         let simulations = FontSimulations::Oblique;
         let variant = typeface_simulator_of(&*source)
@@ -710,7 +710,7 @@ mod font_data_tests {
 
     #[test]
     fn simulated_bold_and_oblique_glyph_path_bounds_match_outline_and_hit_cache() {
-        let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
+        let bytes = include_bytes!("../../FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf").to_vec();
         for sims in [
             FontSimulations::Bold,
             FontSimulations::Oblique,

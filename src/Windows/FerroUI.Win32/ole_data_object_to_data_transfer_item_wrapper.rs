@@ -3,9 +3,9 @@
 use crate::ole_data_object_helper;
 use crate::web_clipboard;
 use crate::win32_com::IDataObject;
-use ferroui_base::input::platform::{ClipboardError, PlatformDataTransferItem, PlatformDataTransferItemImpl};
-use ferroui_base::input::DataFormat;
-use ferroui_base::input::platform::chromium_clipboard::FormatAlias;
+use ferroui_windowing_contracts::input::platform::{ClipboardError, PlatformDataTransferItem, PlatformDataTransferItemImpl};
+use ferroui_windowing_contracts::input::DataFormat;
+use ferroui_windowing_contracts::input::platform::chromium_clipboard::FormatAlias;
 use ferroui_microcom::ComPtr;
 use std::any::Any;
 use std::rc::Rc;

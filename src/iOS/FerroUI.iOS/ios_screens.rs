@@ -1,7 +1,7 @@
 //! The screens of the device.
 
-use ferroui_base::PixelRect;
-use ferroui_controls::platform::ScreenOrientation;
+use ferroui_geometry::PixelRect;
+use ferroui_windowing_contracts::platform::ScreenOrientation;
 
 /// The values of `UIDeviceOrientation`.
 pub mod device_orientation {
@@ -61,8 +61,8 @@ mod uikit {
     use super::{device_orientation, screen_bounds, screen_orientation};
     use crate::ferro_view::TopLevelImpl;
     use block2::RcBlock;
-    use ferroui_base::{PixelPoint, PixelRect};
-    use ferroui_controls::platform::{
+    use ferroui_geometry::{PixelPoint, PixelRect};
+    use ferroui_windowing_contracts::platform::{
         ITopLevelImpl, PlatformHandle, PlatformScreen, Screen, ScreensBase, ScreensBaseImpl, ScreensBaseImplExt,
     };
     use objc2::rc::Retained;

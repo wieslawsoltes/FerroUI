@@ -9,7 +9,7 @@ use ferroui_base::threading::CancellationToken;
 use ferroui_base::{Rect, Size};
 use ferroui_controls::{AppBuilder, Application, Button, Panel};
 use ferroui_fonts_inter::AppBuilderExtension;
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

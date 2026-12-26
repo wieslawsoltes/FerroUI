@@ -18,7 +18,11 @@ fn main() {
 }
 
 #[cfg(target_os = "macos")]
+mod common;
+
+#[cfg(target_os = "macos")]
 mod macos {
+    use super::common::FerroNativePlatformExtensions;
     use ferroui_base::data::TemplateBinding;
     use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
     use ferroui_base::input::{InputElement, InputScope, InputScopeNameValue};
@@ -32,12 +36,12 @@ mod macos {
         AppBuilder, Application, Border, Button, ContentControl, Control, RichEditBox, StackPanel,
         TextBox, Window,
     };
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+    use ferroui_platform_integration::HarfBuzzApplicationExtensions;
     use ferroui_native::{
-        FerroNativePlatformExtensions, FerroNativePlatformOptions, FerroNativeRenderingMode,
+        FerroNativePlatformOptions, FerroNativeRenderingMode,
         MacOSTopLevelHandle,
     };
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_platform_integration::SkiaApplicationExtensions;
     use std::cell::RefCell;
     use std::ffi::{c_char, c_void, CStr};
     use std::rc::Rc;

@@ -3,7 +3,7 @@
 //! The scan code is the number `KeyEvent.getScanCode()` returns: the evdev code of the key, which says where
 //! the key is on the keyboard whatever the layout makes of it.
 
-use ferroui_base::input::PhysicalKey;
+use ferroui_windowing_contracts::input::PhysicalKey;
 
 /// The scan codes of the system as physical keys.
 pub struct AndroidKeyInterop;

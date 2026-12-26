@@ -11,7 +11,9 @@ use ferroui_controls::{
         IActivityApplicationLifetime, IApplicationLifetime, ISingleViewApplicationLifetime,
     },
 };
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::headless::{
+    FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
+};
 use std::{
     any::Any,
     cell::{Cell, RefCell},

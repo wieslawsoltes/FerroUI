@@ -1,11 +1,11 @@
 use crate::glyph_bounds_cache::GlyphBoundsCache;
 use crate::skia_sharp_extensions::slant_to_font_style;
-use ferroui_base::media::fonts::OpenTypeTag;
-use ferroui_base::media::{
+use ferroui_rendering_contracts::media::fonts::OpenTypeTag;
+use ferroui_rendering_contracts::media::{
     FontSimulations, FontStretch, FontStyle, FontVariation, FontVariationAxis, FontVariationDesign,
     FontVariationSettings, FontWeight, IFontMemory, IPlatformTypeface, IPlatformTypefaceSimulator,
 };
-use ferroui_base::utilities::ReadOnlyMemory;
+use ferroui_rendering_contracts::utilities::ReadOnlyMemory;
 use skia_safe::font_arguments::{VariationPosition, variation_position::Coordinate};
 use skia_safe::{Font, FontArguments, FourByteTag, Typeface};
 use std::any::Any;

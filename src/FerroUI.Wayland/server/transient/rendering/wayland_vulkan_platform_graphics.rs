@@ -5,14 +5,23 @@
 //! on every host. The live [`WaylandVulkanPlatformGraphics`] backend talking to
 //! `wl_display` / `wl_surface` compiles on Linux only (`#[cfg(target_os = "linux")]`).
 
-use ferroui_base::platform::RenderTargetSceneInfo;
-use ferroui_base::rendering::composition::CompositionTransparencyLevel;
-use ferroui_base::{PixelSize, Size};
+use ferroui_geometry::{PixelSize, Size};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{
+    CompositionTransparencyLevel, INativePlatformHandleSurface, RenderTargetSceneInfo,
+};
+use ferroui_platform_core::platform::raw_window_handle::{
+    RawDisplayHandle, RawWindowHandle, WaylandDisplayHandle, WaylandWindowHandle,
+};
+use ferroui_platform_core::platform::IPlatformHandle;
 use ferroui_vulkan::ash::{self, vk};
 use ferroui_vulkan::{IVulkanInstance, VulkanOptions};
+use std::any::{Any, TypeId};
 use std::ffi::{c_void, CStr};
-use std::ptr;
-use std::sync::{Mutex, PoisonError};
+use std::ptr::{self, NonNull};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// The Vulkan instance extension for Wayland surfaces.
 pub const VK_KHR_WAYLAND_SURFACE_EXTENSION_NAME: &str = "VK_KHR_wayland_surface";
@@ -191,8 +200,8 @@ impl Default for SurfaceMetricsState {
     }
 }
 
-/// Thread-safe window/popup surface geometry shared between the UI thread (`WindowBaseImpl`)
-/// and the Wayland worker's Vulkan render target.
+/// Thread-safe window/popup surface geometry and native Wayland handle snapshot shared between
+/// the UI thread (`WindowBaseImpl`) and the Wayland worker's surfaces and render targets.
 ///
 /// Because `IVulkanRenderTarget::begin_draw` queries `size()` and `scaling()` from the
 /// platform surface rather than receiving `RenderTargetSceneInfo`, this state keeps the
@@ -200,11 +209,30 @@ impl Default for SurfaceMetricsState {
 /// destination synchronized across resizes and scale changes.
 pub struct WaylandVulkanSurfaceMetrics {
     state: Mutex<SurfaceMetricsState>,
+    display_ptr: AtomicUsize,
+    surface_ptr: AtomicUsize,
 }
 
 impl WaylandVulkanSurfaceMetrics {
     pub fn new() -> Self {
-        Self { state: Mutex::new(SurfaceMetricsState::default()) }
+        Self {
+            state: Mutex::new(SurfaceMetricsState::default()),
+            display_ptr: AtomicUsize::new(0),
+            surface_ptr: AtomicUsize::new(0),
+        }
+    }
+
+    pub fn set_native_handles(&self, display_ptr: usize, surface_ptr: usize) {
+        self.display_ptr.store(display_ptr, Ordering::Release);
+        self.surface_ptr.store(surface_ptr, Ordering::Release);
+    }
+
+    pub fn display_ptr(&self) -> usize {
+        self.display_ptr.load(Ordering::Acquire)
+    }
+
+    pub fn surface_ptr(&self) -> usize {
+        self.surface_ptr.load(Ordering::Acquire)
     }
 
     pub fn set_logical_size(&self, logical_size: Size) {
@@ -255,6 +283,75 @@ impl Default for WaylandVulkanSurfaceMetrics {
     }
 }
 
+/// Platform handle and native render-surface adapter exposing the live `wl_display` and
+/// `wl_surface` pointers through [`IPlatformHandle`] (`raw-window-handle` 0.6) and
+/// [`INativePlatformHandleSurface`].
+#[derive(Clone)]
+pub struct WaylandPlatformHandle {
+    metrics: Arc<WaylandVulkanSurfaceMetrics>,
+}
+
+impl WaylandPlatformHandle {
+    pub fn new(metrics: Arc<WaylandVulkanSurfaceMetrics>) -> Self {
+        Self { metrics }
+    }
+}
+
+impl IPlatformHandle for WaylandPlatformHandle {
+    fn handle(&self) -> isize {
+        self.metrics.surface_ptr() as isize
+    }
+
+    fn handle_descriptor(&self) -> Option<&str> {
+        Some("wl_surface")
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn equals(&self, other: &dyn IPlatformHandle) -> bool {
+        self.handle() == other.handle() && self.handle_descriptor() == other.handle_descriptor()
+    }
+
+    fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+        let surface = NonNull::new(self.metrics.surface_ptr() as *mut c_void)?;
+        Some(RawWindowHandle::Wayland(WaylandWindowHandle::new(surface)))
+    }
+
+    fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+        let display = NonNull::new(self.metrics.display_ptr() as *mut c_void)?;
+        Some(RawDisplayHandle::Wayland(WaylandDisplayHandle::new(display)))
+    }
+}
+
+impl IPlatformRenderSurface for WaylandPlatformHandle {
+    fn is_ready(&self) -> bool {
+        self.metrics.display_ptr() != 0 && self.metrics.surface_ptr() != 0
+    }
+
+    fn try_get_surface_kind(&self, kind: TypeId) -> Option<Rc<dyn Any>> {
+        (kind == TypeId::of::<dyn INativePlatformHandleSurface>()).then(|| {
+            let handle: Rc<dyn INativePlatformHandleSurface> = Rc::new(self.clone());
+            Rc::new(handle) as Rc<dyn Any>
+        })
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl INativePlatformHandleSurface for WaylandPlatformHandle {
+    fn size(&self) -> PixelSize {
+        self.metrics.pixel_size()
+    }
+
+    fn scaling(&self) -> f64 {
+        self.metrics.scaling()
+    }
+}
+
 /// Computes the Vulkan swapchain pixel extent for a Wayland surface's logical size and scale.
 ///
 /// Mirrors `ServerCompositionTarget::pixel_size()` (`PixelSize::from_size_ceiling`) and
@@ -283,8 +380,8 @@ mod imp {
     use crate::server::transient::rendering::wayland_vulkan_surface::WaylandVulkanSurfaceFactory;
     use crate::server::transient::wayland_globals::WaylandGlobals;
     use crate::server::wayland_platform_graphics::{IWaylandGraphics, WaylandPlatformGraphics};
-    use ferroui_base::logging::{LogEventLevel, Logger};
-    use ferroui_base::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+    use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+    use ferroui_platform_core::logging::{LogEventLevel, Logger};
     use ferroui_vulkan::unmanaged_interop::VulkanInstanceApi;
     use ferroui_vulkan::{
         VkGetInstanceProcAddressDelegate, VulkanError, VulkanPlatformGraphics, VulkanPlatformSpecificOptions,

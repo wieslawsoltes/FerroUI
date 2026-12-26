@@ -3,9 +3,13 @@
 //! device (`/dev/fb0`) or onto a KMS output, with input read from the
 //! kernel's input devices.
 //!
-//! An application starts on it with one of the functions of
-//! [`LinuxFramebufferPlatformExtensions`] on its builder, after choosing
-//! a renderer:
+//! Standalone users can construct [`LinuxFramebufferPlatform::new`] and
+//! [`LinuxFramebufferPlatform::create_top_level`] directly with zero
+//! dependencies on `ferroui-base` or `ferroui-controls`.
+//!
+//! FerroUI applications start on it with `LinuxFramebufferPlatformExtensions`
+//! from `ferroui-platform-integration` (feature `linuxframebuffer`), after
+//! choosing a renderer:
 //!
 //! ```ignore
 //! let code = AppBuilder::configure::<App>().use_skia().start_linux_fb_dev(&args, None, 1.0, None)?;
@@ -58,11 +62,7 @@ pub use drm_output_options::DrmOutputOptions;
 pub use epoll_dispatcher_impl::EpollDispatcherImpl;
 pub use framebuffer_toplevel_impl::FramebufferToplevelImpl;
 #[cfg(target_os = "linux")]
-pub use linux_framebuffer_platform::{
-    LinuxFramebufferLifetime, LinuxFramebufferPlatform, LinuxFramebufferPlatformExtensions,
-};
-#[cfg(all(target_os = "linux", feature = "vulkan"))]
-pub use linux_framebuffer_platform::LinuxFramebufferVulkanExtensions;
+pub use linux_framebuffer_platform::{LinuxFramebufferIconLoaderStub, LinuxFramebufferPlatform};
 pub use linux_framebuffer_platform_options::LinuxFramebufferPlatformOptions;
 #[cfg(feature = "dawn")]
 pub use output::{

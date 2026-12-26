@@ -6,11 +6,11 @@ use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::immutable_bitmap::ImmutableBitmap;
 use crate::scene::{IVelloSceneSink, VelloSceneBrush, VelloSceneImage, VelloSceneTexture};
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::{
     IBitmapImpl, IDrawingContextImpl, IDrawingContextLayerImpl, IDrawingContextLayerWithRenderContextAffinityImpl,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use peniko::{BlendMode, Extend, ImageData, ImageQuality};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -225,7 +225,7 @@ impl IDrawingContextLayerImpl for DeviceSurfaceRenderTarget {
         self.device.is_lost()
     }
 
-    fn create_shared_snapshot(&self) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+    fn create_shared_snapshot(&self) -> Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> {
         let image = self.image().unwrap_or_else(|| panic!("DeviceSurfaceRenderTarget has been disposed or its device lost"));
         Arc::new(ImmutableBitmap::from_image(image))
     }
@@ -384,7 +384,7 @@ impl IDrawingContextLayerWithRenderContextAffinityImpl for DeviceSurfaceRenderTa
         true
     }
 
-    fn create_non_affined_snapshot(&self) -> Arc<ferroui_base::platform::SharedBitmapImpl> {
+    fn create_non_affined_snapshot(&self) -> Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> {
         self.create_shared_snapshot()
     }
 }

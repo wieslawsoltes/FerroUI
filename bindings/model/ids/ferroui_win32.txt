@@ -1304,3 +1304,4 @@
 1303	method ferroui_win32::direct_x::HANDLE::to_string
 1304	static_method ferroui_win32::input::WindowsKeyboardDevice::modifiers_from_key_states
 1305	method ferroui_win32::Version::to_string
+1306	method ferroui_win32::SwapChainTopLevelImpl::set_extra_feature_provider

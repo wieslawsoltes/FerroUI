@@ -2,7 +2,7 @@
 //! of the reference): a list of handlers that are called in the order they
 //! were added.
 
-use ferroui_base::utilities::HandlerList;
+use ferroui_platform_core::utilities::HandlerList;
 use std::rc::Rc;
 
 /// An event with one argument (`()` for none).

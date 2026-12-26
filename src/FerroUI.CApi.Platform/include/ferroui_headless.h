@@ -15,98 +15,53 @@
 #include "ferroui_harfbuzz.h"
 #include "ferroui_system_core.h"
 
-/* The members of `ferroui_headless::FerroTestIsolationLevel`. */
-#define FERRO_HEADLESS_FERRO_TEST_ISOLATION_LEVEL_PER_ASSEMBLY 0
-#define FERRO_HEADLESS_FERRO_TEST_ISOLATION_LEVEL_PER_TEST 1
-
-/* `ferroui_headless::FerroTestIsolationAttribute` as a C struct. */
-typedef struct FerroHeadlessFerroTestIsolationAttribute {
-    int32_t isolation_level;
-} FerroHeadlessFerroTestIsolationAttribute;
-
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// Calls `ferroui_headless::FerroHeadlessPlatformExtensions::use_headless`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless::headless_render_interface`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
-FerroStatus ferro_ferro_headless_platform_extensions_use_headless(FerroHandle this, FerroHandle opts, FerroHandle* out);
+FerroStatus ferro_headless_headless_render_interface(FerroHandle* out);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::capture_rendered_frame`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_capture_rendered_frame(FerroHandle this, FerroHandle* out);
+// Calls `ferroui_headless::SharedHeadlessOptions::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_shared_headless_options_new(FerroHandle options, FerroHandle* out);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::get_last_rendered_frame`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_get_last_rendered_frame(FerroHandle this, FerroHandle* out);
+// Calls `ferroui_headless::HeadlessWindowingPlatform::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_windowing_platform_new(FerroHandle options, FerroHandle* out);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::key_press`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_key_press(FerroHandle this, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length);
+// Calls `ferroui_headless::HeadlessWindowingPlatform::create_headless_window`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_windowing_platform_create_headless_window(FerroHandle this, FerroHandle* out);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::key_press_qwerty`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_key_press_qwerty(FerroHandle this, int32_t physical_key, int32_t modifiers);
+// Calls `ferroui_headless::HeadlessWindowingPlatform::options`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_windowing_platform_options(FerroHandle this, FerroHandle* out);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::key_release`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_key_release(FerroHandle this, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length);
+// Calls `ferroui_headless::HeadlessWindowingPlatform::render_loop`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_windowing_platform_render_loop(FerroHandle this, FerroHandle* out);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::key_release_qwerty`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_key_release_qwerty(FerroHandle this, int32_t physical_key, int32_t modifiers);
+// Calls `ferroui_headless::HeadlessWindowingPlatform::force_render_timer_tick`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_windowing_platform_force_render_timer_tick(FerroHandle this, int32_t count);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::key_text_input`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_key_text_input(FerroHandle this, const char* text, int64_t text_length);
+// Calls `ferroui_headless::FerroHeadlessPlatform::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_headless_platform_new(FerroHandle options, FerroHandle* out);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::mouse_down`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_mouse_down(FerroHandle this, FerroBasePoint point, int32_t button, int32_t modifiers);
+// Calls `ferroui_headless::FerroHeadlessPlatform::options`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_headless_platform_options(FerroHandle* out);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::mouse_move`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_mouse_move(FerroHandle this, FerroBasePoint point, int32_t modifiers);
+// Calls `ferroui_headless::FerroHeadlessPlatform::release_vulkan_graphics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_headless_platform_release_vulkan_graphics(void);
 
-// Calls `ferroui_headless::HeadlessWindowExtensions::mouse_up`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_mouse_up(FerroHandle this, FerroBasePoint point, int32_t button, int32_t modifiers);
-
-// Calls `ferroui_headless::HeadlessWindowExtensions::mouse_wheel`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_mouse_wheel(FerroHandle this, FerroBasePoint point, FerroBaseVector delta, int32_t modifiers);
-
-// Calls `ferroui_headless::HeadlessWindowExtensions::touch_begin`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_touch_begin(FerroHandle this, FerroBasePoint point, int32_t modifiers, FerroHandle* out);
-
-// Calls `ferroui_headless::HeadlessWindowExtensions::touch_move`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_touch_move(FerroHandle this, FerroHandle touch_pointer, FerroBasePoint point, int32_t modifiers);
-
-// Calls `ferroui_headless::HeadlessWindowExtensions::touch_end`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_touch_end(FerroHandle this, FerroHandle touch_pointer, FerroBasePoint point, int32_t modifiers);
-
-// Calls `ferroui_headless::HeadlessWindowExtensions::drag_drop`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_drag_drop(FerroHandle this, FerroBasePoint point, int32_t type_, FerroHandle data, int32_t effects, int32_t modifiers);
-
-// Calls `ferroui_headless::HeadlessWindowExtensions::set_render_scaling`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_window_extensions_set_render_scaling(FerroHandle this, double scaling);
-
-// Calls `ferroui_headless::is_headless_window`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_is_headless_window(FerroHandle top_level, bool* out);
-
-// Calls `ferroui_headless::last_frame`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_last_frame(FerroHandle top_level, FerroHandle* out);
-
-// Calls `ferroui_headless::key_event`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_headless_key_event(FerroHandle top_level, bool down, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length, int32_t device);
+// Calls `ferroui_headless::FerroHeadlessPlatform::initialize_standalone`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_headless_platform_initialize_standalone(FerroHandle options, FerroHandle* out);
 
 // Calls `ferroui_headless::FerroHeadlessPlatform::use_manual_time`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -124,29 +79,93 @@ FerroStatus ferro_ferro_headless_platform_manual_time(int64_t* out, bool* presen
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_headless_platform_force_render_timer_tick(int32_t count);
 
-// Calls `ferroui_headless::FerroTestIsolationAttribute::new`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless::HeadlessPlatformRenderInterface::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_ferro_test_isolation_attribute_new(int32_t isolation_level, FerroHandle* out);
+FerroStatus ferro_headless_platform_render_interface_new(FerroHandle* out);
 
-// Calls `ferroui_headless::FerroTestIsolationAttribute::new`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless::HeadlessPlatformRenderInterface::is_current`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_ferro_test_isolation_attribute_new_by_value(int32_t isolation_level, FerroHeadlessFerroTestIsolationAttribute* out);
+FerroStatus ferro_headless_platform_render_interface_is_current(bool* out);
 
-// Calls `ferroui_headless::FerroTestIsolationAttribute::isolation_level`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless::HeadlessPlatformRenderInterface::create`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_ferro_test_isolation_attribute_isolation_level(FerroHandle this, int32_t* out);
+FerroStatus ferro_headless_platform_render_interface_create(FerroHandle* out);
 
-// Calls `ferroui_headless::FerroTestIsolationAttribute::isolation_level`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless::HeadlessPlatformRenderInterface::initialize`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_ferro_test_isolation_attribute_isolation_level_by_value(const FerroHeadlessFerroTestIsolationAttribute* this, int32_t* out);
+FerroStatus ferro_headless_platform_render_interface_initialize(void);
 
-// Calls `ferroui_headless::HeadlessUnitTestSession::dispose`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless::HeadlessFontManagerStub::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_headless_unit_test_session_dispose(FerroHandle this);
+FerroStatus ferro_headless_font_manager_stub_new(FerroHandle* out);
 
-// Calls `ferroui_headless::HeadlessUnitTestSession::get_or_start_for_assembly`. Returns FERRO_OK, or a negative status with the message in
+// Calls `ferroui_headless::HeadlessFontManagerStub::with_default_family_name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
-FerroStatus ferro_headless_unit_test_session_get_or_start_for_assembly(FerroHandle assembly, FerroHandle* out);
+FerroStatus ferro_headless_font_manager_stub_with_default_family_name(const char* default_family_name, int64_t default_family_name_length, FerroHandle* out);
+
+// Calls `ferroui_headless::HeadlessScreensStub::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_screens_stub_new(FerroHandle* out);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_new(FerroHandle options, FerroHandle* out);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::is_popup`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_is_popup(FerroHandle this, bool* out);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::z_order`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_z_order(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::last_frame`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_last_frame(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::key_press`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_key_press(FerroHandle this, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::key_release`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_key_release(FerroHandle this, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::key_event`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_key_event(FerroHandle this, bool down, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length, int32_t device);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::text_input`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_text_input(FerroHandle this, const char* text, int64_t text_length);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::mouse_down`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_mouse_down(FerroHandle this, FerroBasePoint point, int32_t button, int32_t modifiers);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::mouse_move`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_mouse_move(FerroHandle this, FerroBasePoint point, int32_t modifiers);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::mouse_up`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_mouse_up(FerroHandle this, FerroBasePoint point, int32_t button, int32_t modifiers);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::mouse_wheel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_mouse_wheel(FerroHandle this, FerroBasePoint point, FerroBaseVector delta, int32_t modifiers);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::touch`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_touch(FerroHandle this, FerroBasePoint point, int64_t touch_point_id, int32_t type_, int32_t modifiers);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::drag_drop`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_drag_drop(FerroHandle this, FerroBasePoint point, int32_t type_, FerroHandle data, int32_t effects, int32_t modifiers);
+
+// Calls `ferroui_headless::HeadlessWindowImpl::set_render_scaling`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_set_render_scaling(FerroHandle this, double scaling);
 
 // Calls `ferroui_headless::HeadlessFrame::pixels`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -163,6 +182,10 @@ FerroStatus ferro_headless_frame_size(FerroHandle this, FerroBasePixelSize* out)
 // Calls `ferroui_headless::HeadlessFrame::row_bytes`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_headless_frame_row_bytes(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_headless::HeadlessFrame::dpi`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_frame_dpi(FerroHandle this, FerroBaseVector* out);
 
 // Calls `ferroui_headless::HeadlessFrame::format`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

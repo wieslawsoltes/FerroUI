@@ -33,7 +33,7 @@ pub use fbdev_output::FbdevOutput;
 #[doc(hidden)]
 pub use fbdev_output::FbdevFrames;
 pub use i_gl_output_backend::IGlOutputBackend;
-pub use i_output_backend::IOutputBackend;
+pub use i_output_backend::{DrmPlatformHandle, IOutputBackend};
 pub use output_backend_selection::{
     DrmOutputBackendPreference, OutputBackendKind, VulkanDrmPresentationMode,
 };

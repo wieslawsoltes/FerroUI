@@ -122,7 +122,7 @@ fn send_key(host: &TestHost, key: Key, physical: PhysicalKey, device_type: KeyDe
     let device: Rc<dyn IInputDevice> = keyboard;
     let input = host.window.platform_impl().and_then(|p| p.input()).expect("window input callback");
     let root = host.window.input_root();
-    input(Rc::new(RawKeyEventArgs::new(
+    let down: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawKeyEventArgs::new(
         device.clone(),
         1,
         root.clone(),
@@ -132,8 +132,9 @@ fn send_key(host: &TestHost, key: Key, physical: PhysicalKey, device_type: KeyDe
         physical,
         None,
         device_type,
-    )));
-    input(Rc::new(RawKeyEventArgs::new(
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &down);
+    let up: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawKeyEventArgs::new(
         device,
         2,
         root,
@@ -143,7 +144,8 @@ fn send_key(host: &TestHost, key: Key, physical: PhysicalKey, device_type: KeyDe
         physical,
         None,
         device_type,
-    )));
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &up);
     host.settle();
 }
 
@@ -258,7 +260,9 @@ fn keyboard_input_page_tracks_keys_text_and_ime_options() {
 
     let keyboard = FerroLocator::current().get_required_service::<dyn IKeyboardDevice>();
     let input = window.platform_impl().and_then(|p| p.input()).expect("window input callback");
-    input(Rc::new(RawTextInputEventArgs::new(keyboard, 10, window.input_root(), "hello")));
+    let text_args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> =
+        Rc::new(RawTextInputEventArgs::new(keyboard, 10, window.input_root(), "hello"));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &text_args);
     host.settle();
     assert_eq!(Some("\"hello\""), find_by_name::<TextBlock>(window, "KeyboardDiagTextInput").text().as_deref());
 
@@ -278,30 +282,33 @@ fn mouse_input_page_tracks_buttons_and_wheel_deltas() {
     let input = window.platform_impl().and_then(|p| p.input()).expect("window input callback");
     let root = window.input_root();
 
-    input(Rc::new(RawPointerEventArgs::new(
+    let down: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
         mouse.clone(),
         1,
         root.clone(),
         RawPointerEventType::LeftButtonDown,
         center,
         RawInputModifiers::LEFT_MOUSE_BUTTON,
-    )));
-    input(Rc::new(RawPointerEventArgs::new(
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &down);
+    let up: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
         mouse.clone(),
         2,
         root.clone(),
         RawPointerEventType::LeftButtonUp,
         center,
         RawInputModifiers::NONE,
-    )));
-    input(Rc::new(RawMouseWheelEventArgs::new(
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &up);
+    let wheel: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawMouseWheelEventArgs::new(
         mouse,
         3,
         root,
         center,
         Vector::new(1.5, -2.0),
         RawInputModifiers::NONE,
-    )));
+    ));
+    ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, Default::default(), &wheel);
     host.settle();
 
     assert_eq!(Some("1"), find_by_name::<TextBlock>(window, "MouseDiagClickCount").text().as_deref());

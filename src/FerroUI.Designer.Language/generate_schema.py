@@ -53,6 +53,20 @@ enums={}
 extra={}
 aliases={}
 static_types=set()
+# Layer 0-1 contract crates hold pure public enums re-exported by ferroui-base and ferroui-controls.
+for contract_dir in (
+    "src/FerroUI.Geometry",
+    "src/FerroUI.Platform.Core",
+    "src/FerroUI.Graphics.Contracts",
+    "src/FerroUI.Rendering.Contracts",
+    "src/FerroUI.Windowing.Contracts",
+    "src/FerroUI.Accessibility.Contracts",
+):
+    for path in framework.rust_files(str(ROOT/contract_dir)):
+        text=framework.strip_comments(framework.read(path))
+        for match in re.finditer(r"pub enum (\w+)\s*\{",text):
+            body=text[match.end():framework.matching(text,match.end()-1,"{","}")]
+            enums[match.group(1)]=re.findall(r"(?m)^\s*([A-Z]\w*)\s*(?:,|=)",body)
 for directory,crate in crates:
     registration=framework.read(ROOT/directory/"register_types.rs")
     mappings=re.findall(r'\(\s*"([\w:]+)"\s*,\s*"([\w.]+)"\s*\)',registration)

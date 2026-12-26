@@ -16,8 +16,8 @@ use crate::server::persistent::wayland_input_event_cookie::WaylandInputEventCook
 use crate::server::transient::wayland_globals::WaylandGlobals;
 use crate::server::transient::wayland_input_dispatcher::{find_surface_for_wl_surface, with_seat, InputContext};
 use crate::server::wayland_worker::{WaylandWorker, WaylandWorkerState};
-use ferroui_base::input::{DragDropEffects, RawInputModifiers};
-use ferroui_base::Point;
+use ferroui_windowing_contracts::input::{DragDropEffects, RawInputModifiers};
+use ferroui_geometry::Point;
 use std::collections::VecDeque;
 use std::sync::Arc;
 use wayland_client::backend::ObjectId;

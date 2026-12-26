@@ -22,18 +22,18 @@
 //! The application is the one of the desktop program (`ferroui_frame_benchmarks::App`).
 
 #[cfg(target_os = "android")]
-ferroui_android::android_application!(application::build);
+ferroui_platform_integration::android_application!(application::build);
 
 #[cfg(target_os = "android")]
 mod application {
     use ferroui_android::interop::java::{call_object, string_of};
     use ferroui_android::log::{self, LogPriority};
     use ferroui_android::{
-        AndroidApplicationExtensions, AndroidPlatformOptions, AndroidRenderingMode, FerroActivity,
-        FerroAndroidApplication,
+        AndroidPlatformOptions, AndroidRenderingMode, FerroActivity, FerroAndroidApplication,
     };
     use ferroui_base::logging::LogEventLevel;
     use ferroui_controls::AppBuilder;
+    use ferroui_platform_integration::android::AndroidApplicationExtensions;
     use ferroui_frame_benchmarks::{report_to, scene_from, App};
     use std::rc::Rc;
 
@@ -77,7 +77,7 @@ mod application {
         let builder = if matches!(requested_renderer.as_deref(), Some("progpu-rust"))
             || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu")))
         {
-            use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+            use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
             builder.use_progpu_rust()
         } else {
             builder
@@ -86,7 +86,7 @@ mod application {
         let builder = if matches!(requested_renderer.as_deref(), Some("progpu"))
             || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu-rust")))
         {
-            use ferroui_progpu::ProGpuApplicationExtensions;
+            use ferroui_progpu_integration::ProGpuApplicationExtensions;
             builder.use_progpu()
         } else {
             builder

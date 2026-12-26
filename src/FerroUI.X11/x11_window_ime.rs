@@ -14,95 +14,36 @@ use crate::x11_structs::{XEventName, XIMProperties};
 use crate::x11_window::X11Window;
 use crate::x11_window_xim::XimInputMethod;
 use crate::xlib::{self, XDisplay, XEvent, XKeyEvent, XLookupStatus};
-use ferroui_base::input::raw::{
-    IRawInputEventArgs, RawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawTextInputEventArgs,
-};
-use ferroui_base::input::text_input::ITextInputMethodImpl;
-use ferroui_base::input::{
-    IInputDevice, IInputRoot, Key, KeyDeviceType, KeySymbolHelper, KnownPlatformKeyInfoFormats, PhysicalKey,
-    PlatformKeyInfo, RawInputModifiers,
-};
-use std::any::{Any, TypeId};
-use std::cell::RefCell;
-use std::ops::Deref;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_freedesktop::{IX11InputMethodControl, IX11InputMethodFactory, X11InputMethodForwardedKey};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawInputEvent, PlatformRawInputEventKind, PlatformRawKeyEvent,
+    PlatformRawTextEvent, RawKeyEventType, WindowId,
+};
+use ferroui_windowing_contracts::input::text_input::ITextInputMethodImpl;
+use ferroui_windowing_contracts::input::{
+    Key, KeyDeviceType, KeySymbolHelper, KnownPlatformKeyInfoFormats, PhysicalKey, PlatformKeyInfo, RawInputModifiers,
+};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 const IME_BUFFER_SIZE: usize = 64 * 1024;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     /// The buffer text is looked up into (`ImeBuffer`): one per thread,
     /// made when a key first produces text.
     static IME_BUFFER: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
-/// This class is used to attach the text value of the key to an asynchronously dispatched KeyDown event
-pub(crate) struct RawKeyEventArgsWithText {
-    base: RawKeyEventArgs,
-    text: Option<String>,
-}
-
-impl RawKeyEventArgsWithText {
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn new(
-        device: Rc<dyn IInputDevice>,
-        timestamp: u64,
-        root: Rc<dyn IInputRoot>,
-        type_: RawKeyEventType,
-        key: Key,
-        modifiers: RawInputModifiers,
-        physical_key: PhysicalKey,
-        key_symbol: Option<String>,
-        text: Option<String>,
-    ) -> Self {
-        Self {
-            base: RawKeyEventArgs::new(
-                device,
-                timestamp,
-                root,
-                type_,
-                key,
-                modifiers,
-                physical_key,
-                key_symbol,
-                KeyDeviceType::Keyboard,
-            ),
-            text,
+/// The text attached to raw input, when it is a key press with filtered text.
+pub(crate) fn text_of(args: &PlatformRawInputEvent) -> Option<String> {
+    match args.kind() {
+        PlatformRawInputEventKind::Key(key) if key.event_type == RawKeyEventType::KeyDown => {
+            filter_key_text(key.key_text.clone())
         }
+        _ => None,
     }
-
-    pub(crate) fn text(&self) -> Option<&str> {
-        self.text.as_deref()
-    }
-}
-
-impl Deref for RawKeyEventArgsWithText {
-    type Target = RawKeyEventArgs;
-
-    fn deref(&self) -> &RawKeyEventArgs {
-        &self.base
-    }
-}
-
-impl IRawInputEventArgs for RawKeyEventArgsWithText {
-    fn as_raw_input_event_args(&self) -> &RawInputEventArgs {
-        self.base.as_raw_input_event_args()
-    }
-
-    fn query_args(&self, type_id: TypeId) -> Option<&dyn Any> {
-        if type_id == TypeId::of::<RawKeyEventArgsWithText>() {
-            Some(self)
-        } else {
-            self.base.query_args(type_id)
-        }
-    }
-}
-
-/// The text attached to raw input, when it is a key press with text.
-pub(crate) fn text_of(args: &Rc<dyn IRawInputEventArgs>) -> Option<String> {
-    args.downcast_ref::<RawKeyEventArgsWithText>().and_then(|args| args.text().map(str::to_string))
 }
 
 /// What a key event is, as far as the server and the keyboard mapping say.
@@ -222,13 +163,6 @@ fn lookup_alternate_key_text_x_core(key_event: &XKeyEvent) -> Option<String> {
 /// the same as Wayland. `lookup(state)` is `XkbLookupKeySym` of the key: the
 /// modifiers of the key type that the matching level does not preserve, and
 /// the key symbol.
-///
-/// `XkbLookupKeySym` reports every modifier of the key type (the XKB mode),
-/// even those that do not change the key symbol. The GTK rules compare key
-/// symbols: the active modifiers that can affect the key are all consumed if
-/// the key symbol differs from the unmodified one, and a single one is
-/// consumed if alone it changes the key symbol and its level does not preserve
-/// it. Modifiers the matching level preserves are never consumed.
 pub(crate) fn consumed_modifiers_gtk(
     state: u32,
     lookup: &dyn Fn(u32) -> Option<(u32, u64)>,
@@ -328,43 +262,40 @@ impl X11Window {
         let timestamp = key_event.time as u64;
 
         let info = x11_platform_key_info(Some(key_event.keycode as u32), x11_key, Some(key_event.state as u64));
-        let args: Rc<dyn IRawInputEventArgs> = if xlib::event_type(ev) == XEventName::KeyPress as i32 {
+        let is_press = xlib::event_type(ev) == XEventName::KeyPress as i32;
+        let (event_type, key_text, alternate_key_text, consumed_modifiers) = if is_press {
             let key_text = self.translate_event_to_string(ev);
-            let args = RawKeyEventArgsWithText::new(
-                self.keyboard.clone(),
-                timestamp,
-                self.input_root(),
-                RawKeyEventType::KeyDown,
-                key,
-                modifiers,
-                physical_key,
-                symbol,
-                filter_key_text(key_text.clone()),
-            );
-            args.set_key_text(key_text);
-            args.set_alternate_key_text(if self.x11.has_xkb() {
+            let alternate_key_text = if self.x11.has_xkb() {
                 get_keysym_text_xkb(self.x11.display(), x11_key)
             } else {
                 lookup_alternate_key_text_x_core(&key_event)
-            });
-            args.set_consumed_modifiers(self.consumed_modifiers(&key_event));
-            args.set_platform_key_info(Some(info));
-            Rc::new(args)
+            };
+            let consumed = self.consumed_modifiers(&key_event);
+            (RawKeyEventType::KeyDown, key_text, alternate_key_text, consumed)
         } else {
-            let args = RawKeyEventArgs::new(
-                self.keyboard.clone(),
-                timestamp,
-                self.input_root(),
-                RawKeyEventType::KeyUp,
+            (RawKeyEventType::KeyUp, None, None, None)
+        };
+
+        let args = Rc::new(PlatformRawInputEvent::new(
+            self.window_id,
+            self.keyboard_device_id,
+            InputDeviceKind::Keyboard,
+            timestamp,
+            PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                event_type,
                 key,
                 modifiers,
                 physical_key,
-                symbol,
-                KeyDeviceType::Keyboard,
-            );
-            args.set_platform_key_info(Some(info));
-            Rc::new(args)
-        };
+                key_device_type: KeyDeviceType::Keyboard,
+                key_symbol: symbol,
+                key_text,
+                alternate_key_text,
+                consumed_modifiers,
+                platform_key_info: Some(info),
+                platform_event_cookie: None,
+                platform_cookie_data: None,
+            }),
+        ));
 
         self.schedule_key_input(args, ev, x11_key.0, key_event.keycode as i32);
     }
@@ -424,7 +355,7 @@ impl X11Window {
         }
     }
 
-    fn schedule_key_input(&self, args: Rc<dyn IRawInputEventArgs>, xev: &XEvent, keyval: i32, keycode: i32) {
+    fn schedule_key_input(&self, args: Rc<PlatformRawInputEvent>, xev: &XEvent, keyval: i32, keycode: i32) {
         // As the reference, which reads the time through the layout of a
         // button event: a key event has it at the same place.
         self.x11.set_last_activity_timestamp(xlib::button_event(xev).time);
@@ -434,7 +365,7 @@ impl X11Window {
             return;
         }
 
-        self.schedule_input(args);
+        self.schedule_rc_input(args);
     }
 
     /// Makes the input method of the window (`InitializeIme`): the one
@@ -455,15 +386,18 @@ impl X11Window {
                 let weak = self.this.clone();
                 ime_control.commit().subscribe(move |s| {
                     if let Some(window) = weak.upgrade() {
-                        let Some(input_root) = window.input_root_or_none() else {
-                            return;
-                        };
-                        window.schedule_input(Rc::new(RawTextInputEventArgs::new(
-                            window.keyboard.clone(),
+                        let event = PlatformRawInputEvent::new(
+                            window.window_id,
+                            window.keyboard_device_id,
+                            InputDeviceKind::Keyboard,
                             window.x11.last_activity_timestamp() as u64,
-                            input_root,
-                            s,
-                        ).with_input_method_origin()));
+                            PlatformRawInputEventKind::Text(PlatformRawTextEvent {
+                                text: s,
+                                from_input_method: true,
+                                input_method_commit: None,
+                            }),
+                        );
+                        window.schedule_input(event);
                     }
                 });
             }
@@ -481,9 +415,6 @@ impl X11Window {
     }
 
     fn on_ime_control_forward_key(&self, forwarded_key: X11InputMethodForwardedKey) {
-        let Some(input_root) = self.input_root_or_none() else {
-            return;
-        };
         let x11_key = X11Key(forwarded_key.key_val);
         let key_symbol = if self.x11.has_xkb() {
             get_key_symbol_xkb(self.x11.display(), x11_key)
@@ -496,19 +427,19 @@ impl X11Window {
             .then(|| get_keysym_text_xkb(self.x11.display(), x11_key))
             .flatten();
 
-        self.schedule_input(forwarded_key_args(
+        self.schedule_rc_input(forwarded_key_args(
             forwarded_key,
             key_symbol,
             alternate_key_text,
-            self.keyboard.clone(),
+            self.window_id,
+            self.keyboard_device_id,
             timestamp,
-            input_root,
         ));
     }
 
     /// Queues a key event for the input method (`FilterIme`); false when
     /// the window has none.
-    fn filter_ime(&self, args: Rc<dyn IRawInputEventArgs>, keyval: i32, keycode: i32) -> bool {
+    fn filter_ime(&self, args: Rc<PlatformRawInputEvent>, keyval: i32, keycode: i32) -> bool {
         if self.ime.borrow().is_none() {
             return false;
         }
@@ -556,7 +487,7 @@ impl X11Window {
                         }
                     }
 
-                    window.schedule_input(ev.args);
+                    window.schedule_rc_input(ev.args);
                 }
             },
             DispatcherPriority::DEFAULT,
@@ -567,24 +498,24 @@ impl X11Window {
 /// A key event that waits for the input method (an element of
 /// `_imeQueue`; the X event the reference keeps with it is never read).
 pub(crate) struct QueuedImeKey {
-    pub(crate) args: Rc<dyn IRawInputEventArgs>,
+    pub(crate) args: Rc<PlatformRawInputEvent>,
     pub(crate) keyval: i32,
     pub(crate) keycode: i32,
 }
 
 /// Whether a key event goes on to the application although the input
 /// method consumed it.
-pub(crate) fn passes_although_handled(args: &Rc<dyn IRawInputEventArgs>) -> bool {
-    let Some(key) = args.downcast_ref::<RawKeyEventArgs>() else {
+pub(crate) fn passes_although_handled(args: &PlatformRawInputEvent) -> bool {
+    let PlatformRawInputEventKind::Key(key) = args.kind() else {
         return false;
     };
 
     // We let filtered modifier-key KeyUp events through
     // since some apps rely on the order of events to track individual (left/right)
     // modifier keys states rather than relying on general key modifiers
-    key.type_() == RawKeyEventType::KeyUp
+    key.event_type == RawKeyEventType::KeyUp
         && matches!(
-            key.key(),
+            key.key,
             Key::LeftCtrl
                 | Key::RightCtrl
                 | Key::LeftAlt
@@ -606,47 +537,37 @@ pub(crate) fn forwarded_key_args(
     forwarded_key: X11InputMethodForwardedKey,
     key_symbol: Option<String>,
     alternate_key_text: Option<String>,
-    keyboard: Rc<dyn IInputDevice>,
+    window_id: WindowId,
+    keyboard_device_id: InputDeviceId,
     timestamp: u64,
-    input_root: Rc<dyn IInputRoot>,
-) -> Rc<dyn IRawInputEventArgs> {
+) -> Rc<PlatformRawInputEvent> {
     let x11_key = X11Key(forwarded_key.key_val);
     let key = X11KeyTransform::key_from_x11_key(x11_key);
     let modifiers = RawInputModifiers::from_bits_retain(forwarded_key.modifiers.bits());
     let info = Some(x11_platform_key_info(None, x11_key, None));
     let alternate_key_text = alternate_key_text.filter(|_| forwarded_key.type_ == RawKeyEventType::KeyDown);
+    let key_text = if forwarded_key.with_text { key_symbol.clone() } else { None };
 
-    if forwarded_key.with_text {
-        let args = RawKeyEventArgsWithText::new(
-            keyboard,
-            timestamp,
-            input_root,
-            forwarded_key.type_,
+    Rc::new(PlatformRawInputEvent::new(
+        window_id,
+        keyboard_device_id,
+        InputDeviceKind::Keyboard,
+        timestamp,
+        PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+            event_type: forwarded_key.type_,
             key,
             modifiers,
-            PhysicalKey::None,
-            key_symbol.clone(),
+            physical_key: PhysicalKey::None,
+            key_device_type: KeyDeviceType::Keyboard,
             key_symbol,
-        );
-        args.set_alternate_key_text(alternate_key_text);
-        args.set_platform_key_info(info);
-        Rc::new(args)
-    } else {
-        let args = RawKeyEventArgs::new(
-            keyboard,
-            timestamp,
-            input_root,
-            forwarded_key.type_,
-            key,
-            modifiers,
-            PhysicalKey::None,
-            key_symbol,
-            KeyDeviceType::Keyboard,
-        );
-        args.set_alternate_key_text(alternate_key_text);
-        args.set_platform_key_info(info);
-        Rc::new(args)
-    }
+            key_text,
+            alternate_key_text,
+            consumed_modifiers: None,
+            platform_key_info: info,
+            platform_event_cookie: None,
+            platform_cookie_data: None,
+        }),
+    ))
 }
 
 fn get_key_symbol_x_core(x11_key: X11Key) -> Option<String> {
@@ -661,6 +582,7 @@ fn get_key_symbol_x_core(x11_key: X11Key) -> Option<String> {
 mod tests {
     // Not from the reference, which has no tests for this file.
     use super::*;
+    use ferroui_windowing_contracts::input::KeyModifiers;
 
     #[test]
     fn a_symbol_is_text_or_nothing() {
@@ -750,58 +672,27 @@ mod tests {
         assert_eq!(xlib::xkb_set_group_for_core_state(5, 7), 3 << 13 | 5);
     }
 
-    struct TestDevice;
-
-    impl IInputDevice for TestDevice {
-        fn process_raw_event(&self, _ev: &dyn IRawInputEventArgs) {}
-
-        fn as_any(&self) -> &dyn Any {
-            self
-        }
-    }
-
-    struct TestRoot;
-
-    impl IInputRoot for TestRoot {
-        fn focus_manager(&self) -> Option<Rc<ferroui_base::input::FocusManager>> {
-            None
-        }
-
-        fn pointer_over_element(&self) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
-            None
-        }
-
-        fn set_pointer_over_element(&self, _value: Option<ferroui_base::Ref<ferroui_base::input::InputElement>>) {}
-
-        fn cursor_element(&self) -> Option<ferroui_base::Ref<ferroui_base::input::InputElement>> {
-            None
-        }
-
-        fn set_cursor_element(&self, _value: Option<ferroui_base::Ref<ferroui_base::input::InputElement>>) {}
-
-        fn root_element(&self) -> ferroui_base::Ref<ferroui_base::input::InputElement> {
-            unreachable!("key events do not ask for the root element")
-        }
-
-        fn focus_root(&self) -> ferroui_base::Ref<ferroui_base::input::InputElement> {
-            unreachable!("key events do not ask for the focus root")
-        }
-
-        fn pointer_over_invalidated(&self) {}
-    }
-
-    fn key_args(type_: RawKeyEventType, key: Key) -> Rc<dyn IRawInputEventArgs> {
-        Rc::new(RawKeyEventArgs::new(
-            Rc::new(TestDevice),
+    fn key_args(type_: RawKeyEventType, key: Key) -> PlatformRawInputEvent {
+        PlatformRawInputEvent::new(
+            WindowId(1),
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::Keyboard,
             1,
-            Rc::new(TestRoot),
-            type_,
-            key,
-            RawInputModifiers::empty(),
-            PhysicalKey::None,
-            None,
-            KeyDeviceType::Keyboard,
-        ))
+            PlatformRawInputEventKind::Key(PlatformRawKeyEvent {
+                event_type: type_,
+                key,
+                modifiers: RawInputModifiers::empty(),
+                physical_key: PhysicalKey::None,
+                key_device_type: KeyDeviceType::Keyboard,
+                key_symbol: None,
+                key_text: None,
+                alternate_key_text: None,
+                consumed_modifiers: None,
+                platform_key_info: None,
+                platform_event_cookie: None,
+                platform_cookie_data: None,
+            }),
+        )
     }
 
     #[test]
@@ -822,25 +713,10 @@ mod tests {
         }
         assert!(!passes_although_handled(&key_args(RawKeyEventType::KeyUp, Key::A)));
         assert!(!passes_although_handled(&key_args(RawKeyEventType::KeyDown, Key::A)));
-        // A press with text is a key event like the others.
-        let with_text: Rc<dyn IRawInputEventArgs> = Rc::new(RawKeyEventArgsWithText::new(
-            Rc::new(TestDevice),
-            1,
-            Rc::new(TestRoot),
-            RawKeyEventType::KeyUp,
-            Key::LeftShift,
-            RawInputModifiers::empty(),
-            PhysicalKey::None,
-            None,
-            None,
-        ));
-        assert!(passes_although_handled(&with_text));
     }
 
     #[test]
     fn a_forwarded_key_is_a_key_event_without_a_physical_key() {
-        use ferroui_base::input::KeyModifiers;
-
         // The return key, released, with modifiers: no text.
         let forwarded = X11InputMethodForwardedKey {
             key_val: 0xff0d,
@@ -848,12 +724,14 @@ mod tests {
             type_: RawKeyEventType::KeyUp,
             with_text: false,
         };
-        let args = forwarded_key_args(forwarded, None, None, Rc::new(TestDevice), 77, Rc::new(TestRoot));
-        let key = args.downcast_ref::<RawKeyEventArgs>().unwrap();
-        assert_eq!(key.key(), Key::Enter);
-        assert_eq!(key.type_(), RawKeyEventType::KeyUp);
-        assert_eq!(key.modifiers(), RawInputModifiers::CONTROL | RawInputModifiers::SHIFT);
-        assert_eq!(key.physical_key(), PhysicalKey::None);
+        let args = forwarded_key_args(forwarded, None, None, WindowId(1), InputDeviceId::PRIMARY, 77);
+        let PlatformRawInputEventKind::Key(key) = args.kind() else {
+            panic!("expected Key event");
+        };
+        assert_eq!(key.key, Key::Enter);
+        assert_eq!(key.event_type, RawKeyEventType::KeyUp);
+        assert_eq!(key.modifiers, RawInputModifiers::CONTROL | RawInputModifiers::SHIFT);
+        assert_eq!(key.physical_key, PhysicalKey::None);
         assert_eq!(args.timestamp(), 77);
         assert_eq!(text_of(&args), None);
 
@@ -865,14 +743,16 @@ mod tests {
             with_text: true,
         };
         let a = || Some("a".to_string());
-        let args = forwarded_key_args(forwarded, a(), a(), Rc::new(TestDevice), 78, Rc::new(TestRoot));
-        let key = args.downcast_ref::<RawKeyEventArgs>().unwrap();
-        assert_eq!(key.key(), Key::A);
-        assert_eq!(key.key_symbol().as_deref(), Some("a"));
+        let args = forwarded_key_args(forwarded, a(), a(), WindowId(1), InputDeviceId::PRIMARY, 78);
+        let PlatformRawInputEventKind::Key(key) = args.kind() else {
+            panic!("expected Key event");
+        };
+        assert_eq!(key.key, Key::A);
+        assert_eq!(key.key_symbol.as_deref(), Some("a"));
         assert_eq!(text_of(&args).as_deref(), Some("a"));
         // 12.2.0: the key symbol is the platform data, the press has the alternate text.
-        assert_eq!(key.alternate_key_text().as_deref(), Some("a"));
-        let info = key.platform_key_info().expect("platform key info");
+        assert_eq!(key.alternate_key_text.as_deref(), Some("a"));
+        let info = key.platform_key_info.expect("platform key info");
         assert_eq!(info.format, KnownPlatformKeyInfoFormats::X11);
         assert_eq!((info.scan_code, info.virtual_key, info.modifiers), (None, Some(0x61), None));
     }
@@ -881,16 +761,18 @@ mod tests {
     fn a_forwarded_release_has_no_alternate_key_text() {
         let forwarded = X11InputMethodForwardedKey {
             key_val: 0,
-            modifiers: ferroui_base::input::KeyModifiers::empty(),
+            modifiers: KeyModifiers::empty(),
             type_: RawKeyEventType::KeyUp,
             with_text: false,
         };
         let args =
-            forwarded_key_args(forwarded, None, Some("a".to_string()), Rc::new(TestDevice), 79, Rc::new(TestRoot));
-        let key = args.downcast_ref::<RawKeyEventArgs>().unwrap();
-        assert_eq!(key.alternate_key_text(), None);
+            forwarded_key_args(forwarded, None, Some("a".to_string()), WindowId(1), InputDeviceId::PRIMARY, 79);
+        let PlatformRawInputEventKind::Key(key) = args.kind() else {
+            panic!("expected Key event");
+        };
+        assert_eq!(key.alternate_key_text, None);
         // No key symbol: no virtual key.
-        assert_eq!(key.platform_key_info().and_then(|info| info.virtual_key), None);
+        assert_eq!(key.platform_key_info.and_then(|info| info.virtual_key), None);
     }
 
     /// A key of a fake keymap for [`consumed_modifiers_gtk`]: `levels` maps the modifiers of the

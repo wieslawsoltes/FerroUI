@@ -61,24 +61,25 @@ impl EffectGraphHost for CustomEffectGraphHost<'_> {
     }
 }
 
-/// Pushes the graph of the custom effect `effect` around the content drawn
-/// next on `canvas`, over `bounds` (the content and the padding of the
-/// effect, in the coordinates of the canvas): what is under the content and
-/// the layers and effects that wrap it. Returns `false`, pushing nothing,
-/// when the type of the effect has no graph that loaded
-/// ([`ImmutableCustomEffect::has_graph`]); then the caller pushes it as an
-/// effect of the drawing context, which draws the content unchanged.
-///
-/// [`pop_custom_effect_graph`] is called after the content with the same
-/// effect and bounds.
+/// Pushes the graph of the custom effect `effect` around the content drawn next on `canvas`, over `bounds`.
 pub fn push_custom_effect_graph(canvas: &mut dyn IDrawingContextImpl, effect: &ImmutableCustomEffect, bounds: Rect) -> bool {
+    crate::ensure_platform_core_hooks();
     push_custom_effect_graph_with(canvas, effect, bounds, None)
 }
 
-/// Pops what [`push_custom_effect_graph`] pushed and draws what the graph
-/// draws over the content. Returns `false`, doing nothing, when the type of
-/// the effect has no graph.
+/// Pops what [`push_custom_effect_graph`] pushed and draws what the graph draws over the content.
 pub fn pop_custom_effect_graph(canvas: &mut dyn IDrawingContextImpl, effect: &ImmutableCustomEffect, bounds: Rect) -> bool {
+    crate::ensure_platform_core_hooks();
+    pop_custom_effect_graph_with(canvas, effect, bounds, None)
+}
+
+/// Hook implementation registered with `ferroui_rendering_contracts::rendering::composition::effects::push_custom_effect_graph`.
+pub(crate) fn push_custom_effect_graph_impl(canvas: &mut dyn IDrawingContextImpl, effect: &ImmutableCustomEffect, bounds: Rect) -> bool {
+    push_custom_effect_graph_with(canvas, effect, bounds, None)
+}
+
+/// Hook implementation registered with `ferroui_rendering_contracts::rendering::composition::effects::pop_custom_effect_graph`.
+pub(crate) fn pop_custom_effect_graph_impl(canvas: &mut dyn IDrawingContextImpl, effect: &ImmutableCustomEffect, bounds: Rect) -> bool {
     pop_custom_effect_graph_with(canvas, effect, bounds, None)
 }
 

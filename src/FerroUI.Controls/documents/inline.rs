@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use super::{TextElement, TextElementImpl, Typography};
 use crate::Control;
 use ferroui_base::diagnostics::DesignTextEnvironment;

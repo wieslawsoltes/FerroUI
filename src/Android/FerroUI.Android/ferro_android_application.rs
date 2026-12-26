@@ -1,35 +1,36 @@
-//! The application of the system: where the framework is set up.
+//! The application of the system: where the platform (or full UI application) is set up.
 //!
 //! The reference is a generic class an application derives its application
 //! class from, with two overridable members that make the application
 //! builder. Here the application class is a class of the Java layer
 //! (`FerroApplication`), which loads the library of the application, and
-//! the builder is the function the application gave
-//! [`android_application!`](crate::android_application).
+//! the initializer is registered via [`on_load_standalone`](crate::on_load_standalone)
+//! (or via `ferroui_platform_integration::android::android_application!`).
 
-use crate::application_lifetime::ApplicationLifetime;
 use crate::interop::java::JavaObject;
-use ferroui_controls::AppBuilder;
-use std::cell::RefCell;
-use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
 static APPLICATION: OnceLock<JavaObject> = OnceLock::new();
-static BUILD: OnceLock<fn() -> AppBuilder> = OnceLock::new();
-
-ferroui_base::ferro_thread_local! {
-    static LIFETIME: RefCell<Option<Rc<ApplicationLifetime>>> = const { RefCell::new(None) };
-}
+static INITIALIZER: OnceLock<fn()> = OnceLock::new();
+static INITIALIZED: AtomicBool = AtomicBool::new(false);
 
 /// The application of the system.
 pub struct FerroAndroidApplication;
 
 impl FerroAndroidApplication {
-    /// Keeps the function that makes the application builder: what an
-    /// application overrides `CreateAppBuilder` and `CustomizeAppBuilder`
-    /// for in the reference.
-    pub(crate) fn set_builder(build: fn() -> AppBuilder) {
-        let _ = BUILD.set(build);
+    /// Registers the callback invoked when `FerroApplication.onCreate` runs.
+    ///
+    /// Standalone applications register a function that initializes [`AndroidPlatform`](crate::AndroidPlatform)
+    /// directly; full FerroUI applications use `ferroui_platform_integration::android::android_application!`
+    /// which sets up `AppBuilder` and `ApplicationLifetime`.
+    pub fn set_initializer(init: fn()) {
+        let _ = INITIALIZER.set(init);
+    }
+
+    /// Whether `FerroApplication.onCreate` has initialized the application.
+    pub fn is_initialized() -> bool {
+        INITIALIZED.load(Ordering::Acquire)
     }
 
     /// The application object of the system, which is its application
@@ -49,33 +50,17 @@ impl FerroAndroidApplication {
         APPLICATION.get().cloned()
     }
 
-    /// The lifetime of the application; `None` before it was created.
-    pub fn lifetime() -> Option<Rc<ApplicationLifetime>> {
-        LIFETIME.with(|lifetime| lifetime.borrow().clone())
-    }
-
-    /// Sets the lifetime of the application (`IAndroidApplication.Lifetime`
-    /// of the reference, set once the application is created).
-    pub(crate) fn set_lifetime(value: Option<Rc<ApplicationLifetime>>) {
-        LIFETIME.with(|lifetime| *lifetime.borrow_mut() = value);
-    }
-
     /// `onCreate` of the application class.
     pub(crate) fn on_create(application: JavaObject) {
         let _ = APPLICATION.set(application);
-        Self::initialize_app_lifetime();
-    }
-
-    fn initialize_app_lifetime() {
-        let Some(build) = BUILD.get() else {
-            panic!("The library has no application: write `ferroui_android::android_application!(build)`.");
+        let Some(init) = INITIALIZER.get() else {
+            panic!(
+                "The library has no application initializer: write \
+                 `ferroui_platform_integration::android_application!(build)` or \
+                 `ferroui_android::android_standalone_application!(init)`."
+            );
         };
-        let builder = build();
-
-        let lifetime = ApplicationLifetime::new();
-
-        Self::set_lifetime(Some(lifetime.clone()));
-
-        builder.setup_with_lifetime(lifetime);
+        init();
+        INITIALIZED.store(true, Ordering::Release);
     }
 }

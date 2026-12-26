@@ -169,3 +169,4 @@
 168	method ferroui_skia::TextRenderingOverride::to_string
 169	struct ferroui_skia::RecordedLeases
 170	trait_method ferroui_skia::gpu::ISkiaSurface::move_pixels
+171	constructor ferroui_skia::PlatformRenderInterface::from_options

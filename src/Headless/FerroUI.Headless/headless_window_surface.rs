@@ -7,12 +7,11 @@
 //! while a frame may be rendered by the render thread, so what a frame needs
 //! lives in this object, which both threads share.
 
-use ferroui_base::media::imaging::WriteableBitmap;
-use ferroui_base::platform::surfaces::{
+use ferroui_geometry::{PixelSize, Size, Vector};
+use ferroui_graphics_contracts::platform::surfaces::{
     FuncFramebufferRenderTarget, IFramebufferPlatformSurface, IFramebufferRenderTarget, IPlatformRenderSurface,
 };
-use ferroui_base::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
-use ferroui_base::{PixelSize, Size, Vector};
+use ferroui_graphics_contracts::platform::{AlphaFormat, ILockedFramebuffer, PixelFormat};
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -45,18 +44,20 @@ pub struct HeadlessFrame {
     pixels: Arc<Vec<u8>>,
     size: PixelSize,
     row_bytes: i32,
+    dpi: Vector,
     format: PixelFormat,
     number: u64,
 }
 
 impl HeadlessFrame {
     #[cfg(feature = "vulkan")]
-    pub(crate) fn from_rgba(size: PixelSize, pixels: Vec<u8>, number: u64) -> Self {
+    pub(crate) fn from_rgba(size: PixelSize, dpi: Vector, pixels: Vec<u8>, number: u64) -> Self {
         Self {
             row_bytes: size.width.saturating_mul(4),
             pixels: Arc::new(pixels),
             size,
-            format: ferroui_base::platform::PixelFormats::RGBA8888,
+            dpi,
+            format: ferroui_graphics_contracts::platform::PixelFormats::RGBA8888,
             number,
         }
     }
@@ -74,6 +75,11 @@ impl HeadlessFrame {
     /// The bytes from the start of one row to the start of the next.
     pub fn row_bytes(&self) -> i32 {
         self.row_bytes
+    }
+
+    /// The DPI of the rendered frame (96.0 * render scaling).
+    pub fn dpi(&self) -> Vector {
+        self.dpi
     }
 
     /// The pixel format (the frame buffer format of the platform's options).
@@ -166,23 +172,6 @@ impl HeadlessWindowSurface {
         })
     }
 
-    /// `GetLastRenderedFrame`: a copy of the last rendered frame, if a frame
-    /// was rendered. Called on the UI thread; the bitmap is created with the
-    /// render interface of that thread.
-    pub(crate) fn get_last_rendered_frame(&self) -> Option<WriteableBitmap> {
-        let last_rendered_frame = guard(&self.last_rendered_frame);
-        let frame = last_rendered_frame.as_ref()?;
-
-        Some(WriteableBitmap::from_pixels(
-            frame.format,
-            AlphaFormat::Opaque,
-            &frame.data,
-            frame.size,
-            frame.dpi,
-            frame.row_bytes,
-        ))
-    }
-
     /// The last rendered frame, shared without a copy (not from upstream, #2042).
     pub(crate) fn last_frame(&self) -> Option<HeadlessFrame> {
         let last_rendered_frame = guard(&self.last_rendered_frame);
@@ -191,6 +180,7 @@ impl HeadlessWindowSurface {
             pixels: frame.data.clone(),
             size: frame.size,
             row_bytes: frame.row_bytes,
+            dpi: frame.dpi,
             format: frame.format,
             number: frame.number,
         })
@@ -290,8 +280,7 @@ impl ILockedFramebuffer for HeadlessWindowFramebuffer {
 mod tests {
     // Not from upstream.
     use super::*;
-    use ferroui_base::platform::{PixelFormats, RenderTargetSceneInfo};
-    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+    use ferroui_graphics_contracts::platform::{CompositionTransparencyLevel, PixelFormats, RenderTargetSceneInfo};
 
     fn assert_send_sync<T: Send + Sync>() {}
 

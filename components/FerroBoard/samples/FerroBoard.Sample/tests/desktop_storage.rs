@@ -9,7 +9,9 @@ use ferroboard_sample::{
 };
 use ferroui_base::controls::NameScope;
 use ferroui_controls::{AppBuilder, application_lifetimes::ClassicDesktopStyleApplicationLifetime};
-use ferroui_headless::{FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::headless::{
+    FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
+};
 
 #[test]
 fn desktop_app_uses_injected_storage_for_loading_live_saves_and_release() {

@@ -18,7 +18,7 @@ path = "program.rs"
 [features]
 default = ["desktop", "mcp", "collaboration"]
 desktop = ["dep:ferroui-desktop"]
-headless = ["dep:ferroui-headless"]
+headless = ["dep:ferroui-headless", "dep:ferroui-platform-integration", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz"]
 mcp = ["ferroui-designer/mcp"]
 # Sharing a document through the collaboration host; off for a browser host, whose target has no TLS
 # random source for the client (the feature `collaboration-client` of `ferroui-designer`).
@@ -32,4 +32,5 @@ ferroui-markup-xaml.workspace = true
 ferroui-themes-winui = { workspace = true, features = ["designer-sources"] }
 ferroui-desktop = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, optional = true }
 sample-support = { path = "../SampleSupport" }

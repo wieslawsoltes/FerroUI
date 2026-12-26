@@ -1,8 +1,8 @@
 use crate::harf_buzz_text_shaper::PlainAsciiTable;
 use crate::hb;
-use ferroui_base::media::fonts::OpenTypeTag;
-use ferroui_base::media::{GlyphTypeface, IPlatformTypeface, ITextShaperTypeface};
-use ferroui_base::utilities::ReadOnlyMemory;
+use ferroui_rendering_contracts::media::fonts::OpenTypeTag;
+use ferroui_rendering_contracts::media::{GlyphTypeface, IPlatformTypeface, ITextShaperTypeface};
+use ferroui_rendering_contracts::utilities::ReadOnlyMemory;
 use std::any::Any;
 use std::cell::RefCell;
 use std::rc::Rc;

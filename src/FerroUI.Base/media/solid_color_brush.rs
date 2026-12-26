@@ -1,3 +1,4 @@
+use crate::media::MediaObjectExt;
 use crate::media::ref_adapter::RefAdapter;
 use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::{Brush, BrushImpl, BrushImplExt, Color, IImmutableBrush, ServerBrushFactory};

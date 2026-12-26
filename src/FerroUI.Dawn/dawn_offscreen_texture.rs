@@ -1,5 +1,5 @@
 use crate::{DawnError, DawnTextureFormat, DawnTextureInfo, DawnTextureUsage, IDawnDevice};
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use std::ffi::c_void;
 use std::sync::{Arc, Mutex};
 

@@ -1,13 +1,14 @@
 //! Lease-backed IOSurface texture views on the active iOS Metal device.
 //! No snapshots, CPU uploads or additional command queues are involved.
 use super::MetalDevice;
-use ferroui_base::{
+use ferroui_graphics_contracts::{
     platform::{
-        IPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle,
-        PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties,
+        KnownPlatformGraphicsExternalImageHandleTypes, LeasedPlatformHandle, PlatformGraphicsExternalImageFormat,
+        PlatformGraphicsExternalImageProperties,
     },
-    rendering::composition::CompositionGpuImportedImageSynchronizationCapabilities,
+    CompositionGpuImportedImageSynchronizationCapabilities,
 };
+use ferroui_platform_core::IPlatformHandle;
 use ferroui_metal::{IMetalExternalObjectsFeature, IMetalExternalTexture, IMetalSharedEvent};
 use objc2::{rc::Retained, runtime::ProtocolObject};
 use objc2_io_surface::IOSurfaceRef;

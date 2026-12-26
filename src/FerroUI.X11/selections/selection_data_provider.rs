@@ -11,13 +11,13 @@ use crate::x11_info::X11Info;
 use crate::x11_platform::FerroX11Platform;
 use crate::x11_structs::{EventMask, XEventName};
 use crate::xlib::{self, Atom, XDisplay, XEvent, XID};
-use ferroui_base::input::platform::ClipboardError;
-use ferroui_base::input::{
+use ferroui_windowing_contracts::input::platform::ClipboardError;
+use ferroui_windowing_contracts::input::{
     AsyncDataTransferExtensions, AsyncDataTransferItemExtensions, DataFormat, IAsyncDataTransfer, LocalBoxFuture,
 };
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::media::imaging::PngBitmapEncoderOptions;
-use ferroui_base::threading::{Dispatcher, DispatcherFrame, DispatcherPriority};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::media::imaging::PngBitmapEncoderOptions;
+use ferroui_platform_core::threading::{Dispatcher, DispatcherFrame, DispatcherPriority};
 use std::any::Any;
 use std::cell::RefCell;
 use std::ffi::{c_long, c_ulong};

@@ -1,5 +1,5 @@
 use crate::geometry_impl::{impl_geometry_impl, register, FillPath, GeometryImpl, GeometryImplBase, VelloPath};
-use ferroui_base::Rect;
+use ferroui_rendering_contracts::Rect;
 use std::sync::Arc;
 
 /// A kurbo geometry defined by stroke and fill paths.

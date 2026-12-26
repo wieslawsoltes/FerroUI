@@ -7,7 +7,7 @@ use ferroui_base::{
     threading::{Dispatcher, DispatcherPriority, DispatcherTimer},
     FerroObjectImpl, Ref, Thickness,
 };
-use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions};
+use ferroui_platform_integration::browser::{default_browser_platform_options, BrowserAppBuilder};
 use ferroui_controls::{
     AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Control, NewApplication,
     Panel, StackPanel, TextBlock,
@@ -219,8 +219,8 @@ pub fn clear() {
 pub fn run_main(_query: &str) {
     #[cfg(feature = "progpu")]
     {
-        use ferroui_progpu::ProGpuApplicationExtensions;
-        ferroui_browser::register_progpu_renderer(|b| b.use_progpu());
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
+        ferroui_platform_integration::browser::register_progpu_renderer(|b| b.use_progpu());
     }
     AppBuilder::configure::<App>()
         .with_inter_font()
@@ -228,7 +228,7 @@ pub fn run_main(_query: &str) {
             default_family_name: Some("fonts:Inter#Inter".into()),
             ..Default::default()
         }))
-        .start_browser_app("out", Some(BrowserPlatformOptions::default()));
+        .start_browser_app("out", Some(default_browser_platform_options()));
 }
 #[cfg(not(target_os = "emscripten"))]
 fn main() {

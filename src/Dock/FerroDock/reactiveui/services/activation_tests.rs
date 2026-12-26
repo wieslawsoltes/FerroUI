@@ -10,7 +10,7 @@ use ferroui_base::{
 };
 use ferroui_controls::primitives::TemplatedControlImpl;
 use ferroui_controls::{AppBuilder, Application, ContentControlImpl, Control, ControlImpl, Window};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

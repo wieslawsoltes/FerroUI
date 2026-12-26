@@ -606,11 +606,11 @@ mod tests {
     use ferroui_controls::{
         Application, Button, StackPanel, Window, templates::FuncControlTemplate,
     };
-    use ferroui_headless::FerroHeadlessPlatformExtensions;
+    use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
     use std::cell::Cell;
 
     fn run(test: impl FnOnce() + Send + 'static) {
-        ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+        ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
             ferroui_controls::AppBuilder::configure::<Application>()
                 .use_headless(Default::default())
         })

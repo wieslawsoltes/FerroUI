@@ -49,7 +49,6 @@ pub mod wayland_cursor_factory;
 pub mod wayland_glib_dispatcher;
 #[cfg(target_os = "linux")]
 pub mod wayland_platform;
-pub mod ferro_wayland_platform_extensions;
 #[cfg(target_os = "linux")]
 pub mod wayland_surface_create_result;
 #[cfg(target_os = "linux")]
@@ -78,7 +77,8 @@ pub mod xkb_compose_table;
 pub mod xkb_context;
 
 pub use ferro_wayland_exception::FerroWaylandError;
-pub use ferro_wayland_platform_extensions::FerroWaylandPlatformExtensions;
+#[cfg(target_os = "linux")]
+pub use wayland_platform::WaylandPlatform;
 pub use wayland_platform_options::{WaylandPlatformOptions, WaylandRenderingMode};
 #[cfg(feature = "dawn")]
 pub use server::transient::rendering::wayland_dawn::{

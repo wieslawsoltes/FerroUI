@@ -139,28 +139,28 @@ fn run_windowed(scenario: Scenario, renderer: &str) {
     let builder = AppBuilder::configure::<Application>().use_platform_detect();
     #[cfg(feature = "progpu")]
     let builder = if renderer == "progpu" {
-        use ferroui_progpu::ProGpuApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuApplicationExtensions;
         builder.use_progpu()
     } else {
         builder
     };
     #[cfg(feature = "progpu-rust")]
     let builder = if renderer == "progpu-rust" {
-        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        use ferroui_progpu_integration::ProGpuRustApplicationExtensions;
         builder.use_progpu_rust()
     } else {
         builder
     };
     #[cfg(all(target_os = "macos", feature = "quartz"))]
     let builder = if matches!(renderer, "quartz" | "quartz-metal") {
-        use ferroui_quartz::QuartzApplicationExtensions;
+        use ferroui_platform_integration::QuartzApplicationExtensions;
         builder.use_quartz()
     } else {
         builder
     };
     #[cfg(feature = "vello")]
     let builder = if matches!(renderer, "vello" | "vello-hybrid" | "vello-gpu") {
-        use ferroui_vello::VelloApplicationExtensions;
+        use ferroui_platform_integration::VelloApplicationExtensions;
         builder.use_vello()
     } else {
         builder

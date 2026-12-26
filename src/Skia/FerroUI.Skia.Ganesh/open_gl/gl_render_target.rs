@@ -1,10 +1,10 @@
 use crate::GaneshGrContext;
 use ferroui_skia_core::gpu::{ISkiaGpuRenderSession, ISkiaGpuRenderTarget, ISkiaGrContext, SkiaSurfaceOrigin};
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::{
     IPartialPresentationBuffer, IPartialPresentationFeature, PlatformRenderTargetState, RenderTargetError,
     RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::PixelRect;
+use ferroui_rendering_contracts::PixelRect;
 #[cfg(not(target_os = "emscripten"))]
 use ferroui_opengl::gl_consts::GL_FRAMEBUFFER_BINDING;
 use ferroui_opengl::gl_consts::GL_RGBA8;
@@ -237,7 +237,7 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
         self.surface.supports_partial_presentation()
     }
 
-    fn required_rotation_for_orientation(&self) -> ferroui_base::platform::SurfaceOrientation {
+    fn required_rotation_for_orientation(&self) -> ferroui_rendering_contracts::platform::SurfaceOrientation {
         self.surface.required_rotation_for_orientation()
     }
 
@@ -271,7 +271,7 @@ impl ISkiaGpuRenderTarget for GlRenderTarget {
         let color_type = ColorType::RGBA8888;
         let scaling = gl_session.scaling();
         if size.width <= 0 || size.height <= 0 || scaling <= 0.0 {
-            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+            return Err(ferroui_rendering_contracts::RenderTargetNotReadyError::new().into());
         }
 
         let samples = (disp.sample_count().max(0) as usize).min(self.max_samples);

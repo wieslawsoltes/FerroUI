@@ -1,10 +1,70 @@
 //! The output a top-level is drawn onto (the port of `IOutputBackend.cs`).
 
 use super::IGlOutputBackend;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IPlatformGraphics, ISurfaceOrientation};
-use ferroui_base::PixelSize;
+use ferroui_geometry::PixelSize;
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, ISurfaceOrientation};
+use ferroui_platform_core::raw_window_handle::{
+    DrmDisplayHandle, DrmWindowHandle, RawDisplayHandle, RawWindowHandle,
+};
+use ferroui_platform_core::IPlatformHandle;
+use std::any::Any;
+use std::rc::Rc;
 use std::sync::Arc;
+
+/// Native DRM/KMS platform handle implementing `raw-window-handle` 0.6
+/// ([`DrmWindowHandle`] and [`DrmDisplayHandle`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DrmPlatformHandle {
+    fd: i32,
+    plane: u32,
+}
+
+impl DrmPlatformHandle {
+    /// Creates a DRM/KMS platform handle from a DRM device file descriptor and plane/CRTC handle.
+    pub fn new(fd: i32, plane: u32) -> Self {
+        Self { fd, plane }
+    }
+
+    /// Returns the DRM file descriptor.
+    pub fn fd(&self) -> i32 {
+        self.fd
+    }
+
+    /// Returns the DRM plane handle.
+    pub fn plane(&self) -> u32 {
+        self.plane
+    }
+}
+
+impl IPlatformHandle for DrmPlatformHandle {
+    fn handle(&self) -> isize {
+        self.plane as isize
+    }
+
+    fn handle_descriptor(&self) -> Option<&str> {
+        Some("DRM")
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn equals(&self, other: &dyn IPlatformHandle) -> bool {
+        other
+            .as_any()
+            .downcast_ref::<Self>()
+            .is_some_and(|other| self == other)
+    }
+
+    fn raw_window_handle(&self) -> Option<RawWindowHandle> {
+        Some(RawWindowHandle::Drm(DrmWindowHandle::new(self.plane)))
+    }
+
+    fn raw_display_handle(&self) -> Option<RawDisplayHandle> {
+        Some(RawDisplayHandle::Drm(DrmDisplayHandle::new(self.fd)))
+    }
+}
 
 pub trait IOutputBackend: IPlatformRenderSurface {
     fn pixel_size(&self) -> PixelSize;
@@ -15,6 +75,11 @@ pub trait IOutputBackend: IPlatformRenderSurface {
 
     /// The output as the render surface of the top-level.
     fn as_render_surface(self: Arc<Self>) -> Arc<dyn IPlatformRenderSurface>;
+
+    /// Native platform handle for the output (for example, [`DrmPlatformHandle`] on KMS/DRM outputs).
+    fn platform_handle(&self) -> Option<Rc<dyn IPlatformHandle>> {
+        None
+    }
 
     /// Backend-neutral GPU platform graphics provider for outputs that render with a GPU API
     /// (OpenGL/EGL via [`IGlOutputBackend`], Vulkan via `VulkanDrmOutput`, Dawn via `DawnDrmOutput`).
@@ -42,7 +107,7 @@ pub trait IOutputBackend: IPlatformRenderSurface {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::IPlatformGraphicsContext;
+    use ferroui_graphics_contracts::platform::IPlatformGraphicsContext;
     use std::any::Any;
     use std::rc::Rc;
 

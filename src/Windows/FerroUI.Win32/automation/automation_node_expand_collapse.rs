@@ -3,23 +3,22 @@
 
 use super::automation_node::AutomationNode;
 use super::interop::IExpandCollapseProviderImpl;
-use ferroui_controls::automation::provider::IExpandCollapseProvider;
-use ferroui_controls::automation::ExpandCollapseState;
+use ferroui_accessibility_contracts::{ExpandCollapseState, IExpandCollapsePattern};
 use ferroui_microcom::HResult;
 use std::rc::Rc;
 
 impl IExpandCollapseProviderImpl for AutomationNode {
     fn expand(&self) -> Result<(), HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn IExpandCollapseProvider>| Self::enabled(x.expand()))
+        self.invoke_sync_provider(|x: &Rc<dyn IExpandCollapsePattern>| Self::enabled(x.expand()))
     }
 
     fn collapse(&self) -> Result<(), HResult> {
-        self.invoke_sync_provider(|x: &Rc<dyn IExpandCollapseProvider>| Self::enabled(x.collapse()))
+        self.invoke_sync_provider(|x: &Rc<dyn IExpandCollapsePattern>| Self::enabled(x.collapse()))
     }
 
     fn get_expand_collapse_state(&self) -> Result<i32, HResult> {
         Ok(Self::to_uia_expand_collapse_state(
-            self.invoke_sync_provider(|x: &Rc<dyn IExpandCollapseProvider>| Ok(x.expand_collapse_state()))?,
+            self.invoke_sync_provider(|x: &Rc<dyn IExpandCollapsePattern>| Ok(x.expand_collapse_state()))?,
         ))
     }
 }

@@ -91,7 +91,7 @@ impl DirectCompositedWindow {
 /// visual (`Win32PlatformOptions::use_composition_swap_chain`).
 #[cfg(windows)]
 impl crate::direct_x::ISwapchainVisualHost for DirectCompositedWindow {
-    fn window_size(&self) -> ferroui_base::PixelSize {
+    fn window_size(&self) -> ferroui_geometry::PixelSize {
         self.window_info.size()
     }
 
@@ -118,15 +118,15 @@ impl crate::direct_x::ISwapchainVisualHost for DirectCompositedWindow {
     }
 
     /// A visual of DirectComposition shows its content at its own size.
-    fn resize_if_needed(&self, _size: ferroui_base::PixelSize) -> Result<(), HResult> {
+    fn resize_if_needed(&self, _size: ferroui_geometry::PixelSize) -> Result<(), HResult> {
         Ok(())
     }
 
     /// The mode has no composition effects.
     fn apply_effects(
         &self,
-        _transparency_level: ferroui_base::rendering::composition::CompositionTransparencyLevel,
-        _theme_variant: ferroui_base::platform::PlatformThemeVariant,
+        _transparency_level: ferroui_graphics_contracts::platform::CompositionTransparencyLevel,
+        _theme_variant: ferroui_windowing_contracts::platform::PlatformThemeVariant,
     ) -> Result<(), HResult> {
         Ok(())
     }

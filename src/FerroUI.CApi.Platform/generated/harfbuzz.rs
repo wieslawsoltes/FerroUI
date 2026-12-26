@@ -13,21 +13,6 @@ pub mod enums {
 
 }
 
-/// Calls `ferroui_harfbuzz::HarfBuzzApplicationExtensions::use_harfbuzz` (generated; see `include/ferroui_harfbuzz.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_harf_buzz_application_extensions_use_harfbuzz(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_harfbuzz::HarfBuzzApplicationExtensions, _>(this, |receiver| {
-            let result = ::ferroui_harfbuzz::HarfBuzzApplicationExtensions::use_harfbuzz(receiver);
-            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_controls::AppBuilder>(result));
-            Ok(())
-        })?;
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_harfbuzz::HarfBuzzPlatform::create_standalone` (generated; see `include/ferroui_harfbuzz.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_harf_buzz_platform_create_standalone(out: *mut FerroHandle) -> FerroStatus {

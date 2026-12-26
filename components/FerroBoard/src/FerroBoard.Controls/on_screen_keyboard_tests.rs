@@ -304,7 +304,7 @@ fn native_owner_focus_tracks_own_window_and_loaded_lifecycle() {
 fn native_owner_preview_popup_resize_and_unload_cancel_timers() {
     crate::test_support::run(|| {
         use ferroui_base::input::{MouseButton, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let f = Fixture::new();
         let window = Window::new();
         window.set_width(640.0);
@@ -488,7 +488,7 @@ fn native_owner_custom_clipboard_theme_dispatch_and_explicit_cycle_release() {
 fn native_owner_raw_typing_and_private_search_preserve_text_field_focus() {
     crate::test_support::run(|| {
         use ferroui_base::input::{MouseButton, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let f = Fixture::new();
         let input = TextBox::new();
         let panel = StackPanel::new();
@@ -582,7 +582,7 @@ fn raw_key_popup_select_cancel_and_scaled_layout_preserve_native_text_focus() {
             media::ScaleTransform,
         };
         use ferroui_controls::{StackPanel, TextBox};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         for (scale, hand, split) in [
             (1.0, OneHandedMode::Off, false),
             (0.75, OneHandedMode::Right, true),

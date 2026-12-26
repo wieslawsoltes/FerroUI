@@ -225,16 +225,26 @@ impl Workspace {
         for index in 0..workspace.crates.len() {
             workspace.public_paths(index);
         }
-        workspace.alias_extracted_reexports(&[("ferroui_geometry", "ferroui_base")]);
-        for index in 0..workspace.crates.len() {
-            workspace.trait_impls(index);
-        }
+        workspace.alias_extracted_reexports(&[
+            ("ferroui_geometry", "ferroui_base"),
+            ("ferroui_platform_core", "ferroui_base"),
+            ("ferroui_graphics_contracts", "ferroui_base"),
+            ("ferroui_rendering_contracts", "ferroui_base"),
+            ("ferroui_accessibility_contracts", "ferroui_controls"),
+            // `ferroui_windowing_contracts` holds types extracted from both `ferroui_controls`
+            // and `ferroui_base`. Run `ferroui_controls` first and `ferroui_base` second so
+            // items re-exported by `ferroui_base` keep their canonical `ferroui_base::` path.
+            ("ferroui_windowing_contracts", "ferroui_controls"),
+            ("ferroui_windowing_contracts", "ferroui_base"),
+        ]);
+        workspace.collect_trait_impls();
         workspace
     }
 
-    /// Maps public definitions extracted into a leaf crate (e.g. `ferroui_geometry`) back to
-    /// their canonical re-exported public paths in the parent crate (`ferroui_base`) so the
-    /// generated C ABI keeps identical struct/function names and stable IDs across crate splits.
+    /// Maps public definitions extracted into a leaf contract crate (e.g. `ferroui_geometry`,
+    /// `ferroui_platform_core`, `ferroui_rendering_contracts`) back to their canonical
+    /// re-exported public paths in the parent crate (`ferroui_base` / `ferroui_controls`) so
+    /// the generated C ABI keeps identical struct/function names and stable IDs across crate splits.
     fn alias_extracted_reexports(&mut self, pairs: &[(&str, &str)]) {
         for &(sub_ident, parent_ident) in pairs {
             let (Some(sub_idx), Some(parent_idx)) = (self.crate_index(sub_ident), self.crate_index(parent_ident)) else {
@@ -242,40 +252,47 @@ impl Workspace {
             };
             let reexports = self.crates[parent_idx].reexports.clone();
             let mut extra_by_def: HashMap<usize, Vec<String>> = HashMap::new();
-            let sub_defs_snapshot: Vec<(String, String, bool)> = self.crates[sub_idx]
+            let sub_defs_snapshot: Vec<(String, Vec<String>, bool)> = self.crates[sub_idx]
                 .defs
                 .iter()
-                .map(|d| (d.def_path.clone(), d.name.clone(), d.is_public()))
+                .map(|d| (d.def_path.clone(), d.public_paths.clone(), d.is_public()))
                 .collect();
             for (parent_path, target_path) in &reexports {
+                if parent_path.starts_with("ferroui_base::contract_types") {
+                    continue;
+                }
                 if let Some(parent_prefix) = parent_path.strip_suffix("::*") {
                     let mod_prefix = format!("{target_path}::");
-                    for (idx, (def_path, name, is_pub)) in sub_defs_snapshot.iter().enumerate() {
-                        if *is_pub && def_path.starts_with(&mod_prefix) {
-                            let rest = &def_path[mod_prefix.len()..];
-                            if !rest.contains("::") {
+                    for (idx, (_, pub_paths, is_pub)) in sub_defs_snapshot.iter().enumerate() {
+                        if !*is_pub {
+                            continue;
+                        }
+                        for candidate in pub_paths {
+                            if let Some(rest) = candidate.strip_prefix(&mod_prefix) {
                                 extra_by_def
                                     .entry(idx)
                                     .or_default()
-                                    .push(format!("{parent_prefix}::{name}"));
+                                    .push(format!("{parent_prefix}::{rest}"));
                             }
                         }
                     }
                 } else {
-                    for (idx, (def_path, _, is_pub)) in sub_defs_snapshot.iter().enumerate() {
-                        if *is_pub && def_path == target_path {
+                    let mod_prefix = format!("{target_path}::");
+                    for (idx, (def_path, pub_paths, is_pub)) in sub_defs_snapshot.iter().enumerate() {
+                        if !*is_pub {
+                            continue;
+                        }
+                        if def_path == target_path || pub_paths.iter().any(|p| p == target_path) {
                             extra_by_def.entry(idx).or_default().push(parent_path.clone());
                         }
-                    }
-                    // Module re-export (`pub use ferroui_geometry::utilities as span_string_tokenizer;`)
-                    let mod_prefix = format!("{target_path}::");
-                    for (idx, (def_path, _, is_pub)) in sub_defs_snapshot.iter().enumerate() {
-                        if *is_pub && def_path.starts_with(&mod_prefix) {
-                            let rest = &def_path[mod_prefix.len()..];
-                            extra_by_def
-                                .entry(idx)
-                                .or_default()
-                                .push(format!("{parent_path}::{rest}"));
+                        // Module re-export (`pub use ferroui_geometry::utilities as span_string_tokenizer;`)
+                        for candidate in pub_paths {
+                            if let Some(rest) = candidate.strip_prefix(&mod_prefix) {
+                                extra_by_def
+                                    .entry(idx)
+                                    .or_default()
+                                    .push(format!("{parent_path}::{rest}"));
+                            }
                         }
                     }
                 }
@@ -593,11 +610,13 @@ impl Workspace {
                         }
                         Some(Target::Module(k, m)) => {
                             let target = &self.crates[k];
-                            let path = std::iter::once(target.info.ident.clone())
-                                .chain(target.code.modules[m].path.iter().cloned())
-                                .collect::<Vec<_>>()
-                                .join("::");
-                            reexports.push((format!("{prefix}::{name}"), path));
+                            if !target.code.modules[m].hidden {
+                                let path = std::iter::once(target.info.ident.clone())
+                                    .chain(target.code.modules[m].path.iter().cloned())
+                                    .collect::<Vec<_>>()
+                                    .join("::");
+                                reexports.push((format!("{prefix}::{name}"), path));
+                            }
                         }
                         _ => {}
                     }
@@ -652,39 +671,41 @@ impl Workspace {
         api.reexports = reexports;
     }
 
-    fn trait_impls(&mut self, krate: usize) {
-        let mut implements: HashMap<usize, Vec<String>> = HashMap::new();
-        let api = &self.crates[krate];
-        for (module_index, module) in api.code.modules.iter().enumerate() {
-            for item in &module.items {
-                let Item::Impl(block) = item else { continue };
-                let Some((_, trait_path, _)) = &block.trait_ else {
-                    continue;
-                };
-                let Type::Path(self_type) = &*block.self_ty else {
-                    continue;
-                };
-                let Some(Target::Def(k, d)) =
-                    self.resolve_type_path(krate, module_index, &self_type.path)
-                else {
-                    continue;
-                };
-                if k != krate {
-                    continue;
+    fn collect_trait_impls(&mut self) {
+        let mut per_crate: Vec<HashMap<usize, Vec<String>>> =
+            (0..self.crates.len()).map(|_| HashMap::new()).collect();
+        for krate in 0..self.crates.len() {
+            let api = &self.crates[krate];
+            for (module_index, module) in api.code.modules.iter().enumerate() {
+                for item in &module.items {
+                    let Item::Impl(block) = item else { continue };
+                    let Some((_, trait_path, _)) = &block.trait_ else {
+                        continue;
+                    };
+                    let Type::Path(self_type) = &*block.self_ty else {
+                        continue;
+                    };
+                    let Some(Target::Def(k, d)) =
+                        self.resolve_type_path(krate, module_index, &self_type.path)
+                    else {
+                        continue;
+                    };
+                    let name = match self.resolve_type_path(krate, module_index, trait_path) {
+                        Some(Target::Def(tk, td)) => self.crates[tk].defs[td].path().to_string(),
+                        Some(Target::Std(path)) => path,
+                        _ => plain_text(&quote::ToTokens::to_token_stream(trait_path)),
+                    };
+                    per_crate[k].entry(d).or_default().push(name);
                 }
-                let name = match self.resolve_type_path(krate, module_index, trait_path) {
-                    Some(Target::Def(tk, td)) => self.crates[tk].defs[td].path().to_string(),
-                    Some(Target::Std(path)) => path,
-                    _ => plain_text(&quote::ToTokens::to_token_stream(trait_path)),
-                };
-                implements.entry(d).or_default().push(name);
             }
         }
-        for traits in implements.values_mut() {
-            traits.sort();
-            traits.dedup();
+        for (krate, mut implements) in per_crate.into_iter().enumerate() {
+            for traits in implements.values_mut() {
+                traits.sort();
+                traits.dedup();
+            }
+            self.crates[krate].implements = implements;
         }
-        self.crates[krate].implements = implements;
     }
 
     // ---- types ------------------------------------------------------------------------------
@@ -1385,7 +1406,7 @@ fn index_crate(api: &mut CrateApi) {
                                 module: module_index,
                                 item: item_index,
                                 declared_pub: true,
-                                hidden: module.hidden || is_hidden(&invocation.attrs),
+                                hidden: is_hidden(&invocation.attrs),
                                 public_paths: Vec::new(),
                                 base: Some(base),
                                 path_cfg: Vec::new(),
@@ -1412,7 +1433,7 @@ fn index_crate(api: &mut CrateApi) {
                 module: module_index,
                 item: item_index,
                 declared_pub: matches!(vis, Visibility::Public(_)),
-                hidden: module.hidden || is_hidden(attrs),
+                hidden: is_hidden(attrs),
                 public_paths: Vec::new(),
                 base: None,
                 path_cfg: Vec::new(),

@@ -1,9 +1,9 @@
 use crate::geometry_impl::{try_get_geometry_impl, FillPath, VelloPath};
 use crate::simple_geometry_impl::SimpleGeometryImpl;
 use crate::vello_extensions::{to_kurbo_point, PATH_TOLERANCE};
-use ferroui_base::media::{FillRule, SweepDirection};
-use ferroui_base::platform::{IGeometryContext, IGeometryImpl, IStreamGeometryBuilder};
-use ferroui_base::{Point, Size};
+use ferroui_rendering_contracts::media::{FillRule, SweepDirection};
+use ferroui_rendering_contracts::platform::{IGeometryContext, IGeometryImpl, IStreamGeometryBuilder};
+use ferroui_rendering_contracts::{Point, Size};
 use kurbo::{BezPath, SvgArc, Vec2};
 use std::sync::Arc;
 

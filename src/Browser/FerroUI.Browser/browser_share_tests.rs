@@ -2,7 +2,7 @@
 //! not asked at all.
 
 use super::*;
-use ferroui_base::platform::ShareUIOptions;
+use ferroui_windowing_contracts::platform::ShareUIOptions;
 use std::cell::{Cell, RefCell};
 use std::future::Future;
 use std::task::{Context, Poll, Waker};

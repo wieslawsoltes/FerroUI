@@ -15,22 +15,17 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["app-builder", "gpu"]
-app-builder = ["dep:ferroui-controls"]
+default = ["gpu"]
 gpu = []
 # WPF-style 3D scenes (`Viewport3D`, #608, #2327): native Direct3D 11 executor sharing the
 # Direct2D device (`ferroui-render3d/hlsl`), with CPU reference fallback on failure. Opt-in so
 # size-first apps without 3D link none of it.
 media3d = ["dep:ferroui-render3d", "ferroui-render3d/hlsl"]
-media-controls = ["dep:ferroui-media-controls", "dep:ferroui-media"]
 runtime-shaders = ["dep:naga"]
 
 [dependencies]
-ferroui-base.workspace = true
-ferroui-controls = { workspace = true, optional = true }
+ferroui-rendering-contracts.workspace = true
 kurbo.workspace = true
-ferroui-media-controls = { workspace = true, optional = true }
-ferroui-media = { workspace = true, optional = true }
 ferroui-render3d = { workspace = true, optional = true }
 naga = { workspace = true, optional = true, features = ["wgsl-in", "hlsl-out"] }
 
@@ -38,7 +33,8 @@ naga = { workspace = true, optional = true, features = ["wgsl-in", "hlsl-out"] }
 cc.workspace = true
 
 [dev-dependencies]
-ferroui-base = { workspace = true, features = ["memory-diagnostics"] }
+ferroui-base = { path = "../../FerroUI.Base", features = ["memory-diagnostics"] }
+ferroui-controls = { path = "../../FerroUI.Controls", features = ["testing"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }

@@ -335,6 +335,12 @@ jobs:
       # WebAssembly neutrality (no native-only leaf feature leaks into wasm32-unknown-emscripten).
       - name: Cargo feature coherence across multi-target graphs
         run: python3 scripts/ci/check_feature_coherence.py --check-wasm
+      # Standalone crate dependency isolation (Epic #1775): Layers 0-3 standalone crates and
+      # standalone proof samples must never depend on ferroui-base, ferroui-controls, or ferroui-dialogs.
+      - name: Standalone crate dependency isolation (Epic #1775)
+        run: |
+          python3 scripts/ci/check-standalone-crate-isolation.py
+          python3 scripts/ci/check_standalone_deps.py
       # The types and mechanisms of the API become idiomatic Rust and std, under the .NET names of
       # the control API (docs/idiomatic-rust.md, #423): a new declaration of a .NET-shaped
       # infrastructure type (a `...Exception`, or a port of a `System.*` type such as `TimeSpan`,

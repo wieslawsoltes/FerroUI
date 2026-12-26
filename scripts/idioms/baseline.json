@@ -29,47 +29,13 @@
     },
     "ferroui-base": {
       "AggregateException": 1,
-      "AutoResetEvent": 1,
-      "CompareInfo": 1,
-      "CompareOptions": 1,
       "CompositeDisposable": 1,
-      "CultureInfo": 1,
-      "DateTime": 1,
-      "DateTimeFormatInfo": 1,
-      "DateTimeKind": 1,
-      "DateTimeOffset": 1,
-      "DateTimeStyles": 1,
-      "DayOfWeek": 1,
-      "Decimal": 1,
-      "DecyclerException": 1,
-      "DispatcherException": 1,
-      "Disposable": 1,
-      "Encoding": 1,
-      "EventHandler": 1,
-      "GregorianCalendar": 1,
       "IServiceProvider": 1,
       "KeyValuePair": 1,
-      "Matrix3x2": 1,
-      "Matrix4x4": 2,
-      "Monitor": 1,
+      "Matrix4x4": 1,
       "Nullable": 1,
-      "NumberFormatInfo": 1,
-      "NumberStyles": 1,
-      "Quaternion": 1,
-      "ReadOnlyMemory": 1,
-      "SerialDisposable": 1,
-      "Span": 1,
-      "StringComparison": 1,
-      "Task": 1,
       "TaskStatus": 1,
-      "TextInfo": 1,
-      "TimeZoneInfo": 1,
-      "Uri": 1,
-      "UriKind": 1,
-      "ValueType": 1,
-      "Vector2": 1,
-      "Vector3": 1,
-      "Vector4": 1
+      "ValueType": 1
     },
     "ferroui-benchmarks": {
       "Random": 1
@@ -112,10 +78,6 @@
     "ferroui-geometry": {
       "Matrix3x2": 1
     },
-    "ferroui-headless": {
-      "Exception": 1,
-      "TaskCompletionSource": 1
-    },
     "ferroui-headless-vnc": {
       "Version": 1
     },
@@ -133,6 +95,39 @@
     },
     "ferroui-microcom": {
       "Guid": 1
+    },
+    "ferroui-platform-core": {
+      "AutoResetEvent": 1,
+      "CompareInfo": 1,
+      "CompareOptions": 1,
+      "CultureInfo": 1,
+      "DateTime": 1,
+      "DateTimeFormatInfo": 1,
+      "DateTimeKind": 1,
+      "DateTimeOffset": 1,
+      "DateTimeStyles": 1,
+      "DayOfWeek": 1,
+      "Decimal": 1,
+      "DispatcherException": 1,
+      "Disposable": 1,
+      "EventHandler": 1,
+      "GregorianCalendar": 1,
+      "Monitor": 1,
+      "NumberFormatInfo": 1,
+      "NumberStyles": 1,
+      "ReadOnlyMemory": 1,
+      "SerialDisposable": 1,
+      "Span": 1,
+      "StringComparison": 1,
+      "Task": 1,
+      "TextInfo": 1,
+      "TimeZoneInfo": 1,
+      "Uri": 1,
+      "UriKind": 1
+    },
+    "ferroui-platform-integration": {
+      "Exception": 1,
+      "TaskCompletionSource": 1
     },
     "ferroui-protranslate": {
       "Converter": 1
@@ -183,6 +178,16 @@
     },
     "ferroui-render-tests": {
       "CompareOptions": 1
+    },
+    "ferroui-rendering-contracts": {
+      "DecyclerException": 1,
+      "Encoding": 1,
+      "Matrix3x2": 1,
+      "Matrix4x4": 1,
+      "Quaternion": 1,
+      "Vector2": 1,
+      "Vector3": 1,
+      "Vector4": 1
     },
     "ferroui-skia-core": {
       "Random": 1

@@ -7,7 +7,7 @@ use crate::{
     VulkanSoftwareDriverKind, VulkanSoftwareDriverPolicy,
 };
 use ash::vk;
-use ferroui_base::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
 use std::sync::Arc;
 
 const VK_KHR_SWAPCHAIN: &str = "VK_KHR_swapchain";

@@ -3,7 +3,7 @@
 //! and `AuthenticationResponseJSON` a relying party's server verifies. Logic only: it builds and is
 //! tested on every system.
 
-use ferroui_base::platform::{CredentialError, PasskeyAssertion, PasskeyRegistration};
+use ferroui_windowing_contracts::platform::{CredentialError, PasskeyAssertion, PasskeyRegistration};
 
 /// A JSON value, as far as the options need it.
 #[derive(Clone, Debug, PartialEq)]
@@ -418,7 +418,7 @@ pub fn credential_error(domain: &str, code: isize, description: String) -> Crede
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::platform::{PasskeyCreationOptions, PasskeyRequestOptions};
+    use ferroui_windowing_contracts::platform::{PasskeyCreationOptions, PasskeyRequestOptions};
 
     #[test]
     fn json_values_parse() {

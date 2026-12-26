@@ -5,12 +5,12 @@ use super::fb_dev_back_buffer::{lock_mapped, FbDevBackBuffer, FbShared};
 use super::fb_device::IFbDevice;
 use super::{FbDevOutputOptions, IOutputBackend};
 use crate::native_unsafe_methods::{fb_bitfield, fb_fix_screeninfo, fb_var_screeninfo};
-use ferroui_base::platform::surfaces::{
+use ferroui_geometry::{PixelSize, Vector};
+use ferroui_graphics_contracts::platform::surfaces::{
     FramebufferLockProperties, FuncFramebufferRenderTarget, IFramebufferPlatformSurface, IFramebufferRenderTarget,
     IPlatformRenderSurface,
 };
-use ferroui_base::platform::{ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo};
-use ferroui_base::{PixelSize, Vector};
+use ferroui_graphics_contracts::platform::{ILockedFramebuffer, PixelFormat, RenderTargetSceneInfo};
 use std::any::Any;
 use std::cell::RefCell;
 use std::io;
@@ -294,7 +294,7 @@ mod tests {
         RenderTargetSceneInfo::new(
             PixelSize::new(1, 1),
             1.0,
-            ferroui_base::rendering::composition::CompositionTransparencyLevel::None,
+            ferroui_graphics_contracts::platform::CompositionTransparencyLevel::None,
         )
     }
 
@@ -328,7 +328,7 @@ mod tests {
         assert_eq!(rgb565.transp, fb_bitfield::default());
 
         let mut other = fb_var_screeninfo::default();
-        assert!(set_bpp(&mut other, ferroui_base::platform::PixelFormats::GRAY8).is_err());
+        assert!(set_bpp(&mut other, ferroui_graphics_contracts::platform::PixelFormats::GRAY8).is_err());
     }
 
     fn draw(output: &FbdevOutput, target: &Rc<dyn IFramebufferRenderTarget>, value: u8) -> FramebufferLockProperties {

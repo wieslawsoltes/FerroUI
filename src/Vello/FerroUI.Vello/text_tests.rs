@@ -14,8 +14,8 @@ use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
 use ferroui_base::media::text_formatting::{ITextDrawingSink, TextLayout, TextLayoutOptions, TextShaper, TextShaperOptions};
 use ferroui_base::media::{
     BaselinePixelAlignment, BoxShadows, CharacterHit, Colors, EdgeMode, FlowDirection, FontFamily, FontFeature,
-    FontManager, FontSimulations, FontStretch, FontStyle, FontWeight, GlyphInfoList, GlyphRun, IBrush, IPen,
-    IFontMemory, IPlatformTypeface,
+    FontManager, FontSimulations, FontStretch, FontStyle, FontWeight, GlyphInfoList, GlyphRun, GlyphRunGeometryExt,
+    IBrush, IPen, IFontMemory, IPlatformTypeface,
     RenderOptions, TextHintingMode, TextOptions, TextRenderingMode, Typeface,
 };
 use ferroui_base::platform::{

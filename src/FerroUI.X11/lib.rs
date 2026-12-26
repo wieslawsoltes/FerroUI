@@ -98,8 +98,6 @@ pub mod x11_window_info;
 #[cfg(unix)]
 pub mod x11_window_modes;
 #[cfg(unix)]
-pub mod x_embed_plug;
-#[cfg(unix)]
 pub mod x_embed_tray_icon_impl;
 #[cfg(unix)]
 pub mod x_error;
@@ -115,11 +113,7 @@ pub mod xi_structs;
 pub mod xlib;
 
 #[cfg(unix)]
-pub use x_embed_plug::XEmbedPlug;
-#[cfg(unix)]
-pub use x11_platform::{
-    initialize_x11_platform, FerroX11Platform, FerroX11PlatformExtensions, X11PlatformOptions, X11RenderingMode,
-};
+pub use x11_platform::{initialize_x11_platform, FerroX11Platform, X11PlatformOptions, X11RenderingMode};
 #[cfg(all(unix, feature = "dawn"))]
 pub use dawn::{
     prepare_x11_dawn_options, resolve_linux_dawn_backends, X11DawnPlatformGraphics, X11DawnSupport, X11DawnSurface,

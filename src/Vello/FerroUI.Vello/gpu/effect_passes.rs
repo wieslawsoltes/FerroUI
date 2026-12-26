@@ -43,13 +43,13 @@ use super::{VelloDeviceTexture, VelloTextureAlpha, VelloWgpuDevice};
 // The uniform blocks of the passes, written once for this route and the WebGL2 one.
 pub(crate) use crate::effect_uniforms::LightingOutput;
 use crate::effect_uniforms::{self as blocks, MAX_LIGHTS};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::media::effects::{
+use ferroui_rendering_contracts::logging::{LogEventLevel, Logger};
+use ferroui_rendering_contracts::media::effects::{
     EffectImage, EffectImageWeak, ImmutableCustomEffect, ShaderUniformType, MAX_SHADER_CHILDREN,
     SHADER_WGSL_CHILDREN_BINDING, SHADER_WGSL_CONTENT_BINDING, SHADER_WGSL_PASS_BINDING, SHADER_WGSL_UNIFORMS_BINDING,
 };
-use ferroui_base::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
-use ferroui_base::platform::{LightingParameters, MemoryTrimLevel, PixelOperation};
+use ferroui_rendering_contracts::media::{ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
+use ferroui_rendering_contracts::platform::{LightingParameters, MemoryTrimLevel, PixelOperation};
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -247,7 +247,7 @@ struct PooledTexture {
     bind_group: wgpu::BindGroup,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     // The objects of the device are not destroyed when the thread ends: the
     // bindings of the drivers use thread-local state of their own to
     // release them, which is gone by then. The thread that renders lives as
@@ -958,7 +958,7 @@ struct LayerPipeline {
 /// The most bind groups a layer pipeline keeps.
 const MAX_BIND_GROUPS: usize = 64;
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     // Kept beyond the end of the thread, as the objects of the lighting
     // pass are (see there).
     static LAYER_PIPELINES: ManuallyDrop<RefCell<Vec<LayerPipeline>>> = ManuallyDrop::new(RefCell::new(Vec::new()));
@@ -1436,7 +1436,7 @@ struct ManyLightsPipeline {
     bind_groups: Vec<(u64, wgpu::BindGroup)>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     // As `PIPELINES`: not destroyed when the thread ends.
     static MANY_LIGHTS_PIPELINES: ManuallyDrop<RefCell<Vec<ManyLightsPipeline>>> =
         ManuallyDrop::new(RefCell::new(Vec::new()));
@@ -1620,7 +1620,7 @@ pub(crate) fn multiply_factors_texture(
     device: &Arc<VelloWgpuDevice>,
     content: &Arc<VelloDeviceTexture>,
     area: LayerArea,
-    factors: &ferroui_base::platform::MultiplyLayerFactors,
+    factors: &ferroui_rendering_contracts::platform::MultiplyLayerFactors,
     to_unit: kurbo::Affine,
 ) -> Option<Arc<VelloDeviceTexture>> {
     let (width, height, samples, scale) = blocks::factor_samples(factors);
@@ -1659,7 +1659,7 @@ pub(crate) fn convolution_texture(
 
 /// The WGSL module of the pass of a shader effect type (#455, E5): the
 /// program of its description wrapped by
-/// [`ShaderEffectDescription::wgsl_module`](ferroui_base::media::effects::ShaderEffectDescription::wgsl_module),
+/// [`ShaderEffectDescription::wgsl_module`](ferroui_rendering_contracts::media::effects::ShaderEffectDescription::wgsl_module),
 /// checked by naga against the uniform convention of the parameters of the
 /// type, with the layout of its uniform block.
 #[derive(Debug)]
@@ -1825,7 +1825,7 @@ struct ShaderPipeline {
 /// the content, then the children.
 type BindGroupKey = [u64; 1 + MAX_SHADER_CHILDREN];
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     // The modules of the shader effect types of this thread, checked once
     // per type; `None` for a type whose module failed (reported once).
     static SHADER_MODULES: RefCell<HashMap<TypeId, Option<Rc<ShaderModule>>>> = RefCell::new(HashMap::new());
@@ -2063,7 +2063,7 @@ struct ImageTexture {
     _texture: wgpu::Texture,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     // Kept beyond the end of the thread, as the objects of the lighting
     // pass are (see there).
     static IMAGE_TEXTURES: ManuallyDrop<RefCell<Vec<ImageTexture>>> = ManuallyDrop::new(RefCell::new(Vec::new()));

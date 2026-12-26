@@ -1,7 +1,7 @@
 //! The data formats of the framework as the MIME types of a data offer (the
 //! port of `WaylandMimeMapper.cs`).
 
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::DataFormat;
 use std::rc::Rc;
 
 pub const MIME_TEXT_PLAIN_UTF8: &str = "text/plain;charset=utf-8";
@@ -68,7 +68,7 @@ pub fn from_mime_type(mime_type: &str) -> Option<DataFormat> {
 mod tests {
     // Not from the reference, which has no tests for this file.
     use super::*;
-    use ferroui_base::input::DataFormatKind;
+    use ferroui_windowing_contracts::input::DataFormatKind;
 
     #[test]
     fn the_universal_formats_have_the_usual_mime_types() {

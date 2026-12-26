@@ -15,7 +15,7 @@ use ferroui_base::{
     BoxedValue, Ref,
 };
 use ferroui_controls::{AppBuilder, Application, Control, Window, WindowState};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };
@@ -225,7 +225,7 @@ fn explicit_move_drag(cancel: bool) {
             input::{InputElement, MouseButton, RawInputModifiers},
             Point,
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         use std::cell::Cell;
         let factory = Factory::new();
         let model = DockWindow::new();

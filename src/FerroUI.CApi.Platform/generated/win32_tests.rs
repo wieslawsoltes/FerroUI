@@ -1197,9 +1197,9 @@ fn generated_functions_17() {
     assert!(unsafe { ferro_angle_options_open_gl_es_profiles(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_angle_options_open_gl_es_profiles");
     assert!(unsafe { ferro_angle_options_open_gl_es_profiles_by_value(0, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_angle_options_open_gl_es_profiles_by_value");
     assert!(unsafe { ferro_swap_chain_top_level_impl_new(0, std::ptr::null_mut()) } < 0, "ferro_swap_chain_top_level_impl_new");
+    assert!(ferro_swap_chain_top_level_impl_set_extra_feature_provider(0, 0) < 0, "ferro_swap_chain_top_level_impl_set_extra_feature_provider");
     assert!(ferro_swap_chain_top_level_impl_set_client_size(0, zeroed()) < 0, "ferro_swap_chain_top_level_impl_set_client_size");
     assert!(ferro_swap_chain_top_level_impl_set_render_scaling(0, 0.0) < 0, "ferro_swap_chain_top_level_impl_set_render_scaling");
-    assert!(unsafe { ferro_swap_chain_top_level_impl_input_root(0, std::ptr::null_mut()) } < 0, "ferro_swap_chain_top_level_impl_input_root");
     assert!(unsafe { ferro_swap_chain_top_level_impl_text_input_method(0, std::ptr::null_mut()) } < 0, "ferro_swap_chain_top_level_impl_text_input_method");
     assert!(ferro_swap_chain_top_level_impl_set_text_input_method(0, 0) < 0, "ferro_swap_chain_top_level_impl_set_text_input_method");
     assert!(unsafe { ferro_win32_version_new(0, 0, std::ptr::null_mut()) } < 0, "ferro_win32_version_new");

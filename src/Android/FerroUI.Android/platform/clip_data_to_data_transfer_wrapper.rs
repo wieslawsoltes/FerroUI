@@ -3,10 +3,10 @@
 use super::android_data_format_helper::AndroidDataFormatHelper;
 use super::clip_data_item_to_data_transfer_item_wrapper::ClipDataItemToDataTransferItemWrapper;
 use crate::interop::java::{call_int, call_object, string_of, JavaObject, JavaRef, JavaValue};
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::{
     ClipboardError, PlatformDataTransfer, PlatformDataTransferImpl, PlatformDataTransferItem,
 };
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::DataFormat;
 use std::rc::Rc;
 
 /// What the items of a clip data share with it: the clip data, the context

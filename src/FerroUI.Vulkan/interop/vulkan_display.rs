@@ -6,7 +6,7 @@ use crate::{
     VulkanResultExtensions,
 };
 use ash::vk;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::PixelSize;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::thread;

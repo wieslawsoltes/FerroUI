@@ -1,14 +1,14 @@
 use super::*;
 use crate::test_scenes::{PixelBitmap, image_brush};
 use crate::uniforms::Std140;
-use ferroui_base::media::immutable::{
+use ferroui_rendering_contracts::media::immutable::{
     ImmutableConicGradientBrush, ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutableRadialGradientBrush,
     ImmutableSolidColorBrush, ImmutableTransform,
 };
-use ferroui_base::media::{Color, Stretch};
-use ferroui_base::numerics::{Vector2, Vector3};
-use ferroui_base::platform::{AlphaFormat, PixelFormat};
-use ferroui_base::{RelativePoint, RelativeRect, RelativeScalar, RelativeUnit};
+use ferroui_rendering_contracts::media::{Color, Stretch};
+use ferroui_rendering_contracts::numerics::{Vector2, Vector3};
+use ferroui_rendering_contracts::platform::{AlphaFormat, PixelFormat};
+use ferroui_rendering_contracts::{RelativePoint, RelativeRect, RelativeScalar, RelativeUnit};
 use std::mem::{offset_of, size_of};
 use std::rc::Rc;
 
@@ -259,7 +259,7 @@ fn the_relative_transform_and_the_transform_of_a_brush_apply_in_its_box() {
     // gradient into a vertical one, from the top.
     let rotation = Rc::new(ImmutableTransform::new(Matrix::create_rotation_at(
         90f64.to_radians(),
-        ferroui_base::Point::new(0.5, 0.5),
+        ferroui_rendering_contracts::Point::new(0.5, 0.5),
     )));
     let rotated = ImmutableLinearGradientBrush::new(
         &stops,
@@ -381,7 +381,7 @@ fn the_viewbox_the_stretch_and_the_tiles_of_an_image_brush_are_those_of_a_2d_til
 
 #[test]
 fn an_image_brush_without_an_image_paints_nothing_and_one_without_pixels_is_unsampled() {
-    let empty = shared(&ferroui_base::media::immutable::ImmutableImageBrush::from_bitmap(None));
+    let empty = shared(&ferroui_rendering_contracts::media::immutable::ImmutableImageBrush::from_bitmap(None));
     let material = MaterialBrush::of(Some(&empty), UNIT);
     assert!(!material.is_unsampled());
     assert_close([0.0; 4], sample(&material, [0.5, 0.5]), 0.0);
@@ -445,12 +445,12 @@ fn the_box_of_the_texture_coordinates_holds_them_all() {
 /// A bitmap of `width` by `height` pixels that cannot be read: a frame on a device.
 struct FrameBitmap(i32, i32);
 
-impl ferroui_base::platform::IBitmapImpl for FrameBitmap {
-    fn dpi(&self) -> ferroui_base::Vector {
-        ferroui_base::Vector::new(96.0, 96.0)
+impl ferroui_rendering_contracts::platform::IBitmapImpl for FrameBitmap {
+    fn dpi(&self) -> ferroui_rendering_contracts::Vector {
+        ferroui_rendering_contracts::Vector::new(96.0, 96.0)
     }
-    fn pixel_size(&self) -> ferroui_base::PixelSize {
-        ferroui_base::PixelSize::new(self.0, self.1)
+    fn pixel_size(&self) -> ferroui_rendering_contracts::PixelSize {
+        ferroui_rendering_contracts::PixelSize::new(self.0, self.1)
     }
     fn version(&self) -> i32 {
         1
@@ -458,7 +458,7 @@ impl ferroui_base::platform::IBitmapImpl for FrameBitmap {
     fn save(
         &self,
         _: &mut dyn std::io::Write,
-        _: &ferroui_base::media::imaging::BitmapEncoderOptions,
+        _: &ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions,
     ) -> std::io::Result<()> {
         Err(std::io::Error::from(std::io::ErrorKind::Unsupported))
     }
@@ -469,10 +469,10 @@ impl ferroui_base::platform::IBitmapImpl for FrameBitmap {
 }
 
 fn frame_metadata(
-    rotation: ferroui_base::rendering::composition::frames::FrameRotation,
+    rotation: ferroui_rendering_contracts::rendering::composition::frames::FrameRotation,
     mirrored: bool,
-) -> ferroui_base::rendering::composition::frames::FrameMetadata {
-    use ferroui_base::rendering::composition::frames::*;
+) -> ferroui_rendering_contracts::rendering::composition::frames::FrameMetadata {
+    use ferroui_rendering_contracts::rendering::composition::frames::*;
     FrameMetadata {
         identity: FrameIdentity { source: 1, generation: 1, sequence: 1 },
         width: 400,
@@ -494,13 +494,13 @@ fn frame_metadata(
 
 /// A material of the frame in a slot over the unit box, stretched to fill it.
 fn frame_material(
-    frame: ferroui_base::rendering::composition::frames::FrameMetadata,
+    frame: ferroui_rendering_contracts::rendering::composition::frames::FrameMetadata,
     on_device: bool,
 ) -> MaterialBrush {
-    use ferroui_base::media::immutable::ImmutableImageBrush;
-    use ferroui_base::media::{AlignmentX, AlignmentY, SharedBrush};
-    use ferroui_base::rendering::scene3d::Scene3DFrameSlot;
-    use ferroui_base::utilities::RefCountable;
+    use ferroui_rendering_contracts::media::immutable::ImmutableImageBrush;
+    use ferroui_rendering_contracts::media::{AlignmentX, AlignmentY, SharedBrush};
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DFrameSlot;
+    use ferroui_rendering_contracts::utilities::RefCountable;
     let tile = ImmutableImageBrush::new(
         None,
         AlignmentX::Center,
@@ -508,14 +508,14 @@ fn frame_material(
         Some(RelativeRect::FILL),
         1.0,
         None,
-        ferroui_base::RelativePoint::TOP_LEFT,
+        ferroui_rendering_contracts::RelativePoint::TOP_LEFT,
         Some(RelativeRect::FILL),
         Stretch::Fill,
         TileMode::None,
         None,
     );
     let slot = Scene3DFrameSlot::new();
-    let bitmap: Arc<ferroui_base::platform::SharedBitmapImpl> = Arc::new(FrameBitmap(400, 200));
+    let bitmap: Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> = Arc::new(FrameBitmap(400, 200));
     slot.publish(RefCountable::create(bitmap, || {}), frame);
     let brush = SharedBrush::from_frame_slot(&tile, slot).expect("a tile brush");
     let sampling = if on_device { DeviceBitmap::Converted } else { DeviceBitmap::NotOnDevice };
@@ -524,7 +524,7 @@ fn frame_material(
 
 #[test]
 fn a_frame_is_placed_as_the_2d_path_shows_it() {
-    use ferroui_base::rendering::composition::frames::FrameRotation as R;
+    use ferroui_rendering_contracts::rendering::composition::frames::FrameRotation as R;
     for rotation in [R::None, R::Clockwise90, R::Clockwise180, R::Clockwise270] {
         for mirrored in [false, true] {
             let frame = frame_metadata(rotation, mirrored);
@@ -548,7 +548,7 @@ fn a_frame_is_placed_as_the_2d_path_shows_it() {
 
 #[test]
 fn a_frame_is_sampled_inside_its_visible_region_only() {
-    use ferroui_base::rendering::composition::frames::FrameRotation as R;
+    use ferroui_rendering_contracts::rendering::composition::frames::FrameRotation as R;
     for rotation in [R::None, R::Clockwise90] {
         let material = frame_material(frame_metadata(rotation, false), true);
         let uniforms = material.uniforms();
@@ -561,7 +561,7 @@ fn a_frame_is_sampled_inside_its_visible_region_only() {
 
 #[test]
 fn a_frame_that_is_not_on_the_device_is_not_sampled() {
-    use ferroui_base::rendering::composition::frames::FrameRotation;
+    use ferroui_rendering_contracts::rendering::composition::frames::FrameRotation;
     let material = frame_material(frame_metadata(FrameRotation::None, false), false);
     assert!(material.is_unsampled());
     assert!(material.texture().is_none());
@@ -569,9 +569,9 @@ fn a_frame_that_is_not_on_the_device_is_not_sampled() {
 
 #[test]
 fn an_empty_slot_paints_nothing() {
-    use ferroui_base::media::immutable::ImmutableImageBrush;
-    use ferroui_base::media::SharedBrush;
-    use ferroui_base::rendering::scene3d::Scene3DFrameSlot;
+    use ferroui_rendering_contracts::media::immutable::ImmutableImageBrush;
+    use ferroui_rendering_contracts::media::SharedBrush;
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DFrameSlot;
     let tile = ImmutableImageBrush::from_bitmap(None);
     let brush = SharedBrush::from_frame_slot(&tile, Scene3DFrameSlot::new()).expect("a tile brush");
     let material = MaterialBrush::of_with(Some(&brush), UNIT, &|_| DeviceBitmap::Converted);
@@ -582,11 +582,11 @@ fn an_empty_slot_paints_nothing() {
 
 #[test]
 fn a_stored_frame_whose_first_row_is_its_bottom_is_sampled_upside_down() {
-    use ferroui_base::media::immutable::ImmutableImageBrush;
-    use ferroui_base::media::{AlignmentX, AlignmentY, SharedBrush};
-    use ferroui_base::rendering::composition::frames::FrameRotation;
-    use ferroui_base::rendering::scene3d::Scene3DFrameSlot;
-    use ferroui_base::utilities::RefCountable;
+    use ferroui_rendering_contracts::media::immutable::ImmutableImageBrush;
+    use ferroui_rendering_contracts::media::{AlignmentX, AlignmentY, SharedBrush};
+    use ferroui_rendering_contracts::rendering::composition::frames::FrameRotation;
+    use ferroui_rendering_contracts::rendering::scene3d::Scene3DFrameSlot;
+    use ferroui_rendering_contracts::utilities::RefCountable;
     let mut frame = frame_metadata(FrameRotation::None, false);
     frame.top_left_origin = false;
     let tile = ImmutableImageBrush::new(
@@ -603,7 +603,7 @@ fn a_stored_frame_whose_first_row_is_its_bottom_is_sampled_upside_down() {
         None,
     );
     let slot = Scene3DFrameSlot::new();
-    let bitmap: Arc<ferroui_base::platform::SharedBitmapImpl> = Arc::new(FrameBitmap(400, 200));
+    let bitmap: Arc<ferroui_rendering_contracts::platform::SharedBitmapImpl> = Arc::new(FrameBitmap(400, 200));
     slot.publish(RefCountable::create(bitmap, || {}), frame);
     let brush = SharedBrush::from_frame_slot(&tile, slot).expect("a tile brush");
     let material = MaterialBrush::of_with(Some(&brush), UNIT, &|_| DeviceBitmap::Stored);

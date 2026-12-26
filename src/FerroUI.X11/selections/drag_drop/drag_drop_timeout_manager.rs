@@ -5,7 +5,7 @@
 //! from its thread. Here the timer is one of the UI dispatcher: the
 //! timeout handler runs on the UI thread, like everything else of a drag.
 
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_platform_core::threading::{DispatcherPriority, DispatcherTimer};
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;

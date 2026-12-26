@@ -1,12 +1,12 @@
 use crate::harf_buzz_typeface::HarfBuzzTypeface;
 use crate::hb;
-use ferroui_base::media::fonts::OpenTypeTag;
-use ferroui_base::media::text_formatting::unicode::Codepoint;
-use ferroui_base::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
-use ferroui_base::media::{GlyphTypeface, ITextShaperTypeface};
-use ferroui_base::platform::ITextShaperImpl;
-use ferroui_base::utilities::{current_locale, Locale, ReadOnlyMemory};
-use ferroui_base::Vector;
+use ferroui_rendering_contracts::media::fonts::OpenTypeTag;
+use ferroui_rendering_contracts::media::text_formatting::unicode::Codepoint;
+use ferroui_rendering_contracts::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
+use ferroui_rendering_contracts::media::{GlyphTypeface, ITextShaperTypeface};
+use ferroui_rendering_contracts::platform::ITextShaperImpl;
+use ferroui_rendering_contracts::utilities::{current_locale, Locale, ReadOnlyMemory};
+use ferroui_rendering_contracts::Vector;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -503,7 +503,7 @@ impl PlainAsciiTable {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The shaping buffer and direct-mapped cache, reused between calls.
     static STATE: RefCell<ShaperState> = RefCell::new(ShaperState::default());
 }
@@ -859,7 +859,7 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
 
         let text_shaper_typeface = glyph_typeface.text_shaper_typeface();
         let Some(harf_buzz_typeface) = text_shaper_typeface.as_any().downcast_ref::<HarfBuzzTypeface>() else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 NotSupported,
                 return ShapedBuffer::new(text.clone(), 0, glyph_typeface.clone(), font_rendering_em_size, bidi_level),
                 "The provided GlyphTypeface is not supported by this text shaper."
@@ -886,7 +886,7 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
     fn shape_ascii(&self, text: &[u8], options: &TextShaperOptions, glyphs: &mut Vec<GlyphInfo>) {
         let text_shaper_typeface = options.glyph_typeface().text_shaper_typeface();
         let Some(harf_buzz_typeface) = text_shaper_typeface.as_any().downcast_ref::<HarfBuzzTypeface>() else {
-            ferroui_base::refuse!(
+            ferroui_rendering_contracts::refuse!(
                 NotSupported,
                 return,
                 "The provided GlyphTypeface is not supported by this text shaper."

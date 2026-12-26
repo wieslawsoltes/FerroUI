@@ -1,8 +1,7 @@
-use ferroui_base::collections::FerroList;
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_controls::platform::{IMountedVolumeInfoProvider, MountedVolumeInfo};
-use std::cell::Cell;
+use ferroui_platform_core::IDisposable;
+use ferroui_platform_core::threading::{DispatcherPriority, DispatcherTimer};
+use ferroui_windowing_contracts::platform::{IMountedVolumeInfoProvider, MountedVolumeInfo};
+use std::cell::{Cell, RefCell};
 use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
@@ -18,18 +17,26 @@ pub(crate) struct MacOSMountedVolumeInfoListener {
 }
 
 impl MacOSMountedVolumeInfoListener {
-    pub(crate) fn new(mounted_drives: FerroList<MountedVolumeInfo>) -> Self {
-        let polled = mounted_drives.clone();
-        let disposable =
-            DispatcherTimer::run(move || Self::poll(&polled), Duration::from_secs(1), DispatcherPriority::default())
-                .detach();
+    pub(crate) fn new(on_changed: Rc<dyn Fn(Vec<MountedVolumeInfo>)>) -> Self {
+        let last_volumes: Rc<RefCell<Option<Vec<MountedVolumeInfo>>>> = Rc::new(RefCell::new(None));
+        let poll_cb = on_changed.clone();
+        let poll_last = last_volumes.clone();
+        let disposable = DispatcherTimer::run(
+            move || Self::poll(&poll_cb, &poll_last),
+            Duration::from_secs(1),
+            DispatcherPriority::default(),
+        )
+        .detach();
 
-        Self::poll(&mounted_drives);
+        Self::poll(&on_changed, &last_volumes);
 
         Self { disposable, been_disposed: Cell::new(false) }
     }
 
-    fn poll(mounted_drives: &FerroList<MountedVolumeInfo>) -> bool {
+    fn poll(
+        on_changed: &Rc<dyn Fn(Vec<MountedVolumeInfo>)>,
+        last_volumes: &RefCell<Option<Vec<MountedVolumeInfo>>>,
+    ) -> bool {
         let mount_vol_infos: Vec<MountedVolumeInfo> = directories("/Volumes/")
             .into_iter()
             .map(|p| MountedVolumeInfo {
@@ -39,16 +46,12 @@ impl MacOSMountedVolumeInfoListener {
             })
             .collect();
 
-        if mounted_drives.snapshot().iter().eq(mount_vol_infos.iter()) {
-            true
-        } else {
-            mounted_drives.clear();
-
-            for i in mount_vol_infos {
-                mounted_drives.add(i);
-            }
-            true
+        let unchanged = last_volumes.borrow().as_ref() == Some(&mount_vol_infos);
+        if !unchanged {
+            *last_volumes.borrow_mut() = Some(mount_vol_infos.clone());
+            on_changed(mount_vol_infos);
         }
+        true
     }
 }
 
@@ -79,7 +82,7 @@ impl IDisposable for MacOSMountedVolumeInfoListener {
 pub(crate) struct MacOSMountedVolumeInfoProvider;
 
 impl IMountedVolumeInfoProvider for MacOSMountedVolumeInfoProvider {
-    fn listen(&self, mounted_drives: FerroList<MountedVolumeInfo>) -> Rc<dyn IDisposable> {
-        Rc::new(MacOSMountedVolumeInfoListener::new(mounted_drives))
+    fn listen(&self, on_changed: Rc<dyn Fn(Vec<MountedVolumeInfo>)>) -> Rc<dyn IDisposable> {
+        Rc::new(MacOSMountedVolumeInfoListener::new(on_changed))
     }
 }

@@ -1,7 +1,7 @@
 //! Port of `Server/Persistent/WaylandKeyInfo.cs` (upstream 12.2.0, `8dae868308`).
 
-use ferroui_base::input::raw::RawKeyEventArgs;
-use ferroui_base::input::{Key, PhysicalKey, PlatformKeyInfo, RawInputModifiers};
+use ferroui_windowing_contracts::input::raw::PlatformRawKeyEvent;
+use ferroui_windowing_contracts::input::{Key, PhysicalKey, PlatformKeyInfo, RawInputModifiers};
 
 /// A key resolved against the xkb state on the Wayland thread.
 #[derive(Clone, Debug, PartialEq)]
@@ -23,10 +23,10 @@ pub struct WaylandKeyInfo {
 
 impl WaylandKeyInfo {
     /// Copies the texts, the consumed modifiers and the platform data to `args`.
-    pub fn apply_to(&self, args: &RawKeyEventArgs) {
-        args.set_key_text(self.key_text.clone());
-        args.set_alternate_key_text(self.alternate_key_text.clone());
-        args.set_consumed_modifiers(self.consumed_modifiers);
-        args.set_platform_key_info(Some(self.platform_key_info));
+    pub fn apply_to(&self, args: &mut PlatformRawKeyEvent) {
+        args.key_text = self.key_text.clone();
+        args.alternate_key_text = self.alternate_key_text.clone();
+        args.consumed_modifiers = self.consumed_modifiers;
+        args.platform_key_info = Some(self.platform_key_info);
     }
 }

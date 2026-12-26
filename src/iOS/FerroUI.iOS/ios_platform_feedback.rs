@@ -10,7 +10,7 @@
 //! has when a touch begins, so the Taptic Engine is ready when the
 //! interaction plays its feedback.
 
-use ferroui_controls::platform::{FeedbackAction, FeedbackType};
+use ferroui_windowing_contracts::platform::{FeedbackAction, FeedbackType};
 
 /// The strength of a tap of the haptic engine (`UIImpactFeedbackStyle`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -107,7 +107,7 @@ pub use uikit::IosPlatformFeedback;
 mod uikit {
     use super::{feedback_haptic_plan, Haptic, ImpactStyle, NotificationKind, DEFAULT_SOUND};
     use crate::ferro_view::FerroView;
-    use ferroui_controls::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
+    use ferroui_windowing_contracts::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
     use objc2::rc::{Retained, Weak};
     use objc2::{available, MainThreadMarker, MainThreadOnly};
     use objc2_ui_kit::{

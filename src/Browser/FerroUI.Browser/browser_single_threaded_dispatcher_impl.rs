@@ -1,5 +1,5 @@
 use crate::interop::thread_proxy::{self, RunOnThread};
-use ferroui_base::threading::{
+use ferroui_platform_core::threading::{
     DispatcherImplEvent, IDispatcherImpl, IDispatcherImplWithExplicitBackgroundProcessing, IDispatcherSignal,
 };
 use std::cell::{Cell, RefCell};
@@ -54,7 +54,7 @@ impl IScheduling for PageScheduling {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static INSTANCE: RefCell<Option<Rc<BrowserSingleThreadedDispatcherImpl>>> = const { RefCell::new(None) };
 }
 

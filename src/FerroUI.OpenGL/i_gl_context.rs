@@ -1,8 +1,8 @@
 use crate::surfaces::IGlPlatformSurfaceRenderTarget;
 use crate::{GlInterface, GlVersion, OpenGlError};
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::IPlatformGraphicsContext;
-use ferroui_base::reactive::IDisposable;
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::IPlatformGraphicsContext;
+use ferroui_rendering_contracts::reactive::IDisposable;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -37,7 +37,7 @@ pub trait IGlContext: IPlatformGraphicsContext {
     /// of a render worker, which cannot sample the page's media elements. `None` for every
     /// other context (#601).
     ///
-    /// [`KnownPlatformGraphicsExternalImageHandleTypes::BROWSER_TRANSFERRED_FRAME`]: ferroui_base::platform::KnownPlatformGraphicsExternalImageHandleTypes::BROWSER_TRANSFERRED_FRAME
+    /// [`KnownPlatformGraphicsExternalImageHandleTypes::BROWSER_TRANSFERRED_FRAME`]: ferroui_rendering_contracts::platform::KnownPlatformGraphicsExternalImageHandleTypes::BROWSER_TRANSFERRED_FRAME
     fn transferred_frame_context_id(&self) -> Option<u64> {
         None
     }
@@ -61,7 +61,7 @@ pub trait IGlContext: IPlatformGraphicsContext {
     fn retire_shared_frame_generation(&self) {}
     fn schedule_frame_completion(
         &self,
-        completion: ferroui_base::rendering::composition::frames::GpuCompletion,
+        completion: ferroui_rendering_contracts::rendering::composition::frames::GpuCompletion,
     ) {
         completion.mark_indeterminate();
     }

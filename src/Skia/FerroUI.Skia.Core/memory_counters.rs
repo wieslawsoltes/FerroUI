@@ -8,7 +8,7 @@
 //! ([`CounterShare`]); the counters of a group are the sums over the live contexts. The caches of
 //! the process are read when the counters are read.
 
-use ferroui_base::diagnostics::{MemoryCounter, MemoryDiagnostics};
+use ferroui_rendering_contracts::diagnostics::{MemoryCounter, MemoryDiagnostics};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};

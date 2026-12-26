@@ -43,8 +43,8 @@ pub(crate) fn trace(what: &str) {
 /// `COR_E_ARGUMENTOUTOFRANGE`, `COR_E_NOTSUPPORTED`), as the Windows backend
 /// answers.
 #[cfg(windows)]
-pub(crate) fn automation_error_code(error: &ferroui_controls::automation::AutomationError) -> ferroui_microcom::HResult {
-    use ferroui_controls::automation::AutomationError;
+pub(crate) fn automation_error_code(error: &ferroui_accessibility_contracts::AutomationError) -> ferroui_microcom::HResult {
+    use ferroui_accessibility_contracts::AutomationError;
     use ferroui_microcom::{HResult, COR_E_INVALIDOPERATION, E_FAIL};
     match error {
         AutomationError::ElementNotEnabled(_) => ELEMENT_NOT_ENABLED,
@@ -57,7 +57,7 @@ pub(crate) fn automation_error_code(error: &ferroui_controls::automation::Automa
 
 /// The result of a call of a provider of the framework as a result of COM.
 #[cfg(windows)]
-pub(crate) fn enabled<T, E: Into<ferroui_controls::automation::AutomationError>>(
+pub(crate) fn enabled<T, E: Into<ferroui_accessibility_contracts::AutomationError>>(
     result: Result<T, E>,
 ) -> Result<T, ferroui_microcom::HResult> {
     result.map_err(|error| automation_error_code(&error.into()))

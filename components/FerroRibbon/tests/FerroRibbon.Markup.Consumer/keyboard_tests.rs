@@ -264,7 +264,7 @@ fn downstream_compiled_and_runtime_ribbon_restores_native_input_element_focus() 
             // Rebuild the native text layout and let the compositor retire
             // the previous render data for the detached inline control.
             window.update_layout();
-            ferroui_headless::FerroHeadlessPlatform::force_render_timer_tick(1);
+            ferroui_platform_integration::headless::FerroHeadlessPlatform::force_render_timer_tick(1);
             settle();
             assert!(
                 weak_link.upgrade().is_none(),

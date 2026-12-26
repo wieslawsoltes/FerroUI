@@ -29,6 +29,7 @@ ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 # The autofill (`autofill`), passkeys (`passkeys`), haptic feedback (`haptics`), `navigator.share` (`share`), and input element pickers (`system-pickers`).
 ferroui-browser = { workspace = true, features = ["autofill", "haptics", "passkeys", "share", "system-pickers"] }
+ferroui-platform-integration = { workspace = true, features = ["browser", "browser-autofill"] }
 # The Inter faces are files of the site that the loader registers before the start, not data of
 # the module (#1549, item 1).
 ferroui-fonts-inter = { workspace = true, features = ["separate-assets"] }
@@ -37,6 +38,7 @@ wasm-bindgen = { workspace = true }
 # ProGPU browser backend (JS-WebGPU binary bridge: zero `wgpu`, zero `emdawnwebgpu`, zero Skia,
 # zero HarfBuzz). Default render backend of ControlCatalog.Browser.
 ferroui-progpu = { workspace = true, optional = true }
+ferroui-progpu-integration = { workspace = true, optional = true }
 # Optional Skia backend (`--no-default-features --features skia` or `--features skia`): named to
 # turn on its 3D scenes (`media3d`) on WebGL2.
 ferroui-skia = { workspace = true, optional = true, features = ["media3d", "printing"] }
@@ -52,21 +54,23 @@ automation = ["control-catalog/automation", "dep:ferroui-automation"]
 default = ["progpu"]
 progpu = [
     "dep:ferroui-progpu",
-    "ferroui-browser/progpu",
+    "dep:ferroui-progpu-integration",
+    "ferroui-progpu-integration/progpu",
+    "ferroui-platform-integration/browser-progpu",
     "ferroui-media-browser/progpu",
     "ferroui-media-video-browser/progpu",
     "ferroui-media-camera-browser/progpu",
 ]
 skia = [
     "dep:ferroui-skia",
-    "ferroui-browser/skia",
+    "ferroui-platform-integration/browser-skia",
     "ferroui-media-browser/skia",
     "ferroui-media-video-browser/skia",
     "ferroui-media-camera-browser/skia",
 ]
 vello = [
     "dep:ferroui-vello",
-    "ferroui-browser/vello",
+    "ferroui-platform-integration/browser-vello",
     "ferroui-media-browser/vello",
     "ferroui-media-video-browser/vello",
     "ferroui-media-camera-browser/vello",

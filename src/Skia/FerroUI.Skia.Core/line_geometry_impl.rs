@@ -2,7 +2,7 @@ use crate::geometry_impl::{
     cache_path_bounds, impl_geometry_impl, register, FillPath, GeometryImpl, GeometryImplBase, Shared,
 };
 use crate::skia_sharp_extensions::to_sk_point;
-use ferroui_base::{Point, Rect};
+use ferroui_rendering_contracts::{Point, Rect};
 use skia_safe::{Path, PathBuilder};
 use std::sync::Arc;
 

@@ -34,11 +34,11 @@
 //! The Java side is reached through `INotificationHost`, so that the service is tested on any
 //! system.
 
-use ferroui_base::platform::notifications::{
+use ferroui_windowing_contracts::platform::notifications::{
     AppNotification, AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
     AppNotificationPriority, AppNotificationScenario, AppNotificationSetting, IAppNotificationManagerImpl,
 };
-use ferroui_base::utilities::DateTime;
+use ferroui_platform_core::utilities::DateTime;
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::future::Future;
@@ -302,7 +302,7 @@ impl AndroidAppNotificationManager {
     /// application.
     #[cfg(target_os = "android")]
     pub fn register() {
-        ferroui_base::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
+        ferroui_windowing_contracts::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
     }
 }
 
@@ -396,7 +396,7 @@ mod imp {
     };
     use crate::interop::java_callback::JavaCallback;
     use crate::interop::natives::sdk_int;
-    use ferroui_base::platform::notifications::AppNotificationActivatedEventArgs;
+    use ferroui_windowing_contracts::platform::notifications::AppNotificationActivatedEventArgs;
     use std::cell::RefCell;
     use std::future::Future;
     use std::pin::Pin;
@@ -584,7 +584,7 @@ mod imp {
 mod tests {
     // Not from the reference, which has no system notifications.
     use super::*;
-    use ferroui_base::platform::notifications::{
+    use ferroui_windowing_contracts::platform::notifications::{
         AppNotificationBuilder, AppNotificationButton, AppNotificationImageCrop, AppNotificationProgressBar,
     };
     use std::cell::RefCell;

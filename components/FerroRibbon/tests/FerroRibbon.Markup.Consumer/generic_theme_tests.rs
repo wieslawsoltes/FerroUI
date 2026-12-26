@@ -1,5 +1,6 @@
 //! Public Generic resource entry point, using actual compiled and runtime XAML.
 //! Structural source coverage is checked separately by compose_generic_theme.py.
+use ferroui_base::media::MediaObjectExt;
 use ferroribbon::{
     controls::*,
     mvvm::{RibbonElementFactory, RibbonModelBindings},

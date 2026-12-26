@@ -5,10 +5,10 @@
 //! dialog reads Secondary, Close, Primary from left to right. Android has no action sheet: the
 //! application's sheets stay drawn. Created on first use.
 
-use ferroui_controls::platform::{
+use ferroui_windowing_contracts::platform::{
     IPlatformDialogImpl, PlatformAlertRequest, PlatformDialogCompletion, PlatformDialogOperation,
 };
-use ferroui_controls::{ContentDialogButton, ContentDialogResult};
+use ferroui_windowing_contracts::platform::{ContentDialogButton, ContentDialogResult};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -424,7 +424,7 @@ mod tests {
         assert!(dialog.show_alert(request()).is_none());
         assert!(!dialog.is_open());
         assert!(dialog.use_system_dialog_by_default());
-        let sheet = ferroui_controls::platform::PlatformActionSheetRequest::default();
+        let sheet = ferroui_windowing_contracts::platform::PlatformActionSheetRequest::default();
         assert!(dialog.show_action_sheet(sheet).is_none());
     }
 

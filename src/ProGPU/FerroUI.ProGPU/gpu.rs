@@ -617,8 +617,8 @@ impl Gpu {
     }
 
     /// Trims cached GPU textures, pools, and engine scratch buffers at `level`.
-    pub(crate) fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
-        use ferroui_base::platform::MemoryTrimLevel;
+    pub(crate) fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
+        use ferroui_rendering_contracts::platform::MemoryTrimLevel;
         self.reclaim_retired_bitmaps();
         crate::shared_frame::release_retired();
         match level {
@@ -1026,7 +1026,7 @@ impl Gpu {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static DEFAULT: RefCell<Option<Option<Rc<Gpu>>>> = const { RefCell::new(None) };
 }
 

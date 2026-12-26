@@ -1,9 +1,9 @@
 //! 3D scene GPU execution on Graphite Dawn / WebGPU (`#2416`, `#2423`).
 
 use crate::graphite_backend_texture;
-use ferroui_base::platform::IOptionalFeatureProvider;
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::platform::IOptionalFeatureProvider;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_dawn::scene3d::{DawnScene3DTargetDesc, IDawnScene3DExecutor};
 use ferroui_dawn::{DawnTextureFormat, IDawnPlatformGraphicsContext};
 use ferroui_skia_core::gpu::ISkiaGrContext;
@@ -19,7 +19,7 @@ struct ContextExecutor {
     executor: Rc<dyn IDawnScene3DExecutor>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static CONTEXTS: RefCell<Vec<ContextExecutor>> = const { RefCell::new(Vec::new()) };
 }
 

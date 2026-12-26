@@ -57,7 +57,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn font(name: &str) -> Vec<u8> {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../FerroUI.Base/test_assets/fonts").join(name);
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../FerroUI.Rendering.Contracts/test_assets/fonts").join(name);
         std::fs::read(path).unwrap()
     }
 

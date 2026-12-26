@@ -12,12 +12,12 @@
 //! disposing a bitmap on any thread enqueues its id for retirement on the render thread.
 
 use crate::gpu::{Gpu, GpuTexture};
-use ferroui_base::media::imaging::BitmapEncoderOptions;
-use ferroui_base::platform::IBitmapImpl;
-use ferroui_base::rendering::composition::frames::{
+use ferroui_rendering_contracts::media::imaging::BitmapEncoderOptions;
+use ferroui_rendering_contracts::platform::IBitmapImpl;
+use ferroui_rendering_contracts::rendering::composition::frames::{
     FrameAlpha, FrameColor, FrameFormat, FrameLease, GpuCompletion, GpuTransferReason,
 };
-use ferroui_base::{PixelSize, Vector};
+use ferroui_rendering_contracts::{PixelSize, Vector};
 use std::any::Any;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -41,7 +41,7 @@ struct FrameGpuSlot {
     converted: Option<Rc<GpuTexture>>,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static FRAME_SLOTS: RefCell<HashMap<u64, FrameGpuSlot>> = RefCell::new(HashMap::new());
 }
 

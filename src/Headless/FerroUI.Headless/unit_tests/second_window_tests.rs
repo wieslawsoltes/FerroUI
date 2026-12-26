@@ -10,7 +10,7 @@
 //! reused the id was lost (`Compositor::oob_dispose`).
 
 use super::test_application::TestApplication;
-use crate::{FerroTestIsolationLevel, HeadlessUnitTestSession, HeadlessWindowExtensions};
+use ferroui_platform_integration::headless::{FerroTestIsolationLevel, HeadlessUnitTestSession, HeadlessWindowExtensions};
 use ferroui_base::media::Brushes;
 use ferroui_base::threading::CancellationToken;
 use ferroui_base::Point;

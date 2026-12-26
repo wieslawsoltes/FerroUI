@@ -5,8 +5,8 @@ use crate::event::Event;
 use crate::x11_info::Version;
 use crate::x11_platform::FerroX11Platform;
 use crate::xlib::Atom;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_controls::platform::{ScreensBase, ScreensBaseImpl, ScreensBaseImplExt};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_windowing_contracts::platform::{ScreensBase, ScreensBaseImpl, ScreensBaseImplExt};
 use std::rc::Rc;
 
 /// The screens implementation of the X11 backend: one screen for every

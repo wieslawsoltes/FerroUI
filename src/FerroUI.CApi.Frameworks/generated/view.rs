@@ -652,7 +652,7 @@ pub unsafe extern "C" fn ferro_view_ctrl(key: i32, out: *mut FerroHandle) -> Fer
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_view::ctrl(::ferroui_capi_base::enums::key_from(key)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }
@@ -676,7 +676,7 @@ pub unsafe extern "C" fn ferro_view_shift(key: i32, out: *mut FerroHandle) -> Fe
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_view::shift(::ferroui_capi_base::enums::key_from(key)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }
@@ -700,7 +700,7 @@ pub unsafe extern "C" fn ferro_view_alt(key: i32, out: *mut FerroHandle) -> Ferr
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_view::alt(::ferroui_capi_base::enums::key_from(key)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }
@@ -724,7 +724,7 @@ pub unsafe extern "C" fn ferro_view_meta(key: i32, out: *mut FerroHandle) -> Fer
         let out = unsafe { shim::out(out) }?;
         shim::ui()?;
         let result = ::ferroui_view::meta(::ferroui_capi_base::enums::key_from(key)?);
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::input::KeyGesture>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::input::KeyGesture>(result));
         Ok(())
     })
 }
@@ -1193,7 +1193,7 @@ pub unsafe extern "C" fn ferro_path_data_commands(this: FerroHandle, buffer: *mu
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_view::PathData, _>(this, |receiver| {
             let result = ::ferroui_view::PathData::commands(receiver);
-            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::PathCommand>))?;
+            buffer.set(result.iter().cloned().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::PathCommand>))?;
             Ok(())
         })?;
         Ok(())
@@ -1319,7 +1319,7 @@ pub unsafe extern "C" fn ferro_path_builder_commands(this: FerroHandle, buffer: 
         let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
         ::ferroui_capi_base::opaque::with::<::ferroui_view::PathBuilder, _>(this, |receiver| {
             let result = ::ferroui_view::PathBuilder::commands(receiver);
-            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert::<::ferroui_base::media::PathCommand>))?;
+            buffer.set(result.into_iter().map(::ferroui_capi_base::opaque::insert_value::<::ferroui_base::media::PathCommand>))?;
             Ok(())
         })?;
         Ok(())

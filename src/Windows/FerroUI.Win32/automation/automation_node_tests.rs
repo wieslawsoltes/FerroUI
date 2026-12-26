@@ -21,6 +21,7 @@ use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
 use ferroui_base::layout::ILayoutManager;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{BoxedValue, Ref};
+use ferroui_controls::automation::accessibility_node_for_peer;
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::automation::RangeValuePatternIdentifiers;
 use ferroui_controls::automation::provider::ToggleState;
@@ -52,7 +53,7 @@ fn create_menu_item_node(is_checked: bool) -> (Ref<MenuItem>, ComPtr<IRawElement
     menu_item.set_toggle_type(MenuItemToggleType::CheckBox);
     menu_item.set_is_checked(is_checked);
     let peer = ControlAutomationPeer::create_peer_for_element(&menu_item);
-    let node = AutomationNode::get_or_create(Some(&peer)).expect("a node");
+    let node = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).expect("a node");
     (menu_item, node)
 }
 
@@ -93,7 +94,7 @@ fn a_refused_call_answers_the_result_code_of_the_exception_of_the_reference() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let progress_bar = ProgressBar::new();
     let peer = ControlAutomationPeer::create_peer_for_element(&progress_bar);
-    let node = AutomationNode::get_or_create(Some(&peer)).expect("a node");
+    let node = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).expect("a node");
 
     let range = node.cast::<IRangeValueProvider>().unwrap();
     assert_eq!(1, range.get_is_read_only().unwrap());
@@ -233,7 +234,7 @@ fn ui() -> Ui {
     window.layout_manager().execute_initial_layout_pass();
 
     let peer = ControlAutomationPeer::create_peer_for_element(&window);
-    let root = AutomationNode::get_or_create(Some(&peer)).expect("the node of the window");
+    let root = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).expect("the node of the window");
     Ui { window, panel, button, text_box, check_box, slider, clicks, recorder, root }
 }
 
@@ -242,7 +243,7 @@ impl Ui {
         // The nodes of the tree are made by walking it, as a client does.
         let _ = descendants(&self.root);
         let peer = ControlAutomationPeer::create_peer_for_element(control);
-        AutomationNode::get_or_create(Some(&peer)).expect("the node of the control")
+        AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).expect("the node of the control")
     }
 
     fn take_calls(&self) -> Vec<String> {
@@ -345,7 +346,7 @@ fn the_owner_hwnd_reports_focus_in_its_separate_popup_tree() {
     let unrelated = Window::new();
     unrelated.show();
     let peer = ControlAutomationPeer::create_peer_for_element(&unrelated);
-    let unrelated_root = AutomationNode::get_or_create(Some(&peer))
+    let unrelated_root = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer)))
         .unwrap()
         .cast::<IRawElementProviderFragmentRoot>()
         .unwrap();
@@ -365,7 +366,7 @@ fn the_owner_hwnd_reports_focus_in_its_separate_popup_tree() {
     ui.take_calls();
     assert!(entry.focus());
     let peer = ControlAutomationPeer::create_peer_for_element(&entry);
-    let entry_node = AutomationNode::get_or_create(Some(&peer))
+    let entry_node = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer)))
         .unwrap()
         .cast::<IRawElementProviderFragment>()
         .unwrap();
@@ -756,7 +757,7 @@ fn a_node_whose_peer_is_forgotten_answers_that_its_element_is_not_available() {
     let peer: Ref<AutomationPeer> = ControlAutomationPeer::create_peer_for_element(&ui.button);
     let before = AutomationNode::count();
 
-    AutomationNode::release(&peer);
+    AutomationNode::release(&accessibility_node_for_peer(&peer));
 
     assert_eq!(before - 1, AutomationNode::count());
     assert_eq!(Err(ELEMENT_NOT_AVAILABLE), button.get_property_value(UiaPropertyId::Name.0).map(|_| ()));
@@ -790,7 +791,7 @@ fn the_node_of_a_peer_whose_control_is_gone_answers_that_its_element_is_not_avai
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let border = ferroui_controls::Border::new();
     let peer: Ref<AutomationPeer> = ControlAutomationPeer::create_peer_for_element(&border);
-    let node = AutomationNode::get_or_create(Some(&peer)).expect("a node");
+    let node = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).expect("a node");
     let fragment = node.cast::<IRawElementProviderFragment>().unwrap();
     assert!(fragment.get_bounding_rectangle().is_ok());
 
@@ -829,7 +830,7 @@ fn selection_provider_omits_detached_peers_without_a_fragment_root() {
     assert!(detached_item.visual_root().is_none());
 
     let peer: Ref<AutomationPeer> = NavigationViewAutomationPeer::new(&nav).upcast();
-    let node = AutomationNode::get_or_create(Some(&peer)).expect("nav node");
+    let node = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).expect("nav node");
     let selection = node.cast::<ISelectionProvider>().unwrap();
     let array = selection.get_selection().unwrap();
     // SAFETY: SafeArray allocated by `get_selection` and owned by this test.
@@ -933,7 +934,7 @@ fn controls_without_a_theme_have_what_the_smoke_run_reads() {
     window.activate();
 
     let peer = ControlAutomationPeer::create_peer_for_element(&window);
-    let root = AutomationNode::get_or_create(Some(&peer)).expect("the node of the window");
+    let root = AutomationNode::get_or_create(Some(&accessibility_node_for_peer(&peer))).expect("the node of the window");
     assert_eq!(UiaControlTypeId::Window, control_type(&root));
     assert_eq!(Some("Smoke".to_owned()), text(&root, UiaPropertyId::Name));
 

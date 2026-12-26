@@ -15,17 +15,16 @@
 //! framework to integrate with: [`run`] and [`run_async`] do what the test
 //! runner of the xUnit integration does.
 
-use crate::ferro_headless_platform::FerroHeadlessPlatform;
-use crate::{
-    FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute, FerroTestAssembly,
+use ferroui_headless::{FerroHeadlessPlatform, FerroHeadlessPlatformOptions};
+use ferroui_platform_integration::headless::{
+    FerroHeadlessPlatformExtensions, FerroTestApplicationAttribute, FerroTestAssembly,
     FerroTestIsolationAttribute, FerroTestIsolationLevel, HeadlessUnitTestSession, HeadlessUnitTestTask,
 };
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref};
 use ferroui_controls::{AppBuilder, Application, ApplicationImpl, NewApplication};
-#[cfg(feature = "harfbuzz")]
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::HarfBuzzApplicationExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use ferroui_themes_simple::SimpleTheme;
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -72,7 +71,6 @@ impl TestApplication {
 
     pub(crate) fn build_ferro_app() -> AppBuilder {
         let builder = AppBuilder::configure::<TestApplication>();
-        #[cfg(feature = "harfbuzz")]
         let builder = builder.use_harfbuzz();
         builder.use_skia().use_headless(FerroHeadlessPlatformOptions {
             use_headless_drawing: false,

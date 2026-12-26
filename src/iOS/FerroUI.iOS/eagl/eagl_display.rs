@@ -1,11 +1,12 @@
 //! The platform graphics of OpenGL ES over EAGL and the context of EAGL.
 
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{
-    IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext, PlatformGraphicsContextLostError,
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::platform::{
+    IPlatformGraphics, IPlatformGraphicsContext, PlatformGraphicsContextLostError,
 };
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::utilities::ThreadBound;
+use ferroui_platform_core::IOptionalFeatureProvider;
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::utilities::ThreadBound;
 use ferroui_opengl::gl_consts::{GL_SAMPLES, GL_STENCIL_BITS};
 use ferroui_opengl::{GetProcAddress, GlInterface, GlProfileType, GlVersion, IGlContext, OpenGlError};
 use objc2::rc::Retained;

@@ -11,7 +11,7 @@
 use crate::gtk::{self, api, GdkRgba, GtkAllocation, Widget};
 use ferroui_base::media::Color;
 use ferroui_base::{BoxedValue, PixelSize};
-use ferroui_x11::XEmbedPlug;
+use ferroui_platform_integration::XEmbedPlug;
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::rc::Rc;

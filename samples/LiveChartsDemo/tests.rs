@@ -1,6 +1,6 @@
 use super::*;
 use ferroui_base::interactivity::RoutedEventArgs;
-use ferroui_base::media::Color;
+use ferroui_base::media::{Color, MediaObjectExt};
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
 

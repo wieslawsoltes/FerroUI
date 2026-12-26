@@ -1,60 +1,40 @@
-//! The headless platform.
+//! The standalone headless windowing platform of FerroUI.
 //!
-//! An application runs without a screen: its windows are sized and
-//! activated like the windows of a desktop platform, input is simulated
-//! through the extensions of a top-level ([`HeadlessWindowExtensions`]) and
-//! frames are rendered when the render timer ticks, which a test can force
-//! ([`FerroHeadlessPlatform::force_render_timer_tick`]).
+//! Provides virtual windows (`HeadlessWindowImpl`), framebuffer capture (`HeadlessFrame`),
+//! deterministic manual clock and render timer (`HeadlessRenderTimer`), and the no-op
+//! `HeadlessPlatformRenderInterface`, with zero dependency on `ferroui-base`,
+//! `ferroui-controls`, or any renderer backend.
 //!
-//! With the headless drawing (the default of
-//! [`FerroHeadlessPlatformOptions`]) nothing is drawn: geometries behave
-//! like their bounds and bitmaps have a size and no content. With another
-//! rendering backend the frames of a window are kept, and
-//! [`HeadlessWindowExtensions::get_last_rendered_frame`] returns the last
-//! one.
-//!
-//! An application uses the platform with
-//! [`FerroHeadlessPlatformExtensions::use_headless`] on its builder.
+//! FerroUI `AppBuilder`, `HeadlessWindowExtensions`, and `HeadlessUnitTestSession`
+//! integration lives in `ferroui-platform-integration::headless`.
 
-mod ferro_headless_platform;
-mod headless_clock;
-mod ferro_test_application_attribute;
-mod headless_platform_render_interface;
-mod headless_platform_stubs;
-mod headless_render_timer;
-mod headless_unit_test_isolation_attribute;
-mod headless_unit_test_session;
-mod headless_window_extensions;
-mod headless_window_impl;
-mod headless_window_surface;
-mod i_headless_touch_pointer;
-#[cfg(feature = "language-binding")]
-mod stand_ins;
+pub mod ferro_headless_platform;
+pub mod headless_clock;
+pub mod headless_platform_render_interface;
+pub mod headless_platform_stubs;
+pub mod headless_render_timer;
+pub mod headless_window_impl;
+pub mod headless_window_surface;
+pub mod i_headless_touch_pointer;
 
-pub use ferro_headless_platform::{FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions};
-#[cfg(feature = "language-binding")]
-pub use ferro_headless_platform::SharedHeadlessOptions;
-#[cfg(feature = "language-binding")]
-pub use headless_platform_render_interface::headless_render_interface;
-#[cfg(feature = "language-binding")]
-pub use stand_ins::stand_in;
-#[cfg(feature = "vulkan")]
-pub use ferro_headless_platform::FerroHeadlessVulkanExtensions;
+pub use ferro_headless_platform::{
+    headless_window_of, register_headless_extra_feature_provider, register_headless_force_tick_hook,
+    FerroHeadlessPlatform, FerroHeadlessPlatformOptions, HeadlessExtraFeatureProvider, HeadlessForceTickHook,
+    HeadlessPlatform, HeadlessWindowingPlatform, SharedHeadlessOptions,
+};
+pub use headless_platform_render_interface::{headless_render_interface, HeadlessPlatformRenderInterface};
+pub use headless_platform_stubs::{
+    HeadlessClipboardImplStub, HeadlessCursorFactoryStub, HeadlessFontManagerStub, HeadlessIconLoaderStub,
+    HeadlessScreensStub,
+};
+pub use headless_window_impl::HeadlessWindowImpl;
+pub use headless_window_surface::HeadlessFrame;
+pub use i_headless_touch_pointer::IHeadlessTouchPointer;
+
 #[cfg(feature = "vulkan")]
 pub use ferroui_vulkan::offscreen::{
     OffscreenFramePresentation, OffscreenVulkanGraphics, OffscreenVulkanOptions, OffscreenVulkanSurface,
 };
-pub use ferro_test_application_attribute::FerroTestApplicationAttribute;
-pub use headless_unit_test_isolation_attribute::{FerroTestIsolationAttribute, FerroTestIsolationLevel};
-pub use headless_unit_test_session::{FerroTestAssembly, HeadlessUnitTestSession, HeadlessUnitTestTask};
-pub use headless_window_extensions::{is_headless_window, key_event, last_frame, HeadlessWindowExtensions};
-pub use headless_window_surface::HeadlessFrame;
-pub use i_headless_touch_pointer::IHeadlessTouchPointer;
 
 #[cfg(feature = "testing")]
 pub mod testing;
-
-#[cfg(test)]
-mod tests;
-#[cfg(test)]
-mod unit_tests;

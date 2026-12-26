@@ -469,17 +469,19 @@ fn pointer_popup_resizes_at_its_original_anchor() {
     owner.show();
     let window = owner.upcast::<TopLevel>();
     let platform = window_impl_of(&window);
+    let window_id = platform.window_id();
     let input = platform.input().unwrap();
     let mouse = MouseDevice::new();
     let move_pointer = |position| {
-        input(Rc::new(RawPointerEventArgs::new(
+        let args: Rc<dyn ferroui_base::input::raw::IRawInputEventArgs> = Rc::new(RawPointerEventArgs::new(
             mouse.clone(),
             0,
             window.input_root(),
             RawPointerEventType::Move,
             position,
             RawInputModifiers::NONE,
-        )));
+        ));
+        ferroui_base::input::raw::dispatch_legacy_raw_input_event(&*input, window_id, &args);
     };
     move_pointer(Point::new(40.0, 60.0));
 

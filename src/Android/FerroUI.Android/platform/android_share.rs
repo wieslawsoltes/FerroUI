@@ -7,8 +7,8 @@
 //! URIs of the storage API as they are. The chosen target comes back through the chooser. Created
 //! on first use; an activity is needed to show the Sharesheet.
 
-use ferroui_base::input::{DataPackage, LocalBoxFuture};
-use ferroui_base::platform::{IShareImpl, ShareError, ShareRequest, ShareResult};
+use ferroui_windowing_contracts::input::{DataPackage, LocalBoxFuture};
+use ferroui_windowing_contracts::platform::{IShareImpl, ShareError, ShareRequest, ShareResult};
 use ferroui_system::task::oneshot;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -246,7 +246,7 @@ mod imp {
 mod tests {
     // Not from the reference, which has no share UI.
     use super::*;
-    use ferroui_base::platform::ShareUIOptions;
+    use ferroui_windowing_contracts::platform::ShareUIOptions;
     use std::task::{Context, Poll, Waker};
     use url::Url;
 

@@ -9,8 +9,8 @@ use super::egl_consts::{
 };
 use super::{EglInterface, EglPartialPresentationSupport};
 use crate::OpenGlError;
-use ferroui_base::platform::{IPartialPresentationBuffer, IPartialPresentationFeature};
-use ferroui_base::{PixelRect, PixelSize};
+use ferroui_rendering_contracts::platform::{IPartialPresentationBuffer, IPartialPresentationFeature};
+use ferroui_rendering_contracts::{PixelRect, PixelSize};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

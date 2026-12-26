@@ -4,9 +4,9 @@ use crate::helpers::{path_helper, pen_helper};
 use crate::simple_geometry_impl::SimpleGeometryImpl;
 use crate::transformed_geometry_impl::TransformedGeometryImpl;
 use crate::vello_extensions::{closed_path, to_kurbo_point, to_point, to_rect};
-use ferroui_base::media::{FillRule, GeometryCombineMode, IPen, IntersectionResult, PenLineCap, PenLineJoin};
-use ferroui_base::platform::{IGeometryImpl, ITransformedGeometryImpl};
-use ferroui_base::{Matrix, Point, Rect};
+use ferroui_rendering_contracts::media::{FillRule, GeometryCombineMode, IPen, IntersectionResult, PenLineCap, PenLineJoin};
+use ferroui_rendering_contracts::platform::{IGeometryImpl, ITransformedGeometryImpl};
+use ferroui_rendering_contracts::{Matrix, Point, Rect};
 use kurbo::{BezPath, PathEl, Shape};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
@@ -237,8 +237,8 @@ fn with_path_measure<R>(geometry: &dyn GeometryImpl, f: impl FnOnce(&PathMeasure
     Some(f(measure))
 }
 
-pub(crate) fn path_data(geometry: &dyn GeometryImpl) -> ferroui_base::media::GeometryPathData {
-    use ferroui_base::media::{GeometryPath, GeometryPathData, GeometryPathSegment};
+pub(crate) fn path_data(geometry: &dyn GeometryImpl) -> ferroui_rendering_contracts::media::GeometryPathData {
+    use ferroui_rendering_contracts::media::{GeometryPath, GeometryPathData, GeometryPathSegment};
     let export = |path: VelloPath| GeometryPath {
         fill_rule: path.fill_rule(),
         segments: path.path().elements().iter().map(|element| match *element {
@@ -685,12 +685,12 @@ macro_rules! impl_geometry_impl {
         $crate::geometry_impl::impl_geometry_impl!($ty, {});
     };
     ($ty:ty, { $($extra:tt)* }) => {
-        impl ferroui_base::platform::IGeometryImpl for $ty {
-            fn bounds(&self) -> ferroui_base::Rect {
+        impl ferroui_rendering_contracts::platform::IGeometryImpl for $ty {
+            fn bounds(&self) -> ferroui_rendering_contracts::Rect {
                 self.geometry_bounds()
             }
 
-            fn try_get_path_data(&self) -> Option<ferroui_base::media::GeometryPathData> {
+            fn try_get_path_data(&self) -> Option<ferroui_rendering_contracts::media::GeometryPathData> {
                 Some($crate::geometry_impl::path_data(self))
             }
 
@@ -702,58 +702,58 @@ macro_rules! impl_geometry_impl {
                 $crate::geometry_impl::contour_length(self)
             }
 
-            fn get_render_bounds(&self, pen: Option<&dyn ferroui_base::media::IPen>) -> ferroui_base::Rect {
+            fn get_render_bounds(&self, pen: Option<&dyn ferroui_rendering_contracts::media::IPen>) -> ferroui_rendering_contracts::Rect {
                 $crate::geometry_impl::get_render_bounds(self, pen)
             }
 
             fn get_widened_geometry(
                 &self,
-                pen: &dyn ferroui_base::media::IPen,
-            ) -> std::sync::Arc<dyn ferroui_base::platform::IGeometryImpl> {
+                pen: &dyn ferroui_rendering_contracts::media::IPen,
+            ) -> std::sync::Arc<dyn ferroui_rendering_contracts::platform::IGeometryImpl> {
                 $crate::geometry_impl::get_widened_geometry(self, pen)
             }
 
-            fn fill_contains(&self, point: ferroui_base::Point) -> bool {
+            fn fill_contains(&self, point: ferroui_rendering_contracts::Point) -> bool {
                 $crate::geometry_impl::fill_contains(self, point)
             }
 
             fn get_fill_intersection_result(
                 &self,
-                geometry: &dyn ferroui_base::platform::IGeometryImpl,
-            ) -> ferroui_base::media::IntersectionResult {
+                geometry: &dyn ferroui_rendering_contracts::platform::IGeometryImpl,
+            ) -> ferroui_rendering_contracts::media::IntersectionResult {
                 $crate::geometry_impl::get_fill_intersection_result(self, geometry)
             }
 
             fn intersect(
                 &self,
-                geometry: &dyn ferroui_base::platform::IGeometryImpl,
-            ) -> Option<std::sync::Arc<dyn ferroui_base::platform::IGeometryImpl>> {
+                geometry: &dyn ferroui_rendering_contracts::platform::IGeometryImpl,
+            ) -> Option<std::sync::Arc<dyn ferroui_rendering_contracts::platform::IGeometryImpl>> {
                 $crate::geometry_impl::intersect(self, geometry)
             }
 
             fn stroke_contains(
                 &self,
-                pen: Option<&dyn ferroui_base::media::IPen>,
-                point: ferroui_base::Point,
+                pen: Option<&dyn ferroui_rendering_contracts::media::IPen>,
+                point: ferroui_rendering_contracts::Point,
             ) -> bool {
                 $crate::geometry_impl::stroke_contains(self, pen, point)
             }
 
             fn with_transform(
                 &self,
-                transform: ferroui_base::Matrix,
-            ) -> std::sync::Arc<dyn ferroui_base::platform::ITransformedGeometryImpl> {
+                transform: ferroui_rendering_contracts::Matrix,
+            ) -> std::sync::Arc<dyn ferroui_rendering_contracts::platform::ITransformedGeometryImpl> {
                 $crate::geometry_impl::with_transform(self, transform)
             }
 
-            fn try_get_point_at_distance(&self, distance: f64) -> Option<ferroui_base::Point> {
+            fn try_get_point_at_distance(&self, distance: f64) -> Option<ferroui_rendering_contracts::Point> {
                 $crate::geometry_impl::try_get_point_at_distance(self, distance)
             }
 
             fn try_get_point_and_tangent_at_distance(
                 &self,
                 distance: f64,
-            ) -> Option<(ferroui_base::Point, ferroui_base::Point)> {
+            ) -> Option<(ferroui_rendering_contracts::Point, ferroui_rendering_contracts::Point)> {
                 $crate::geometry_impl::try_get_point_and_tangent_at_distance(self, distance)
             }
 
@@ -762,7 +762,7 @@ macro_rules! impl_geometry_impl {
                 start_distance: f64,
                 stop_distance: f64,
                 start_on_begin_figure: bool,
-            ) -> Option<std::sync::Arc<dyn ferroui_base::platform::IGeometryImpl>> {
+            ) -> Option<std::sync::Arc<dyn ferroui_rendering_contracts::platform::IGeometryImpl>> {
                 $crate::geometry_impl::try_get_segment(self, start_distance, stop_distance, start_on_begin_figure)
             }
 

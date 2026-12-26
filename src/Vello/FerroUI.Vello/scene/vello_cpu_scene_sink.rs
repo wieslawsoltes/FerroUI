@@ -4,7 +4,7 @@ use crate::scene::{
     VelloSceneGlyphRun, VelloScenePaint, VelloScenePixelRect,
 };
 use crate::vello_options::VelloRenderingMode;
-use ferroui_base::platform::MemoryTrimLevel;
+use ferroui_rendering_contracts::platform::MemoryTrimLevel;
 use glifo::{FontEmbolden, Glyph};
 use kurbo::{Affine, BezPath, Diagonal2, PathEl, Shape, Stroke, StrokeOpts};
 use peniko::color::{AlphaColor, Srgb};
@@ -47,7 +47,7 @@ fn flatten(path: &BezPath, transform: Affine) -> Option<BezPath> {
     Some(flattened)
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static SCRATCH_FLATTEN: RefCell<BezPath> = RefCell::new(BezPath::with_capacity(128));
 }
 
@@ -178,7 +178,7 @@ enum FirstClip {
 }
 
 #[cfg(test)]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     /// The scenes of the CPU renderer this thread made: what the tests of the GPU modes count to
     /// show that a route stayed on the device.
     static CPU_SCENES_MADE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -440,7 +440,7 @@ struct RendererPool {
     retired_seen: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static RENDERER_POOL: RefCell<RendererPool> = RefCell::new(RendererPool {
         contexts: Vec::new(),
         resources: Vec::new(),

@@ -3,14 +3,14 @@
 //! (area `VncPlatform`).
 
 use crate::remote_viewing::logging::{EventId, ILogger, LogFormatter, LogLevel};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::{Disposable, IDisposable};
 use std::any::Any;
 use std::error::Error;
 use std::rc::Rc;
 
 /// The logger of the VNC server sessions.
-pub(crate) struct FerroVncLogger;
+pub struct FerroVncLogger;
 
 impl ILogger for FerroVncLogger {
     fn log(

@@ -2,8 +2,8 @@ use super::pipelined_layer::{BandParts, BandPool};
 use super::GraphitePrewarmContext;
 use ferroui_skia_core::gpu::{ISkiaGrContext, SkiaGpuBackend, SkiaPrewarm};
 use ferroui_skia_core::image_memory::{effective_inactive_caps, VtS3FifoPolicy};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::rendering::composition::frames::{FrameError, FrameLease, GpuCompletion};
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::rendering::composition::frames::{FrameError, FrameLease, GpuCompletion};
 use skia_safe::gpu::graphite::{self, InsertRecordingInfo};
 use skia_safe::gpu::Mipmapped;
 use skia_safe::{
@@ -983,10 +983,10 @@ impl GraphiteGrContext {
         let submit_info = frame_submit_info(flush);
         let completion = std::mem::take(&mut state.frame_completion);
         let recording = {
-            ferroui_base::start_time!(Commands);
+            ferroui_rendering_contracts::start_time!(Commands);
             state.recorder.snap()
         };
-        ferroui_base::start_time!(Submit);
+        ferroui_rendering_contracts::start_time!(Submit);
         if let Some(mut recording) = recording {
             let mut info = InsertRecordingInfo::new(&mut recording);
             if let Some(target) = target {
@@ -1574,8 +1574,8 @@ impl ISkiaGrContext for GraphiteGrContext {
         self
     }
 
-    fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
-        use ferroui_base::platform::MemoryTrimLevel;
+    fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
+        use ferroui_rendering_contracts::platform::MemoryTrimLevel;
         let mut state = self.state.borrow_mut();
         let Some(state) = state.as_mut() else { return };
         match level {

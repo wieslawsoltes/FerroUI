@@ -20,7 +20,7 @@ use ferroui_controls::{
     templates::FuncDataTemplate, AppBuilder, Application, ContentControl, Control, ItemsControl,
     Panel, TextBlock, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

@@ -16,12 +16,12 @@
 
 use crate::ice_lib::{ice_lib, ICELib, IceProcessMessagesStatus};
 use crate::sm_lib::{sm_lib, SmDialogValue, SMLib, SmcCallbacks};
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::utilities::{HandlerList, ThreadBound};
-use ferroui_controls::application_lifetimes::ShutdownRequestedEventArgs;
-use ferroui_controls::platform::IPlatformLifetimeEventsImpl;
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_platform_core::{Disposable, IDisposable};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::utilities::{HandlerList, ThreadBound};
+use ferroui_windowing_contracts::platform::ShutdownRequestedEventArgs;
+use ferroui_windowing_contracts::platform::IPlatformLifetimeEventsImpl;
 use std::collections::HashMap;
 use std::ffi::{c_char, c_int, c_ulong, c_void, CStr};
 use std::rc::{Rc, Weak};

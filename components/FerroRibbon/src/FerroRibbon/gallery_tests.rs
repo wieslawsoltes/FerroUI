@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use super::super::{IRibbonItem, RibbonObjectItemsExt};
 use super::*;
 use ferroribbon_core::collections::RibbonFixedItems;
@@ -8,10 +9,10 @@ use ferroui_base::{
 use ferroui_base::reactive::Subscription;
 use ferroui_controls::Window;
 fn run(test: impl FnOnce() + Send + 'static) {
-    use ferroui_headless::FerroHeadlessPlatformExtensions;
-    ferroui_headless::HeadlessUnitTestSession::start_new(|| {
+    use ferroui_platform_integration::headless::FerroHeadlessPlatformExtensions;
+    ferroui_platform_integration::headless::HeadlessUnitTestSession::start_new(|| {
         ferroui_controls::AppBuilder::configure::<Application>()
-            .use_headless(ferroui_headless::FerroHeadlessPlatformOptions::default())
+            .use_headless(ferroui_platform_integration::headless::FerroHeadlessPlatformOptions::default())
     })
     .dispatch(
         move || {

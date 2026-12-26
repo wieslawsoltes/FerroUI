@@ -13,10 +13,10 @@ use ferroui_base::{
 use ferroui_controls::{AppBuilder, Application, ControlImpl, TextBlock, TextBlockImpl, Window};
 use ferroui_designer_support::remote::RemoteDesignerEntryPoint;
 use ferroui_designer_support::{PreviewFixture, register_preview_fixture};
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+use ferroui_platform_integration::HarfBuzzApplicationExtensions;
 use ferroui_markup_xaml::styling::StyleInclude;
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use std::{fs::File, path::Path};
 use std::rc::Rc;
 

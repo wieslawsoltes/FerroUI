@@ -15,7 +15,7 @@ categories.workspace = true
 path = "lib.rs"
 
 [dependencies]
-ferroui-base.workspace = true
+ferroui-rendering-contracts.workspace = true
 bitflags.workspace = true
 ferroui-render3d = { workspace = true, optional = true }
 

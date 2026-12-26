@@ -2,7 +2,7 @@
 //! thread from any thread.
 
 use crate::interop::*;
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_platform_core::threading::{Dispatcher, DispatcherPriority};
 use ferroui_microcom::ComPtr;
 
 /// An owned reference to a native callback that is moved to the UI thread.

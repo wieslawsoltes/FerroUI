@@ -18,13 +18,13 @@ use super::text_edit_buffer::{
     utf16_len, utf16_substring, ExtractedText, IAndroidInputMethod, IInputConnectionTopLevel, KeyEventToDispatch,
     TextEditBuffer, KEYCODE_ENTER, KEY_EVENT_ACTION_DOWN, KEY_EVENT_ACTION_UP,
 };
-use ferroui_base::input::text_input::{ContextMenuAction, TextSelection};
+use ferroui_windowing_contracts::input::text_input::{ContextMenuAction, TextSelection};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicI64, Ordering};
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static CONNECTIONS: RefCell<HashMap<i64, Weak<FerroInputConnection>>> = RefCell::new(HashMap::new());
 }
 

@@ -1,6 +1,6 @@
 use crate::drawing_context_impl::{CanvasSource, CreateInfo, DrawingContextImpl, RecordedLeases};
 use crate::gpu::{ISkiaGpu, ISkiaGrContext};
-use ferroui_base::{Size, Vector};
+use ferroui_rendering_contracts::{Size, Vector};
 use skia_safe::{Picture, PictureRecorder, Rect};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -43,7 +43,7 @@ impl PictureRenderTarget {
     /// Creates a drawing context that records a picture of the given size.
     /// The picture becomes available when the context is disposed.
     pub fn create_drawing_context(&self, size: Size, scale_to_dpi: bool) -> DrawingContextImpl {
-        self.create_recording_context(ferroui_base::Rect::from_size(size), scale_to_dpi, false)
+        self.create_recording_context(ferroui_rendering_contracts::Rect::from_size(size), scale_to_dpi, false)
     }
 
     /// Creates an export recording that also captures custom drawing through
@@ -61,7 +61,7 @@ impl PictureRenderTarget {
         scale_to_dpi: bool,
     ) -> DrawingContextImpl {
         self.create_export_drawing_context_with_bounds(
-            ferroui_base::Rect::from_size(size),
+            ferroui_rendering_contracts::Rect::from_size(size),
             scale_to_dpi,
         )
     }
@@ -73,7 +73,7 @@ impl PictureRenderTarget {
     /// are scaled by the corresponding DPI components.
     pub fn create_export_drawing_context_with_bounds(
         &self,
-        bounds: ferroui_base::Rect,
+        bounds: ferroui_rendering_contracts::Rect,
         scale_to_dpi: bool,
     ) -> DrawingContextImpl {
         self.create_recording_context(bounds, scale_to_dpi, true)
@@ -81,13 +81,13 @@ impl PictureRenderTarget {
 
     fn create_recording_context(
         &self,
-        mut bounds: ferroui_base::Rect,
+        mut bounds: ferroui_rendering_contracts::Rect,
         scale_to_dpi: bool,
         capture_leases: bool,
     ) -> DrawingContextImpl {
         if scale_to_dpi {
             let (x_scale, y_scale) = (self.dpi.x / 96.0, self.dpi.y / 96.0);
-            bounds = ferroui_base::Rect::new(
+            bounds = ferroui_rendering_contracts::Rect::new(
                 bounds.x * x_scale,
                 bounds.y * y_scale,
                 bounds.width * x_scale,

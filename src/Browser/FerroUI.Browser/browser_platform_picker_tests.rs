@@ -5,9 +5,9 @@ use super::*;
 use crate::browser_element_bridge::{
     BrowserViewBox, DomEventKind, IElementBridgePage, RunStatus, UserGesture, UserGestureKind, UserGestureScope,
 };
-use ferroui_base::platform::PlatformPickerItem;
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::CultureInfo;
+use ferroui_windowing_contracts::platform::PlatformPickerItem;
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_platform_core::utilities::CultureInfo;
 
 // --- values -------------------------------------------------------------------------------
 
@@ -140,7 +140,7 @@ struct Fixture {
     bridge: Rc<BrowserElementBridge>,
     picker: Rc<BrowserPlatformPicker>,
     asked: Rc<Cell<u32>>,
-    _scope: ferroui_base::threading::UnitTestDispatcherScope,
+    _scope: ferroui_platform_core::threading::UnitTestDispatcherScope,
 }
 
 impl Fixture {

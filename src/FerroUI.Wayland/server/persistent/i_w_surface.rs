@@ -13,9 +13,9 @@ use super::w_surface::{shell_surface_of_mut, WSurfaceId};
 use crate::server::transient::i_wayland_text_input_v3_events::WaylandTextInputV3EventsProxy;
 use crate::server::wayland_dispatch_priority::WaylandDispatchPriority;
 use crate::text_input_options_converter;
-use ferroui_base::input::text_input::TextInputOptions;
-use ferroui_base::input::InputScopeNameValue;
-use ferroui_base::Rect;
+use ferroui_windowing_contracts::input::text_input::TextInputOptionsData;
+use ferroui_windowing_contracts::input::InputScopeNameValue;
+use ferroui_geometry::Rect;
 use crate::server::wayland_worker::{WaylandWorkerState, WaylandWorkerThread, WorkerMarshaller};
 
 /// Worker-side surface commands posted from UI thread.
@@ -46,7 +46,7 @@ pub trait IWSurface {
     fn set_text_input_cursor_rect(&self, rect: Rect);
 
     /// Updates the IME content-type (hint+purpose).
-    fn set_text_input_options(&self, options: &TextInputOptions);
+    fn set_text_input_options(&self, options: &TextInputOptionsData);
 
     /// Updates surrounding text + selection. `cursor_char` / `anchor_char` are UTF-16
     /// code-unit offsets into the supplied string (the indexing of the framework).
@@ -95,7 +95,7 @@ impl WSurfaceProxy {
     /// `set_text_input_options` with the input scope of a client of the exact-edit connection
     /// (not in the reference; `docs/porting/winui-rich-text.md`, decisions D5 and D8). Without a
     /// scope it is `set_text_input_options`.
-    pub(crate) fn set_text_input_options_with_input_scope(&self, options: &TextInputOptions, scope: Option<InputScopeNameValue>) {
+    pub(crate) fn set_text_input_options_with_input_scope(&self, options: &TextInputOptionsData, scope: Option<InputScopeNameValue>) {
         let options = text_input_options_converter::convert_with_input_scope(options, scope);
         self.post(move |worker, id| worker.state.set_text_input_options(id, options));
     }
@@ -134,7 +134,7 @@ impl IWSurface for WSurfaceProxy {
         self.post(move |worker, id| worker.state.set_text_input_cursor_rect(id, rect));
     }
 
-    fn set_text_input_options(&self, options: &TextInputOptions) {
+    fn set_text_input_options(&self, options: &TextInputOptionsData) {
         self.set_text_input_options_with_input_scope(options, None);
     }
 

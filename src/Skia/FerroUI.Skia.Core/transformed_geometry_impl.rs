@@ -2,8 +2,8 @@ use crate::geometry_impl::{
     cache_path_bounds, impl_geometry_impl, register, FillPath, GeometryImpl, GeometryImplBase, Shared,
 };
 use crate::skia_sharp_extensions::{to_rect, to_sk_matrix};
-use ferroui_base::platform::{IGeometryImpl, ITransformedGeometryImpl};
-use ferroui_base::{Matrix, Rect};
+use ferroui_rendering_contracts::platform::{IGeometryImpl, ITransformedGeometryImpl};
+use ferroui_rendering_contracts::{Matrix, Rect};
 use skia_safe::Path;
 use std::sync::Arc;
 

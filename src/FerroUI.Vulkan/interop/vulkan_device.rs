@@ -1,8 +1,8 @@
 use crate::unmanaged_interop::VulkanInstanceApi;
 use crate::{IVulkanDevice, IVulkanInstance};
 use ash::vk;
-use ferroui_base::platform::IOptionalFeatureProvider;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_rendering_contracts::platform::IOptionalFeatureProvider;
+use ferroui_rendering_contracts::reactive::{Disposable, IDisposable};
 use std::any::{Any, TypeId};
 use std::rc::Rc;
 use std::sync::{Arc, Condvar, Mutex, Weak};

@@ -6,8 +6,8 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::text_formatting::GlyphInfo;
 use ferroui_base::media::{
-    Colors, DrawingContext, Geometry, GlyphInfoList, GlyphRun, GradientStop, IBrush, LinearGradientBrush,
-    SolidColorBrush, TextOptions, TextRenderingMode, Typeface,
+    Colors, DrawingContext, Geometry, GlyphInfoList, GlyphRun, GlyphRunGeometryExt, GradientStop, IBrush,
+    LinearGradientBrush, SolidColorBrush, TextOptions, TextRenderingMode, Typeface,
 };
 use ferroui_base::utilities::ReadOnlyMemory;
 use ferroui_base::*;

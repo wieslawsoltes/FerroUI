@@ -34,7 +34,7 @@ const ACCEPTED: &[(&str, &str, usize)] = &[];
 /// the default font family in both.
 pub(super) const GAP_T003: (&str, &str, usize) = (
     "MainWindow",
-    "InteractiveLineControl.FontFamily <- #_font.SelectedValue: Could not convert '(null)' (null) to 'ferroui_base::media::font_family::FontFamily'.",
+    "InteractiveLineControl.FontFamily <- #_font.SelectedValue: Could not convert '(null)' (null) to 'ferroui_rendering_contracts::media::font_family::FontFamily'.",
     1,
 );
 

@@ -39,7 +39,7 @@ browser-bridge = ["host", "dep:wasm-bindgen", "dep:js-sys"]
 # Out-of-process fluent Rust client, script runner, Chrome CDP, Android ADB, and iOS simctl drivers.
 client = ["protocol", "dep:tungstenite"]
 # Ultra-fast in-process headless driver with real rendering for CI.
-headless = ["host", "client", "dep:ferroui-headless"]
+headless = ["host", "client", "dep:ferroui-headless", "dep:ferroui-platform-integration", "ferroui-platform-integration/headless", "ferroui-platform-integration/headless-harfbuzz"]
 # Native zero-hack OS-level interaction & capture backends (macOS CoreGraphics/AX, Windows SendInput/PrintWindow, Linux X11/XTest, Browser CDP, Android ADB, iOS simctl).
 os = ["client"]
 # 100% W3C WebDriver & Appium 2/3 REST HTTP server, AppiumDriver/WebElement client, XPath 1.0, mobile locators, and W3C Actions API.
@@ -61,6 +61,7 @@ ferroui-base = { workspace = true, optional = true }
 ferroui-controls = { workspace = true, optional = true }
 ferroui-inspect = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 getrandom = { workspace = true, optional = true }
@@ -86,4 +87,5 @@ ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 ferroui-headless.workspace = true
 ferroui-vello.workspace = true
+ferroui-platform-integration = { path = "../FerroUI.Platform.Integration", features = ["vello", "headless", "headless-harfbuzz"] }
 ferroui-themes-simple.workspace = true

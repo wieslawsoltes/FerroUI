@@ -30,7 +30,7 @@ pub fn graphite_metal_ownership_fixed() -> Option<bool> {
 /// the fix.
 #[cfg_attr(not(all(target_vendor = "apple", feature = "metal")), allow(dead_code))]
 pub(crate) fn report_once() {
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
     use std::sync::Once;
 
     if graphite_metal_ownership_fixed() != Some(false) {

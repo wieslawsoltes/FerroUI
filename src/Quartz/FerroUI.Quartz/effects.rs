@@ -1,7 +1,7 @@
 //! GPU filter layers. No effect reads canvas pixels back to the CPU.
 use super::*;
-use ferroui_base::media::{effects::IEffect, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
-use ferroui_base::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
+use ferroui_rendering_contracts::media::{effects::IEffect, ColorMatrix, ColorMatrixAlphaMode, ConvolveMatrix};
+use ferroui_rendering_contracts::rendering::composition::server::{LightSource, LIGHT_MAP_MAX_SCALE};
 
 // Repeated box shadows reuse their GPU-filtered image. Keys include all
 // geometry, transform, paint and surface dimensions; no canvas pixels enter
@@ -12,7 +12,7 @@ struct ShadowCache {
     bytes: usize,
     entries: Vec<(Vec<u64>, Rc<Bitmap>)>,
 }
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static BOX_SHADOWS: std::cell::RefCell<ShadowCache> = Default::default();
 }
 
@@ -27,12 +27,12 @@ pub(crate) fn trim_caches() {
 pub(super) enum Filter {
     None,
     Graph {
-        effect: ferroui_base::media::effects::ImmutableCustomEffect,
+        effect: ferroui_rendering_contracts::media::effects::ImmutableCustomEffect,
         bounds: Rect,
     },
     #[cfg(feature = "runtime-shaders")]
     Custom {
-        effect: ferroui_base::media::effects::ImmutableCustomEffect,
+        effect: ferroui_rendering_contracts::media::effects::ImmutableCustomEffect,
         area: Rect,
         scale: f32,
     },
@@ -177,7 +177,7 @@ fn sigma(radius: f64) -> f64 {
 impl IDrawingContextImplWithEffects for DrawingContext {
     fn push_effect(&mut self, bounds: Option<Rect>, effect: &dyn IEffect) {
         if let (Some(custom), Some(bounds)) = (effect.as_custom_effect(), bounds) {
-            if ferroui_base::rendering::composition::effects::push_custom_effect_graph(
+            if ferroui_rendering_contracts::rendering::composition::effects::push_custom_effect_graph(
                 self, custom, bounds,
             ) {
                 self.effects.push(State {
@@ -256,7 +256,7 @@ impl IDrawingContextImplWithEffects for DrawingContext {
             else {
                 unreachable!()
             };
-            ferroui_base::rendering::composition::effects::pop_custom_effect_graph(
+            ferroui_rendering_contracts::rendering::composition::effects::pop_custom_effect_graph(
                 self, &effect, bounds,
             );
         } else {

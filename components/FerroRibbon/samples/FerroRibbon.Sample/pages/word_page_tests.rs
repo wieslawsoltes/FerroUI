@@ -10,7 +10,7 @@ use ferroui_controls::{
     AppBuilder, Application, Border, Button, Control, ScrollViewer, TextBlock, Window,
 };
 use ferroui_desktop::AppBuilderDesktopExtensions;
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
     HeadlessWindowExtensions,
 };
@@ -355,7 +355,7 @@ fn word_compiled_runtime_class_and_settings_state_use_the_same_real_ribbon() {
 fn word_actual_keyboard_bold_executes_one_source_action_and_applies_formatting() {
     run(|| {
         use ferroui_base::input::{PhysicalKey, RawInputModifiers};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let settings = settings();
         let page = WordPage::new_with_settings(settings.clone());
         let w = mount(&page);
@@ -416,7 +416,7 @@ fn word_gallery_native_focus_previews_restores_and_commits_original_style() {
     run(|| {
         use ferroui_base::input::{KeyModifiers, NavigationMethod, PhysicalKey, RawInputModifiers};
         use ferroui_controls::automation::AutomationProperties;
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let page = WordPage::new_with_settings(settings());
         let w = mount(&page);
         w.set_width(2000.);
@@ -454,7 +454,7 @@ fn word_original_gallery_filter_selects_style_once_and_keeps_footer_identity() {
             metadata::MarkupDelegate,
         };
         use ferroui_controls::{StackPanel, TextBox, TopLevel};
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         use std::cell::Cell;
         let page = WordPage::new_with_settings(settings());
         let w = mount(&page);

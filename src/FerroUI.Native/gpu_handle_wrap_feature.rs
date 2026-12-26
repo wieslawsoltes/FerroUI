@@ -3,7 +3,7 @@
 //! one who imports may release its own at once.
 
 use crate::interop::*;
-use ferroui_base::platform::{
+use ferroui_graphics_contracts::platform::{
     IExternalObjectsHandleWrapRenderInterfaceContextFeature, IExternalObjectsWrappedGpuHandle, IPlatformHandle,
     KnownPlatformGraphicsExternalImageHandleTypes, KnownPlatformGraphicsExternalSemaphoreHandleTypes,
     PlatformGraphicsExternalImageProperties,
@@ -161,7 +161,7 @@ pub(crate) mod tests {
     // a memory management helper that is implemented here and records its
     // calls.
     use super::*;
-    use ferroui_base::platform::PlatformHandle;
+    use ferroui_windowing_contracts::platform::PlatformHandle;
     use std::cell::RefCell;
 
     pub(crate) type Log = Rc<RefCell<Vec<String>>>;

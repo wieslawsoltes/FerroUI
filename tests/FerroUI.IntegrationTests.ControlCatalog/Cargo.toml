@@ -17,6 +17,10 @@ headless = [
     "dep:ferroui-controls",
     "dep:ferroui-headless",
     "dep:ferroui-vello",
+    "dep:ferroui-platform-integration",
+    "ferroui-platform-integration/vello",
+    "ferroui-platform-integration/headless",
+    "ferroui-platform-integration/headless-harfbuzz",
 ]
 
 [[test]]
@@ -34,3 +38,4 @@ ferroui-base = { workspace = true, optional = true }
 ferroui-controls = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
+ferroui-platform-integration = { workspace = true, optional = true }

@@ -6,7 +6,7 @@ use crate::x11_focus_proxy::X11FocusProxy;
 use crate::x11_structs::{RevertTo, XEventName};
 use crate::x11_window::X11Window;
 use crate::xlib::{self, Atom, XEvent, XID};
-use ferroui_base::{PixelPoint, Point};
+use ferroui_geometry::{PixelPoint, Point};
 use std::cell::RefCell;
 use std::rc::Rc;
 

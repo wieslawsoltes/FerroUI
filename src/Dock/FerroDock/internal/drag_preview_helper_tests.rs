@@ -1,6 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Source preview mechanics on actual native windows, overlays and production model identities.
+use ferroui_base::media::MediaObjectExt;
 use super::*;
 use crate::controls::DocumentContentControl;
 use ferrodock_model::core::{DockFloatingWindowHostMode, DockRect, IFactory};
@@ -13,7 +14,7 @@ use ferroui_base::threading::CancellationToken;
 use ferroui_controls::{
     templates::FuncControlTemplate, AppBuilder, Application, Button, Canvas, ContentControl,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession, HeadlessWindowExtensions,
 };

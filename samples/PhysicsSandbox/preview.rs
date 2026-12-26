@@ -11,11 +11,11 @@ use ferroui_controls::{
     AppBuilder, Application, Canvas, CheckBox, ComboBox, ContentDialog, Control, Expander, ListBox,
     NumberBox, TextBox, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatform, FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions,
     HeadlessWindowExtensions,
 };
-use ferroui_skia::SkiaApplicationExtensions;
+use ferroui_platform_integration::SkiaApplicationExtensions;
 use ferroui_view::prelude::*;
 use std::error::Error;
 use std::time::Duration;

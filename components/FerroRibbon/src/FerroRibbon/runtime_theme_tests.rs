@@ -1,3 +1,4 @@
+use ferroui_base::media::MediaObjectExt;
 use crate::platform_settings;
 use crate::{
     tests::run,

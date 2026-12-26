@@ -21,15 +21,15 @@ use crate::gpu::{Gpu, PresentBlit};
 use crate::groups::GroupTree;
 use crate::notes;
 use crate::scene::SceneBuilder;
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
+use ferroui_rendering_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_rendering_contracts::platform::{
     IDrawingContextImpl, INativePlatformHandleSurface, IRenderTarget, PlatformRenderTargetState,
     RenderTargetDrawingContextProperties, RenderTargetError, RenderTargetProperties, RenderTargetSceneInfo,
 };
-use ferroui_base::rendering::composition::effects::{
+use ferroui_rendering_contracts::rendering::composition::effects::{
     effect_prewarm_all_effects_since, effect_prewarm_generation,
 };
-use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
+use ferroui_rendering_contracts::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyError};
 use progpu_native_sys::webgpu::*;
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};

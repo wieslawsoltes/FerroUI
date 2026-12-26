@@ -20,9 +20,13 @@ fn generated_functions_0() {
     assert!(unsafe { ferro_direct2d_device_generation(std::ptr::null_mut()) } < 0, "ferro_direct2d_device_generation");
     assert!(unsafe { ferro_direct2d_statistics(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_direct2d_statistics");
     assert!(unsafe { ferro_direct2d_statistics_view(std::ptr::null_mut()) } < 0, "ferro_direct2d_statistics_view");
-    assert!(unsafe { ferro_direct2_d_application_extensions_use_direct2d(0, std::ptr::null_mut()) } < 0, "ferro_direct2_d_application_extensions_use_direct2d");
     assert!(unsafe { ferro_direct2d_device_luid(std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_direct2d_device_luid");
     assert!(unsafe { ferro_direct2d_device_luid_view(std::ptr::null_mut()) } < 0, "ferro_direct2d_device_luid_view");
+    assert!(unsafe { ferro_direct2d_lease_d3d11_texture_handle(0, std::ptr::null_mut()) } < 0, "ferro_direct2d_lease_d3d11_texture_handle");
+    let status: FerroStatus = ferro_direct2_d_platform_initialize();
+    assert!(status <= 0, "ferro_direct2_d_platform_initialize");
+    let status: FerroStatus = ferro_direct2_d_platform_initialize_text_shaping();
+    assert!(status <= 0, "ferro_direct2_d_platform_initialize_text_shaping");
     assert!(unsafe { ferro_direct2_d_render_interface_new(std::ptr::null_mut()) } < 0, "ferro_direct2_d_render_interface_new");
     assert!(unsafe { ferro_direct2_d_render_interface_create_standalone(std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_direct2_d_render_interface_create_standalone");
 }

@@ -8,9 +8,11 @@
 //! opaque scanout, cooperative `presentsWithTransaction` rotation/resize synchronization, and
 //! background/foreground lifecycle pause/resume handling).
 
-use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext};
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelSize};
+use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
+use ferroui_graphics_contracts::platform::{IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_platform_core::IOptionalFeatureProvider;
+use ferroui_geometry::PixelSize;
+use ferroui_platform_core::{FerroLocator, LocatorExtensions};
 use ferroui_dawn::{
     DawnBackendType, DawnCompositeAlphaMode, DawnError, DawnOffscreenTexture, DawnOptions, DawnPlatformGraphics,
     DawnPlatformSpecificOptions, DawnPresentMode, DawnStatus, DawnSurfaceAcquireError, DawnSurfaceConfiguration,
@@ -766,7 +768,7 @@ fn is_main_thread() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ferroui_base::reactive::Disposable;
+    use ferroui_platform_core::Disposable;
     use ferroui_dawn::{DawnAdapterInfo, IDawnDevice};
 
     struct StubIosDevice {
@@ -805,7 +807,7 @@ mod tests {
         fn is_lost(&self) -> bool {
             self.lost.load(Ordering::Acquire)
         }
-        fn lock(&self) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+        fn lock(&self) -> Rc<dyn ferroui_platform_core::IDisposable> {
             Disposable::empty()
         }
         fn dispose(&self) {

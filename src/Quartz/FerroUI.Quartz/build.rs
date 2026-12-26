@@ -1,7 +1,7 @@
 fn main() {
     println!("cargo:rerun-if-changed=native.m");
     println!("cargo:rustc-check-cfg=cfg(ferro_memory_diagnostics)");
-    if std::env::var_os("DEP_FERROUI_BASE_XAML_MEMORY_DIAGNOSTICS").is_some() {
+    if std::env::var_os("DEP_FERROUI_RENDERING_CONTRACTS_MEMORY_DIAGNOSTICS").is_some() {
         println!("cargo:rustc-cfg=ferro_memory_diagnostics");
     }
     let os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();

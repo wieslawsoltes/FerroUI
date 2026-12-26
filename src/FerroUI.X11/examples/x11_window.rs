@@ -120,12 +120,13 @@ mod app {
     use ferroui_controls::{
         AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Control, NewApplication, Window,
     };
-    use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-    use ferroui_skia::SkiaApplicationExtensions;
+    use ferroui_platform_integration::{
+        FerroX11PlatformExtensions, HarfBuzzApplicationExtensions, SkiaApplicationExtensions,
+    };
     use ferroui_themes_simple::SimpleTheme;
     use ferroui_x11::x11_structs::{EventMask, XEventName};
     use ferroui_x11::xlib;
-    use ferroui_x11::{FerroX11Platform, FerroX11PlatformExtensions, X11PlatformOptions, X11RenderingMode};
+    use ferroui_x11::{FerroX11Platform, X11PlatformOptions, X11RenderingMode};
     use std::cell::{Cell, RefCell};
     use std::process::ExitCode;
     use std::rc::Rc;
@@ -1073,10 +1074,7 @@ mod app {
     mod smoke {
         use super::*;
         use ferroui_base::input::platform::ClipboardExtensions;
-        use ferroui_base::input::raw::{
-            IRawInputEventArgs, RawKeyEventArgs, RawKeyEventType, RawMouseWheelEventArgs, RawPointerEventArgs,
-            RawPointerEventType, RawTextInputEventArgs,
-        };
+        use ferroui_base::input::raw::{RawKeyEventType, RawPointerEventType};
         use ferroui_base::input::text_input::ITextInputMethodImpl;
         use ferroui_base::input::{DragDropEffects, Key};
         use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
@@ -1780,20 +1778,19 @@ mod app {
             Text(String),
         }
 
-        fn record(args: &Rc<dyn IRawInputEventArgs>) -> Option<Recorded> {
-            if let Some(wheel) = args.downcast_ref::<RawMouseWheelEventArgs>() {
-                return Some(Recorded::Wheel(wheel.delta()));
+        fn record(args: &ferroui_base::input::raw::PlatformRawInputEvent) -> Option<Recorded> {
+            use ferroui_base::input::raw::PlatformRawInputEventKind;
+            match args.kind() {
+                PlatformRawInputEventKind::Wheel(wheel) => Some(Recorded::Wheel(wheel.delta)),
+                PlatformRawInputEventKind::Pointer(pointer) => {
+                    Some(Recorded::Pointer(pointer.event_type, pointer.point.position))
+                }
+                PlatformRawInputEventKind::Key(key) => {
+                    Some(Recorded::Key(key.event_type, key.key, key.key_symbol.clone()))
+                }
+                PlatformRawInputEventKind::Text(text) => Some(Recorded::Text(text.text.clone())),
+                _ => None,
             }
-            if let Some(pointer) = args.downcast_ref::<RawPointerEventArgs>() {
-                return Some(Recorded::Pointer(pointer.type_(), pointer.position()));
-            }
-            if let Some(key) = args.downcast_ref::<RawKeyEventArgs>() {
-                return Some(Recorded::Key(key.type_(), key.key(), key.key_symbol()));
-            }
-            if let Some(text) = args.downcast_ref::<RawTextInputEventArgs>() {
-                return Some(Recorded::Text(text.text().to_string()));
-            }
-            None
         }
 
         /// Input from the server's side: every step is synthesized with
@@ -1825,7 +1822,7 @@ mod app {
             {
                 let log = log.clone();
                 let framework_input = framework_input.clone();
-                window_impl.set_input(Some(Rc::new(move |args: Rc<dyn IRawInputEventArgs>| {
+                window_impl.set_input(Some(Rc::new(move |args: Rc<ferroui_base::input::raw::PlatformRawInputEvent>| {
                     if let Some(recorded) = record(&args) {
                         log.borrow_mut().push(recorded);
                     }
@@ -2474,7 +2471,7 @@ mod app {
             use ferroui_controls::platform::{
                 INativeControlHostImpl, IPlatformHandle, IPlatformLifetimeEventsImpl, PlatformHandle,
             };
-            use ferroui_x11::XEmbedPlug;
+            use ferroui_platform_integration::XEmbedPlug;
 
             let info = platform.info();
             let display = info.display();
@@ -3249,7 +3246,7 @@ mod app {
             {
                 let log = log.clone();
                 let framework_input = framework_input.clone();
-                window_impl.set_input(Some(Rc::new(move |args: Rc<dyn IRawInputEventArgs>| {
+                window_impl.set_input(Some(Rc::new(move |args: Rc<ferroui_base::input::raw::PlatformRawInputEvent>| {
                     if let Some(recorded) = record(&args) {
                         log.borrow_mut().push(recorded);
                     }

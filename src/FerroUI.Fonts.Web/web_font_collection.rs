@@ -1436,7 +1436,7 @@ mod tests {
     }
 
     fn inter() -> Vec<u8> {
-        font("FerroUI.Base/test_assets/fonts/Inter-Regular.ttf")
+        font("FerroUI.Rendering.Contracts/test_assets/fonts/Inter-Regular.ttf")
     }
 
     type Pending = Rc<RefCell<Vec<(String, Box<dyn FnOnce(FontFetchResult)>)>>>;
@@ -1698,7 +1698,7 @@ mod tests {
         let harness = Harness::new();
         harness.collection.add_style_sheet("@font-face { font-family: V; src: url(v.ttf); font-weight: 100 900 }");
         harness.lookup("V");
-        let bytes = font("FerroUI.Base/test_assets/fonts/InterVariable.ttf");
+        let bytes = font("FerroUI.Rendering.Contracts/test_assets/fonts/InterVariable.ttf");
         harness.finish(&HashMap::from([("v.ttf", Ok(bytes))]));
         let regular = lookup_with(&harness, "V", FontStyle::Normal, 400).unwrap();
         let bold = lookup_with(&harness, "V", FontStyle::Normal, 700).unwrap();

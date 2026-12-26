@@ -6,7 +6,10 @@ export async function iosNativeWorkspace(workspace, toolkit, device) {
     const target = device ? 'aarch64-apple-ios' : process.arch === 'arm64' ? 'aarch64-apple-ios-sim' : 'x86_64-apple-ios';
     await writeNativeMobileApp(workspace, toolkit, {
         name, kind: 'bin',
-        platform: { 'ferroui-ios': ['src/iOS/FerroUI.iOS', ['quartz-metal'], false] },
+        platform: {
+            'ferroui-ios': ['src/iOS/FerroUI.iOS', [], false],
+            'ferroui-platform-integration': ['src/FerroUI.Platform.Integration', ['ios-quartz-metal'], false],
+        },
         example: 'src/iOS/FerroUI.iOS/examples/simulator_inspector.rs',
         subtitle: 'TextBlock { text: "Renewal queue", foreground: "#214B40", font_size: 19.0 }',
         profile: ['[profile.dev]', 'debug = 1'],

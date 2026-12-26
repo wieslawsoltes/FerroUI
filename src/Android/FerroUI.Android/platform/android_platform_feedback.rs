@@ -11,7 +11,7 @@
 //! `View.playSoundEffect(SoundEffectConstants.CLICK)`, which follows the touch sounds setting, as
 //! the buttons of the platform do.
 
-use ferroui_controls::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
+use ferroui_windowing_contracts::platform::{FeedbackAction, FeedbackType, IPlatformFeedback};
 
 /// `SoundEffectConstants.CLICK`.
 pub(crate) const SOUND_EFFECT_CLICK: i32 = 0;

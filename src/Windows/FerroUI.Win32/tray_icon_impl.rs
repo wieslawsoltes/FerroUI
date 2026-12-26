@@ -37,58 +37,60 @@ pub(crate) fn tray_mouse_action(l_param: isize) -> TrayMouseAction {
     }
 }
 
+/// Hook invoked when a Win32 tray icon is right-clicked and has an exported menu model.
+///
+/// Windows tray icons do not have a built-in native menu presenter; UI layers such as
+/// `ferroui-platform-integration` register a presenter that displays the menu in a popup window.
 #[cfg(windows)]
-pub(crate) use imp::TrayIconImpl;
+pub trait ITrayIconMenuPresenter: 'static {
+    fn show_menu(
+        &self,
+        menu: std::rc::Rc<dyn ferroui_windowing_contracts::menu::INativeMenuModel>,
+        tooltip_text: Option<&str>,
+        screen_position: ferroui_geometry::PixelPoint,
+    );
+}
+
+#[cfg(windows)]
+pub use imp::{register_tray_icon_menu_presenter, TrayIconImpl};
 
 #[cfg(windows)]
 mod imp {
     use super::*;
     use crate::icon_impl::IconImpl;
     use crate::interop::unmanaged_methods::{
-        change_window_message_filter_ex, get_cursor_pos, get_dpi_for_monitor, get_dpi_for_monitor_available, monitor_from_point,
-        register_window_message, sh_app_bar_message, shell_notify_icon, AppBarMessage, MessageFilterFlag, APPBARDATA, MONITOR,
-        MONITOR_DPI_TYPE, NIF, NIM, NOTIFYICONDATA, POINT,
+        change_window_message_filter_ex, get_cursor_pos, get_dpi_for_monitor, get_dpi_for_monitor_available,
+        monitor_from_point, register_window_message, sh_app_bar_message, shell_notify_icon, AppBarMessage,
+        MessageFilterFlag, APPBARDATA, MONITOR, MONITOR_DPI_TYPE, NIF, NIM, NOTIFYICONDATA, POINT,
     };
     use crate::interop::win32_icon::Win32Icon;
     use crate::win32_native_to_managed_menu_exporter::Win32NativeToManagedMenuExporter;
     use crate::win32_platform::Win32Platform;
-    use ferroui_base::input::InputElementImpl;
-    use ferroui_base::interactivity::InteractiveImpl;
-    use ferroui_base::layout::{LayoutableImpl, LayoutableImplExt};
-    use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::media::imaging::WriteableBitmap;
-    use ferroui_base::platform::{AlphaFormat, PixelFormat};
-    use ferroui_base::reactive::{IDisposable, Subscription};
-    use ferroui_base::{
-        ferro_class, ferro_impl_classes, instantiate, BoxedValue, FerroObjectImpl, PixelPoint, PixelSize, Point, Rect, Ref,
-        Size, StaticType, StyledElementImpl, TypeInfo, Vector, VisualImpl, WeakRef,
-    };
-    use ferroui_controls::generators::RecycleKey;
-    use ferroui_controls::platform::{INativeMenuExporter, ITrayIconImpl, IWindowIconImpl};
-    use ferroui_controls::primitives::popup_positioning::{
-        IManagedPopupPositionerPopup, IPopupPositioner, ManagedPopupPositioner, ManagedPopupPositionerScreenInfo, PopupAnchor,
-        PopupGravity, PopupPositionerConstraintAdjustment, PopupPositionerParameters,
-    };
-    use ferroui_controls::primitives::{SelectingItemsControlImpl, TemplatedControlImpl};
-    use ferroui_controls::{
-        create_container_for_native_item, ContentControlImpl, Control, ControlImpl, ItemsControlImpl, ItemsControlImplExt,
-        ItemsSource, MenuBaseImpl,
-        MenuFlyoutPresenter, SizeToContent, TopLevelImpl, TopLevelImplExt, Window, WindowBaseImpl, WindowDecorations, WindowImpl,
-        WindowResizeReason, WindowTransparencyLevel, WindowTransparencyLevelCollection,
-    };
+    use ferroui_geometry::{PixelPoint, PixelSize, Vector};
+    use ferroui_graphics_contracts::platform::{AlphaFormat, PixelFormat};
+    use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+    use ferroui_platform_core::IDisposable;
+    use ferroui_rendering_contracts::media::imaging::WriteableBitmap;
+    use ferroui_windowing_contracts::platform::{INativeMenuExporter, ITrayIconImpl, IWindowIconImpl};
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
     use std::rc::{Rc, Weak};
 
-    ferroui_base::ferro_thread_local! {
+    ferroui_platform_core::ferro_thread_local! {
         static EMPTY_ICON: RefCell<Option<Rc<Win32Icon>>> = const { RefCell::new(None) };
         static NEXT_UNIQUE_ID: Cell<i32> = const { Cell::new(0) };
         static TASK_BAR_MONITOR: Cell<isize> = const { Cell::new(0) };
         static TRAY_ICONS: RefCell<HashMap<i32, Weak<TrayIconImpl>>> = RefCell::new(HashMap::new());
         static WM_TASKBARCREATED: u32 = register_window_message("TaskbarCreated");
+        static MENU_PRESENTER: RefCell<Option<Rc<dyn ITrayIconMenuPresenter>>> = const { RefCell::new(None) };
     }
 
-    pub(crate) struct TrayIconImpl {
+    /// Registers the presenter used to display a tray icon's context menu on right-click.
+    pub fn register_tray_icon_menu_presenter(presenter: Option<Rc<dyn ITrayIconMenuPresenter>>) {
+        MENU_PRESENTER.with(|slot| *slot.borrow_mut() = presenter);
+    }
+
+    pub struct TrayIconImpl {
         unique_id: i32,
         icon_added: Cell<bool>,
         icon_impl: RefCell<Option<Rc<IconImpl>>>,
@@ -102,7 +104,11 @@ mod imp {
 
     impl TrayIconImpl {
         pub(crate) fn change_window_message_filter(hwnd: isize) {
-            change_window_message_filter_ex(hwnd, WM_TASKBARCREATED.with(|message| *message), MessageFilterFlag::MSGFLT_ALLOW);
+            change_window_message_filter_ex(
+                hwnd,
+                WM_TASKBARCREATED.with(|message| *message),
+                MessageFilterFlag::MSGFLT_ALLOW,
+            );
         }
 
         pub(crate) fn new() -> Rc<Self> {
@@ -194,7 +200,8 @@ mod imp {
                 }
             }
 
-            let mut icon_data = NOTIFYICONDATA { h_wnd: Win32Platform::instance().handle(), u_id: self.unique_id, ..Default::default() };
+            let mut icon_data =
+                NOTIFYICONDATA { h_wnd: Win32Platform::instance().handle(), u_id: self.unique_id, ..Default::default() };
 
             if !remove {
                 icon_data.u_flags = (NIF::TIP | NIF::MESSAGE | NIF::ICON).bits();
@@ -278,28 +285,14 @@ mod imp {
             let Some(menu) = self.exporter.get_native_menu() else {
                 return;
             };
-            let items = menu.items();
-            if items.count() == 0 {
+            if menu.items().is_empty() {
                 return;
             }
-
-            let tray_menu = TrayPopupRoot::new();
-            tray_menu.set_name(Some(format!("FerroTrayPopupRoot_{}", self.tooltip_text.borrow().as_deref().unwrap_or(""))));
-            tray_menu.set_window_decorations(WindowDecorations::None);
-            tray_menu.set_size_to_content(SizeToContent::WIDTH_AND_HEIGHT);
-            tray_menu.set_background(None);
-            tray_menu.set_transparency_level_hint(WindowTransparencyLevelCollection::new(vec![
-                WindowTransparencyLevel::transparent(),
-            ]));
-            let presenter = TrayIconMenuFlyoutPresenter::new();
-            presenter.set_items_source(Some(ItemsSource::from(Rc::new(items))));
-            tray_menu.set_content(Some(Control::boxed(presenter)));
-
+            let Some(presenter) = MENU_PRESENTER.with(|slot| slot.borrow().clone()) else {
+                return;
+            };
             let pt = get_cursor_pos();
-
-            tray_menu.set_position(PixelPoint::new(pt.x, pt.y));
-
-            tray_menu.show();
+            presenter.show_menu(menu, self.tooltip_text.borrow().as_deref(), PixelPoint::new(pt.x, pt.y));
         }
 
         fn dispose_core(&self) {
@@ -364,205 +357,6 @@ mod imp {
             if !self.disposed_value.get() && Win32Platform::try_instance().is_some() {
                 self.dispose_core();
             }
-        }
-    }
-
-    // ---- the presenter of the menu -------------------------------------
-
-    #[repr(C)]
-    struct TrayIconMenuFlyoutPresenter {
-        base: MenuFlyoutPresenter,
-    }
-
-    ferro_class!(TrayIconMenuFlyoutPresenter: MenuFlyoutPresenter);
-
-    ferro_impl_classes!(
-        TrayIconMenuFlyoutPresenter: FerroObjectImpl,
-        VisualImpl,
-        LayoutableImpl,
-        InteractiveImpl,
-        InputElementImpl,
-        ControlImpl,
-        TemplatedControlImpl,
-        SelectingItemsControlImpl
-    );
-
-    impl TrayIconMenuFlyoutPresenter {
-        fn new() -> Ref<Self> {
-            instantiate!(Self { base: MenuFlyoutPresenter::construct() })
-        }
-    }
-
-    impl StyledElementImpl for TrayIconMenuFlyoutPresenter {
-        fn style_key_override(_this: &Self) -> &'static TypeInfo {
-            <MenuFlyoutPresenter as StaticType>::TYPE
-        }
-    }
-
-    impl MenuBaseImpl for TrayIconMenuFlyoutPresenter {
-        fn close(this: &Self) {
-            // DefaultMenuInteractionHandler calls this
-            let host = this.find_logical_ancestor_of_type::<TrayPopupRoot>(false);
-            if let Some(host) = host {
-                this.set_selected_index(-1);
-                host.close();
-            }
-        }
-    }
-
-    impl ItemsControlImpl for TrayIconMenuFlyoutPresenter {
-        fn create_container_for_item_override(
-            this: &Self,
-            item: &Option<BoxedValue>,
-            index: i32,
-            recycle_key: Option<RecycleKey>,
-        ) -> Ref<Control> {
-            create_container_for_native_item(item, index, recycle_key.clone())
-                .unwrap_or_else(|| Self::parent_create_container_for_item_override(this, item, index, recycle_key))
-        }
-    }
-
-    // ---- the window of the menu ----------------------------------------
-
-    #[repr(C)]
-    struct TrayPopupRoot {
-        base: Window,
-        positioner: ManagedPopupPositioner,
-        positioner_helper: Rc<TrayIconManagedPopupPositionerPopupImplHelper>,
-        deactivated: RefCell<Option<Subscription>>,
-    }
-
-    ferro_class!(TrayPopupRoot: Window);
-
-    ferro_impl_classes!(
-        TrayPopupRoot: FerroObjectImpl,
-        StyledElementImpl,
-        VisualImpl,
-        InteractiveImpl,
-        InputElementImpl,
-        ControlImpl,
-        TemplatedControlImpl,
-        ContentControlImpl,
-        WindowBaseImpl,
-        WindowImpl
-    );
-
-    impl TrayPopupRoot {
-        fn new() -> Ref<Self> {
-            let positioner_helper = Rc::new(TrayIconManagedPopupPositionerPopupImplHelper::new());
-            let this = instantiate!(Self {
-                base: Window::construct(ferroui_controls::platform::PlatformManager::create_window()),
-                positioner: ManagedPopupPositioner::new(positioner_helper.clone()),
-                positioner_helper,
-                deactivated: RefCell::new(None),
-            });
-            *this.positioner_helper.target.borrow_mut() = Some(this.downgrade());
-            this.set_topmost(true);
-
-            let weak = this.downgrade();
-            *this.deactivated.borrow_mut() = Some(this.deactivated(move || {
-                if let Some(this) = weak.upgrade() {
-                    this.tray_popup_root_deactivated();
-                }
-            }));
-
-            this.set_show_in_taskbar(false);
-
-            this.set_show_activated(true);
-
-            this
-        }
-
-        fn tray_popup_root_deactivated(&self) {
-            self.close();
-        }
-
-        fn move_resize(&self, position: PixelPoint, size: Size, _scaling: f64) {
-            if let Some(platform_impl) = Window::platform_impl(self) {
-                platform_impl.move_(position);
-                platform_impl.resize(size, WindowResizeReason::Layout);
-            }
-        }
-    }
-
-    impl TopLevelImpl for TrayPopupRoot {
-        fn on_closed(this: &Self) {
-            Self::parent_on_closed(this);
-            if let Some(deactivated) = this.deactivated.borrow_mut().take() {
-                deactivated.dispose();
-            }
-            this.positioner_helper.dispose();
-        }
-    }
-
-    impl LayoutableImpl for TrayPopupRoot {
-        fn arrange_core(this: &Self, final_rect: Rect) {
-            Self::parent_arrange_core(this, final_rect);
-
-            let scaling = this.screens().primary().map_or(1.0, |screen| screen.scaling());
-            let mut parameters = PopupPositionerParameters::default();
-            parameters.set_anchor(PopupAnchor::TOP_LEFT);
-            parameters.set_gravity(PopupGravity::BOTTOM_RIGHT);
-            parameters.anchor_rectangle = Rect::from_position_size(this.position().to_point(scaling), Size::new(1.0, 1.0));
-            parameters.size = final_rect.size();
-            parameters.constraint_adjustment =
-                PopupPositionerConstraintAdjustment::FLIP_X | PopupPositionerConstraintAdjustment::FLIP_Y;
-            this.positioner.update(parameters);
-        }
-    }
-
-    struct TrayIconManagedPopupPositionerPopupImplHelper {
-        /// The window the helper moves; the reference gives the helper a
-        /// delegate of the window, which here is found through a weak
-        /// reference set once the window exists.
-        target: RefCell<Option<WeakRef<TrayPopupRoot>>>,
-        hidden_window: Ref<Window>,
-    }
-
-    impl TrayIconManagedPopupPositionerPopupImplHelper {
-        fn new() -> Self {
-            Self { target: RefCell::new(None), hidden_window: Window::new() }
-        }
-
-        fn dispose(&self) {
-            self.hidden_window.close();
-        }
-    }
-
-    impl IManagedPopupPositionerPopup for TrayIconManagedPopupPositionerPopupImplHelper {
-        fn screens(&self) -> Vec<ManagedPopupPositionerScreenInfo> {
-            self.hidden_window
-                .screens()
-                .all()
-                .iter()
-                .map(|s| ManagedPopupPositionerScreenInfo::new(s.bounds().to_rect(1.0), s.bounds().to_rect(1.0)))
-                .collect()
-        }
-
-        fn parent_client_area_screen_geometry(&self) -> Rect {
-            if let Some(screen) = self.hidden_window.screens().primary() {
-                let bounds = screen.bounds();
-                let point = bounds.top_left();
-                let size = bounds.size();
-                return Rect::new(
-                    f64::from(point.x),
-                    f64::from(point.y),
-                    f64::from(size.width) * screen.scaling(),
-                    f64::from(size.height) * screen.scaling(),
-                );
-            }
-            Rect::default()
-        }
-
-        fn move_and_resize(&self, device_point: Point, virtual_size: Size) {
-            let target = self.target.borrow().as_ref().and_then(WeakRef::upgrade);
-            if let Some(target) = target {
-                target.move_resize(PixelPoint::new(device_point.x as i32, device_point.y as i32), virtual_size, self.scaling());
-            }
-        }
-
-        fn scaling(&self) -> f64 {
-            self.hidden_window.screens().primary().map_or(1.0, |screen| screen.scaling())
         }
     }
 }

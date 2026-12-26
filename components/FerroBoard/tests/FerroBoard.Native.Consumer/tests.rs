@@ -16,7 +16,7 @@ use ferroboard_core::{
 };
 use ferroui_base::{BoxedValue, Ref, metadata::from_markup_value, threading::Dispatcher};
 use ferroui_controls::{AppBuilder, Application, CheckBox, StackPanel, TextBlock, TextBox};
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, HeadlessUnitTestSession,
 };
 use ferroui_system::{events::Event, threading::CancellationToken};
@@ -594,7 +594,7 @@ fn independent_rendered_quick_action_pointer_and_automation_preserve_native_focu
                 provider::IInvokeProvider,
             },
         };
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         use std::cell::Cell;
 
         fn find_action(root: Ref<Visual>) -> Ref<TouchButton> {

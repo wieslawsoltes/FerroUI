@@ -512,8 +512,8 @@ impl Gpu {
         }
     }
 
-    pub(crate) fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
-        use ferroui_base::platform::MemoryTrimLevel;
+    pub(crate) fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
+        use ferroui_rendering_contracts::platform::MemoryTrimLevel;
         self.reclaim_retired_bitmaps();
         match level {
             MemoryTrimLevel::Idle => {
@@ -804,7 +804,7 @@ impl Gpu {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     // ManuallyDrop: wgpu-core's internal LockTrace uses its own thread_local; dropping wgpu
     // buffers/textures during TLS teardown can run after wgpu-core's TLS is destroyed and abort.
     static DEFAULT: std::mem::ManuallyDrop<RefCell<Option<Option<Rc<Gpu>>>>> =

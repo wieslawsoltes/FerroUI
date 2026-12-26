@@ -68,7 +68,6 @@ use crate::utilities::number_format::{
 use crate::animation::SignedDuration;
 use crate::utilities::{CultureInfo, DateTime, DateTimeOffset, Decimal, NumberFormatInfo};
 use crate::{BoxedValue, DoNothingType, UnsetValueType};
-use std::fmt;
 
 /// An argument of a composite format operation.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -105,32 +104,7 @@ pub enum FormatArg<'a> {
     TimeSpan(SignedDuration),
 }
 
-/// The error of a composite format operation: the equivalent of the format
-/// exception of the managed runtime.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum FormatError {
-    /// The composite format string is malformed: unbalanced braces or a
-    /// malformed format item.
-    InvalidFormat,
-    /// A format item refers to an argument that does not exist.
-    IndexOutOfRange,
-    /// A numeric format string is not valid for the argument.
-    InvalidFormatSpecifier,
-}
-
-impl fmt::Display for FormatError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            FormatError::InvalidFormat => "Input string was not in a correct format.",
-            FormatError::IndexOutOfRange => {
-                "Index (zero based) must be greater than or equal to zero and less than the size of the argument list."
-            }
-            FormatError::InvalidFormatSpecifier => "Format specifier was invalid.",
-        })
-    }
-}
-
-impl std::error::Error for FormatError {}
+pub use ferroui_platform_core::utilities::composite_format_error::FormatError;
 
 const INDEX_LIMIT: usize = 1_000_000;
 const WIDTH_LIMIT: usize = 1_000_000;

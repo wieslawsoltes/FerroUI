@@ -21,7 +21,8 @@ use ferroui_linuxframebuffer::input::ev_dev::{EvDevBackend, EvDevDeviceDescripti
 use ferroui_linuxframebuffer::input::lib_input::{LibInputBackend, LibInputBackendOptions};
 use ferroui_linuxframebuffer::input::{null_input::NullInputBackend, IInputBackend};
 use ferroui_linuxframebuffer::output::{DrmCard, DrmConnector, DrmModeInfo, DrmOutput, DrmResources, FbDevOutputOptions, FbdevFrames, FbdevOutput, IOutputBackend};
-use ferroui_linuxframebuffer::{DrmConnectorType, DrmOutputOptions, LinuxFramebufferLifetime, LinuxFramebufferPlatformExtensions};
+use ferroui_linuxframebuffer::{DrmConnectorType, DrmOutputOptions};
+use ferroui_platform_integration::linuxframebuffer::{LinuxFramebufferLifetime, LinuxFramebufferPlatformExtensions};
 use std::ffi::{c_char, c_void};
 use std::io::{Error, ErrorKind};
 use std::mem::ManuallyDrop;

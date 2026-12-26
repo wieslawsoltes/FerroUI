@@ -34,7 +34,7 @@ fn rail(p: &ShellPage, key: &str) -> Ref<RibbonToggleButton> {
 #[cfg(windows)]
 #[test]
 fn floating_cad_panel_keeps_the_winui_measure_budget_at_125_percent() {
-    use ferroui_headless::HeadlessWindowExtensions;
+    use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 
     run(|| {
         let shell = ShellPage::new_with_settings(settings());
@@ -153,7 +153,7 @@ fn cad_collapsed_group_caption_inherits_winui_variable_font() {
 #[test]
 fn cad_slide_out_matches_winui_footer_and_row_heights_at_125_percent() {
     use ferroui_controls::{Border, Grid, StackPanel};
-    use ferroui_headless::HeadlessWindowExtensions;
+    use ferroui_platform_integration::headless::HeadlessWindowExtensions;
 
     run(|| {
         let shell = ShellPage::new_with_settings(settings());
@@ -484,7 +484,7 @@ fn shell_pointer_keyboard_settings_and_cached_cad_floating_panel_interact() {
             input::{MouseButton, PhysicalKey, RawInputModifiers},
         };
         use ferroui_controls::ComboBox;
-        use ferroui_headless::HeadlessWindowExtensions;
+        use ferroui_platform_integration::headless::HeadlessWindowExtensions;
         let s = settings();
         let p = ShellPage::new_with_settings(s.clone());
         let w = mount(&p);

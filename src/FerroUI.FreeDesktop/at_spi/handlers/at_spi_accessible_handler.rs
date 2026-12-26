@@ -27,7 +27,10 @@ impl AtSpiAccessibleHandler {
 
     /// The extended description (AutomationProperties.FullDescription), else the help text.
     pub(crate) fn description(node: &AtSpiNode) -> String {
-        node.peer().get_full_description().unwrap_or_else(|| node.peer().get_help_text())
+        node.peer()
+            .full_description()
+            .or_else(|| node.peer().help_text())
+            .unwrap_or_default()
     }
 
     pub(crate) fn child_count(node: &AtSpiNode) -> i32 {
@@ -39,18 +42,18 @@ impl AtSpiAccessibleHandler {
     }
 
     pub(crate) fn accessible_id(node: &AtSpiNode) -> String {
-        node.peer().get_automation_id().unwrap_or_default()
+        node.peer().automation_id().unwrap_or_default()
     }
 
     pub(crate) fn help_text(node: &AtSpiNode) -> String {
-        node.peer().get_help_text()
+        node.peer().help_text().unwrap_or_default()
     }
 
     /// The name of the role; for a landmark, the name the application gives it
     /// (AutomationProperties.LocalizedLandmarkType).
     pub(crate) fn get_localized_role_name_async(node: &AtSpiNode) -> String {
         let peer = node.peer();
-        match peer.get_landmark_type().and_then(|_| peer.get_localized_landmark_type()) {
+        match peer.landmark_type().and_then(|_| peer.localized_landmark_type()) {
             Some(name) => name,
             None => Self::get_role_name_async(node).to_owned(),
         }
@@ -65,7 +68,7 @@ impl AtSpiAccessibleHandler {
     }
 
     pub(crate) fn name(node: &AtSpiNode) -> String {
-        AtSpiNode::get_accessible_name(node.peer())
+        AtSpiNode::get_accessible_name(&**node.peer())
     }
 
     pub(crate) fn parent(server: &AtSpiServer, node: &Rc<AtSpiNode>) -> AtSpiObjectReference {
@@ -105,8 +108,8 @@ impl AtSpiAccessibleHandler {
     pub(crate) fn get_relation_set_async(server: &AtSpiServer, node: &AtSpiNode) -> Vec<AtSpiRelationEntry> {
         let mut relations = Vec::new();
 
-        if let Some(labeled_by) = node.peer().get_labeled_by() {
-            if let Some(label_node) = server.try_get_attached_node(Some(&labeled_by)) {
+        if let Some(labeled_by) = node.peer().labeled_by() {
+            if let Some(label_node) = server.try_get_attached_node(Some(&*labeled_by)) {
                 // Relation type 2 = LABELLED_BY
                 relations.push((2u32, vec![server.get_reference(Some(&label_node)).to_wire()]));
             }
@@ -116,11 +119,11 @@ impl AtSpiAccessibleHandler {
     }
 
     pub(crate) fn get_role_async(node: &AtSpiNode) -> u32 {
-        AtSpiNode::to_at_spi_role(node.peer().get_automation_control_type(), Some(node.peer())) as u32
+        AtSpiNode::to_at_spi_role(node.peer().role(), Some(&**node.peer())) as u32
     }
 
     pub(crate) fn get_role_name_async(node: &AtSpiNode) -> &'static str {
-        let role = AtSpiNode::to_at_spi_role(node.peer().get_automation_control_type(), Some(node.peer()));
+        let role = AtSpiNode::to_at_spi_role(node.peer().role(), Some(&**node.peer()));
         AtSpiNode::to_at_spi_role_name(role)
     }
 

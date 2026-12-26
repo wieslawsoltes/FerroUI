@@ -11,23 +11,25 @@ use crate::gpu_handle_wrap_feature::GpuHandleWrapFeature;
 use crate::helpers::ComResultExt;
 use crate::interop::*;
 use crate::top_level_impl::SurfaceTopLevel;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
-use ferroui_base::platform::{
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_graphics_contracts::surfaces::{IPlatformRenderSurface, IPlatformRenderSurfaceRenderTarget};
+use ferroui_graphics_contracts::platform::{
     IExternalObjectsHandleWrapRenderInterfaceContextFeature, IOptionalFeatureProvider, IPlatformGraphics,
     IPlatformGraphicsContext, IPlatformHandle, LeasedPlatformHandle, KnownPlatformGraphicsExternalImageHandleTypes,
     KnownPlatformGraphicsExternalSemaphoreHandleTypes, PlatformGraphicsContextLostError,
     PlatformGraphicsExternalImageFormat, PlatformGraphicsExternalImageProperties, PlatformRenderTargetState,
     RenderTargetSceneInfo,
 };
-use ferroui_base::reactive::IDisposable;
-use ferroui_base::rendering::composition::{CompositionGpuImportedImageSynchronizationCapabilities, frames::{FrameLease, FrameError, GpuCompletion}};
+use ferroui_platform_core::IDisposable;
+use ferroui_graphics_contracts::frames::{FrameError, FrameLease, GpuCompletion};
+use ferroui_graphics_contracts::CompositionGpuImportedImageSynchronizationCapabilities;
 use ferroui_opengl::SharedGlTextureRetirementQueue;
 use std::sync::atomic::{AtomicU64, Ordering};
 static NEXT_FRAME_CONTEXT: AtomicU64 = AtomicU64::new(1 << 40);
 static NEXT_FRAME_GENERATION: AtomicU64 = AtomicU64::new(1);
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{PixelSize, RenderTargetNotReadyError};
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_geometry::{PixelSize};
+use ferroui_graphics_contracts::RenderTargetNotReadyError;
 use ferroui_microcom::{ComPtr, HResult, IUnknown};
 use ferroui_opengl::gl_consts::*;
 use ferroui_opengl::surfaces::{IGlPlatformSurface, IGlPlatformSurfaceRenderTarget, IGlPlatformSurfaceRenderingSession};
@@ -923,13 +925,13 @@ impl IGlExternalSemaphore for MtlEventSemaphore {
     /// # Panics
     /// Always: a shared event is a timeline semaphore.
     fn wait_semaphore(&self, _texture: &dyn IGlExternalImageTexture) {
-        ferroui_base::refuse!(NotSupported, (), "This is a timeline semaphore")
+        ferroui_platform_core::refuse!(NotSupported, (), "This is a timeline semaphore")
     }
 
     /// # Panics
     /// Always: a shared event is a timeline semaphore.
     fn signal_semaphore(&self, _texture: &dyn IGlExternalImageTexture) {
-        ferroui_base::refuse!(NotSupported, (), "This is a timeline semaphore")
+        ferroui_platform_core::refuse!(NotSupported, (), "This is a timeline semaphore")
     }
 
     fn wait_timeline_semaphore(&self, _texture: &dyn IGlExternalImageTexture, value: u64) {
@@ -1007,13 +1009,13 @@ impl IGlExternalImageTexture for ImportedTexture {
     /// # Panics
     /// Always: an IOSurface has no keyed mutex.
     fn acquire_keyed_mutex(&self, _key: u32) {
-        ferroui_base::refuse!(NotSupported, (), "Specified method is not supported.")
+        ferroui_platform_core::refuse!(NotSupported, (), "Specified method is not supported.")
     }
 
     /// # Panics
     /// Always: an IOSurface has no keyed mutex.
     fn release_keyed_mutex(&self, _key: u32) {
-        ferroui_base::refuse!(NotSupported, (), "Specified method is not supported.")
+        ferroui_platform_core::refuse!(NotSupported, (), "Specified method is not supported.")
     }
 
     fn texture_id(&self) -> i32 {
@@ -1056,7 +1058,7 @@ mod tests {
     // IOSurfaces and Metal shared events. None of this needs a window.
     use super::*;
     use crate::interop::create_ferro_native;
-    use ferroui_base::platform::PlatformHandle;
+    use ferroui_windowing_contracts::platform::PlatformHandle;
     use std::ffi::c_char;
     use std::panic::{catch_unwind, AssertUnwindSafe};
 
@@ -1294,7 +1296,7 @@ mod tests {
 
     #[test]
     fn leased_cgl_aliases_retire_after_each_real_gpu_fence_and_reject_stale_bindings() {
-        use ferroui_base::rendering::composition::frames::*;
+        use ferroui_graphics_contracts::frames::*;
         use std::time::{Duration, Instant};
         let Some(graphics) = graphics() else { return };
         let context = gl_context(graphics.get_shared_context());

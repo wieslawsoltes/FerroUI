@@ -4,12 +4,10 @@ mod bitmap;
 mod external_objects;
 mod wic_decoder;
 mod writeable_bitmap;
-pub use external_objects::{device_luid, native_device, D3D11Texture};
+pub use external_objects::{device_luid, lease_d3d11_texture_handle, native_device, D3D11Texture};
 pub fn device_generation() -> u64 {
     unsafe { ffi::d2_device_generation() }
 }
-#[cfg(feature = "media-controls")]
-pub use external_objects::D3D11TextureImporter;
 #[cfg(feature = "runtime-shaders")]
 mod custom_shaders;
 #[cfg(feature = "media3d")]
@@ -59,7 +57,7 @@ mod path_measure;
 mod region;
 use bitmap::Bitmap;
 use drawing::GlyphRun;
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::{
         imaging::BitmapInterpolationMode, text_formatting::GlyphInfo, FillRule,
         GeometryCombineMode, GlyphRun as MediaGlyphRun, GlyphTypeface,
@@ -67,10 +65,7 @@ use ferroui_base::{
     platform::*,
     PixelSize, Point, Rect, Vector,
 };
-#[cfg(feature = "app-builder")]
-use ferroui_base::FerroLocator;
-#[cfg(feature = "app-builder")]
-use ferroui_controls::AppBuilder;
+use ferroui_rendering_contracts::FerroLocator;
 use geometry::{Builder, Geometry};
 use kurbo::BezPath;
 use std::{
@@ -79,36 +74,32 @@ use std::{
     sync::Arc,
 };
 
-#[cfg(feature = "app-builder")]
-pub trait Direct2DApplicationExtensions {
-    fn use_direct2d(&self) -> AppBuilder;
-}
-#[cfg(feature = "app-builder")]
-impl Direct2DApplicationExtensions for AppBuilder {
-    fn use_direct2d(&self) -> AppBuilder {
-        self.use_rendering_subsystem(
-            || {
-                assert!(unsafe { ffi::d2_supported() } != 0, "Native rendering requires Windows 10 1709 or later and hardware D3D11 feature level 11.0 or later");
-                let (render_interface, font_manager, _) = Direct2DRenderInterface::create_standalone();
-                #[cfg(ferro_memory_diagnostics)]
-                memory_counters::register();
-                ferroui_base::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
-                FerroLocator::current_mutable()
-                    .bind::<dyn IPlatformRenderInterface>()
-                    .to_constant(render_interface)
-                    .bind::<dyn IFontManagerImpl>()
-                    .to_constant(font_manager);
-            },
-            "Direct2D",
-        )
-        .use_text_shaping_subsystem(
-            || {
-                FerroLocator::current_mutable()
-                    .bind::<dyn ITextShaperImpl>()
-                    .to_constant(Rc::new(fonts::TextShaper) as Rc<dyn ITextShaperImpl>);
-            },
-            "DirectWrite",
-        )
+/// Windows Direct2D platform subsystem initializer.
+pub struct Direct2DPlatform;
+
+impl Direct2DPlatform {
+    /// Registers the Direct2D render interface and font manager in the service locator.
+    pub fn initialize() {
+        assert!(
+            unsafe { ffi::d2_supported() } != 0,
+            "Native rendering requires Windows 10 1709 or later and hardware D3D11 feature level 11.0 or later"
+        );
+        let (render_interface, font_manager, _) = Direct2DRenderInterface::create_standalone();
+        #[cfg(ferro_memory_diagnostics)]
+        memory_counters::register();
+        ferroui_rendering_contracts::platform::set_backend_bitmap_decoder(&BITMAP_DECODER);
+        FerroLocator::current_mutable()
+            .bind::<dyn IPlatformRenderInterface>()
+            .to_constant(render_interface)
+            .bind::<dyn IFontManagerImpl>()
+            .to_constant(font_manager);
+    }
+
+    /// Registers the DirectWrite text shaper in the service locator.
+    pub fn initialize_text_shaping() {
+        FerroLocator::current_mutable()
+            .bind::<dyn ITextShaperImpl>()
+            .to_constant(Rc::new(fonts::TextShaper) as Rc<dyn ITextShaperImpl>);
     }
 }
 #[derive(Default)]

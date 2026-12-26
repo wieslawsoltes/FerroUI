@@ -5,9 +5,8 @@ pub(crate) use imp::WinUIDragSource;
 mod imp {
     use crate::ferro_swap_chain_panel::FerroSwapChainPanel;
     use ferroui_base::input::platform::IPlatformDragSource;
-    use ferroui_base::input::{DragDropEffects, IDataTransfer, LocalBoxFuture, PointerPressedEventArgs};
+    use ferroui_base::input::{DragDropEffects, IDataTransfer, LocalBoxFuture};
     use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::Visual;
     use ferroui_controls::TopLevel;
     use std::any::Any;
     use std::rc::Rc;
@@ -23,14 +22,14 @@ mod imp {
     impl IPlatformDragSource for WinUIDragSource {
         fn do_drag_drop_async(
             &self,
-            trigger_event: &PointerPressedEventArgs,
+            top_level: Option<&dyn ferroui_controls::platform::ITopLevelImpl>,
+            _trigger: &ferroui_base::input::WindowDragTrigger,
             data_transfer: Rc<dyn IDataTransfer>,
             allowed_effects: DragDropEffects,
         ) -> LocalBoxFuture<DragDropEffects> {
-            // Resolve the panel that hosts the visual that started the drag.
-            let source = trigger_event.source().and_then(|source| source.cast::<Visual>());
-            let top_level = TopLevel::get_top_level(source.as_deref());
-            let platform_impl = top_level.as_ref().and_then(|top_level| top_level.platform_impl());
+            let platform_impl = top_level
+                .and_then(TopLevel::from_platform_impl)
+                .and_then(|tl| tl.platform_impl());
             let panel = platform_impl.as_ref().and_then(FerroSwapChainPanel::get_panel_for);
 
             let Some(panel) = panel else {
@@ -38,8 +37,7 @@ mod imp {
                     logger.log(
                         Some(self as &dyn Any),
                         &format!(
-                            "Could not resolve FerroSwapChainPanel for drag source. TopLevel={}, PlatformImpl={}.",
-                            if top_level.is_some() { "TopLevel" } else { "null" },
+                            "Could not resolve FerroSwapChainPanel for drag source. PlatformImpl={}.",
                             if platform_impl.is_some() { "ITopLevelImpl" } else { "null" },
                         ),
                     );

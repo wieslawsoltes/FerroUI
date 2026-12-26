@@ -10,8 +10,8 @@
 //! only, without a preview of a view: the framework keeps drawing the hover
 //! state of the control on the GPU.
 
-use ferroui_base::input::StandardCursorType;
-use ferroui_base::Rect;
+use ferroui_windowing_contracts::input::StandardCursorType;
+use ferroui_geometry::Rect;
 
 /// What the pointer is over.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -64,17 +64,14 @@ pub fn pointer_shape(kind: PointerKind, rect: Rect, corner_radius: f64, font_siz
 }
 
 #[cfg(target_os = "ios")]
-pub use uikit::IosPointerInteraction;
+pub use uikit::{register_ios_pointer_target_provider, IosPointerInteraction, IosPointerTargetProvider};
 
 #[cfg(target_os = "ios")]
 mod uikit {
     use super::*;
     use crate::extensions::to_cg_rect;
-    use crate::ferro_view::FerroView;
-    use crate::stubs::standard_cursor_type;
-    use ferroui_base::{Point, Ref, Visual};
-    use ferroui_controls::primitives::TemplatedControl;
-    use ferroui_controls::Button;
+    use crate::ferro_view::{FerroView, TopLevelImpl};
+    use ferroui_geometry::{Point, Rect};
     use objc2::rc::{Retained, Weak};
     use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
     use objc2::{define_class, msg_send, DefinedClass, MainThreadMarker, MainThreadOnly};
@@ -83,7 +80,20 @@ mod uikit {
         UIAxis, UIDevice, UIPointerInteraction, UIPointerInteractionDelegate, UIPointerRegion,
         UIPointerRegionRequest, UIPointerShape, UIPointerStyle, UIUserInterfaceIdiom, UIView,
     };
-    use std::cell::Cell;
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
+
+    /// Callback resolving the iPad pointer shape and target bounds at a logical point.
+    pub type IosPointerTargetProvider = Rc<dyn Fn(&TopLevelImpl, Point) -> Option<(PointerShape, Rect)>>;
+
+    ferroui_platform_core::ferro_thread_local! {
+        static POINTER_TARGET_PROVIDER: RefCell<Option<IosPointerTargetProvider>> = const { RefCell::new(None) };
+    }
+
+    /// Registers a provider mapping a view point to an iPad pointer hover shape and bounds.
+    pub fn register_ios_pointer_target_provider(provider: Option<IosPointerTargetProvider>) {
+        POINTER_TARGET_PROVIDER.with(|slot| *slot.borrow_mut() = provider);
+    }
 
     /// The instance variables of the delegate.
     struct PointerDelegateIvars {
@@ -173,32 +183,9 @@ mod uikit {
     /// of that element in the view; nothing over an element that keeps the
     /// system pointer.
     fn target_at(view: &FerroView, point: Point) -> Option<(PointerShape, Rect)> {
-        let top_level = view.top_level();
-        let element = top_level.input_hit_test(point)?;
-        let mut current: Option<Ref<Visual>> = Some(element.upcast::<Visual>());
-        while let Some(visual) = current {
-            let kind = if visual.is::<Button>() {
-                Some(PointerKind::Button)
-            } else {
-                visual
-                    .cast::<ferroui_base::input::InputElement>()
-                    .and_then(|element| element.cursor())
-                    .and_then(|cursor| standard_cursor_type(&**cursor.platform_impl()))
-                    .and_then(kind_of_cursor)
-            };
-            if let Some(kind) = kind {
-                let size = visual.bounds();
-                let rect = visual
-                    .transform_to_visual(&top_level)
-                    .map(|transform| Rect::new(0.0, 0.0, size.width, size.height).transform_to_aabb(transform))?;
-                let control = visual.cast::<TemplatedControl>();
-                let corner_radius = control.as_ref().map_or(0.0, |control| control.corner_radius().top_left);
-                let font_size = control.as_ref().map_or(0.0, |control| control.font_size());
-                return Some((pointer_shape(kind, rect, corner_radius, font_size), rect));
-            }
-            current = visual.visual_parent();
-        }
-        None
+        let provider = POINTER_TARGET_PROVIDER.with(|slot| slot.borrow().clone())?;
+        let top_level_impl = view.try_top_level_impl()?;
+        provider(&top_level_impl, point)
     }
 
     /// The pointer interaction of a view, on the iPad.

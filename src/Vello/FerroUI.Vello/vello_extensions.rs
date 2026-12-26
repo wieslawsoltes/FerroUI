@@ -1,9 +1,9 @@
 //! Conversions between the types of the base library and those of kurbo and
 //! peniko: the counterpart of the Skia backend's extensions.
 
-use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
-use ferroui_base::media::{Color, FillRule, GradientSpreadMethod, PenLineCap, PenLineJoin};
-use ferroui_base::{Matrix, Point, Rect, RoundedRect, Vector};
+use ferroui_rendering_contracts::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
+use ferroui_rendering_contracts::media::{Color, FillRule, GradientSpreadMethod, PenLineCap, PenLineJoin};
+use ferroui_rendering_contracts::{Matrix, Point, Rect, RoundedRect, Vector};
 use kurbo::{Affine, BezPath, PathEl};
 use peniko::color::{AlphaColor, Srgb};
 use peniko::{BlendMode, Compose, Extend, Fill, ImageQuality, Mix};
@@ -474,7 +474,7 @@ fn quarter_arc_table(device_radius: f64) -> Option<&'static [(f64, f64)]> {
     }
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static SCRATCH_ROUNDED_PATH: std::cell::RefCell<BezPath> = std::cell::RefCell::new(BezPath::with_capacity(128));
 }
 

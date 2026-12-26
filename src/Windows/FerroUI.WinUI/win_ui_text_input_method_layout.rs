@@ -13,7 +13,7 @@ struct LayoutRequestState {
     composition_generation: u64,
     has_focus: bool,
     is_composing: bool,
-    client: Rc<dyn TextInputMethodClient>,
+    client: Rc<dyn ITextInputMethodClient>,
     connection: Option<Rc<TextInputMethodConnection>>,
     composition: Option<TextInputMethodComposition>,
     client_revision: Option<u64>,
@@ -97,14 +97,14 @@ impl WinUITextInputMethod {
             // Its presenter may be only a small child inside that control.
             return connection.owner().map(|owner| owner.upcast());
         }
-        let owner = state
-            .client
+        let ui_client = ferroui_base::input::text_input::unwrap_text_input_method_client(&*state.client)?;
+        let owner = ui_client
             .input_method_owner()
             .map(|owner| owner.upcast());
         if !self.layout_request_epoch_is_current(state) {
             return None;
         }
-        let owner = owner.or_else(|| state.client.text_view_visual());
+        let owner = owner.or_else(|| ui_client.text_view_visual());
         self.layout_request_epoch_is_current(state)
             .then_some(owner)
             .flatten()

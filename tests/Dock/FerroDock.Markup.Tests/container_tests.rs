@@ -12,7 +12,7 @@ use ferroui_base::{
 use ferroui_controls::{
     AppBuilder, Application, Control, Grid, ItemsControl, Panel, SplitView, Window,
 };
-use ferroui_headless::{
+use ferroui_platform_integration::headless::{
     FerroHeadlessPlatformExtensions, FerroHeadlessPlatformOptions, FerroTestApplicationAttribute,
     FerroTestAssembly, HeadlessUnitTestSession,
 };

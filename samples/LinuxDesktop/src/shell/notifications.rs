@@ -16,8 +16,9 @@ use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Ref};
 use ferroui_controls::primitives::ScrollBarVisibility;
 use ferroui_controls::{Control, Window, WindowBaseImpl, WindowDecorations};
 use ferroui_view::prelude::*;
+use ferroui_platform_integration::wayland::layer_shell::LayerWindow;
 use ferroui_wayland::{
-    layer_shell::{Anchors, LayerConfig, LayerWindow},
+    layer_shell::{Anchors, LayerConfig},
     wayland_top_level_factory::WaylandTopLevelFactory,
 };
 use ferroui_x11::xlib::{self, PropertyMode, XID};

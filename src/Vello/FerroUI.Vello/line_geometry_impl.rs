@@ -1,7 +1,7 @@
 use crate::geometry_impl::{impl_geometry_impl, register, FillPath, GeometryImpl, GeometryImplBase, VelloPath};
 use crate::vello_extensions::to_kurbo_point;
-use ferroui_base::media::FillRule;
-use ferroui_base::{Point, Rect};
+use ferroui_rendering_contracts::media::FillRule;
+use ferroui_rendering_contracts::{Point, Rect};
 use kurbo::BezPath;
 use std::sync::Arc;
 

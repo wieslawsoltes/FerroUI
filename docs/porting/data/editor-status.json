@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "inventory_sha256": "08b9f33baa87eadf0ea6c0c8455ff4cd7fb8363745b374ad84de768ee7c2c028",
-  "mappings_sha256": "bc546f737a002c50dafef754a426f3ea2dd3b1472bd9af003e357f77bd20e6c4",
+  "mappings_sha256": "8327ad2a73324124c50a9d13ae14c67fd3d1b882627ac7706fb30a7f6617704e",
   "counts": {
     "mapped": 22,
     "adapted": 295,
@@ -3657,7 +3657,7 @@
           ]
         },
         {
-          "path": "src/FerroUI.Base/input/platform/platform_hotkey_configuration.rs",
+          "path": "src/FerroUI.Windowing.Contracts/input/platform/platform_hotkey_configuration.rs",
           "symbols": [
             "PlatformHotkeyConfiguration::apple"
           ]
@@ -10990,7 +10990,7 @@
       "status": "adapted",
       "targets": [
         {
-          "path": "src/FerroUI.Base/ferro_locator.rs",
+          "path": "src/FerroUI.Platform.Core/ferro_locator.rs",
           "symbols": [
             "FerroLocator",
             "FerroLocator::unbind",

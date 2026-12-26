@@ -8,9 +8,10 @@ use crate::interop::unmanaged_methods::{
     wgl_get_proc_address,
 };
 use crate::interop::unmanaged_methods::PixelFormatDescriptor;
-use ferroui_base::logging::{LogEventLevel, Logger};
-use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphicsContext, PlatformGraphicsContextLostError};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_platform_core::logging::{LogEventLevel, Logger};
+use ferroui_platform_core::IOptionalFeatureProvider;
+use ferroui_graphics_contracts::platform::{IPlatformGraphicsContext, PlatformGraphicsContextLostError};
+use ferroui_platform_core::{Disposable, IDisposable};
 use ferroui_opengl::{GetProcAddress, GlInterface, GlVersion, IGlContext, OpenGlError};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, OnceCell};

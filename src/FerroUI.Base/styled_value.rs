@@ -114,17 +114,13 @@ impl<T: ObjectType> StyledValue for Ref<T> {
 
 // The value types of this crate that are their own storage type: those many properties have, and those .NET reads in memory.
 styled_value!(
-    crate::media::Color, crate::media::BoxShadow, crate::media::BoxShadows, crate::animation::Transitions,
-    crate::controls::NameScopeRef, crate::styling::ThemeVariant, crate::media::FontFamily, crate::media::FontWeight,
-    crate::media::HslColor, crate::media::HsvColor, crate::animation::SignedDuration, crate::numerics::Quaternion,
+    crate::animation::Transitions, crate::controls::NameScopeRef, crate::styling::ThemeVariant,
 );
 
 // Those few properties have.
 styled_value!(shared
-    crate::input::KeyGesture, crate::media::FontVariationSettings, crate::media::text_formatting::TextTabStops,
-    crate::animation::RepeatBehavior, crate::animation::TimelineDuration, crate::utilities::CultureInfo,
-    crate::utilities::DateTime, crate::utilities::DateTimeOffset, crate::utilities::Decimal, crate::utilities::Uri,
-    crate::utilities::UriRef, crate::interactivity::RoutedEvent, crate::data::core::ValueType,
+    crate::animation::RepeatBehavior, crate::animation::TimelineDuration,
+    crate::interactivity::RoutedEvent, crate::data::core::ValueType,
 );
 
 styled_value!(shared impl<T> for crate::collections::FerroList<T>);

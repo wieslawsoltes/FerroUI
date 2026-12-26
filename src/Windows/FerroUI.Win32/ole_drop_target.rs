@@ -7,8 +7,7 @@
 
 use crate::interop::unmanaged_methods::ModifierKeys;
 use crate::win32_com::DropEffect;
-use ferroui_base::input::RawInputModifiers;
-use ferroui_base::input::DragDropEffects;
+use ferroui_windowing_contracts::input::{DragDropEffects, RawInputModifiers};
 
 /// The effects of the framework as effects of OLE.
 pub(crate) fn convert_drop_effect_to_ole(operation: DragDropEffects) -> DropEffect {
@@ -79,14 +78,16 @@ mod imp {
     use crate::win32_com::{IDataObject, IDropTarget, IDropTargetImpl};
     use crate::window_impl::WindowImpl;
     use crate::wnd_proc_guard::guard;
-    use ferroui_base::input::platform::PlatformDataTransfer;
-    use ferroui_base::input::raw::{IDragDropDevice, RawDragEvent, RawDragEventType};
-    use ferroui_base::input::{IDataTransfer, IInputRoot};
-    use ferroui_controls::platform::ITopLevelImpl;
-    use ferroui_base::reactive::IDisposable;
-    use ferroui_base::{PixelPoint, Point};
+    use ferroui_geometry::{PixelPoint, Point};
     use ferroui_microcom::{ComPtr, HResult};
-    use std::cell::RefCell;
+    use ferroui_platform_core::IDisposable;
+    use ferroui_windowing_contracts::input::{
+        IDataTransfer, InputDeviceId, InputDeviceKind, PlatformRawDragEvent,
+        PlatformRawInputEvent, PlatformRawInputEventKind, RawDragEventType,
+    };
+    use ferroui_windowing_contracts::input::platform::PlatformDataTransfer;
+    use ferroui_windowing_contracts::platform::ITopLevelImpl;
+    use std::cell::{Cell, RefCell};
     use std::rc::{Rc, Weak};
 
     /// A data transfer for a data object of the system, and the wrapper
@@ -112,21 +113,14 @@ mod imp {
 
     /// The drop target of a window.
     pub(crate) struct OleDropTarget {
-        target: Rc<dyn IInputRoot>,
         top_level: Weak<WindowImpl>,
-        drag_device: Rc<dyn IDragDropDevice>,
-
         current_drag: RefCell<Option<OleDataTransfer>>,
     }
 
     impl OleDropTarget {
         /// The COM object of the drop target of a window.
-        pub(crate) fn new(
-            top_level: Weak<WindowImpl>,
-            target: Rc<dyn IInputRoot>,
-            drag_device: Rc<dyn IDragDropDevice>,
-        ) -> ComPtr<IDropTarget> {
-            IDropTarget::from_impl(OleDropTarget { top_level, target, drag_device, current_drag: RefCell::new(None) })
+        pub(crate) fn new(top_level: Weak<WindowImpl>) -> ComPtr<IDropTarget> {
+            IDropTarget::from_impl(OleDropTarget { top_level, current_drag: RefCell::new(None) })
         }
 
         fn set_data_object(&self, p_data_obj: Option<&IDataObject>) {
@@ -178,17 +172,21 @@ mod imp {
                 return DropEffect::None;
             };
 
-            let args = Rc::new(RawDragEvent::new(
-                self.drag_device.clone(),
-                type_,
-                self.target.clone(),
-                self.get_drag_location(&top_level, pt),
-                current_drag,
-                convert_drop_effect(effects),
-                convert_key_state(grf_key_state),
+            let event = Rc::new(PlatformRawInputEvent::new(
+                top_level.window_id(),
+                InputDeviceId::PRIMARY,
+                InputDeviceKind::DragDrop,
+                0,
+                PlatformRawInputEventKind::Drag(PlatformRawDragEvent {
+                    event_type: type_,
+                    location: Cell::new(self.get_drag_location(&top_level, pt)),
+                    data_transfer: current_drag,
+                    effects: Cell::new(convert_drop_effect(effects)),
+                    input_modifiers: convert_key_state(grf_key_state),
+                }),
             ));
-            dispatch(args.clone());
-            convert_drop_effect_to_ole(args.effects())
+            dispatch(event.clone());
+            convert_drop_effect_to_ole(event.drag_effects().unwrap_or(DragDropEffects::NONE))
         }
     }
 

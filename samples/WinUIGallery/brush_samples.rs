@@ -7,6 +7,7 @@
 //! for RelativeToBoundingBox and Absolute for Absolute. The bitmap and image icons are
 //! the controls of `ferroui-controls-icons`.
 
+use ferroui_base::media::MediaObjectExt;
 use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::{GradientSpreadMethod, IImage, RadialGradientBrush};
 use ferroui_base::styling::ThemeVariant;

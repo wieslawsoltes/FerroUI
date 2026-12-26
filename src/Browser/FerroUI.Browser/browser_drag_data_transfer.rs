@@ -1,9 +1,9 @@
 use crate::browser_data_transfer_helper::IReadableDataItems;
 use crate::browser_drag_data_transfer_item::BrowserDragDataTransferItem;
-use ferroui_base::input::platform::{
+use ferroui_windowing_contracts::input::platform::{
     ClipboardError, PlatformDataTransfer, PlatformDataTransferImpl, PlatformDataTransferItem,
 };
-use ferroui_base::input::DataFormat;
+use ferroui_windowing_contracts::input::DataFormat;
 use std::cell::RefCell;
 use std::rc::Rc;
 

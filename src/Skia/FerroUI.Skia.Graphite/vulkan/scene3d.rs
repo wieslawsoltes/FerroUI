@@ -2,9 +2,9 @@
 
 use super::graphite_backend_texture;
 use crate::graphite::{GraphiteGrContext, GraphitePrewarmContext};
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
-use ferroui_base::PixelSize;
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::PixelSize;
 use ferroui_render3d::brush::scene_texture_inputs;
 use ferroui_skia_core::gpu::ISkiaGrContext;
 use ferroui_skia_core::scene3d::{
@@ -55,7 +55,7 @@ struct ContextScenes {
     clock: u64,
 }
 
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static CONTEXTS: RefCell<Vec<ContextScenes>> = const { RefCell::new(Vec::new()) };
 }
 

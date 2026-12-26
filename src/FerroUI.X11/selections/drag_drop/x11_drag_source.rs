@@ -26,16 +26,18 @@ use crate::x11_enums::XModifierMask;
 use crate::x11_platform::FerroX11Platform;
 use crate::x11_structs::{EventMask, XEventName};
 use crate::xlib::{self, Atom, PropertyMode, Time, XEvent, XIEventData, XKeyEvent, XID};
-use ferroui_base::input::platform::IPlatformDragSource;
-use ferroui_base::input::raw::{RawDragEvent, RawDragEventType};
-use ferroui_base::input::{
-    DragDropEffects, IDataTransfer, KeyModifiers, LocalBoxFuture, PointerPressedEventArgs, RawInputModifiers,
-    StandardCursorType,
+use ferroui_geometry::PixelPoint;
+use ferroui_platform_core::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_platform_core::threading::Dispatcher;
+use ferroui_windowing_contracts::input::platform::IPlatformDragSource;
+use ferroui_windowing_contracts::input::raw::{
+    InputDeviceId, InputDeviceKind, PlatformRawDragEvent, PlatformRawInputEvent, PlatformRawInputEventKind,
+    RawDragEventType, WindowDragTrigger,
 };
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::threading::Dispatcher;
-use ferroui_base::{PixelPoint, Visual};
-use ferroui_controls::TopLevel;
+use ferroui_windowing_contracts::input::{
+    DragDropEffects, IDataTransfer, KeyModifiers, LocalBoxFuture, RawInputModifiers, StandardCursorType,
+};
+use ferroui_windowing_contracts::platform::ITopLevelImpl;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::ffi::{c_int, c_long, c_ulong};
 use std::rc::{Rc, Weak};
@@ -59,16 +61,16 @@ impl IPlatformDragSource for X11DragSource {
     /// thread other than the UI thread.
     fn do_drag_drop_async(
         &self,
-        trigger_event: &PointerPressedEventArgs,
+        top_level: Option<&dyn ITopLevelImpl>,
+        trigger: &WindowDragTrigger,
         data_transfer: Rc<dyn IDataTransfer>,
         allowed_effects: DragDropEffects,
     ) -> LocalBoxFuture<DragDropEffects> {
         Dispatcher::ui_thread().verify_access();
 
         let platform = self.platform.upgrade();
-        let source = trigger_event.source().and_then(|source| source.cast::<Visual>());
-        let window = TopLevel::get_top_level(source.as_deref())
-            .and_then(|top_level| top_level.try_get_platform_handle())
+        let window = top_level
+            .and_then(|tl| tl.handle())
             .zip(platform.as_ref())
             .and_then(|(handle, platform)| platform.get_window(handle.handle() as XID))
             .and_then(|info| info.window());
@@ -76,14 +78,12 @@ impl IPlatformDragSource for X11DragSource {
             panic!("Invalid drag source (Parameter 'triggerEvent')");
         };
 
-        trigger_event.pointer().capture(None);
-
         let host = XlibDragSourceHost::new(&platform, IXdndWindow::handle(&*window), data_transfer, allowed_effects);
         let handler = Handler::new(
             host.clone(),
             IXdndWindow::handle(&*window),
             allowed_effects,
-            trigger_event.key_modifiers(),
+            trigger.key_modifiers,
             XdndSourceAtoms::new(platform.info().atoms()),
             platform.xi2().map(|_| platform.info().x_input_opcode()),
         );
@@ -1041,28 +1041,27 @@ impl IDragSourceHost for XlibDragSourceHost {
         let Some(target_window) = self.platform.get_window(target_window).and_then(|info| info.window()) else {
             return DragDropEffects::NONE;
         };
-        let Some(drag_drop_device) = target_window.drag_drop_device() else {
+        if !IXdndWindow::has_input_handler(&*target_window) {
             return DragDropEffects::NONE;
-        };
-        let Some(input_root) = IXdndWindow::input_root(&*target_window) else {
-            return DragDropEffects::NONE;
-        };
+        }
 
         let local_position = IXdndWindow::point_to_client(&*target_window, root_position);
 
-        let drag_event = RawDragEvent::new(
-            drag_drop_device.clone(),
-            event_type,
-            input_root,
-            local_position,
-            self.data_transfer.clone(),
-            effective_allowed_effects,
-            modifiers,
+        let drag_event = PlatformRawInputEvent::new(
+            IXdndWindow::window_id(&*target_window),
+            InputDeviceId::PRIMARY,
+            InputDeviceKind::DragDrop,
+            0,
+            PlatformRawInputEventKind::Drag(PlatformRawDragEvent {
+                event_type,
+                location: Cell::new(local_position),
+                data_transfer: self.data_transfer.clone(),
+                effects: Cell::new(effective_allowed_effects),
+                input_modifiers: modifiers,
+            }),
         );
 
-        drag_drop_device.process_raw_event(&drag_event);
-
-        drag_event.effects()
+        IXdndWindow::dispatch_drag_event(&*target_window, drag_event)
     }
 
     fn ungrab_pointer(&self) {

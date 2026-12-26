@@ -2,7 +2,7 @@ use crate::{
     ffi::{self, Command, Owned},
     path_measure::PathMeasure,
 };
-use ferroui_base::{
+use ferroui_rendering_contracts::{
     media::{
         FillRule, GeometryCombineMode, GeometryPath, GeometryPathData, GeometryPathSegment, IPen,
         IntersectionResult, PenLineCap, PenLineJoin, SweepDirection,
@@ -28,7 +28,7 @@ struct NativePaths {
     paths: std::collections::HashMap<Vec<u64>, Owned>,
 }
 #[cfg(feature = "metal")]
-ferroui_base::ferro_thread_local! {
+ferroui_rendering_contracts::ferro_thread_local! {
     static NATIVE_PATHS: std::cell::RefCell<NativePaths> = Default::default();
 }
 #[cfg(feature = "metal")]

@@ -21,9 +21,9 @@
 use super::external_objects::{self, VelloWebGlFrameBitmap};
 use super::frame_textures::{pooled_size, TexturePool};
 use super::VelloWebGlTexture;
-use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::platform::SharedBitmapImpl;
-use ferroui_base::rendering::scene3d::Scene3DSnapshot;
+use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
+use ferroui_rendering_contracts::platform::SharedBitmapImpl;
+use ferroui_rendering_contracts::rendering::scene3d::Scene3DSnapshot;
 use ferroui_opengl::gl_consts::{
     GL_CLAMP_TO_EDGE, GL_COLOR_ATTACHMENT0, GL_DRAW_FRAMEBUFFER, GL_LINEAR, GL_READ_FRAMEBUFFER, GL_RGBA, GL_RGBA8,
     GL_TEXTURE0, GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T,

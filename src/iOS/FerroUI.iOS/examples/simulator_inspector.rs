@@ -7,7 +7,7 @@ fn main() {
 
 #[cfg(target_os = "ios")]
 fn main() {
-    ferroui_ios::run_application_with(std::rc::Rc::new(app::SimulatorInspectorDelegate))
+    ferroui_platform_integration::ios::run_application_with(std::rc::Rc::new(app::SimulatorInspectorDelegate))
 }
 
 #[cfg(target_os = "ios")]
@@ -18,7 +18,8 @@ mod app {
     use ferroui_controls::{
         AppBuilder, Application, ApplicationImpl, ApplicationImplExt, NewApplication,
     };
-    use ferroui_ios::{FerroApplicationDelegate, IFerroAppDelegate, IosApplicationExtensions};
+    use ferroui_ios::IFerroAppDelegate;
+    use ferroui_platform_integration::ios::{FerroApplicationDelegate, IosApplicationExtensions};
     use ferroui_themes_simple::SimpleTheme;
     use ferroui_view::prelude::*;
     use std::cell::RefCell;

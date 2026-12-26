@@ -3,13 +3,13 @@
 
 use crate::interop::unmanaged_methods::{self, co_get_apartment_type, APTTYPE_MAINSTA, APTTYPE_STA, HRESULT};
 use crate::win32_com::IDropTarget;
-use ferroui_controls::platform::IPlatformHandle;
-use ferroui_base::threading::Dispatcher;
+use ferroui_platform_core::IPlatformHandle;
+use ferroui_platform_core::threading::Dispatcher;
 use ferroui_microcom::ComPtr;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-ferroui_base::ferro_thread_local! {
+ferroui_platform_core::ferro_thread_local! {
     static CURRENT: RefCell<Option<Rc<OleContext>>> = const { RefCell::new(None) };
 }
 

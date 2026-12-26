@@ -1,5 +1,6 @@
 //! The Color page: the six sections of the source over the brushes of the WinUI theme.
 
+use ferroui_base::media::MediaObjectExt;
 use crate::color_sections::{ColorBrushInfo, ColorSection, COLOR_SECTIONS};
 use ferroui_base::media::{IBrush, SolidColorBrush, TextWrapping};
 use ferroui_base::{BoxedValue, CornerRadius, Ref, StyledProperty, Thickness};

@@ -1,6 +1,7 @@
 //! Port of `Pages/NavigationPage/NavigationPageScrollAwarePage.xaml.cs`: the class of the document
 //! `Pages/NavigationPage/NavigationPageScrollAwarePage.xaml`.
 
+use ferroui_base::media::MediaObjectExt;
 use crate::markup::{user_control_class, xaml_class};
 use crate::pages::navigation_demo_helper::boxed_text;
 use ferroui_base::interactivity::{Interactive, RoutedEventArgs};

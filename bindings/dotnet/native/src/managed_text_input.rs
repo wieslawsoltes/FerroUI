@@ -9,7 +9,7 @@ use crate::managed_media::slice;
 use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::are_equal;
 use ferroui_base::input::text_input::{
-    ContextMenuAction, ITextInputMethodImpl, TextInputMethodClient, TextInputMethodClientEvents, TextInputMethodClientRequestedEventArgs, TextInputOptions, TextSelection,
+    ContextMenuAction, ITextInputMethodImpl, TextInputMethodClient, TextInputMethodClientEvents, TextInputMethodClientRequestedEventArgs, TextSelection,
 };
 use ferroui_base::{Rect, Ref, Visual};
 use ferroui_capi::{object_of, FerroHandle, FerroStatus};
@@ -308,8 +308,9 @@ impl NetInputMethod {
 
 // SAFETY of all calls: .NET gave the functions, and what they get lives through the call.
 impl ITextInputMethodImpl for NetInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
-        let form = form_of(client);
+    fn set_client(&self, client: Option<Rc<dyn ferroui_base::input::text_input::ITextInputMethodClient>>) {
+        let ui_client = client.and_then(|c| ferroui_base::input::text_input::unwrap_text_input_method_client(&*c));
+        let form = form_of(ui_client);
         self.tell(|calls, object| unsafe { (calls.talk_to)(object, &form) });
     }
 
@@ -317,7 +318,7 @@ impl ITextInputMethodImpl for NetInputMethod {
         self.tell(|calls, object| unsafe { (calls.cursor_at)(object, &[rect.x, rect.y, rect.width, rect.height]) });
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &ferroui_base::input::text_input::TextInputOptionsData) {
         let hints = options.locale_hints.as_ref().map(|hints| hints.join("\n"));
         let (hints, length) = place_of(hints.as_deref());
         self.tell(|calls, object| unsafe {
