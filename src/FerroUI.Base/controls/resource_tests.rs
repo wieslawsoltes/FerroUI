@@ -384,6 +384,106 @@ fn deferred_resource_is_built_once_on_demand() {
     assert!(!target.contains_deferred_key(&key("foo")));
 }
 
+/// Adds a resource whose value is what `ask` gives, as text. Gives the number of its builds, of which there are at most 20:
+/// a look-up that goes around would go on until the stack is full.
+fn add_that_asks(target: &ResourceDictionary, name: &str, ask: impl Fn() -> Option<String> + 'static) -> Rc<Cell<u32>> {
+    let builds = Rc::new(Cell::new(0));
+    let count = builds.clone();
+    target.add_deferred_fn(name, move |_| {
+        count.set(count.get() + 1);
+        assert!(count.get() < 20, "the look-up goes around");
+        Some(Rc::new(ask().unwrap_or("nothing".into())))
+    });
+    builds
+}
+
+/// What a resource of `target` is, from another resource.
+fn asks(target: &Ref<ResourceDictionary>, name: &'static str) -> impl Fn() -> Option<String> + 'static {
+    let target = target.downgrade();
+    move || string(target.upgrade()?.try_get_value(&key(name)))
+}
+
+/// A resource that found another one first does not find itself either: the end of the other build is not its own.
+#[test]
+fn a_resource_that_found_another_one_does_not_find_itself() {
+    let target = ResourceDictionary::new();
+    let other = add_that_asks(&target, "other", || Some("other".into()));
+    let (first, then) = (asks(&target, "other"), asks(&target, "itself"));
+    let builds = add_that_asks(&target, "itself", move || Some(format!("{}, {}", first()?, then().unwrap_or("nothing".into()))));
+    for _ in 0..2 {
+        assert_eq!(string(target.try_get_value(&key("itself"))).as_deref(), Some("other, nothing"));
+    }
+    assert_eq!((other.get(), builds.get()), (1, 1));
+}
+
+/// The same where the other build failed or panicked, and the resource that did is built at the next request.
+#[test]
+fn a_build_that_fails_ends_only_itself() {
+    struct Fails(Cell<u32>);
+    impl IDeferredContent for Fails {
+        fn build(&self, provider: Option<&Rc<dyn crate::metadata::IServiceProvider>>) -> Option<BoxedValue> {
+            self.try_build(provider).ok().flatten()
+        }
+
+        fn try_build(&self, _: Option<&Rc<dyn crate::metadata::IServiceProvider>>) -> Result<Option<BoxedValue>, DeferredContentFailed> {
+            self.0.set(self.0.get() + 1);
+            match self.0.get() {
+                1 => Err(DeferredContentFailed),
+                2 => std::panic::resume_unwind(Box::new("a panic of the build")),
+                _ => Ok(Some(Rc::new("made".to_string()))),
+            }
+        }
+    }
+
+    let target = ResourceDictionary::new();
+    target.add_deferred("other", Rc::new(Fails(Cell::new(0))));
+    let (first, then) = (asks(&target, "other"), asks(&target, "itself"));
+    let builds = add_that_asks(&target, "itself", move || {
+        let ask = || std::panic::catch_unwind(std::panic::AssertUnwindSafe(&first)).unwrap_or(Some("panicked".into()));
+        let found = [ask(), then(), ask(), then(), ask(), then()];
+        Some(found.map(|found| found.unwrap_or("nothing".into())).join(", "))
+    });
+    assert_eq!(string(target.try_get_value(&key("itself"))).as_deref(), Some("nothing, nothing, panicked, nothing, made, nothing"));
+    assert_eq!(builds.get(), 1);
+}
+
+/// A resource that names one of another dictionary, which names it.
+#[test]
+fn resources_of_two_dictionaries_that_name_each_other_do_not_find_each_other() {
+    let (first, second) = (ResourceDictionary::new(), ResourceDictionary::new());
+    let one = add_that_asks(&first, "one", asks(&second, "two"));
+    let two = add_that_asks(&second, "two", asks(&first, "one"));
+    // One of the same name in the other dictionary is another one.
+    let same = add_that_asks(&second, "one", asks(&first, "one"));
+    assert_eq!(string(second.try_get_value(&key("one"))).as_deref(), Some("nothing"));
+    assert_eq!((one.get(), two.get(), same.get()), (1, 1, 1));
+}
+
+/// Two resources in each of two dictionaries, in one ring: each names one of the other dictionary, so between the two questions
+/// for the first one its dictionary has built another one.
+#[test]
+fn a_ring_through_two_dictionaries_ends_where_it_began() {
+    let (first, second) = (ResourceDictionary::new(), ResourceDictionary::new());
+    let ring = [
+        (&first, "one", &second, "one"),
+        (&second, "one", &first, "two"),
+        (&first, "two", &second, "two"),
+        (&second, "two", &first, "one"),
+    ]
+    .map(|(of, name, other, names)| add_that_asks(of, name, asks(other, names)));
+    assert_eq!(string(first.try_get_value(&key("one"))).as_deref(), Some("nothing"));
+    assert_eq!(ring.map(|builds| builds.get()), [1, 1, 1, 1]);
+}
+
+/// Resources of one dictionary that name each other are not there for each other, as one that names itself is not.
+#[test]
+fn resources_that_name_each_other_do_not_find_each_other() {
+    let target = ResourceDictionary::new();
+    let ring = [("one", "two"), ("two", "three"), ("three", "one")].map(|(name, names)| add_that_asks(&target, name, asks(&target, names)));
+    assert_eq!(string(target.try_get_value(&key("two"))).as_deref(), Some("nothing"));
+    assert_eq!(ring.map(|builds| builds.get()), [1, 1, 1]);
+}
+
 #[test]
 fn not_shared_deferred_resource_is_built_on_every_request() {
     struct Content(Rc<Cell<u32>>);

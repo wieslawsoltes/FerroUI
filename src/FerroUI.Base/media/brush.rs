@@ -59,7 +59,9 @@ ferro_class! {
 }
 crate::ferro_class_info!(Brush { interfaces: [std::rc::Rc<dyn crate::media::IBrush>] });
 
-impl FerroObjectImpl for Brush {
+crate::ferro_overrides! { impl FerroObjectImpl for Brush {
+    binding_reactions: crate::media::used::while_used;
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Self::transform_property().as_property()
             || change.property() == Self::relative_transform_property().as_property()
@@ -76,7 +78,7 @@ impl FerroObjectImpl for Brush {
 
         Self::parent_on_property_changed(this, change);
     }
-}
+} }
 
 impl BrushImpl for Brush {
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {
@@ -132,6 +134,7 @@ impl ICompositionRenderResource for Brush {
             .resource
             .create_or_add_ref(c, Some(owner), |c| c.create_server_object(move |server, _| factory(server)));
         if created {
+            crate::media::used::use_begins(self.upcast());
             self.on_referenced_from_compositor(c);
         }
     }
@@ -256,6 +259,15 @@ impl Brush {
         Rc::new(RefAdapter(self.to_ref()))
     }
 
+    /// Whether a change of the brush has to be told to somebody besides who listens to its properties ([`crate::media::used`]).
+    pub(crate) fn is_used(&self) -> bool {
+        #[cfg(feature = "language-binding")]
+        if self.painted.1.get() {
+            return true;
+        }
+        self.resource.is_attached() || !self.invalidated.is_empty()
+    }
+
     /// Queues the brush for serialization on every compositor it has a
     /// server-side counterpart on.
     pub(crate) fn register_for_serialization(&self) {
@@ -277,6 +289,7 @@ impl Brush {
     pub fn invalidated(&self, handler: impl Fn() + 'static) -> Subscription {
         let token = self.invalidated.add(Rc::new(handler));
         let object: &FerroObject = self.upcast();
+        crate::media::used::use_begins(object);
         let weak = object.to_weak();
         Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
@@ -303,7 +316,9 @@ impl Brush {
     #[inline]
     pub(crate) fn is_read(&self) {
         #[cfg(feature = "language-binding")]
-        self.painted.1.set(true);
+        if !self.painted.1.replace(true) {
+            crate::media::used::use_begins(self.upcast());
+        }
     }
 
     /// Raises the invalidated notification.

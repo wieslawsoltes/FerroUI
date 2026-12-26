@@ -2,9 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Headless;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -150,6 +155,7 @@ internal static partial class Program
             ("a pen", new Painted(context => context.DrawLine(new Pen(brush, 40), new Point(0, 20), new Point(40, 20)))),
             ("a gradient", new Border { Background = new LinearGradientBrush { GradientStops = { start, end } } }),
             ("a brush that is looked up", new Border { [!Border.BackgroundProperty] = new DynamicResourceExtension("Paint") }),
+            // Not as the official packages: the surface keeps the old color there (DEVIATIONS.md, "A visual with a `BitmapCache`").
             ("a surface that is kept", new Border { Background = brush, CacheMode = new BitmapCache() }),
             ("a visual that was hidden", hidden),
             ("rows that move", new Canvas { ClipToBounds = true, Children = { moved } }),
@@ -163,6 +169,7 @@ internal static partial class Program
             Canvas.SetLeft(shown, index * 40);
             places.Children.Add(shown);
         }
+        // Not as the official packages: what is masked stays as it was drawn there (DEVIATIONS.md, "A server visual keeps the brush of `OpacityMaskBrush`").
         var masked = new Border { Width = 40, Height = 40, Background = Brushes.Purple, OpacityMask = mask };
         Canvas.SetTop(masked, 40);
         places.Children.Add(masked);
@@ -195,6 +202,130 @@ internal static partial class Program
         Assert(drawn == drawings, $"No control draws anew for it: {drawn - drawings}");
         window.Close();
         second.Close();
+    }
+
+    /// <summary>What a brush draws that draws a drawing or an element: where it lies, with the values of the brush, until it is given back.</summary>
+    private static void TestContentOfABrush()
+    {
+        static ISceneBrushContent? Of(TileBrush brush) => ((ISceneBrush)brush).CreateContent();
+        var turned = new RotateTransform(30);
+        var drawing = new GeometryDrawing { Geometry = new RectangleGeometry(new Rect(3, 4, 10, 20)), Brush = Brushes.Red };
+        var brush = new DrawingBrush(drawing) { Opacity = 0.5, Transform = turned, TransformOrigin = RelativePoint.TopLeft };
+        var content = Of(brush)!;
+        Assert(content.Brush == brush && content.Rect == new Rect(3, 4, 10, 20), $"It is of the brush, and as large as what is drawn: {content.Rect}");
+        Assert((content.Opacity, content.Transform, content.TransformOrigin, content.RelativeTransform) == (0.5, turned, RelativePoint.TopLeft, null), "It has the values of the brush");
+        (brush.Opacity, drawing.Geometry) = (1, new RectangleGeometry(new Rect(0, 0, 5, 5)));
+        Assert(content.Opacity == 1 && content.Rect == new Rect(3, 4, 10, 20), "It follows the brush, and stays the drawing that was recorded");
+        using (var later = Of(brush)) Assert(later!.Rect == new Rect(0, 0, 5, 5), $"A later one is another: {later.Rect}");
+        content.Dispose();
+        content.Dispose();
+        Assert(content.Brush == brush, "It is given back twice");
+        Assert(Of(new DrawingBrush()) is null && Of(new DrawingBrush(new DrawingGroup())) is null && Of(new VisualBrush()) is null, "Nothing to draw is no content");
+
+        var element = new Border { Width = 30, Height = 20, Background = Brushes.Blue };
+        element.Measure(Size.Infinity);
+        element.Arrange(new Rect(7, 8, 30, 20));
+        using var shown = Of(new VisualBrush(element));
+        Assert(shown!.Rect == new Rect(0, 0, 30, 20), $"An element is as large as it was laid out: {shown.Rect}");
+    }
+
+    /// <summary>The values of a brush, a pen and a transform that nothing paints with yet are seen by whoever does later, and each change after that is, whoever comes when.</summary>
+    private static void TestFirstValuesAreSeen()
+    {
+        static Border Of(IBrush? brush) => new() { Width = 40, Height = 40, Background = brush };
+        var places = new StackPanel { Orientation = Orientation.Horizontal };
+        var window = new Window { Width = 400, Height = 40, Background = Brushes.White, Content = places };
+        window.Show();
+        int Add(Control shown)
+        {
+            (shown.Width, shown.Height) = (40, 40);
+            places.Children.Add(shown);
+            return places.Children.Count * 40 - 20;
+        }
+
+        // Several values before the first use; a second element later, and a change after each.
+        var brush = new SolidColorBrush(Colors.Black) { Opacity = 0.5 };
+        (brush.Color, brush.Opacity) = (Colors.Red, 1);
+        Assert((brush.Color, brush.Opacity) == (Colors.Red, 1.0), "The values are there before anything is painted");
+        int first = Add(Of(brush));
+        Assert(PixelAt(window, first, 20) == Colors.Red, $"The first element has the last of them: {PixelAt(window, first, 20)}");
+        brush.Color = Colors.Blue;
+        int second = Add(Of(brush));
+        Assert(PixelAt(window, first, 20) == Colors.Blue && PixelAt(window, second, 20) == Colors.Blue, "The second one has the color of then, as the first");
+        brush.Color = Colors.Lime;
+        Assert(PixelAt(window, first, 20) == Colors.Lime && PixelAt(window, second, 20) == Colors.Lime, "And both have the next");
+
+        // A pen, a drawing and a tile that have the brush before they are used, and one that is given another brush.
+        SolidColorBrush line = new(Colors.Black), fill = new(Colors.Black), other = new(Colors.Black);
+        Pen pen = new(line, 2), replaced = new(new SolidColorBrush(Colors.Black), 40);
+        var drawing = new GeometryDrawing { Geometry = new RectangleGeometry(new Rect(0, 0, 40, 40)), Brush = fill };
+        (pen.Thickness, line.Color, fill.Color, replaced.Brush) = (40, Colors.Red, Colors.Red, other);
+        other.Color = Colors.Red;
+        int[] at =
+        [
+            Add(new Painted(context => context.DrawLine(pen, new Point(0, 20), new Point(40, 20)))),
+            Add(new Painted(context => context.DrawLine(replaced, new Point(0, 20), new Point(40, 20)))),
+            Add(Of(new DrawingBrush(drawing))),
+        ];
+        Assert(at.All(x => PixelAt(window, x, 20) == Colors.Red), $"What was changed before the first picture is in it: {string.Join(", ", at.Select(x => PixelAt(window, x, 20)))}");
+        line.Color = fill.Color = other.Color = Colors.Blue;
+        Assert(at.All(x => PixelAt(window, x, 20) == Colors.Blue), $"And what is changed after it is in the next: {string.Join(", ", at.Select(x => PixelAt(window, x, 20)))}");
+
+        // Another color from the drawing of the first frame that has the brush.
+        var during = new SolidColorBrush(Colors.Black);
+        during.Color = Colors.Red;
+        bool changes = true;
+        int own = Add(new Painted(context =>
+        {
+            context.FillRectangle(during, new Rect(0, 0, 40, 40));
+            if (changes) during.Color = Colors.Blue;
+            changes = false;
+        }));
+        _ = PixelAt(window, own, 20);
+        Assert(PixelAt(window, own, 20) == Colors.Blue, $"A color that is set while the brush is drawn first is shown: {PixelAt(window, own, 20)}");
+
+        // A transform with values before its use, and after it.
+        var moved = new TranslateTransform { X = 7 };
+        moved.X = 40;
+        var turned = new RotateTransform { Angle = 45 };
+        turned.Angle = 180;
+        var part = new Border { Width = 20, Height = 40, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Red, RenderTransform = turned, RenderTransformOrigin = new RelativePoint(1, 0.5, RelativeUnit.Relative) };
+        int place = Add(new Border { Child = part, RenderTransform = moved });
+        Assert(PixelAt(window, place + 50, 20) == Colors.Red && PixelAt(window, place + 30, 20) == Colors.White, "It is where both transforms say");
+        (moved.X, turned.Angle) = (0, 0);
+        Assert(PixelAt(window, place - 10, 20) == Colors.Red && PixelAt(window, place + 50, 20) == Colors.White, "And where they say later");
+
+        // Whoever listens hears each change from then on, once, with what was before.
+        var heard = new SolidColorBrush(Colors.Red);
+        heard.Color = Colors.Blue;
+        var told = new List<(object?, object?)>();
+        heard.PropertyChanged += (_, e) => { if (e.Property == SolidColorBrush.ColorProperty) told.Add((e.OldValue, e.NewValue)); };
+        heard.Color = Colors.Lime;
+        var colors = new List<Color>();
+        using (heard.GetObservable(SolidColorBrush.ColorProperty).Subscribe(new Each<Color>(colors.Add))) heard.Color = Colors.Red;
+        heard.Color = Colors.Black;
+        Assert(told.SequenceEqual([(Colors.Blue, Colors.Lime), (Colors.Lime, Colors.Red), (Colors.Red, Colors.Black)]), $"A listener hears: {string.Join(", ", told)}");
+        Assert(colors.SequenceEqual([Colors.Lime, Colors.Red]), $"An observer hears: {string.Join(", ", colors)}");
+
+        // A color that is bound or animated before the brush is used, and one that goes over in a transition.
+        var source = new Border { Tag = Colors.Red };
+        var bound = new SolidColorBrush(Colors.Black) { [!SolidColorBrush.ColorProperty] = source[!Control.TagProperty] };
+        int last = Add(Of(bound));
+        Assert(PixelAt(window, last, 20) == Colors.Red, $"A bound color: {PixelAt(window, last, 20)}");
+        source.Tag = Colors.Blue;
+        Assert(PixelAt(window, last, 20) == Colors.Blue, $"The next one: {PixelAt(window, last, 20)}");
+        var animated = new SolidColorBrush(Colors.Red);
+        var given = animated.SetValue(SolidColorBrush.ColorProperty, Colors.Lime, BindingPriority.Animation);
+        animated.Color = Colors.Blue;
+        places.Children.Clear();
+        int alone = Add(Of(animated));
+        Assert(PixelAt(window, alone, 20) == Colors.Lime, $"An animated color: {PixelAt(window, alone, 20)}");
+        given!.Dispose();
+        Assert(PixelAt(window, alone, 20) == Colors.Blue, $"The one below it, when that ends: {PixelAt(window, alone, 20)}");
+        var slow = new SolidColorBrush(Colors.Red) { Transitions = [new ColorTransition { Property = SolidColorBrush.ColorProperty, Duration = TimeSpan.FromHours(1) }] };
+        slow.Color = Colors.Blue;
+        Assert(slow.Color == Colors.Red, $"A transition begins at the color of before: {slow.Color}");
+        window.Close();
     }
 
     private static Window ShowDrawn(Action<DrawingContext> draw)
@@ -272,6 +403,61 @@ internal static partial class Program
         return false;
     }
 
+    /// <summary>One thread has the pixels of a bitmap from the lock until it gives them back: the others wait, and what it wrote is drawn.</summary>
+    private static unsafe void TestPixelsOfOneThread()
+    {
+        static WriteableBitmap New() => new(new PixelSize(16, 16), new Vector(96, 96), PixelFormats.Bgra8888, AlphaFormat.Premul);
+        static void Fill(ILockedFramebuffer held, Color color) => new Span<uint>((void*)held.Address, held.RowBytes / 4 * held.Size.Height).Fill(color.ToUInt32());
+
+        using (var bitmap = New())
+        {
+            ILockedFramebuffer first = bitmap.Lock(), second = bitmap.Lock();
+            Assert(first.Address != 0 && first.Address == second.Address && (first.Size, first.RowBytes, first.Dpi) == (new PixelSize(16, 16), 64, new Vector(96, 96))
+                && (first.Format, first.AlphaFormat) == (PixelFormats.Bgra8888, AlphaFormat.Premul), $"Where the pixels are: {first.Address}, {second.Address}, {first.Size}, {first.RowBytes}, {first.Dpi}, {first.Format}");
+            uint seen = 0;
+            var other = Task.Run(() => { using var held = bitmap.Lock(); seen = *(uint*)held.Address; });
+            var copy = Task.Run(() => { var pixels = new uint[256]; fixed (uint* start = pixels) bitmap.CopyPixels(new PixelRect(0, 0, 16, 16), (nint)start, 1024, 64); return pixels[255]; });
+            first.Dispose();
+            Assert(!other.Wait(100) && !copy.Wait(0), "Other threads wait until the pixels are given back as often as they were locked");
+            Fill(second, Colors.Blue);
+            second.Dispose();
+            Assert(other.Wait(10_000) && copy.Wait(10_000), "Then they go on");
+            Assert(seen == Colors.Blue.ToUInt32() && copy.Result == seen, $"And find what was written: {seen:x}, {copy.Result:x}");
+        }
+
+        using (var bitmap = New())
+        {
+            var held = bitmap.Lock();
+            Assert(Task.Run(() => Refuses<SynchronizationLockException>(held.Dispose)).Result, "Another thread gives the pixels back");
+            held.Dispose();
+            Assert(Refuses<NullReferenceException>(held.Dispose) && Task.Run(() => { using var _ = bitmap.Lock(); }).Wait(10_000), "Its own thread cannot, or can twice");
+        }
+
+        // Drawn, drawn into a bitmap and shown in a window that closes, while this thread has the pixels.
+        var shown = New();
+        var image = new Image { Source = shown, Width = 16, Height = 16 };
+        var window = new Window { Width = 16, Height = 16, Background = Brushes.White, Content = image };
+        window.Show();
+        Assert(PixelAt(window, 8, 8) == Colors.White, $"Nothing was written: {PixelAt(window, 8, 8)}");
+        using (var held = shown.Lock()) Fill(held, Colors.Red);
+        Assert(PixelAt(window, 8, 8) == Colors.Red, $"What was written is drawn without another word: {PixelAt(window, 8, 8)}");
+        var again = shown.Lock();
+        Fill(again, Colors.Blue);
+        image.InvalidateVisual();
+        _ = PixelAt(window, 8, 8);
+        using (var target = new RenderTargetBitmap(new PixelSize(16, 16))) target.Render(image);
+        window.Close();
+        again.Dispose();
+
+        // The pixels stay until they are given back, also those of a bitmap that has gone: not as the official packages, whose program ends when it reads them
+        // (DEVIATIONS.md, "The pixels of a `WriteableBitmap`"). That a lock is refused after that is read in the official code (Ref.Item), and not run there.
+        var last = shown.Lock();
+        shown.Dispose();
+        Fill(last, Colors.Lime);
+        last.Dispose();
+        Assert(Refuses<ObjectDisposedException>(() => shown.Lock()), "A bitmap that has gone is locked");
+    }
+
     /// <summary>What an operation of an application draws, with the calls of its context and on the canvas it leases.</summary>
     private static void TestOperations()
     {
@@ -328,5 +514,35 @@ internal static partial class Program
         Assert(Has(window, new PixelRect(0, 0, 100, 60), Colors.Blue), "The glyphs of a run are drawn");
         window.Close();
         reference.Dispose();
+    }
+
+    private static void TestKnownColors()
+    {
+        // What the official packages answer.
+        const string expected = """
+            AliceBlue=FFF0F8FF AntiqueWhite=FFFAEBD7 Aqua=FF00FFFF Aquamarine=FF7FFFD4 Azure=FFF0FFFF Beige=FFF5F5DC Bisque=FFFFE4C4 Black=FF000000
+            BlanchedAlmond=FFFFEBCD Blue=FF0000FF BlueViolet=FF8A2BE2 Brown=FFA52A2A BurlyWood=FFDEB887 CadetBlue=FF5F9EA0 Chartreuse=FF7FFF00 Chocolate=FFD2691E
+            Coral=FFFF7F50 CornflowerBlue=FF6495ED Cornsilk=FFFFF8DC Crimson=FFDC143C Cyan=FF00FFFF DarkBlue=FF00008B DarkCyan=FF008B8B DarkGoldenrod=FFB8860B
+            DarkGray=FFA9A9A9 DarkGreen=FF006400 DarkKhaki=FFBDB76B DarkMagenta=FF8B008B DarkOliveGreen=FF556B2F DarkOrange=FFFF8C00 DarkOrchid=FF9932CC
+            DarkRed=FF8B0000 DarkSalmon=FFE9967A DarkSeaGreen=FF8FBC8F DarkSlateBlue=FF483D8B DarkSlateGray=FF2F4F4F DarkTurquoise=FF00CED1 DarkViolet=FF9400D3
+            DeepPink=FFFF1493 DeepSkyBlue=FF00BFFF DimGray=FF696969 DodgerBlue=FF1E90FF Firebrick=FFB22222 FloralWhite=FFFFFAF0 ForestGreen=FF228B22
+            Fuchsia=FFFF00FF Gainsboro=FFDCDCDC GhostWhite=FFF8F8FF Gold=FFFFD700 Goldenrod=FFDAA520 Gray=FF808080 Green=FF008000 GreenYellow=FFADFF2F
+            Honeydew=FFF0FFF0 HotPink=FFFF69B4 IndianRed=FFCD5C5C Indigo=FF4B0082 Ivory=FFFFFFF0 Khaki=FFF0E68C Lavender=FFE6E6FA LavenderBlush=FFFFF0F5
+            LawnGreen=FF7CFC00 LemonChiffon=FFFFFACD LightBlue=FFADD8E6 LightCoral=FFF08080 LightCyan=FFE0FFFF LightGoldenrodYellow=FFFAFAD2 LightGray=FFD3D3D3
+            LightGreen=FF90EE90 LightPink=FFFFB6C1 LightSalmon=FFFFA07A LightSeaGreen=FF20B2AA LightSkyBlue=FF87CEFA LightSlateGray=FF778899
+            LightSteelBlue=FFB0C4DE LightYellow=FFFFFFE0 Lime=FF00FF00 LimeGreen=FF32CD32 Linen=FFFAF0E6 Magenta=FFFF00FF Maroon=FF800000
+            MediumAquamarine=FF66CDAA MediumBlue=FF0000CD MediumOrchid=FFBA55D3 MediumPurple=FF9370DB MediumSeaGreen=FF3CB371 MediumSlateBlue=FF7B68EE
+            MediumSpringGreen=FF00FA9A MediumTurquoise=FF48D1CC MediumVioletRed=FFC71585 MidnightBlue=FF191970 MintCream=FFF5FFFA MistyRose=FFFFE4E1
+            Moccasin=FFFFE4B5 NavajoWhite=FFFFDEAD Navy=FF000080 OldLace=FFFDF5E6 Olive=FF808000 OliveDrab=FF6B8E23 Orange=FFFFA500 OrangeRed=FFFF4500
+            Orchid=FFDA70D6 PaleGoldenrod=FFEEE8AA PaleGreen=FF98FB98 PaleTurquoise=FFAFEEEE PaleVioletRed=FFDB7093 PapayaWhip=FFFFEFD5 PeachPuff=FFFFDAB9
+            Peru=FFCD853F Pink=FFFFC0CB Plum=FFDDA0DD PowderBlue=FFB0E0E6 Purple=FF800080 Red=FFFF0000 RosyBrown=FFBC8F8F RoyalBlue=FF4169E1 SaddleBrown=FF8B4513
+            Salmon=FFFA8072 SandyBrown=FFF4A460 SeaGreen=FF2E8B57 SeaShell=FFFFF5EE Sienna=FFA0522D Silver=FFC0C0C0 SkyBlue=FF87CEEB SlateBlue=FF6A5ACD
+            SlateGray=FF708090 Snow=FFFFFAFA SpringGreen=FF00FF7F SteelBlue=FF4682B4 Tan=FFD2B48C Teal=FF008080 Thistle=FFD8BFD8 Tomato=FFFF6347
+            Transparent=00FFFFFF Turquoise=FF40E0D0 Violet=FFEE82EE Wheat=FFF5DEB3 White=FFFFFFFF WhiteSmoke=FFF5F5F5 Yellow=FFFFFF00 YellowGreen=FF9ACD32
+            """;
+        string wanted = expected.ReplaceLineEndings(" ");
+        Assert(ColorTrace.Values() == wanted, $"The colors: {ColorTrace.Values()}");
+        Assert(ColorTrace.OfBrushes() == wanted, $"The brushes: {ColorTrace.OfBrushes()}");
+        Assert(ColorTrace.Others() == "Cyan:Aqua Magenta:Fuchsia", $"The names: {ColorTrace.Others()}");
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Avalonia;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
@@ -50,6 +51,14 @@ internal static partial class Operations
         Window? window = null;
         void End() { window?.Close(); window = null; Dispatcher.UIThread.RunJobs(); }
         return new(() => run(window!), End) { Before = () => { End(); (window, _) = Show(Made(n / 10, make ?? OfPage)); } };
+    }
+
+    /// <summary>All a program does that reads its page: it makes the controls and shows them, and goes through them once.</summary>
+    private static Case OpenAndRead(int n)
+    {
+        Window? window = null;
+        void End() { window?.Close(); window = null; Dispatcher.UIThread.RunJobs(); }
+        return new(() => { (window, _) = Show(Made(n / 10, OfPage)); foreach (var below in window.GetVisualDescendants()) s_sink++; }, End) { Before = End };
     }
 
     /// <summary>Goes down each page of a new window, which has ten controls each, and stops before the end.</summary>
@@ -117,6 +126,7 @@ internal static partial class Operations
         new("walk: up to the window, by type", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.FindAncestorOfType<Window>() != null) s_sink++; })),
         new("walk: up to the window, by type in the logical tree", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.FindLogicalAncestorOfType<Window>() != null) s_sink++; })),
         new("walk: down a page for the first time, for each control", static n => InNewWindow(n, static window => { foreach (var below in window.GetVisualDescendants()) s_sink++; }), .1),
+        new("walk: a page is made, shown and gone through, for each control", static n => OpenAndRead(n), .1),
         new("walk: ten elements down a page for the first time", static n => InNewPages(n, static page => { int left = 10; foreach (var below in page.GetVisualDescendants()) { s_sink++; if (--left == 0) break; } }), .1),
         new("walk: down a page for the first time, to the first of a type", static n => InNewPages(n, static page => { if (page.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault() != null) s_sink++; }), .1),
         new("walk: down a window again", static n => InRows(n, static (window, _) => () => { foreach (var below in window.GetVisualDescendants()) s_sink++; })),
@@ -129,6 +139,12 @@ internal static partial class Operations
         new("walk: the pointer is over it", static n => InRows(n, static (_, borders) => () => { foreach (var b in borders) if (b.IsPointerOver) s_sink++; })),
         new("walk: whether the window is above", static n => InRows(n, static (window, borders) => () => { foreach (var b in borders) if (window.IsVisualAncestorOf(b)) s_sink++; })),
         new("walk: what has two elements in it", static n => InRows(n, static (_, borders) => () => { var last = borders[^1]; foreach (var b in borders) if (b.FindCommonVisualAncestor(last) != null) s_sink++; })),
+        new("items that are controls leave in another order than they came", static n =>
+        {
+            var (items, borders) = (new AvaloniaList<Border>(), Borders(n));
+            var (window, _) = Show([new ItemsControl { ItemsSource = items }]);
+            return new(() => { items.AddRange(borders[(n / 2)..]); items.InsertRange(0, borders[..(n / 2)]); items.RemoveRange(0, n); }, Close(window));
+        }),
         new("make a control", static n => New(n, static () => new Control())),
         new("make a text block", static n => New(n, static () => new TextBlock())),
         new("make a button", static n => New(n, static () => new Button())),

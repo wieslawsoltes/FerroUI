@@ -1,7 +1,6 @@
 use super::moves::{Move, Moves};
 use super::walker::{walk, IServerTreeVisitor, TreeWalkContext};
 use super::ServerCompositionVisual;
-use crate::media::EffectExtensions;
 use crate::platform::LtrbRect;
 use crate::rendering::composition::server::{CompositorPools, IDirtyRectCollector};
 use crate::Matrix;
@@ -89,7 +88,7 @@ impl<'a> UpdateContext<'a> {
         if node.shows_nothing() {
             return node.is_dirty_for_render.get() && !node.showed_nothing();
         }
-        // The content says whether it has an effect (the default is `effect().is_some()`).
+        // The content says whether it has an effect (the default is that of the visual).
         node.is_dirty_for_render.get() || (node.is_dirty_for_render_in_subgraph.get() && node.content.has_effect(node))
     }
 
@@ -107,8 +106,8 @@ impl<'a> UpdateContext<'a> {
         }
 
         if let Some(mut bounds) = node.sub_tree_bounds.get() {
-            if let Some(effect) = node.effect() {
-                bounds = bounds.inflate(EffectExtensions::get_effect_output_padding(Some(&*effect)));
+            if let Some(padding) = node.effect_padding() {
+                bounds = bounds.inflate(padding);
                 node.sub_tree_bounds.set(Some(bounds));
             }
             // What the content adds around its subtree (not from upstream).
@@ -209,7 +208,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
 
         // If this node has an alpha mask an we caused its inner bounds to change
         // then treat the node as if _isDirtyForRender was set.
-        if node.needs_bounding_box_update.get() && node.opacity_mask_brush().is_some() {
+        if node.needs_bounding_box_update.get() && node.has_opacity_mask() {
             node.is_dirty_for_render.set(true);
         }
 
@@ -272,9 +271,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         container.children().map_or(from, |children| children.next_dirty_child(from))
     }
 
-    fn post_subgraph(&mut self, node: &Rc<ServerCompositionVisual>) {
-        let parent = node.parent();
-
+    fn post_subgraph(&mut self, node: &Rc<ServerCompositionVisual>, container: Option<&Rc<ServerCompositionVisual>>) {
         let bounds_updated = node.needs_bounding_box_update.get();
         if bounds_updated {
             // The children the table left out (not from upstream; section 9.48): their bounds
@@ -290,8 +287,10 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         }
 
         //
-        // Update state on the parent node if we have a parent.
-        if let Some(parent) = parent {
+        // Update state on the parent node if we have a parent. Only that of the root of the walk is read from it.
+        debug_assert!(container.is_none_or(|container| node.with_parent(|parent| std::ptr::eq(parent, &**container)) == Some(true)));
+        let above_root = if container.is_none() { node.parent() } else { None };
+        if let Some(parent) = container.or(above_root.as_ref()) {
             // Update the bounding box on the parent.
             if parent.needs_bounding_box_update.get() {
                 parent
@@ -323,7 +322,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
                 let child_bounds = |child: usize| {
                     let bounds = node.children()?.list().get(child)?.transformed_sub_tree_bounds()?;
                     // One that paints what is behind it reads that beyond its bounds.
-                    Some(if node.root().is_some_and(|root| root.has_backdrops()) { LtrbRect::INFINITE } else { bounds })
+                    Some(if node.is_among_backdrops() { LtrbRect::INFINITE } else { bounds })
                 };
                 items.drain_dirty_rects(&child_bounds, &mut |rect| {
                     if add {
@@ -335,7 +334,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
 
         // The child visuals that passed each other (not from upstream; section 9.r8-frame-2): what both of the two cover.
         if node.take_children_passed() {
-            let is_everywhere = node.root().is_some_and(|root| root.has_backdrops());
+            let is_everywhere = node.is_among_backdrops();
             for (one, other) in node.children().map(|children| children.take_passed()).unwrap_or_default() {
                 // Where one of them came or moved it is drawn again itself, and one that left has no bounds here.
                 let bounds = [one, other].map(|visual| visual.upgrade()?.transformed_sub_tree_bounds());

@@ -3183,7 +3183,7 @@
     "Avalonia.Data.NativeBindings": [
       "managed_binding.rs",
       {
-        "follow": "Follow(BindingBase, AvaloniaObject, int, long, Followed*)",
+        "follow": "Follow(BindingBase, AvaloniaObject, int, Followed*)",
         "bind": "Bind(BindingBase, AvaloniaObject, AvaloniaObject, int, FerroObjectForm*)",
         "end": "BindingExpressionBase.Dispose()",
         "convert": "Convert(Converters.IValueConverter, bool, ValueForm*, int) quiet"
@@ -3319,7 +3319,7 @@
       "managed_styles.rs",
       {
         "known": "Known(AvaloniaObject)",
-        "go": "Go(object, bool)",
+        "go": "Go(object, Followed*)",
         "equal": "IsEqual(object?, object?, AvaloniaObject?, int)"
       }
     ],
@@ -3832,6 +3832,9 @@
       "FerroSlice"
     ],
     "bindings/dotnet/native/src/managed_released.rs": [],
+    "src/FerroUI.Base/platform/held_pixels.rs": [
+      "PixelPlace"
+    ],
     "src/FerroUI.Base/language_binding.rs": [
       "TreePlaces"
     ],
@@ -3856,7 +3859,12 @@
       "ferro_avalonia_address_take"
     ],
     "bindings/dotnet/native/src/members_bitmaps.rs": [
-      "ferro_avalonia_bitmap_shown"
+      "ferro_avalonia_bitmap_changed",
+      "ferro_avalonia_bitmap_lock",
+      "ferro_avalonia_bitmap_shown",
+      "ferro_avalonia_pixels_give",
+      "ferro_avalonia_pixels_wait",
+      "ferro_avalonia_thread_number"
     ],
     "bindings/dotnet/native/src/managed_clipboard.rs": [],
     "bindings/dotnet/native/src/members_lifetime.rs": [

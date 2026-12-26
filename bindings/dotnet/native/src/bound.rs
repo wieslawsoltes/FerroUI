@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1778] = [
+static TABLE: [Bound; 1780] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -1216,7 +1216,6 @@ static TABLE: [Bound; 1778] = [
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_decode as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_decode_to_height as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_decode_to_width as *const ()),
-    Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_lock as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_new as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_new_pixels as *const ()),
     #[cfg(not(all(target_os = "linux", feature = "x11")))]
@@ -1667,6 +1666,7 @@ static TABLE: [Bound; 1778] = [
     Bound(ferroui_capi_base::ferro_dispatcher_supports_run_loops as *const ()),
     Bound(ferroui_capi_base::ferro_dispatcher_ui_thread as *const ()),
     Bound(ferroui_capi_controls::ferro_drawer_page_automation_peer_new as *const ()),
+    Bound(ferroui_capi_base::ferro_drawing_brush_create_content as *const ()),
     Bound(ferroui_capi_base::ferro_drawing_image_invalidated as *const ()),
     Bound(ferroui_capi_base::ferro_drawing_image_raise_invalidated as *const ()),
     Bound(ferroui_capi_base::ferro_drawing_image_size as *const ()),
@@ -2053,6 +2053,7 @@ static TABLE: [Bound; 1778] = [
     Bound(ferroui_capi_base::ferro_i_platform_typeface_style as *const ()),
     Bound(ferroui_capi_base::ferro_i_platform_typeface_weight as *const ()),
     Bound(ferroui_capi_base::ferro_i_render_loop_runs_in_background as *const ()),
+    Bound(ferroui_capi_base::ferro_i_scene_brush_content_rect as *const ()),
     Bound(ferroui_capi_controls::ferro_i_scroll_anchor_provider_current_anchor as *const ()),
     Bound(ferroui_capi_controls::ferro_i_scroll_anchor_provider_register_anchor_candidate as *const ()),
     Bound(ferroui_capi_controls::ferro_i_scroll_anchor_provider_unregister_anchor_candidate as *const ()),
@@ -2750,6 +2751,7 @@ static TABLE: [Bound; 1778] = [
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_get_irregular_snap_points as *const ()),
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_get_regular_snap_points as *const ()),
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_last_realized_index as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_brush_create_content as *const ()),
     Bound(ferroui_capi_base::ferro_visual_get_transformed_bounds as *const ()),
     Bound(ferroui_capi_base::ferro_visual_invalidate_visual as *const ()),
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_set_enable_adorner_layer as *const ()),
@@ -3471,11 +3473,34 @@ mod absent {
 }
 
 /// A number for the names of the functions in their order: a function at another place gives another one.
-const ORDER: u64 = 11063136394811876410;
+const ORDER: u64 = 16893391579386461347;
 /// A number for what they take.
-const TAKES: u64 = 14265397465272304859;
-/// The number the assemblies of .NET were generated with, too: it differs when the functions, their order, or what they take, do.
-pub const FINGERPRINT: u64 = ORDER ^ TAKES;
+const TAKES: u64 = 5219723677612831642;
+/// A number for what .NET reads and writes in shared memory and calls beside the table: what the bridge wrote for both sides, and `shared.rs` as it is compiled here, which .NET has in C#.
+const SHARED: u64 = crate::managed_calls::LAYOUT ^ number_of(include_str!("shared.rs"));
+/// The number the assemblies of .NET were generated with, too: it differs when the functions, their order, what they take, or the shared memory do.
+pub const FINGERPRINT: u64 = ORDER ^ TAKES ^ SHARED;
+
+/// The number the bridge has for a text (`number_of` in `check_dotnet_boundary.py`).
+pub(crate) const fn number_of(text: &str) -> u64 {
+    let (bytes, mut number, mut at) = (text.as_bytes(), 14695981039346656037_u64, 0);
+    while at < bytes.len() {
+        number = (number ^ bytes[at] as u64).wrapping_mul(1099511628211);
+        at += 1;
+    }
+    number
+}
+
+/// The version of this library, for a program that was generated for another one, with its number.
+///
+/// # Safety
+/// `number` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_build(number: *mut u64) -> *const std::ffi::c_char {
+    // SAFETY: the caller's.
+    unsafe { number.write(FINGERPRINT) };
+    crate::managed_calls::VERSION.as_ptr()
+}
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

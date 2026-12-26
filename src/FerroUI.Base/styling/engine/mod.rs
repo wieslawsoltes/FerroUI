@@ -635,6 +635,20 @@ pub(crate) struct OneByOne;
 
 type Foreign = (Rc<dyn IStyle>, Rc<Vec<Rc<dyn IStyle>>>);
 
+/// What there is of one list of styles, all of which goes with a change of it.
+#[derive(Default)]
+struct OfList {
+    /// Its sets for each kind of element, by the facts that making them read, and which those are: a list that read a name that is not there is not the
+    /// list that read no name.
+    parts: FxHashMap<(Facts, u8, Role), Found>,
+    /// The joined sets it is in ([`Engine::joined`]).
+    joined: Vec<(Facts, Lists)>,
+    /// The themes that are based on it.
+    based_on: SmallVec<[u32; 2]>,
+    /// Sets that know others, which they were joined with or are a part of, where one of their rules comes from the list.
+    linked: Vec<Weak<StyleSet>>,
+}
+
 /// The sets, by where their rules come from.
 ///
 /// A list of styles has sets of its own, one for each kind of element it was asked for, and the sets of an element's
@@ -643,21 +657,14 @@ type Foreign = (Rc<dyn IStyle>, Rc<Vec<Rc<dyn IStyle>>>);
 #[derive(Default)]
 struct Engine {
     generation: (u32, u32),
-    /// The sets of each list.
-    /// By the facts that making the list read, and which those are: a list that read a name that is not there is not the
-    /// list that read no name.
-    parts: FxHashMap<u32, FxHashMap<(Facts, u8, Role), Found>>,
-    /// The joined sets of the lists above an element, and which of them have a list in them.
+    /// What there is of each list, by its number. That of 0 has what is linked by a style that is in no list or in several.
+    lists: FxHashMap<u32, OfList>,
+    /// The joined sets of the lists above an element.
     joined: FxHashMap<(Facts, Lists), Found>,
-    joined_of: FxHashMap<u32, Vec<(Facts, Lists)>>,
-    /// The themes that are based on a theme.
-    based_on: FxHashMap<u32, SmallVec<[u32; 2]>>,
     /// The sets by their rules: equal rules are one set.
     by_rules: FxHashMap<usize, SmallVec<[Weak<StyleSet>; 1]>>,
     /// The rules of a style beside the one it knows itself, by the address of the style.
     rules: FxHashMap<usize, SmallVec<[Weak<Rule>; 1]>>,
-    /// Sets that know others, which they were joined with or are a part of, by the lists their rules come from.
-    linked: FxHashMap<u32, Vec<Weak<StyleSet>>>,
     /// Styles that say nothing of their changes, with the children a set was made from.
     foreign: Vec<Foreign>,
 }
@@ -731,6 +738,8 @@ crate::ferro_thread_local! {
     pub(crate) static ONE_BY_ONE: Cell<bool> = const { Cell::new(false) };
     /// How often something that was made of a list was looked for as the list changed.
     static LOOKED_FOR: Cell<u32> = const { Cell::new(0) };
+    /// How often a table was asked to give out what it has of a list.
+    static LISTS_TAKEN: Cell<u32> = const { Cell::new(0) };
     /// How often a part of a template was told of a class of its control.
     static PARTS_TOLD: Cell<u32> = const { Cell::new(0) };
     /// How often the state of an element was looked for by its classes.
@@ -834,9 +843,8 @@ impl Drop for Known {
 /// What a change of a list lets go of. It goes once nothing is borrowed: what ends with it may ask for rules.
 #[derive(Default)]
 struct Gone {
-    parts: SmallVec<[FxHashMap<(Facts, u8, Role), Found>; 1]>,
+    lists: SmallVec<[OfList; 1]>,
     joined: SmallVec<[Found; 4]>,
-    linked: SmallVec<[Vec<Weak<StyleSet>>; 2]>,
 }
 
 /// Lets go of what is made of a list, `list`, and of the list with the number `number`, 0 for none. Whether it could be looked for.
@@ -866,20 +874,17 @@ fn touched(number: u32, list: u32) -> bool {
             known.dedup();
             let mut at = 0;
             // Those of a style that is in no list, or in several, go with any.
-            gone.linked.extend(engine.linked.remove(&0));
+            gone.lists.extend(engine.take(0));
             while let Some(number) = known.get(at).copied() {
                 at += 1;
-                gone.parts.extend(engine.parts.remove(&number));
-                for key in engine.joined_of.remove(&number).unwrap_or_default() {
-                    gone.joined.extend(engine.joined.remove(&key));
-                }
-                let based_on = engine.based_on.remove(&number).unwrap_or_default();
-                for theme in based_on {
-                    if !known.contains(&theme) {
-                        known.push(theme);
+                let Some(of) = engine.take(number) else { continue };
+                gone.joined.extend(of.joined.iter().filter_map(|key| engine.joined.remove(key)));
+                for theme in &of.based_on {
+                    if !known.contains(theme) {
+                        known.push(*theme);
                     }
                 }
-                gone.linked.extend(engine.linked.remove(&number));
+                gone.lists.push(of);
             }
             lists = Some(known);
         });
@@ -887,7 +892,7 @@ fn touched(number: u32, list: u32) -> bool {
             Some(lists) => forget_last_of(lists),
             None => forget_last(),
         }
-        gone.linked.iter().flatten().filter_map(Weak::upgrade).for_each(|set| set.forget());
+        forget(gone.lists.iter());
         whole.iter().for_each(Engine::cut);
         known.is_ok()
     });
@@ -949,10 +954,15 @@ fn generation() -> (u32, u32) {
     (super::setter::setters_version(), crate::property_store::metadata_generation())
 }
 
+/// Cuts the links between the sets of these lists.
+fn forget<'a>(lists: impl Iterator<Item = &'a OfList>) {
+    lists.flat_map(|of| &of.linked).filter_map(Weak::upgrade).for_each(|set| set.forget());
+}
+
 impl Engine {
     /// Cuts the links between sets.
     fn cut(&self) {
-        self.linked.values().flatten().filter_map(Weak::upgrade).for_each(|set| set.forget());
+        forget(self.lists.values());
     }
 
     /// Notes a set that knows others, all rules of which are in `all`: it lets go of them with the first change of a list that one of these is in.
@@ -966,12 +976,23 @@ impl Engine {
             }
         }
         for list in lists {
-            push_alive(self.linked.entry(list).or_default(), Rc::downgrade(set), |sets| {
+            push_alive(&mut self.of_list(list).linked, Rc::downgrade(set), |sets| {
                 sets.retain(|set| set.strong_count() > 0);
                 sets.sort_unstable_by_key(Weak::as_ptr);
                 sets.dedup_by(|a, b| a.ptr_eq(b));
             });
         }
+    }
+
+    fn of_list(&mut self, list: u32) -> &mut OfList {
+        self.lists.entry(list).or_default()
+    }
+
+    /// Takes out what there is of a list.
+    fn take(&mut self, list: u32) -> Option<OfList> {
+        #[cfg(test)]
+        LISTS_TAKEN.set(LISTS_TAKEN.get() + 1);
+        self.lists.remove(&list)
     }
 
     /// The set with these rules; `None` without a rule.
@@ -1086,12 +1107,12 @@ fn find_joined(
             with_engine(|engine| {
                 if engine.joined.len() >= 8192 {
                     engine.joined.clear();
-                    engine.joined_of.clear();
+                    engine.lists.values_mut().for_each(|of| of.joined.clear());
                 }
-                let Engine { joined, joined_of, .. } = engine;
+                let Engine { joined, lists, .. } = engine;
                 for number in key.1.numbers() {
                     // One goes with the first of its lists, as the styles of a single control do with it, and stays with the others.
-                    push_alive(joined_of.entry(number).or_default(), key.clone(), |keys| keys.retain(|key| joined.contains_key(key)));
+                    push_alive(&mut lists.entry(number).or_default().joined, key.clone(), |keys| keys.retain(|key| joined.contains_key(key)));
                 }
                 joined.insert(key.clone(), found.clone());
             });
@@ -1137,7 +1158,7 @@ impl RuleList {
     /// The set of an element: the open styles are matched, in their order.
     fn resolve(&self, element: &StyledElement, activated: &mut ActivatedRules) -> Result<Option<Rc<StyleSet>>, OneByOne> {
         let mut key: SmallVec<[u8; 8]> = SmallVec::new();
-        let mut activators: SmallVec<[Rc<dyn IStyleActivator>; 2]> = SmallVec::new();
+        let mut activators: SmallVec<[Option<Rc<dyn IStyleActivator>>; 2]> = SmallVec::new();
         for open in self.open.iter() {
             if open.above.is_some_and(|above| !above.holds(element)) {
                 key.push(0);
@@ -1145,7 +1166,7 @@ impl RuleList {
             }
             if let Some(test) = open.above_test.as_ref().filter(|_| open.style.upgrade().is_some()) {
                 match test.activator_for(element) {
-                    Some(activator) => {
+                    activator @ Some(_) => {
                         key.push(2);
                         activators.push(activator);
                     }
@@ -1160,23 +1181,30 @@ impl RuleList {
                 SelectorMatchResult::AlwaysThisInstance | SelectorMatchResult::AlwaysThisType => 1,
             });
             if key.last() == Some(&2) {
-                activators.extend(match_.into_activator());
+                activators.push(match_.into_activator());
             }
         }
         if self.open.len() == self.items.len() && key.iter().all(|result| *result == 0) {
             return Ok(None);
         }
-        let known = self.sets.borrow().iter().find(|(known, _)| *known == key).map(|(_, set)| set.clone());
-        let (set, open) = match known {
-            Some(known) => known,
+        let known = self.sets.borrow().iter().position(|(known, _)| *known == key);
+        let at = match known {
+            Some(at) => at,
             None => {
                 let made = self.make(&key).map_err(|Open| OneByOne)?;
-                self.sets.borrow_mut().push((key, made.clone()));
-                made
+                let mut sets = self.sets.borrow_mut();
+                sets.push((key, made));
+                sets.len() - 1
             }
         };
-        activated.extend(open.into_iter().zip(activators));
-        Ok(set)
+        let sets = self.sets.borrow();
+        let (_, (set, open)) = &sets[at];
+        for (rule, activator) in open.iter().zip(&mut activators) {
+            if let Some(activator) = activator.take() {
+                activated.push((rule.clone(), activator));
+            }
+        }
+        Ok(set.clone())
     }
 
     fn make(&self, key: &[u8]) -> Result<RuleSet, Open> {
@@ -1213,7 +1241,7 @@ impl OpenStyle {
         if let Some(style) = style.downcast_ref::<Style>() {
             return match self.split.as_ref().zip(style.selector()) {
                 Some((split, selector)) => split.match_for(&selector, element, style.parent().as_deref()),
-                None => style.match_for(element, self.is_own).0,
+                None => style.match_for(element, || self.is_own),
             };
         }
         let query = style.downcast_ref::<ContainerQuery>();
@@ -1262,8 +1290,8 @@ fn part(element: &StyledElement, list: u32, role: Role, make: impl FnOnce(&mut M
     // A list made without reading the name or the templated parent of an element is kept without them.
     let keeps: &[u8] = if role == Role::Own { &[compile::READ_ALL] } else { &[0, compile::READ_PARENT, compile::READ_NAME, compile::READ_ALL] };
     let known = with_engine(|engine| {
-        let parts = engine.parts.get(&list)?;
-        keeps.iter().find_map(|keep| parts.get(&(key.keeping(*keep), *keep, role)).cloned())
+        let of = engine.lists.get(&list)?;
+        keeps.iter().find_map(|keep| of.parts.get(&(key.keeping(*keep), *keep, role)).cloned())
     });
     if let Some(found) = known {
         return found;
@@ -1291,12 +1319,12 @@ fn part(element: &StyledElement, list: u32, role: Role, make: impl FnOnce(&mut M
             }
         }
         for theme in making.themes {
-            let of = engine.based_on.entry(theme).or_default();
+            let of = &mut engine.of_list(theme).based_on;
             if theme != list && !of.contains(&list) {
                 of.push(list);
             }
         }
-        engine.parts.entry(list).or_default().insert((after.keeping(read), read, role), found.clone());
+        engine.of_list(list).parts.insert((after.keeping(read), read, role), found.clone());
         found
     })
 }
@@ -1803,7 +1831,9 @@ impl IClassesChangedListener for ParentClasses {
 pub(crate) fn state(set: &Rc<StyleSet>, owner: &FerroObject, parent: Option<&ParentClasses>, open: SmallVec<[u64; 1]>) -> StateRef {
     #[cfg(test)]
     STATES_ASKED.set(STATES_ASKED.get() + 1);
-    let own = owner.downcast_ref::<StyledElement>().filter(|_| !set.asked().is_none()).and_then(StyledElement::classes_if_created);
+    let element = owner.downcast_ref::<StyledElement>().filter(|_| !set.asked().is_none());
+    let own = element.and_then(StyledElement::classes_if_created);
+    debug_assert!(own.is_some() || !element.is_some_and(StyledElement::has_unlisted_class), "a set that asks for a class has the list made");
     let parent = parent.filter(|_| set.asks_parent());
     let mut key = Key { open, ..Key::default() };
     let mut is_twice = parent.is_some_and(|parent| parent.former.is_some());

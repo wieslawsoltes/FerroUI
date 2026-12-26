@@ -572,6 +572,7 @@ impl IReadableBitmapImpl for Bitmap {
             bitmap: self.clone(),
             original: bytes.clone(),
             bytes: RefCell::new(bytes),
+            lent: LentPixels::default(),
             done: Cell::new(false),
         })
     }
@@ -618,16 +619,19 @@ struct BitmapLock {
     bitmap: Bitmap,
     original: Vec<u8>,
     bytes: RefCell<Vec<u8>>,
+    lent: LentPixels,
     done: Cell<bool>,
 }
 impl ILockedFramebuffer for BitmapLock {
     fn address(&self) -> *mut u8 {
         assert!(!self.done.get());
-        self.bytes.borrow_mut().as_mut_ptr()
+        self.lent
+            .address()
+            .unwrap_or_else(|| self.bytes.borrow_mut().as_mut_ptr())
     }
     fn with_data(&self, f: &mut dyn FnMut(&mut [u8])) {
         assert!(!self.done.get());
-        f(&mut self.bytes.borrow_mut())
+        self.lent.lend(&mut self.bytes.borrow_mut(), f)
     }
     fn size(&self) -> PixelSize {
         self.bitmap.size

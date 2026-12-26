@@ -2,7 +2,7 @@ use crate::application_lifetimes::IApplicationLifetime;
 use crate::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use crate::{Application, ApplicationImpl, ApplicationImplExt, IGlobalDataTemplates};
 use ferroui_base::animation::IGlobalClock;
-use ferroui_base::controls::{ResourceDictionary, ResourceKey};
+use ferroui_base::controls::{IDeferredContent, ResourceDictionary, ResourceKey};
 use ferroui_base::data::core::ValueType;
 use ferroui_base::input::{IAccessKeyHandler, IInputManager, IKeyboardNavigationHandler};
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
@@ -11,9 +11,10 @@ use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings, Platfor
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::Size;
 use std::time::Duration;
-use ferroui_base::styling::{IGlobalStyles, IStyle, IThemeVariantHost, Style, ThemeVariant};
+use ferroui_base::styling::{ControlTheme, IGlobalStyles, IStyle, IThemeVariantHost, Style, Styles, ThemeVariant};
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions};
+use ferroui_base::metadata::IServiceProvider;
+use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions, Ref};
 use std::any::{Any, TypeId};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -527,6 +528,51 @@ fn what_one_theme_variant_finds_is_no_answer_for_another_one_with_its_key() {
             let converted = host.try_get_cached_resource_for_target(&keys[0], Some(variant), ValueType::of::<i32>(), |value| value);
             assert_eq!(number(converted.and_then(|(value, _)| value)), expected);
         }
+    }
+}
+
+/// An application that defines a resource of its theme again finds the one of the theme while its own is built. That is the answer of this moment alone:
+/// its own resource is found from then on. A resource that is made for each question is another one each time.
+#[test]
+fn a_resource_of_the_theme_that_the_application_defines_again_is_its_own() {
+    fn find(key: impl Into<ResourceKey>) -> Option<BoxedValue> {
+        Application::current()?.as_resource_host().try_get_resource(&key.into(), None).flatten()
+    }
+    fn number(value: Option<BoxedValue>) -> Option<i32> {
+        value.and_then(|value| value.downcast_ref::<i32>().copied())
+    }
+    struct ForEach;
+    impl IDeferredContent for ForEach {
+        fn build(&self, _: Option<&Rc<dyn IServiceProvider>>) -> Option<BoxedValue> {
+            Some(Rc::new(7))
+        }
+    }
+
+    let _app = UnitTestApplication::start(TestServices::default());
+    let application = Application::current().unwrap();
+    let theme = Styles::new();
+    theme.resources().add(crate::Border::TYPE, Some(Rc::new(ControlTheme::for_type::<crate::Border>()) as BoxedValue));
+    ["Accent", "Typed"].into_iter().for_each(|key| theme.resources().add(key, Some(Rc::new(1) as BoxedValue)));
+    application.styles().add(theme);
+    application.resources().add_deferred_fn(crate::Border::TYPE, |_| {
+        let again = ControlTheme::for_type::<crate::Border>();
+        again.set_based_on(find(crate::Border::TYPE)?.downcast_ref::<Ref<ControlTheme>>().cloned());
+        Some(Rc::new(again))
+    });
+    for key in ["Accent", "Typed"] {
+        application.resources().add_deferred_fn(key, move |_| Some(Rc::new(number(find(key))? + 1)));
+    }
+    application.resources().add_not_shared_deferred("ForEach", Rc::new(ForEach));
+    let host = application.as_resource_host();
+    let mut last: Option<BoxedValue> = None;
+    for _ in 0..3 {
+        let theme = find(crate::Border::TYPE).and_then(|found| found.downcast_ref::<Ref<ControlTheme>>().cloned());
+        assert!(theme.is_some_and(|theme| theme.based_on().is_some()));
+        assert_eq!(number(find("Accent")), Some(2));
+        let typed = host.try_get_cached_resource_for_target(&"Typed".into(), None, ValueType::of::<i32>(), |value| value);
+        assert_eq!(number(typed.and_then(|(value, _)| value)), Some(2));
+        let made = find("ForEach").expect("made");
+        assert!(!last.replace(made.clone()).is_some_and(|last| Rc::ptr_eq(&last, &made)));
     }
 }
 

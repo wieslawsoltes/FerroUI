@@ -147,13 +147,13 @@ pub(crate) fn insert(object: Ref<FerroObject>) -> Result<FerroHandle> {
     TABLE.with(|table| table.give(object))?.ok_or_else(|| Error::new(FERRO_BAD_HANDLE, "handle reference count overflow"))
 }
 
-/// As [`handle_of`] for all of `objects` that are there, with one look at the thread and at the table for them: `given` hears the place of each and its
+/// As [`handle_of`] for each of `objects` that is there, with one look at the thread and at the table for them: `given` hears the place of each and its
 /// handle, and uses no handle itself. Whether this is the UI thread.
 #[doc(hidden)]
-pub fn handles_of(objects: &mut [Option<Ref<FerroObject>>], mut given: impl FnMut(usize, FerroHandle)) -> bool {
+pub fn handles_of(objects: impl IntoIterator<Item = Option<Ref<FerroObject>>>, mut given: impl FnMut(usize, FerroHandle)) -> bool {
     let given = TABLE.with(|table| {
-        for (place, object) in objects.iter_mut().enumerate() {
-            if let Some(handle) = object.take().and_then(|object| table.give(object)) {
+        for (place, object) in objects.into_iter().enumerate() {
+            if let Some(handle) = object.and_then(|object| table.give(object)) {
                 given(place, handle);
             }
         }

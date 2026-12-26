@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Animation;
@@ -19,6 +20,7 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.Utilities;
 using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
@@ -87,6 +89,15 @@ internal static partial class Program
             }
             return finalSize;
         }
+    }
+
+    /// <summary>The methods .NET compiles until the assemblies a program refers to have said what FerroUI has to know of them, at every start: all that are compiled so far. The assemblies
+    /// begin when a method that names them is compiled, not when it runs, so that a difference of two numbers would miss them.</summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static long CompiledBeforeAProgram()
+    {
+        RuntimeHelpers.RunModuleConstructor(typeof(Control).Module.ModuleHandle);
+        return System.Runtime.JitInfo.GetCompiledMethodCount();
     }
 
     /// <summary>A measure and an arrangement that would do nothing do nothing, whatever was written just before is taken in first, and what is no size and no place is
@@ -1233,6 +1244,19 @@ internal static partial class Program
         }
         Assert(double.IsNaN(border.Width) && !model.IsHeard, $"The binding ended: {border.Width}, {model.IsHeard}");
 
+        // The data may be another object by the time the value comes back, and the first one again after that: the binding hears the one it reads, and only that.
+        var (before, after) = (new BoundModel { Width = 1 }, new BoundModel { Width = 2 });
+        border = new Border { DataContext = before };
+        using (border.Bind(Layoutable.WidthProperty, new Binding(nameof(BoundModel.Width)) { Priority = BindingPriority.Style }))
+            foreach (var (data, other) in new[] { (before, after), (after, before), (after, before), (before, after) })
+            {
+                using (border.SetValue(Layoutable.WidthProperty, 20, BindingPriority.StyleTrigger)) border.DataContext = data;
+                Assert(border.Width == data.Width && data.IsHeard && !other.IsHeard, $"The data there is by now: {border.Width}, {data.IsHeard}, {other.IsHeard}");
+                (data.Width, other.Width) = (data.Width + 10, other.Width + 100);
+                Assert(border.Width == data.Width, $"It hears that one: {border.Width}, not {other.Width}");
+            }
+        Assert(!before.IsHeard && !after.IsHeard, "And neither after its end");
+
         // Of several that follow one model each comes and goes by itself, and the model is heard as long as one does.
         var some = Enumerable.Range(0, 4).Select(_ => new Border()).ToArray();
         foreach (var one in some) one.Bind(Layoutable.WidthProperty, new Binding(nameof(BoundModel.Width)) { Source = model, Priority = BindingPriority.Style });
@@ -1284,6 +1308,145 @@ internal static partial class Program
 
             void Is(string when, T value, int ofFirst, int ofSecond)
                 => Assert(Equals(control.GetValue(property), value) && (first.Count, second.Count) == (ofFirst, ofSecond), $"{property}, {when}: {control.GetValue(property)} and not {value}, {first.Count} and {second.Count} follow");
+        }
+    }
+
+    /// <summary>A value at a priority is there until it is taken back, once and in any order, and the object of one nobody has any more is let go: also of a source that
+    /// ends while it is asked for its value.</summary>
+    private static void TestValuesAtAPriorityComeAndGo()
+    {
+        var border = new Border();
+        var changes = new List<object?>();
+        border.PropertyChanged += (_, e) => { if (e.Property == Control.TagProperty) changes.Add(e.NewValue); };
+        var values = new[] { "a", "b", "c" }.Select(one => border.SetValue(Control.TagProperty, one, BindingPriority.Style)!).ToArray();
+        foreach (int place in (int[])[1, 1, 2, 1, 0, 2]) values[place].Dispose();
+        Assert(border.Tag is null && !border.IsSet(Control.TagProperty) && changes.SequenceEqual(["a", "b", "c", "a", null]), $"Each goes once: {string.Join(", ", changes)}");
+
+        // Below a local value, which goes on being written, and below an animation.
+        border.Tag = "local";
+        var below = border.SetValue(Control.TagProperty, "below", BindingPriority.Style)!;
+        border.Tag = "another";
+        Assert(border.Tag is "another" && Equals(border.GetBaseValue(Control.TagProperty), new Optional<object?>("another")), $"A weaker one waits: {border.Tag}");
+        border.ClearValue(Control.TagProperty);
+        using (border.SetValue(Control.TagProperty, "animated", BindingPriority.Animation)) Assert(border.Tag is "animated" && Equals(border.GetBaseValue(Control.TagProperty), new Optional<object?>("below")), $"And is the base value: {border.Tag}");
+        Assert(border.Tag is "below", $"It is there when the others went: {border.Tag}");
+        below.Dispose();
+        Assert(border.Tag is null, $"And goes: {border.Tag}");
+
+        // One that comes while another one is told, and takes that back.
+        IDisposable? stronger = null;
+        border.PropertyChanged += (_, e) => { if (e.NewValue is "first") stronger = border.SetValue(Control.TagProperty, "second", BindingPriority.StyleTrigger); };
+        var first = border.SetValue(Control.TagProperty, "first", BindingPriority.Style)!;
+        Assert(border.Tag is "second", $"The stronger one: {border.Tag}");
+        first.Dispose();
+        stronger!.Dispose();
+        Assert(border.Tag is null, $"Both went: {border.Tag}");
+
+        var (holder, over, given) = (new Border(), new Over(), new List<WeakReference>());
+        Give(holder, over, given);
+        Assert(holder.Tag is null && over.Count == 2 && given.Count == 3, $"It ended when it was asked again: {holder.Tag}, {over.Count}");
+        for (int i = 0; i < 5 && given.Exists(static one => one.IsAlive); i++) { GC.Collect(); GC.WaitForPendingFinalizers(); Dispatcher.UIThread.RunJobs(); }
+        Assert(!given.Exists(static one => one.IsAlive), "Nobody has its objects, nor the one that was taken back");
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Give(Border holder, Over over, List<WeakReference> given)
+        {
+            over.Gives = () => { var one = new object(); given.Add(new(one)); return one; };
+            holder.Bind(Control.TagProperty, over, BindingPriority.Style);
+            Assert(holder.Tag == given[0].Target, "The first object of a source");
+            var one = new object();
+            given.Add(new(one));
+            holder.SetValue(Control.TagProperty, one, BindingPriority.StyleTrigger)!.Dispose();
+        }
+    }
+
+    /// <summary>Gives each who comes an object, and is over for the second one.</summary>
+    private sealed class Over : IObservable<object?>, IDisposable
+    {
+        public Func<object>? Gives;
+        public int Count;
+
+        public IDisposable Subscribe(IObserver<object?> observer)
+        {
+            observer.OnNext(Gives!());
+            if (++Count == 2) observer.OnCompleted();
+            return this;
+        }
+
+        public void Dispose() { }
+    }
+
+    private sealed class Bell
+    {
+        public static readonly WeakEvent<Bell, EventArgs> Event = WeakEvent.Register<Bell>(static (bell, handler) => bell.Rung += handler, static (bell, handler) => bell.Rung -= handler);
+        private event EventHandler? Rung;
+        public bool IsHeard => Rung != null;
+        public void Ring() => Rung?.Invoke(this, EventArgs.Empty);
+    }
+
+    private sealed class Listener(Action<Listener> hears) : IWeakEventSubscriber<EventArgs>
+    {
+        public void OnEvent(object? sender, WeakEvent ev, EventArgs e) => hears(this);
+    }
+
+    /// <summary>A weak event tells each who hears it as often as it came. One that leaves while the event is raised is told still, and one that comes then is not. Who comes
+    /// takes the place of one that left, so coming and going makes nothing.</summary>
+    private static void TestWhoHearsAWeakEvent()
+    {
+        var (bell, heard, random) = (new Bell(), new List<Listener>(), new Random(1));
+        var (all, times) = (Enumerable.Range(0, 12).Select(_ => new Listener(heard.Add)).ToArray(), new int[12]);
+        for (int step = 0; step < 4000; step++)
+        {
+            int one = random.Next(all.Length);
+            // Now many come, and now many leave.
+            if (random.Next(10) < (step / 100 % 2 == 0 ? 7 : 2)) { Bell.Event.Subscribe(bell, all[one]); times[one]++; }
+            else { Bell.Event.Unsubscribe(bell, all[one]); times[one] = Math.Max(times[one] - 1, 0); }
+            heard.Clear();
+            bell.Ring();
+            Assert(all.Select((it, at) => heard.Count(known => known == it) == times[at]).All(static isRight => isRight) && bell.IsHeard == times.Any(static many => many > 0),
+                $"Step {step}: {string.Join(", ", times)} and {heard.Count} heard it, {bell.IsHeard}");
+        }
+        for (int one = 0; one < all.Length; one++) for (; times[one] > 0; times[one]--) Bell.Event.Unsubscribe(bell, all[one]);
+        Assert(!bell.IsHeard, "All left");
+
+        var (late, last) = (new Listener(heard.Add), new Listener(heard.Add));
+        var first = new Listener(it => { heard.Add(it); Bell.Event.Unsubscribe(bell, last); Bell.Event.Subscribe(bell, late); });
+        Bell.Event.Subscribe(bell, first);
+        Bell.Event.Subscribe(bell, last);
+        heard.Clear();
+        bell.Ring();
+        Assert(heard.SequenceEqual([first, last]), $"One that leaves is told still, and one that comes is not: {heard.Count}");
+        heard.Clear();
+        bell.Ring();
+        Assert(heard.SequenceEqual([first, late]), $"The next time it is the other way round: {heard.Count}");
+
+        // One that is gone without leaving counts until the event is raised.
+        Bell.Event.Unsubscribe(bell, first);
+        for (int left = 0; left < 2; left++) Bell.Event.Unsubscribe(bell, late);
+        Assert(!bell.IsHeard, "All left again");
+        Lose(bell, 3);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        bell.Ring();
+        Assert(!bell.IsHeard, "Those that are gone hear nothing");
+
+        foreach (var one in all) Bell.Event.Subscribe(bell, one);
+        ComeAndGo();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        ComeAndGo();
+        long made = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert(made < 1000, $"Coming and going makes nothing: {made} bytes for 1,200 that left and came");
+
+        void ComeAndGo()
+        {
+            for (int round = 0; round < 100; round++)
+                foreach (var one in all) { Bell.Event.Unsubscribe(bell, one); Bell.Event.Subscribe(bell, one); }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static void Lose(Bell bell, int count)
+        {
+            for (int i = 0; i < count; i++) Bell.Event.Subscribe(bell, new Listener(static _ => Assert(false, "Nobody is there")));
         }
     }
 
@@ -1576,6 +1739,81 @@ internal static partial class Program
         long ofButton = ToTheFirst(0, static page => page.Children[20]) - ToTheFirst(0, static page => page.Children[20]);
         long ofPage = ToTheFirst(20, static page => page) - ToTheFirst(20, static page => page);
         Assert(ofButton > 0 && ofPage <= ofButton * 5 / 4, $"A way makes what it came to: {ofPage} bytes from the page, {ofButton} from the button");
+        window.Close();
+        TestAnObjectThatIsNotMade();
+        TestWhatAPartMakes();
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "Take")]
+    private static extern object? TakeOne([UnsafeAccessorType("Avalonia.FerroObjects, Avalonia.Base")] object? none, nint place, Func<object>? make, ReadOnlySpan<(AvaloniaObject, uint, uint)> way, bool isVisual, int room);
+
+    private static unsafe nint PartOf(Button button) => FerroTrees.Child(FerroTrees.VisualChildren((nint)FerroImports.ObjectAddress(button.FerroHandle)), 0);
+
+    /// <summary>A part whose constructor makes objects, some of which have a list.</summary>
+    private sealed class PartWithGroups : ContentPresenter
+    {
+        public readonly GeometryGroup Group;
+        public readonly Border Around;
+
+        public PartWithGroups()
+        {
+            Group = new GeometryGroup { Children = { new RectangleGeometry(new Rect(0, 0, 3, 4)) } };
+            Around = new Border { Width = 7, Background = new LinearGradientBrush { GradientStops = { new GradientStop(Colors.Red, 0) } } };
+        }
+    }
+
+    /// <summary>The object of an element FerroUI made has the parts FerroUI has for it. What its constructor makes is new, and has the empty lists each new one has.</summary>
+    private static void TestWhatAPartMakes()
+    {
+        var button = new Button { Content = "One" };
+        var window = new Window { Width = 100, Height = 200, Content = button };
+        window.Show();
+        window.UpdateLayout();
+        var part = TakeOne(null, PartOf(button), static () => new PartWithGroups(), default, false, 1) as PartWithGroups;
+        Assert(part?.GetVisualParent() == button && part.Content is "One", "The part has its element");
+        Assert(part is { Group.Children: [RectangleGeometry { Rect.Width: 3 }], Around: { Width: 7, Background: LinearGradientBrush { GradientStops: [{ Color: var color }] } } } && color == Colors.Red, "What it made has its own parts");
+        Assert(part!.Around.GetVisualParent() is null, "And is in no tree");
+        window.Close();
+    }
+
+    /// <summary>What makes the object of an element FerroUI made may throw, before that has its element or after. What is made next is an object of its own, also where another one is
+    /// being made around it, and the element gets its object when it is asked for again.</summary>
+    private static unsafe void TestAnObjectThatIsNotMade()
+    {
+        static bool Throws(nint part, Func<object> make)
+        {
+            try { TakeOne(null, part, make, default, false, 1); }
+            catch (InvalidOperationException) { return true; }
+            return false;
+        }
+
+        // One that takes over what FerroUI has for another has its size and parent, and makes no list.
+        static bool IsItsOwn() => new Border { Width = 7 } is { Width: 7, Parent: null } border && border.GetVisualParent() is null && new GeometryGroup().Children is { Count: 0 };
+
+        Func<object>[] refused = [static () => throw new InvalidOperationException("before"), static () => { _ = new ContentPresenter(); throw new InvalidOperationException("after"); }];
+        Button[] buttons = [new() { Content = "One" }, new() { Content = "Two" }, new() { Content = "Three" }, new() { Content = "Four" }];
+        var panel = new StackPanel();
+        panel.Children.AddRange(buttons);
+        var window = new Window { Width = 100, Height = 200, Content = panel };
+        window.Show();
+        window.UpdateLayout();
+        for (int i = 0; i < 2; i++) Assert(Throws(PartOf(buttons[i]), refused[i]) && IsItsOwn(), $"What is made after one that threw is its own, {i}");
+        for (int i = 0; i < 2; i++)
+        {
+            bool isInside = false;
+            var one = TakeOne(null, PartOf(buttons[i + 2]), () =>
+            {
+                isInside = Throws(PartOf(buttons[1 - i]), refused[i]);
+                return new ContentPresenter();
+            }, default, false, 1);
+            Assert(isInside && one is ContentPresenter part && part.GetVisualParent() == buttons[i + 2], $"One that threw while another is made leaves that one its element, {i}");
+            Assert(IsItsOwn(), $"And what is made after both is its own, {i}");
+        }
+        foreach (var button in buttons)
+        {
+            var part = button.GetVisualChildren().Single();
+            Assert(part is ContentPresenter && part.GetVisualParent() == button && part == button.GetVisualChildren().Single(), $"The part of {button.Content} has its object");
+        }
         window.Close();
     }
 

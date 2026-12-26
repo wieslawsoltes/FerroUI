@@ -292,7 +292,7 @@ impl CompositionVisual {
     /// hit test reads where the composition visuals were in the last frame, and in that frame
     /// what is under this one was a child of the one above it.
     pub(crate) fn hit_tests_through(&self) -> bool {
-        self.root().is_some() && self.is_shown_through_unread()
+        self.visual_props().has_root() && self.is_shown_through_unread()
     }
 
     /// Whether the visual was created for a visual that was shown without a composition

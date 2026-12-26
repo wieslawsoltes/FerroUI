@@ -2,7 +2,7 @@ use crate::context_canvas::{ContextCanvas, Reach, TextPaint};
 pub use crate::context_canvas::CanvasSource;
 use crate::geometry_impl::{try_get_geometry_impl, GeometryImpl};
 use crate::glyph_run_impl::GlyphRunImpl;
-use crate::gpu::{flush_standalone, ISkiaGpu, ISkiaGpuRenderSession, ISkiaGrContext, OpenFrame};
+use crate::gpu::{flush_standalone, ISkiaGpu, ISkiaGpuRenderSession, ISkiaGrContext, OpenFrame, Undisturbed};
 use crate::held_clips::ClipShape;
 use crate::helpers::drawing_context_helper;
 use crate::i_drawable_bitmap_impl::try_get_drawable_bitmap;
@@ -250,6 +250,8 @@ struct NativeLeaseState {
     transform: Cell<Matrix>,
     opacity: Cell<f64>,
     disposed: Cell<bool>,
+    /// While a client draws on the surface of the context, with effects nobody knows before.
+    undisturbed: Cell<Option<Undisturbed>>,
 }
 
 fn active_lease_state(state: &Weak<NativeLeaseState>) -> Rc<NativeLeaseState> {
@@ -278,6 +280,7 @@ impl ISkiaApiLeaseFeature for SkiaLeaseFeature {
         // What the client draws belongs to the recorder of the context.
         if let Some(gr_context) = &self.gr_context {
             gr_context.note_direct_only_draw();
+            state.undisturbed.set(gr_context.undisturbed(true));
         }
 
         Rc::new(ApiLease {
@@ -382,12 +385,13 @@ impl ISkiaApiLease for ApiLease {
             assert!(!self.leased.get(), "The platform graphics API is currently leased");
             // A later drawing context may already be using the same surface.
             // Cleanup of an orphaned lease must not restore an earlier frame's matrix.
-            if self.state.upgrade().is_some_and(|state| !state.disposed.get()) {
+            if let Some(state) = self.state.upgrade().filter(|state| !state.disposed.get()) {
                 #[cfg(feature = "language-binding")]
                 if let Some(before) = self.states_before.get() {
                     self.surface.clone().canvas().restore_to_count(before);
                 }
                 self.surface.clone().canvas().set_matrix(&self.revert_transform);
+                state.undisturbed.set(None);
             }
             self.context_leased.set(false);
             self.is_disposed.set(true);
@@ -828,6 +832,7 @@ impl DrawingContextImpl {
             transform: Cell::new(transform),
             opacity: Cell::new(self.current_opacity),
             disposed: Cell::new(false),
+            undisturbed: Cell::new(None),
         });
         let weak = Rc::downgrade(&state);
         self.native_lease_state = Some(state);
@@ -1748,6 +1753,9 @@ impl DrawingContextImpl {
         use crate::custom_shader_effects::{content_filter, overlay_shader, program, ShaderLayer};
 
         let program = program(effect)?;
+        if let Some(gr_context) = &self.gr_context {
+            program.comes_to(gr_context);
+        }
         let inherited_opacity = self.current_opacity;
         let (bounds, matrix) = {
             let canvas = self.canvas.get();
@@ -3030,6 +3038,8 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.disposed = true;
         if let Some(state) = &self.native_lease_state {
             state.disposed.set(true);
+            // A lease that is kept beyond the frame holds nothing up.
+            state.undisturbed.set(None);
         }
 
         // Before the disposables, which may read the surface.
@@ -3250,7 +3260,7 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
     ) {
         self.check_lease();
         let mut paint = SkPaintCache::get();
-        paint.set_color_filter(color_matrix_filter(matrix, alpha_mode));
+        paint.set_color_filter(color_matrix_filter(matrix, alpha_mode, self.gr_context.as_ref()));
         let bounds = to_sk_rect(bounds);
         self.canvas.for_each_state(|canvas| {
             canvas.save();
@@ -3281,7 +3291,11 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
             let scale = factors.scale;
             let matrix = ferroui_base::media::ColorMatrix::scale_and_offset([scale, scale, scale, 1.0], [0.0; 4]);
             let mut paint = SkPaintCache::get();
-            paint.set_color_filter(color_matrix_filter(&matrix, ferroui_base::media::ColorMatrixAlphaMode::Premultiplied));
+            paint.set_color_filter(color_matrix_filter(
+                &matrix,
+                ferroui_base::media::ColorMatrixAlphaMode::Premultiplied,
+                self.gr_context.as_ref(),
+            ));
             paint
         });
         self.canvas.for_each_state(|canvas| {
@@ -3390,9 +3404,11 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
 
     fn draw_lighting(&mut self, rect: Rect, lighting: &ferroui_base::platform::LightingParameters) -> bool {
         self.check_lease();
-        let Some(shader) =
-            crate::composition_effects::lighting_shader(lighting, crate::composition_effects::LightingOutput::Light)
-        else {
+        let Some(shader) = crate::composition_effects::lighting_shader(
+            lighting,
+            crate::composition_effects::LightingOutput::Light,
+            self.gr_context.as_ref(),
+        ) else {
             return false;
         };
         // As a bitmap of the light map would be drawn.
@@ -3415,12 +3431,14 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
         if !self.destination_reads_supported() {
             return false;
         }
-        let Some(shader) =
-            crate::composition_effects::lighting_shader(lighting, crate::composition_effects::LightingOutput::Factors)
-        else {
+        let Some(shader) = crate::composition_effects::lighting_shader(
+            lighting,
+            crate::composition_effects::LightingOutput::Factors,
+            self.gr_context.as_ref(),
+        ) else {
             return false;
         };
-        let Some(blender) = crate::composition_effects::light_multiply_blender() else { return false };
+        let Some(blender) = crate::composition_effects::light_multiply_blender(self.gr_context.as_ref()) else { return false };
         let bounds = to_sk_rect(bounds);
         self.canvas.for_each_state(|canvas| {
             canvas.save();
@@ -3438,7 +3456,11 @@ impl ferroui_base::platform::IDrawingContextImplWithLayerEffects for DrawingCont
             return false;
         }
         // Every program the operation needs, before anything is pushed.
-        let Some(programs) = crate::composition_effects::pixel_operation_programs(operation) else { return false };
+        let Some(programs) =
+            crate::composition_effects::pixel_operation_programs(operation, self.gr_context.as_ref())
+        else {
+            return false;
+        };
         let bounds = to_sk_rect(bounds);
         // The result is composed as a bitmap of it would be drawn: with the
         // opacity and the bitmap blending mode in effect; the sources are
@@ -3602,7 +3624,7 @@ impl DrawingContextImpl {
                 && rrect.get_type() != sk::rrect::Type::Complex
                 && !self.canvas.has_rounded_clip();
             if !element {
-                if crate::composition_effects::has_rounded_rect_coverage(&matrix) {
+                if crate::composition_effects::has_rounded_rect_coverage(&matrix, self.gr_context.as_ref()) {
                     self.push_clip_shape(ClipShape::Coverage { rrect: *rrect, op });
                     ROUNDED_CLIPS.with(|counts| counts.set((counts.get().0 + 1, counts.get().1)));
                     return;
@@ -3816,6 +3838,7 @@ impl IDrawingContextWithAcrylicLikeSupport for DrawingContextImpl {
 fn color_matrix_filter(
     matrix: &ferroui_base::media::ColorMatrix,
     alpha_mode: ferroui_base::media::ColorMatrixAlphaMode,
+    gr_context: Option<&Rc<dyn ISkiaGrContext>>,
 ) -> sk::ColorFilter {
     use ferroui_base::media::ColorMatrixAlphaMode;
     if alpha_mode == ColorMatrixAlphaMode::Premultiplied {
@@ -3839,7 +3862,13 @@ fn color_matrix_filter(
         }
     }
     PREMULTIPLIED_MATRIX
-        .with(|effect| effect.as_ref().and_then(|effect| effect.make_color_filter(sk::Data::new_copy(&uniforms), None)))
+        .with(|effect| {
+            let effect = effect.as_ref()?;
+            if let Some(gr_context) = gr_context {
+                gr_context.effect_comes(effect);
+            }
+            effect.make_color_filter(sk::Data::new_copy(&uniforms), None)
+        })
         // Without runtime effects the matrix is applied to straight colours.
         .unwrap_or_else(|| sk::color_filters::matrix_row_major(&matrix.to_row_major_4x5(), None))
 }

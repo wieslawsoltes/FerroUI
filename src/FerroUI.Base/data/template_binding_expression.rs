@@ -12,6 +12,18 @@ use crate::{BoxedValue, FerroObject, FerroPropertyChangedEventArgs, FerroPropert
 use std::cell::{Cell, OnceCell};
 use std::rc::{Rc, Weak};
 
+#[cfg(test)]
+#[path = "template_binding_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// For a comparison: every value is converted on its way, also one between two properties of one type.
+    static ALWAYS_CONVERTS: Cell<bool> = const { Cell::new(false) };
+    /// How many values were opened, asked for their type and boxed again on their way to a part.
+    static CONVERTED: Cell<u32> = const { Cell::new(0) };
+}
+
 /// A binding expression that reads a property of the templated parent of
 /// its target.
 pub struct TemplateBindingExpression {
@@ -102,8 +114,7 @@ impl TemplateBindingExpression {
         let sink = crate::data::core::SinkRef::Store(target.to_weak());
         this.base.attach(sink, Some(Rc::downgrade(frame)), target, Some(property), BindingPriority::Template);
         this.has_published_value.set(value.is_some());
-        // In the form in which `publish` gives it.
-        this.base.go_on_with(value.map(|value| this.convert_to_target_type(ValueTypes::normalize(value))));
+        this.base.go_on_with(value.map(|value| this.handed_on(value)));
         if let Some((object, token)) = subscription {
             if let Some(parent) = object.upgrade() {
                 parent.give_to_property_listener(token, source, this.this.clone());
@@ -123,7 +134,30 @@ impl TemplateBindingExpression {
         target.downcast_ref::<StyledElement>()?.templated_parent()
     }
 
+    /// The property of the templated parent, where its value goes to the target and back as it is: nothing converts it, both properties are of one type, and
+    /// it is no type for values of any type, which a binding opens on their way.
+    #[inline]
+    fn source_of_one_type(&self) -> Option<&'static FerroProperty> {
+        #[cfg(test)]
+        if ALWAYS_CONVERTS.with(Cell::get) {
+            return None;
+        }
+        let source = self.property.filter(|_| self.conversion.is_none())?;
+        let type_ = self.base.target_property()?.property_type();
+        (source.property_type() == type_ && !ValueTypes::is_untyped(type_)).then_some(source)
+    }
+
+    /// What the expression gives for `value`, the one of the property of the templated parent.
+    fn handed_on(&self, value: BoxedValue) -> Option<BoxedValue> {
+        match self.source_of_one_type() {
+            Some(_) => Some(value),
+            None => self.convert_to_target_type(ValueTypes::normalize(value)),
+        }
+    }
+
     fn convert_to_target_type(&self, value: Option<BoxedValue>) -> Option<BoxedValue> {
+        #[cfg(test)]
+        CONVERTED.with(|count| count.set(count.get() + 1));
         let target_type = self.base.target_type();
         if self.base.target_property().is_none() && target_type.is_object() {
             return value;
@@ -153,24 +187,27 @@ impl TemplateBindingExpression {
         }
 
         if let Some(templated_parent) = self.try_get_templated_parent() {
-            let mut value = match self.property {
-                Some(property) => get_property_value(&templated_parent, property),
-                None => Some(Rc::new(templated_parent.clone()) as BoxedValue),
+            let value = match self.property {
+                Some(property) => templated_parent.values().shared_value(&templated_parent, property),
+                None => Rc::new(templated_parent.clone()) as BoxedValue,
             };
             let mut error: Option<ExpressionError> = None;
-            if let Some(conversion) = &self.conversion {
-                value = self.base.convert(
-                    &|| self.should_log_error(),
-                    &|| self.description(),
-                    &*conversion.converter,
-                    conversion.culture.as_ref(),
-                    conversion.parameter.as_ref(),
-                    value.as_ref(),
-                    self.base.target_type(),
-                    &mut error,
-                );
-            }
-            let value = self.convert_to_target_type(value);
+            let value = match &self.conversion {
+                Some(conversion) => {
+                    let converted = self.base.convert(
+                        &|| self.should_log_error(),
+                        &|| self.description(),
+                        &*conversion.converter,
+                        conversion.culture.as_ref(),
+                        conversion.parameter.as_ref(),
+                        ValueTypes::normalize(value).as_ref(),
+                        self.base.target_type(),
+                        &mut error,
+                    );
+                    self.convert_to_target_type(converted)
+                }
+                None => self.handed_on(value),
+            };
             self.base.publish_value(Publish::Value(value), error, false);
             self.has_published_value.set(true);
 
@@ -202,10 +239,19 @@ impl TemplateBindingExpression {
     }
 
     fn on_target_property_changed(&self, property_id: u32) {
-        if self.base.target_property().is_some_and(|p| p.id() == property_id) {
-            if let (Some(target), Some(property)) = (self.base.try_get_target(), self.base.target_property()) {
-                self.write_value_to_source(get_property_value(&target, property));
-            }
+        let Some(property) = self.base.target_property().filter(|property| property.id() == property_id) else { return };
+        let Some(target) = self.base.try_get_target() else { return };
+        let Some(source) = self.source_of_one_type() else {
+            self.write_value_to_source(get_property_value(&target, property));
+            return;
+        };
+        if let Some(templated_parent) = self.try_get_templated_parent() {
+            target.with_value_untyped(property, |value| {
+                // As below: the bindings and styles of the templated parent stay in place.
+                if source.is_valid_value(value.as_any()) {
+                    templated_parent.set_current_value_untyped(source, value.as_any());
+                }
+            });
         }
     }
 }

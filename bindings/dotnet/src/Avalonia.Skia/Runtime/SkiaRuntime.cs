@@ -8,7 +8,7 @@ using SkiaSharp;
 
 namespace Avalonia.Skia
 {
-    public static unsafe partial class SkiaPlatform
+    public static partial class SkiaPlatform
     {
         public static void Initialize(SkiaOptions options) => ((IFerroOptions)options).Give();
     }

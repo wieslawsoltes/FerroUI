@@ -128,9 +128,9 @@ namespace Avalonia.Data
         /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, long p3, Followed* p4)
+        private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, Followed* p3)
         {
-            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Follow(o0, o1, p2, p3, p4); }
+            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Follow(o0, o1, p2, p3); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -754,9 +754,9 @@ namespace Avalonia
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void GoCalled(FerroObjectForm* p0, byte p1)
+        private static void GoCalled(FerroObjectForm* p0, Followed* p1)
         {
-            try { if (default(FerroHeld).Read(in *p0, 0) is object o0) Go(o0, p1 != 0); }
+            try { if (default(FerroHeld).Read(in *p0, 0) is object o0) Go(o0, p1); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

@@ -1053,8 +1053,8 @@ impl ItemsControl {
     }
 
     fn update_pseudo_classes(&self) {
-        self.pseudo_classes().set(":empty", self.item_count() == 0);
-        self.pseudo_classes().set(":singleitem", self.item_count() == 1);
+        self.set_pseudo_class(":empty", self.item_count() == 0);
+        self.set_pseudo_class(":singleitem", self.item_count() == 1);
     }
 
     /// Whether an item is a visual: a control (see `Control::boxed`) or a

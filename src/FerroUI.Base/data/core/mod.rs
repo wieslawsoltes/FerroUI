@@ -18,11 +18,14 @@ mod target_type_converter;
 mod typed_binding_expression;
 mod untyped_binding_expression_base;
 mod untyped_observable_binding_expression;
+mod value_kind;
 mod value_type;
 mod weak_value;
 
 pub use binding_error::ExpressionError;
 pub use binding_expression::{BindingExpression, BindingExpressionOptions};
+#[cfg(test)]
+pub(crate) use binding_expression::CULTURES_READ;
 pub use common_property_names::INDEXER_NAME;
 pub(crate) use common_property_names::{is_indexer_change, is_indexer_update};
 pub(crate) use element_property_binding_expression::ElementPropertyBindingExpression;
@@ -40,6 +43,7 @@ pub(crate) use untyped_binding_expression_base::{impl_untyped_binding_expression
 pub use untyped_binding_expression_base::{
     ObservableSink, Publish, UntypedBindingExpression, UntypedBindingExpressionBase,
 };
+pub(crate) use value_kind::ValueKind;
 pub(crate) use value_type::value_type_id;
 pub use value_type::{ValueType, ValueTypeRegistration, ValueTypes};
 #[doc(hidden)]

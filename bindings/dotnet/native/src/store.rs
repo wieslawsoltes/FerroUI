@@ -8,6 +8,7 @@
 use crate::backend::cached_solid_brush;
 use crate::changes::Answers;
 use crate::managed::{leaf, managed_of, original, peer_data};
+use crate::managed_binding::Followed;
 use crate::managed_events::MEMBER_VISUAL_CONCERNS;
 use crate::managed_input::asked_with;
 use crate::managed_object::{Beside, Form, ManagedObject};
@@ -16,14 +17,14 @@ use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
 use crate::records::record_of;
 use crate::shown::{self, Sides};
-use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, Room};
+use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, OBJECT, Room};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, default_value, ends_with_binding, is_coerced, may_have_where_current, GivenThere, GivenValues, Hears, Marks};
+use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, current_of, default_value, ends_with_binding, is_coerced, GivenThere, GivenValue, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, Visual, WeakRef};
-use ferroui_capi::{known_handle, FerroStatus, FERRO_OK};
+use ferroui_capi::{known_handle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_OK};
 use ferroui_controls::templates::IDataTemplate;
 use ferroui_controls::{Page, ToolTip};
 use std::any::{Any, TypeId};
@@ -45,8 +46,10 @@ pub(crate) trait Takes {
 /// A source of values in the table.
 enum Entry {
     /// The store of an object has it: what the store has dropped, with the object or because it ended, is gone. `kind` is that of the values, and
-    /// `before` the box of an earlier one, for the next. `from` is the object of .NET that has the values, none for a single one.
+    /// `before` the box of an earlier one, for the next. `from` is the object of .NET that has the values.
     Given { values: GivenValues, kind: u32, before: Option<BoxedValue>, from: Form },
+    /// One value, which the store of an object has.
+    Value(GivenValue),
     /// The table has it: what takes the next value, and what ends it.
     Kept { next: Rc<dyn Takes>, lease: Rc<dyn IDisposable> },
 }
@@ -55,6 +58,7 @@ impl Entry {
     fn is_gone(&self) -> bool {
         match self {
             Self::Given { values, .. } => values.is_gone(),
+            Self::Value(value) => value.is_gone(),
             Self::Kept { next, .. } => next.is_over(),
         }
     }
@@ -306,7 +310,7 @@ pub(crate) fn goes_back(this: &FerroObject, own: &'static FerroProperty, back: B
     match back {
         Back::Goes(net) => Some(net).filter(|net| is_of_net(this) || has_own(this, net.as_property())),
         Back::Over(net) => {
-            let is_over = may_have_where_current(this, net.as_property()) && this.value_is_overridden(own) && has_own(this, net.as_property()) && !is_taking(this, own) && !shown::is_kept(this, own);
+            let is_over = current_of(this, own, net.as_property()) == Some(true) && has_own(this, net.as_property()) && !is_taking(this, own) && !shown::is_kept(this, own);
             is_over.then_some(net)
         }
         Back::Open if is_of_net(this) => {
@@ -1005,10 +1009,35 @@ pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObjec
     move_direct(unsafe { &*object }, property)
 }
 
-/// Opens a source of values of a property at a priority other than that of local values: an observable, a binding or one value of .NET. Its number
+/// Gives a property one value of .NET at a priority other than that of local values. `number` gets that of the value until [`ferro_avalonia_store_end`] takes
+/// it back, 0 for a failure. `told` is as that of [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). UI thread only.
+///
+/// # Safety
+/// The addresses are those of an object, of a property of FerroUI whose values have the type of `kind`, and of such a value; `told` is null or has room for nine
+/// numbers, and `number` has room for one.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_store_set(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32, value: *const c_void, told: *mut u64, number: *mut i64) -> FerroStatus {
+    // SAFETY: the caller's.
+    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe {
+        number.write(0);
+        (&*object, &*property)
+    };
+    let Some(priority) = priority_of(priority).filter(|_| is_of_kind(property, kind)) else { return FERRO_INVALID_ARGUMENT };
+    settled(object, property, true, told, || {
+        call(|| {
+            // SAFETY: the caller's.
+            if let Some(given) = GivenValue::new(object, property, unsafe { take_into(property, kind, value, None) }, priority) {
+                // SAFETY: as above.
+                unsafe { number.write(keep(Entry::Value(given))) };
+            }
+        })
+    })
+}
+
+/// Opens a source of values of a property at a priority other than that of local values: an observable or a binding of .NET. Its number
 /// until [`ferro_avalonia_store_end`], 0 for a failure. `from` is what .NET has the values from, which is asked for them when the store wants them, and
 /// told when it does not any more ([`KeptCalls::go`](crate::managed_styles::KeptCalls)): below 0 where it does not want them yet. No object for
-/// a single value. UI thread only.
+/// one that gives them without being asked. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object and a property of FerroUI, whose values have the type of `kind`; `from` is that of a form.
@@ -1029,15 +1058,29 @@ pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, p
     if waits { -number } else { number }
 }
 
-/// The store wants the values of a source from now on, which gives the one there is before this ends ([`ferro_avalonia_store_next`]), or it does not any
-/// more.
+/// The store wants the values of a source from now on, which has the one there is before this ends, or it does not any more.
 pub(crate) fn ask(number: i64, is_wanted: bool) {
     let from = SOURCES.with(|sources| match sources.borrow_mut().place(number)?.1.as_ref()? {
-        Entry::Given { from, .. } => Some(*from),
-        Entry::Kept { .. } => None,
+        Entry::Given { from, kind, .. } => Some((*from, *kind)),
+        Entry::Value(_) | Entry::Kept { .. } => None,
     });
-    if let Some(from) = from {
-        crate::managed_styles::go(&from, is_wanted);
+    let Some((from, kind)) = from else { return };
+    if !is_wanted {
+        return crate::managed_styles::go(&from, None);
+    }
+    let mut room: Room = [0; 8];
+    let mut answer = Followed::new(number, &mut room);
+    crate::managed_styles::go(&from, Some(&mut answer));
+    // The value comes back with the answer: no call of .NET for it.
+    if answer.state == 1 {
+        return;
+    }
+    // SAFETY: .NET wrote a value of the kind the source was opened for; a change is told at once without room for it.
+    let is_over = unsafe { ferro_avalonia_store_next(number, answer.state, answer.value, std::ptr::null_mut()) } == 1;
+    if is_over && matches!(answer.state, 2 | EQUAL) && kind == OBJECT {
+        // The source ended meanwhile: .NET gets its object back.
+        // SAFETY: as above.
+        drop(ManagedObject::new(unsafe { answer.value.cast::<Form>().read() }));
     }
 }
 
@@ -1072,6 +1115,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
     let next = SOURCES.with(|sources| match sources.borrow_mut().place(number)?.1.as_mut()? {
         Entry::Given { values, kind, before, .. } => Some(Next::Given(values.there()?, *kind, before.take())),
         Entry::Kept { next, .. } => Some(Next::Kept(next.clone())),
+        Entry::Value(_) => None,
     });
     let status = match next {
         // The object is gone, or its store ended the source: .NET takes back what it gave.
@@ -1128,6 +1172,10 @@ pub unsafe extern "C" fn ferro_avalonia_store_end(number: i64, told: *mut u64) -
                 crate::heirs::compare_with_above(there.object(), there.property());
                 settled(there.object(), there.property(), true, told, || call(|| there.end()))
             }
+            None => FERRO_OK,
+        },
+        Some(Entry::Value(value)) => match value.object() {
+            Some(object) => settled(&object, value.property(), true, told, || call(|| value.end())),
             None => FERRO_OK,
         },
         Some(Entry::Kept { lease, .. }) => call(|| lease.dispose()),

@@ -6,7 +6,7 @@ use crate::managed_object::{Form, ManagedObject, PLACE_BITS};
 use crate::records::{record_of, Record};
 use crate::shared::{answers, changes, ranges, slots};
 use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, PropertyForm, PropertyPlace, SlotProperty, OBJECT};
-use crate::store::{ferro_avalonia_store_end, ferro_avalonia_store_next, ferro_avalonia_store_open};
+use crate::store::{ferro_avalonia_store_end, ferro_avalonia_store_next, ferro_avalonia_store_open, ferro_avalonia_store_set};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::language_binding::MEASURE;
 use ferroui_base::layout::Layoutable;
@@ -20,7 +20,7 @@ use std::ffi::c_void;
 const NUMBER: u32 = 2;
 
 /// A property of .NET with this kind of values, as one registers it.
-fn property(name: &str, kind: u32, flags: u32, number: i32) -> SlotProperty {
+pub(crate) fn property(name: &str, kind: u32, flags: u32, number: i32) -> SlotProperty {
     let (owner, none) = ("Avalonia.Controls.Border", [0u64; 4]);
     let form = PropertyForm { class: class("Border", 0), default: none.as_ptr().cast(), first: std::ptr::null(), kind, flags, number };
     let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
@@ -103,7 +103,7 @@ pub(crate) fn what_dotnet_does_in_the_memory_is_what_ferroui_has() {
             let address: *const c_void = value.as_ptr().cast();
             // SAFETY: the addresses are those of an object, a property and a number.
             unsafe {
-                match below(8) {
+                match below(9) {
                     0..=3 => *if write(element, of, value[0]) { &mut alone } else { &mut asked } += 1,
                     4 => assert!(ferro_avalonia_slot_write(element.at(), of.address, of.kind, address, 0, std::ptr::null_mut()) >= 0),
                     5 => assert!(ferro_avalonia_slot_clear(element.at(), of.address, std::ptr::null_mut()) >= 0),
@@ -111,6 +111,14 @@ pub(crate) fn what_dotnet_does_in_the_memory_is_what_ferroui_has() {
                         let source = ferro_avalonia_store_open(element.at(), of.address, of.kind, BindingPriority::Style as i32, &Form::default());
                         assert!(ferro_avalonia_store_next(source, 2, address, std::ptr::null_mut()) >= 0);
                         sources.push(source);
+                    }
+                    7 => {
+                        let (local, mut number) = (slots::slot_of(element.at(), of.id) >= 0, 0);
+                        assert!(ferro_avalonia_store_set(element.at(), of.address, of.kind, BindingPriority::Style as i32, address, std::ptr::null_mut(), &mut number) >= 0);
+                        assert_ne!(number, 0);
+                        // A local value stays in its slot, where .NET goes on writing it.
+                        assert!(!local || slots::slot_of(element.at(), of.id) >= 0);
+                        sources.push(number);
                     }
                     _ => drop(sources.pop().map(|source| ferro_avalonia_store_end(source, std::ptr::null_mut()))),
                 }

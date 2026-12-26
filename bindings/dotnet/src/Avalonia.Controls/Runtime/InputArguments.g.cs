@@ -20,7 +20,8 @@ namespace Avalonia.Controls
         internal static void Register()
         {
             ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;
-            InputArguments.Others += Of;
+            InputArguments.Above = &Of;
+            InputArguments.In = typeof(InputArgumentsOfControls);
         }
 
         // `FerroCoercers`, for the types of this assembly.

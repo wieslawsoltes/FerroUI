@@ -226,8 +226,8 @@ fn number_of(color: &str) -> Option<u32> {
     (value & 0xFFF0_000F == 0xFF10_0001).then_some(value >> 4 & 0xFFFF)
 }
 
-/// The commands that were drawn into each surface of a visual, by its number less one.
-type KeptSurfaces = Arc<Mutex<Vec<DrawingLog>>>;
+/// The commands that were drawn into each surface of a visual, by its number less one, and the size of the surface.
+type KeptSurfaces = Arc<Mutex<Vec<(DrawingLog, PixelSize)>>>;
 
 /// A surface a visual is kept in. What is drawn into it is not among the commands of the window.
 struct KeptSurface(MockDrawingContextLayerImpl, i32);
@@ -295,7 +295,7 @@ impl IPlatformRenderInterfaceContext for SurfacesContext {
     fn create_offscreen_render_target(&self, size: PixelSize, _: Vector, _: bool) -> Rc<dyn IDrawingContextLayerImpl> {
         let mut surfaces = self.1.lock().expect("one thread");
         let log = DrawingLog::new();
-        surfaces.push(log.clone());
+        surfaces.push((log.clone(), size));
         Rc::new(KeptSurface(MockDrawingContextLayerImpl::new(log, size), surfaces.len() as i32))
     }
 
@@ -668,13 +668,17 @@ impl Scene {
         shown.map(|()| entries)
     }
 
-    /// The picture in the surface `number`, which is drawn once.
-    fn kept_picture(&mut self, number: usize, size: usize) -> Result<Vec<u32>, String> {
-        let log = self.kept.lock().expect("one thread").get(number - 1).cloned().ok_or("a surface nobody made")?;
+    /// The picture in the surface `number`, which is drawn part by part.
+    fn kept_picture(&mut self, number: usize) -> Result<Vec<u32>, String> {
+        let (log, size) = self.kept.lock().expect("one thread").get(number - 1).cloned().ok_or("a surface nobody made")?;
         let entries = log.take();
         self.kept_pictures.resize(self.kept_pictures.len().max(number), Vec::new());
         if !entries.is_empty() {
-            let mut picture = vec![NOTHING; size * size];
+            let mut picture = std::mem::take(&mut self.kept_pictures[number - 1]);
+            if picture.is_empty() {
+                let side = size.width.max(size.height) as usize;
+                picture = vec![NOTHING; side * side];
+            }
             self.replay(&entries, &mut picture, NOTHING)?;
             self.kept_pictures[number - 1] = picture;
         }
@@ -727,17 +731,18 @@ impl Scene {
                     bitmap = number.parse::<usize>().map_err(|_| format!("no number: {entry}"))?;
                 } else if let Some(rest) = entry.strip_prefix("DrawBitmap ") {
                     let numbers: Vec<f64> = rest.split([',', ' ']).filter_map(|part| part.parse().ok()).collect();
-                    let [_, 0.0, 0.0, width, height, x, y, w, h] = numbers[..] else {
+                    let [_, left, top, width, height, x, y, w, h] = numbers[..] else {
                         return Err(format!("the test does not know {entry}"));
                     };
                     if (w, h) != (width, height) || scale != (1.0, 1.0) {
                         return Err(format!("a surface is stretched: {entry}"));
                     }
-                    let kept = self.kept_picture(bitmap, width.max(height) as usize)?;
+                    let kept = self.kept_picture(bitmap)?;
                     let kept_side = kept.len().isqrt() as i32;
-                    let from = area([x, y, x + w, y + h]);
-                    for (column, row, at) in cells(picture, meet(clip, from)) {
-                        let number = kept[((row - from[1] as i32) * kept_side + column - from[0] as i32) as usize];
+                    let to = area([x, y, x + w, y + h]);
+                    let first = (to[0] as i32 - left as i32, to[1] as i32 - top as i32);
+                    for (column, row, at) in cells(picture, meet(clip, to)) {
+                        let number = kept[((row - first.1) * kept_side + column - first.0) as usize];
                         if number != NOTHING {
                             picture[at] = number;
                         }

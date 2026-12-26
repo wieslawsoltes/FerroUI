@@ -132,6 +132,16 @@ impl Dispatcher {
         }
     }
 
+    /// The milliseconds until a timer is due: 0 where one is, and many where none runs. The thread of the dispatcher only.
+    #[doc(hidden)]
+    pub fn until_timer(&self) -> i64 {
+        const MANY: i64 = i32::MAX as i64;
+        let state = self.lock();
+        let due = state.due_time_found.then_some(state.due_time_in_ms);
+        drop(state);
+        due.map_or(MANY, |due| due.wrapping_sub(self.now()).clamp(0, MANY))
+    }
+
     /// Asks the platform to call for the jobs that wait. Any thread.
     pub fn wake(&self) {
         let mut st = self.lock();
@@ -157,9 +167,10 @@ impl DispatcherTimer {
 
 #[cfg(test)]
 mod tests {
-    use super::super::i_dispatcher_impl::{DetachedDispatcherImpl, DispatcherImplEvent, IDispatcherSignal};
-    use super::super::dispatcher_priority_queue::{chain_index, QueueWords, IS_FIRST, IS_TAKEN, TURNS};
+    use super::super::i_dispatcher_impl::{DetachedDispatcherImpl, DispatcherImplEvent, IDispatcherImplWithPendingInput, IDispatcherSignal};
+    use super::super::dispatcher_priority_queue::{chain_index, QueueWords, HAS_ITEM, IS_FIRST, IS_TAKEN, TURNS};
     use super::*;
+    use std::cell::Cell;
     use std::collections::{HashMap, VecDeque};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Mutex;
@@ -280,16 +291,47 @@ mod tests {
         done: Mutex<Vec<(DispatcherPriority, u32)>>,
         wakes: AtomicUsize,
         turns: AtomicUsize,
+        /// What ends a row: 0 nothing but the dispatcher, 1 a job of another priority too, 2 each job.
+        ends: AtomicUsize,
         run: fn(&Binding, u32),
     }
 
     impl Binding {
         fn new(dispatcher: &Arc<Dispatcher>, run: fn(&Binding, u32)) -> Arc<Self> {
             let words = dispatcher.queue_words();
-            let (jobs, done, wakes, turns) = Default::default();
-            let binding = Arc::new(Self { dispatcher: dispatcher.clone(), words, jobs, done, wakes, turns, run });
+            let (jobs, done, wakes, turns, ends) = Default::default();
+            let binding = Arc::new(Self { dispatcher: dispatcher.clone(), words, jobs, done, wakes, turns, ends, run });
             dispatcher.set_turn_host(Some(binding.clone()));
             binding
+        }
+
+        /// Takes the next turn where it follows at once: its priority.
+        fn next(&self, priority: DispatcherPriority) -> Option<DispatcherPriority> {
+            let goes_on = self.words.goes_on.load(Ordering::Relaxed);
+            if goes_on == 0 || goes_on == 1 && self.dispatcher.until_timer() == 0 {
+                return None;
+            }
+            let mut chains = self.words.arrived.load(Ordering::Acquire) | self.words.waiting.load(Ordering::Acquire);
+            match self.ends.load(Ordering::Relaxed) {
+                0 => {}
+                1 if chains >> chain_index(priority) == 1 => {}
+                _ => return None,
+            }
+            while chains != 0 {
+                let chain = 31 - chains.leading_zeros();
+                chains &= !(1 << chain);
+                let turns = &self.words.turns[chain as usize];
+                let seen = turns.load(Ordering::Acquire);
+                if seen & IS_FIRST == 0 && self.words.waiting.load(Ordering::Acquire) >> chain & 1 != 0 {
+                    return None;
+                }
+                if seen & TURNS != 0 {
+                    let left = (seen - 1) | if seen & HAS_ITEM != 0 { IS_TAKEN } else { 0 };
+                    let is_taken = chain >= self.words.lowest.load(Ordering::Relaxed) && turns.compare_exchange(seen, left, Ordering::AcqRel, Ordering::Acquire).is_ok();
+                    return is_taken.then(|| DispatcherPriority::from_value(chain as i32 + DispatcherPriority::INVALID.value()));
+                }
+            }
+            None
         }
 
         fn post(&self, priority: DispatcherPriority, job: u32) {
@@ -304,19 +346,17 @@ mod tests {
     }
 
     impl TurnHost for Binding {
-        fn turn(&self, priority: DispatcherPriority) {
+        fn turn(&self, mut priority: DispatcherPriority) {
             self.turns.fetch_add(1, Ordering::Relaxed);
             loop {
+                assert_eq!(Dispatcher::current_priority(), Some(priority), "what the job starts goes on with its priority");
                 let job = self.jobs.lock().unwrap().get_mut(&priority.value()).and_then(VecDeque::pop_front).expect("a job for each turn");
                 self.done.lock().unwrap().push((priority, job));
                 (self.run)(self, job);
-                let turns = &self.words.turns[chain_index(priority)];
-                let seen = turns.load(Ordering::Acquire);
-                let is_next = seen & IS_FIRST != 0 && seen & TURNS != 0
-                    && self.words.goes_on.load(Ordering::Relaxed) != 0
-                    && 31 - (self.words.arrived.load(Ordering::Acquire) | self.words.waiting.load(Ordering::Acquire)).leading_zeros() as usize == chain_index(priority);
-                if !is_next || turns.compare_exchange(seen, (seen - 1) | IS_TAKEN, Ordering::AcqRel, Ordering::Acquire).is_err() {
-                    return;
+                let Some(next) = self.next(priority) else { return };
+                if next != priority {
+                    Dispatcher::set_current_priority(Some(next));
+                    priority = next;
                 }
             }
         }
@@ -326,7 +366,7 @@ mod tests {
     const LOW: DispatcherPriority = DispatcherPriority::BACKGROUND;
 
     #[test]
-    fn jobs_of_two_priorities_in_turns_are_a_call_for_each_priority() {
+    fn jobs_of_two_priorities_in_turns_are_one_call() {
         let _scope = Dispatcher::unit_test_scope();
         let dispatcher = Dispatcher::of_this_thread();
         let binding = Binding::new(&dispatcher, |_, _| {});
@@ -336,7 +376,7 @@ mod tests {
         dispatcher.run_jobs(None);
         let expected: Vec<_> = (0..100).step_by(2).map(|job| (HIGH, job)).chain((1..100).step_by(2).map(|job| (LOW, job))).collect();
         assert_eq!(*binding.done.lock().unwrap(), expected);
-        assert_eq!((binding.wakes.load(Ordering::Relaxed), binding.turns.load(Ordering::Relaxed)), (1, 2));
+        assert_eq!((binding.wakes.load(Ordering::Relaxed), binding.turns.load(Ordering::Relaxed)), (1, 1));
     }
 
     crate::ferro_thread_local! {
@@ -414,7 +454,7 @@ mod tests {
         assert!(!dispatcher.has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE));
     }
 
-    /// As a job that is awaited does it, and what comes after the wait: the number of each priority is empty again when the next turn comes.
+    /// As a job that is awaited does it, and what comes after the wait: one of the two has an item, and the turns of the other never get one.
     #[test]
     fn jobs_of_two_priorities_that_post_each_other_need_no_call_for_it() {
         let _scope = Dispatcher::unit_test_scope();
@@ -427,7 +467,7 @@ mod tests {
         binding.post(HIGH, 0);
         dispatcher.run_jobs(None);
         assert_eq!(*binding.done.lock().unwrap(), (0..=100).map(|job| (if job % 2 == 0 { HIGH } else { LOW }, job)).collect::<Vec<_>>());
-        assert_eq!((binding.wakes.load(Ordering::Relaxed), binding.turns.load(Ordering::Relaxed)), (1, 101));
+        assert_eq!((binding.wakes.load(Ordering::Relaxed), binding.turns.load(Ordering::Relaxed)), (1, 1));
         assert!(!dispatcher.has_jobs_with_priority(DispatcherPriority::SYSTEM_IDLE));
     }
 
@@ -482,6 +522,196 @@ mod tests {
         }
 
         fn update_timer(&self, _due_time_in_ms: Option<i64>) {}
+    }
+
+    /// A platform with input, and a clock that jobs move on.
+    struct Desk {
+        signal: Arc<Signal>,
+        signaled: DispatcherImplEvent,
+        timer: DispatcherImplEvent,
+        now: Cell<i64>,
+        due: Cell<Option<i64>>,
+        has_input: Cell<bool>,
+        says_input: bool,
+        priorities: [DispatcherPriority; 2],
+        /// What happened, with the time.
+        seen: RefCell<Vec<(&'static str, i64)>>,
+    }
+
+    impl Desk {
+        fn see(&self, what: &'static str) {
+            self.seen.borrow_mut().push((what, self.now.get()));
+        }
+
+        /// A loop of the system: input comes before what was asked for, and the time goes on where there is nothing else. It ends when nobody waits.
+        fn run(&self) {
+            for _ in 0..1_000 {
+                if self.has_input.replace(false) {
+                    self.see("input");
+                } else if self.signal.0.swap(0, Ordering::SeqCst) != 0 {
+                    self.signaled.raise();
+                } else if let Some(due) = self.due.get() {
+                    if due <= self.now.get() {
+                        self.due.set(None);
+                        self.timer.raise();
+                    } else {
+                        self.now.set(due);
+                    }
+                } else {
+                    return;
+                }
+            }
+            panic!("the loop does not end");
+        }
+    }
+
+    impl IDispatcherImpl for Desk {
+        fn current_thread_is_loop_thread(&self) -> bool {
+            true
+        }
+
+        fn signal(&self) {
+            self.signal.signal();
+        }
+
+        fn signal_handle(&self) -> Arc<dyn IDispatcherSignal> {
+            self.signal.clone()
+        }
+
+        fn signaled(&self) -> &DispatcherImplEvent {
+            &self.signaled
+        }
+
+        fn timer(&self) -> &DispatcherImplEvent {
+            &self.timer
+        }
+
+        fn now(&self) -> i64 {
+            self.now.get()
+        }
+
+        fn update_timer(&self, due_time_in_ms: Option<i64>) {
+            self.due.set(due_time_in_ms);
+        }
+
+        fn as_pending_input(&self) -> Option<&dyn IDispatcherImplWithPendingInput> {
+            Some(self)
+        }
+    }
+
+    impl IDispatcherImplWithPendingInput for Desk {
+        fn can_query_pending_input(&self) -> bool {
+            self.says_input
+        }
+
+        fn has_pending_input(&self) -> bool {
+            self.has_input.get()
+        }
+    }
+
+    crate::ferro_thread_local! {
+        static DESK: RefCell<Option<Rc<Desk>>> = const { RefCell::new(None) };
+    }
+
+    fn see(what: &'static str) {
+        DESK.with_borrow(|desk| desk.as_ref().expect("the test runs").see(what));
+    }
+
+    /// Two jobs that post each other for longer than input, a frame, a job for input and a timer wait. Each of these comes at the same time, whether the
+    /// dispatcher looks at its queue after each job, where the priority changes, or where it has to.
+    #[test]
+    fn what_waits_while_jobs_post_each_other_comes_as_early_as_after_each_job() {
+        const JOBS: u32 = 60;
+        fn run(binding: &Binding, job: u32) {
+            let desk = DESK.with_borrow(Clone::clone).expect("the test runs");
+            desk.see("job");
+            desk.now.set(desk.now.get() + 1);
+            match job {
+                9 | 31 => desk.has_input.set(true),
+                15 | 40 => {
+                    let post = || binding.dispatcher.post(|| see("frame"), DispatcherPriority::RENDER);
+                    std::thread::scope(|scope| scope.spawn(post).join()).unwrap();
+                }
+                21 => binding.dispatcher.post_local(|| see("job for input"), DispatcherPriority::INPUT),
+                _ => {}
+            }
+            if job < JOBS {
+                binding.post(desk.priorities[job as usize % 2], job + 1);
+            }
+        }
+        /// What was seen, and the calls for jobs.
+        fn seen(priorities: [DispatcherPriority; 2], says_input: bool, ends: usize) -> (Vec<(&'static str, i64)>, usize) {
+            let _scope = Dispatcher::unit_test_scope();
+            let (signal, signaled, timer) = (Arc::default(), DispatcherImplEvent::new(), DispatcherImplEvent::new());
+            let (now, due, has_input, seen) = Default::default();
+            let desk = Rc::new(Desk { signal, signaled, timer, now, due, has_input, says_input, priorities, seen });
+            DESK.set(Some(desk.clone()));
+            let dispatcher = Dispatcher::of_this_thread();
+            dispatcher.replace_implementation(Some(desk.clone()));
+            let binding = Binding::new(&dispatcher, run);
+            binding.ends.store(ends, Ordering::Relaxed);
+            let ticks = Cell::new(0);
+            let timer = DispatcherTimer::with_priority_and_dispatcher(HIGH, &dispatcher);
+            timer.set_interval(std::time::Duration::from_millis(17));
+            timer
+                .tick(move |timer| {
+                    see("tick");
+                    ticks.set(ticks.get() + 1);
+                    if ticks.get() == 4 {
+                        timer.stop();
+                    }
+                })
+                .detach();
+            timer.start();
+            binding.post(priorities[0], 0);
+            desk.run();
+            DESK.set(None);
+            let calls = binding.turns.load(Ordering::Relaxed);
+            (desk.seen.take(), calls)
+        }
+        let all = [
+            DispatcherPriority::SEND,
+            DispatcherPriority::NORMAL,
+            DispatcherPriority::RENDER,
+            DispatcherPriority::DEFAULT,
+            DispatcherPriority::INPUT,
+            DispatcherPriority::BACKGROUND,
+            DispatcherPriority::SYSTEM_IDLE,
+        ];
+        for (first, second, says_input) in all.into_iter().flat_map(|first| all.into_iter().flat_map(move |second| [(first, second, true), (first, second, false)])) {
+            let (expected, each) = seen([first, second], says_input, 2);
+            let count = |name: &str| expected.iter().filter(|(what, _)| *what == name).count();
+            assert_eq!(["job", "frame", "job for input", "tick"].map(count), [each, 2, 1, 4]);
+            // The second one joins the first where the platform does not come to it in between.
+            assert!(each == 61 && (1..=2).contains(&count("input")));
+            let (same, of_a_priority) = seen([first, second], says_input, 1);
+            assert_eq!(same, expected, "{first:?} and {second:?}, with rows of one priority");
+            let (any, calls) = seen([first, second], says_input, 0);
+            assert_eq!(any, expected, "{first:?} and {second:?}");
+            assert!(calls <= of_a_priority && of_a_priority <= each, "{calls}, {of_a_priority}, {each}");
+            if first >= DispatcherPriority::DEFAULT && second >= DispatcherPriority::DEFAULT {
+                assert!(calls <= 10, "{calls} calls for {first:?} and {second:?}");
+            }
+        }
+    }
+
+    /// Another thread gives a job of FerroUI up: its values are released at the next look at the queue, which comes after the job that runs.
+    #[test]
+    fn what_another_thread_gives_up_ends_the_row() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let binding = Binding::new(&dispatcher, |binding, job| {
+            assert!(binding.dispatcher.lock().dead_local_operations.is_empty(), "before job {job}");
+            if job == 5 {
+                std::thread::scope(|scope| scope.spawn(|| binding.dispatcher.discard_local_operation(u64::MAX)).join()).unwrap();
+            }
+            if job < 10 {
+                binding.post(if job % 2 == 0 { DispatcherPriority::NORMAL } else { DispatcherPriority::DEFAULT }, job + 1);
+            }
+        });
+        binding.post(DispatcherPriority::DEFAULT, 0);
+        dispatcher.run_jobs(None);
+        assert_eq!((binding.done.lock().unwrap().len(), binding.turns.load(Ordering::Relaxed)), (11, 2));
     }
 
     #[test]
@@ -599,6 +829,98 @@ mod tests {
         dispatcher.run_jobs(None);
         let done: Vec<_> = binding.done.lock().unwrap().iter().map(|(_, job)| *job).collect();
         assert_eq!(done, [0, 12, 2, 11, 1, 3, 10, 13]);
+    }
+
+    /// A row has turns of other priorities too, but none below the least one that is to run, or below input, and none after a job of FerroUI that waits.
+    #[test]
+    fn a_row_ends_where_ferroui_has_to_look() {
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let binding = Binding::new(&dispatcher, |binding, job| {
+            if job == 10 {
+                binding.post(LOW, 11);
+                binding.post(HIGH, 12);
+            }
+        });
+        let ran = |least: DispatcherPriority| {
+            binding.turns.store(0, Ordering::Relaxed);
+            dispatcher.run_jobs(Some(least));
+            let done: Vec<_> = binding.done.lock().unwrap().drain(..).map(|(_, job)| job).collect();
+            (done, binding.turns.load(Ordering::Relaxed))
+        };
+        binding.post(DispatcherPriority::DEFAULT, 10);
+        assert_eq!(ran(DispatcherPriority::DEFAULT), (vec![10, 12], 1));
+        assert_eq!(Dispatcher::current_priority(), None);
+        assert_eq!(ran(LOW), (vec![11], 1));
+
+        // One of FerroUI at the lower priority: it comes before the turn that is behind it, and after the one before it.
+        let own = |job: u32| {
+            let binding = binding.clone();
+            dispatcher.invoke_async_local_with_priority(move || binding.done.lock().unwrap().push((LOW, job)), LOW)
+        };
+        binding.post(HIGH, 0);
+        binding.post(LOW, 1);
+        let _between = own(2);
+        binding.post(LOW, 3);
+        assert_eq!(ran(LOW), (vec![0, 1, 2, 3], 3));
+    }
+
+    /// What a job posts, by its number alone: with which priority, its number, and whether it is one of FerroUI.
+    fn posted_by(job: u32) -> Vec<(DispatcherPriority, u32, bool)> {
+        const PRIORITIES: [DispatcherPriority; 4] = [LOW, DispatcherPriority::DEFAULT, HIGH, DispatcherPriority::SEND];
+        let mut number = job.wrapping_mul(0x9E37_79B9) | 1;
+        let mut any = |below: u32| {
+            number ^= number << 13;
+            number ^= number >> 17;
+            number ^= number << 5;
+            number % below
+        };
+        (1..=any(4)).map(|child| (PRIORITIES[any(4) as usize], job * 4 + child, any(4) == 0)).filter(|(_, job, _)| *job < 20_000).collect()
+    }
+
+    crate::ferro_thread_local! {
+        static BINDING: RefCell<Option<Arc<Binding>>> = const { RefCell::new(None) };
+    }
+
+    /// The jobs of the binding and those of FerroUI are in one order, whatever they post while they run and however few looks at the queue there are.
+    #[test]
+    fn jobs_of_many_priorities_run_in_the_order_of_a_queue() {
+        fn post_all(binding: &Binding, job: u32) {
+            for (priority, job, is_own) in posted_by(job) {
+                if !is_own {
+                    binding.post(priority, job);
+                    continue;
+                }
+                let run = move || {
+                    let binding = BINDING.with_borrow(Clone::clone).expect("the test runs");
+                    binding.done.lock().unwrap().push((priority, job));
+                    post_all(&binding, job);
+                };
+                binding.dispatcher.post_local(run, priority);
+            }
+        }
+        let _scope = Dispatcher::unit_test_scope();
+        let dispatcher = Dispatcher::of_this_thread();
+        let binding = Binding::new(&dispatcher, post_all);
+        BINDING.set(Some(binding.clone()));
+        let mut count = 0;
+        for first in 1..60 {
+            // The first of the highest priority runs next.
+            let (mut waiting, mut expected) = (posted_by(first), Vec::new());
+            while let Some(highest) = waiting.iter().map(|(priority, ..)| *priority).max() {
+                let at = waiting.iter().position(|(priority, ..)| *priority == highest).unwrap();
+                let (priority, job, _) = waiting.remove(at);
+                expected.push((priority, job));
+                waiting.extend(posted_by(job));
+            }
+            post_all(&binding, first);
+            dispatcher.run_jobs(None);
+            assert_eq!(std::mem::take(&mut *binding.done.lock().unwrap()), expected, "after job {first}");
+            count += expected.len();
+        }
+        BINDING.set(None);
+        let turns = binding.turns.load(Ordering::Relaxed);
+        assert!(count > 1_000 && turns < count / 2, "{turns} calls for {count} jobs");
     }
 
     #[test]

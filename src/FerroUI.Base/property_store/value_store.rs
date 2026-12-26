@@ -5,11 +5,15 @@ use super::compact_store::{
     soa_value_equals, vtable_for, write_soa_value, InlinePropertySlot, Under, INLINE_SLOTS, META_BORROW_MAX,
 };
 use super::effective_value::{cast_effective_value, entry_value};
+use super::few::Few;
+use super::placed::Placed;
 use super::{
     entry_ptr_eq, frame_ptr_eq, AnimValue, BindingSource, BoxedBindingEntry, BoxedLocalValueBindingObserver, BoxedSource,
     DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
     ImmediateValueFrame, IValueEntry, LocalValueBindingObserver, OwnPropertyBinding, ValueFrame, ValueFrameBase,
 };
+#[cfg(feature = "language-binding")]
+use super::FixedValueEntry;
 use crate::data::core::SinkRef;
 use crate::data::{BindingExpressionBase, BindingPriority, BindingValueType};
 use crate::diagnostics::{
@@ -25,9 +29,9 @@ use crate::{
     StyledPropertyMetadata, StyledValue, WeakRef,
 };
 use std::any::Any;
-use smallvec::SmallVec;
 use ferroui_system::cell::RefCell;
 use std::cell::{Cell, OnceCell, UnsafeCell};
+use std::mem::MaybeUninit;
 use std::rc::{Rc, Weak};
 
 #[cfg(feature = "language-binding")]
@@ -45,7 +49,7 @@ pub(crate) use style_part::is_one_going;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use style_part::{take_activators_asked, take_beginnings, take_endings, take_turns};
+pub(crate) use style_part::{take_activators_asked, take_beginnings, take_endings, take_entries_lent, take_turns};
 #[cfg(feature = "language-binding")]
 pub(crate) use style_part::states_going;
 
@@ -138,9 +142,9 @@ impl LocalBinding {
     }
 }
 
-/// Local value bindings, allocated on first use: one for each property, in the order in which they came. Most objects that have one have only this.
+/// Local value bindings: one for each property, in the order in which they came. Most objects that have one have only this.
 #[derive(Default)]
-struct LocalBindings(RefCell<SmallVec<[LocalBinding; 1]>>);
+struct LocalBindings(RefCell<Few<LocalBinding, 2>>);
 
 impl LocalBindings {
     /// What `read` makes of the binding of a property.
@@ -171,22 +175,28 @@ struct InheritedLookups {
     found: RefCell<Vec<(u32, Option<EffectiveValueRef>)>>,
 }
 
+/// What fewer objects have than the [rare part](ValueStoreRareExt) that keeps it, in one block that is allocated on first use.
+#[derive(Default)]
+struct Seldom {
+    local_bindings: LocalBindings,
+    /// For a holder of inherited values, what it inherits itself.
+    inherited_lookups: OnceCell<Box<InheritedLookups>>,
+}
+
 /// Rare overflow storage for [`ValueStore`] (`CompactValueStore`), allocated strictly on demand
 /// when an object has > 8 properties, style/animation frames, coercion/bindings, or instance data. What only some of those
 /// objects have is in a block of its own.
 #[derive(Default)]
 struct ValueStoreRareExt {
     /// Value frames ordered from lowest to highest precedence.
-    frames: RefCell<Vec<Rc<dyn ValueFrame>>>,
+    frames: RefCell<Few<Rc<dyn ValueFrame>, 4>>,
     /// Overflow / multi-priority / coerced effective values sorted by property ID.
-    effective_values: RefCell<Vec<(u32, EffectiveValueRef)>>,
-    /// Local value bindings, allocated lazily on first binding.
-    local_bindings: OnceCell<Box<LocalBindings>>,
+    effective_values: RefCell<Placed<(u32, EffectiveValueRef)>>,
+    /// Local value bindings, and what is rarer.
+    seldom: OnceCell<Box<Seldom>>,
     /// Object-owned data slots (`FerroObject::instance_data` / C ABI wrappers), kept directly on
     /// `ValueStoreRareExt` so wrapper lookups (`ferro_wrapper_get`) take a single indirection.
     instance_data: OptionCell<Box<crate::ferro_object::InstanceDataMap>>,
-    /// For a holder of inherited values, what it inherits itself.
-    inherited_lookups: OnceCell<Box<InheritedLookups>>,
     /// What the objects below inherit, for a holder of inherited values that some came below or left.
     #[cfg(feature = "language-binding")]
     below: OptionCell<Rc<inherited_record::InheritedRecord>>,
@@ -236,7 +246,7 @@ const FRAME_GEN_SHIFT: u32 = 32;
 
 // One element in two has this part (docs/porting/desktop-performance.md, section 9.119).
 #[cfg(target_pointer_width = "64")]
-const _: () = assert!(std::mem::size_of::<ValueStoreRareExt>() <= 176);
+const _: () = assert!(std::mem::size_of::<ValueStoreRareExt>() <= 176 && std::mem::size_of::<Seldom>() <= 48);
 
 /// Stores the styled property values of a [`FerroObject`] and resolves the
 /// effective value of each property from the values supplied at different
@@ -335,6 +345,13 @@ impl StoreLayout {
 #[inline(never)]
 fn slot_is_borrowed() -> ! {
     panic!("cannot mutate a property while it is borrowed via with_value")
+}
+
+/// Whether a stored value can be cloned where it is, with no lock and without holding the object it is of: the clone runs no code of a program, or the
+/// bytes are copied first.
+#[inline(always)]
+const fn is_cloned_in_place<S: StyledValue>() -> bool {
+    S::CLONE_RUNS_NO_PROGRAM_CODE.is_stated() || !std::mem::needs_drop::<S>()
 }
 
 /// A change of a value that others inherit, on its way down. What is the same for each object it reaches is here, so that a step of the walk
@@ -551,21 +568,58 @@ impl ValueStore {
         let idx = self.find_inline_index(id)?;
         // SAFETY: slot at `idx` was written exclusively for `StyledProperty` with storage type `S`.
         let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
-        Some(unsafe { clone_soa_value::<S>(payload) })
+        if std::mem::needs_drop::<S>() {
+            // SAFETY: as above.
+            return Some(unsafe { clone_soa_value::<S>(payload) });
+        }
+        // What has nothing to release is copied first, and what the type does for a clone it does with the copy: the slot may go meanwhile.
+        let place = if fits_inline_payload::<S>() { std::ptr::from_ref(&payload).cast() } else { soa_arena_ptr::<S>(payload) };
+        // SAFETY: as above, and the bytes are those of a value.
+        Some(unsafe { place.cast::<MaybeUninit<S>>().read().assume_init_ref().clone() })
     }
 
-    /// Reads and clones a stored value of type `S` from `rare.effective_values` if present.
-    #[cold]
-    #[inline(never)]
-    fn try_read_rare_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
-        let rare = self.rare.get()?;
-        let values = rare.effective_values.borrow();
-        let index = if values.len() <= 8 {
-            values.iter().position(|(k, _)| *k == id)?
-        } else {
-            Self::find(&values, id)?
-        };
-        Some(cast_effective_value::<S>(&*values[index].1).value())
+    /// The value of a property from its slot, if it has one.
+    #[inline(always)]
+    pub(crate) fn read_slot<S: StyledValue>(&self, id: u32) -> Option<S> {
+        if self.bloom_mask.get() & bloom_bit(id) == 0 { None } else { self.try_read_inline_stored::<S>(id) }
+    }
+
+    /// The value of a property from its effective value, if it has one, cloned where it is.
+    #[inline(always)]
+    pub(crate) fn read_effective<S: StyledValue>(&self, id: u32) -> Option<S> {
+        if !self.has_rare_values() {
+            return None;
+        }
+        if !is_cloned_in_place::<S>() {
+            // What it reads is held as long as the clone is made.
+            // SAFETY: the flag is set by who writes the first effective value into the rare part, which stays until the object goes.
+            let rare = unsafe { self.rare.get().unwrap_unchecked() };
+            return Self::value_in(&rare.effective_values.borrow(), id).map(|value| cast_effective_value::<S>(&**value).value());
+        }
+        // SAFETY: there are effective values, and nobody is in the middle of a change of one: who changes it runs no code of others until that is done.
+        let value = unsafe { cast_effective_value::<S>(&**Self::value_in(self.values_there(), id)?).lent() };
+        if std::mem::needs_drop::<S>() {
+            return Some(value.clone());
+        }
+        // SAFETY: a type with nothing to release can be there twice.
+        let copy = unsafe { std::ptr::from_ref(value).cast::<MaybeUninit<S>>().read() };
+        // SAFETY: the bytes are those of a value.
+        Some(unsafe { copy.assume_init_ref() }.clone())
+    }
+
+    /// The effective values of a store that has some, for a look that runs no code of others.
+    ///
+    /// # Safety
+    /// [`has_rare_values`](Self::has_rare_values), and the list does not change as long as it is lent.
+    #[inline(always)]
+    unsafe fn values_there(&self) -> &[(u32, EffectiveValueRef)] {
+        // SAFETY: the flag is set by who writes the first effective value into the rare part, which stays until the object goes. Who changes the list
+        // runs no code of others until that is done, so that nobody is in the middle of it here.
+        unsafe {
+            let rare = self.rare.get().unwrap_unchecked();
+            debug_assert!(rare.effective_values.try_borrow().is_ok());
+            &*rare.effective_values.as_ptr()
+        }
     }
 
     /// Snapshots inline slot `idx` into a transfer `InlinePropertySlot` for vtable/diagnostic calls.
@@ -722,29 +776,7 @@ impl ValueStore {
     /// Used by `compact_store::notify_inline_value_changed` to re-read the live value of an
     /// inheriting property after synchronous handlers may have mutated it.
     pub(crate) fn read_stored_value_for_notify<S: StyledValue>(&self, property: &'static FerroProperty, fallback: &S) -> S {
-        if let Some(payload) = self.slot_payload(property.id()) {
-            // SAFETY: the slot was written exclusively for properties with storage type `S`.
-            return unsafe { clone_soa_value::<S>(payload) };
-        }
-        let id = property.id();
-        let own = if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
-            None
-        } else if let Some(value) = self.has_rare_values().then(|| self.try_read_rare_stored::<S>(id)).flatten() {
-            Some(value)
-        } else if property.inherits() {
-            // What a style gives an inheriting property is an effective value, read above.
-            None
-        } else {
-            self.style_stored::<S>(id)
-        };
-        own.unwrap_or_else(|| fallback.clone())
-    }
-
-    /// The payload word of the slot of a property, for readers that are not in a hurry: the search is not written out in each of them.
-    #[inline(never)]
-    fn slot_payload(&self, id: u32) -> Option<u64> {
-        // SAFETY: a short read of a slot that is there.
-        self.find_inline_index(id).map(|at| unsafe { *(&*self.inline_payloads.get()).get_unchecked(at) })
+        self.own_stored::<S>(property).unwrap_or_else(|| fallback.clone())
     }
 
     /// Whether `property` is currently stored directly in an inline slot (for unit tests).
@@ -835,16 +867,20 @@ impl ValueStore {
         if !self.has_frames() {
             return Vec::new();
         }
-        self.rare.get().map_or_else(Vec::new, |rare| rare.frames.borrow().clone())
+        self.rare.get().map_or_else(Vec::new, |rare| rare.frames.borrow().to_vec())
     }
 
     fn local_bindings_opt(&self) -> Option<&LocalBindings> {
-        self.rare.get().and_then(|rare| rare.local_bindings.get().map(|b| &**b))
+        self.rare.get().and_then(|rare| rare.seldom.get().map(|seldom| &seldom.local_bindings))
     }
 
     /// The local value bindings, made when the first one is set.
     fn local_bindings(&self) -> &LocalBindings {
-        self.rare().local_bindings.get_or_init(Default::default)
+        &self.seldom().local_bindings
+    }
+
+    fn seldom(&self) -> &Seldom {
+        self.rare().seldom.get_or_init(Default::default)
     }
 
     /// The object-owned data slots of the owner, when the rare part of the store exists.
@@ -896,7 +932,10 @@ impl ValueStore {
 
     pub fn add_frame(&self, owner: &FerroObject, frame: Rc<dyn ValueFrame>) {
         self.insert_frame(owner, frame);
-        self.reevaluate_effective_values(owner, None);
+        // In a styling pass the end of it works the values out, once for all the frames that came.
+        if self.styling_count() == 0 {
+            self.reevaluate_effective_values(owner, None);
+        }
     }
 
     /// Adds a binding to a styled property.
@@ -1451,6 +1490,21 @@ impl ValueStore {
         Some(entry)
     }
 
+    /// [`set_stored_value`](Self::set_stored_value) at a priority other than that of local values, with a value of any type the property takes: the frame that
+    /// has it. What takes the value back is [`ImmediateValueFrame::on_entry_disposed`].
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn set_boxed_value(&self, owner: &FerroObject, property: &'static FerroProperty, value: BoxedValue, priority: BindingPriority) -> Weak<ImmediateValueFrame> {
+        let frame = self.get_or_create_immediate_value_frame(owner, property, priority);
+        let entry = Rc::new(FixedValueEntry { property, value });
+        if priority > BindingPriority::LocalValue && self.inline_len() > 0 && self.find_inline_index(property.id()).is_some() && !self.has_higher_than_local_frames() {
+            // It waits in its frame, and the local value stays in its slot.
+            frame.add_entry(entry);
+        } else {
+            self.add_frame_value(owner, property, &frame, entry, priority);
+        }
+        Rc::downgrade(&frame)
+    }
+
     /// Puts an entry of [`set_frame_value`](Self::set_frame_value) into its frame and gives the property the value: for every type of value.
     #[inline(never)]
     fn add_frame_value(
@@ -1567,7 +1621,7 @@ impl ValueStore {
         let bit = bloom_bit(id);
 
         // 1. Fast path: already stored in an inline slot.
-        if (self.bloom_mask.get() & bit) != 0 {
+        let known = if (self.bloom_mask.get() & bit) != 0 {
             if let Some(idx) = self.find_inline_index(id) {
                 // SAFETY: slot at `idx` holds an initialized `S`.
                 let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
@@ -1588,19 +1642,22 @@ impl ValueStore {
                 drop(previous);
                 return;
             }
-        }
+            self.get_rare_effective_value(prop)
+        } else {
+            None
+        };
 
         // 2. Brand-new property: store inline if eligible (zero EffectiveValue allocation). Nearly every one: the
         // store has nothing for the property, which its Bloom bit says, and a slot is free.
         let fits = can_store_in_compact_slot::<S>();
-        let at_once = fits && self.is_slot_free_at_once(id) && !prop.coerces(|| owner.get_type());
-        let effective = if at_once { None } else { self.effective_for_local(owner, prop, fits) };
+        let at_once = known.is_none() && fits && self.is_slot_free_at_once(id) && !prop.coerces(|| owner.get_type());
+        let effective = if at_once || known.is_some() { known } else { self.effective_for_local(owner, prop, fits) };
         let effective = match effective {
             Some(effective) => effective,
             None => {
                 // The value of a style, else the inherited value, else the default value. The store has neither a slot nor an effective value here.
                 let old_value = if prop.inherits() {
-                    self.get_stored_value(owner, property)
+                    self.inherited_value::<S>(prop).unwrap_or_else(|| property.get_default_value_for(owner))
                 } else {
                     let given = if at_once { None } else { self.style_stored::<S>(id) };
                     given.unwrap_or_else(|| property.get_default_value_for(owner))
@@ -1624,7 +1681,7 @@ impl ValueStore {
             }
         };
         // 3. Coerced, > 8 properties, > 128 B, or an active animation frame.
-        cast_effective_value::<S>(&*effective).set_local_value_and_raise(owner, value);
+        cast_effective_value::<S>(&*effective).take_local_value_and_raise(owner, value);
     }
 
     /// Whether a property gets a slot of its own without a look at what the store has: it has nothing for it, which the Bloom bit says, and a slot
@@ -1637,8 +1694,8 @@ impl ValueStore {
             && !self.has_higher_than_local_frames()
     }
 
-    /// The effective value a local value of a property without a slot goes to, for every type of value; `None` where the property gets a slot of
-    /// its own. `fits` says whether a value of the property fits in one.
+    /// The effective value a local value of a property goes to that has neither a slot nor an effective value, for every type of value; `None` where
+    /// the property gets a slot of its own. `fits` says whether a value of the property fits in one.
     #[inline(never)]
     fn effective_for_local(
         &self,
@@ -1646,12 +1703,6 @@ impl ValueStore {
         property: &'static FerroProperty,
         fits: bool,
     ) -> Option<EffectiveValueRef> {
-        if (self.bloom_mask.get() & bloom_bit(property.id())) != 0 {
-            if let Some(effective) = self.get_rare_effective_value(property) {
-                effective.takes_local_value();
-                return Some(effective);
-            }
-        }
         let has_slot = fits
             && self.inline_len() < INLINE_SLOTS
             && property.id() < u16::MAX as u32
@@ -1711,80 +1762,75 @@ impl ValueStore {
             && self
                 .rare
                 .get()
-                .is_some_and(|rare| Self::find(&rare.effective_values.borrow(), id).is_some())
+                .is_some_and(|rare| Self::value_in(&rare.effective_values.borrow(), id).is_some())
     }
 
     /// The value of a styled property: the inline slot, else the rare effective value,
     /// else the inherited value, else the default value.
-    // Inlined into the accessors: a local value and the default one. What an effective value, a template or a style gives is read out of line
-    // (`get_given_value`).
+    // Inlined into the accessors: a local value and the default one. The other places are functions of their own.
     #[inline]
     pub fn get_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
         // <!> Performance critical method.
         let id = property.id();
         if (self.bloom_mask.get() & bloom_bit(id)) != 0 {
-            if let Some(val) = self.try_read_inline_stored::<T::Storage>(id) {
-                // SAFETY: inline slot was written exclusively for `StyledProperty<T>`.
-                return unsafe { T::from_storage_trusted(val) };
+            if let Some(stored) = self.try_read_inline_stored::<T::Storage>(id) {
+                // SAFETY: a slot has what `StyledProperty<T>` stored.
+                return unsafe { T::from_storage_trusted(stored) };
             }
-            return self.get_given_value(owner, property);
+            return self.get_given_value(owner, property.stored());
         }
         if property.inherits() && property.as_property().holders() != 0 {
-            return self.inherited_or_default(owner, property);
+            return self.get_value_from_elsewhere(owner, property.stored());
         }
         property.get_default_value_for(owner)
     }
 
-    /// [`get_value`](Self::get_value) of a property without a slot, which something else may give a value.
+    /// The value of a property without a slot, for which the object may have another one: its effective value, which is where all that has more than one
+    /// source is, or that of the state its styles give it. What is left is a function of its own, so that this one saves no registers for it. It is
+    /// compiled once for each storage type, and once more for each value type that has it with others: a style gives a value of the value type.
     #[inline(never)]
-    fn get_given_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
-        let id = property.id();
-        if self.has_rare_values() {
-            if let Some(val) = self.try_read_rare_stored::<T::Storage>(id) {
-                // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
-                return unsafe { T::from_storage_trusted(val) };
+    fn get_given_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<T::Storage>) -> T {
+        let prop = property.as_property();
+        if let Some(stored) = self.read_effective::<T::Storage>(prop.id()) {
+            // SAFETY: an effective value has what `StyledProperty<T>` stored.
+            return unsafe { T::from_storage_trusted(stored) };
+        }
+        if !self.flag(template_part::FLAG_TEMPLATE_PART | style_part::FLAG_STYLE_GOING) {
+            // A state has none for a property that inherits its value.
+            if let Some(winner) = self.style_now().and_then(|state| state.winner(prop.id())) {
+                #[cfg(test)]
+                template_part::count_asked();
+                // SAFETY: what a style gives a property is of the value type of the property.
+                return unsafe { (*(winner.data() as *const T)).clone() };
             }
         }
-        if property.inherits() {
-            return self.inherited_or_default(owner, property);
-        }
-        // SAFETY: what a template or a style gives a property is of the value type of the property.
-        let given = self.with_given(id, |value| unsafe { (*(value as *const T)).clone() });
-        given.unwrap_or_else(|| property.get_default_value_for(owner))
+        self.get_value_from_elsewhere(owner, property)
     }
 
-    /// The value of a property as the store keeps it, `None` for the default one. A part of its one caller.
-    #[inline(always)]
-    fn try_get_stored_value<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
-        let id = prop.id();
-        if (self.bloom_mask.get() & bloom_bit(id)) != 0 {
-            if let Some(val) = self.try_read_inline_stored::<S>(id) {
-                return Some(val);
-            }
-            if self.has_rare_values() {
-                if let Some(val) = self.try_read_rare_stored::<S>(id) {
-                    return Some(val);
-                }
-            }
-            if !prop.inherits() {
-                return self.style_stored::<S>(id);
-            }
-        }
-        if prop.inherits() {
-            self.try_get_inherited_stored::<S>(prop)
+    /// The value of a property without a slot, an effective value and one of the state: that of a template, of a state that goes or of the parent, or the
+    /// default one.
+    #[inline(never)]
+    fn get_value_from_elsewhere<T: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<T::Storage>) -> T {
+        let prop = property.as_property();
+        let inherited = if prop.inherits() {
+            self.inherited_value::<T::Storage>(prop)
         } else {
+            if let Some(given) = self.given_data(prop.id()) {
+                // SAFETY: what a template or a style gives a property is of the value type of the property, and stays where it is until the clone is made.
+                return unsafe { (*(given as *const T)).clone() };
+            }
             None
-        }
+        };
+        // SAFETY: the metadata of the property and the holders have what `StyledProperty<T>` stored.
+        unsafe { T::from_storage_trusted(inherited.unwrap_or_else(|| property.get_default_value_for(owner))) }
     }
 
-    /// The value of a property as the store keeps it: the read of the untyped access
-    /// (`StyledCodec::get_value_boxed`), compiled once for each storage type.
+    /// The value of a property as the store keeps it, for who is lent one of another type.
     #[inline(never)]
     pub(crate) fn get_stored_value<S: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<S>) -> S {
-        match self.try_get_stored_value::<S>(property.as_property()) {
-            Some(value) => value,
-            None => property.get_default_value_for(owner),
-        }
+        let prop = property.as_property();
+        let stored = self.own_stored::<S>(prop).or_else(|| if prop.inherits() { self.inherited_value::<S>(prop) } else { None });
+        stored.unwrap_or_else(|| property.get_default_value_for(owner))
     }
 
     pub fn with_value<T: StyledValue, R>(
@@ -1851,81 +1897,56 @@ impl ValueStore {
         }
     }
 
-    // Out of line: with it `get_value` saves registers in each read, and is too large to be inlined into the accessors.
+    /// The value an inherited property has from the parent, if it has one. The nearest holder is looked at here, which is the one that has it nearly
+    /// always.
     #[inline(never)]
-    fn inherited_or_default<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
-        let prop = property.as_property();
-        if prop.holders() == 0 {
-            return property.get_default_value_for(owner);
-        }
-        match self.try_get_inherited_stored::<T::Storage>(prop) {
-            // SAFETY: slot/effective value was written exclusively for `StyledProperty<T>`.
-            Some(stored) => unsafe { T::from_storage_trusted(stored) },
-            None => property.get_default_value_for(owner),
-        }
-    }
-
-    #[inline]
-    fn try_get_inherited_stored<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
+    pub(crate) fn inherited_value<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
         if prop.holders() == 0 {
             return None;
         }
-        let id = prop.id();
-        if fits_inline_payload::<S>() && !std::mem::needs_drop::<S>() {
-            // SAFETY: leaf POD read; runs zero user code that could drop `ancestor`.
-            let fast = unsafe {
-                self.inheritance_ancestor.with_live(|ancestor| {
-                    let store = ancestor.values();
-                    if (store.bloom_mask.get() & bloom_bit(id)) != 0 {
-                        if let Some(idx) = store.find_inline_index(id) {
-                            let meta = *(&*store.inline_meta.get()).get_unchecked(idx);
-                            if !meta_is_in_arena(meta) {
-                                let payload = *(&*store.inline_payloads.get()).get_unchecked(idx);
-                                return Some(read_soa_pod::<S>(payload));
-                            }
-                        }
-                        if store.has_rare_values() {
-                            return store.try_read_rare_stored::<S>(id);
-                        }
-                    }
-                    None
-                })
-            }
-            .flatten();
-            if fast.is_some() {
-                return fast;
-            }
-        }
-        self.try_get_inherited_stored_slow::<S>(prop, fits_inline_payload::<S>() && !std::mem::needs_drop::<S>())
+        let nearest = if is_cloned_in_place::<S>() {
+            // SAFETY: nothing of the holder is needed once code of others may run.
+            unsafe { self.inheritance_ancestor.with_live(|holder| holder.values().read_own::<S>(prop.id())) }.flatten()
+        } else {
+            // The holder is held as long as the clone is made.
+            self.inheritance_ancestor().and_then(|holder| holder.values().read_own::<S>(prop.id()))
+        };
+        nearest.or_else(|| self.held_further_up::<S>(prop))
     }
 
-    /// The inherited value, read where it is: a slot of a holder stays a slot. `asked`: the nearest holder has none.
-    #[inline(never)]
-    fn try_get_inherited_stored_slow<S: StyledValue>(&self, prop: &'static FerroProperty, asked: bool) -> Option<S> {
-        let mut holder = self.inheritance_ancestor()?;
-        for place in 0..NEAR_HOLDERS {
-            if place > 0 || !asked {
-                if let Some(value) = holder.values().held_stored::<S>(prop.id()) {
-                    return Some(value);
-                }
-            }
-            let above = holder.values().holder_above(&holder)?;
-            holder = above;
-        }
-        let store = holder.values();
-        store.held_stored::<S>(prop.id()).or_else(|| store.inherited_by_holder(&holder, prop).map(|value| cast_effective_value::<S>(&*value).value()))
-    }
-
-    /// The value of an inherited property that a holder has itself: in a slot or an effective value ([`with_given`](Self::with_given)).
-    #[inline]
-    fn held_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
+    /// The value of a property that the object has in a slot or an effective value. A property that inherits its value has no other of the object itself
+    /// ([`with_given`](Self::with_given)).
+    #[inline(always)]
+    pub(crate) fn read_own<S: StyledValue>(&self, id: u32) -> Option<S> {
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
         }
-        if let Some(value) = self.try_read_inline_stored::<S>(id) {
-            return Some(value);
+        self.try_read_inline_stored::<S>(id).or_else(|| self.read_effective::<S>(id))
+    }
+
+    /// The value the object has of its own, as the store keeps it, from wherever it is: for those who are in no hurry.
+    #[inline(never)]
+    fn own_stored<S: StyledValue>(&self, property: &'static FerroProperty) -> Option<S> {
+        let id = property.id();
+        if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
+            return None;
         }
-        if self.has_rare_values() { self.try_read_rare_stored::<S>(id) } else { None }
+        // What a style gives an inheriting property is an effective value.
+        self.read_own::<S>(id).or_else(|| if property.inherits() { None } else { self.style_stored::<S>(id) })
+    }
+
+    /// The inherited value from the holders above the nearest one, which has none, read where it is: a slot of a holder stays a slot.
+    #[inline(never)]
+    fn held_further_up<S: StyledValue>(&self, prop: &'static FerroProperty) -> Option<S> {
+        let mut holder = self.inheritance_ancestor()?;
+        for _ in 0..NEAR_HOLDERS {
+            let above = holder.values().holder_above(&holder)?;
+            holder = above;
+            if let Some(value) = holder.values().own_stored::<S>(prop) {
+                return Some(value);
+            }
+        }
+        holder.values().inherited_by_holder(&holder, prop).map(|value| cast_effective_value::<S>(&*value).value())
     }
 
     pub fn is_animating(&self, property: &FerroProperty) -> bool {
@@ -2027,11 +2048,9 @@ impl ValueStore {
         property: &'static StyledProperty<T>,
     ) -> T {
         self.get_base_value(property).unwrap_or_else(|| {
-            if property.inherits() {
-                self.inherited_or_default(owner, property)
-            } else {
-                property.get_default_value_for(owner)
-            }
+            let inherited = if property.inherits() { self.inherited_value::<T::Storage>(property.as_property()) } else { None };
+            // SAFETY: a holder has what `StyledProperty<T>` stored.
+            inherited.map_or_else(|| property.get_default_value_for(owner), |stored| unsafe { T::from_storage_trusted(stored) })
         })
     }
 
@@ -2115,7 +2134,7 @@ impl ValueStore {
     #[inline(never)]
     fn inherited_by_holder(&self, owner: &Ref<FerroObject>, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
         let mut holder = self.holder_above(owner);
-        let known = holder.as_ref().map(|_| self.rare().inherited_lookups.get_or_init(Box::default))?;
+        let known = holder.as_ref().map(|_| self.seldom().inherited_lookups.get_or_init(Box::default))?;
         let generation = inheritance_generation::current();
         if known.generation.get() == generation {
             if let Some((_, found)) = known.found.borrow().iter().find(|(id, _)| *id == property.id()) {
@@ -2445,7 +2464,7 @@ impl ValueStore {
         });
         if !is_self {
             self.inheritance_ancestor.set(ancestor.map(Ref::downgrade));
-            if let Some(known) = self.rare.get().and_then(|rare| rare.inherited_lookups.get()) {
+            if let Some(known) = self.rare.get().and_then(|rare| rare.seldom.get()?.inherited_lookups.get()) {
                 drop(known.found.take());
             }
             if self.inherited_value_count() > 0 {
@@ -2648,13 +2667,18 @@ impl ValueStore {
 
     /// Puts a frame into the list, and says to nobody that it came.
     fn place_frame(&self, owner: &FerroObject, frame: Rc<dyn ValueFrame>, is_after_styles: bool) -> usize {
-        let rare = self.rare();
-        debug_assert!(!rare.frames.borrow().iter().any(|f| frame_ptr_eq(f, &frame)));
-        let index = self.binary_search_frame(frame.base().frame_priority());
-        let is_higher = frame.base().priority() < BindingPriority::LocalValue;
-        frame.base().set_owner(Some(owner.to_weak()));
-        frame.base().set_after_styles(is_after_styles);
-        rare.frames.borrow_mut().insert(index, frame);
+        let mut frames = self.rare().frames.borrow_mut();
+        debug_assert!(!frames.iter().any(|f| frame_ptr_eq(f, &frame)));
+        let base = frame.base();
+        let (priority, is_higher) = (base.frame_priority(), base.priority() < BindingPriority::LocalValue);
+        if !base.is_shared() {
+            base.set_owner(Some(owner.to_weak()));
+        }
+        base.set_after_styles(is_after_styles);
+        // Styles are applied from the weakest to the strongest: nearly every frame comes behind those that are there.
+        let is_last = frames.last().is_none_or(|last| priority <= last.base().frame_priority());
+        let index = if is_last { frames.len() } else { frames.partition_point(|f| priority <= f.base().frame_priority()) };
+        frames.insert(index, frame);
         self.set_flag(FLAG_HAS_FRAMES, true);
         if is_higher {
             self.set_flag(FLAG_HAS_HIGHER_THAN_LOCAL_FRAMES, true);
@@ -2781,16 +2805,15 @@ impl ValueStore {
     ) {
         let rare = self.rare();
         {
+            // A read looks at the list without a lock ([`values_there`](Self::values_there)): until the lock is released here no code of others runs, and
+            // nothing is dropped or compared that is of a value.
             let mut values = rare.effective_values.borrow_mut();
-            if values.capacity() == 0 {
-                // Most have one or two; for more of them from a style there is room already (`reserve_effective_values`).
-                values.reserve_exact(2);
-            }
             // Those of a style mostly come in the order of the properties.
             let is_last = values.last().is_none_or(|(id, _)| *id < property.id());
             let index = if is_last { values.len() } else { values.partition_point(|(id, _)| *id < property.id()) };
             debug_assert!(values.get(index).is_none_or(|(id, _)| *id != property.id()));
-            values.insert(index, (property.id(), value));
+            // SAFETY: the rare part, which has the list, stays where it was made until it is dropped there (`SideCell`).
+            unsafe { values.insert(index, (property.id(), value)) };
         }
         self.set_flag(FLAG_HAS_RARE_VALUES, true);
         self.bloom_mask.set(self.bloom_mask.get() | bloom_bit(property.id()));
@@ -2806,10 +2829,9 @@ impl ValueStore {
         }
         let count = count();
         if count > 0 {
+            // A read looks at the list without a lock ([`values_there`](Self::values_there)): until the lock is released here no code of others runs.
             let mut values = self.rare().effective_values.borrow_mut();
-            if values.capacity() == 0 {
-                values.reserve_exact(count);
-            }
+            values.reserve(count);
         }
     }
 
@@ -2846,12 +2868,10 @@ impl ValueStore {
     fn remove_rare_effective_value(&self, owner: &FerroObject, property: &FerroProperty, rare: &ValueStoreRareExt) -> bool {
         let id = property.id();
         let removed = {
+            // A read looks at the list without a lock ([`values_there`](Self::values_there)): until the lock is released here no code of others runs, and
+            // the value that is taken out is let go behind it.
             let mut values = rare.effective_values.borrow_mut();
-            let removed = if values.len() == 1 && values[0].0 == id {
-                values.pop()
-            } else {
-                Self::find(&values, id).map(|index| values.remove(index))
-            };
+            let removed = Self::find(&values, id).map(|index| values.remove(index));
             if removed.is_some() {
                 let is_empty = values.is_empty();
                 self.set_flag(FLAG_HAS_RARE_VALUES, !is_empty);
@@ -3017,7 +3037,8 @@ impl ValueStore {
                     let priority = frame.base().priority();
 
                     if let Some(current) = &current {
-                        if current.priority() < priority && current.base_priority() < priority {
+                        let (now, under, _) = current.ranks();
+                        if now < priority && under < priority {
                             break;
                         }
                     }
@@ -3112,17 +3133,19 @@ impl ValueStore {
                     continue;
                 }
 
-                let priority = frame.base().priority();
-                let count = frame.base().entry_count();
+                let base = frame.base();
+                let priority = base.priority();
+                let count = base.entry_count();
 
                 for j in 0..count {
-                    if j >= frame.base().entry_count() {
-                        break;
-                    }
-                    let entry = frame.base().get_entry(j);
+                    let Some(property) = base.property_at(j) else { break };
                     crate::perf_count!(ReevaluatedFrameEntries);
-                    let property = entry.property();
                     let id = property.id();
+                    // Most often a stronger frame gave the property a value already: then the entry is not even taken.
+                    if self.with_rare_effective_value(property, |held| !Self::may_give(priority, Some(&**held))) == Some(true) {
+                        continue;
+                    }
+                    let entry = base.get_entry(j);
 
                     // If `property` sits in an inline LocalValue slot:
                     // - Lower-precedence frames (Style, Template, StyleTrigger) cannot override LocalValue,
@@ -3197,9 +3220,10 @@ impl ValueStore {
     /// says of the entry afterwards may still be no.
     fn may_give(entry_priority: BindingPriority, current: Option<&dyn EffectiveValueDyn>) -> bool {
         let Some(current) = current else { return true };
-        entry_priority < current.priority() && entry_priority < current.base_priority()
-            || entry_priority == current.priority() && current.is_overriden_current_value()
-            || entry_priority > BindingPriority::Animation && entry_priority < current.base_priority()
+        let (priority, base, is_set_over) = current.ranks();
+        entry_priority < priority && entry_priority < base
+            || entry_priority == priority && is_set_over
+            || entry_priority > BindingPriority::Animation && entry_priority < base
     }
 
     fn has_higher_priority(
@@ -3209,19 +3233,17 @@ impl ValueStore {
         changed_value_entry: Option<&Rc<dyn IValueEntry>>,
     ) -> bool {
         let Some(current) = current else { return true };
+        let (priority, base, is_set_over) = current.ranks();
 
-        if entry_priority < current.priority() && entry_priority < current.base_priority() {
+        if entry_priority < priority && entry_priority < base {
             return true;
         }
 
-        if entry_priority == current.priority()
-            && current.is_overriden_current_value()
-            && Self::overrides_current_value(entry, current, changed_value_entry)
-        {
+        if entry_priority == priority && is_set_over && Self::overrides_current_value(entry, current, changed_value_entry) {
             return true;
         }
 
-        entry_priority > BindingPriority::Animation && entry_priority < current.base_priority()
+        entry_priority > BindingPriority::Animation && entry_priority < base
     }
 
     #[cold]
@@ -3236,13 +3258,34 @@ impl ValueStore {
         !is_current_entry || is_changed_entry
     }
 
+    /// The effective value of a property in the list, which is sorted by the numbers of the properties. A few are looked at in turn, which takes less than
+    /// a binary search as long as they are no more than this.
+    #[inline]
+    fn value_in(values: &[(u32, EffectiveValueRef)], id: u32) -> Option<&EffectiveValueRef> {
+        let (last, value) = values.last()?;
+        if *last <= id {
+            return (*last == id).then_some(value);
+        }
+        let (found, value) = if values.len() <= 16 {
+            let mut at = values.as_ptr();
+            // SAFETY: the last one has a higher number, so the walk ends there at the latest.
+            unsafe {
+                while (*at).0 < id {
+                    at = at.add(1);
+                }
+                &*at
+            }
+        } else {
+            values.get(values.partition_point(|(known, _)| *known < id))?
+        };
+        (*found == id).then_some(value)
+    }
+
+    /// Where the list has a property.
     #[inline]
     fn find(values: &[(u32, EffectiveValueRef)], id: u32) -> Option<usize> {
-        if values.len() <= 8 {
-            values.iter().position(|(i, _)| *i == id)
-        } else {
-            values.binary_search_by_key(&id, |(i, _)| *i).ok()
-        }
+        let value = std::ptr::from_ref(Self::value_in(values, id)?).addr();
+        Some((value - values.as_ptr().addr()) / std::mem::size_of::<(u32, EffectiveValueRef)>())
     }
 
     /// Whether `value` is the effective value that the store has for the property now.
@@ -3255,8 +3298,7 @@ impl ValueStore {
     #[inline]
     fn has_rare_effective_value(&self, property: &FerroProperty) -> bool {
         self.has_rare_values() && self.rare.get().is_some_and(|rare| {
-            let values = rare.effective_values.borrow();
-            values.last().is_some_and(|(last, _)| *last >= property.id()) && Self::find(&values, property.id()).is_some()
+            Self::value_in(&rare.effective_values.borrow(), property.id()).is_some()
         })
     }
 
@@ -3266,18 +3308,20 @@ impl ValueStore {
         if !self.has_rare_values() {
             return None;
         }
-        let values = self.rare.get()?.effective_values.borrow();
-        Self::find(&values, property.id()).map(|index| read(&values[index].1))
+        Self::value_in(&self.rare.get()?.effective_values.borrow(), property.id()).map(read)
     }
 
     #[inline]
     fn get_rare_effective_value(&self, property: &FerroProperty) -> Option<EffectiveValueRef> {
-        if !self.has_rare_values() {
-            return None;
-        }
-        let rare = self.rare.get()?;
-        let values = rare.effective_values.borrow();
-        Self::find(&values, property.id()).map(|index| values[index].1.clone())
+        if self.has_rare_values() { self.effective_value_of(property.id()) } else { None }
+    }
+
+    /// The effective value of a property where the store has some.
+    #[inline(never)]
+    fn effective_value_of(&self, id: u32) -> Option<EffectiveValueRef> {
+        debug_assert!(self.has_rare_values());
+        // SAFETY: as asserted, and the list is let go before anybody does something with the value.
+        Self::value_in(unsafe { self.values_there() }, id).cloned()
     }
 
     #[inline]
@@ -3398,7 +3442,10 @@ impl ValueStore {
         self.record_local_write_of(id);
         let local = self.local_bindings();
         let before = local.take(id, |_| true);
-        local.0.borrow_mut().push(binding);
+        let mut bindings = local.0.borrow_mut();
+        let last = bindings.len();
+        bindings.insert(last, binding);
+        drop(bindings);
         drop(before);
     }
 

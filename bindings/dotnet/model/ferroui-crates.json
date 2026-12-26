@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
-  "total_public_types": 13138,
-  "total_public_functions": 75671,
+  "total_public_types": 13150,
+  "total_public_functions": 75702,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -944,10 +944,10 @@
         "ui-profiling",
         "values-on-any-thread"
       ],
-      "rs_files": 1847,
-      "source_lines": 536224,
-      "public_type_count": 2574,
-      "public_fn_count": 5504,
+      "rs_files": 1858,
+      "source_lines": 540676,
+      "public_type_count": 2579,
+      "public_fn_count": 5521,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1607,9 +1607,9 @@
         "region"
       ],
       "rs_files": 8,
-      "source_lines": 174870,
+      "source_lines": 174918,
       "public_type_count": 211,
-      "public_fn_count": 11998,
+      "public_fn_count": 12001,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -2235,7 +2235,7 @@
         "text-menu"
       ],
       "rs_files": 1251,
-      "source_lines": 451618,
+      "source_lines": 451727,
       "public_type_count": 1154,
       "public_fn_count": 4997,
       "sample_types": [
@@ -4740,7 +4740,7 @@
         "runtime-shaders"
       ],
       "rs_files": 21,
-      "source_lines": 12100,
+      "source_lines": 12128,
       "public_type_count": 26,
       "public_fn_count": 140,
       "sample_types": [
@@ -5440,8 +5440,8 @@
         "testing",
         "vulkan"
       ],
-      "rs_files": 16,
-      "source_lines": 5250,
+      "rs_files": 17,
+      "source_lines": 5352,
       "public_type_count": 14,
       "public_fn_count": 34,
       "sample_types": [
@@ -6232,7 +6232,7 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 30620,
+      "source_lines": 30663,
       "public_type_count": 157,
       "public_fn_count": 439,
       "sample_types": [
@@ -9015,7 +9015,7 @@
         "runtime-shaders"
       ],
       "rs_files": 23,
-      "source_lines": 13372,
+      "source_lines": 13400,
       "public_type_count": 24,
       "public_fn_count": 135,
       "sample_types": [
@@ -9787,9 +9787,9 @@
         "printing"
       ],
       "rs_files": 74,
-      "source_lines": 27457,
-      "public_type_count": 65,
-      "public_fn_count": 191,
+      "source_lines": 27709,
+      "public_type_count": 66,
+      "public_fn_count": 192,
       "sample_types": [
         "CanvasSource",
         "CombinedGeometryImpl",
@@ -9872,7 +9872,7 @@
         "media3d"
       ],
       "rs_files": 7,
-      "source_lines": 2990,
+      "source_lines": 3008,
       "public_type_count": 10,
       "public_fn_count": 38,
       "sample_types": [
@@ -9994,16 +9994,19 @@
         "native-frame-tests",
         "vulkan"
       ],
-      "rs_files": 29,
-      "source_lines": 15024,
-      "public_type_count": 28,
-      "public_fn_count": 54,
+      "rs_files": 32,
+      "source_lines": 16162,
+      "public_type_count": 33,
+      "public_fn_count": 64,
       "sample_types": [
         "AsyncReadPixelsHook",
         "AsyncReadPixelsResult",
         "AutoReleasePool",
+        "ContextGate",
         "Device",
         "FrameTarget",
+        "Gate",
+        "GatedContext",
         "GraphiteGrContext",
         "GraphiteMetalGpuFactory",
         "GraphiteMetalRenderSession",
@@ -10015,10 +10018,12 @@
         "GraphiteVulkanGpuFactory",
         "GraphiteVulkanRenderTarget",
         "GraphiteVulkanSkiaGpu",
+        "Held",
         "IPipelinedLayerTexture",
         "ImportedImage",
         "ImportedSemaphore",
         "LayerTexture",
+        "LetOthers",
         "MetalContextAhead",
         "PipelinedLayerSurface",
         "SharedContext",
@@ -10029,30 +10034,30 @@
         "SkiaMetalRenderTarget"
       ],
       "sample_functions": [
+        "alone",
         "ask",
         "async_read_pixels",
         "attach_caching_callback",
+        "compiling",
         "compression_encode_buffer",
         "default_graphite_gpu_budget",
         "dispose",
+        "effect_waits",
         "event",
+        "executor",
         "finish",
         "flush",
         "flush_count",
         "flush_to_target",
         "from_backend",
+        "gate",
+        "get",
         "gr_context",
         "graphite_backend_texture",
         "graphite_metal_ownership_fixed",
         "has_pending_retired",
         "has_unfinished_gpu_work",
-        "into_shared",
-        "is_dawn",
-        "is_disposed",
-        "is_finished",
-        "is_lost",
-        "is_yielding",
-        "loads"
+        "hold_to_compile"
       ]
     },
     {
@@ -10416,8 +10421,8 @@
         "url"
       ],
       "rs_files": 44,
-      "source_lines": 8916,
-      "public_type_count": 70,
+      "source_lines": 9008,
+      "public_type_count": 71,
       "public_fn_count": 164,
       "sample_types": [
         "AbortHandle",
@@ -10427,6 +10432,7 @@
         "Canceled",
         "CancellationGuard",
         "CancellationToken",
+        "CloneRunsNoProgramCode",
         "CollectionChange",
         "CollectionChangedHandler",
         "DataErrorsChangedEventArgs",
@@ -10458,8 +10464,7 @@
         "LocalKey",
         "NotifyCollectionChangedAction",
         "NotifyCollectionChangedEventArgs",
-        "NumberParseFlags",
-        "ObservableCollection"
+        "NumberParseFlags"
       ],
       "sample_functions": [
         "abort",
@@ -10963,7 +10968,7 @@
         "wgpu-device"
       ],
       "rs_files": 99,
-      "source_lines": 52823,
+      "source_lines": 52842,
       "public_type_count": 97,
       "public_fn_count": 199,
       "sample_types": [
@@ -12368,5 +12373,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "72c150bd2ffe554b"
+  "catalog_fingerprint": "12329efdb154c404"
 }

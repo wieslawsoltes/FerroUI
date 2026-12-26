@@ -20,9 +20,48 @@
 
 use std::any::{Any, TypeId};
 use std::cell::Cell;
+use std::marker::PhantomData;
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// Whether a clone of a `T` runs no code of a program ([`StyledValue::CLONE_RUNS_NO_PROGRAM_CODE`]).
+///
+/// The store reads such a value where it is, with nothing that keeps it there. That is sound for
+/// this reason alone: only code of a program could write or release the value while its clone is
+/// made. It says nothing about what a clone costs: that of a text copies its bytes.
+///
+/// Because memory is read by it, a type can state it with `unsafe` alone, and for itself alone: the
+/// answer of one type is no answer for another.
+#[doc(hidden)]
+pub struct CloneRunsNoProgramCode<T>(bool, PhantomData<fn(T) -> T>);
+
+impl<T> CloneRunsNoProgramCode<T> {
+    /// The answer of a type that says nothing about its clone.
+    pub const NOT_STATED: Self = Self(false, PhantomData);
+
+    /// The clone of a `T` runs no code of a program.
+    ///
+    /// # Safety
+    /// `T::clone` calls nothing that a program can write: no `Clone`, `Drop` or other method of a
+    /// type of a program, and no function a program gives. It may add to a count, take memory and
+    /// copy bytes. A generic type that clones a value of its parameter, as `Vec<T>` does, cannot
+    /// state it.
+    pub const unsafe fn stated() -> Self {
+        Self(true, PhantomData)
+    }
+
+    pub const fn is_stated(&self) -> bool {
+        self.0
+    }
+}
+
+impl<T> CloneRunsNoProgramCode<Option<T>> {
+    /// The clone of an optional value is that of the value.
+    const fn of_option(value: &CloneRunsNoProgramCode<T>) -> Self {
+        Self(value.0, PhantomData)
+    }
+}
 
 /// A value type of a styled or attached property: the type its values are kept as by the
 /// property store, and the conversions to and from it.
@@ -52,6 +91,12 @@ pub trait StyledValue: Clone + PartialEq + 'static {
     /// change notification. A type that is only its own storage type keeps `false`.
     #[doc(hidden)]
     const SHARED_STORAGE: bool = false;
+
+    /// Whether a clone of a value runs no code of a program ([`CloneRunsNoProgramCode`]). The store
+    /// reads such a value where it is, without a lock and without holding the object it is of. A
+    /// type that does not state it, which is every type of a program, is read with both.
+    #[doc(hidden)]
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = CloneRunsNoProgramCode::NOT_STATED;
 
     /// The value as the property store keeps it.
     fn into_storage(self) -> Self::Storage;
@@ -461,6 +506,8 @@ impl EnumValue {
 impl StyledValue for EnumValue {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
+    // SAFETY: a clone is a copy of the number.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
     #[inline(always)]
     fn member_of(&self, members: Option<&'static EnumMembers>) -> Option<&'static dyn Any> {
@@ -610,6 +657,8 @@ impl PartialEq for StoredShared {
 impl StyledValue for StoredShared {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
+    // SAFETY: a clone adds one to the count beside the value.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -923,6 +972,7 @@ const unsafe fn read_number(representation: *const u8, size: usize, signed: bool
 impl<T: StyledValue> StyledValue for Option<T> {
     type Storage = Option<T::Storage>;
     const SHARED_STORAGE: bool = T::SHARED_STORAGE;
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = CloneRunsNoProgramCode::of_option(&T::CLONE_RUNS_NO_PROGRAM_CODE);
 
     #[inline]
     fn into_storage(self) -> Option<T::Storage> {
@@ -966,7 +1016,7 @@ impl<T: StyledValue> StyledValue for Option<T> {
 }
 
 styled_value!(
-    bool, f32, f64, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, (), String,
+    bool, f32, f64, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, (),
 );
 styled_value!(shared std::time::Duration);
 
@@ -997,6 +1047,29 @@ where
     Rc<T>: PartialEq,
 {
     type Storage = Self;
+    // SAFETY: a clone of a counted reference adds one to the count.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+
+    #[inline(always)]
+    fn into_storage(self) -> Self {
+        self
+    }
+
+    #[inline(always)]
+    fn from_storage(storage: Self) -> Self {
+        storage
+    }
+
+    #[inline(always)]
+    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
+        read(storage)
+    }
+}
+
+impl StyledValue for String {
+    type Storage = Self;
+    // SAFETY: a clone takes memory and copies the bytes of the text.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -1355,6 +1428,25 @@ mod tests {
         assert!(<Option<EnumValue> as StyledValue>::SHARED_STORAGE);
         assert!(!f64::SHARED_STORAGE);
         assert!(!<Option<String> as StyledValue>::SHARED_STORAGE);
+    }
+
+    #[test]
+    fn a_type_states_that_its_clone_runs_no_code_of_a_program() {
+        fn is_stated<T: StyledValue>() -> bool {
+            let of_option = <Option<T> as StyledValue>::CLONE_RUNS_NO_PROGRAM_CODE.is_stated();
+            assert_eq!(of_option, T::CLONE_RUNS_NO_PROGRAM_CODE.is_stated(), "{}", std::any::type_name::<T>());
+            of_option
+        }
+        #[derive(Clone, PartialEq)]
+        struct OfAProgram(Rc<i32>);
+        styled_value!(OfAProgram);
+
+        assert!(is_stated::<EnumValue>() && is_stated::<StoredShared>());
+        assert!(is_stated::<Rc<i32>>() && is_stated::<Rc<str>>() && is_stated::<String>());
+        // What the store has of an `Arc`, a tuple or a list is a shared value, whose clone is one more who has it.
+        assert!(is_stated::<<Arc<str> as StyledValue>::Storage>() && is_stated::<<Vec<OfAProgram> as StyledValue>::Storage>());
+        assert!(!is_stated::<Vec<OfAProgram>>() && !is_stated::<Arc<str>>() && !is_stated::<Side>());
+        assert!(!is_stated::<OfAProgram>() && !is_stated::<f64>() && !is_stated::<i32>());
     }
 
     #[test]

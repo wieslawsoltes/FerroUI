@@ -37,7 +37,8 @@ impl Entries {
     fn find(&self, property: &FerroProperty) -> Option<&Rc<dyn IValueEntry>> {
         let (first, second) = self.parts();
         let id = property.id();
-        first.iter().chain(second).find(|entry| entry.property().id() == id)
+        let is_it = |entry: &&Rc<dyn IValueEntry>| entry.property().id() == id;
+        first.iter().find(is_it).or_else(|| second.iter().find(is_it))
     }
 
     fn own(&self) -> &[Rc<dyn IValueEntry>] {
@@ -178,6 +179,13 @@ impl ValueFrameBase {
 
     pub fn contains(&self, property: &FerroProperty) -> bool {
         self.entries.borrow().find(property).is_some()
+    }
+
+    /// The property of the entry at `index`, if there is one.
+    pub fn property_at(&self, index: usize) -> Option<&'static FerroProperty> {
+        let entries = self.entries.borrow();
+        let (first, second) = entries.parts();
+        first.get(index).or_else(|| second.get(index - first.len())).map(|entry| entry.property())
     }
 
     pub fn get_entry(&self, index: usize) -> Rc<dyn IValueEntry> {

@@ -3422,8 +3422,8 @@ impl TextBox {
                 preedit.as_ref().is_some_and(|preedit| !preedit.is_empty())
             })
         });
-        self.pseudo_classes().set(":empty", !has_preedit && !self.has_text());
-        self.pseudo_classes().set(":touch-mode", self.state.is_in_touch_mode.get());
+        self.set_pseudo_class(":empty", !has_preedit && !self.has_text());
+        self.set_pseudo_class(":touch-mode", self.state.is_in_touch_mode.get());
     }
 
     fn is_password_box(&self) -> bool {

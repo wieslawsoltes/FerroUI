@@ -2419,20 +2419,37 @@ impl DelegateArguments<'_> {
     pub fn next<T: Clone + 'static>(&mut self) -> Result<T, MarkupInvokeError> {
         let index = self.next;
         self.next += 1;
-        let value = self.arguments.get(index).cloned().flatten();
-        let value = match (&value, ValueType::of::<T>().is_object()) {
-            (Some(boxed), true) => untyped_object_form(boxed).map(Some).unwrap_or(value),
-            _ => value,
-        };
-        from_markup_value::<T>(&value).ok_or_else(|| MarkupInvokeError::Argument {
+        let given = self.arguments.get(index).unwrap_or(&None);
+        let expected = ferroui_base::type_names::type_name::<T>;
+        if !ValueType::of::<T>().is_object() {
+            return declared_value::<T>(given).ok_or_else(|| Self::error(index, expected(), given));
+        }
+        let value = given.as_ref().map(|boxed| untyped_object_form(boxed).unwrap_or_else(|| boxed.clone()));
+        from_markup_value::<T>(&value).ok_or_else(|| Self::error(index, expected(), &value))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn error(index: usize, expected: &'static str, value: &MarkupValue) -> MarkupInvokeError {
+        MarkupInvokeError::Argument {
             // The instance is the first argument of the member.
             index: index + 1,
-            expected: ferroui_base::type_names::type_name::<T>(),
-            actual: match &value {
+            expected,
+            actual: match value {
                 Some(value) => value.type_name().to_string(),
                 None => "null".to_string(),
             },
-        })
+        }
+    }
+}
+
+/// `value` as the type `T` that a method declares: read where it is when it is a `T`, as what a control or the framework
+/// passes nearly always is, else as [`from_markup_value`] converts it.
+#[inline]
+fn declared_value<T: Clone + 'static>(value: &MarkupValue) -> Option<T> {
+    match value.as_ref().and_then(|boxed| boxed.downcast_ref::<T>()) {
+        Some(exact) => Some(exact.clone()),
+        None => from_markup_value(value),
     }
 }
 
@@ -2466,13 +2483,16 @@ pub fn method_delegate<This: Clone + 'static>(
     let instance = context.root_object_field().as_ref().map(ferroui_base::data::core::WeakValue::new);
     ferroui_base::metadata::MarkupDelegate::new(move |arguments| {
         let instance = match &instance {
-            Some(instance) => Some(normalize_object(instance.upgrade()?)),
+            Some(instance) => Some(instance.upgrade()?),
             None => None,
         };
         if arguments.len() != parameters {
             return None;
         }
-        let this = from_markup_value::<This>(&instance)?;
+        let this = match instance.as_ref().and_then(|boxed| boxed.downcast_ref::<This>()) {
+            Some(this) => this.clone(),
+            None => from_markup_value::<This>(&instance.map(normalize_object))?,
+        };
         handler_result(method(&this, &mut DelegateArguments { arguments, next: 0 }))
     })
 }

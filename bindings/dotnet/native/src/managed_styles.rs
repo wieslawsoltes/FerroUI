@@ -7,7 +7,7 @@
 
 use crate::managed::{for_call, managed_of, template_numbered};
 use crate::managed_animations::StyleAnimation;
-use crate::managed_binding::{ManagedBinding, Reference};
+use crate::managed_binding::{Followed, ManagedBinding, Reference};
 use crate::managed_content::templates_of;
 use crate::managed_object::{Form, ManagedObject, ObjectData};
 use crate::managed_resources::{add_following, provider_of, share_templates};
@@ -47,9 +47,9 @@ pub struct StyleCalls {
 pub struct KeptCalls {
     /// Has .NET make its object for the element at an address, which FerroUI made.
     pub known: unsafe extern "C" fn(*const FerroObject),
-    /// Has what a source of values was opened with ([`crate::store::ferro_avalonia_store_open`]) give them from now on, the one there is at once, where
-    /// the second argument says so. Without that it stops until then, as a stronger value hides them.
-    pub go: unsafe extern "C" fn(*const Form, bool),
+    /// Has what a source of values was opened with ([`crate::store::ferro_avalonia_store_open`]) give them from now on, the one there is as the answer. Without
+    /// room for that it stops until then, as a stronger value hides them.
+    pub go: unsafe extern "C" fn(*const Form, *mut Followed),
     /// Whether two objects are equal; for a property .NET keeps, by its number, whether an object has a value equal to the second.
     pub equal: unsafe extern "C" fn(*const Form, *const Form, ObjectData, i32) -> bool,
 }
@@ -246,10 +246,10 @@ pub(crate) fn make_known(element: &FerroObject) {
 }
 
 /// Has a source of .NET give its values from now on, or stop until then ([`KeptCalls::go`]).
-pub(crate) fn go(from: &Form, is_wanted: bool) {
+pub(crate) fn go(from: &Form, answer: Option<&mut Followed>) {
     if let Some(calls) = for_call(KEPT.with(Cell::get)) {
-        // SAFETY: .NET gave the function; the form lives through the call.
-        unsafe { (calls.go)(from, is_wanted) };
+        // SAFETY: .NET gave the function; the form and the answer live through the call.
+        unsafe { (calls.go)(from, answer.map_or(std::ptr::null_mut(), std::ptr::from_mut)) };
     }
 }
 

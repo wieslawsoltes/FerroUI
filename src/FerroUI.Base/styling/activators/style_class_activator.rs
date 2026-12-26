@@ -125,7 +125,7 @@ impl StyleActivator for StyleClassActivator {
 
     fn evaluate_is_active(&self) -> bool {
         match self.control.upgrade() {
-            Some(control) => self.match_.is_matched_by(&control.classes()),
+            Some(control) => self.match_.is_matched_by(control.classes_ref()),
             None => false,
         }
     }

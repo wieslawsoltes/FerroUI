@@ -534,8 +534,8 @@ was not asked to call for jobs of that priority since it last did, which is a wo
 call for all of them until the platform calls again. A turn has no operation and no closure in FerroUI, and its item is used
 again. FerroUI calls .NET for the first turn of an item. .NET runs the next ones at once, and takes them from the number, while the item is the first one
 of its priority, no job of a higher one waits, and nothing else has happened in the dispatcher of FerroUI: no job, no change of a timer, no shutdown. The
-last turn, and each at a priority that yields to input, is a call of FerroUI. Where a timer runs, FerroUI looks at its timers after a millisecond in any case,
-and after the first job where one is due already; where none does, .NET does not ask for the time.
+last turn, and each at a priority that yields to input, is a call of FerroUI. The row ends too when a timer is due, which ticks after the job that runs then:
+where one runs, .NET asks FerroUI once in a row how long that takes, and only when another job follows.
 `Dispatcher.RunJobs` is one call for all priorities down to the one it is asked for, and so are a loop and what the platform calls for. Each ends at the
 first job of .NET that fails, and throws what it threw; the others keep their places for the next call.
 

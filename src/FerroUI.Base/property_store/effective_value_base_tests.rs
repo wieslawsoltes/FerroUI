@@ -156,3 +156,18 @@ fn a_value_set_under_an_animation_that_came_first_is_the_base_value_alone() {
     assert!(base_is_the_value(&owner, property));
     assert_eq!(alive.get(), before + 1);
 }
+
+#[test]
+fn a_first_value_is_written_as_those_after_it() {
+    let (owner, property, alive, _) = counted();
+    let animated = || ANIMATED_WRITES.with(|writes| writes.replace(0));
+    animated();
+    // The value of a style comes first, and a local one over it.
+    let _style = owner.set_value_with_priority(property, Counted::new(3, &alive), BindingPriority::Style);
+    assert_eq!((animated(), number(owner.get_base_value(property))), (0, Some(3)));
+    owner.set_value(property, Counted::new(4, &alive));
+    assert_eq!((animated(), number(owner.get_base_value(property))), (0, Some(4)));
+    assert!(base_is_the_value(&owner, property));
+    let _animation = owner.set_value_with_priority(property, Counted::new(5, &alive), BindingPriority::Animation);
+    assert_eq!((animated(), number(owner.get_base_value(property))), (1, Some(4)));
+}

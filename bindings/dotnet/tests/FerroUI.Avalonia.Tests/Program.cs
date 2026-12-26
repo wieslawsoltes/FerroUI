@@ -44,9 +44,12 @@ internal static partial class Program
 
     private static int Main()
     {
+        // The first of all: the tests themselves use a part of it.
+        long compiled = CompiledBeforeAProgram();
         Console.WriteLine($"FerroUI.DotNet Integration & Runtime Test Suite (.NET {Environment.Version})");
         Console.WriteLine("========================================================================");
 
+        Run("00. What .NET Compiles before a Program Begins", () => Assert(compiled <= 22, $"{compiled} methods are compiled before a program begins, two of them its own"));
         Run("01. Native C ABI & Capabilities", TestNativeCapabilities);
         Run("02. Shared-Memory Signal Table (Zero-P/Invoke Writes)", TestSharedSignals);
         Run("03. Shared-Memory Command Ring Batching", TestSharedRing);
@@ -189,7 +192,9 @@ internal static partial class Program
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
         Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
         Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
+        Run("151. Who Hears a Weak Event", TestWhoHearsAWeakEvent);
         Run("152. What Was Made Ahead on a Way Down Follows the Tree", TestMadeAheadFollowsTheTree);
+        Run("153. Values at a Priority Come and Go in Any Order", TestValuesAtAPriorityComeAndGo);
         Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say() == GivenNone.Expected, $"The buttons say {GivenNone.Say()}"));
         Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
         Run("159. What the Elements of Many Trees Hear", static () => Assert(GivenAtRandom.Differs() is null, $"In the tree {GivenAtRandom.Differs()}"));
@@ -204,6 +209,11 @@ internal static partial class Program
         });
         Run("168. An Equal Data Context Is No Update", static () => Assert(GivenEqual.Say() == GivenEqual.Expected, $"The elements say {GivenEqual.Say()}"));
         Run("169. What Is in an Item When the List Gets a Data Context", static () => Assert(GivenAboveItems.Say() == GivenAboveItems.Expected, $"The elements say {GivenAboveItems.Say()}"));
+        Run("170. The Pixels of a Bitmap Belong to One Thread at a Time", TestPixelsOfOneThread);
+        Run("171. The First Values of a Brush Are Seen by Who Paints With It Later", TestFirstValuesAreSeen);
+        Run("172. What a Brush of a Drawing or an Element Draws", TestContentOfABrush);
+        Run("173. What a Job Finds That Follows at Once", TestWhatAJobFinds);
+        Run("174. The Known Colors", TestKnownColors);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -338,6 +348,12 @@ internal static partial class Program
     private static void TestNativeCapabilities()
     {
         Assert(FerroNative.IsAvailable, "libferroui_avalonia must load cleanly");
+        // An assembly that was generated for another library: the message has the version and the number of both.
+        string said = "";
+        try { TableOf(1); }
+        catch (InvalidOperationException e) { said = e.Message; }
+        Assert(said.Contains($"{FerroBound.Version} (0000000000000001)") && said.Split($"{FerroBound.Version} (").Length == 3, $"The message names both, got \"{said}\"");
+        static unsafe void TableOf(ulong fingerprint) => _ = FerroBound.Table(fingerprint);
         FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.VelloCpu, FerroThemeKind.Fluent);
         var caps = FerroBackendHost.Capabilities;
         Assert(caps.HasFlag(FerroCapabilities.SharedSignals), "SharedSignals capability");

@@ -77,7 +77,7 @@ fn compound(
 
 fn named(steps: &[SelectorStep], element: &StyledElement, at_parent: bool) -> Match {
     use SelectorMatchResult::*;
-    let (mut name, mut classes) = (None, SmallVec::<[u32; 2]>::new());
+    let (mut name, mut classes, mut marks) = (None, SmallVec::<[u32; 2]>::new(), 0);
     let is_type = match steps[0] {
         SelectorStep::OfType(identity) => element.style_key().identity().is_some_and(|own| std::ptr::eq(own, identity)),
         SelectorStep::Is(identity) => element.style_key().derives_from(identity),
@@ -89,7 +89,10 @@ fn named(steps: &[SelectorStep], element: &StyledElement, at_parent: bool) -> Ma
     for step in steps {
         match step {
             SelectorStep::Name(text) => name = Some(*text),
-            SelectorStep::Class(text) => classes.push(names::name_class(text)),
+            SelectorStep::Class(text) => {
+                marks |= names::text_mark(text);
+                classes.push(names::name_class(text));
+            }
             _ => {}
         }
     }
@@ -101,7 +104,7 @@ fn named(steps: &[SelectorStep], element: &StyledElement, at_parent: bool) -> Ma
         }
     }
     if !classes.is_empty() {
-        let test = ClassTest::new(classes);
+        let test = ClassTest::new(classes, marks);
         return (Sometimes, Some(if at_parent { When::Parent(test) } else { When::Own(test) }));
     }
     (if name.is_some() { AlwaysThisInstance } else { AlwaysThisType }, None)
@@ -166,4 +169,28 @@ pub(crate) fn rules_as_text(theme: &ControlTheme, element: &StyledElement, type_
         }
     };
     making.items.iter().map(line).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::styling::test_support::Class1;
+    use crate::styling::Selectors;
+
+    /// A test of classes is no larger for the marks it has of them, and they are those of the texts however the selector is written.
+    #[test]
+    fn a_test_of_classes_has_their_marks_in_room_that_was_there() {
+        #[allow(dead_code)]
+        struct WithoutThem(names::Mask, SmallVec<[u32; 2]>, bool, SmallVec<[u32; 2]>);
+        assert_eq!(size_of::<ClassTest>(), size_of::<WithoutThem>());
+        let element = Class1::new();
+        let texts = [":pointerover", "a-long-name-of-a-class"];
+        let marks = names::text_mark(texts[0]) | names::text_mark(texts[1]);
+        let selector = texts.iter().fold(None, |selector, class| Some(Selectors::class(selector, class))).expect("a selector");
+        let compiled = compile::evaluate(&selector, &element, false, None).ok().and_then(|(_, when)| when);
+        for when in [named(&texts.map(SelectorStep::Class), &element, false).1, compiled] {
+            let Some(When::Own(test)) = when else { panic!("a test of the classes of the element") };
+            assert_eq!((test.marks, test.classes.len()), (marks, 2));
+        }
+    }
 }

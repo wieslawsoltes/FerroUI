@@ -312,7 +312,8 @@ impl TextRun for ShapedTextRun {
 
 impl DrawableTextRun for ShapedTextRun {
     fn size(&self) -> Size {
-        self.glyph_run().bounds().size()
+        let metrics = self.glyph_run().metrics();
+        Size::new(metrics.width_including_trailing_whitespace, metrics.height)
     }
 
     fn baseline(&self) -> f64 {
