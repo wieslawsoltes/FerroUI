@@ -69,6 +69,10 @@ impl IClock for StillClock {
 
 impl IGlobalClock for StillClock {}
 
+pub fn still_clock() -> Rc<dyn IGlobalClock> {
+    Rc::new(StillClock(ClockBase::new()))
+}
+
 /// A running application with a window, and a panel in a scope of a theme variant in it.
 pub struct Scene {
     pub panel: Ref<StackPanel>,
@@ -82,7 +86,7 @@ pub struct Scene {
 
 impl Scene {
     pub fn new(theme: Theme) -> Rc<Self> {
-        let mut services = TestServices::styled_window().with_global_clock(Rc::new(StillClock(ClockBase::new())));
+        let mut services = TestServices::styled_window().with_global_clock(still_clock());
         services.theme = None;
         let running = UnitTestApplication::start(services);
         application().set_requested_theme_variant(Some(ThemeVariant::light()));
