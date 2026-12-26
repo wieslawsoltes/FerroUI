@@ -1312,15 +1312,12 @@ unsafe fn write_two(object: &FerroObject, property: &'static FerroProperty, valu
     status
 }
 
-/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, a tag
-/// stays in .NET, and the data context goes to what is below an element by itself.
-const GIVEN_OTHERWISE: [&str; 7] = [
-    "DataContext", "SelectedItem", "SelectedValue", "Tag", "DisplayMemberBinding", "SelectedValueBinding",
-    "ValueMemberBinding",
-];
+/// The objects, the templates and the bindings .NET gives in another way: an item is a number of FerroUI, which has nothing of it to bind, and a tag
+/// stays in .NET.
+const GIVEN_OTHERWISE: [&str; 6] = ["SelectedItem", "SelectedValue", "Tag", "DisplayMemberBinding", "SelectedValueBinding", "ValueMemberBinding"];
 
-/// The kind of a property of FerroUI that keeps the object of .NET as it is, an element or a text too, and gives it back to nobody but .NET: a command,
-/// and the parameter it is asked with. No class of FerroUI writes one, and an element below it would have a strong reference it can be part of.
+/// The kind of a property of FerroUI that keeps the object of .NET as it is, an element or a text too, and gives it back to nobody but .NET: a command
+/// with the parameter it is asked with, and the data context. The element of a view is often its own data context, and would hold itself as an element of FerroUI.
 const KEPT: i32 = 12;
 
 /// Which of the values of [`ferro_avalonia_slot_write_both`] a property of FerroUI takes ([`PropertyPlace::own_kind`]).
@@ -1330,7 +1327,7 @@ pub(crate) fn kind_beside(property: &FerroProperty) -> i32 {
         1
     } else if of == TypeId::of::<Option<String>>() || of == TypeId::of::<String>() {
         3
-    } else if of == TypeId::of::<Option<Rc<dyn ICommand>>>() || property.name() == "CommandParameter" {
+    } else if of == TypeId::of::<Option<Rc<dyn ICommand>>>() || matches!(property.name(), "CommandParameter" | "DataContext") {
         KEPT
     } else if GIVEN_OTHERWISE.contains(&property.name()) {
         0
