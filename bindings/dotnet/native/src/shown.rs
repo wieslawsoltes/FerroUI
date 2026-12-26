@@ -10,7 +10,7 @@ use crate::managed_object::ManagedObject;
 use crate::managed_resources::{managed_object, ValueForm};
 use crate::records::hold as hold_record;
 use crate::slots::{give, Room, OBJECT};
-use crate::store::{back, deliver_all, goes_back, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, Back, GIVEN};
+use crate::store::{back, deliver_all, goes_back, has_own, hearing, is_given_beside, is_taking, is_taking_one, net_beside, number_of, taking, Back, GIVEN};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::language_binding::{boxed_value, current_of, default_value, holders, is_to_come, may_have_where_current, states_going, told_from, wait_for_state};
@@ -447,6 +447,10 @@ pub(crate) fn concerns_net(this: &FerroObject, own: &'static FerroProperty) -> b
 /// before where a giver of .NET has given both.
 pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let own = change.property();
+    // What .NET writes there itself it knows. Most of what comes here is that, and is asked nothing else.
+    if !change.is_inherited_value_change() && is_taking_one(this, own) && !is_alone(this, own) {
+        return;
+    }
     let Some(net) = object_beside(own).filter(|_| change.is_effective_value_change()) else { return };
     let is_heard = is_heard(this, net.as_property(), own);
     if !is_heard && !is_over(this, net.as_property(), own) {
@@ -457,7 +461,7 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
     let mark = at.and_then(|at| mark_of(at, own));
     let is_alone = mark.is_some_and(|mark| mark.is_alone);
     // .NET writes it, and knows, or the binding has something of its own there.
-    if !is_alone && (mark.is_some() || at.is_some_and(|at| is_taking(at, own) && !is_given_beside(at, own) || is_kept(at, own))) {
+    if !is_alone && (mark.is_some() || at.is_some_and(|at| is_taking_one(at, own) || is_kept(at, own))) {
         // .NET gives it what its own property has there, which is about to be told here.
         if let Some((at, before)) = at.filter(|_| change.is_inherited_value_change()).and_then(|at| Some((at, before_told(at, net)?))) {
             if giver(this, net.as_property(), own).is_some_and(|(holder, _)| std::ptr::eq(&*holder, at)) {

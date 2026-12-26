@@ -243,6 +243,12 @@ pub(crate) fn is_taking(this: &FerroObject, property: &FerroProperty) -> bool {
     TAKING.with(|taking| taking.one.get() == is || taking.several.borrow().contains(&is))
 }
 
+/// Whether a write gives an object the value of this property and of no other one ([`taking`] without [`both`]): .NET knows the value, and nobody asks what becomes of it.
+pub(crate) fn is_taking_one(this: &FerroObject, property: &FerroProperty) -> bool {
+    let is = (std::ptr::from_ref(this), property.id());
+    TAKING.with(|taking| taking.one.get() == is && !taking.several.borrow().contains(&is))
+}
+
 /// Whether that is by a write of several properties ([`both`]).
 pub(crate) fn is_given_beside(this: &FerroObject, property: &FerroProperty) -> bool {
     TAKING.with(|taking| taking.several.borrow().contains(&(std::ptr::from_ref(this), property.id())))
