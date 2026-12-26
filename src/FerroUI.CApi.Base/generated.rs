@@ -18870,6 +18870,36 @@ pub unsafe extern "C" fn ferro_text_line_get_distance_from_character_hit_by_valu
     })
 }
 
+/// Calls `ferroui_base::media::text_formatting::TextLine::hit_test_point` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_line_hit_test_point(this: FerroHandle, point: crate::FerroBasePoint, flow_direction: i32, is_below_layout: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextLine::hit_test_point(receiver, point.into_rust()?, crate::enums::flow_direction_from(flow_direction)?, is_below_layout);
+            out.set(crate::opaque::insert_value::<::ferroui_base::media::TextHitTestResult>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::media::text_formatting::TextLine::hit_test_point` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_text_line_hit_test_point_by_value(this: FerroHandle, point: crate::FerroBasePoint, flow_direction: i32, is_below_layout: bool, out: *mut crate::FerroBaseTextHitTestResult) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::media::text_formatting::TextLine, _>(this, |receiver| {
+            let result = ::ferroui_base::media::text_formatting::TextLine::hit_test_point(receiver, point.into_rust()?, crate::enums::flow_direction_from(flow_direction)?, is_below_layout);
+            out.set(crate::FerroBaseTextHitTestResult::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::media::text_formatting::TextLine::get_next_caret_character_hit` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_text_line_get_next_caret_character_hit(this: FerroHandle, character_hit: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

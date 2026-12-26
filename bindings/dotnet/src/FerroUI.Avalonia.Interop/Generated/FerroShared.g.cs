@@ -1128,3 +1128,11 @@ public static class FerroThemes
         [DllImport(FerroNative.LibraryName, ExactSpelling = true)] internal static extern void ferro_avalonia_offer_theme_macos();
     }
 }
+
+unsafe partial class FerroBound
+{
+    /// <summary>A number for what both sides know of each other's memory and calls.</summary>
+    public const ulong Layout = 10009827094788671056UL;
+    /// <summary>The version of the packages this is of, for the message where the other side is of another one.</summary>
+    public const string Version = "12.2.1-ferroui.1";
+}

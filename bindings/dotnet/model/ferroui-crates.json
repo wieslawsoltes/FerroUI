@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
-  "total_public_types": 13138,
-  "total_public_functions": 75671,
+  "total_public_types": 13142,
+  "total_public_functions": 75684,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -944,10 +944,10 @@
         "ui-profiling",
         "values-on-any-thread"
       ],
-      "rs_files": 1847,
-      "source_lines": 536224,
-      "public_type_count": 2574,
-      "public_fn_count": 5504,
+      "rs_files": 1855,
+      "source_lines": 538410,
+      "public_type_count": 2578,
+      "public_fn_count": 5515,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1607,9 +1607,9 @@
         "region"
       ],
       "rs_files": 8,
-      "source_lines": 174870,
+      "source_lines": 174902,
       "public_type_count": 211,
-      "public_fn_count": 11998,
+      "public_fn_count": 12000,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -4740,7 +4740,7 @@
         "runtime-shaders"
       ],
       "rs_files": 21,
-      "source_lines": 12100,
+      "source_lines": 12128,
       "public_type_count": 26,
       "public_fn_count": 140,
       "sample_types": [
@@ -5440,8 +5440,8 @@
         "testing",
         "vulkan"
       ],
-      "rs_files": 16,
-      "source_lines": 5250,
+      "rs_files": 17,
+      "source_lines": 5352,
       "public_type_count": 14,
       "public_fn_count": 34,
       "sample_types": [
@@ -6232,7 +6232,7 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 30620,
+      "source_lines": 30640,
       "public_type_count": 157,
       "public_fn_count": 439,
       "sample_types": [
@@ -9015,7 +9015,7 @@
         "runtime-shaders"
       ],
       "rs_files": 23,
-      "source_lines": 13372,
+      "source_lines": 13400,
       "public_type_count": 24,
       "public_fn_count": 135,
       "sample_types": [
@@ -9787,7 +9787,7 @@
         "printing"
       ],
       "rs_files": 74,
-      "source_lines": 27457,
+      "source_lines": 27535,
       "public_type_count": 65,
       "public_fn_count": 191,
       "sample_types": [
@@ -10963,7 +10963,7 @@
         "wgpu-device"
       ],
       "rs_files": 99,
-      "source_lines": 52823,
+      "source_lines": 52842,
       "public_type_count": 97,
       "public_fn_count": 199,
       "sample_types": [
@@ -12368,5 +12368,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "72c150bd2ffe554b"
+  "catalog_fingerprint": "92d50ff753f85a00"
 }

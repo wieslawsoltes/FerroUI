@@ -6391,6 +6391,14 @@ FerroStatus ferro_text_line_get_distance_from_character_hit(FerroHandle this, Fe
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_line_get_distance_from_character_hit_by_value(FerroHandle this, FerroBaseCharacterHit character_hit, double* out);
 
+// Calls `ferroui_base::media::text_formatting::TextLine::hit_test_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_line_hit_test_point(FerroHandle this, FerroBasePoint point, int32_t flow_direction, bool is_below_layout, FerroHandle* out);
+
+// Calls `ferroui_base::media::text_formatting::TextLine::hit_test_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_text_line_hit_test_point_by_value(FerroHandle this, FerroBasePoint point, int32_t flow_direction, bool is_below_layout, FerroBaseTextHitTestResult* out);
+
 // Calls `ferroui_base::media::text_formatting::TextLine::get_next_caret_character_hit`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_text_line_get_next_caret_character_hit(FerroHandle this, FerroHandle character_hit, FerroHandle* out);
