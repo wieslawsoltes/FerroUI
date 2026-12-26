@@ -483,11 +483,40 @@ pub(crate) fn what_a_theme_changes_is_told_once() {
     unsafe { (*ferro_avalonia_freed_count()).fetch_sub((*ferro_avalonia_freed()).count.replace(0), Ordering::Relaxed) };
 }
 
+ferroui_base::ferro_thread_local! {
+    /// The elements whose changes go on to FerroUI, by what .NET has for them.
+    static HEARERS: RefCell<Vec<(usize, *const FerroObject)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The color of the brush with a serial: the two elements get brushes of the same color.
+fn color_of(serial: u64) -> u32 {
+    0xff00_0001 + (serial / 2 % 200) as u32
+}
+
+/// What .NET does with a change of a brush (`ValueChanged` in `AvaloniaPropertyRuntime.cs`): FerroUI's property gets a value it has not got yet.
+unsafe extern "C" fn hear_and_send_on(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
+    // SAFETY: FerroUI gives eight numbers.
+    let values: &[u64; 8] = unsafe { &*values.cast() };
+    let (before, after) = (if flags & 2 == 0 { 0 } else { values[0] }, values[4]);
+    let is_sent_on = if flags & (128 | 256) != 0 {
+        flags & (4 | 256) == 0
+    } else {
+        flags & (1 | 4) == 1 && before != after || flags & 8 != 0 && after != 0 && before == after
+    };
+    if is_sent_on {
+        let at = HEARERS.with(|all| all.borrow().iter().find(|(one, _)| *one == data as usize).unwrap().1);
+        let own = ferroui_controls::Panel::background_property();
+        let beside = Counterpart { property: own.as_property(), id: 0, kind: if after == 0 { 2 } else { 1 }, length: 0, value: if after == 0 { 0 } else { color_of(values[5]).into() } };
+        // SAFETY: the address is that of an object that is there, and a color has no address.
+        assert_eq!(unsafe { ferro_avalonia_slot_write_both(at, std::ptr::null(), std::ptr::null(), &beside, false, std::ptr::null_mut()) }, FERRO_OK);
+    }
+}
+
 /// What an application gives and takes away leaves the same in both properties, whether somebody in .NET hears it or nobody does: also where styles give FerroUI's
 /// property a value, or both. Needs the UI thread: called by `tests::on_the_ui_thread` of the crate.
 pub(crate) fn what_nobody_hears_is_taken_away_from_both() {
     assert_eq!(ferroui_capi::ferro_init(), FERRO_OK);
-    let calls = ManagedCallbacks { value_changed: hear_shown, ..ManagedCallbacks::none() };
+    let calls = ManagedCallbacks { value_changed: hear_and_send_on, ..ManagedCallbacks::none() };
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     let (owner, name, none) = ("Avalonia.Controls.Panel", "Background", [0u64; 4]);
@@ -506,8 +535,7 @@ pub(crate) fn what_nobody_hears_is_taken_away_from_both() {
     // SAFETY: the addresses are those of an object, a property and its answers.
     unsafe { crate::changes::ferro_avalonia_quiet(elements[1].at(), of.address, of.answers, of.kind, 0) };
     assert_eq!(elements.each_ref().map(|one| hearing(&one.object, net.as_property()).2), [false, true]);
-    let color = |number: u64| 0xff00_0000 + number as u32;
-    let next = Cell::new(1 << 31);
+    HEARERS.with(|hearers| hearers.replace(elements.iter().map(|one| (one.data, one.at())).collect()));
     let object = |number: u64| [number << PLACE_BITS | 1, number, 0, 0];
     let state = |one: &Element| {
         let object = &one.object;
@@ -518,6 +546,8 @@ pub(crate) fn what_nobody_hears_is_taken_away_from_both() {
     };
     let (mut seed, mut taken) = (0x9E37_79B9_u32, 0);
     let mut given: Vec<[Vec<Rc<dyn IDisposable>>; 2]> = Vec::new();
+    // What was done since there was nothing, and what became of it where the two are not the same.
+    let (mut steps, mut others) = (Vec::new(), Vec::new());
     for step in 0..4000u64 {
         let mut any = |most: usize| {
             seed ^= seed << 13;
@@ -526,25 +556,27 @@ pub(crate) fn what_nobody_hears_is_taken_away_from_both() {
             seed as usize % most
         };
         let (what, priority, at) = (any(9), [BindingPriority::Style, BindingPriority::StyleTrigger, BindingPriority::Template][any(3)], any(given.len().max(1)));
-        let (first, number) = (next.replace(next.get() + 2), 1 + step % 200);
+        let first = (1 << 31) + step * 2;
         taken += usize::from(what > 5 && unheard_beside(&elements[1].object, net.as_property()).is_some());
         let made = [0, 1].map(|side| {
-            let (one, form) = (&elements[side], object(first + side as u64));
+            let (one, form, color) = (&elements[side], object(first + side as u64), color_of(first));
             // SAFETY: the addresses are those of an object, its property, a form and what it is in FerroUI.
             unsafe {
                 match what {
                     0 | 1 => {
-                        let mut all = Vec::from_iter(one.object.set_value_with_priority(own, Some(cached_solid_brush(color(number))), priority));
+                        // As a style does (`ferro_avalonia_style_setters`): first the one FerroUI shows.
+                        let brush = Some(cached_solid_brush(color));
+                        let mut all = Vec::from_iter(one.object.set_value_with_priority(own, brush.clone(), priority));
                         if what == 1 {
                             let form = crate::managed_object::Form { number: form[0], serial: form[1] };
-                            all.extend(one.object.set_value_with_priority(net, ManagedObject::new(form), priority));
+                            all.extend(one.object.set_value_with_priority(net, ManagedObject::with_native(form, Rc::new(brush)), priority));
                         }
                         return all;
                     }
                     2 if !given.is_empty() => given[at][side].iter().for_each(|one| one.dispose()),
                     3 | 4 | 5 => {
                         let is_none = what == 5;
-                        let beside = Counterpart { property: own.as_property(), id: 0, kind: if is_none { 2 } else { 1 }, length: 0, value: if is_none { 0 } else { color(number).into() } };
+                        let beside = Counterpart { property: own.as_property(), id: 0, kind: if is_none { 2 } else { 1 }, length: 0, value: if is_none { 0 } else { color.into() } };
                         let value = if is_none { [0; 4] } else { form };
                         assert_eq!(ferro_avalonia_slot_write_both(one.at(), of.address, value.as_ptr().cast(), &beside, what == 4, std::ptr::null_mut()), FERRO_OK);
                     }
@@ -558,10 +590,22 @@ pub(crate) fn what_nobody_hears_is_taken_away_from_both() {
             2 if !given.is_empty() => drop(given.swap_remove(at)),
             _ => {}
         }
-        assert_eq!(state(&elements[1]), state(&elements[0]), "{step}: {what} {priority:?}");
+        steps.push((step, what, priority));
+        let [heard, unheard] = elements.each_ref().map(|one| state(one));
+        if heard != unheard {
+            others.push(format!("{steps:?}: {unheard:?}, and with somebody who hears it {heard:?}"));
+            // The next ones begin with nothing in both.
+            given.drain(..).flatten().flatten().for_each(|one| one.dispose());
+            // SAFETY: as above.
+            elements.iter().for_each(|one| unsafe { _ = ferro_avalonia_slot_clear(one.at(), of.address, std::ptr::null_mut()) });
+        }
+        if given.is_empty() && what > 5 {
+            steps.clear();
+        }
     }
+    assert!(others.is_empty(), "{} are not the same:\n{}", others.len(), others[..others.len().min(12)].join("\n"));
     assert!(taken > 500, "{taken}");
-    SHOWN.with(RefCell::take);
+    HEARERS.with(RefCell::take);
     drop(given);
     elements.iter().for_each(Element::release);
     // SAFETY: the list of this thread, whose places nobody looks at any more, and a count that lives as long as the process.

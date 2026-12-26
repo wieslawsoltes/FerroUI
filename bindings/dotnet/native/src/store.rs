@@ -354,9 +354,18 @@ fn has_same(this: &FerroObject, own: &'static FerroProperty, change: &FerroPrope
         return this.value_priority(own) != BindingPriority::Unset || object.is_some() || this.get_value_untyped(own).value_eq(&*this.get_value_untyped(change.property()));
     }
     let Some(object) = object else { return false };
+    // Under a value of the object itself that is gone a style has its say again, which gave its own to both: what .NET sent on before goes here, too.
+    if change.priority() > BindingPriority::LocalValue && object.native().is_some() && !this.value_is_overridden(change.property()) {
+        clear(this, own, true);
+    }
+    is_there(this, own, object, change.priority())
+}
+
+/// Whether the property of FerroUI beside one of .NET has the value `object` that one has with a priority.
+fn is_there(this: &FerroObject, own: &'static FerroProperty, object: &ManagedObject, priority: BindingPriority) -> bool {
     match object.native() {
         // An equal one it only inherits, or has by default or from a weaker giver, goes when that goes.
-        Some(native) => this.value_priority(own) <= change.priority() && this.get_value_untyped(own).value_eq(&*native),
+        Some(native) => this.value_priority(own) <= priority && this.get_value_untyped(own).value_eq(&*native),
         None => object.form().number == 0 && !this.is_set(own),
     }
 }
@@ -388,9 +397,9 @@ pub(crate) fn settled(this: &FerroObject, property: &'static FerroProperty, take
 
 /// The property of FerroUI beside one of .NET with an object an application gave, where nobody in .NET hears what becomes of it on this object or below it.
 pub(crate) fn unheard_beside(this: &FerroObject, property: &'static FerroProperty) -> Option<&'static FerroProperty> {
-    let has_heirs = property.inherits() && ferroui_base::language_binding::has_inheritance_children(this);
-    let is_object = !has_heirs && kind_of(property) == OBJECT && has_own(this, property);
-    let (number, own, is_unheard) = if is_object { hearing(this, property) } else { return None };
+    let has_heirs = || property.inherits() && ferroui_base::language_binding::has_inheritance_children(this);
+    let is_given = || this.value_priority(property) == BindingPriority::LocalValue || this.value_is_overridden(property);
+    let (number, own, is_unheard) = if kind_of(property) == OBJECT && is_given() && !has_heirs() { hearing(this, property) } else { return None };
     own.filter(|_| number != 0 && is_unheard)
 }
 
@@ -401,8 +410,12 @@ pub(crate) fn both_cleared(this: &FerroObject, property: &'static FerroProperty,
         return status;
     }
     let status = call(|| taking(this, own, || shown::silently(this, own, || clear(this, own, true))));
-    // What a style gives is there again: in both, or FerroUI's has to follow.
-    if status == FERRO_OK && has_own(this, property) { follow(this, property, own, false) } else { status }
+    // What a style gives is there again, which gave it to both. If not, FerroUI's has to follow.
+    let has_other = || {
+        let is_there = |object: &ManagedObject| is_there(this, own, object, this.value_priority(property));
+        has_own(this, property) && property.as_styled::<ManagedObject>().is_some_and(|property| !this.with_value(property, is_there))
+    };
+    if status == FERRO_OK && has_other() { send_on(this, property, own, false) } else { status }
 }
 
 /// Whether an object has a value for a property itself: one somebody gave it, or a current one, which has no giver.
@@ -424,8 +437,13 @@ fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static Fe
     let (has, is_current) = (this.value_priority(property), this.value_is_overridden(property));
     // A current value has the priority of what is below it.
     let is_there = if is_current { this.value_is_overridden(own) } else { has >= this.value_priority(own) };
+    if is_there { FERRO_OK } else { send_on(this, property, own, is_current) }
+}
+
+/// Has the property of FerroUI beside one of .NET get what that has.
+fn send_on(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, is_current: bool) -> FerroStatus {
     // Before .NET has the handle of the object it gives nothing; it gives all it has when it gets that.
-    if is_there || known_handle(this).is_none() {
+    if known_handle(this).is_none() {
         return FERRO_OK;
     }
     // None where it was the default is no change for .NET, but it hides what a theme gives.
@@ -441,7 +459,7 @@ fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static Fe
         unsafe {
             if give(property, kind_of(property), (*this.get_value_untyped(property)).as_any(), room.as_mut_ptr().cast()) {
                 room.copy_within(..4, 4);
-                (calls.value_changed)(data, number_of(property), has as i32, 1 | 2 | WEAKER, room.as_ptr().cast());
+                (calls.value_changed)(data, number_of(property), this.value_priority(property) as i32, 1 | 2 | WEAKER, room.as_ptr().cast());
             }
         }
     })
