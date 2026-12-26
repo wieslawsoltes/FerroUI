@@ -71692,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": 8726886541209233732,
+ "model_fingerprint": -2759629990543207022,
  "generated_areas": [
   {
    "name": "base",
@@ -81632,6 +81632,9 @@
     "ferro_style_query_match",
     "ferro_style_query_to_string_with_owner",
     "ferro_style_query_to_string",
+    "ferro_style_table_nest",
+    "ferro_style_table_style",
+    "ferro_style_table_add_setter",
     "ferro_styles_new",
     "ferro_styles_with_owner",
     "ferro_styles_owner_changed",
@@ -83575,6 +83578,7 @@
     "ferro_i_logical_scrollable_raise_scroll_invalidated",
     "ferro_remote_server_top_level_impl_overrides_measure",
     "ferro_remote_server_top_level_impl_overrides_desktop_scaling",
+    "ferro_i_content_on_demand_withdraw_content",
     "ferro_i_data_template_selector_as_object",
     "ferro_i_data_template_component_process_bindings",
     "ferro_i_data_template_component_recycle",
@@ -85364,6 +85368,8 @@
     "ferro_shape_stroke_miter_limit",
     "ferro_shape_set_stroke_miter_limit",
     "ferro_shape_invalidate_geometry",
+    "ferro_content_on_demand_new",
+    "ferro_content_on_demand_is_waiting",
     "ferro_template_selection_error_to_string",
     "ferro_data_template_selector_new",
     "ferro_data_template_selector_as_data_template_selector",
@@ -99045,6 +99051,7 @@
     "ferro_markup_xaml_loader_ferro_list_definition",
     "ferro_markup_xaml_loader_ferro_list_converter_definition",
     "ferro_markup_xaml_loader_ferro_dictionary_definition",
+    "ferro_markup_xaml_loader_content_on_demand",
     "ferro_markup_xaml_loader_attribute_type_name",
     "ferro_markup_xaml_loader_list_members",
     "ferro_markup_xaml_loader_list_converter_members",
