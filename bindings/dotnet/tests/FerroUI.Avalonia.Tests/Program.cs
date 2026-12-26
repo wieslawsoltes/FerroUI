@@ -200,6 +200,7 @@ internal static partial class Program
         Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));
         Run("162. Elements Are Measured in the Order in Which They Changed", static () => Assert(GivenHeights.Say() == GivenHeights.Expected, $"The panels say {GivenHeights.Say()}"));
         Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
+        Run("168. An Equal Data Context Is No Update", static () => Assert(GivenEqual.Say() == GivenEqual.Expected, $"The elements say {GivenEqual.Say()}"));
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

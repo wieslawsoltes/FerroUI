@@ -10,7 +10,7 @@
 use crate::changes::Answers;
 use crate::managed::{leaf, managed_of, peer_data};
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::{answered, call, number_of, second_half, waits, Hearing};
+use crate::store::{answered, call, number_of, second_half, waits, Hearing, EQUAL};
 use ferroui_base::animation::animators::{AnimationSteps, UntypedAnimator};
 use ferroui_base::animation::{IAnimator, ICustomAnimator};
 use ferroui_base::data::BindingPriority;
@@ -566,6 +566,18 @@ unsafe fn write(object: &FerroObject, property: &'static FerroProperty, kind: u3
     }
     // SAFETY: the caller's.
     unsafe { by_kind!(kind, write_as, write, (object, property, value, current), FERRO_INVALID_ARGUMENT) }
+}
+
+/// [`write`] for an object .NET found equal to the one the property has: that is no change, as the original compares before anybody hears of a value.
+///
+/// # Safety
+/// `value` is the address of the form of an object.
+unsafe fn write_equal(object: &FerroObject, property: &'static FerroProperty, value: *const c_void, current: bool) -> FerroStatus {
+    let Some(property) = property.as_styled::<ManagedObject>() else { return FERRO_INVALID_ARGUMENT };
+    // SAFETY: the caller's.
+    let given = unsafe { taken::<ManagedObject>(value) };
+    crate::store::note_equal(object, property.as_property(), Some(&given));
+    call(|| if current { object.set_current_value(property, given) } else { object.set_value(property, given) })
 }
 
 /// Gives an object the value at `value` as its local one over that of a style or the default, which is there then: whether it is another one, and
@@ -1179,7 +1191,8 @@ fn number_by_name(property: &'static FerroProperty, full: &str) -> i64 {
     unsafe { ferro_property_id(name.as_ptr().cast(), name.len() as i64) }.max(0)
 }
 
-/// Sets the local value of a property (`how` is 0), or its current value (1), or a local one the property of FerroUI beside it has already (2). A change somebody in
+/// Sets the local value of a property (`how` is 0), or its current value (1), or a local one the property of FerroUI beside it has already (2), with [`EQUAL`] for an
+/// object .NET found equal to the one the property has. A change somebody in
 /// .NET hears goes to `told`, where nobody in FerroUI hears it after
 /// that: the status is [`crate::store::FERRO_AVALONIA_TOLD`] then, and .NET tells it itself. It has the flags of `value_changed` in the lower half of the first
 /// number, the priority in the upper one, and then the values. Any other change is told before this returns, and with no `told` each. UI thread only.
@@ -1190,8 +1203,14 @@ fn number_by_name(property: &'static FerroProperty, full: &str) -> i64 {
 pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, property: *const FerroProperty, kind: u32, value: *const c_void, how: i32, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's; a property lives as long as the program.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let (is_equal, how) = (how & EQUAL != 0 && kind == OBJECT, how & !EQUAL);
     // SAFETY: the caller's.
-    let write = || crate::store::settled(object, property, false, told, || unsafe { write(object, property, kind, value, how == 1) });
+    let set = || unsafe { if is_equal { write_equal(object, property, value, how == 1) } else { write(object, property, kind, value, how == 1) } };
+    // Where the object had an equal one itself, FerroUI's property has that too.
+    if is_equal && how == 0 && object.value_priority(property) == BindingPriority::LocalValue && !object.value_is_overridden(property) {
+        return set();
+    }
+    let write = || crate::store::settled(object, property, false, told, set);
     if how == 2 {
         return crate::store::taking(object, property, || crate::shown::silently(object, property, write));
     }
@@ -1391,6 +1410,9 @@ pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, p
     }
     match crate::store::unheard_beside(object, property) {
         Some(own) => crate::store::both_cleared(object, property, own, clear),
-        None => crate::heirs::told_after(object, property, crate::store::own_beside(property), told, || crate::store::settled(object, property, true, told, clear)),
+        None => {
+            crate::heirs::compare_with_above(object, property);
+            crate::heirs::told_after(object, property, crate::store::own_beside(property), told, || crate::store::settled(object, property, true, told, clear))
+        }
     }
 }

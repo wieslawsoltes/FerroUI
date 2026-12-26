@@ -7,8 +7,8 @@ use crate::managed::tests::{class, make, Element};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Form, PLACE_BITS};
 use crate::records::record_of;
-use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty};
-use crate::store::{FERRO_AVALONIA_TOLD, TOLD_NUMBERS};
+use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty};
+use crate::store::{EQUAL, FERRO_AVALONIA_TOLD, TOLD_NUMBERS, WEAKER};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::IBrush;
 use ferroui_base::styling::{Selectors, Setter, Style};
@@ -16,7 +16,7 @@ use ferroui_base::StyledElement;
 use ferroui_base::Visual;
 use ferroui_capi::FerroStatus;
 use ferroui_controls::documents::TextElement;
-use ferroui_controls::Border;
+use ferroui_controls::{Border, Control};
 use std::ffi::c_void;
 use std::ptr::null_mut;
 use std::rc::Rc;
@@ -225,6 +225,7 @@ pub(crate) fn net_hears_what_a_property_shows() {
     a_state_ends_a_current_value(&calls, &of, &border);
     both_have_what_a_write_leaves(&calls);
     two_properties_are_heard_as_one(&calls);
+    an_equal_data_context_is_no_update(&calls);
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     notes_are_those_of_a_list(net, own.as_property(), &form_of);
@@ -624,6 +625,117 @@ fn give_one(object: &FerroObject, value: Value, is_current: bool) {
 fn clear_one(object: &FerroObject) {
     // SAFETY: the addresses are those of an object and its property.
     answered_in_net(object, |told| unsafe { ferro_avalonia_slot_clear(object, object_beside(drawn().as_property()).unwrap().as_property(), told) });
+}
+
+/// What an element is told of its data context, with its number: that an update begins or ends, or its value before and the new one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Data {
+    Begins(usize),
+    Ends(usize),
+    Is(usize, Value, Value),
+}
+
+ferroui_base::ferro_thread_local! {
+    static DATA: RefCell<Vec<Data>> = const { RefCell::new(Vec::new()) };
+    /// What .NET answers when it is asked for the value from above.
+    static IS_ABOVE: Cell<bool> = const { Cell::new(false) };
+}
+
+unsafe extern "C" fn hear_update(data: *mut c_void, what: i32, _: *const c_void, _: *const c_void, _: *const c_void) {
+    match what {
+        crate::managed_trees::DATA_CONTEXT_BEGINS => DATA.with(|all| all.borrow_mut().push(Data::Begins(data as usize))),
+        crate::managed_trees::DATA_CONTEXT_ENDS => DATA.with(|all| all.borrow_mut().push(Data::Ends(data as usize))),
+        _ => {}
+    }
+}
+
+unsafe extern "C" fn hear_data(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
+    // SAFETY: FerroUI gives eight numbers.
+    let values: &[u64; 8] = unsafe { &*values.cast() };
+    if flags & (NUMBERED | NUMBERED << 1 | WEAKER) == 0 {
+        DATA.with(|all| all.borrow_mut().push(Data::Is(data as usize, values[1] as Value, values[5] as Value)));
+    }
+}
+
+unsafe extern "C" fn has_from_above(_: *mut c_void, member: i32) -> bool {
+    member == crate::managed_events::MEMBER_VISUAL_HAS_DATA_FROM_ABOVE && IS_ABOVE.get()
+}
+
+/// An object .NET finds equal to the data context of an element takes its place, and no update begins: neither where it is given, once or again and as a current one, nor where a clear brings it
+/// back from above. The store of the original compares before it tells.
+fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
+    use Data::{Begins, Ends, Is};
+    let calls = ManagedCallbacks { value_changed: hear_data, tree: hear_update, member_is: has_from_above, ..*calls };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let (owner, name, none) = ("Avalonia.StyledElement", "DataContext", [0u64; 4]);
+    let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags: 1 | 8 | 32, number: 94 };
+    let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();
+    // SAFETY: the names have their lengths, the default is no object, and there is room for the answer.
+    let of = unsafe {
+        assert!(ferro_avalonia_property(owner.as_ptr().cast(), owner.len() as i32, name.as_ptr().cast(), name.len() as i32, &form, place.as_mut_ptr()));
+        place.assume_init().slot
+    };
+    let all: Vec<Element> = (0..3).map(|_| make(class("Border", crate::managed_calls::HOOK_DATA_CONTEXT))).collect();
+    for pair in all.windows(2) {
+        let child = pair[1].object.downcast_ref::<Control>().unwrap().to_ref();
+        pair[0].object.downcast_ref::<Border>().unwrap().set_child(Some(child));
+    }
+    let [top, one, below] = [0, 1, 2].map(|at| all[at].data);
+    // SAFETY: the addresses are those of an object, its property and a form.
+    let give = |at: usize, number: Value, how: i32| unsafe {
+        let form = [(number as u64) << PLACE_BITS | 1, number as u64, 0, 0];
+        assert_eq!(ferro_avalonia_slot_write(all[at].at(), of.address, of.kind, form.as_ptr().cast(), how, null_mut()), FERRO_OK);
+        DATA.take()
+    };
+    // SAFETY: as above.
+    let clear = |at: usize| unsafe {
+        assert_eq!(ferro_avalonia_slot_clear(all[at].at(), of.address, null_mut()), FERRO_OK);
+        DATA.take()
+    };
+    let has = |at: usize| {
+        let mut room = [0u64; 4];
+        // SAFETY: there is room for a value of every kind.
+        unsafe { ferro_avalonia_slot_read(all[at].at(), of.address, of.kind, room.as_mut_ptr().cast()) };
+        room[1] as Value
+    };
+    DATA.take();
+    let changes = |before: Value, after: Value| vec![Begins(one), Begins(below), Is(one, before, after), Is(below, before, after), Ends(below), Ends(one)];
+    assert_eq!(give(1, 11, 0), changes(0, 11));
+    // Equal to an equal one is equal, too.
+    for number in [12, 13, 14] {
+        assert_eq!(give(1, number, EQUAL), [], "{number}");
+        assert_eq!([has(1), has(2)], [number; 2], "the new object has the place");
+    }
+    assert_eq!(give(1, 21, 0), changes(14, 21));
+    assert_eq!(give(1, 22, EQUAL | 1), []);
+    assert_eq!((has(2), all[1].object.value_is_overridden(object_beside_data().as_property())), (22, true));
+    assert_eq!(clear(1), [Is(one, 22, 0), Begins(below), Is(below, 22, 0), Ends(below)], "the object itself loses its value, which is no update of it");
+    assert_eq!(clear(1), []);
+
+    // The one it has from above.
+    let from_above = |before: Value, after: Value, count: usize| -> Vec<Data> {
+        let hear = &[top, one, below][..count];
+        hear.iter().map(|at| Begins(*at)).chain(hear.iter().map(|at| Is(*at, before, after))).chain(hear.iter().rev().map(|at| Ends(*at))).collect()
+    };
+    assert_eq!(give(0, 31, 0), from_above(0, 31, 3));
+    assert_eq!(give(1, 32, EQUAL), []);
+    assert_eq!([has(0), has(1), has(2)], [31, 32, 32]);
+    IS_ABOVE.set(true);
+    assert_eq!(clear(1), []);
+    assert_eq!([has(0), has(1), has(2)], [31; 3]);
+    IS_ABOVE.set(false);
+    assert_eq!(give(1, 33, EQUAL), []);
+    assert_eq!(give(0, 41, 0), from_above(31, 41, 1), "what the object was given stays when that from above is another one");
+    assert_eq!([has(0), has(1), has(2)], [41, 33, 33]);
+    assert_eq!(clear(1), [Is(one, 33, 41), Begins(below), Is(below, 33, 41), Ends(below)]);
+    all.iter().for_each(Element::release);
+    crate::slots::DATA_CONTEXT_OF_NET.with(|known| known.set(None));
+}
+
+/// The property of .NET beside the data context.
+fn object_beside_data() -> &'static StyledProperty<ManagedObject> {
+    object_beside(StyledElement::data_context_property().as_property()).unwrap()
 }
 
 /// What an object has for a property: nothing, a value from above, its own, a current one, or one of a theme.

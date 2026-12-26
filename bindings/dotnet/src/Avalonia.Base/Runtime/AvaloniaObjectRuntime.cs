@@ -306,16 +306,19 @@ namespace Avalonia
             ulong* room = stackalloc ulong[4 + ToldNumbers], told = room + 4;
             property.ToForm(this, value, room);
             var record = (FerroRecord*)_record;
+            bool isEqual = how != 2 && IsEqual(property, value);
             // One call gives both properties their value, unless somebody in FerroUI hears that of the first at once.
-            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && how != 2 && record != null && !record->IsWatched(slot.Id)
-                && (property.Place.OwnKind < 8 || !EqualityComparer<T>.Default.Equals(GetValue(property), value))
+            bool isBoth = StyledProperty<T>.HasObjects && property.Place.OwnKind != 0 && how != 2 && record != null && !record->IsWatched(slot.Id) && !isEqual
                 && GivesBeside(property, value, (FerroObjectForm*)room, record->IsHeard(slot.Id) || AvaloniaProperty.IsTold(property.AnswerFor(this, record->Class)) ? told : null, how == 1);
-            if (!isBoth) WriteForm(property, room, how, told);
+            if (!isBoth) WriteForm(property, room, isEqual ? how | 4 : how, told);
             if (!StyledProperty<T>.HasObjects) return;
             GC.KeepAlive(value);
             FerroFreed.Take();
             if (property.IsElement) OnElementWritten();
         }
+
+        /// <summary>Whether a property whose objects FerroUI has itself shows an equal one: that is no change, and no update of a data context begins.</summary>
+        private bool IsEqual<T>(StyledProperty<T> property, T value) => property.Place.OwnKind >= 8 && EqualityComparer<T>.Default.Equals(GetValue(property), value);
 
         /// <summary>Writes a value in its form. What is the same for all types of values is apart from the generic members: a program has it once.</summary>
         private void WriteForm(AvaloniaProperty property, ulong* room, int how, ulong* told)
@@ -587,7 +590,7 @@ namespace Avalonia
                 if (answer != null && answer->State == 2) Forget(owner, room);
                 if (hasValue) ToForm(owner, _property.Allowed(owner, value), room);
                 if (answer != null) answer->State = hasValue ? 2 : 0;
-                else if (FerroImports.StoreNext(_number, hasValue ? 2 : 0, room, own + 4) is not 1 and var status) owner.Answered(_property, status, own + 4);
+                else if (FerroImports.StoreNext(_number, !hasValue ? 0 : owner.IsEqual(_property, value) ? 4 : 2, room, own + 4) is not 1 and var status) owner.Answered(_property, status, own + 4);
                 else if (hasValue) Forget(owner, room);
                 FerroFreed.Take();
             }
