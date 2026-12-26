@@ -4,15 +4,15 @@ namespace FerroLean.Registry.CoreFrameworkPart06
 open FerroLean.Core.LawEntry
 
 def laws : List LawEntry := [
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotStore.seen_or" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L378-L528" "Setting the bit of one property hides no other in the presence filter.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotStore.mask_has_its_members" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L378-L528" "A filter that is made again has every property of the store.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotInvariant.find_lane_iff" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L378-L528" "The compare of eight numbers finds exactly the used slot of a property.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotInvariant.presence_has_no_false_negative" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L378-L528" "A property without its bit in the presence filter has no value in the store.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotSteps.take_lane_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L378-L528" "Taking a slot out, with the last one in its place, keeps the laws of the store.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotSteps.remove_rare_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L378-L528" "Removing a value of the rare block keeps the laws of the store.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotWrites.add_lane_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L378-L528" "A new slot keeps the laws of the store.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotWrites.promoted_has_no_lane" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L378-L528" "A value moved to the rare block has no slot any more.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotWrites.every_store_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L378-L528" "Every state between two steps of a store is one that can be read in place.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotStore.seen_or" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L413-L563" "Setting the bit of one property hides no other in the presence filter.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotStore.mask_has_its_members" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L413-L563" "A filter that is made again has every property of the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotInvariant.find_lane_iff" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L413-L563" "The compare of eight numbers finds exactly the used slot of a property.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotInvariant.presence_has_no_false_negative" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L413-L563" "A property without its bit in the presence filter has no value in the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotSteps.take_lane_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L413-L563" "Taking a slot out, with the last one in its place, keeps the laws of the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotSteps.remove_rare_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L413-L563" "Removing a value of the rare block keeps the laws of the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotWrites.add_lane_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L413-L563" "A new slot keeps the laws of the store.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotWrites.promoted_has_no_lane" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L413-L563" "A value moved to the rare block has no slot any more.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotWrites.every_store_is_sound" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L413-L563" "Every state between two steps of a store is one that can be read in place.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.HearersBelow.whoever_hears_is_told" "coreFramework" "src/FerroUI.Base/styled_element.rs" "L1645-L1685" "Whoever hears that resources changed is told, whatever was moved or heard before, though elements with nobody below them who hears are passed by.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.HearersBelow.a_mark_is_on_all_above" "coreFramework" "src/FerroUI.Base/styled_element.rs" "L1240-L1275" "The way up that marks those above a hearer may stop at the first one with a mark.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.FoundResources.what_is_shared_is_what_a_look_finds" "coreFramework" "src/FerroUI.Base/styling/engine/found.rs" "L448-L494" "An element that is given the state another one at the same place was given has the resources a look would find then, whatever changed before.",
@@ -224,7 +224,7 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.PlatformPickers.picker_kind_codes_roundtrip" "Base/Pickers" "src/FerroUI.Base/platform/i_platform_picker_impl.rs" "L12-L25" "The five PlatformPickerKind members have the values 0..4 without a gap, each is found again from its value, and no larger value names one.",
   LawEntry.mk "FerroLean.Src.FerroUIIdentMacros.InPlace.in_place_it_is_the_same_object" "coreFramework" "src/FerroUI.Ident.Macros/in_place.rs" "L94-L118" "A constructor that writes to where the object stays leaves the object that the one with a result gives.",
   LawEntry.mk "FerroLean.Src.FerroUIIdentMacros.InPlace.nothing_beside_it_is_written" "coreFramework" "src/FerroUI.Ident.Macros/in_place.rs" "L94-L118" "It writes nothing beside the object.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotSteps.what_is_given_stays_seen" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L644-L665" "A value of the style or of the template is seen whatever values of its own the element had and has."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.CompactSlotSteps.what_is_given_stays_seen" "coreFramework" "src/FerroUI.Base/property_store/value_store.rs" "L674-L695" "A value of the style or of the template is seen whatever values of its own the element had and has."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06

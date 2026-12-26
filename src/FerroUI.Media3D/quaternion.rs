@@ -28,7 +28,8 @@ pub struct Quaternion {
     pub w: f64,
 }
 
-ferroui_base::styled_value!(Quaternion);
+// SAFETY: a value is numbers alone, which are copied and compared as such.
+ferroui_base::styled_value!(unsafe stated_with_comparison Quaternion);
 
 impl Quaternion {
     /// The rotation by no angle (WPF's `Quaternion.Identity`): `(0, 0, 0, 1)`.

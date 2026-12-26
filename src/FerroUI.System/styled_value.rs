@@ -31,14 +31,25 @@ use std::sync::Arc;
 /// this reason alone: only code of a program could write or release the value while its clone is
 /// made. It says nothing about what a clone costs: that of a text copies its bytes.
 ///
+/// A type may state the same of its comparison. A counted reference cannot, because it compares what
+/// it refers to: a brush, whose comparison a program can write.
+///
 /// Because memory is read by it, a type can state it with `unsafe` alone, and for itself alone: the
 /// answer of one type is no answer for another.
 #[doc(hidden)]
-pub struct CloneRunsNoProgramCode<T>(bool, PhantomData<fn(T) -> T>);
+pub struct CloneRunsNoProgramCode<T> {
+    of_clone: bool,
+    of_comparison: bool,
+    of: PhantomData<fn(T) -> T>,
+}
 
 impl<T> CloneRunsNoProgramCode<T> {
     /// The answer of a type that says nothing about its clone.
-    pub const NOT_STATED: Self = Self(false, PhantomData);
+    pub const NOT_STATED: Self = Self::new(false, false);
+
+    const fn new(of_clone: bool, of_comparison: bool) -> Self {
+        Self { of_clone, of_comparison, of: PhantomData }
+    }
 
     /// The clone of a `T` runs no code of a program.
     ///
@@ -48,18 +59,30 @@ impl<T> CloneRunsNoProgramCode<T> {
     /// copy bytes. A generic type that clones a value of its parameter, as `Vec<T>` does, cannot
     /// state it.
     pub const unsafe fn stated() -> Self {
-        Self(true, PhantomData)
+        Self::new(true, false)
+    }
+
+    /// Neither the clone of a `T` nor the comparison of two runs code of a program.
+    ///
+    /// # Safety
+    /// As for [`stated`](Self::stated), and `T::eq` calls nothing of the kind either.
+    pub const unsafe fn stated_with_comparison() -> Self {
+        Self::new(true, true)
     }
 
     pub const fn is_stated(&self) -> bool {
-        self.0
+        self.of_clone
+    }
+
+    pub const fn is_stated_with_comparison(&self) -> bool {
+        self.of_clone && self.of_comparison
     }
 }
 
 impl<T> CloneRunsNoProgramCode<Option<T>> {
-    /// The clone of an optional value is that of the value.
+    /// The clone of an optional value is that of the value, and so is its comparison.
     const fn of_option(value: &CloneRunsNoProgramCode<T>) -> Self {
-        Self(value.0, PhantomData)
+        Self::new(value.of_clone, value.of_comparison)
     }
 }
 
@@ -253,45 +276,49 @@ macro_rules! styled_value {
         where
             $type_: ::core::clone::Clone + ::core::cmp::PartialEq,
         {
-            type Storage = Self;
-
-            #[inline(always)]
-            fn into_storage(self) -> Self {
-                self
-            }
-
-            #[inline(always)]
-            fn from_storage(storage: Self) -> Self {
-                storage
-            }
-
-            #[inline(always)]
-            fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-                read(storage)
-            }
+            $crate::__own_storage!();
         }
+    };
+    // `$stated` is a function of `CloneRunsNoProgramCode`, whose safety rules whoever writes `unsafe` here vouches for.
+    (unsafe $stated:ident $($type_:ty),* $(,)?) => {
+        $(
+            impl $crate::StyledValue for $type_ {
+                // SAFETY: as above.
+                const CLONE_RUNS_NO_PROGRAM_CODE: $crate::CloneRunsNoProgramCode<Self> = unsafe { $crate::CloneRunsNoProgramCode::$stated() };
+                $crate::__own_storage!();
+            }
+        )*
     };
     ($($type_:ty),* $(,)?) => {
         $(
             impl $crate::StyledValue for $type_ {
-                type Storage = Self;
-
-                #[inline(always)]
-                fn into_storage(self) -> Self {
-                    self
-                }
-
-                #[inline(always)]
-                fn from_storage(storage: Self) -> Self {
-                    storage
-                }
-
-                #[inline(always)]
-                fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-                    read(storage)
-                }
+                $crate::__own_storage!();
             }
         )*
+    };
+}
+
+/// The items of [`StyledValue`] for a type whose values are kept as they are.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __own_storage {
+    () => {
+        type Storage = Self;
+
+        #[inline(always)]
+        fn into_storage(self) -> Self {
+            self
+        }
+
+        #[inline(always)]
+        fn from_storage(storage: Self) -> Self {
+            storage
+        }
+
+        #[inline(always)]
+        fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
+            read(storage)
+        }
     };
 }
 
@@ -506,8 +533,9 @@ impl EnumValue {
 impl StyledValue for EnumValue {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
-    // SAFETY: a clone is a copy of the number.
-    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+    // SAFETY: a clone is a copy of the number, and two are compared by it.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn member_of(&self, members: Option<&'static EnumMembers>) -> Option<&'static dyn Any> {
@@ -1015,7 +1043,8 @@ impl<T: StyledValue> StyledValue for Option<T> {
     }
 }
 
-styled_value!(
+// SAFETY: a number is copied, and compared as one.
+styled_value!(unsafe stated_with_comparison
     bool, f32, f64, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, (),
 );
 styled_value!(shared std::time::Duration);
@@ -1068,8 +1097,9 @@ where
 
 impl StyledValue for String {
     type Storage = Self;
-    // SAFETY: a clone takes memory and copies the bytes of the text.
-    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+    // SAFETY: a clone takes memory and copies the bytes of the text, and two are compared by them.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -1433,10 +1463,18 @@ mod tests {
     #[test]
     fn a_type_states_that_its_clone_runs_no_code_of_a_program() {
         fn is_stated<T: StyledValue>() -> bool {
-            let of_option = <Option<T> as StyledValue>::CLONE_RUNS_NO_PROGRAM_CODE.is_stated();
-            assert_eq!(of_option, T::CLONE_RUNS_NO_PROGRAM_CODE.is_stated(), "{}", std::any::type_name::<T>());
-            of_option
+            let (this, of_option) = (T::CLONE_RUNS_NO_PROGRAM_CODE, <Option<T> as StyledValue>::CLONE_RUNS_NO_PROGRAM_CODE);
+            let name = std::any::type_name::<T>();
+            assert_eq!(of_option.is_stated(), this.is_stated(), "{name}");
+            assert_eq!(of_option.is_stated_with_comparison(), this.is_stated_with_comparison(), "{name}");
+            // What a counted reference refers to is compared, and that may be of a type of a program.
+            assert!(this.is_stated() || !this.is_stated_with_comparison(), "{name}");
+            this.is_stated()
         }
+        assert!(EnumValue::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison() && String::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison());
+        assert!(!StoredShared::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison());
+        assert!(!<Rc<i32> as StyledValue>::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison());
+        assert!(f64::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison() && bool::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison());
         #[derive(Clone, PartialEq)]
         struct OfAProgram(Rc<i32>);
         styled_value!(OfAProgram);
@@ -1446,7 +1484,7 @@ mod tests {
         // What the store has of an `Arc`, a tuple or a list is a shared value, whose clone is one more who has it.
         assert!(is_stated::<<Arc<str> as StyledValue>::Storage>() && is_stated::<<Vec<OfAProgram> as StyledValue>::Storage>());
         assert!(!is_stated::<Vec<OfAProgram>>() && !is_stated::<Arc<str>>() && !is_stated::<Side>());
-        assert!(!is_stated::<OfAProgram>() && !is_stated::<f64>() && !is_stated::<i32>());
+        assert!(!is_stated::<OfAProgram>() && is_stated::<f64>() && is_stated::<i32>());
     }
 
     #[test]

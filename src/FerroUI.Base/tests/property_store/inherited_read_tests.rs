@@ -6,7 +6,7 @@ use crate::property_store::ValueStore;
 use crate::styling::test_support::{remove_child, set_child, Class1, TestRoot};
 use crate::styling::{Selectors, Setter, Style};
 use crate::*;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 fn inheriting<T: StyledValue>(name: &str, default: T) -> &'static StyledProperty<T> {
@@ -298,6 +298,166 @@ fn a_clone_that_changes_the_object_it_is_read_from_still_gives_the_value() {
     }
     check::<1>();
     check::<6>();
+}
+
+/// A value with something to release whose clone is code of the program: one that has a place of its own in the heap, and one that is larger than a slot.
+#[derive(Debug, PartialEq)]
+struct Owned<const SIZE: usize>([Box<u32>; SIZE]);
+
+impl<const SIZE: usize> Clone for Owned<SIZE> {
+    fn clone(&self) -> Self {
+        let action = AT_CLONE.with(|action| action.borrow_mut().take());
+        if let Some(action) = action {
+            IS_CLONED.with(|cloned| cloned.set((std::ptr::from_ref(self).addr(), false)));
+            action();
+            assert!(!IS_CLONED.with(|cloned| cloned.replace((0, false))).1, "a value is there as long as it is cloned");
+        }
+        Self(self.0.clone())
+    }
+}
+
+thread_local! {
+    /// Where the [`Owned`] is that is cloned while something else is done, and whether it was released meanwhile.
+    static IS_CLONED: Cell<(usize, bool)> = const { Cell::new((0, false)) };
+}
+
+impl<const SIZE: usize> Drop for Owned<SIZE> {
+    fn drop(&mut self) {
+        let place = std::ptr::from_ref(self).addr();
+        IS_CLONED.with(|cloned| cloned.set((cloned.get().0, cloned.get().1 || cloned.get().0 == place)));
+    }
+}
+
+crate::styled_value!(Owned<1>, Owned<3>);
+
+/// A clone that writes or clears the value it is made of is refused, wherever the value is, and nothing is released under it: what was there is there
+/// still, and can be written once the clone is made. The other values of the object may change meanwhile, and the slots move.
+#[test]
+fn a_clone_cannot_write_the_value_it_is_made_of() {
+    fn check<const SIZE: usize>()
+    where
+        Owned<SIZE>: StyledValue,
+    {
+        let value = |number: u32| Owned(std::array::from_fn(|_| Box::new(number)));
+        let first = FerroProperty::register::<Class1, _>(&format!("BeforeOwned{SIZE}"), -1.0);
+        let property = inheriting(&format!("Owned{SIZE}"), value(0));
+        let last = FerroProperty::register::<Class1, _>(&format!("BehindOwned{SIZE}"), -1.0);
+        for case in 0..16 {
+            let [is_inherited, is_effective, is_cleared, is_boxed] = [1, 2, 4, 8].map(|bit| case & bit != 0);
+            let (parent, item) = (Class1::new(), Class1::new());
+            set_child(&parent, &item);
+            let holder = if is_inherited { &parent } else { &item };
+            holder.set_value(first, 1.0);
+            holder.set_value(last, 1.0);
+            holder.set_value(property, value(7));
+            if is_effective {
+                holder.set_value_with_priority(property, value(5), BindingPriority::Style);
+            }
+            let changed = holder.clone();
+            AT_CLONE.with(|action| {
+                *action.borrow_mut() = Some(Box::new(move || {
+                    changed.clear_value(first);
+                    if is_cleared {
+                        changed.clear_value(property);
+                    } else {
+                        changed.set_value(property, value(9));
+                    }
+                }));
+            });
+            let read = || {
+                if is_boxed {
+                    item.get_value_untyped(property.as_property()).as_any().downcast_ref::<Owned<SIZE>>().unwrap().clone()
+                } else {
+                    item.get_value(property)
+                }
+            };
+            let case = format!("{SIZE}: inherited {is_inherited}, effective {is_effective}, cleared {is_cleared}, in a box {is_boxed}");
+            let refused = std::panic::catch_unwind(std::panic::AssertUnwindSafe(read));
+            assert!(refused.is_err(), "{case}");
+            assert_eq!(read(), value(7), "{case}");
+            assert_eq!(holder.get_value(first), -1.0, "{case}");
+            holder.set_value(property, value(8));
+            assert_eq!(read(), value(8), "{case}");
+        }
+    }
+    check::<1>();
+    check::<3>();
+}
+
+/// So it is for who asks for the value below a frame and for a diagnostic, which are given it in a box.
+#[test]
+fn a_clone_for_a_box_cannot_write_the_value_it_is_made_of() {
+    let property = FerroProperty::register::<Class1, _>("OwnedInABox", Owned([Box::new(0)]));
+    let beside = FerroProperty::register::<Class1, _>("BesideOwnedInABox", -1.0);
+    for asks in 0..3 {
+        let item = Class1::new();
+        item.set_value(beside, 1.0);
+        item.set_value(property, Owned([Box::new(5)]));
+        let read = || {
+            let values = item.values();
+            let boxed = match asks {
+                0 => values.get_boxed_base_value(property.as_property()),
+                1 => values.get_diagnostic_value(property.as_property()).map(|(value, priority, _)| {
+                    assert_eq!(priority, BindingPriority::LocalValue);
+                    value
+                }),
+                _ => {
+                    let frames = values.get_store_diagnostic();
+                    let mut entries = frames.applied_frames().iter().flat_map(|frame| frame.values());
+                    entries.find(|entry| std::ptr::eq(entry.property, property.as_property())).and_then(|entry| entry.value)
+                }
+            };
+            *boxed.expect("a value").as_any().downcast_ref::<Owned<1>>().expect("its type").0[0]
+        };
+        let changed = item.clone();
+        AT_CLONE.with(|action| {
+            *action.borrow_mut() = Some(Box::new(move || {
+                changed.clear_value(beside);
+                changed.set_value(property, Owned([Box::new(6)]));
+            }));
+        });
+        assert!(std::panic::catch_unwind(std::panic::AssertUnwindSafe(read)).is_err(), "asks {asks}: the write is refused");
+        assert_eq!(read(), 5, "asks {asks}");
+        assert_eq!((item.get_value(property), item.get_value(beside)), (Owned([Box::new(5)]), -1.0), "asks {asks}");
+    }
+}
+
+/// The value of a style is there as long as a clone of it is made that takes the style away: for who reads it, and for a write, which is told last.
+#[test]
+fn a_clone_that_ends_the_style_it_is_from_still_gives_the_value() {
+    fn check<const SIZE: usize>()
+    where
+        Owned<SIZE>: StyledValue,
+    {
+        let value = |number: u32| Owned::<SIZE>(std::array::from_fn(|_| Box::new(number)));
+        let property = FerroProperty::register::<Class1, _>(&format!("OwnedOfAStyle{SIZE}"), value(0));
+        for is_written in [false, true] {
+            let root = TestRoot::new();
+            let item = Class1::new();
+            set_child(&root, &item);
+            root.styles().add(Style::with_setters(Selectors::of_type::<Class1>(), [Setter::new(property, value(4))]));
+            item.apply_styling();
+            assert_eq!(item.get_value(property), value(4));
+            let heard = Rc::new(RefCell::new(Vec::new()));
+            let hears = heard.clone();
+            let ends = root.clone();
+            AT_CLONE.with(|action| {
+                *action.borrow_mut() = Some(Box::new(move || ends.styles().clear()));
+            });
+            if is_written {
+                let _subscription = property.changed().subscribe(move |e| hears.borrow_mut().push(e.get_old_and_new_value::<Owned<SIZE>>()));
+                item.set_value(property, value(5));
+                let heard = heard.take();
+                assert_eq!(heard, [(value(4), value(0)), (value(0), value(5))]);
+            } else {
+                assert_eq!(item.get_value(property), value(4));
+            }
+            assert!(AT_CLONE.with(|action| action.borrow().is_none()), "a clone was made");
+            assert_eq!(item.get_value(property), value(if is_written { 5 } else { 0 }));
+        }
+    }
+    check::<1>();
+    check::<3>();
 }
 
 /// The clone of a value of the parent may let the parent go.

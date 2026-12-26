@@ -60,7 +60,8 @@ pub struct ManagedObject(Option<NonNull<Place>>);
 // In a slot: a pointer, null for none.
 const _: () = assert!(size_of::<ManagedObject>() == size_of::<usize>() && offset_of!(Place, form) == 0 && offset_of!(Place, count) == 16 && offset_of!(Place, extras) == 20 && offset_of!(Place, beside) == 24);
 
-ferroui_base::styled_value!(ManagedObject);
+// SAFETY: a clone adds one to a count, and two are compared by the two numbers of the object. Neither calls anything of .NET.
+ferroui_base::styled_value!(unsafe stated_with_comparison ManagedObject);
 
 impl ManagedObject {
     pub fn new(form: Form) -> Self {

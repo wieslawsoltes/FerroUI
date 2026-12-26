@@ -1,5 +1,5 @@
 use super::compact_store::{
-    bloom_bit, can_store_in_compact_slot, clone_soa_value, fits_inline_payload, free_soa_arena_pod_slots,
+    bloom_bit, can_store_in_compact_slot, fits_inline_payload, free_soa_arena_pod_slots,
     inline_property_by_id, meta_borrow_count, meta_inherits, meta_is_in_arena, meta_needs_drop, meta_vtable_idx,
     meta_with_borrow_count, notify_inline_value_changed, read_soa_pod, replace_soa_value, soa_arena_ptr,
     soa_value_equals, vtable_for, write_soa_value, InlinePropertySlot, Under, INLINE_SLOTS, META_BORROW_MAX,
@@ -354,6 +354,41 @@ const fn is_cloned_in_place<S: StyledValue>() -> bool {
     S::CLONE_RUNS_NO_PROGRAM_CODE.is_stated() || !std::mem::needs_drop::<S>()
 }
 
+/// Clones the value at `place`. The clone may be code of a program, which can write and clear any property of the object and change its styles. So it is
+/// made of a copy where the value has nothing to release, and otherwise what `hold` gives keeps the value there until it is made. The clone of a type
+/// that states that it runs no such code needs neither.
+///
+/// # Safety
+/// A value is at `place`: until code of a program runs, and for as long as what `hold` gives is there.
+#[inline(always)]
+pub(super) unsafe fn clone_in_place<S: StyledValue, H>(place: *const S, hold: impl FnOnce() -> H) -> S {
+    if !std::mem::needs_drop::<S>() {
+        // SAFETY: the caller's, and the bytes are those of a value.
+        return unsafe { place.cast::<MaybeUninit<S>>().read().assume_init_ref().clone() };
+    }
+    let _held = (!S::CLONE_RUNS_NO_PROGRAM_CODE.is_stated()).then(hold);
+    // SAFETY: the caller's.
+    unsafe { (*place).clone() }
+}
+
+/// Whether the value at `place` equals another one. The comparison may be code of a program, which can write and clear any property of the object: it is given
+/// a copy where the value has nothing to release, and otherwise a clone, which holds what is counted.
+///
+/// # Safety
+/// A value is at `place` until code of a program runs, and its type is one that is [cloned in place](is_cloned_in_place).
+#[inline(always)]
+unsafe fn is_equal_apart<S: StyledValue>(place: *const S, other: &S) -> bool {
+    if std::mem::needs_drop::<S>() {
+        // SAFETY: the caller's.
+        let apart = unsafe { (*place).clone() };
+        crate::ferro_property::value_equals(&apart, other)
+    } else {
+        // SAFETY: the caller's, and the bytes are those of a value.
+        let apart = unsafe { place.cast::<MaybeUninit<S>>().read() };
+        crate::ferro_property::value_equals(unsafe { apart.assume_init_ref() }, other)
+    }
+}
+
 /// A change of a value that others inherit, on its way down. What is the same for each object it reaches is here, so that a step of the walk
 /// takes the object and this one reference.
 struct InheritedChange<'a> {
@@ -568,14 +603,9 @@ impl ValueStore {
         let idx = self.find_inline_index(id)?;
         // SAFETY: slot at `idx` was written exclusively for `StyledProperty` with storage type `S`.
         let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
-        if std::mem::needs_drop::<S>() {
-            // SAFETY: as above.
-            return Some(unsafe { clone_soa_value::<S>(payload) });
-        }
-        // What has nothing to release is copied first, and what the type does for a clone it does with the copy: the slot may go meanwhile.
         let place = if fits_inline_payload::<S>() { std::ptr::from_ref(&payload).cast() } else { soa_arena_ptr::<S>(payload) };
-        // SAFETY: as above, and the bytes are those of a value.
-        Some(unsafe { place.cast::<MaybeUninit<S>>().read().assume_init_ref().clone() })
+        // SAFETY: as above, and the value stays as long as the slot is lent.
+        Some(unsafe { clone_in_place(place, || self.lend_slot(idx)) })
     }
 
     /// The value of a property from its slot, if it has one.
@@ -669,6 +699,12 @@ impl ValueStore {
         taken
     }
 
+    /// Lends the slot at `idx`: until the guard goes, a write or a removal of its value panics.
+    #[inline(always)]
+    fn lend_slot(&self, idx: usize) -> InlineSlotBorrowGuard<'_> {
+        InlineSlotBorrowGuard { store: self, idx, property_id: self.increment_slot_borrow(idx) }
+    }
+
     #[inline]
     fn increment_slot_borrow(&self, idx: usize) -> u16 {
         // SAFETY: short non-reentrant mutation of borrow count in `inline_meta`.
@@ -681,9 +717,13 @@ impl ValueStore {
         }
     }
 
+    /// `idx` is where the slot was: it is still there, unless another slot was removed meanwhile.
     #[inline]
-    fn decrement_slot_borrow(&self, property_id: u16) {
-        if let Some(idx) = self.find_inline_index(u32::from(property_id)) {
+    fn decrement_slot_borrow(&self, idx: usize, property_id: u16) -> Option<usize> {
+        // SAFETY: a short look, and `idx` is that of a slot.
+        let is_there = unsafe { (&*self.inline_ids.get())[idx] == property_id };
+        let idx = if is_there { Some(idx) } else { self.find_inline_index(u32::from(property_id)) };
+        if let Some(idx) = idx {
             // SAFETY: short non-reentrant decrement of borrow count in `inline_meta`.
             unsafe {
                 let metas = &mut *self.inline_meta.get();
@@ -692,6 +732,7 @@ impl ValueStore {
                 metas[idx] = meta_with_borrow_count(metas[idx], count - 1);
             }
         }
+        idx
     }
 
     /// The bits of the properties that have a value of the element's style or template, which need no value of its own.
@@ -736,6 +777,8 @@ impl ValueStore {
     #[inline(never)]
     fn promote_inline_slot(&self, owner: &FerroObject, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
         let idx = self.find_inline_index(property.id())?;
+        // The slots move, which who has the number of one asks this for (`change_slot`).
+        self.advance_value_generation();
         let mut slot = self.take_inline_slot_at(idx);
         let vtable = vtable_for(slot.vtable_idx).expect("inline slot has a valid vtable");
         // SAFETY: `vtable` matches the type stored in `slot`.
@@ -791,16 +834,25 @@ impl ValueStore {
         self.rare.get().is_some()
     }
 
+    /// The value of the slot of a property in a box, if it has one. The box is made of a clone, which may be code of a program, so the slot is lent to it.
+    #[inline(never)]
+    fn box_of_slot(&self, property: &'static FerroProperty) -> Option<BoxedValue> {
+        let idx = self.find_inline_index(property.id())?;
+        let slot = self.copy_inline_slot_at(idx);
+        let vtable = vtable_for(slot.vtable_idx)?;
+        let _lent = self.lend_slot(idx);
+        // SAFETY: the table is that of the type of the value, which is there as long as the slot is lent.
+        Some(unsafe { (vtable.boxed_value)(&slot, property) })
+    }
+
     /// Returns the boxed base value of `property` without promoting inline slots.
     pub fn get_boxed_base_value(&self, property: &'static FerroProperty) -> Option<BoxedValue> {
         let id = property.id();
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
         }
-        if let Some(idx) = self.find_inline_index(id) {
-            let slot = self.copy_inline_slot_at(idx);
-            let vtable = vtable_for(slot.vtable_idx)?;
-            return Some(unsafe { (vtable.boxed_value)(&slot, property) });
+        if let Some(boxed) = self.box_of_slot(property) {
+            return Some(boxed);
         }
         match self.get_rare_effective_value(property) {
             Some(effective) => effective.boxed_base_value(),
@@ -1623,26 +1675,22 @@ impl ValueStore {
         // 1. Fast path: already stored in an inline slot.
         let known = if (self.bloom_mask.get() & bit) != 0 {
             if let Some(idx) = self.find_inline_index(id) {
-                // SAFETY: slot at `idx` holds an initialized `S`.
-                let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
-                let changed = !unsafe { soa_value_equals::<S>(payload, &value) };
-                self.advance_value_generation();
-                let new_for_notify = changed.then(|| value.clone());
-                // SAFETY: short non-reentrant mutation before calling user handlers.
-                let previous = unsafe {
-                    if meta_borrow_count(*(&*self.inline_meta.get()).get_unchecked(idx)) != 0 {
-                        slot_is_borrowed();
+                match self.change_slot::<S>(idx, value) {
+                    Ok((previous, told)) => {
+                        if let Some(told) = told {
+                            notify_inline_value_changed::<S>(owner, prop, &previous, &told, BindingPriority::LocalValue);
+                        }
+                        drop(previous);
+                        return;
                     }
-                    let slot_payload = (&mut *self.inline_payloads.get()).get_unchecked_mut(idx);
-                    replace_soa_value::<S>(slot_payload, value)
-                };
-                if let Some(new_val) = new_for_notify {
-                    notify_inline_value_changed::<S>(owner, prop, &previous, &new_val, BindingPriority::LocalValue);
+                    Err(back) => {
+                        value = back;
+                        self.get_or_promote_effective_value(owner, prop)
+                    }
                 }
-                drop(previous);
-                return;
+            } else {
+                self.get_rare_effective_value(prop)
             }
-            self.get_rare_effective_value(prop)
         } else {
             None
         };
@@ -1656,24 +1704,26 @@ impl ValueStore {
             Some(effective) => effective,
             None => {
                 // The value of a style, else the inherited value, else the default value. The store has neither a slot nor an effective value here.
+                let generation = self.value_generation();
                 let old_value = if prop.inherits() {
                     self.inherited_value::<S>(prop).unwrap_or_else(|| property.get_default_value_for(owner))
                 } else {
                     let given = if at_once { None } else { self.style_stored::<S>(id) };
                     given.unwrap_or_else(|| property.get_default_value_for(owner))
                 };
-                let changed = !crate::ferro_property::value_equals(&old_value, &value);
-                let new_for_notify = changed.then(|| value.clone());
-                // Looked at again: the default value and the comparison may have re-entered.
-                if self.is_slot_free_at_once(id) || self.has_free_slot_for(id) {
+                let is_other = !crate::ferro_property::value_equals(&old_value, &value);
+                let told = is_other.then(|| value.clone());
+                // The clones and the comparison may be code of a program: the slot is free, and the value before is what it was, if nothing has changed.
+                if self.value_generation() == generation {
+                    debug_assert!(self.is_slot_free_at_once(id) || self.has_free_slot_for(id));
                     // SAFETY: the slot takes the value over.
                     let (meta, payload) = unsafe { write_soa_value::<S>(prop, value) };
                     self.append_inline_slot(prop, meta, payload);
                     if prop.inherits() {
                         self.on_inherited_value_added(owner, prop);
                     }
-                    if let Some(new_val) = new_for_notify {
-                        notify_inline_value_changed::<S>(owner, prop, &old_value, &new_val, BindingPriority::LocalValue);
+                    if let Some(told) = told {
+                        notify_inline_value_changed::<S>(owner, prop, &old_value, &told, BindingPriority::LocalValue);
                     }
                     return;
                 }
@@ -1682,6 +1732,50 @@ impl ValueStore {
         };
         // 3. Coerced, > 8 properties, > 128 B, or an active animation frame.
         cast_effective_value::<S>(&*effective).take_local_value_and_raise(owner, value);
+    }
+
+    /// Gives the slot at `idx` another value: the one it had, and a clone of the new one for who is told, if it is another.
+    ///
+    /// A clone and a comparison may be code of a program, which can write and clear any property of the object: then the slots move, and what was in
+    /// them is released. So the value that is there is held apart from its slot while it is compared ([`is_equal_apart`]), and nothing is written if the
+    /// store has changed then: `Err` gives the value back, which is written over what that code wrote, and told last. Only a value that a program clones and that has something to release is not held apart: its slot is lent for as long as that code runs,
+    /// which cannot write the property itself.
+    #[inline(always)]
+    fn change_slot<S: StyledValue>(&self, idx: usize, value: S) -> Result<(S, Option<S>), S> {
+        // SAFETY: slot at `idx` holds an initialized `S`.
+        let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
+        if S::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison() {
+            // SAFETY: as above.
+            let is_other = !unsafe { soa_value_equals::<S>(payload, &value) };
+            let told = is_other.then(|| value.clone());
+            return Ok((self.replace_in_slot(idx, value), told));
+        }
+        if !is_cloned_in_place::<S>() {
+            let lent = self.lend_slot(idx);
+            // SAFETY: as above, and it stays there as long as the slot is lent.
+            let is_other = !unsafe { soa_value_equals::<S>(payload, &value) };
+            let told = is_other.then(|| value.clone());
+            return Ok((self.replace_in_slot(lent.end(), value), told));
+        }
+        let generation = self.value_generation();
+        let place = if fits_inline_payload::<S>() { std::ptr::from_ref(&payload).cast() } else { soa_arena_ptr::<S>(payload) };
+        // SAFETY: as above.
+        let is_other = !unsafe { is_equal_apart(place, &value) };
+        let told = is_other.then(|| value.clone());
+        if self.value_generation() == generation { Ok((self.replace_in_slot(idx, value), told)) } else { Err(value) }
+    }
+
+    /// Puts a value into the slot at `idx` and gives the one that was there.
+    #[inline(always)]
+    fn replace_in_slot<S: StyledValue>(&self, idx: usize, value: S) -> S {
+        self.advance_value_generation();
+        // SAFETY: a short change with no call to others, and the slot at `idx` holds an initialized `S`.
+        unsafe {
+            if meta_borrow_count(*(&*self.inline_meta.get()).get_unchecked(idx)) != 0 {
+                slot_is_borrowed();
+            }
+            replace_soa_value::<S>((&mut *self.inline_payloads.get()).get_unchecked_mut(idx), value)
+        }
     }
 
     /// Whether a property gets a slot of its own without a look at what the store has: it has nothing for it, which the Bloom bit says, and a slot
@@ -1747,7 +1841,12 @@ impl ValueStore {
         {
             return None;
         }
+        let generation = self.value_generation();
         let before = self.style_stored::<S>(id).or_else(default)?;
+        // A clone may be code of a program, which writes values: the slot may be taken.
+        if !S::CLONE_RUNS_NO_PROGRAM_CODE.is_stated() && self.value_generation() != generation {
+            return None;
+        }
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(prop);
         // SAFETY: the slot takes the value over.
@@ -1800,8 +1899,8 @@ impl ValueStore {
             if let Some(winner) = self.style_now().and_then(|state| state.winner(prop.id())) {
                 #[cfg(test)]
                 template_part::count_asked();
-                // SAFETY: what a style gives a property is of the value type of the property.
-                return unsafe { (*(winner.data() as *const T)).clone() };
+                // SAFETY: what a style gives a property is of the value type of the property, and in the box of the winner.
+                return unsafe { clone_in_place(winner.data().cast::<T>(), || winner.value.clone()) };
             }
         }
         self.get_value_from_elsewhere(owner, property)
@@ -1816,8 +1915,8 @@ impl ValueStore {
             self.inherited_value::<T::Storage>(prop)
         } else {
             if let Some(given) = self.given_data(prop.id()) {
-                // SAFETY: what a template or a style gives a property is of the value type of the property, and stays where it is until the clone is made.
-                return unsafe { (*(given as *const T)).clone() };
+                // SAFETY: what a template or a style gives a property is of the value type of the property, and in the box they give.
+                return unsafe { clone_in_place(given.cast::<T>(), || self.given_value(prop.id())) };
             }
             None
         };
@@ -1854,14 +1953,12 @@ impl ValueStore {
                 if meta_is_in_arena(meta) {
                     // Borrow directly from the stable heap chunk with ZERO cloning and ZERO TLS;
                     // `guard` prevents mutating this property during `read`.
-                    let prop_id = self.increment_slot_borrow(idx);
-                    let _guard = InlineSlotBorrowGuard { store: self, property_id: prop_id };
+                    let _guard = self.lend_slot(idx);
                     // SAFETY: `ptr` points into a stable heap chunk kept alive while borrowed.
                     let ptr = soa_arena_ptr::<T::Storage>(payload);
                     return unsafe { T::with_storage_trusted(&*ptr, read) };
                 } else if fits_inline_payload::<T::Storage>() && !std::mem::needs_drop::<T::Storage>() {
-                    let prop_id = self.increment_slot_borrow(idx);
-                    let _guard = InlineSlotBorrowGuard { store: self, property_id: prop_id };
+                    let _guard = self.lend_slot(idx);
                     // SAFETY: `T::Storage` is `<= 8 B` and `!needs_drop`; zero user `Clone` runs.
                     let copy = unsafe { read_soa_pod::<T::Storage>(payload) };
                     return unsafe { T::with_storage_trusted(&copy, read) };
@@ -3336,15 +3433,8 @@ impl ValueStore {
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
         }
-        if let Some(idx) = self.find_inline_index(id) {
-            let slot = self.copy_inline_slot_at(idx);
-            if let (Some(prop), Some(vtable)) =
-                (inline_property_by_id(slot.property_id), vtable_for(slot.vtable_idx))
-            {
-                // SAFETY: `vtable` matches the stored payload of `slot`.
-                let boxed = unsafe { (vtable.boxed_value)(&slot, prop) };
-                return Some((boxed, slot.priority(), false));
-            }
+        if let Some(boxed) = u16::try_from(id).ok().and_then(inline_property_by_id).and_then(|property| self.box_of_slot(property)) {
+            return Some((boxed, BindingPriority::LocalValue, false));
         }
         match self.get_rare_effective_value(property) {
             Some(effective) => {
@@ -3382,21 +3472,12 @@ impl ValueStore {
         let mut effective_local_values = Vec::new();
 
         // Collect inline LocalValue slots without promoting them.
-        let inline_count = self.inline_len();
-        if inline_count > 0 {
-            let mut snapshot = [InlinePropertySlot::empty(); INLINE_SLOTS];
-            for (i, dst) in snapshot[..inline_count].iter_mut().enumerate() {
-                *dst = self.copy_inline_slot_at(i);
-            }
-            for slot in &snapshot[..inline_count] {
-                if slot.priority() == BindingPriority::LocalValue {
-                    if let (Some(prop), Some(vtable)) =
-                        (inline_property_by_id(slot.property_id), vtable_for(slot.vtable_idx))
-                    {
-                        let boxed = unsafe { (vtable.boxed_value)(slot, prop) };
-                        effective_local_values.push(ValueEntryDiagnostic::new(prop, Some(boxed)));
-                    }
-                }
+        // SAFETY: a short read.
+        let slots = unsafe { *self.inline_ids.get() };
+        for property in slots[..self.inline_len()].iter().filter_map(|id| inline_property_by_id(*id)) {
+            // Who clones a value may clear the next one.
+            if let Some(boxed) = self.box_of_slot(property) {
+                effective_local_values.push(ValueEntryDiagnostic::new(property, Some(boxed)));
             }
         }
 
@@ -3544,12 +3625,22 @@ impl Drop for EvaluatingGuard<'_> {
 
 struct InlineSlotBorrowGuard<'a> {
     store: &'a ValueStore,
+    idx: usize,
     property_id: u16,
+}
+
+impl InlineSlotBorrowGuard<'_> {
+    /// Ends the loan: where the slot is now. It cannot have gone.
+    #[inline(always)]
+    fn end(self) -> usize {
+        let this = std::mem::ManuallyDrop::new(self);
+        ferroui_system::expected!(this.store.decrement_slot_borrow(this.idx, this.property_id), "a slot that is lent stays")
+    }
 }
 
 impl Drop for InlineSlotBorrowGuard<'_> {
     fn drop(&mut self) {
-        self.store.decrement_slot_borrow(self.property_id);
+        self.store.decrement_slot_borrow(self.idx, self.property_id);
     }
 }
 

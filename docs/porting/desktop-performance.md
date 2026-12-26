@@ -12338,6 +12338,53 @@ The cases of the bindings had numbers alone as their target. Two are new: a numb
 
 The two setups cost about 1 % more than before this change; the other lines of the bindings are within 0.4 % of what they were, but for `setup_compiled_binding_one_way` (+1.0 %).
 
+### 9.r8-motion-18 A value stays where it is while code of a program clones it
+
+A read clones the value where it is. The clone of a type of a program is code of the program: it can write or clear the same property, or take away the style the value is from, and the value it is made of was released under it. The slots brought this. An effective value refuses such a
+write, because the read has it borrowed, and a store without slots, as main has it, refuses it everywhere.
+
+- A slot is lent as long as such a clone is made, with the count that `with_value` uses, so a write of the value it is made of panics with the same words. This holds for a read as the type, for a read in a box, for `get_base_value` and for a diagnostic.
+- The value of a style or a template is in a box, and the box is held as long as the clone is made: for a read, and for the first local value over it, which tells who listens what was there before.
+- What has nothing to release is copied first and cloned from the copy (section 9.r8-motion-7), and a type that states that its clone runs no code of a program needs none of this. The handles of objects, `FontFamily`, `BoxShadows`, `Transitions`, `NameScopeRef` and `ThemeVariant` state it now, so a read of one takes no loan. All of it is decided when the program is compiled.
+
+The end of a loan looks at the place where the slot was first, which is where it still is unless another slot was removed meanwhile. `with_value` gains by that as well.
+
+`a_clone_cannot_write_the_value_it_is_made_of` writes and clears the value in its clone, for a type that fits a slot and a larger one, in a slot, in an effective value and at the parent, as its type and in a box, while another slot is removed. `a_clone_for_a_box_cannot_write_the_value_it_is_made_of` does it
+for the value below a frame and for a diagnostic, and `a_clone_that_ends_the_style_it_is_from_still_gives_the_value` clears the styles while the value of one is cloned, for a read and for a write.
+
+### 9.r8-motion-23 A value is written into the slot of its own property alone
+
+A write over a value in a slot looked for the slot, compared the two values, cloned the new one for who is told, and wrote at the place it had found. The comparison and the clone of a type of a program are code of the program, and so is the comparison of a brush, because a program can implement `IBrush::equals`. If that
+code clears another property, the last slot moves into the free one: the value was written into an empty slot and lost, or into the slot of another property, whose value may be of another type. If it wrote the property itself, the value it compared was released under it. The slots brought this: without them every value is behind a
+lock of its own.
+
+The rule is now that no place is used after code of a program ran, unless nothing has changed. Which way a type goes is decided when the program is compiled:
+
+- **A type that states that neither its clone nor its comparison runs code of a program** is written as before, with no question: numbers, `bool`, the structures of FerroUI (thickness, size, point, rectangle, corner radius, matrix, color, length of a grid and so on), members of enumerations, texts, handles of objects, families of fonts, lists of shadows and of transitions. Only `unsafe` code can state it, so a type of a program does not by accident.
+- **What has nothing to release, and what is counted** (a structure of a program; a brush, a list, any value that is kept shared) is held apart from its slot while it is compared: a copy of its bytes, or one more count. After that the generation of the store is asked: one load and one comparison. If it is another one, the write begins again with what there is then.
+- **A type of a program with something to release** is compared and cloned where it is, with its slot lent, because holding it apart would be a clone of the program more for each write. The end of the loan looks at the number of the slot once, which it does anyway, and gives the place where the slot is then.
+
+The second beginning needs no function of its own. A property that has its slot still gets an effective value, which is where every value goes that needs more than a slot; one that was cleared meanwhile is written as one that has no value. There a second comparison that writes the property once more is refused, so it ends.
+
+What comes of a write of 2 over 1 while the comparison or the clone of the value does something else with the object, as the tests have it for every kind of value:
+
+| value | it clears or writes another property | it clears the same property | it writes 9 to the same property |
+|---|---|---|---|
+| structure of a program; a brush, a list, `Rc` | 2, and what it did | told 1 to default, default to 2 | told 1 to 9, 9 to 2 |
+| of a program, with something to release | 2, and what it did | refused, 1 stays, nothing told | refused, 1 stays, nothing told |
+| number, structure of FerroUI, text, handle, member of an enumeration | no such code | no such code | no such code |
+
+In each case the last change that is told is the one to the value the property has, and each one begins where the one before ended. Without slots a write of the same property is refused for every kind while two values are compared.
+
+A property that has no value of its own compares the new one with the default, the inherited value or that of a style. That comparison and the clone before it are followed by the same question, which takes the place of a second look for a free slot: fewer instructions for a first value of every type.
+
+A binding of another language writes through the same function. `put_over`, by which it gives a value over the default one without telling anybody, asks whether the store changed while the default was cloned, and then leaves the value to the ordinary write. The values .NET has in slots run no code of .NET between the look and the write: they are
+numbers, structures and members of enumerations, and an object of .NET is a counted number that is compared by that number, with nothing called; `Equals` of an object is asked by .NET before the call.
+
+`a_value_is_written_into_its_own_slot_whatever_its_comparison_does` and `..._whatever_its_clone_does` write a value of each of these kinds, among them a brush of a program, while its code clears another property, gives a third one a value, writes or clears the property itself, does both in either order, or gives the object more values
+than there are slots, with the slot before, between and behind others and without one, and compare every change that is told. `a_write_stands_over_a_comparison_that_changes_the_object_each_time` has code that does the same at every comparison. `a_value_put_over_the_default_goes_into_no_slot_that_is_taken` has the write of a binding.
+`a_value_is_not_written_into_the_slot_of_another_property` has the two shortest ways to another slot. `the_types_whose_comparison_runs_no_code_of_a_program_say_so` holds who pays. `property_subsystem::LocalWrites` counts a write by the kind of the value, another one and an equal one.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

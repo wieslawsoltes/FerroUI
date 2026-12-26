@@ -147,13 +147,14 @@ pub(crate) fn a_place_is_for_another_object_where_nobody_else_has_it() {
     unsafe {
         assert!(ferro_avalonia_slot_write(element.at(), of.address, of.kind, (&raw const form).cast(), 0, std::ptr::null_mut()) >= 0);
         let slot = slots::slot_of(element.at(), of.id);
-        let place = slots::place_at(element.at(), slot);
+        let place = slots::place_at(element.at(), slot, of.id);
         assert!(!place.is_null() && *place == form);
         let known = (*of.address).as_styled::<ManagedObject>().unwrap();
         let copy = element.object.get_value(known);
-        assert!(slots::place_at(element.at(), slot).is_null(), "somebody else has it");
+        assert!(slots::place_at(element.at(), slot, of.id).is_null(), "somebody else has it");
         drop(copy);
-        assert_eq!(slots::place_at(element.at(), slot), place);
+        assert_eq!(slots::place_at(element.at(), slot, of.id), place);
+        assert!(slots::place_at(element.at(), slot, of.id + 1).is_null(), "the slot is that of another property");
     }
     element.release();
 }
