@@ -689,6 +689,8 @@ impl ResourceDictionary {
         // Avoid simple reentrancy, which could commonly occur on redefining
         // the resource.
         if self.last_deferred_item_key.borrow().as_ref() == Some(key) {
+            // The next question finds what is built now.
+            super::shared_lookups::is_made_anew();
             return None;
         }
 
@@ -712,6 +714,8 @@ impl ResourceDictionary {
             ResourceItem::Value(_) => unreachable!(),
         };
         let Ok(value) = built else {
+            // The next question builds again.
+            super::shared_lookups::is_made_anew();
             return None;
         };
         if !shared {
