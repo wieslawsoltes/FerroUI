@@ -229,8 +229,9 @@ pub(crate) fn net_hears_what_a_property_shows() {
     who_hears_in_ferro_hears_a_write_once(&calls, &of, &border);
     both_have_what_a_write_leaves(&calls);
     two_properties_are_heard_as_one(&calls);
-    an_equal_data_context_is_no_update(&calls);
+    // With those who hear of the test before it.
     the_way_down_keeps_its_order();
+    an_equal_data_context_is_no_update(&calls);
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     notes_are_those_of_a_list(net, own.as_property(), &form_of);

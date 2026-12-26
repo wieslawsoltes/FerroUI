@@ -18,6 +18,7 @@ namespace Avalonia.Dialogs
         public AboutAvaloniaDialog()
         {
             Markup.Xaml.OwnMarkup.Load(null, this);
+            FontFamily = global::Avalonia.Media.FontFamily.Default;
             DataContext = this;
         }
 

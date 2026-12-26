@@ -232,6 +232,7 @@ internal static partial class Program
         Run("174. The Known Colors", TestKnownColors);
         Run("175. What an Object Owns Is Given Back Once, on Any Thread", TestOwnedOnce);
         Run("176. The Collector Knows the Pixels of Bitmaps", TestPixelsAreTold);
+        Run("177. The Dialog about the Package", TestAboutDialog);
         Run("180. A Comparison That Moves Other Values", TestAComparisonMovesOtherValues);
 
         Console.WriteLine("========================================================================");

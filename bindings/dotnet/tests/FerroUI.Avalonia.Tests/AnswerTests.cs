@@ -20,6 +20,7 @@ using Avalonia.Media.TextFormatting;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace FerroUI.Avalonia.Tests;
 
@@ -71,6 +72,17 @@ internal static partial class Program
         var glyphs = new GlyphRun(look, 20, "Hi".AsMemory(), "Hi".Select(letter => look.CharacterToGlyphMap[letter]).ToArray(), new Point(1, 2));
         var drawing = new GlyphRunDrawing { GlyphRun = glyphs, Foreground = Brushes.Black };
         Assert(drawing.GetBounds().Width > 10 && OfFerro(drawing, GlyphRunDrawing.GlyphRunProperty) is GlyphRun { FontRenderingEmSize: 20 }, $"FerroUI has the glyphs of a drawing: {drawing.GetBounds()}");
+    }
+
+    /// <summary>The dialog of the package has its content from the document that is in the assembly, and can be shown.</summary>
+    private static void TestAboutDialog()
+    {
+        var dialog = new global::Avalonia.Dialogs.AboutAvaloniaDialog();
+        Assert(dialog.Content is Grid && dialog.Title == "About Avalonia", $"The dialog has {dialog.Content ?? "nothing"} and is called {dialog.Title ?? "nothing"}");
+        dialog.Show();
+        var texts = dialog.GetVisualDescendants().OfType<TextBlock>().Where(static one => one.Bounds.Width > 0).ToArray();
+        dialog.Close();
+        Assert(texts.Length > 3, $"The dialog shows {texts.Length} texts");
     }
 
     /// <summary>An element of a template that hears only the event has its first data context told too, which FerroUI gives what shows the template.</summary>

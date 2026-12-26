@@ -1289,7 +1289,7 @@
     },
     "Avalonia.Dialogs/AboutAvaloniaDialog.xaml.cs": {
       "replace": {
-        "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(null, this);"
+        "AvaloniaXamlLoader.Load(this);": "Markup.Xaml.OwnMarkup.Load(null, this);\n            // The package comes without the file of the font its document names.\n            FontFamily = global::Avalonia.Media.FontFamily.Default;"
       }
     }
   },
