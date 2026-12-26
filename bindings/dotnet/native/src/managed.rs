@@ -2079,7 +2079,6 @@ pub(crate) mod tests {
         unsafe { &*type_named(name) }.create_instance().unwrap()
     }
 
-    /// Called by the test of what needs the UI thread.
     ferroui_base::ferro_thread_local! {
         /// How often an item was looked for among all.
         pub(super) static SEARCHES: Cell<usize> = const { Cell::new(0) };
@@ -2106,6 +2105,7 @@ pub(crate) mod tests {
         ITEMS.with(|items| items.borrow_mut().remove(&OWNER));
     }
 
+    /// Called by the test of what needs the UI thread.
     pub(crate) fn the_second_object_of_an_element_stays_when_the_first_is_released() {
         assert_eq!(ferro_init(), FERRO_OK);
         // SAFETY: the name has its length.
