@@ -1761,17 +1761,17 @@ pub extern "C" fn ferro_avalonia_items_changed(
         if is_known {
             return FERRO_OK;
         }
-        let status = change_list(key, &items, change);
-        return if status == FERRO_OK { status_of(|| unselect_gone(&object, key)) } else { status };
+        let (status, goes) = change_list(key, &items, change);
+        return if goes && status == FERRO_OK { status_of(|| unselect_gone(&object, key)) } else { status };
     }
     // The first items of a control are in a list of its own.
     let list = if is_change { LIST_OF_CONTROL } else { action };
     status_of(|| {
         // Without a count there are no items to select from yet.
         let items = usize::try_from(count).ok().map(|count| Rc::new(FerroList::from_items(new_items(key, count))));
-        ITEMS.with(|all| match &items {
-            Some(items) => drop(all.borrow_mut().insert(key, Items { tokens: items.clone(), list, is_ahead })),
-            None => drop(all.borrow_mut().remove(&key)),
+        let before = ITEMS.with(|all| match &items {
+            Some(items) => all.borrow_mut().insert(key, Items { tokens: items.clone(), list, is_ahead }),
+            None => all.borrow_mut().remove(&key),
         });
         let source = items.map(ItemsSource::from);
         if let Some(control) = object.downcast_ref::<SelectingItemsControl>() {
@@ -1779,12 +1779,14 @@ pub extern "C" fn ferro_avalonia_items_changed(
         }
         // The property of .NET has the list an application gave, which is none where it puts the items into the control.
         crate::shown::kept_there(&object, place(), source.map(Some));
-        unselect_gone(&object, key);
+        if before.is_some_and(|before| before.tokens.count() > 0) {
+            unselect_gone(&object, key);
+        }
     })
 }
 
 /// The selection of a tree loses the items a row has not any more, where all of them are others now: FerroUI finds those of a row by the data context of
-/// the rows below it, which is the object of .NET.
+/// the rows below it, which is the object of .NET. It looks at all that is selected, so it is asked only where items have gone.
 fn unselect_gone(object: &FerroObject, key: usize) {
     let Some(tree) = object.downcast_ref::<TreeViewItem>().and_then(|row| row.find_logical_ancestor_of_type::<TreeView>(false)) else { return };
     let selected = tree.selected_items();
@@ -1841,21 +1843,30 @@ pub(crate) fn wanted_items(owner: usize) -> Option<Vec<ManagedItem>> {
 
 /// Changes the items of a control. What does not say where the items are, or how many, makes all of them new, as a change does after which there would be
 /// more items than there are, or fewer: a handler that heard of it before changed the list again.
-fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange) -> FerroStatus {
+/// It answers whether items have gone with it, too.
+fn change_list(owner: usize, items: &FerroList<ManagedItem>, change: ItemsChange) -> (FerroStatus, bool) {
     let range = |index: i32, count: i32| usize::try_from(index).ok().zip(usize::try_from(count).ok());
     let (held, now) = (items.count(), usize::try_from(change.count).unwrap_or(0));
     let leave = |at: usize, count: usize, does: &dyn Fn()| while_leaving(owner, (items.snapshot()[at..at + count].to_vec(), change.action == 3), does);
-    status_of(|| match (change.action, range(change.new_index, change.new_count), range(change.old_index, change.old_count)) {
-        (0, Some((at, count)), _) if held + count <= now => items.insert_range(at.min(held), new_items(owner, count)),
+    let goes = Cell::new(held > 0);
+    let status = status_of(|| match (change.action, range(change.new_index, change.new_count), range(change.old_index, change.old_count)) {
+        (0, Some((at, count)), _) if held + count <= now => {
+            goes.set(false);
+            items.insert_range(at.min(held), new_items(owner, count));
+        }
         (1, _, Some((at, count))) if at + count <= held && held - count >= now => leave(at, count, &|| items.remove_range(at, count)),
         (2, Some((at, count)), Some((_, before))) if count == before && at + count <= held => leave(at, count, &|| {
             for (offset, item) in new_items(owner, count).into_iter().enumerate() {
                 items.set(at + offset, item);
             }
         }),
-        (3, Some((target, _)), Some((at, count))) if at + count <= held => leave(at, count, &|| items.move_range(at, count, target)),
+        (3, Some((target, _)), Some((at, count))) if at + count <= held => {
+            goes.set(false);
+            leave(at, count, &|| items.move_range(at, count, target));
+        }
         _ => drop(items.replace_all(new_items(owner, now))),
-    })
+    });
+    (status, goes.get())
 }
 
 /// The container of an item of an items control, or the index of a container (`container` not 0, the

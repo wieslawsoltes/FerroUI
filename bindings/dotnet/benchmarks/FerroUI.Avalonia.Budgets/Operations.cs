@@ -174,6 +174,16 @@ internal static partial class Operations
             return () => { s_value++; foreach (var b in borders) b.Width = 10 + s_value % 50; };
         })),
         new("set an enumeration", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.HorizontalAlignment = (s_value & 1) == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right; })),
+        new("an item more in a row of a tree, where as many others are selected", static n =>
+        {
+            var (selected, other) = (new TreeViewItem { ItemsSource = Enumerable.Range(0, n).Select(static i => $"{i}").ToArray(), IsExpanded = true }, new TreeViewItem());
+            var tree = new TreeView { SelectionMode = SelectionMode.Multiple, Items = { selected, other } };
+            var (window, _) = Show([tree]);
+            foreach (var one in selected.ItemsSource!) tree.SelectedItems.Add(one);
+            var items = new System.Collections.ObjectModel.ObservableCollection<string>();
+            other.ItemsSource = items;
+            return new(() => { for (int i = 0; i < n; i++) items.Add("more"); }, window.Close) { Before = items.Clear };
+        }),
         new("set a brush", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.Background = (s_value & 1) == 0 ? Brushes.Red : Brushes.Blue; })),
         new("set a text", static n => Texts(n, static (text, value) => text.Text = value)),
         new("set a value, and take it away", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) { b.MinWidth = 1; b.ClearValue(Layoutable.MinWidthProperty); } })),
