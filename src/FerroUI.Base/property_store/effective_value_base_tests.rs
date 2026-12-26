@@ -171,3 +171,33 @@ fn a_first_value_is_written_as_those_after_it() {
     let _animation = owner.set_value_with_priority(property, Counted::new(5, &alive), BindingPriority::Animation);
     assert_eq!((animated(), number(owner.get_base_value(property))), (1, Some(4)));
 }
+
+/// Who makes a value for a property says that it is the first, however it comes, and no write after it is asked for that.
+#[test]
+fn a_value_is_the_first_for_the_one_that_makes_it() {
+    use crate::reactive::{IObserver, LightweightSubject};
+    let (owner, property, alive, _) = counted();
+    let begun = || BEGUN.with(|begun| begun.replace(0));
+    begun();
+    let first = owner.set_value_with_priority(property, Counted::new(1, &alive), BindingPriority::Style);
+    assert_eq!((begun(), owner.get_value(property).number), (1, 1));
+    let second = owner.set_value_with_priority(property, Counted::new(2, &alive), BindingPriority::StyleTrigger);
+    second.expect("a disposable").dispose();
+    assert_eq!((begun(), owner.get_value(property).number), (0, 1));
+    first.expect("a disposable").dispose();
+    assert_eq!((begun(), owner.get_value(property).number), (0, 0));
+
+    // The first value of a source, and the ones after it.
+    let source = LightweightSubject::<Counted>::new();
+    let _binding = owner.bind(property, Rc::new(source.clone()), BindingPriority::Style);
+    assert_eq!(begun(), 0);
+    source.on_next(Counted::new(3, &alive));
+    assert_eq!((begun(), owner.get_value(property).number), (1, 3));
+    source.on_next(Counted::new(4, &alive));
+    assert_eq!((begun(), owner.get_value(property).number), (0, 4));
+
+    // An animation begins without a base value.
+    let other = FerroObject::new();
+    let _animation = other.set_value_with_priority(property, Counted::new(5, &alive), BindingPriority::Animation);
+    assert_eq!((begun(), number(other.get_base_value(property))), (0, None));
+}

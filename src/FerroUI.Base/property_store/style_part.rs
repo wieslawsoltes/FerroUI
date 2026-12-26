@@ -3238,11 +3238,7 @@ impl ValueStore {
                         }
                         match &current {
                             Some(current) => current.set_and_raise(owner, &entry, priority),
-                            None => {
-                                let created = self.create_and_add_effective_value(owner, property);
-                                created.set_and_raise(owner, &entry, priority);
-                                current = Some(created);
-                            }
+                            None => current = Some(self.add_effective_value_and_raise(owner, property, &entry, priority)),
                         }
                     }
                 }
