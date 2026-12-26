@@ -1,7 +1,7 @@
 use super::expression_nodes::{ExpressionNode, NodeSource};
 use super::{
     impl_untyped_binding_expression, ExpressionError, HeldError, ObservableSink, Publish, TargetTypeConverter,
-    UntypedBindingExpression, UntypedBindingExpressionBase, ValueType, ValueTypes, WeakValue,
+    UntypedBindingExpression, UntypedBindingExpressionBase, ValueKind, ValueType, ValueTypes, WeakValue,
 };
 use crate::data::converters::{composite_format, IValueConverter};
 use crate::data::{
@@ -15,7 +15,7 @@ use crate::reactive::Subscription;
 use crate::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use crate::utilities::CultureInfo;
 use crate::{BoxedValue, FerroObject, FerroProperty, Ref, UnsetValueType};
-use std::any::Any;
+use std::any::{Any, TypeId};
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -81,6 +81,12 @@ struct UncommonFields {
 
 fn is_unset(value: &Option<BoxedValue>) -> bool {
     value.as_ref().is_some_and(|v| v.is::<UnsetValueType>())
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How often a binding asked for the culture of its conversions.
+    pub(crate) static CULTURES_READ: Cell<u32> = const { Cell::new(0) };
 }
 
 struct SnapshotDirectionGuard<'a>(&'a Cell<bool>, bool);
@@ -238,6 +244,8 @@ impl BindingExpression {
     /// The culture in which the converter is evaluated: the converter
     /// culture of the binding, then the target preview or current culture.
     pub fn converter_culture(&self) -> CultureInfo {
+        #[cfg(test)]
+        CULTURES_READ.with(|read| read.set(read.get() + 1));
         self.uncommon
             .as_ref()
             .and_then(|uncommon| uncommon.converter_culture.clone())
@@ -421,13 +429,14 @@ impl BindingExpression {
     ) {
         let mut value = value;
         let mut error = error;
+        let mut kind = ValueKind::of(value.as_ref());
         let mut is_target_null_value = false;
         let target_type = self.base.target_type();
 
         // All values other than the unset and do-nothing markers are passed
         // to the converter.
         if let Some(converter) = self.converter() {
-            if !is_unset(&value) && !BindingOperations::is_do_nothing(value.as_ref()) {
+            if !matches!(kind, ValueKind::Unset | ValueKind::DoNothing) {
                 value = self.base.convert(
                     &|| self.should_log_error(),
                     &|| self.description(),
@@ -446,24 +455,28 @@ impl BindingExpression {
                     }
                     value = if n.has_value() { n.value() } else { Some(FerroProperty::unset_value()) };
                 }
+                kind = ValueKind::of(value.as_ref());
             }
         }
 
         // Check this here as the converter may return the do-nothing marker.
-        if BindingOperations::is_do_nothing(value.as_ref()) {
+        if kind == ValueKind::DoNothing {
             return;
         }
 
         // The target null value only applies when the value is null: the
         // unset marker indicates a binding error, for which it is not used.
-        let target_null_value = self.target_null_value();
-        if value.is_none() && !is_unset(&target_null_value) {
-            value = self.convert_fallback(target_null_value, "TargetNullValue");
-            is_target_null_value = true;
+        if kind == ValueKind::Null {
+            let target_null_value = self.target_null_value();
+            if !is_unset(&target_null_value) {
+                value = self.convert_fallback(target_null_value, "TargetNullValue");
+                kind = ValueKind::of(value.as_ref());
+                is_target_null_value = true;
+            }
         }
 
         // If we have a value, try to convert it to the target type.
-        if !is_unset(&value) {
+        if kind != ValueKind::Unset {
             match self.string_format() {
                 Some(string_format)
                     if (target_type.is_object() || target_type.is_string()) && !is_target_null_value =>
@@ -475,14 +488,14 @@ impl BindingExpression {
                         std::slice::from_ref(&value),
                         &self.converter_culture(),
                     ) {
-                        Ok(s) => self.convert_from(Some(Rc::new(s)), &mut error),
+                        Ok(s) => self.convert_from(Some(Rc::new(s)), ValueKind::Of(TypeId::of::<String>()), &mut error),
                         Err(e) => {
                             error = Some(ExpressionError::new(BindingError::new(e), BindingErrorType::Error));
                             Some(FerroProperty::unset_value())
                         }
                     };
                 }
-                _ => value = self.convert_from(value, &mut error),
+                _ => value = self.convert_from(value, kind, &mut error),
             }
         }
 
@@ -493,9 +506,11 @@ impl BindingExpression {
     fn publish_converted(&self, mut value: Option<BoxedValue>, error: Option<HeldError>, force_update: bool) {
         // The fallback value applies if the result from the binding,
         // converter or target type converter is the unset marker.
-        let fallback_value = self.fallback_value();
-        if is_unset(&value) && !is_unset(&fallback_value) {
-            value = self.convert_fallback(fallback_value, "FallbackValue");
+        if is_unset(&value) {
+            let fallback_value = self.fallback_value();
+            if !is_unset(&fallback_value) {
+                value = self.convert_fallback(fallback_value, "FallbackValue");
+            }
         }
 
         let _publishing = SnapshotDirectionGuard::new(&self.publishing);
@@ -571,10 +586,19 @@ impl BindingExpression {
         Some(FerroProperty::unset_value())
     }
 
-    /// Converts a produced value to the target type. Without a target
+    /// Converts a produced value, which is a `kind`, to the target type. Without a target
     /// property (an expression observed directly) values pass through.
-    fn convert_from(&self, value: Option<BoxedValue>, error: &mut Option<ExpressionError>) -> Option<BoxedValue> {
+    fn convert_from(
+        &self,
+        value: Option<BoxedValue>,
+        kind: ValueKind,
+        error: &mut Option<ExpressionError>,
+    ) -> Option<BoxedValue> {
         let target_type = self.base.target_type();
+        // The identity, which comes first in every conversion: the culture of the binding is not read for it.
+        if kind == ValueKind::Of(target_type.id()) {
+            return value;
+        }
         if self.base.target_property().is_none() && target_type.is_object() {
             return value;
         }
@@ -769,13 +793,14 @@ impl UntypedBindingExpression for BindingExpression {
         }
 
         // A converter may return the do-nothing marker.
-        if BindingOperations::is_do_nothing(value.as_ref()) {
+        let kind = ValueKind::of(value.as_ref());
+        if kind == ValueKind::DoNothing {
             return true;
         }
 
         // Use the target type converter to convert the value to the source
         // type if necessary.
-        if let Some(converter) = &self.target_type_converter {
+        if let Some(converter) = self.target_type_converter.as_ref().filter(|_| kind != ValueKind::Of(type_.id())) {
             if let Some(converted) = converter.try_convert(value.as_ref(), type_, &self.converter_culture()) {
                 value = converted;
             } else if !is_unset(&self.fallback_value()) {
