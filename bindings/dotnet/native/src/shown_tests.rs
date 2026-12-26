@@ -688,7 +688,17 @@ unsafe extern "C" fn hear_data(data: *mut c_void, number: i32, _: i32, flags: i3
     }
     if old != new {
         DATA.with(|all| all.borrow_mut().push(Data::Is(data as usize, old, new)));
+        if let Some(then) = THEN.with(RefCell::take) {
+            then();
+        }
     }
+}
+
+/// .NET finds the objects 61 and 62 equal.
+unsafe extern "C" fn are_a_pair(one: *const Form, other: *const Form, _: crate::managed_styles::ObjectData, _: i32) -> bool {
+    // SAFETY: both live through the call.
+    let pair = unsafe { [(*one).serial, (*other).serial] };
+    pair == [61, 62] || pair == [62, 61]
 }
 
 unsafe extern "C" fn has_from_above(_: *mut c_void, member: i32, room: *mut f64) -> i32 {
@@ -782,6 +792,25 @@ fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
     assert_eq!(give(0, 41, 0), from_above(31, 41, 1), "what the object was given stays when that from above is another one");
     assert_eq!([has(0), has(1), has(2)], [41, 33, 33]);
     assert_eq!(clear(1), [Is(one, 33, 41), Begins(below), Is(below, 33, 41), Ends(below)]);
+
+    // A handler gives the object back what it had, which is another object by now that .NET finds equal: those below have heard of both changes, and are in no other update.
+    unsafe extern "C" fn known(_: *const FerroObject) {}
+    unsafe extern "C" fn go(_: *const Form, _: *mut crate::managed_binding::Followed) {}
+    // SAFETY: the functions live as long as the process.
+    unsafe { crate::managed_styles::ferro_avalonia_kept_calls(&crate::managed_styles::KeptCalls { known, go, equal: are_a_pair, same: crate::managed_styles::same }) };
+    give(1, 61, 0);
+    let (at, slot) = (all[1].at() as usize, of.address as usize);
+    THEN.with(|then| {
+        *then.borrow_mut() = Some(Box::new(move || {
+            let form = [62 << PLACE_BITS | 1, 62_u64, 0, 0];
+            // SAFETY: the addresses are those of an object, its property and a form.
+            assert_eq!(unsafe { ferro_avalonia_slot_write_both(at as *const _, slot as *const _, form.as_ptr().cast(), &data_beside(true), false, null_mut()) }, FERRO_OK);
+        }));
+    });
+    let told = give(1, 71, 0);
+    assert_eq!(told.iter().filter(|told| matches!(told, Begins(at) | Ends(at) if *at == below)).collect::<Vec<_>>(), [&Begins(below), &Ends(below)], "{told:?}");
+    assert_eq!((told.iter().filter(|told| matches!(told, Is(at, ..) if *at == one)).count(), has(1), has(2)), (2, 62, 62), "{told:?}");
+    clear(1);
 
     // What FerroUI gives, as an item is to its container, is what .NET shows from there on: whatever update began there with a change from above is over then.
     all[1].object.set_value(StyledElement::data_context_property(), Some(Rc::new(1.0) as BoxedValue));

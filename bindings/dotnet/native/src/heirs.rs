@@ -552,13 +552,13 @@ impl Walk<'_> {
 
     fn tell(&self, reached: &Reached, asked: (u64, u64), telling: &Telling) {
         let Some(now) = self.now.as_ref().filter(|now| !self.before.is_same(now)) else { return };
-        // An equal one is no change, and no update begins.
-        if reached.is_apart && self.before.object().zip(now.object()).is_some_and(|(before, now)| are_equal(before, now)) {
-            return;
-        }
         let given = managed_of(self.from).filter(|_| !shown::has_notes() && versions() == asked && !reached.is_apart).zip(self.before.object().zip(now.object()));
         // One by one where the value is one of FerroUI, or where a handler of the object itself may have changed what those below show: they are looked for again.
         let Some(((data, calls), (before, new))) = given else {
+            // It may have given the object an equal one again, which .NET keeps in another place: that is no change, and no update begins.
+            if self.before.object().zip(now.object()).is_some_and(|(before, now)| are_equal(before, now)) {
+                return;
+            }
             telling.is_settled.set(true);
             all_inheritance_children(self.from, |child| self.reaches(child, now));
             return;
