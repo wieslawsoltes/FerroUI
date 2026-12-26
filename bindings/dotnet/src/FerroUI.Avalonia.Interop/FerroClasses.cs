@@ -149,9 +149,11 @@ public static unsafe class FerroClasses
     /// <summary>The classes objects were made of last, each at a place its number finds: most elements are of a few.</summary>
     private static readonly Kind?[] s_recent = new Kind?[64];
 
-    /// <summary>The object of FerroUI for one of .NET: its record has the weak handle FerroUI knows that by. UI thread only.</summary>
+    /// <summary>The object of FerroUI for one of .NET, of the type there is for each class of .NET: its record has the weak handle FerroUI knows that by. The first one
+    /// gives FerroUI its thread, on which all are made.</summary>
     public static ref readonly FerroMade Make(object target)
     {
+        FerroNative.EnsureUiInitialized();
         var type = target.GetType();
         ref var recent = ref s_recent[(int)(type.TypeHandle.Value >> 6) & 63];
         var kind = recent;

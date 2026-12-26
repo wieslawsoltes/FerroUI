@@ -105,7 +105,7 @@ pub(crate) fn text_of(value: &dyn AnyValue) -> Option<String> {
 static MOVED_ABOVE: OnceLock<fn(&StyledElement)> = OnceLock::new();
 
 /// Sets what hears that another element is above an element in one of the two trees, or none, of which the binding knew what was there
-/// ([`TreePlaces::is_above_known`]). It is told at once, before anybody hears of the change.
+/// ([`TreePlaces::ABOVE_KNOWN`]). It is told at once, before anybody hears of the change.
 pub fn set_moved(moved: fn(&StyledElement)) {
     let _ = MOVED_ABOVE.set(moved);
 }
@@ -113,7 +113,7 @@ pub fn set_moved(moved: fn(&StyledElement)) {
 /// Another element is above an element from now on, or none.
 #[inline]
 pub(crate) fn moved(element: &StyledElement) {
-    if element.is_above_known.take() {
+    if element.place.take_above_known() {
         if let Some(moved) = MOVED_ABOVE.get() {
             moved(element);
         }
@@ -172,14 +172,17 @@ pub struct TreePlaces {
     pub is_focused: u32,
     pub is_keyboard_focus_within: u32,
     pub is_pointer_over: u32,
-    /// The binding writes 1 there when it has a reference of its own to what is above the element in one of the two trees, which it takes without a look at the
-    /// words from then on. FerroUI writes 0 there when either is another one, and says so ([`set_moved`]).
-    pub is_above_known: u32,
-    /// Whether the element is the root of what is below it, which it stays when it is closed.
-    pub is_root: u32,
+    /// A byte with the bits [`TreePlaces::ABOVE_KNOWN`] and [`TreePlaces::ROOT`], among others that are FerroUI's own.
+    pub tree_marks: u32,
 }
 
 impl TreePlaces {
+    /// The binding has a reference of its own to what is above the element in one of the two trees, which it takes without a look at the words from then on, and
+    /// has set the bit. FerroUI takes it away when either is another one, and says so ([`set_moved`]).
+    pub const ABOVE_KNOWN: u8 = 1 << 2;
+    /// The element is the root of what is below it, which it stays when it is closed.
+    pub const ROOT: u8 = 1 << 3;
+
     /// Those every object has. The classes add theirs, each those of its own fields.
     pub(crate) const OF_OBJECT: Self = Self {
         object: COUNTS as u32,
@@ -865,6 +868,20 @@ impl GivenValues {
     }
 }
 
+static ASK: OnceLock<fn(i64, bool)> = OnceLock::new();
+
+/// Gives what the store calls with the number of a source ([`GivenThere::follow`]) when it wants the values of that, which are given before the call ends,
+/// and with `false` when it does not any more. The first one stays. UI thread only.
+pub fn ask_by(ask: fn(i64, bool)) {
+    let _ = ASK.set(ask);
+}
+
+pub(crate) fn ask(number: i64, is_wanted: bool) {
+    if let Some(ask) = ASK.get() {
+        ask(number, is_wanted);
+    }
+}
+
 /// [`GivenValues`] the store has.
 pub struct GivenThere {
     object: Ref<FerroObject>,
@@ -882,10 +899,21 @@ impl GivenThere {
         self.entry.property()
     }
 
+    /// Whether the store looks for the value right now: it tells what becomes of that when it has it.
+    pub fn is_asked(&self) -> bool {
+        self.entry.is_asked()
+    }
+
     /// The next value, in a box nobody else has; `None` for the default value of the property, which a value has too that the property does not
     /// take. A box comes back that is not used any more, with the value before, or with this one where they are the same.
     pub fn give(&self, value: Option<BoxedValue>) -> Option<BoxedValue> {
         self.entry.give(value)
+    }
+
+    /// Has the store ask for the values by `number` from now on, with [`ask_by`]: whether it wants them now. It asks when a stronger value goes that hid
+    /// them, and says so when one comes.
+    pub fn follow(&self, number: i64) -> bool {
+        self.entry.follow(number)
     }
 
     /// There are no more, and the property is as it was without them.

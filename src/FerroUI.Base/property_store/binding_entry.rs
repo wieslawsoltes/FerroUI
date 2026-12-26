@@ -66,6 +66,12 @@ impl BoundFrame {
     pub(super) fn publish_unasked(&self, property: &'static FerroProperty) {
         self.owner.values().on_unasked_value_changed(&self.owner, property, self.frame.base().priority());
     }
+
+    /// Whether no value but one of an animation hides those of the frame.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn is_current(&self, property: &'static FerroProperty) -> bool {
+        self.owner.values().below_animation(property, self.frame.base().priority()).is_some()
+    }
 }
 
 impl BindingEntryState {
@@ -104,10 +110,20 @@ impl BindingEntryState {
         }
     }
 
-    /// [`finish`](Self::finish) for an entry that has nobody to listen to.
+    /// [`finish`](Self::finish) for an entry that has nobody to listen to: whether it still goes on.
     #[cfg(feature = "language-binding")]
-    pub(super) fn go_on(&self) {
-        self.phase.set(SubscriptionPhase::Active);
+    pub(super) fn go_on(&self) -> bool {
+        let goes_on = self.phase.get() != SubscriptionPhase::Idle;
+        if goes_on {
+            self.phase.set(SubscriptionPhase::Active);
+        }
+        goes_on
+    }
+
+    /// Whether the store looks for the value right now, and tells what becomes of it itself.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn is_asked(&self) -> bool {
+        self.phase.get() == SubscriptionPhase::CreatingQuiet
     }
 
     pub(super) fn publishes(&self) -> bool {

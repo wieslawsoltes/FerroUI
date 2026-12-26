@@ -566,7 +566,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
         Self::parent_constructed(this);
 
         // Disable transitions until we're added to the visual tree.
-        this.disable_transitions();
+        this.start_without_transitions();
     }
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

@@ -103,7 +103,7 @@ pub(crate) fn what_dotnet_does_in_the_memory_is_what_ferroui_has() {
                     4 => assert!(ferro_avalonia_slot_write(element.at(), of.address, of.kind, address, 0, std::ptr::null_mut()) >= 0),
                     5 => assert!(ferro_avalonia_slot_clear(element.at(), of.address, std::ptr::null_mut()) >= 0),
                     6 => {
-                        let source = ferro_avalonia_store_open(element.at(), of.address, of.kind, BindingPriority::Style as i32);
+                        let source = ferro_avalonia_store_open(element.at(), of.address, of.kind, BindingPriority::Style as i32, &Form::default());
                         assert!(ferro_avalonia_store_next(source, 2, address, std::ptr::null_mut()) >= 0);
                         sources.push(source);
                     }

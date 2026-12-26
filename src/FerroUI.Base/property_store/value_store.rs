@@ -2370,9 +2370,15 @@ impl ValueStore {
     /// frame is asked when it is on.
     #[cfg(feature = "language-binding")]
     pub(super) fn on_unasked_value_changed(&self, owner: &FerroObject, property: &'static FerroProperty, priority: BindingPriority) {
-        if let Some(existing) = self.get_rare_effective_value(property).filter(|existing| priority <= existing.base_priority()) {
+        if let Some(existing) = self.below_animation(property, priority) {
             self.reevaluate_effective_value(owner, property, Some(existing), None, false);
         }
+    }
+
+    /// The value of a property where one of this priority would be seen, if there were no animation.
+    #[cfg(feature = "language-binding")]
+    pub(super) fn below_animation(&self, property: &'static FerroProperty, priority: BindingPriority) -> Option<EffectiveValueRef> {
+        self.get_rare_effective_value(property).filter(|existing| priority <= existing.base_priority())
     }
 
     /// A value that a source gives, where the property has none. Nobody asks whether the frame is on: a source that

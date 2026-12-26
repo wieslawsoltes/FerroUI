@@ -1178,6 +1178,115 @@ internal static partial class Program
         public void Give(object? value) { foreach (var observer in _observers.ToArray()) observer.OnNext(value); }
     }
 
+    /// <summary>Has a value for whoever listens, and says how many do.</summary>
+    private sealed class Held<T>(T value) : IObservable<T>
+    {
+        private readonly List<IObserver<T>> _observers = [];
+        public int Count => _observers.Count;
+        public T Value { get; set { field = value; foreach (var observer in _observers.ToArray()) observer.OnNext(value); } } = value;
+
+        public IDisposable Subscribe(IObserver<T> observer)
+        {
+            _observers.Add(observer);
+            observer.OnNext(Value);
+            return new Left(() => _observers.Remove(observer));
+        }
+
+        private sealed class Left(Action then) : IDisposable { public void Dispose() => then(); }
+    }
+
+    /// <summary>A source at a priority is followed while no value of the same or a stronger one hides its own, and again when that goes, whatever gives it.</summary>
+    private static void TestHiddenSourcesRest()
+    {
+        Rest(new Border(), Layoutable.WidthProperty, 10, 11, 20);
+        Rest(new Border(), Layoutable.HorizontalAlignmentProperty, HorizontalAlignment.Left, HorizontalAlignment.Right, HorizontalAlignment.Center);
+        Rest(new Border(), Border.BackgroundProperty, Brushes.Red, new SolidColorBrush(Colors.Green), Brushes.Blue);
+        Rest(new Border(), Control.TagProperty, "one", new object(), 3);
+        Rest(new TextBlock(), TextBlock.TextProperty, "one", "two", "three");
+        Rest(new Border(), Decorator.ChildProperty, new Border(), new TextBlock(), new Canvas());
+
+        // Its first value, which comes before there is a subscription, may already bring one that hides it.
+        var (held, hidden) = (new Held<double>(10), new Border());
+        IDisposable? stronger = null;
+        hidden.PropertyChanged += (_, e) => { if (e.Property == Layoutable.WidthProperty && e.NewValue is 10d) stronger ??= hidden.SetValue(Layoutable.WidthProperty, 20, BindingPriority.StyleTrigger); };
+        using (hidden.Bind(Layoutable.WidthProperty, held, BindingPriority.Style))
+        {
+            Assert(hidden.Width == 20 && held.Count == 0, $"Nobody follows what its own value hid: {hidden.Width}, {held.Count}");
+            stronger!.Dispose();
+            Assert(hidden.Width == 10 && held.Count == 1, $"It is followed once: {hidden.Width}, {held.Count}");
+        }
+        Assert(held.Count == 0, $"And not after its end: {held.Count}");
+
+        // The same for a binding, which listens to its source.
+        var (model, border) = (new BoundModel { Width = 10 }, new Border());
+        using (border.Bind(Layoutable.WidthProperty, new Binding(nameof(BoundModel.Width)) { Source = model, Priority = BindingPriority.Style }))
+        {
+            Assert(border.Width == 10 && model.IsHeard, $"The binding gives its value: {border.Width}, {model.IsHeard}");
+            using (border.SetValue(Layoutable.WidthProperty, 20, BindingPriority.StyleTrigger))
+            {
+                Assert(border.Width == 20 && !model.IsHeard, $"A stronger value hides it: {border.Width}, {model.IsHeard}");
+                model.Width = 30;
+            }
+            Assert(border.Width == 30 && model.IsHeard, $"It gives the value there is by now: {border.Width}, {model.IsHeard}");
+            model.Width = 40;
+            Assert(border.Width == 40, $"And the next one: {border.Width}");
+        }
+        Assert(double.IsNaN(border.Width) && !model.IsHeard, $"The binding ended: {border.Width}, {model.IsHeard}");
+
+        // Of several that follow one model each comes and goes by itself, and the model is heard as long as one does.
+        var some = Enumerable.Range(0, 4).Select(_ => new Border()).ToArray();
+        foreach (var one in some) one.Bind(Layoutable.WidthProperty, new Binding(nameof(BoundModel.Width)) { Source = model, Priority = BindingPriority.Style });
+        for (int hid = 0; hid < 1 << some.Length; hid++)
+        {
+            var over = some.Where((_, i) => (hid >> i & 1) != 0).Select(one => one.SetValue(Layoutable.WidthProperty, 20, BindingPriority.StyleTrigger)!).ToArray();
+            model.Width = 50 + hid;
+            Assert(some.Select((one, i) => one.Width == ((hid >> i & 1) != 0 ? 20 : 50 + hid)).All(static isRight => isRight) && model.IsHeard == (over.Length < some.Length),
+                $"{hid} hidden: {string.Join(", ", some.Select(static one => one.Width))}, {model.IsHeard}");
+            foreach (var value in over) value.Dispose();
+            Assert(some.All(one => one.Width == 50 + hid) && model.IsHeard, $"{hid} came again: {string.Join(", ", some.Select(static one => one.Width))}, {model.IsHeard}");
+        }
+
+        static void Rest<T>(Control control, StyledProperty<T> property, T one, T another, T other)
+        {
+            var (first, second, start) = (new Held<T>(one), new Held<T>(other), control.GetValue(property));
+            var changes = new List<object?>();
+            control.PropertyChanged += (_, e) => { if (e.Property == property) changes.Add(e.NewValue); };
+            var following = control.Bind(property, first, BindingPriority.Style);
+            Is("the first", one, 1, 0);
+            var hiding = control.Bind(property, second, BindingPriority.Style);
+            Is("another one of the same priority", other, 0, 1);
+            first.Value = another;
+            Is("nobody follows the first", other, 0, 1);
+            hiding.Dispose();
+            Is("the second ended", another, 1, 0);
+            hiding = control.SetValue(property, other, BindingPriority.StyleTrigger)!;
+            Is("a stronger value", other, 0, 0);
+            hiding.Dispose();
+            Is("the stronger value went", another, 1, 0);
+            following.Dispose();
+            Is("the first ended", start, 0, 0);
+            Assert(changes.SequenceEqual([one, other, another, other, another, start]), $"{property}: each change is told once: {string.Join(", ", changes)}");
+
+            // One that comes below a local value waits until that goes. One below an animation has the value the property has without it.
+            control.SetValue(property, one);
+            following = control.Bind(property, second, BindingPriority.Style);
+            Is("below a local value", one, 0, 0);
+            control.ClearValue(property);
+            Is("the local value went", other, 0, 1);
+            var animation = control.SetValue(property, one, BindingPriority.Animation)!;
+            Is("an animation", one, 0, 1);
+            second.Value = another;
+            Assert(Equals(control.GetBaseValue(property), new Optional<T>(another)), $"{property}: below the animation is {control.GetBaseValue(property)}");
+            animation.Dispose();
+            Is("the animation ended", another, 0, 1);
+            following.Dispose();
+            Is("all ended", start, 0, 0);
+
+            void Is(string when, T value, int ofFirst, int ofSecond)
+                => Assert(Equals(control.GetValue(property), value) && (first.Count, second.Count) == (ofFirst, ofSecond), $"{property}, {when}: {control.GetValue(property)} and not {value}, {first.Count} and {second.Count} follow");
+        }
+    }
+
     private class Branch : Panel
     {
         public global::Avalonia.Collections.IAvaloniaList<ILogical> Logical => LogicalChildren;
@@ -1349,6 +1458,19 @@ internal static partial class Program
             Dispatcher.UIThread.RunJobs();
         }
         Assert(orphan.Parent is null && orphan.GetVisualParent() is null && !orphan.GetVisualAncestors().Any(), "A parent that is gone is above nobody");
+
+        // Another thread is refused, however often it asks, and leaves nothing in the element.
+        var (asked, refused) = (new Border(), 0);
+        places[0].Children.Add(asked);
+        var asking = new System.Threading.Thread(() =>
+        {
+            for (int i = 0; i < 6; i++) try { _ = i % 2 == 0 ? asked.Parent : asked.GetVisualParent(); } catch (InvalidOperationException) { refused++; }
+        });
+        asking.Start();
+        asking.Join();
+        places[0].Children.Remove(asked);
+        places[1].Children.Add(asked);
+        Assert(refused == 6 && asked.Parent == places[1] && asked.GetVisualParent() == places[1], $"Another thread asked, and {refused} of 6 times was refused");
 
         static IEnumerable<Visual> Below(Branch branch)
         {

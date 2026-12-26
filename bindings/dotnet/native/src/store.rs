@@ -10,7 +10,7 @@ use crate::changes::Answers;
 use crate::managed::{leaf, managed_of, original, peer_data};
 use crate::managed_events::MEMBER_VISUAL_CONCERNS;
 use crate::managed_input::asked_with;
-use crate::managed_object::{Beside, ManagedObject};
+use crate::managed_object::{Beside, Form, ManagedObject};
 use crate::managed_reports::given_back;
 use crate::managed_resources::managed_object;
 use crate::managed_trees::is_of_net;
@@ -45,8 +45,8 @@ pub(crate) trait Takes {
 /// A source of values in the table.
 enum Entry {
     /// The store of an object has it: what the store has dropped, with the object or because it ended, is gone. `kind` is that of the values, and
-    /// `before` the box of an earlier one, for the next.
-    Given { values: GivenValues, kind: u32, before: Option<BoxedValue> },
+    /// `before` the box of an earlier one, for the next. `from` is the object of .NET that has the values, none for a single one.
+    Given { values: GivenValues, kind: u32, before: Option<BoxedValue>, from: Form },
     /// The table has it: what takes the next value, and what ends it.
     Kept { next: Rc<dyn Takes>, lease: Rc<dyn IDisposable> },
 }
@@ -885,23 +885,38 @@ pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObjec
 }
 
 /// Opens a source of values of a property at a priority other than that of local values: an observable, a binding or one value of .NET. Its number
-/// until [`ferro_avalonia_store_end`], 0 for a failure. UI thread only.
+/// until [`ferro_avalonia_store_end`], 0 for a failure. `from` is what .NET has the values from, which is asked for them when the store wants them, and
+/// told when it does not any more ([`KeptCalls::go`](crate::managed_styles::KeptCalls)): below 0 where it does not want them yet. No object for
+/// a single value. UI thread only.
 ///
 /// # Safety
-/// The addresses are those of an object and a property of FerroUI, whose values have the type of `kind`.
+/// The addresses are those of an object and a property of FerroUI, whose values have the type of `kind`; `from` is that of a form.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32) -> i64 {
+pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32, from: *const Form) -> i64 {
     let Some(priority) = priority_of(priority) else { return 0 };
     // SAFETY: the caller's.
-    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    let (object, property, from): (&FerroObject, &'static FerroProperty, Form) = unsafe { (&*object, &*property, *from) };
     if !is_of_kind(property, kind) {
         return 0;
     }
     let mut opened = None;
     let status = call(|| opened = GivenValues::new(object, property, priority));
-    match opened {
-        Some(values) if status == FERRO_OK => keep(Entry::Given { values, kind, before: None }),
-        _ => 0,
+    let Some(values) = opened.filter(|_| status == FERRO_OK) else { return 0 };
+    let there = values.there();
+    let number = keep(Entry::Given { values, kind, before: None, from });
+    let waits = from.number != 0 && there.is_some_and(|there| !there.follow(number));
+    if waits { -number } else { number }
+}
+
+/// The store wants the values of a source from now on, which gives the one there is before this ends ([`ferro_avalonia_store_next`]), or it does not any
+/// more.
+pub(crate) fn ask(number: i64, is_wanted: bool) {
+    let from = SOURCES.with(|sources| match sources.borrow_mut().place(number)?.1.as_ref()? {
+        Entry::Given { from, .. } => Some(*from),
+        Entry::Kept { .. } => None,
+    });
+    if let Some(from) = from {
+        crate::managed_styles::go(&from, is_wanted);
     }
 }
 
@@ -924,7 +939,7 @@ pub(crate) fn given<T>(state: i32, value: T) -> Option<BindingValue<T>> {
 #[no_mangle]
 pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, value: *const c_void, told: *mut u64) -> FerroStatus {
     let next = SOURCES.with(|sources| match sources.borrow_mut().place(number)?.1.as_mut()? {
-        Entry::Given { values, kind, before } => Some(Next::Given(values.there()?, *kind, before.take())),
+        Entry::Given { values, kind, before, .. } => Some(Next::Given(values.there()?, *kind, before.take())),
         Entry::Kept { next, .. } => Some(Next::Kept(next.clone())),
     });
     let status = match next {
@@ -932,7 +947,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
         None => return 1,
         Some(Next::Kept(next)) => call(|| next.take(given(state, value))),
         Some(Next::Given(there, kind, mut before)) => {
-            let status = settled(there.object(), there.property(), true, told, || {
+            let mut write = || {
                 call(|| match state {
                     0 => drop(there.give(None)),
                     1 => {}
@@ -940,7 +955,9 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
                     2 => before = there.give(unsafe { take_into(there.property(), kind, value, before.take()) }),
                     _ => there.end(),
                 })
-            });
+            };
+            // The value the store looks for right now changes nothing yet.
+            let status = if there.is_asked() { write() } else { settled(there.object(), there.property(), true, told, write) };
             if is_plain(kind) {
                 SOURCES.with(|sources| {
                     if let Some((_, Some(Entry::Given { before: place, .. }))) = sources.borrow_mut().place(number) {
