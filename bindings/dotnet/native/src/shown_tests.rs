@@ -700,6 +700,7 @@ fn who_hears_in_ferro_hears_a_write_once(calls: &ManagedCallbacks, foreground: &
     let calls = ManagedCallbacks { value_changed: hear_and_send_on, ..*calls };
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let mut wrong: Vec<String> = Vec::new();
     for (who, case) in ["a class", "a handler", "a style", "a binding", "a transition"].into_iter().flat_map(|who| (0..4).map(move |case| (who, case))) {
         let [is_inherited, is_heard] = [1, 2].map(|bit| case & bit == 0);
         IS_INHERITED.set(is_inherited);
@@ -756,10 +757,14 @@ fn who_hears_in_ferro_hears_a_write_once(calls: &ManagedCallbacks, foreground: &
             let half = |value: Value| if value == 10 { 50 } else { 100 };
             let should = [if who == "a style" { [half(before), half(after)] } else { [drawn_before, drawn_after] }];
             let is_change = should[0][0] != should[0][1];
-            assert_eq!(noted.take(), &should[..usize::from(is_change)], "{who}, {case}, step {step}");
+            let has_noted = noted.take();
+            if has_noted != should[..usize::from(is_change)] {
+                wrong.push(format!("{who}, {case}, step {step}: {has_noted:?}, not {:?}", &should[..usize::from(is_change)]));
+            }
             let told = TOLD_OF.take().into_iter().filter(|(at, _)| *at == 0).collect::<Vec<_>>();
-            assert_eq!(told, &[(0, [before, after, after])][..usize::from(is_heard && before != after)], "{who}, {case}, step {step}, in .NET");
-            assert_eq!([shows_now(one), draws_now(one)], [after; 2], "{who}, {case}, step {step}");
+            if told != [(0, [before, after, after])][..usize::from(is_heard && before != after)] || [shows_now(one), draws_now(one)] != [after; 2] {
+                wrong.push(format!("{who}, {case}, step {step}, from {before} to {after}: told {told:?}, shows {}, draws {}", shows_now(one), draws_now(one)));
+            }
             (before, drawn_before) = (after, drawn_after);
         }
         drop((hears, bound));
@@ -767,6 +772,7 @@ fn who_hears_in_ferro_hears_a_write_once(calls: &ManagedCallbacks, foreground: &
         elements.iter().for_each(Element::release);
     }
     IS_INHERITED.set(true);
+    assert!(wrong.is_empty(), "{} are wrong:\n{}", wrong.len(), wrong.join("\n"));
 }
 
 /// Both properties end with one value and one kind, those of a program with one property: for every state before a write, each value and kind that
