@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Animation;
@@ -1576,6 +1577,81 @@ internal static partial class Program
         long ofButton = ToTheFirst(0, static page => page.Children[20]) - ToTheFirst(0, static page => page.Children[20]);
         long ofPage = ToTheFirst(20, static page => page) - ToTheFirst(20, static page => page);
         Assert(ofButton > 0 && ofPage <= ofButton * 5 / 4, $"A way makes what it came to: {ofPage} bytes from the page, {ofButton} from the button");
+        window.Close();
+        TestAnObjectThatIsNotMade();
+        TestWhatAPartMakes();
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.StaticMethod, Name = "Take")]
+    private static extern object? TakeOne([UnsafeAccessorType("Avalonia.FerroObjects, Avalonia.Base")] object? none, nint place, Func<object>? make, ReadOnlySpan<(AvaloniaObject, uint, uint)> way, bool isVisual, int room);
+
+    private static unsafe nint PartOf(Button button) => FerroTrees.Child(FerroTrees.VisualChildren((nint)FerroImports.ObjectAddress(button.FerroHandle)), 0);
+
+    /// <summary>A part whose constructor makes objects, some of which have a list.</summary>
+    private sealed class PartWithGroups : ContentPresenter
+    {
+        public readonly GeometryGroup Group;
+        public readonly Border Around;
+
+        public PartWithGroups()
+        {
+            Group = new GeometryGroup { Children = { new RectangleGeometry(new Rect(0, 0, 3, 4)) } };
+            Around = new Border { Width = 7, Background = new LinearGradientBrush { GradientStops = { new GradientStop(Colors.Red, 0) } } };
+        }
+    }
+
+    /// <summary>The object of an element FerroUI made has the parts FerroUI has for it. What its constructor makes is new, and has the empty lists each new one has.</summary>
+    private static void TestWhatAPartMakes()
+    {
+        var button = new Button { Content = "One" };
+        var window = new Window { Width = 100, Height = 200, Content = button };
+        window.Show();
+        window.UpdateLayout();
+        var part = TakeOne(null, PartOf(button), static () => new PartWithGroups(), default, false, 1) as PartWithGroups;
+        Assert(part?.GetVisualParent() == button && part.Content is "One", "The part has its element");
+        Assert(part is { Group.Children: [RectangleGeometry { Rect.Width: 3 }], Around: { Width: 7, Background: LinearGradientBrush { GradientStops: [{ Color: var color }] } } } && color == Colors.Red, "What it made has its own parts");
+        Assert(part!.Around.GetVisualParent() is null, "And is in no tree");
+        window.Close();
+    }
+
+    /// <summary>What makes the object of an element FerroUI made may throw, before that has its element or after. What is made next is an object of its own, also where another one is
+    /// being made around it, and the element gets its object when it is asked for again.</summary>
+    private static unsafe void TestAnObjectThatIsNotMade()
+    {
+        static bool Throws(nint part, Func<object> make)
+        {
+            try { TakeOne(null, part, make, default, false, 1); }
+            catch (InvalidOperationException) { return true; }
+            return false;
+        }
+
+        // One that takes over what FerroUI has for another has its size and parent, and makes no list.
+        static bool IsItsOwn() => new Border { Width = 7 } is { Width: 7, Parent: null } border && border.GetVisualParent() is null && new GeometryGroup().Children is { Count: 0 };
+
+        Func<object>[] refused = [static () => throw new InvalidOperationException("before"), static () => { _ = new ContentPresenter(); throw new InvalidOperationException("after"); }];
+        Button[] buttons = [new() { Content = "One" }, new() { Content = "Two" }, new() { Content = "Three" }, new() { Content = "Four" }];
+        var panel = new StackPanel();
+        panel.Children.AddRange(buttons);
+        var window = new Window { Width = 100, Height = 200, Content = panel };
+        window.Show();
+        window.UpdateLayout();
+        for (int i = 0; i < 2; i++) Assert(Throws(PartOf(buttons[i]), refused[i]) && IsItsOwn(), $"What is made after one that threw is its own, {i}");
+        for (int i = 0; i < 2; i++)
+        {
+            bool isInside = false;
+            var one = TakeOne(null, PartOf(buttons[i + 2]), () =>
+            {
+                isInside = Throws(PartOf(buttons[1 - i]), refused[i]);
+                return new ContentPresenter();
+            }, default, false, 1);
+            Assert(isInside && one is ContentPresenter part && part.GetVisualParent() == buttons[i + 2], $"One that threw while another is made leaves that one its element, {i}");
+            Assert(IsItsOwn(), $"And what is made after both is its own, {i}");
+        }
+        foreach (var button in buttons)
+        {
+            var part = button.GetVisualChildren().Single();
+            Assert(part is ContentPresenter && part.GetVisualParent() == button && part == button.GetVisualChildren().Single(), $"The part of {button.Content} has its object");
+        }
         window.Close();
     }
 

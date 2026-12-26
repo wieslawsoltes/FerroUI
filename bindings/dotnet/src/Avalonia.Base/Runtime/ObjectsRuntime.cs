@@ -43,7 +43,7 @@ namespace Avalonia
         [SkipLocalsInit]
         internal static object? Take(nint place, Func<object>? make = null, ReadOnlySpan<(AvaloniaObject Of, uint Next, uint Version)> way = default, bool isVisual = false, int room = 1)
         {
-            way = way[Math.Max(way.Length - 32, 0)..];
+            way = room == 1 ? default : way[Math.Max(way.Length - 32, 0)..];
             var steps = stackalloc WayStep[32];
             for (int i = 0; i < way.Length; i++) steps[i] = new() { Element = (void*)way[i].Of._address, Next = way[i].Next };
             var made = stackalloc FerroMade[room];
