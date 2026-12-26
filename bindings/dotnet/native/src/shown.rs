@@ -10,10 +10,10 @@ use crate::managed_object::ManagedObject;
 use crate::managed_resources::{managed_object, ValueForm};
 use crate::records::hold as hold_record;
 use crate::slots::{give, Room, OBJECT};
-use crate::store::{back, deliver_all, goes_back, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, GIVEN};
+use crate::store::{back, deliver_all, goes_back, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, Back, GIVEN};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
-use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, may_have_where_current, states_going, told_from, wait_for_state};
+use ferroui_base::language_binding::{boxed_value, current_of, default_value, holders, is_to_come, states_going, told_from, wait_for_state};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, WeakRef};
 use ferroui_capi::FERRO_OK;
 use std::cell::{Cell, RefCell};
@@ -429,7 +429,7 @@ pub(crate) fn is_current(this: &FerroObject, own: &FerroProperty) -> bool {
 /// Whether .NET's property has only a current value (`SetCurrentValue`) of an object, and who gives FerroUI's its value gave it another one: the current one is over
 /// then, as in one property.
 fn is_over(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> bool {
-    may_have_where_current(this, net) && this.value_is_overridden(net) && this.value_priority(net) >= BindingPriority::Inherited && !this.value_is_overridden(own)
+    current_of(this, own, net) == Some(false) && this.value_priority(net) >= BindingPriority::Inherited
 }
 
 /// Whether a change of FerroUI's property concerns the one of .NET beside it: somebody hears what that shows, a class of FerroUI gave it, or its current value is over.
@@ -437,7 +437,9 @@ fn is_over(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroP
 pub(crate) fn concerns_net(this: &FerroObject, own: &'static FerroProperty) -> bool {
     let back = back(own);
     let Some(net) = back.net().map(StyledProperty::as_property) else { return goes_back(this, own, back).is_some() };
-    is_heard(this, net, own) || !is_taking(this, own) && (goes_back(this, own, back).is_some() || is_over(this, net, own))
+    // Only an element with a current value of one of the two has more to ask, but for the values of a class that go back in any case.
+    let is_asked = || matches!(back, Back::Goes(_)) || current_of(this, own, net).is_some();
+    is_heard(this, net, own) || !is_taking(this, own) && is_asked() && (goes_back(this, own, back).is_some() || is_over(this, net, own))
 }
 
 /// FerroUI's property beside one of .NET changed: tells .NET, where somebody hears that one, what it shows now. A change of .NET's own property follows or came

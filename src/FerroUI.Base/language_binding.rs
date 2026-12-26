@@ -1117,11 +1117,11 @@ pub fn is_to_come(object: &FerroObject, property: &FerroProperty) -> bool {
     object.values().is_to_come(property)
 }
 
-/// Whether an object may have a value of a property, and one that was set by `set_current_value`, of this property or of another one. For most objects and
-/// properties the answer is no, which two bits say: the question to ask before those that look for the values.
+/// Which of the two properties a binding has for one thing has a value that was set by `set_current_value`: whether it is the first one, which is asked first.
+/// `None` where neither has, and where the second one has no value at all, so that nothing of it is over or in the way: for most objects two bits say that.
 #[inline]
-pub fn may_have_where_current(object: &FerroObject, property: &FerroProperty) -> bool {
-    object.values().may_have_where_current(property)
+pub fn current_of(object: &FerroObject, first: &FerroProperty, second: &FerroProperty) -> Option<bool> {
+    object.values().current_of(first, second)
 }
 
 /// How many changes of state are told now, each in a handler of the one before.

@@ -20,7 +20,7 @@ use crate::shown::{self, Sides};
 use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, OBJECT, Room};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, default_value, ends_with_binding, is_coerced, may_have_where_current, GivenThere, GivenValue, GivenValues, Hears, Marks};
+use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, current_of, default_value, ends_with_binding, is_coerced, GivenThere, GivenValue, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, Visual, WeakRef};
@@ -302,7 +302,7 @@ pub(crate) fn goes_back(this: &FerroObject, own: &'static FerroProperty, back: B
     match back {
         Back::Goes(net) => Some(net).filter(|net| is_of_net(this) || has_own(this, net.as_property())),
         Back::Over(net) => {
-            let is_over = may_have_where_current(this, net.as_property()) && this.value_is_overridden(own) && has_own(this, net.as_property()) && !is_taking(this, own) && !shown::is_kept(this, own);
+            let is_over = current_of(this, own, net.as_property()) == Some(true) && has_own(this, net.as_property()) && !is_taking(this, own) && !shown::is_kept(this, own);
             is_over.then_some(net)
         }
         Back::Open if is_of_net(this) => {
