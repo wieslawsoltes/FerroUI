@@ -127,6 +127,9 @@ pub use i_stream_geometry_context_impl::IStreamGeometryContextImpl;
 pub use i_stream_geometry_impl::IStreamGeometryImpl;
 pub use i_transformed_geometry_impl::ITransformedGeometryImpl;
 pub use path_geometry_context::PathGeometryContext;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use render_interface_access::has_render_interface;
 pub use render_interface_access::render_interface;
 
 // --- input contracts ---
