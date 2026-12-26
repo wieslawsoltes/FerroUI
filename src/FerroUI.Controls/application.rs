@@ -3,7 +3,7 @@ use crate::templates::{DataTemplates, IDataTemplateHost};
 use crate::IGlobalDataTemplates;
 use ferroui_base::animation::IGlobalClock;
 use ferroui_base::controls::{
-    IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue,
+    resource_answers_version, IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue,
     ResourcesChangedEventArgs,
 };
 use ferroui_base::input::raw::IDragDropDevice;
@@ -603,8 +603,12 @@ impl ApplicationHost {
                     return found;
                 }
                 // Not borrowed while looking: a lookup may load a style include, which notifies.
+                let before = resource_answers_version();
                 let found = self.find_resource(key, theme);
-                self.type_lookups.borrow_mut().entry(id).or_default().push((theme.cloned(), found.clone()));
+                // Nor kept where the next question may have another answer: the resource is being built, or made for each question.
+                if resource_answers_version() == before {
+                    self.type_lookups.borrow_mut().entry(id).or_default().push((theme.cloned(), found.clone()));
+                }
                 found
             }
             ResourceKey::String(_) => self.try_get_string_with_variance(key, theme).map(|(value, _)| value),
@@ -628,13 +632,16 @@ impl ApplicationHost {
             return found;
         }
         // Not borrowed while looking: resolving a deferred resource may notify or touch resources.
+        let before = resource_answers_version();
         let found = self.find_resource_with_variance(key, theme);
-        self.string_lookups
-            .borrow_mut()
-            .entry(name.to_owned())
-            .or_default()
-            .raw
-            .push((theme.cloned(), found.clone()));
+        if resource_answers_version() == before {
+            self.string_lookups
+                .borrow_mut()
+                .entry(name.to_owned())
+                .or_default()
+                .raw
+                .push((theme.cloned(), found.clone()));
+        }
         found
     }
 
@@ -663,15 +670,18 @@ impl ApplicationHost {
             return Some(hit);
         }
 
+        let before = resource_answers_version();
         let (raw_value, inv) = self.try_get_string_with_variance(key, theme)?;
         let value = convert_color_to_brush(raw_value);
         let converted = ferroui_base::controls::convert_for_target(value, target_type);
-        self.string_lookups
-            .borrow_mut()
-            .entry(name.to_owned())
-            .or_default()
-            .cast
-            .push((theme.cloned(), target_id, converted.clone(), inv));
+        if resource_answers_version() == before {
+            self.string_lookups
+                .borrow_mut()
+                .entry(name.to_owned())
+                .or_default()
+                .cast
+                .push((theme.cloned(), target_id, converted.clone(), inv));
+        }
         Some((converted, inv))
     }
 
