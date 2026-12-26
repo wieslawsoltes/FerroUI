@@ -31,7 +31,7 @@ impl ICompositionDrawListVisualExtension for BorderVisualState {
     }
 
     // The border writes its corner radius whenever the property changes, in a tree or not
-    // (`Border::on_property_changed`).
+    // (`Border::on_property_changed`), a presenter whenever it is synchronized, as it is when it is back.
     fn follows_control_out_of_tree(&self) -> bool {
         true
     }

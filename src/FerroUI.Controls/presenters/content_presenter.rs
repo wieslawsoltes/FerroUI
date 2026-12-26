@@ -19,7 +19,7 @@ use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, BoxedValue, CornerRadius, DirectProperty,
     FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Point, Rect, Ref,
     Size, StyledElement, StyledElementImpl, StyledElementImplExt, StyledProperty, Thickness, Vector, Visual,
-    VisualImpl, WeakRef,
+    VisualImpl, VisualImplExt, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -64,13 +64,17 @@ impl VisualImpl for ContentPresenter {
         this: &Self,
         compositor: &Rc<ferroui_base::rendering::composition::Compositor>,
     ) -> ferroui_base::rendering::composition::CompositionDrawListVisual {
-        // Only a presenter that clips with a corner radius has the visual that does so.
-        if !this.clip_to_bounds() || this.corner_radius() == CornerRadius::default() {
-            return ferroui_base::rendering::composition::CompositionDrawListVisual::new(compositor, this);
+        crate::border_visual::CompositionBorderVisual::new(compositor, this).as_draw_list_visual().clone()
+    }
+
+    /// The composition visual cuts with the corners of the moment, whatever it was made for and whenever the presenter got them, as an item of another
+    /// one does. A corner radius asks for no composition visual: one that a presenter gets for something else has the radius from here.
+    fn synchronize_composition_properties(this: &Self) {
+        Self::parent_synchronize_composition_properties(this);
+        if let Some(visual) = this.own_composition_visual() {
+            let corners = if visual.clip_to_bounds() { this.corner_radius() } else { CornerRadius::default() };
+            crate::border_visual::CompositionBorderVisual::set_corner_radius_of(&visual, corners);
         }
-        let border_visual = crate::border_visual::CompositionBorderVisual::new(compositor, this);
-        border_visual.set_corner_radius(this.corner_radius());
-        border_visual.as_draw_list_visual().clone()
     }
 
     fn render(this: &Self, context: &mut DrawingContext) {
@@ -102,7 +106,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
         matches!(
             property.name(),
             "Content" | "ContentTemplate" | "ContentTemplateSelector" | "TemplatedParent" | "UseLayoutRounding"
-                | "BorderThickness" | "CornerRadius"
+                | "BorderThickness"
         )
         .into()
     };
@@ -118,11 +122,6 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for ContentPresenter {
             "Content" | "ContentTemplate" | "ContentTemplateSelector" => this.content_changed(change),
             "TemplatedParent" => this.templated_parent_changed(change),
             "UseLayoutRounding" | "BorderThickness" => this.layout_thickness.set(None),
-            "CornerRadius" => {
-                if let Some(visual) = this.composition_visual() {
-                    crate::border_visual::CompositionBorderVisual::set_corner_radius_of(&visual, this.corner_radius());
-                }
-            }
             _ => {}
         }
     }

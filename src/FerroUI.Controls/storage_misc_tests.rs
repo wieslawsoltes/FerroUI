@@ -9,21 +9,28 @@ use crate::platform::{
     INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle, INativeControlHostImpl,
     IPlatformHandle, IStorageProviderFactory, IX11OptionsToplevelImplFeature, X11NetWmWindowType, X11Properties,
 };
+use crate::presenters::ContentPresenter;
 use crate::primitives::HeaderedContentControl;
 use crate::testing::{CompositorTestServices, MockWindowingPlatform, TestServices, UnitTestApplication};
 use crate::{
-    as_content_control, as_headered, Border, Button, ContentControl, Control, HyperlinkButton, NativeControlHost,
-    TopLevel, UrlOpenedEventArgs, Window,
+    as_content_control, as_headered, Border, Button, ContentControl, Control, ControlImpl, HyperlinkButton, NativeControlHost,
+    Panel, TopLevel, UrlOpenedEventArgs, Window,
 };
-use ferroui_base::input::LocalBoxFuture;
+use ferroui_base::input::{InputElementImpl, LocalBoxFuture};
+use ferroui_base::interactivity::InteractiveImpl;
+use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::platform::storage::{
     FilePickerOpenOptions, ILauncher, IStorageItem, IStorageProvider, NoopStorageProvider,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::server::{OwnDrawing, ServerCompositionDrawListVisual, ServerCompositionVisual};
+use ferroui_base::rendering::composition::{CompositionDrawListVisual, Compositor};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::utilities::UriRef;
-use ferroui_base::{BoxedValue, CornerRadius, FerroLocator, Rect, Ref, Size};
+use ferroui_base::{
+    ferro_class, ferro_impl_classes, instantiate, BoxedValue, CornerRadius, FerroLocator, FerroObjectImpl, FerroObjectImplExt, FerroPropertyChangedEventArgs,
+    Rect, Ref, Size, StyledElementImpl, VisualImpl, VisualImplExt,
+};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -694,6 +701,206 @@ fn border_composition_visual_sends_the_corner_radius_to_the_server() {
     services.run_jobs();
     let server = visual.compositor().server().get::<ServerCompositionVisual>(visual.server()).unwrap();
     assert!(server.content_as::<ServerBorderVisual>().is_none());
+
+    window.close();
+}
+
+/// A presenter as it was: a corner radius that it is given in a tree makes it a composition visual, and one that clips with corners has one. That one cuts with
+/// corners only where the presenter had them when it was made.
+#[repr(C)]
+struct AskingPresenter {
+    base: ContentPresenter,
+}
+
+ferro_class!(AskingPresenter: ContentPresenter);
+ferro_impl_classes!(AskingPresenter: StyledElementImpl, LayoutableImpl, InteractiveImpl, InputElementImpl, ControlImpl);
+
+impl AskingPresenter {
+    fn new() -> Ref<Self> {
+        instantiate(Self { base: ContentPresenter::construct() })
+    }
+}
+
+impl VisualImpl for AskingPresenter {
+    fn requires_composition_visual(this: &Self) -> bool {
+        this.clip_to_bounds() && this.corner_radius() != CornerRadius::default()
+    }
+
+    fn create_composition_visual(this: &Self, compositor: &Rc<Compositor>) -> CompositionDrawListVisual {
+        if Self::requires_composition_visual(this) {
+            Self::parent_create_composition_visual(this, compositor)
+        } else {
+            CompositionDrawListVisual::new(compositor, this)
+        }
+    }
+}
+
+impl FerroObjectImpl for AskingPresenter {
+    fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
+        Self::parent_on_property_changed(this, change);
+        if change.property().name() == "CornerRadius" {
+            this.composition_visual();
+        }
+    }
+}
+
+/// After any changes, in a tree or in none, the composition visual of a presenter cuts with the corners it has now. It has one where one without corners has one
+/// that went through the same, and nowhere else. One that asks for it for its corners has more of them, and some of those cut with other corners.
+#[test]
+fn a_content_presenter_cuts_with_the_corners_it_has_after_any_changes() {
+    let services = CompositorTestServices::start(TestServices::styled_window());
+    let window_impl = MockWindowingPlatform::create_window_mock();
+    services.setup(&window_impl);
+    let window = Window::with_impl(window_impl);
+    let panel = Panel::new();
+    window.set_content(Some(Control::boxed(panel.clone())));
+    window.show();
+    services.run_jobs();
+
+    // What the composition visual of a presenter cuts with on the server; `None` without one.
+    let cut = |presenter: &ContentPresenter| {
+        let visual = presenter.own_composition_visual()?;
+        let server = visual.compositor().server().get::<ServerCompositionVisual>(visual.server()).expect("the server has it after the batch");
+        let corners = server.content_as::<ServerBorderVisual>().map_or(CornerRadius::default(), ServerBorderVisual::corner_radius);
+        Some(server.clip_to_bounds().then_some(corners))
+    };
+
+    let (mut items, mut others) = (0, 0);
+    // As many as usual, or `FERROUI_TEST_SEEDS` times as many.
+    let times = std::env::var("FERROUI_TEST_SEEDS").map_or(1, |times| times.parse::<u64>().expect("a number"));
+    for seed in 1..=300 * times {
+        let mut dice = seed;
+        let mut below = |count: usize| {
+            dice = dice.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (dice >> 33) as usize % count
+        };
+        let (target, asking) = (ContentPresenter::new(), AskingPresenter::new());
+        let plain = ContentPresenter::new();
+        let all = [target.clone(), asking.clone().upcast::<ContentPresenter>(), plain.clone()];
+        all.iter().for_each(|presenter| panel.children().add(presenter));
+        let mut changes = Vec::new();
+        for _ in 0..12 {
+            let change = (below(7), below(3));
+            changes.push(change);
+            for presenter in &all {
+                match change {
+                    (0 | 1, _) => presenter.set_clip_to_bounds(!presenter.clip_to_bounds()),
+                    (2 | 3, _) if *presenter == plain => {}
+                    (2 | 3, radius) => presenter.set_corner_radius(CornerRadius::uniform(radius as f64 * 4.0)),
+                    (4, _) => presenter.set_opacity(1.5 - presenter.opacity()),
+                    (5, 0) => {
+                        presenter.composition_visual();
+                    }
+                    (5, _) if presenter.is_attached_to_visual_tree() => {
+                        panel.children().remove(presenter);
+                    }
+                    (5, _) => panel.children().add(presenter),
+                    _ => {}
+                }
+            }
+            if change.0 != 6 {
+                continue;
+            }
+            services.run_jobs();
+            if !target.is_attached_to_visual_tree() {
+                continue;
+            }
+            let wanted = target.clip_to_bounds().then(|| target.corner_radius());
+            let (ours, theirs) = (cut(&target), cut(&asking));
+            assert!(ours.is_none_or(|cut| cut == wanted), "{ours:?}, not {wanted:?}: seed {seed}, {changes:?}");
+            assert_eq!(ours.is_some(), plain.own_composition_visual().is_some(), "a composition visual for corners: seed {seed}, {changes:?}");
+            items += usize::from(ours.is_none() && theirs.is_some());
+            others += usize::from(theirs.is_some_and(|cut| cut != wanted));
+        }
+        panel.children().clear();
+    }
+    // Of 300 seeds 75 and 52.
+    assert!(items > 30 && others > 20, "the changes make no difference: {items}, {others}");
+
+    window.close();
+}
+
+/// What the content of a presenter hears when the presenter leaves and loses its corners, or hands it to another one in the middle of that: the same in the
+/// same order as from a presenter that asks for a composition visual. The content is whole where it ends up.
+#[test]
+fn the_content_of_a_presenter_hears_the_same_as_from_one_that_asks_for_a_composition_visual() {
+    let services = CompositorTestServices::start(TestServices::styled_window());
+    let window_impl = MockWindowingPlatform::create_window_mock();
+    services.setup(&window_impl);
+    let window = Window::with_impl(window_impl);
+    let panel = Panel::new();
+    window.set_content(Some(Control::boxed(panel.clone())));
+    window.show();
+    services.run_jobs();
+
+    let life = |is_asking: bool| {
+        let make = || if is_asking { AskingPresenter::new().upcast::<ContentPresenter>() } else { ContentPresenter::new() };
+        let (first, second) = (make(), make());
+        for presenter in [&first, &second] {
+            presenter.set_clip_to_bounds(true);
+            panel.children().add(presenter);
+        }
+        let (content, inner) = (Border::new(), Border::new());
+        inner.set_width(20.0);
+        inner.set_height(10.0);
+        content.set_child(&inner);
+        first.set_content(Some(Control::boxed(content.clone())));
+        services.run_jobs();
+
+        let told = Rc::new(RefCell::new(Vec::new()));
+        let mut held = Vec::new();
+        for (name, element) in [("content", &content), ("inner", &inner)] {
+            let tell = |what: &'static str| {
+                let told = told.clone();
+                move || told.borrow_mut().push(format!("{name}: {what}"))
+            };
+            let (left, came) = (tell("left the visual tree"), tell("came to a visual tree"));
+            held.push(element.detached_from_visual_tree(move |_| left()));
+            held.push(element.attached_to_visual_tree(move |_| came()));
+            let (left, came) = (tell("left the logical tree"), tell("came to a logical tree"));
+            held.push(element.detached_from_logical_tree(move |_| left()));
+            held.push(element.attached_to_logical_tree(move |_| came()));
+            let resources = tell("resources changed");
+            held.push(element.resources_changed(move |_| resources()));
+            let told = told.clone();
+            held.push(element.property_changed(move |change| told.borrow_mut().push(format!("{name}: {}", change.property().name()))));
+        }
+        // As a button does whose theme gives it the corners.
+        let corners = first.clone();
+        held.push(first.detached_from_logical_tree(move |_| corners.set_corner_radius(CornerRadius::default())));
+        for hands_over in [false, true] {
+            first.set_corner_radius(CornerRadius::uniform(4.0));
+            services.run_jobs();
+            if hands_over {
+                let (from, to, given) = (first.clone(), second.clone(), content.clone());
+                held.push(first.detached_from_visual_tree(move |_| {
+                    from.set_content(None);
+                    to.set_content(Some(Control::boxed(given.clone())));
+                }));
+            }
+            told.borrow_mut().push(format!("the presenter leaves, hands over: {hands_over}"));
+            panel.children().remove(&first);
+            services.run_jobs();
+            let shown_by = if hands_over { &second } else { &first };
+            assert!(shown_by.child().is_some_and(|child| child == content.clone().upcast::<Control>()));
+            assert!(content.visual_parent().is_some_and(|parent| parent == shown_by.clone().upcast::<ferroui_base::Visual>()));
+            for element in [&content, &inner] {
+                assert_eq!((element.is_attached_to_visual_tree(), element.is_attached_to_logical_tree()), (hands_over, hands_over));
+                assert!(!hands_over || element.is_measure_valid() && element.is_arrange_valid() && element.bounds().width > 0.0);
+            }
+            if !hands_over {
+                panel.children().add(&first);
+                services.run_jobs();
+            }
+        }
+        held.clear();
+        panel.children().clear();
+        services.run_jobs();
+        told.take()
+    };
+    let (asking, ours) = (life(true), life(false));
+    assert!(ours.iter().filter(|line| line.ends_with("left the logical tree")).count() >= 4, "{ours:?}");
+    assert_eq!(ours, asking);
 
     window.close();
 }

@@ -12426,3 +12426,22 @@ An effect that ended was looked for five times, each time with a borrow of its o
 Instructions, on an M1, together with the two steps before this one, main / after: 1,000 rows that leave 977,169 / 953,599 in a test program, which unwinds, and 965,332 / 903,297 as it ships; 4,000 rows 3,909,697 / 3,814,127 and 3,884,260 / 3,646,479. The time was 48.5 / 52.2 microseconds for 1,000 rows in the test program and 47.7 / 48.6 as it ships.
 
 Tests: `an_effect_that_ends_is_looked_for_twice`, `what_a_node_holds_may_use_signals_as_it_is_released`, `a_handle_does_not_answer_for_the_signal_that_has_its_place_now`, `an_effect_in_the_place_of_one_that_waited_runs_for_itself`.
+
+### 9.r8-controls-15 A corner radius makes no composition visual
+
+A content presenter wrote its corner radius to its composition visual whenever it changed, and asked for that visual in the way that makes one where there is none (section 9.41). When a button leaves its window, its resources
+are not found any more and the radius goes back to 0: the presenter got a composition visual, was placed among those around it, and lost it a moment later when it left the visual tree. That was the larger part of what a button
+that leaves a window costs more than one that leaves a tree without a compositor. The same visual stayed with a presenter whose radius changed while it was shown.
+
+The radius is written where the other properties of the presenter are written to its composition visual, if it has one (`synchronize_composition_properties`). Where the presenter clips and has none, its clip is an item with the
+corners, as section 9.115 says. A composition visual that was made for something else cuts with the corners of the moment: one that was made before the presenter clipped or had a radius was a visual without corners for good. So each
+composition visual of a presenter can have corners now. One that has none is for the compositor the draw list visual it wraps: its pixels are moved when it is scrolled, and it is not drawn again for another size
+(sections 9.131 and 9.152).
+
+What a program can see: `Visual::has_composition_visual` says that such a presenter has none, a class derived from the presenter that overrides `create_composition_visual` is not called for a corner radius, and a renderer
+of a program is not told of a visual that was made for one. Who asks for the composition visual of a presenter gets it as before. In the original each visual has one from the beginning.
+
+Counted once, on an M1, together with `BorderVisual`'s answer about its class, before / after: a Button that leaves a window 37,268 / 23,624 instructions and 22.4 / 4.2 blocks, a page of 1,000 elements 9.1 % fewer instructions, 4.7 % with the frame that follows. The frames of the scenes are not counted yet.
+
+Tests: `a_content_presenter_cuts_with_the_corners_it_has_after_any_changes` (random changes of the clip, the radius, the opacity and the place, beside a presenter that asks as before),
+`a_presenter_shows_its_corners_after_any_changes` (the pixels, beside those of a new window).
