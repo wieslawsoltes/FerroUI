@@ -11793,6 +11793,69 @@ Test: `a_value_of_the_type_of_the_target_asks_for_no_culture` counts the culture
 
 A two way binding of a template still costs more than on main. That part is not in this change.
 
+### 9.r8-frame-14 A question about a visual clones nothing
+
+The passes of a frame ask many things of each visual they come to: whether it has an effect, a mask, a clip, a cache, an adorner, a parent. Such a property is an optional handle, and its read gives a clone of it. In 65 places the clone was made
+only to see whether there is one, and dropped at once: the handle was taken out of its cell, counted up, put back and counted down again, for an effect, a backdrop effect and a clip with two atomic operations.
+
+- **A question of its own.** The generator of the composition properties writes `has_<property>` for each optional property that something asks about. It looks at the cell alone. For the properties that nearly no visual sets it is one test of the
+  pointer to their block, and the same test for all that are asked one after another. The list is in the generator (`QUESTIONS`), and the functions are of the crate: a public function of a block would be an export of the C ABI, too.
+- **A read where the value is.** Where the value is needed, the generator writes `with_<property>`, which lends it to a function. The padding of an effect, the bounds of a clip, the id of the target and the flags of the parent are read so.
+- **The visuals above are told in a loop.** A change is told to the parent, and to the ones above as far as that is new to them. The parent is asked where it lies, and only one that did not know yet costs a handle, for the way up from there. It is no
+  call inside a call, so the depth of a tree is not limited by the stack of the render thread, which is 1 MB.
+- **The walk knows the parent.** The update pass read the parent of each visual it left. The walk comes from the parent, and hands it over. It holds a handle only of a visual whose children it visits; for all others the list of the children holds
+  it.
+- **The visual that is drawn is a pointer.** Each drawn visual was put on a list of its thread and taken off again, twice, for the few brushes that ask which visual shows them. The thread keeps a pointer for the time the visual is borrowed, and
+  makes a handle when it is asked for one.
+- **The pass over covered visuals asks for a class once.** It compared the class of the content up to seven times with one virtual call each, and asked what keeps a visual from covering others once for its children and once more for itself. Both are
+  one answer.
+
+Instructions of a frame, before (`cc538075a1`) and after (the same state with this change, `a64e439dfd`, the code of this commit), on an Apple M3, 240 frames, the middle of two rounds in turns, the ninth harness. Without a surface the
+render thread does the work of the composition alone; on Metal it draws, too:
+
+| Scene | Render thread, no surface | | Render thread, Metal | UI thread |
+|---|---:|---:|---:|---:|
+| `cards` | 9 740 200 / 9 642 264 | 1.010x | 1.003x | 1.003x |
+| `deep` | 656 032 / 646 024 | 1.015x | 1.002x | 0.999x |
+| `grow` | 247 668 / 245 054 | 1.011x | 0.998x | 0.997x |
+| `items` | 8 502 949 / 8 305 530 | 1.024x | 1.004x | 1.001x |
+| `lines` | 7 783 672 / 7 762 853 | 1.003x | 0.996x | 1.003x |
+| `list` | 117 534 / 113 706 | 1.034x | 1.007x | 1.004x |
+| `moves` | 14 381 164 / 14 213 788 | 1.012x | 1.000x | 1.001x |
+| `paragraph` | 73 604 / 71 624 | 1.028x | 1.000x | 1.001x |
+| `pile` | 166 734 / 157 342 | 1.060x | 0.998x | 1.105x |
+| `recolor` | 860 700 / 844 195 | 1.020x | 1.003x | 0.999x |
+| `reorder` | 326 610 / 308 670 | 1.058x | 1.008x | 1.005x |
+| `rows` | 47 152 981 / 46 784 968 | 1.008x | 0.994x | 1.000x |
+| `text` | 7 340 340 / 7 259 782 | 1.011x | 1.001x | 0.999x |
+| `theme_switch` | 4 045 732 / 3 916 542 | 1.033x | 1.021x | 0.999x |
+| `transforms` | 1 010 914 / 984 226 | 1.027x | 1.004x | 0.993x |
+| `wall` | 217 156 / 213 864 | 1.015x | 0.998x | 1.002x |
+| `wall+clock` | 50 238 / 48 368 | 1.039x | 0.984x | 0.994x |
+| `wall+pointer` | 217 345 / 212 560 | 1.023x | 0.993x | 0.999x |
+| `width` | 68 946 / 67 216 | 1.026x | 1.078x | 1.003x |
+| `gauntlet/16` | 23 313 586 / 22 873 220 | 1.019x | 1.003x | 1.006x |
+| `patchwork/17` | 20 104 694 / 19 827 082 | 1.014x | 1.003x | 1.003x |
+| `wall/20` | 165 661 / 160 012 | 1.035x | 1.040x | 1.040x |
+| `wall/20+pointer` | 166 110 / 160 124 | 1.037x | 1.017x | 1.064x |
+
+The starts on Metal stood up to 1.5 % higher in those two rounds. Four more rounds in turns, one program at a time, the lowest and the highest, before and after:
+
+| Instructions of the start, Metal, million | Before | After |
+|---|---:|---:|
+| `grow` | 1 529.9 to 1 531.1 | 1 521.5 to 1 537.9 |
+| `pile` | 681.5 to 682.3 | 676.3 to 684.3 |
+| `deep` | 418.9 to 422.2 | 418.9 to 422.4 |
+| `rows` | 1 549.7 to 1 553.7 | 1 550.0 to 1 557.3 |
+| `moves` | 428.6 to 429.8 | 427.3 to 433.3 |
+
+They are level: the middles differ by 0.0 to 0.2 %, and one program differs from itself by up to 1.4 %. Without a surface the starts are 0.994x to 1.010x. The memory of the frames is level, too: in megabytes 338 in `grow`, 205 in `pile`, 158 in `deep`,
+157 in `moves`, 1 333 in `wall/20`, 401 before and 398 after in `patchwork/17`, 343 and 332 in `rows`. The passes and the command buffers are the same. Not measured here: the size of the smallest program.
+
+Tests: `a_question_says_what_the_read_of_the_property_finds` sets and clears each of the properties, `the_walk_of_the_tree_clones_no_handle_of_a_visual_to_look_at_it` counts the handles while the walk is at a visual,
+`a_change_is_told_to_each_of_ten_thousand_visuals_above_it` runs on a stack of the size the render thread has,
+`the_visual_that_is_drawn_is_known_without_a_handle_of_it` holds for one drawn inside another and for a drawing that ends with a panic, `what_is_drawn_in_another_way_covers_nothing` for each way a visual or its parent can be drawn.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

@@ -245,6 +245,13 @@ impl ServerSpriteVisualProps {
         self.brush.get()
     }
 
+    /// Calls `read` with `Brush`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_brush<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        self.brush.with(read)
+    }
+
     pub fn set_brush(&self, host: &dyn ServerSpriteVisualHooks, value: Option<Rc<dyn IServerObject>>) {
         let old_value = self.brush.get();
         let mut changed = false;

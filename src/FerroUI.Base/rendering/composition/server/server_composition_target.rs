@@ -377,7 +377,7 @@ impl ServerCompositionTarget {
     fn expand_dirty_rects_over_backdrops(&self, render_bounds: LtrbRect) {
         self.backdrop_in_dirty_area.set(false);
         let mut regions = self.backdrop_regions.borrow_mut();
-        regions.retain(|(visual, _)| visual.upgrade().is_some_and(|visual| visual.root().is_some()));
+        regions.retain(|(visual, _)| visual.upgrade().is_some_and(|visual| visual.has_root()));
         if regions.is_empty() {
             return;
         }

@@ -732,6 +732,29 @@ class Generator:
         ),
     }
 
+    # The questions the compositor asks of the optional properties of a class, on the UI side and on
+    # the server. The read of such a property clones what it holds, with an atomic count for what is
+    # shared between threads; the passes of a frame ask most of these of every visual they come to,
+    # and nearly always only whether there is one. `has` says whether the property is set, `with`
+    # reads it where it is. They are written for what asks them alone, and for this crate: a public
+    # function of a block is one of the C ABI too.
+    QUESTIONS = {
+        ("CompositionVisual", "ui"): {"Root": ("has",), "Effect": ("has",)},
+        ("CompositionVisual", "server"): {
+            "Root": ("has", "with"),
+            "Parent": ("has", "with"),
+            "AdornedVisual": ("has",),
+            "ParentForTransform": ("has",),
+            "Clip": ("has", "with"),
+            "CompositionClip": ("has", "with"),
+            "OpacityMaskBrush": ("has",),
+            "Effect": ("has", "with"),
+            "BackdropEffect": ("has",),
+        },
+        ("SpriteVisual", "server"): {"Brush": ("with",)},
+        ("LayerVisual", "server"): {"EffectBrush": ("has", "with"), "Shadow": ("with",)},
+    }
+
     def rare_props(self, cl, props):
         names = set(self.RARE_FIELDS.get(cl.name, ()))
         return [p for p in props if p.name in names]
@@ -822,6 +845,37 @@ class Generator:
             unit.emit("    }")
         unit.emit("}")
         unit.emit()
+
+    def generate_questions(self, unit, cl, prop, accessor, type_name, side):
+        """The questions of `QUESTIONS` about `prop`: neither clones what the property holds."""
+        questions = self.QUESTIONS.get((cl.name, side), {}).get(prop.name, ())
+        field = snake(prop.name)
+        is_rare = field in self.rare
+        if "has" in questions:
+            unit.emit()
+            unit.emit("    /// Whether `%s` is set, without a clone of it." % prop.name)
+            unit.emit("    #[inline]")
+            unit.emit("    pub(crate) fn has_%s(&self) -> bool {" % accessor)
+            if is_rare:
+                unit.emit("        self.rare.get().is_some_and(|rare| rare.%s.is_some())" % field)
+            else:
+                unit.emit("        self.%s.is_some()" % field)
+            unit.emit("    }")
+        if "with" in questions:
+            held = type_name[len("Option<"):-1]
+            unit.emit()
+            unit.emit("    /// Calls `read` with `%s`, without a clone of it. `read` must not read or write" % prop.name)
+            unit.emit("    /// the property.")
+            unit.emit("    #[inline]")
+            unit.emit("    pub(crate) fn with_%s<R>(&self, read: impl FnOnce(Option<&%s>) -> R) -> R {" % (accessor, held))
+            if is_rare:
+                unit.emit("        match self.rare.get() {")
+                unit.emit("            Some(rare) => rare.%s.with(read)," % field)
+                unit.emit("            None => read(None),")
+                unit.emit("        }")
+            else:
+                unit.emit("        self.%s.with(read)" % field)
+            unit.emit("    }")
 
     @staticmethod
     def field_init(info):
@@ -1165,6 +1219,7 @@ class Generator:
         unit.emit("    pub fn %s(&self) -> %s {" % (accessor, info.client_type))
         unit.emit("        " + self.field_get(info, field))
         unit.emit("    }")
+        self.generate_questions(unit, cl, prop, accessor, info.client_type, "ui")
         unit.emit()
         unit.emit("    /// Sets " + doc)
         unit.emit("    pub fn set_%s(&self, host: &dyn %s, value: %s) {" % (accessor, hooks, info.client_type))
@@ -1668,6 +1723,7 @@ class Generator:
         unit.emit("    pub fn %s(&self) -> %s {" % (field, info.server_type))
         unit.emit("        " + self.field_get(info, field))
         unit.emit("    }")
+        self.generate_questions(unit, cl, prop, field, info.server_type, "server")
         unit.emit()
         unit.emit("    pub fn set_%s(&self, host: &dyn %s, value: %s) {" % (field, hooks, info.server_type))
         if prop.animated:
@@ -1836,7 +1892,9 @@ object) and `ServerXHooks`, and
 * returns `props.find_props(type_id)` from `IServerObject::get_props`, which
   is how composition properties reach the fields of the block;
 * exposes the properties by forwarding to `props.p()` /
-  `props.set_p(self, value)`.
+  `props.set_p(self, value)`; whether an optional property is set is asked
+  with `props.has_p()`, and `props.with_p(read)` reads it where it is (both
+  for the properties `QUESTIONS` of the generator names).
 
 `IServerPropertyHost::set_value` is upstream's `SetValue(prop, ref field,
 value)`: the block hands the class the assignment and the class decides what

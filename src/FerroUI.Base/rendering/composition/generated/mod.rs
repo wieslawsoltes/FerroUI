@@ -48,7 +48,9 @@
 //! * returns `props.find_props(type_id)` from `IServerObject::get_props`, which
 //!   is how composition properties reach the fields of the block;
 //! * exposes the properties by forwarding to `props.p()` /
-//!   `props.set_p(self, value)`.
+//!   `props.set_p(self, value)`; whether an optional property is set is asked
+//!   with `props.has_p()`, and `props.with_p(read)` reads it where it is (both
+//!   for the properties `QUESTIONS` of the generator names).
 //!
 //! `IServerPropertyHost::set_value` is upstream's `SetValue(prop, ref field,
 //! value)`: the block hands the class the assignment and the class decides what

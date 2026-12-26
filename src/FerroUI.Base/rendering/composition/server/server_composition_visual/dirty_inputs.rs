@@ -106,12 +106,12 @@ impl ServerCompositionVisual {
     /// each new size; docs/porting/desktop-performance.md, section 9.131).
     fn is_drawn_the_same_at_any_size(&self) -> bool {
         !self.content.draws_by_size()
-            && self.opacity_mask_brush().is_none()
-            && self.effect().is_none()
-            && self.backdrop_effect().is_none()
-            && self.composition_clip().is_none()
-            && self.adorned_visual().is_none()
-            && self.parent_for_transform().is_none()
+            && !self.has_opacity_mask()
+            && !self.has_effect()
+            && !self.has_backdrop_effect()
+            && !self.has_composition_clip()
+            && !self.has_adorned_visual()
+            && !self.has_parent_for_transform()
     }
 
     pub(super) fn on_fields_deserialized_core(&self, changed: F) {
@@ -277,7 +277,7 @@ impl ServerCompositionVisual {
     }
 
     pub(super) fn on_parent_changed_core(&self) {
-        if self.parent().is_some() {
+        if self.has_parent() {
             self.delay_propagate_flags.set(
                 self.delay_propagate_flags.get()
                     | super::DELAY_PROPAGATE_NEEDS_BOUNDS_UPDATE

@@ -338,6 +338,12 @@ impl CompositionVisualProps {
         self.root.get()
     }
 
+    /// Whether `Root` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_root(&self) -> bool {
+        self.root.is_some()
+    }
+
     /// Sets `Root` (internal).
     pub fn set_root(&self, host: &dyn CompositionVisualHooks, value: Option<Rc<dyn ICompositionObject>>) {
         let mut changed = false;
@@ -1038,6 +1044,12 @@ impl CompositionVisualProps {
     /// `Effect` (internal).
     pub fn effect(&self) -> Option<Arc<dyn IImmutableEffect>> {
         self.rare_effect()
+    }
+
+    /// Whether `Effect` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_effect(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.effect.is_some())
     }
 
     /// Sets `Effect` (internal).
@@ -2435,6 +2447,19 @@ impl ServerCompositionVisualProps {
         self.root.get()
     }
 
+    /// Whether `Root` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_root(&self) -> bool {
+        self.root.is_some()
+    }
+
+    /// Calls `read` with `Root`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_root<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        self.root.with(read)
+    }
+
     pub fn set_root(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {
         let old_value = self.root.get();
         let mut changed = false;
@@ -2464,6 +2489,19 @@ impl ServerCompositionVisualProps {
     /// `Parent`.
     pub fn parent(&self) -> Option<Rc<dyn IServerObject>> {
         self.parent.get()
+    }
+
+    /// Whether `Parent` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_parent(&self) -> bool {
+        self.parent.is_some()
+    }
+
+    /// Calls `read` with `Parent`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_parent<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        self.parent.with(read)
     }
 
     pub fn set_parent(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {
@@ -2525,6 +2563,22 @@ impl ServerCompositionVisualProps {
     /// `Clip`.
     pub fn clip(&self) -> Option<Arc<dyn IGeometryImpl>> {
         self.rare_clip()
+    }
+
+    /// Whether `Clip` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_clip(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.clip.is_some())
+    }
+
+    /// Calls `read` with `Clip`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_clip<R>(&self, read: impl FnOnce(Option<&Arc<dyn IGeometryImpl>>) -> R) -> R {
+        match self.rare.get() {
+            Some(rare) => rare.clip.with(read),
+            None => read(None),
+        }
     }
 
     pub fn set_clip(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Arc<dyn IGeometryImpl>>) {
@@ -2708,6 +2762,12 @@ impl ServerCompositionVisualProps {
         self.rare_adorned_visual()
     }
 
+    /// Whether `AdornedVisual` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_adorned_visual(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.adorned_visual.is_some())
+    }
+
     pub fn set_adorned_visual(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {
         let old_value = self.rare_adorned_visual();
         let mut changed = false;
@@ -2770,6 +2830,12 @@ impl ServerCompositionVisualProps {
         self.rare_opacity_mask_brush()
     }
 
+    /// Whether `OpacityMaskBrush` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_opacity_mask_brush(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.opacity_mask_brush.is_some())
+    }
+
     pub fn set_opacity_mask_brush(&self, host: &dyn ServerCompositionVisualHooks, value: Option<ServerResourceRef<dyn IBrush>>) {
         let old_value = self.rare_opacity_mask_brush();
         let mut changed = false;
@@ -2801,6 +2867,22 @@ impl ServerCompositionVisualProps {
         self.rare_effect()
     }
 
+    /// Whether `Effect` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_effect(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.effect.is_some())
+    }
+
+    /// Calls `read` with `Effect`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_effect<R>(&self, read: impl FnOnce(Option<&Arc<dyn IImmutableEffect>>) -> R) -> R {
+        match self.rare.get() {
+            Some(rare) => rare.effect.with(read),
+            None => read(None),
+        }
+    }
+
     pub fn set_effect(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Arc<dyn IImmutableEffect>>) {
         let old_value = self.rare_effect();
         let mut changed = false;
@@ -2830,6 +2912,12 @@ impl ServerCompositionVisualProps {
     /// `BackdropEffect`.
     pub fn backdrop_effect(&self) -> Option<Arc<dyn IImmutableEffect>> {
         self.rare_backdrop_effect()
+    }
+
+    /// Whether `BackdropEffect` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_backdrop_effect(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.backdrop_effect.is_some())
     }
 
     pub fn set_backdrop_effect(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Arc<dyn IImmutableEffect>>) {
@@ -3016,6 +3104,22 @@ impl ServerCompositionVisualProps {
     /// `CompositionClip`.
     pub fn composition_clip(&self) -> Option<Rc<dyn IServerObject>> {
         self.rare_composition_clip()
+    }
+
+    /// Whether `CompositionClip` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_composition_clip(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.composition_clip.is_some())
+    }
+
+    /// Calls `read` with `CompositionClip`, without a clone of it. `read` must not read or write
+    /// the property.
+    #[inline]
+    pub(crate) fn with_composition_clip<R>(&self, read: impl FnOnce(Option<&Rc<dyn IServerObject>>) -> R) -> R {
+        match self.rare.get() {
+            Some(rare) => rare.composition_clip.with(read),
+            None => read(None),
+        }
     }
 
     pub fn set_composition_clip(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {
@@ -3247,6 +3351,12 @@ impl ServerCompositionVisualProps {
     /// `ParentForTransform`.
     pub fn parent_for_transform(&self) -> Option<Rc<dyn IServerObject>> {
         self.rare_parent_for_transform()
+    }
+
+    /// Whether `ParentForTransform` is set, without a clone of it.
+    #[inline]
+    pub(crate) fn has_parent_for_transform(&self) -> bool {
+        self.rare.get().is_some_and(|rare| rare.parent_for_transform.is_some())
     }
 
     pub fn set_parent_for_transform(&self, host: &dyn ServerCompositionVisualHooks, value: Option<Rc<dyn IServerObject>>) {

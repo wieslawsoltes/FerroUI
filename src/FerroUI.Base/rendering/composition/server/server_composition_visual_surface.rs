@@ -167,7 +167,7 @@ impl ServerCompositionVisualSurface {
             return false;
         }
         let Some(source) = self.source_visual() else { return false };
-        if source.root().is_none() {
+        if !source.has_root() {
             return false;
         }
         let mut changed = source.has_pending_render_changes();
@@ -226,7 +226,7 @@ impl ServerCompositionVisualSurface {
             self.content_changed();
             return;
         };
-        let scaling = source.root().map(|root| root.scaling()).filter(|scaling| *scaling > 0.0).unwrap_or(1.0);
+        let scaling = source.with_root(|root| root.scaling()).filter(|scaling| *scaling > 0.0).unwrap_or(1.0);
         let size = Size::new(rect.width, rect.height);
         let pixel_size = PixelSize::from_size_ceiling(size, scaling);
         if pixel_size.width < 1 || pixel_size.height < 1 {

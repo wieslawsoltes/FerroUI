@@ -32,8 +32,8 @@ pub(crate) struct RenderRoot {
 crate::ferro_thread_local! {
     /// The renders in progress on this (render) thread, innermost last.
     static RENDER_ROOTS: RefCell<Vec<RenderRoot>> = const { RefCell::new(Vec::new()) };
-    /// The visuals whose own content is being drawn, innermost last.
-    static PAINTING_VISUALS: RefCell<Vec<Rc<ServerCompositionVisual>>> = const { RefCell::new(Vec::new()) };
+    /// The visual whose own content is being drawn, or null: that of a handle [`with_painting_visual`] has borrowed.
+    static PAINTING_VISUAL: Cell<*const ServerCompositionVisual> = const { Cell::new(std::ptr::null()) };
     /// The ids of the XAML lights that target the XAML brush being painted,
     /// innermost last.
     static BRUSH_LIGHT_IDS: RefCell<Vec<Arc<[String]>>> = const { RefCell::new(Vec::new()) };
@@ -70,17 +70,28 @@ pub(crate) fn with_canvas_origin<R>(origin: Vector, f: impl FnOnce() -> R) -> R 
     with_render_root(root, f)
 }
 
-/// Runs `f` while the own content of `visual` is drawn.
+/// Runs `f` while the own content of `visual` is drawn. The walk says so of every visual it draws, and only a brush that
+/// shows what is behind it, or is lit, asks which one it is: that makes the handle ([`painting_visual`]).
 pub(crate) fn with_painting_visual<R>(visual: &Rc<ServerCompositionVisual>, f: impl FnOnce() -> R) -> R {
-    PAINTING_VISUALS.with(|visuals| visuals.borrow_mut().push(visual.clone()));
-    let result = f();
-    PAINTING_VISUALS.with(|visuals| visuals.borrow_mut().pop());
-    result
+    /// The visual that is drawn around this one, and again when `f` ends, by a panic too.
+    struct Around(*const ServerCompositionVisual);
+
+    impl Drop for Around {
+        fn drop(&mut self) {
+            PAINTING_VISUAL.with(|painting| painting.set(self.0));
+        }
+    }
+
+    let _around = Around(PAINTING_VISUAL.with(|painting| painting.replace(Rc::as_ptr(visual))));
+    f()
 }
 
 /// The visual whose own content is being drawn.
 pub fn painting_visual() -> Option<Rc<ServerCompositionVisual>> {
-    PAINTING_VISUALS.try_with(|visuals| visuals.borrow().last().cloned()).ok().flatten()
+    let visual = PAINTING_VISUAL.try_with(Cell::get).ok()?;
+    // SAFETY: what is not null points to the visual of a handle that `with_painting_visual` borrows for as long as it is
+    // there, on this thread.
+    unsafe { visual.as_ref() }?.weak().upgrade()
 }
 
 /// Runs `f` while a visual's local-space subtree bounds are advertised to backends
