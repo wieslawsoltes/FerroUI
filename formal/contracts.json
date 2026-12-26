@@ -1626,6 +1626,36 @@
       "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"
     },
     {
+      "id": "src.ferro_ui_base.a_list_that_is_full_moves_to_a_block",
+      "file": "src/FerroUI.Base/property_store/placed.rs",
+      "law": "FerroLean.Src.FerroUIBase.ShortLists.placed_items_are_where_the_list_says",
+      "pattern": "if self\\.count == self\\.room \\{\\s*if self\\.room == 0 \\{[\\s\\S]{0,260}?self\\.room = 1;\\s*\\} else \\{\\s*self\\.take_room\\(count \\* 2\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.a_marker_is_told_by_the_type_of_a_value",
+      "file": "src/FerroUI.Base/data/core/value_kind.rs",
+      "law": "FerroLean.Src.FerroUIBase.ValueKinds.the_kind_knows_the_markers",
+      "pattern": "let id = value_type_id\\(&\\*\\*value\\);\\s*if id == TypeId::of::<UnsetValueType>\\(\\) \\{\\s*Self::Unset\\s*\\} else if id == TypeId::of::<DoNothingType>\\(\\) \\{\\s*Self::DoNothing\\s*\\} else \\{\\s*Self::Of\\(id\\)"
+    },
+    {
+      "id": "src.skia_graphite.a_job_is_put_off_while_somebody_is_alone_or_waits",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipeline_gate.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.PipelineGate.no_entry_moves_under_a_reader",
+      "pattern": "let mut holders = gate\\.lock\\(\\);\\s*if holders\\.alone \\|\\| holders\\.waiting > 0 \\{\\s*let kept = \\(calls\\.keep\\)\\(job\\);\\s*holders\\.put_off\\.push\\(PutOff \\{ kept, again: calls\\.again \\}\\);\\s*return;\\s*\\}\\s*holders\\.compiling \\+= 1;"
+    },
+    {
+      "id": "src.skia_graphite.jobs_that_were_put_off_go_back_with_the_last_that_waits",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/pipeline_gate.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.PipelineGate.no_job_is_forgotten",
+      "pattern": "if holders\\.alone \\|\\| holders\\.waiting > 0 \\{ Vec::new\\(\\) \\} else \\{ std::mem::take\\(&mut holders\\.put_off\\) \\};"
+    },
+    {
+      "id": "src.skia_graphite.the_code_of_an_effect_is_added_alone",
+      "file": "src/Skia/FerroUI.Skia.Graphite/graphite/effect_entries.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGraphite.PipelineGate.no_entry_moves_under_a_reader",
+      "pattern": "let _alone = context\\.gate\\(\\)\\.alone\\(\\);\\s*on\\.draw\\(effect\\);"
+    },
+    {
       "id": "src.ferro_ui_base.a_release_writes_before_it_looks_for_a_holder",
       "file": "src/FerroUI.Base/platform/held_pixels.rs",
       "law": "FerroLean.Src.FerroUIBase.PixelsHeld.one_of_the_two_sees_the_other",

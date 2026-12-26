@@ -86,7 +86,15 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.ChildOrder.the_child_at_its_number_is_the_same_one" "coreFramework" "src/FerroUI.Base/rendering/composition/server/child_order.rs" "L72-L129" "The child visual at the number one is given after its list was read again is the same one.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.ChildOrder.each_child_that_stays_has_its_number_or_is_moved" "coreFramework" "src/FerroUI.Base/rendering/composition/server/child_order.rs" "L72-L129" "Each child visual that is in both lists has its number or is told as moved.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.WaitingWords.found_in_one_of_two_words" "coreFramework" "src/FerroUI.Base/threading/dispatcher_priority_queue.rs" "L1-L40" "Who reads the word of the turns without an item and then that of the items finds the highest priority that waits, whatever FerroUI does between the two.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.WaitingWords.emptied_first_it_is_missed" "coreFramework" "src/FerroUI.Base/threading/dispatcher_priority_queue.rs" "L1-L40" "Counterexample: where the first word is emptied before the second one has its priorities, a reader between the two misses them."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.WaitingWords.emptied_first_it_is_missed" "coreFramework" "src/FerroUI.Base/threading/dispatcher_priority_queue.rs" "L1-L40" "Counterexample: where the first word is emptied before the second one has its priorities, a reader between the two misses them.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.few_items_are_those_of_a_vector" "coreFramework" "src/FerroUI.Base/property_store/few.rs" "L1-L92" "An item that comes to a short list is where it was put, as in a vector.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.few_items_go_as_from_a_vector" "coreFramework" "src/FerroUI.Base/property_store/few.rs" "L1-L92" "An item that goes leaves the others in their order.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.one_item_needs_no_block" "coreFramework" "src/FerroUI.Base/property_store/few.rs" "L1-L92" "A list with one item asks for no memory.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.placed_items_are_where_the_list_says" "coreFramework" "src/FerroUI.Base/property_store/placed.rs" "L1-L181" "Whatever comes, the address a list keeps is that of its items, and there is room for them.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.placed_first_item_is_within" "coreFramework" "src/FerroUI.Base/property_store/placed.rs" "L1-L181" "The first item is within the list and asks for no memory.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ShortLists.a_moved_list_says_a_wrong_place" "coreFramework" "src/FerroUI.Base/property_store/placed.rs" "L1-L181" "Counterexample: a list that is moved with one item says where that item was, so it stays where it is.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ValueKinds.the_kind_knows_the_markers" "coreFramework" "src/FerroUI.Base/data/core/value_kind.rs" "L1-L30" "The kind of a value says whether it is one of the two markers, as its type does.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ValueKinds.the_kind_knows_the_type" "coreFramework" "src/FerroUI.Base/data/core/value_kind.rs" "L1-L30" "A value that is no marker is of the type of the target exactly where its kind says so."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart08
