@@ -714,7 +714,7 @@ What it measures:
   | `none` | Draws nothing: the walk of the tree, its batches and its bounds, up to the call that would draw. The backend itself is not in it | all |
   | `metal` | A Metal texture not on screen, drawn as the window of the platform is, on the render thread. Each frame waits until the device has drawn it | all |
   | `metal-bands` | The same, every frame drawn in 3 bands on threads of their own | `rows`, `moves`, `cards`, `patchwork/17`, `gauntlet/16` |
-  | `metal-paced` | The same at the pace of a display of 60 Hz: only the frames that come late are compared | those five |
+  | `metal-paced` | The same at the pace of a display of 60 Hz: only the frames that come late are compared. A light program runs at 1.2 GHz there and `main` at 3.0 (section 8.7), so its frames can come later for less work | those five |
   | `raster` | A framebuffer in memory | `text`, `patchwork/17` |
   | `vulkan`, `dawn` | A surface not on screen of those two | only when named |
 
@@ -1537,6 +1537,9 @@ They hold for time, instructions, memory, size, start and test results alike, on
 6. **Prove that the changed code ran**, on both sides, in the setup that is measured.
 7. **Confirm before acting.** A second, independent method shows the same. A result that surprises is checked first, a good one as much as a bad one.
 8. **Report what was measured**, with how, and say what was not measured. An expectation is not a result.
+9. **Give a time with the clock of the cores.** The system chooses the clock by the load, so a program with less to do gets a slower one, and can take
+   longer for less work. Two times are compared only with the clock of each (cycles for a unit of time) beside them; the work itself is compared by
+   instructions and cycles. Nothing in the product raises the clock or the class of its threads to be faster in a measurement.
 
 **Examples.** Each of these numbers was right, was believed, and was not the number of what it was called. A new case is added here.
 
@@ -1554,6 +1557,7 @@ They hold for time, instructions, memory, size, start and test results alike, on
 | Tests of a state pass or fail | The sources were a mix of two states, or an older library was loaded | 3 |
 | A paragraph takes 3.7 ms for a frame where main takes 2.9, with 0.68 times the instructions | An Apple M1 gave the lighter program its small cores (15 % of the instructions ran on the big ones, 91 % of main's). With both on the small cores it is 4.8 to 5.7 ms against 8.6 | 3, 7 |
 | A branch begins its frames later than main at the refreshes of a display (p95 between two of them 23.4 ms against 18.7) | The harness slept until 2 ms before a refresh, and the system ends a plain sleep up to half of its length late when nothing else is awake. The side that is finished sooner sleeps longer, so its next frame began later. With a timer that ends in time on both sides it is 19.3 ms against 18.5 | 1, 3 |
+| The UI thread needs longer than main's at 60 Hz (4.31 ms for a frame against 3.62; p95 between frame starts 19.13 ms against 18.62) | It does 16.8 million instructions and main's 26.1, on big cores with 1.17 GHz and main's with 3.00: 5.0 against 10.9 million cycles. With one more thread that keeps the clock up on both sides it is 2.1 ms against 6.0, and p95 18.2 ms against 29.4, at 2.9 and 2.6 GHz | 9 |
 
 **The refreshes of the emulated display** (`GATE_PACED=1`, `tests/FerroUI.FrameBenchmarks/tests/counting/pace.rs`). The thread that draws sleeps
 until 2 ms before a refresh with a timer that the system does not put off, and looks at the clock from there on. Until then it was a plain sleep.
@@ -1573,6 +1577,10 @@ and the lowest and highest one:
 
 When main has 5 ms more to sleep, 40 (30 to 57) of its 240 frames come late, and p95 is 34.3 ms. Numbers of the pace that were measured with the
 plain sleep are not compared with later ones.
+
+**This pace alone gives the lighter program the slower cores.** Nothing else keeps them awake: the present state runs at 1.2 GHz there and main at 3.0
+(`patchwork`, an Apple M1), and p95 is 19.5 ms against 18.3. With the cores of both awake it is 18.2 against 29.4 at 2.9 and 2.6 GHz, and in a window
+59.9 frames a second against 39.1 (section 9.r8-frame-12). A time, a late frame or a missed refresh of this pace is written down with that and with the clocks.
 
 ### 8.8 Google VROOOM software Vulkan 1.4 ICD benchmarks (#2488)
 
@@ -10687,6 +10695,8 @@ frame, so a program that shows 15 pictures a second is not taken for late.
 | `gauntlet:16` | 15 | 0 | 0 |
 | `patchwork:17` | 9 | 10 | 10 |
 
+This pace alone gives the lighter program the slower cores, in `patchwork` 1.2 GHz against 3.0 of `main` (section 8.7): missed refreshes of it say less than its work, or a window, does.
+
 Tests: `a_frame_that_misses_its_refresh_by_little_is_late`, `a_tick_that_comes_early_is_not_the_interval_of_the_display`, `drawings_that_change_less_often_than_the_display_are_not_late`.
 
 ### 9.158 The class of an object is a bit
@@ -10927,6 +10937,8 @@ longer to record.
 | `cards` | 4.89 ms | 3.26 ms | 1.50x | 384 | 5 | 0 |
 | `patchwork`, tier 17 | 4.13 ms | 2.81 ms | 1.47x | 1 | 2 | 1 |
 | `gauntlet`, tier 16 | 10.43 ms | 8.28 ms | 1.26x | 10 | 4 | 3 |
+
+The refreshes are those of the emulated display, which alone gives the lighter program the slower cores, in `patchwork` 1.2 GHz against 3.0 of `main` (section 8.7).
 
 Memory: about 37 lines of the patchwork get an image of their own in one frame, some 150 frames after the start. Each flushed the context, so 37 command buffers were under way at once, and the program took 22 to 26
 MB more in that frame. With three band threads the second half of the 240 frames adds 8 MB now, before 24 and on `main` 15 (the mean of four rounds), and at 60 Hz all frames together add 26 MB in place of 70. All 240 frames of
@@ -11812,6 +11824,78 @@ Test: `a_value_of_the_type_of_the_target_asks_for_no_culture` counts the culture
 | `TypedBindingSetup.setup_reflection_two_way` | 2,609,050 | 2,487,809 | 2,441,071 | 1.07x |
 
 A two way binding of a template still costs more than on main. That part is not in this change.
+
+### 9.r8-frame-12 A lighter frame at 60 Hz runs on slower cores, and that is not lateness
+
+At 60 Hz the frame benchmark gives `patchwork` a longer 95th percentile between frames than `main` has, though each of the 240 frames costs the UI thread fewer instructions. Two causes were found, and neither is work of the frame.
+
+**The wait of the emulated display.** The benchmark slept until the next refresh with one plain sleep. The system ends such a sleep up to half of its length late where nothing else is awake, so the side that is finished sooner sleeps longer and is
+woken later. The benchmark waits strictly now, on both sides (section 8.7, "The refreshes of the emulated display").
+
+**The clock of the cores.** What is left is the clock. The system lowers it for a program that leaves its cores idle most of the time. Apple M1, 60 Hz, three band threads, the middle of five runs in turns:
+
+| A frame of the UI thread | `main` | Now |
+|---|---:|---:|
+| Instructions, million | 26.1 | 16.8 |
+| Cycles, million | 10.9 | 5.0 |
+| Clock, GHz | 3.00 | 1.17 |
+| Time, ms | 3.62 | 4.31 |
+
+Both run on the big cores for more than nine tenths of the time. The class of service of the threads changes nothing:
+
+| 95 of 100 frames within, ms | `main` | Now |
+|---|---:|---:|
+| As the benchmark starts its threads | 18.62 | 19.13 |
+| The UI thread in the class of a window | 18.37 | 19.47 |
+| Both threads in that class | 18.48 | 19.22 |
+
+A time is therefore given with the clock beside it (section 8.7). The control keeps the clock up on both sides, with one thread beside the program that only counts:
+
+| Apple M1, 60 Hz, three band threads, five runs in turns | `main` | Before the parts of a surface | Now |
+|---|---:|---:|---:|
+| Alone: clock of the UI thread, GHz | 3.02 | 1.18 | 1.16 |
+| Work of the UI thread for a frame, ms | 4.66 | 4.47 | 4.43 |
+| The same in cycles, million | 14.0 | 5.3 | 5.1 |
+| 95 of 100 frames within, ms | 18.32 (18.20 to 18.59) | 19.31 (19.06 to 19.52) | 19.53 (19.41 to 20.55) |
+| With the thread that counts: clock, GHz | 2.61 | 2.92 | 2.93 |
+| Work of the UI thread for a frame, ms | 6.04 | 2.12 | 2.09 |
+| The longest 5 of 100, from, ms | 10.67 | 3.01 | 3.12 |
+| The same in cycles, million | 15.9 | 6.2 | 6.1 |
+| 95 of 100 frames within, ms | 29.44 (26.43 to 32.22) | 18.07 (17.90 to 18.20) | 18.16 (17.90 to 18.70) |
+| Late frames of 240 | 19 | 0 | 0 |
+
+These times are taken around all the jobs of the UI thread, those of the table above around its work alone. The thread that counts takes one of the four big cores: `main` has five threads for a frame and misses it, so its times are longer than alone. With the
+clock of 2.9 GHz and its cycles without that thread, `main` would need 4.8 ms for a frame (calculated), against 2.1.
+
+What the program needs of the machine:
+
+| The whole program in a window, 60 Hz | `main` | Now | |
+|---|---:|---:|---:|
+| Instructions of a frame, million | 322.1 | 44.5 | 7.2x |
+| Cycles of a frame, million | 105.4 | 14.6 | 7.2x |
+| Cycles of a second, million | 4 124 | 876 | 4.7x |
+| Energy of a frame, mJ, as the system counts it for the process | 122.9 | 8.2 | 15x |
+| Energy of a second, J | 4.81 | 0.49 | 9.8x |
+| Of one core | 1.33 | 0.56 | 2.4x |
+
+**In a real window** on the display of the same machine, with its own refreshes, five runs in turns:
+
+| | `main` | Now |
+|---|---:|---:|
+| The UI thread runs in the middle frame, ms | 5.00 | 2.75 |
+| 95 of 100 frames within | 6.00 | 4.00 |
+| In the tenth longest of 600 frames | 13.0 (13.0 to 13.5) | 8.75 (8.75 to 9.25) |
+| In the longest | 15.0 (14.75 to 15.5) | 11.0 (10.75 to 12.75) |
+| 95 of 100 frames within, between two frames, ms | 32.5 | 16.8 |
+| Frames a second | 39.1 | 59.9 |
+
+The first four are from a sample of the thread every quarter of a millisecond, the last two from three runs without it. The numbers without the control stay in the table above: 95 of 100 frames within 19.53 ms against 18.32 is what the emulated display
+gives, and it is the clock.
+
+Nothing in the product raises the clock or the class of its threads for this. It would draw more power to finish sooner what is on time already.
+
+One frame is slow on both sides and at the same place: number 422 of the scene takes `main` 12.3 ms of the UI thread, where its frames take 5.3, and about 9.3 here, where they take 2.4. The word that changes in a paragraph goes from its end back to its
+beginning there, so two parts of the text change at once, and `shape_edited` looks for one.
 
 ### 9.r8-frame-14 A question about a visual clones nothing
 
