@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 7920,
+    "lines": 7923,
     "imports": 0,
     "unsafe": 80
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4696,
+      "lines": 4699,
       "imports": 0,
       "unsafe": 48
     },
@@ -199,6 +199,19 @@
         "unsafe": 80
       },
       "because": "a collection of fonts that only says where its fonts are is not asked for each typeface: two calls between .NET and FerroUI less for each look"
+    },
+    {
+      "was": {
+        "lines": 7920,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "is": {
+        "lines": 7923,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "because": "a leaf asks .NET no question, so .NET asks FerroUI once more where two keys of its own have to be compared, and what the property that both sides have was given is said with the write"
     }
   ]
 }

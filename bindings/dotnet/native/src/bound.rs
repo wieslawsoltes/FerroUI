@@ -8,14 +8,13 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1794] = [
+static TABLE: [Bound; 1778] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_accent_color_converter_get_accent as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
-    Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_adorner_layer_get_adorner_layer as *const ()),
     Bound(ferroui_capi_controls::ferro_application_name as *const ()),
     Bound(ferroui_capi_controls::ferro_auto_complete_box_automation_peer_new as *const ()),
@@ -1323,12 +1322,10 @@ static TABLE: [Bound; 1794] = [
     Bound(ferroui_capi_base::ferro_codepoint_is_default_ignorable_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_is_east_asian_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_is_emoji_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_codepoint_is_in_range_inclusive_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_is_white_space_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_line_break_class_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_paired_bracket_type_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_read_at_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_codepoint_replacement_codepoint_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_script_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_sentence_break_class_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_try_get_paired_bracket_by_value as *const ()),
@@ -1715,10 +1712,6 @@ static TABLE: [Bound; 1794] = [
     #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_half_color_palette_new as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_absolute_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_flex_basis_auto_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_flex_basis_is_absolute_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_flex_basis_is_auto_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_flex_basis_is_relative_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_parse_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_to_string_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_value_equals_by_value as *const ()),
@@ -1908,10 +1901,6 @@ static TABLE: [Bound; 1794] = [
     Bound(ferroui_capi_base::ferro_grapheme_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_auto_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_from_pixels_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_grid_length_grid_unit_type_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_grid_length_is_absolute_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_grid_length_is_auto_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_grid_length_is_star_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_parse_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_parse_lengths_by_value as *const ()),
@@ -2091,11 +2080,8 @@ static TABLE: [Bound; 1794] = [
     Bound(ferroui_capi_controls::ferro_items_control_refresh_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_scroll_into_view as *const ()),
     Bound(ferroui_capi_controls::ferro_items_presenter_panel as *const ()),
-    Bound(ferroui_capi_base::ferro_iteration_count_infinite_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_is_infinite_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_iteration_count_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_parse_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_iteration_count_repeat_type_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_to_string_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_value_equals_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_value_hash_by_value as *const ()),
@@ -2713,7 +2699,6 @@ static TABLE: [Bound; 1794] = [
     Bound(ferroui_capi_base::ferro_transform_changed as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operation_bake_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operation_identity_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_transform_operation_is_identity_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operation_try_interpolate_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operations_builder_append_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operations_builder_append_identity as *const ()),
@@ -2752,7 +2737,6 @@ static TABLE: [Bound; 1794] = [
     Bound(ferroui_capi_base::ferro_unicode_range_is_in_range as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_new as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_parse as *const ()),
-    Bound(ferroui_capi_base::ferro_unicode_range_segment_is_in_range_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_segment_parse_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_value_default as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_value_equals as *const ()),
@@ -3487,9 +3471,9 @@ mod absent {
 }
 
 /// A number for the names of the functions in their order: a function at another place gives another one.
-const ORDER: u64 = 9118832852988460291;
+const ORDER: u64 = 11063136394811876410;
 /// A number for what they take.
-const TAKES: u64 = 9058343828659779270;
+const TAKES: u64 = 14265397465272304859;
 /// The number the assemblies of .NET were generated with, too: it differs when the functions, their order, or what they take, do.
 pub const FINGERPRINT: u64 = ORDER ^ TAKES;
 
