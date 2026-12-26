@@ -6,6 +6,7 @@ mod boxed_binding_entry;
 mod boxed_local_value_binding_observer;
 mod compact_store;
 mod effective_value;
+mod few;
 mod follow_entry;
 mod frame_priority;
 #[cfg(all(test, feature = "language-binding"))]
@@ -13,6 +14,7 @@ mod given_values_tests;
 mod hot_value;
 mod immediate_value_frame;
 mod local_value_binding_observer;
+mod placed;
 mod resource_entry;
 mod setter_binding_entry;
 pub(crate) mod shared_boxes;
@@ -62,6 +64,6 @@ pub(crate) use value_store::{is_one_going, ValueStore};
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use value_store::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use value_store::{take_activators_asked, take_beginnings, take_endings, take_turns};
+pub(crate) use value_store::{take_activators_asked, take_beginnings, take_endings, take_entries_lent, take_turns};
 #[cfg(feature = "language-binding")]
 pub(crate) use value_store::states_going;

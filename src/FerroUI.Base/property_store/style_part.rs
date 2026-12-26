@@ -19,6 +19,7 @@ use crate::styling::activators::IStyleActivatorSink;
 use crate::styling::engine::{self, is_on, set_on, Activated, ActivatedRules, By, Edge, EntryKind, On, ParentClasses, Place, StateRef, StyleSet, StyleState, Winner};
 use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
 use crate::StyledElement;
+use smallvec::SmallVec;
 use std::rc::Rc;
 
 /// The element is going from one state to another: `Going` has what is told already.
@@ -115,6 +116,31 @@ fn has_ended(entry: &Rc<dyn IValueEntry>, frame: &Option<Rc<EntryFrame>>) -> boo
 }
 
 impl OwnEntry {
+    /// That of a setter whose value is a source, which gets the frame that `frame` finds, or a template. Making it runs nothing that could ask for the entry
+    /// as well. `None` for another setter.
+    #[inline]
+    fn of_source(
+        owner: &FerroObject,
+        setter: &crate::styling::Setter,
+        property: &'static FerroProperty,
+        place: usize,
+        frame: impl FnOnce() -> Rc<EntryFrame>,
+    ) -> Option<Self> {
+        let (entry, frame): (Rc<dyn IValueEntry>, _) = setter.with_source(|value| match value {
+            SetterValue::Binding(source) => {
+                let frame = frame();
+                let for_values: Weak<dyn ValueFrame> = Rc::downgrade(&frame) as Weak<dyn ValueFrame>;
+                Some((BoxedBindingEntry::new(owner, for_values, property, source.clone()) as Rc<dyn IValueEntry>, Some(frame)))
+            }
+            SetterValue::Template(template) => {
+                let element = owner.downcast_ref::<StyledElement>()?;
+                Some((Rc::new(PropertySetterTemplateInstance::new(property, template.clone(), element)) as Rc<dyn IValueEntry>, None))
+            }
+            _ => None,
+        })??;
+        Some(Self { place: place as u32, is_resource: false, is_kept: false, entry, frame })
+    }
+
     fn get(&self) -> Option<Framed> {
         (!has_ended(&self.entry, &self.frame)).then(|| (self.entry.clone(), self.frame.clone()))
     }
@@ -148,6 +174,14 @@ pub(super) struct EntryFrame {
 }
 
 impl EntryFrame {
+    /// A frame for the sources of `rule`, the first of which gives `property`.
+    fn new(owner: &FerroObject, rule: &engine::Rule, property: &FerroProperty) -> Rc<Self> {
+        let base = ValueFrameBase::new(rule.priority, rule.type_);
+        let frame = Rc::new(Self { base, given: Cell::new(bloom_bit(property.id())), lost: Cell::new(0) });
+        frame.base.set_owner(Some(owner.to_weak()));
+        frame
+    }
+
     /// Takes an entry for the property, where it can.
     #[inline]
     fn takes(&self, property: &FerroProperty) -> bool {
@@ -590,14 +624,18 @@ impl ValueStore {
         self.set_next(set, 0, activated);
     }
 
-    fn set_next(&self, set: Option<Rc<StyleSet>>, removed: u8, activated: ActivatedRules) {
+    fn set_next(&self, set: Option<Rc<StyleSet>>, removed: u8, mut activated: ActivatedRules) {
         debug_assert!(self.styling_count() > 0, "a set changes in a styling pass");
         NEXT.with(|next| {
             let mut next = next.borrow_mut();
             match next.iter_mut().rev().find(|next| std::ptr::eq(next.0, self)) {
                 Some(known) => {
                     (known.1, known.2) = (set, known.2 | removed);
-                    known.3.extend(activated);
+                    // Behind those of before: a rule takes the last one that is for it. The order among the new ones is of no matter, as two for one rule
+                    // tell the same.
+                    while let Some(new) = activated.pop() {
+                        known.3.push(new);
+                    }
                 }
                 None => next.push((self, set, removed, activated)),
             }
@@ -744,6 +782,7 @@ impl ValueStore {
         #[cfg(feature = "language-binding")]
         let set = &engine::found::for_element(set.clone(), false);
         let asked = set.asked();
+        // Rules that name a class have the list of the classes made before it is read.
         let classes = if asked.is_none() { owner.classes_if_created() } else { Some(owner.classes_ref()) };
         let own = classes.map_or(Some(0), |classes| Self::own_of(classes, asked.marks));
         let Some(own) = own.filter(|_| set.is_plain || set.goes_by_classes && !set.asks_parent()) else { return false };
@@ -930,7 +969,12 @@ impl ValueStore {
             StyleExtra { set: layout, entries, runs }
         });
         *self.rare().style_extra.borrow_mut() = next;
-        ended.extend(extra.into_iter().flat_map(|extra| extra.entries));
+        match extra {
+            // Those of the last rules, in the list they are in.
+            Some(extra) if ended.is_empty() => ended = extra.entries,
+            Some(extra) => ended.extend(extra.entries),
+            None => {}
+        }
         // From the weakest rule to the strongest.
         ended.sort_by_key(|own| own.place);
         ended_animations.append(&mut before.animations);
@@ -1010,21 +1054,29 @@ impl ValueStore {
             return found.or_else(|| owner.downcast_ref::<StyledElement>().map(|element| resource.alone(element))).map(|entry| (entry, None));
         }
         let place = set.own_entry(rule, place)?;
-        if let Some(known) = self.known_entry(state, place) {
-            return known;
-        }
-        let (mut frame, mut is_resource, mut is_kept) = (None, false, false);
-        // Making one of these two runs nothing that could ask for the entry as well.
-        let value = setter.value()?;
-        let is_first = matches!(value, SetterValue::Binding(_) | SetterValue::Template(_));
-        let made: Rc<dyn IValueEntry> = match value {
-            SetterValue::Binding(source) => {
-                let of_rule = self.frame_of_rule(owner, state, rule, entry.property);
-                let for_values: Weak<dyn ValueFrame> = Rc::downgrade(&of_rule) as Weak<dyn ValueFrame>;
-                let made = BoxedBindingEntry::new(owner, for_values, entry.property, source);
-                frame = Some(of_rule);
-                made
+        {
+            // One look at the entries that are there: for this one, for the frame that the sources of the rule have, and for its place among them.
+            let mut extra = self.own_entries();
+            if extra.as_ref().is_some_and(|extra| !std::ptr::eq(&*extra.set, set.layout())) {
+                drop(extra);
+                self.fit_entries(state);
+                extra = self.own_entries();
             }
+            if let Some(known) = extra.as_ref().and_then(|extra| extra.find(place)) {
+                return known.get();
+            }
+            let frame = || {
+                let known = extra.as_ref().and_then(|extra| extra.frame_of(rule)).filter(|frame| frame.takes(entry.property));
+                known.cloned().unwrap_or_else(|| EntryFrame::new(owner, of, entry.property))
+            };
+            if let Some(own) = OwnEntry::of_source(owner, setter, entry.property, place, frame) {
+                let made = (own.entry.clone(), own.frame.clone());
+                extra.get_or_insert_with(|| StyleExtra::of(state.set_rc().layout_rc())).add(own, state.own_givers as usize);
+                return Some(made);
+            }
+        }
+        let (mut is_resource, mut is_kept) = (false, false);
+        let made: Rc<dyn IValueEntry> = match setter.value()? {
             // A resource reference keeps running while the element keeps the entry: the next turn of the rule finds its
             // value ready instead of looking the resource up and listening to it again.
             SetterValue::BindingBase(binding) if binding.is_resource_reference() => {
@@ -1040,57 +1092,25 @@ impl ValueStore {
                 }
             }
             SetterValue::BindingBase(binding) => SetterBindingEntry::new(owner, entry.property, binding, of.priority),
-            SetterValue::Template(template) => Rc::new(PropertySetterTemplateInstance::new(
-                entry.property,
-                template,
-                owner.downcast_ref::<StyledElement>()?,
-            )),
             _ => return None,
         };
-        let own = OwnEntry { place: place as u32, is_resource, is_kept, entry: made.clone(), frame: frame.clone() };
-        if is_first {
-            self.rare().style_extra.borrow_mut().get_or_insert_with(|| StyleExtra::of(state.set_rc().layout_rc())).add(own, state.own_givers as usize);
-        } else {
-            self.keep_entry(state, own);
-        }
-        Some((made, frame))
+        self.keep_entry(state, OwnEntry { place: place as u32, is_resource, is_kept, entry: made.clone(), frame: None });
+        Some((made, None))
     }
 
-    /// The frame for a source of `rule` that gives `property`: the one the other sources of the rule have, or a new one.
+    /// The entries the element made for setters, to look at and to add to.
     #[inline]
-    fn frame_of_rule(&self, owner: &FerroObject, state: &StateRef, rule: u32, property: &FerroProperty) -> Rc<EntryFrame> {
-        let set = state.set();
-        if let Some(rare) = self.rare.get() {
-            let extra = rare.style_extra.borrow();
-            let extra = extra.as_ref().filter(|extra| std::ptr::eq(&*extra.set, set.layout()));
-            if let Some(frame) = extra.and_then(|extra| extra.frame_of(rule)).filter(|frame| frame.takes(property)) {
-                return frame.clone();
-            }
-        }
-        let of = &set.rules[rule as usize];
-        let frame = Rc::new(EntryFrame { base: ValueFrameBase::new(of.priority, of.type_), given: Cell::new(bloom_bit(property.id())), lost: Cell::new(0) });
-        frame.base.set_owner(Some(owner.to_weak()));
-        frame
-    }
-
-    /// [`made_entry`](Self::made_entry), where the entries of the element may still have their places in another set.
-    fn known_entry(&self, state: &StyleState, place: usize) -> Option<Option<Framed>> {
-        let rare = self.rare.get()?;
-        {
-            let extra = rare.style_extra.borrow();
-            let extra = extra.as_ref()?;
-            if std::ptr::eq(&*extra.set, state.set().layout()) {
-                return extra.find(place).map(OwnEntry::get);
-            }
-        }
-        if self.fit_other_entries(rare, state) { self.made_entry(state, place) } else { None }
+    fn own_entries(&self) -> std::cell::RefMut<'_, Option<StyleExtra>> {
+        #[cfg(test)]
+        ENTRIES_LENT.with(|lent| lent.set(lent.get() + 1));
+        self.rare().style_extra.borrow_mut()
     }
 
     fn keep_entry(&self, state: &StateRef, own: OwnEntry) {
         self.fit_entries(state);
         // Making it may have asked for it, and there is another one already.
         let before = {
-            let mut extra = self.rare().style_extra.borrow_mut();
+            let mut extra = self.own_entries();
             extra.get_or_insert_with(|| StyleExtra::of(state.set_rc().layout_rc())).put(own, state.own_givers as usize)
         };
         drop(before);
@@ -1344,14 +1364,14 @@ impl ValueStore {
     /// the element, where who asks has them. `None` where that is not all that the rules ask.
     fn by_classes(&self, owner: &FerroObject, classes: Option<&Classes>, set: &StyleSet, open: u64) -> Option<By> {
         let own = classes.or_else(|| owner.downcast_ref::<StyledElement>()?.classes_if_created());
-        if !set.asks_parent() {
-            return set.by(own, None, open);
+        let mut by = set.by(own, open)?;
+        if set.asks_parent() {
+            let extra = self.rare.get()?.style_extra.borrow();
+            if let Some(parent) = &extra.as_ref()?.runs.as_ref()?.parent {
+                set.add_parent(&mut by, parent.only()?)?;
+            }
         }
-        let extra = self.rare.get()?.style_extra.borrow();
-        match extra.as_ref()?.runs.as_ref()?.parent.as_ref() {
-            Some(parent) => set.by(own, Some(parent.only()?), open),
-            None => set.by(own, None, open),
-        }
+        Some(by)
     }
 
     /// The classes of a list that selectors name, unless one is there twice; those with these marks alone have to be right.
@@ -2120,7 +2140,7 @@ impl ValueStore {
     /// change is told just now: it has its value from the strongest that gives one, also where that is a frame, and a weaker one has no turn any more.
     fn wait_for_look(&self, owner: &FerroObject, state: &StateRef, place: Place, tells: u32) {
         let Some(rare) = self.rare.get() else { return };
-        let values: Vec<(u32, EffectiveValueRef)> = rare.effective_values.borrow().clone();
+        let values: Vec<(u32, EffectiveValueRef)> = rare.effective_values.borrow().to_vec();
         for (id, value) in values.iter().filter(|(id, _)| *id != tells) {
             let at = state.on_for(*id).map(|(rule, entry)| (rule, entry, Place::of(state, rule, entry))).find(|(rule, entry, at)| {
                 // One that the look came to and that has no value did not give it.
@@ -2526,7 +2546,7 @@ impl ValueStore {
         if let Some(given) = given.filter(is_given) {
             return self.tell_given(owner, change.property, known, given.priority, || Some(given.entry));
         }
-        let Some(state) = self.rare.state() else { return false };
+        let state = self.rare.state();
         let id = change.property.id();
         // A frame that gives the property too (the binding of a template to a part of it) has a rank of its own among
         // the rules: where it is weaker than the rule that gives the value, the change is told as without it; where it
@@ -2538,7 +2558,7 @@ impl ValueStore {
             let Some(giver) = self.single_frame_giver(change.property, is_animated) else { return false };
             if let Some((frame, given)) = giver {
                 let at = frame.base().frame_priority();
-                let rank = state.on_for(id).next().map(|(rule, _)| state.set().rules[rule as usize].rank);
+                let rank = state.as_ref().and_then(|state| state.on_for(id).next().map(|(rule, _)| state.set().rules[rule as usize].rank));
                 match rank {
                     Some(rank) if at > rank => {}
                     Some(rank) if at == rank => return false,
@@ -2546,7 +2566,9 @@ impl ValueStore {
                 }
             }
         }
-        let Some((rule, place)) = state.on_for(id).next() else { return self.tell_lost_value(owner, change.property, known) };
+        // Also where the last rules of the element went, and it has no state any more.
+        let on = state.as_ref().and_then(|state| state.on_for(id).next());
+        let (Some(state), Some((rule, place))) = (state, on) else { return self.tell_lost_value(owner, change.property, known) };
         // A change with a place of a rule is told there only while that rule gives the value. One told where it stands takes
         // the strongest rule that is on, as a look at the property does.
         if change.place != Place::Here && Place::of(&state, rule, place) != change.place {
@@ -2610,7 +2632,13 @@ impl ValueStore {
         if !Self::begin_telling(known) {
             return false;
         }
-        self.end_evaluation_of(owner, property, known);
+        if self.has_frames() {
+            // Asking one whether it is on may have run a handler.
+            self.end_evaluation_of(owner, property, known);
+        } else {
+            debug_assert!(self.is_held(property, known), "nothing ran since the value was asked for");
+            self.end_evaluation(owner, property, known);
+        }
         true
     }
 
@@ -3361,6 +3389,17 @@ crate::ferro_thread_local! {
     static BEGINNINGS: Cell<u32> = const { Cell::new(0) };
     static ACTIVATORS_ASKED: Cell<u32> = const { Cell::new(0) };
     static ENDINGS: Cell<u32> = const { Cell::new(0) };
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    static ENTRIES_LENT: Cell<u32> = const { Cell::new(0) };
+}
+
+/// How often the entries that an element made for setters were lent; the count begins anew.
+#[cfg(test)]
+pub(crate) fn take_entries_lent() -> u32 {
+    ENTRIES_LENT.with(|lent| lent.replace(0))
 }
 
 /// How often an element got the rules of a set another one had, in one step; the count begins anew.

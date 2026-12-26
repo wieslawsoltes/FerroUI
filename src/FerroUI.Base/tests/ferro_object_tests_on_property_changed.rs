@@ -77,6 +77,27 @@ fn on_property_changed_core_is_called_on_property_change() {
 }
 
 #[test]
+fn on_property_changed_core_is_called_on_a_first_value_that_is_the_default() {
+    let target = Class1::new();
+
+    target.set_value_with_priority(Class1::foo_property(), s("foodefault"), BindingPriority::Style);
+
+    assert_eq!(1, target.core_changes.borrow().len());
+
+    let change = target.core_changes.borrow()[0].clone();
+
+    assert_eq!("foodefault", change.new_value);
+    assert!(change.old_value.is_none());
+    assert_eq!(BindingPriority::Style, change.priority);
+    assert!(!change.is_effective_value_change);
+
+    // The same value again changes nothing.
+    target.set_value_with_priority(Class1::foo_property(), s("foodefault"), BindingPriority::Style);
+
+    assert_eq!(1, target.core_changes.borrow().len());
+}
+
+#[test]
 fn on_property_changed_core_is_called_on_non_effective_property_value_change() {
     let target = Class1::new();
 

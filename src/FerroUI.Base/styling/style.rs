@@ -241,38 +241,44 @@ impl Style {
 
         if self.has_setters_or_animations() {
             crate::perf_count!(StylesEvaluated);
-            let is_host = host.and_then(StyleHostRef::as_element).is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
-            let (match_, can_share) = self.match_for(target, is_host);
+            let is_host = || host.and_then(StyleHostRef::as_element).is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
+            let match_ = self.match_for(target, is_host);
 
             result = match_.result();
 
             if match_.is_match() {
                 crate::perf_count!(StylesMatched);
-                self.load_setters();
-                if !self.has_setters_or_animations() {
-                    return Ok(result);
+                if self.has_source() {
+                    self.load_setters();
+                    if !self.has_setters_or_animations() {
+                        return Ok(result);
+                    }
                 }
-                self.try_attach_instance(target, match_.into_activator(), type_, can_share)?;
+                self.try_attach_instance(target, match_.into_activator(), type_, self.can_share())?;
             }
         }
 
         Ok(result)
     }
 
-    /// How the style matches `target`, with an activator where that can change, and whether an instance of it may be
-    /// given to other elements too. `is_host`: the style is in the styles of the element itself.
-    pub(super) fn match_for(&self, target: &StyledElement, is_host: bool) -> (SelectorMatch, bool) {
+    /// How the style matches `target`, with an activator where that can change. `is_host`: whether the style is in the styles of the
+    /// element itself, asked where the style has no selector.
+    pub(super) fn match_for(&self, target: &StyledElement, is_host: impl FnOnce() -> bool) -> SelectorMatch {
         let parent = self.parent();
         let parent = parent.as_deref();
         if let Some(selector) = &*self.own_selector() {
-            return (selector.match_(target, parent, true), selector.node::<OrSelector>().is_none());
+            return selector.match_(target, parent, true);
         }
-        let match_ = match parent.and_then(|p| p.downcast_ref::<ContainerQuery>()) {
-            _ if !is_host => SelectorMatch::NEVER_THIS_INSTANCE,
+        match parent.and_then(|p| p.downcast_ref::<ContainerQuery>()) {
+            _ if !is_host() => SelectorMatch::NEVER_THIS_INSTANCE,
             Some(container) => container.match_for(target, false),
             None => SelectorMatch::ALWAYS_THIS_INSTANCE,
-        };
-        (match_, true)
+        }
+    }
+
+    /// Whether an instance of the style may be given to other elements too.
+    fn can_share(&self) -> bool {
+        self.own_selector().as_ref().is_none_or(|selector| selector.node::<OrSelector>().is_none())
     }
 
     fn validate_selector(selector: Option<Selector>) -> Option<Selector> {

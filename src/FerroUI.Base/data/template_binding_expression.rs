@@ -20,6 +20,8 @@ mod tests;
 crate::ferro_thread_local! {
     /// For a comparison: every value is converted on its way, also one between two properties of one type.
     static ALWAYS_CONVERTS: Cell<bool> = const { Cell::new(false) };
+    /// How many values were opened, asked for their type and boxed again on their way to a part.
+    static CONVERTED: Cell<u32> = const { Cell::new(0) };
 }
 
 /// A binding expression that reads a property of the templated parent of
@@ -154,6 +156,8 @@ impl TemplateBindingExpression {
     }
 
     fn convert_to_target_type(&self, value: Option<BoxedValue>) -> Option<BoxedValue> {
+        #[cfg(test)]
+        CONVERTED.with(|count| count.set(count.get() + 1));
         let target_type = self.base.target_type();
         if self.base.target_property().is_none() && target_type.is_object() {
             return value;
