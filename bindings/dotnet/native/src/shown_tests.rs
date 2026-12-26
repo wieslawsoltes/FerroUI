@@ -650,11 +650,27 @@ unsafe extern "C" fn hear_update(data: *mut c_void, what: i32, _: *const c_void,
     }
 }
 
+/// The object of .NET that is the data context in FerroUI too, or none (`AvaloniaObject.Beside`).
+fn data_beside(is_there: bool) -> Counterpart {
+    Counterpart { property: StyledElement::data_context_property().as_property(), id: 0, kind: if is_there { 8 } else { 0 }, length: 0, value: 0 }
+}
+
+/// Hears a data context as [`hear_and_send_on`] does a brush: FerroUI's property gets what .NET's has, unless that is given already.
 unsafe extern "C" fn hear_data(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
     // SAFETY: FerroUI gives eight numbers.
     let values: &[u64; 8] = unsafe { &*values.cast() };
-    if flags & (NUMBERED | NUMBERED << 1 | WEAKER) == 0 {
-        DATA.with(|all| all.borrow_mut().push(Data::Is(data as usize, values[1] as Value, values[5] as Value)));
+    if flags & (NUMBERED | NUMBERED << 1) != 0 {
+        return;
+    }
+    let (old, new) = (values[1] as Value, values[5] as Value);
+    if flags & GIVEN as i32 == 0 && (old != new || flags & WEAKER != 0) {
+        let object = ALL.with(|all| all.borrow().iter().find(|(known, _)| *known == data as usize).unwrap().1.clone());
+        let net = if new == 0 { std::ptr::null() } else { object_beside_data().as_property() as *const FerroProperty };
+        // SAFETY: the addresses are those of an object and a property.
+        assert_eq!(unsafe { ferro_avalonia_slot_write_both(&*object, net, std::ptr::null(), &data_beside(new != 0), false, null_mut()) }, FERRO_OK);
+    }
+    if old != new {
+        DATA.with(|all| all.borrow_mut().push(Data::Is(data as usize, old, new)));
     }
 }
 
@@ -682,11 +698,18 @@ fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
         let child = pair[1].object.downcast_ref::<Control>().unwrap().to_ref();
         pair[0].object.downcast_ref::<Border>().unwrap().set_child(Some(child));
     }
+    ALL.with(|known| *known.borrow_mut() = all.iter().map(|one| (one.data, one.object.clone())).collect());
     let [top, one, below] = [0, 1, 2].map(|at| all[at].data);
+    // One call gives both properties another object, and an equal one goes to .NET's alone (`AvaloniaObject.WriteInFerro`).
     // SAFETY: the addresses are those of an object, its property and a form.
     let give = |at: usize, number: Value, how: i32| unsafe {
         let form = [(number as u64) << PLACE_BITS | 1, number as u64, 0, 0];
-        assert_eq!(ferro_avalonia_slot_write(all[at].at(), of.address, of.kind, form.as_ptr().cast(), how, null_mut()), FERRO_OK);
+        let status = if how & EQUAL != 0 {
+            ferro_avalonia_slot_write(all[at].at(), of.address, of.kind, form.as_ptr().cast(), how, null_mut())
+        } else {
+            ferro_avalonia_slot_write_both(all[at].at(), of.address, form.as_ptr().cast(), &data_beside(true), how == 1, null_mut())
+        };
+        assert_eq!(status, FERRO_OK);
         DATA.take()
     };
     // SAFETY: as above.
@@ -738,6 +761,7 @@ fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
     let count = |one: Data| told.iter().filter(|told| **told == one).count();
     assert_eq!([top, one, below].map(|at| count(Begins(at))), [top, one, below].map(|at| count(Ends(at))), "{told:?}");
     assert!(!told.iter().any(|told| matches!(told, Is(at, ..) if *at != top)), "{told:?}");
+    ALL.take();
     all.iter().for_each(Element::release);
     crate::slots::DATA_CONTEXT_OF_NET.with(|known| known.set(None));
 }
