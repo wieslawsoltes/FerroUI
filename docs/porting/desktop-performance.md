@@ -11723,3 +11723,68 @@ Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) 
 - **Front-to-Back Opaque Occlusion Culling (#2497)**: `CompositionOptions::use_opaque_occlusion_culling` (on by default) subtracts conservatively opaque `SpriteVisual` / `CompositionSolidColorVisual` inscribed pixel rectangles front-to-back via `PixelRegion::difference_ltrb` and terminates traversal early when `visible_dirty` empties, skipping GPU draw recording for completely covered background visuals.
 - **Debanded Linux Surface Regions (#2498)**: Wayland (`wl_surface.damage_buffer`, `set_opaque_region`, `set_input_region`) and X11 (`XFixesSetWindowShapeRegion` with 16-rect stack buffers) consume minimal non-overlapping `PixelRegion` bands directly.
 - **Demand-Rooted `NativeControlHost` Overlay Slicing (#2499–#2504)**: `OverlaySlicePlanner` folds non-intersecting post-host visuals onto the base GPU surface, merges non-conflicting overlay layers, and splits sparse corner widgets into tight GPU tiles (>50% pixel savings) with exact `PixelRegion` pointer/touch pass-through and +0 B binary-size cost for apps without `NativeControlHost`.
+
+### 9.r8-controls-7 A subtree that leaves is not walked over for its scopes
+
+An element keeps the number of the scope of styles above it, and forgets it where the styles above are others. The parent of a subtree that leaves its tree is none, so everything below was walked over to forget
+its scope, and walked over again to be detached, where each forgets it for itself. The first walk is left out (`Leaving`, `styled_element.rs`): it was all that made an element without styles slower to take out than
+with the engine of the original. Until each element is detached it still has the number of the place it leaves. No element answers with a number it keeps in that time, and none keeps another one (`Counts::first_kept`): who asks
+meanwhile, a handler of the detach or a selector, has the hosts above it looked for, as in an element that keeps nothing. That holds for everything that leaves while
+others do: a handler may take an element that is just leaving away once more.
+
+An element may inherit from one that leaves and stay in the tree itself, as the content of a presenter that leaves alone. An element from which others than its logical children inherit, or did, is marked
+(`StyledElement::others_inherit`). Those that inherit from it are looked at when it is detached, and forget their scope at the end if they still have one. All others, nearly every element, are not asked. A first form that
+asked each of them cost as much as the walk it replaced.
+
+A subtree that goes from one parent to another in one step (`set_parent`) is walked over as before.
+
+| Instructions (M3), main / before / after | | | |
+|---|---:|---:|---:|
+| TextBlock leaves a tree | 3,938 | 2,771 | 2,726 |
+| Border | 1,906 | 1,581 | 1,540 |
+| StackPanel | 1,906 | 1,583 | 1,540 |
+| ContentPresenter | 2,699 | 2,318 | 2,275 |
+| Slider, three turns | 131,995 | 132,843 | 132,407 |
+| Button leaves a window | 46,853 | 41,850 | 41,846 |
+| TextBox leaves a window | 183,294 | 147,296 | 146,411 |
+| a page of 1,000 leaves a window, each: Fluent | 40,133 | 32,598 | 32,538 |
+| Simple | 26,313 | 20,749 | 20,827 |
+| WinUI | 55,419 | 40,517 | 40,520 |
+| a text leaves a pop-up | 9,475 | 7,867 | 7,893 |
+
+All but the Slider are one run. In three turns, with the next step, the page in Simple is 0.2 % less than before and the text that leaves a pop-up 0.1 % more. The style engine of the original takes 2,731, 1,543, 1,545 and 1,544 for the first four. By itself the step is worth about 40 instructions for each element; the one after it stands on it.
+
+Tests: `who_asks_for_the_styles_above_while_a_subtree_leaves_is_told_the_same` (random trees and handlers, beside the walk of before; what each element keeps is compared with what is above it after each step and in each
+notification), `nobody_walks_over_a_subtree_that_leaves_to_have_its_scopes_forgotten`,
+`what_inherits_from_a_subtree_that_left_does_not_keep_its_styles`, `what_inherits_from_an_element_that_leaves_twice_at_once_does_not_keep_its_styles`. `FERROUI_TEST_SEEDS=<times>` runs that many times as many
+random histories as usual, and all of those that differ are told.
+
+### 9.r8-controls-12 Two pieces of code that were larger than needed
+
+- The children of a visual with Z indexes were put in order by a sort of their handles, which asked two visuals for their Z index in each comparison and was compiled for this one type. One number for each child has its Z index and
+  its place, and those are sorted.
+- A service that is kept for the next look-up (section 9.142) is found by one function for all services, where each had its own. It is looked up again after a registration of a service that is kept, not after any registration.
+
+| Instructions (M3, built as it ships, medians of three turns), main / before both steps / after both | | | |
+|---|---:|---:|---:|
+| another child of 4 with a Z index becomes the last one, and the frame | 69,160 | 69,304 | 69,339 |
+| of 20 | 123,020 | 132,353 | 132,313 |
+| of 100 | 362,653 | 396,420 | 346,577 |
+| without a Z index, of 4 | 92,365 | 90,269 | 90,329 |
+| of 20 | 200,655 | 215,746 | 216,059 |
+| of 100 | 711,935 | 732,927 | 732,906 |
+| the first of 100 gets another opacity, and the frame | 50,597 | 39,325 | 39,401 |
+| the four services of a text | 781 | 303 | 303 |
+| after another service is registered | 2,460 | 2,240 | 1,497 |
+| after one of the four is registered | 2,146 | 1,809 | 1,917 |
+| Button leaves a window | 46,828 | 40,805 | 40,996 |
+| TextBox leaves a window | 183,641 | 142,928 | 142,876 |
+| a page of 1,000 leaves a window, each: Fluent | 40,303 | 31,566 | 31,466 |
+| Simple | 26,383 | 20,165 | 20,128 |
+| WinUI | 55,636 | 38,676 | 38,552 |
+| a pop-up opens | 470,298 | 372,105 | 373,062 |
+| a pop-up closes | 270,323 | 227,966 | 227,920 |
+
+The orders of 20 and of 100 children without a Z index are above main before and after: by samples, about a twelfth of the frame of 100 is how the server finds out who passed whom (`ChildOrder::between`), which main does not ask. The style benchmark has 7,372 bytes of code less with both steps than without.
+
+Tests: `children_are_in_the_order_of_their_z_index_and_then_of_their_places`, `a_registration_of_another_service_leaves_a_frequent_one`.

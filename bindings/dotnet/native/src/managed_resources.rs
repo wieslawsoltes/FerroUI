@@ -635,17 +635,55 @@ fn variant_at(number: i32) -> Option<ThemeVariant> {
     VARIANTS.with(|variants| variants.borrow().get(at).cloned())
 }
 
+/// Whether two variants find the same resources ([`ThemeVariant::finds_the_same`]), without .NET: not known where both have an object as their key, as
+/// .NET says whether two of its objects are equal.
+fn are_the_same(one: &ThemeVariant, other: &ThemeVariant) -> Option<bool> {
+    let is_one_key = match (one.key(), other.key()) {
+        (ResourceKey::Object(_), ResourceKey::Object(_)) => return None,
+        (ResourceKey::Object(_), _) | (_, ResourceKey::Object(_)) => false,
+        (one, other) => one == other,
+    };
+    match (one.inherit_variant(), other.inherit_variant()) {
+        _ if !is_one_key => Some(false),
+        (Some(one), Some(other)) => are_the_same(&one, &other),
+        (one, other) => Some(one.is_none() && other.is_none()),
+    }
+}
+
+/// The number a variant has already, as far as that is known without .NET. An element has the very variant that got a number, as a rule, so that one is
+/// looked for first, by its address.
+fn number_known(variant: &ThemeVariant) -> Option<i32> {
+    VARIANTS.with(|variants| {
+        let variants = variants.borrow();
+        if let Some(at) = variants.iter().position(|known| std::ptr::eq(known.key(), variant.key())) {
+            return Some(at as i32 + 1);
+        }
+        for (at, known) in variants.iter().enumerate() {
+            match are_the_same(known, variant) {
+                Some(false) => {}
+                answer => return answer.map(|_| at as i32 + 1),
+            }
+        }
+        None
+    })
+}
+
+/// The number of a variant, a new one where no other finds the same. .NET may be asked for that.
 fn number_of(variant: Option<&ThemeVariant>) -> i32 {
     let Some(variant) = variant else { return 0 };
-    VARIANTS.with(|variants| {
-        let known = variants.borrow().iter().position(|known| known.finds_the_same(variant));
-        known.unwrap_or_else(|| {
-            let mut variants = variants.borrow_mut();
-            variants.push(variant.clone());
-            variants.len() - 1
-        }) as i32
-            + 1
-    })
+    if let Some(number) = number_known(variant) {
+        return number;
+    }
+    // One after the other, and the list is free meanwhile: what .NET runs to compare two objects may make a variant.
+    let mut number = 1;
+    while let Some(known) = variant_at(number) {
+        if known.finds_the_same(variant) {
+            return number;
+        }
+        number += 1;
+    }
+    VARIANTS.with(|variants| variants.borrow_mut().push(variant.clone()));
+    number
 }
 
 /// The number of the variant of the theme with the number of a key, made from the one with the number `inherited` (0 for none) when it is
@@ -672,7 +710,8 @@ pub unsafe extern "C" fn ferro_avalonia_variant_key(number: i32, key: *mut KeyFo
     number_of(variant.inherit_variant().as_ref())
 }
 
-/// The variant an element or the application has now, 0 for none. It calls nothing of .NET. UI thread only.
+/// The variant an element or the application has now, 0 for none, and -1 where [`ferro_avalonia_variant_find`] has to look. It calls nothing of .NET.
+/// UI thread only.
 ///
 /// # Safety
 /// `object` is the address of an object.
@@ -682,10 +721,28 @@ pub unsafe extern "C" fn ferro_avalonia_variant_of(object: *const FerroObject) -
     // SAFETY: the caller's.
     let object = unsafe { &*object };
     let own = application_of(object);
-    let number = own.as_ref().map_or(object, |application| (**application).upcast()).with_value(ThemeVariant::actual_theme_variant_property(), |variant| number_of(variant.as_ref()));
+    let known = own.as_ref().map_or(object, |application| (**application).upcast()).with_value(ThemeVariant::actual_theme_variant_property(), |variant| variant.as_ref().map_or(Some(0), number_known));
+    let Some(number) = known else { return UNKNOWN };
     if own.is_none() {
         share(object, THEIR_VARIANT, number as u64 + 1);
     }
+    number
+}
+
+/// The same where the variant has no number yet, or .NET has to say whether it is equal to one that has. The leaf knows it from then on, where it is a new
+/// one. UI thread only.
+///
+/// # Safety
+/// `object` is the address of an object.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_variant_find(object: *const FerroObject) -> i32 {
+    // SAFETY: the caller's.
+    let object = unsafe { &*object };
+    let mut number = 0;
+    call(|| {
+        let own = application_of(object);
+        number = number_of(own.as_ref().map_or(object, |application| (**application).upcast()).get_value(ThemeVariant::actual_theme_variant_property()).as_ref());
+    });
     number
 }
 
@@ -1306,7 +1363,7 @@ pub unsafe extern "C" fn ferro_avalonia_resource_known(object: *const FerroObjec
             }
             known
         };
-        // SAFETY: the caller's.
+        // SAFETY: the caller's. Nothing is known for a variant whose number is not.
         let variant = if variant != 0 { variant } else { unsafe { ferro_avalonia_variant_of(object) } };
         let Some(element) = object.downcast_ref::<StyledElement>() else {
             return if variant == 0 || !is_own(object) { UNKNOWN } else { give(APPLICATION, variant) };
@@ -1629,6 +1686,70 @@ pub(crate) mod tests {
             assert_eq!(forms.iter().map(|form| form.number).collect::<Vec<_>>(), (1..=(count + more * (asked - 1)) as u64).collect::<Vec<_>>(), "{count}, and {more} more each time");
             assert!(asked <= reads, "{count} are read {asked} times");
         }
+    }
+
+    /// A variant whose key is an object of .NET, a new one with this value. All of them have one hash, so that .NET is asked for two of them.
+    fn with_object(value: u64, inherited: ThemeVariant) -> ThemeVariant {
+        thread_local!(static MADE: Cell<u64> = const { Cell::new(0) });
+        MADE.set(MADE.get() + 1);
+        let object = ManagedObject::new(Form { number: MADE.get() << crate::managed_object::PLACE_BITS, serial: value });
+        ThemeVariant::new(ResourceKey::object(ManagedKey { object, hash: 7 }), Some(inherited))
+    }
+
+    /// Checks that .NET compares the keys that are its objects, that it may make a variant meanwhile, and that a leaf, which may not ask it ([`for_call`] ends a leaf
+    /// that does), knows the variants that have numbers and no others.
+    #[test]
+    fn variants_with_objects_are_compared_by_net_and_by_no_leaf() {
+        thread_local!(static ASKED: Cell<i32> = const { Cell::new(0) });
+        unsafe extern "C" fn known(_: *const FerroObject) {}
+        unsafe extern "C" fn go(_: *const Form, _: bool) {}
+        unsafe extern "C" fn equal(one: *const Form, other: *const Form, _: ObjectData, _: i32) -> bool {
+            ASKED.set(ASKED.get() + 1);
+            number_of(Some(&ThemeVariant::new("Meanwhile", None)));
+            // SAFETY: both live through the call.
+            unsafe { (*one).serial == (*other).serial }
+        }
+        // SAFETY: the functions live as long as the program.
+        unsafe { crate::managed_styles::ferro_avalonia_kept_calls(&crate::managed_styles::KeptCalls { known, go, equal }) };
+        let in_a_leaf = |variant: &ThemeVariant| {
+            let _leaf = leaf();
+            number_known(variant)
+        };
+        let variants = [with_object(1, ThemeVariant::light()), with_object(1, ThemeVariant::dark()), with_object(2, ThemeVariant::dark())];
+        assert_eq!(variants.each_ref().map(in_a_leaf), [None; 3]);
+        let numbers = variants.each_ref().map(|variant| number_of(Some(variant)));
+        let asked = ASKED.get();
+        assert!(asked > 0 && numbers[0] != numbers[1] && numbers[1] != numbers[2] && numbers[2] != numbers[0], "{asked} times, {numbers:?}");
+        assert_eq!(variants.each_ref().map(in_a_leaf), numbers.map(Some));
+        // Another object that is equal, which .NET says, and another text, which it does not have to.
+        let (again, text) = (with_object(1, ThemeVariant::dark()), ThemeVariant::new("Meanwhile", None));
+        assert_eq!(in_a_leaf(&again), None);
+        assert!(in_a_leaf(&text).is_some_and(|number| !numbers.contains(&number) && number == number_of(Some(&text))));
+        assert_eq!(ASKED.get(), asked);
+        assert_eq!(number_of(Some(&again)), numbers[1]);
+        assert!(ASKED.get() > asked);
+    }
+
+    /// Needs the UI thread: called by `tests::on_the_ui_thread` of the crate. The leaves say that they do not know a variant, and know it once a function that is none was asked.
+    pub(crate) fn a_leaf_does_not_look_for_a_variant() {
+        let element = Border::new();
+        element.resources().add_value("Size", 1.0);
+        let (object, key): (&FerroObject, _) = ((*element).upcast(), name(3, "Size"));
+        // SAFETY: the element lives through the calls.
+        let (of, find) = (|| unsafe { ferro_avalonia_variant_of(object) }, || unsafe { ferro_avalonia_variant_find(object) });
+        let mut numbers = Vec::new();
+        for (value, parent, is_resource) in [(11, ThemeVariant::light(), false), (12, ThemeVariant::dark(), true), (13, ThemeVariant::light(), true)] {
+            object.set_value(ThemeVariant::requested_theme_variant_property(), Some(with_object(value, parent)));
+            assert_eq!(of(), UNKNOWN);
+            if is_resource {
+                assert_eq!(ask(object, key), (UNKNOWN, FOUND, 1.0_f64.to_bits()));
+            } else {
+                assert_eq!(find(), of());
+            }
+            assert_eq!((ask(object, key).1, ask(object, key).0), (FOUND, FOUND));
+            numbers.push(of());
+        }
+        assert!(numbers[0] > 3 && numbers[0] < numbers[1] && numbers[1] < numbers[2], "{numbers:?}");
     }
 
     /// Gives a text a number, as .NET does.

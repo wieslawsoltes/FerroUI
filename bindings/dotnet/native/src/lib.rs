@@ -362,6 +362,7 @@ mod tests {
         #[cfg(feature = "dialogs")]
         known::tests::an_object_is_known_until_nobody_has_it();
         managed_resources::tests::an_answer_is_given_again_until_a_resource_changes();
+        managed_resources::tests::a_leaf_does_not_look_for_a_variant();
         managed_mixins::tests::a_class_of_dotnet_is_selectable();
         managed_frames::tests::the_frames_of_an_object_are_one_block();
         managed_reports::tests::an_element_has_the_classes_of_dotnet();

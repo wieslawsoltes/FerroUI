@@ -73,7 +73,8 @@ internal sealed partial class LinkedSource
         foreach (var word in Word().EnumerateMatches(text)) words.Add(text.Substring(word.Index, word.Length));
     }
 
-    [GeneratedRegex(@"[A-Za-z_]\w*")]
+    /// <summary>A word, or all of a line that names no member: a comment, and one that says which namespace a file uses.</summary>
+    [GeneratedRegex(@"^[ \t]*(?://(?!/)[^\n]*|(?:global )?using [\w.]+;)|[A-Za-z_]\w*", RegexOptions.Multiline)]
     private static partial Regex Word();
 
     /// <summary>Takes what the linked files of a project declare as whole types: upstream types are written there, not here.</summary>

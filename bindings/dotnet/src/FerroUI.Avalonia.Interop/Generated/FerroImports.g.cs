@@ -841,6 +841,9 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the setters of a style with <c>ferro_avalonia_style_setters</c>: whether it could. If
     /// not, the style has none and asks again at the next element.</summary>
     public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
+    /// <summary>Whether a style has a setter or an animation, for one that is added somewhere: its setters
+    /// stay unmade.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> HasAny;
     /// <summary>Builds what the template of a setter makes for the element at an address, which keeps it, as
     /// a value of the property with a number of .NET.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;
@@ -4045,11 +4048,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_key")]
     public static partial int VariantKey(int number, KeyForm* key);
 
-    /// <summary>The variant an element or the application has now, 0 for none. It calls nothing of .NET. UI
-    /// thread only.</summary>
+    /// <summary>The variant an element or the application has now, 0 for none, and -1 where
+    /// <c>ferro_avalonia_variant_find</c> has to look. It calls nothing of .NET. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_of")]
     [SuppressGCTransition]
     public static partial int VariantOf(void* @object);
+
+    /// <summary>The same where the variant has no number yet, or .NET has to say whether it is equal to one
+    /// that has. The leaf knows it from then on, where it is a new one. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_find")]
+    public static partial int VariantFind(void* @object);
 
     /// <summary>Asks for a variant for an element and what is in it, or for the application; 0 for the one
     /// around it. UI thread only.</summary>
@@ -5375,6 +5383,16 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         long result = FerroImports.Follow(@object, property, what, priority, expression);
+        FerroElementBridge.Leave();
+        return result;
+    }
+
+    /// <summary>The same where the variant has no number yet, or .NET has to say whether it is equal to one
+    /// that has. The leaf knows it from then on, where it is a new one. UI thread only.</summary>
+    public static int VariantFind(void* @object)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.VariantFind(@object);
         FerroElementBridge.Leave();
         return result;
     }

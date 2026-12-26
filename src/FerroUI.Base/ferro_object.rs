@@ -834,6 +834,15 @@ impl FerroObject {
     /// from.
     pub fn set_inheritance_parent(&self, value: impl Into<Nullable<FerroObject>>) {
         let value = value.into().0;
+        #[cfg(not(feature = "language-binding"))]
+        if let Some(parent) = value.as_ref().and_then(|value| value.downcast_ref::<crate::StyledElement>()) {
+            parent.passes_values_to_others();
+        }
+        self.inherit_from(value);
+    }
+
+    /// [`set_inheritance_parent`](Self::set_inheritance_parent) for an element that gets its logical parent.
+    pub(crate) fn inherit_from(&self, value: Option<Ref<FerroObject>>) {
         let value = value.as_ref();
         let old = self.inheritance_parent();
         let same = match (&old, value) {

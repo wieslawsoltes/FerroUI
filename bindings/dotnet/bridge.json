@@ -3305,6 +3305,7 @@
       "managed_styles.rs",
       {
         "setters": "StyleBase.Give(void*)",
+        "has_any": "get StyleBase.HasSettersOrAnimations()",
         "build": "Build(ITemplate, AvaloniaObject, int, void*)",
         "apply": "Setter.ApplyTo(AvaloniaObject, bool)"
       }
@@ -3930,6 +3931,7 @@
     "tree_notify": "",
     "tree_parent": "",
     "tree_select": "",
+    "variant_find": "",
     "variant_request": "",
     "text_client_changed": ""
   },

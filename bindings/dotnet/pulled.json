@@ -1,5 +1,5 @@
 {
-  "lines": 19528,
+  "lines": 19529,
   "unexplained": 0,
   "official": {
     "Avalonia.Base": 1180,
@@ -279,6 +279,10 @@
     {
       "lines": 35,
       "because": "A timer decides on the thread that starts it whether it waits, runs at once or begins on the thread of its dispatcher: the method of the original that does so is back, because its state is that of .NET."
+    },
+    {
+      "lines": 1,
+      "because": "a style without setters and animations is not told, which one line of StyleBase asks"
     }
   ]
 }

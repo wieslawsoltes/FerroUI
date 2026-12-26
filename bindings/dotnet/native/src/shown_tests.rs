@@ -7,10 +7,12 @@ use crate::managed::tests::{class, make, Element};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Form, PLACE_BITS};
 use crate::records::record_of;
-use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace};
+use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty};
 use crate::store::{FERRO_AVALONIA_TOLD, TOLD_NUMBERS};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::IBrush;
+use ferroui_base::styling::{Selectors, Setter, Style};
+use ferroui_base::StyledElement;
 use ferroui_base::Visual;
 use ferroui_capi::FerroStatus;
 use ferroui_controls::documents::TextElement;
@@ -219,6 +221,8 @@ pub(crate) fn net_hears_what_a_property_shows() {
         assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "nothing waits");
     }
     record_of(&above.object).unwrap().class.set(0);
+    let border = crate::store::tests::place_of("Avalonia.Controls.Border", "BorderBrush", 8 | 32, 91);
+    a_state_ends_a_current_value(&calls, &of, &border);
     both_have_what_a_write_leaves(&calls);
     two_properties_are_heard_as_one(&calls);
     // SAFETY: the functions live as long as the process.
@@ -633,6 +637,63 @@ fn kind_of_value(object: &FerroObject, property: &'static FerroProperty) -> &'st
     }
 }
 
+/// A theme of FerroUI ends a current value of .NET where a state of the element, as `:selected` of a tab, has it give FerroUI's property another one: for .NET too, whether the theme
+/// gave the element a value before or not, and whether somebody hears the property of the element, or only who inherits it. The state of an element with a current value is told by
+/// a look at all its values, in which FerroUI does not know what comes next.
+fn a_state_ends_a_current_value(calls: &ManagedCallbacks, foreground: &SlotProperty, border: &SlotProperty) {
+    let calls = ManagedCallbacks { value_changed: hear_and_send_on, given_back: make_same, ..*calls };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    let (red, green, blue) = (10, 1001, 1002);
+    for case in 0..16 {
+        let [is_inherited, has_base, is_heard, is_both] = [1, 2, 4, 8].map(|bit| case & bit == 0);
+        IS_INHERITED.set(is_inherited);
+        let (own, of) = (drawn(), if is_inherited { foreground } else { border });
+        let elements: Vec<Element> = (0..2).map(|_| make(class("Border", 0))).collect();
+        ALL.with(|all| *all.borrow_mut() = elements.iter().map(|one| (one.data, one.object.clone())).collect());
+        elements[1].object.set_inheritance_parent(elements[0].object.clone());
+        let one = &elements[0].object;
+        let element = one.downcast_ref::<StyledElement>().unwrap();
+        let gives = |value: Value| Setter::new(own, Some(crate::backend::cached_solid_brush(color_of(value))));
+        if has_base {
+            element.styles().add(Style::with_setters(Selectors::of_type::<Border>(), [gives(green)]));
+        }
+        element.styles().add(Style::with_setters(Selectors::of_type::<Border>().class("on"), [gives(blue)]));
+        element.apply_styling();
+        if !is_heard {
+            record_of(one).unwrap().class.set(13);
+            // SAFETY: the addresses are those of an object, a property and its answers.
+            unsafe { crate::changes::ferro_avalonia_quiet(elements[0].at(), of.address, of.answers, of.kind, 0) };
+        }
+        TOLD_OF.take();
+        let told = |before: Value, after: Value| {
+            let hear = [(0, is_heard), (1, is_inherited)].into_iter().filter(|(_, hears)| *hears && before != after);
+            assert_eq!(TOLD_OF.take(), hear.map(|(at, _)| (at, [before, after, after])).collect::<Vec<_>>(), "{case}: {before} to {after}");
+            assert_eq!([shows_now(one), draws_now(one)], [after; 2], "{case}: {before} to {after}");
+        };
+        let way = if is_both { Way::Both } else { Way::Alone };
+        let base = if has_base { green } else { 0 };
+        assert_eq!(shows_now(one), base);
+        give_in(way, one, red, true);
+        told(base, red);
+        element.classes().add("on");
+        told(red, blue);
+        assert!(!one.value_is_overridden(own.as_property()), "{case}");
+        give_in(way, one, red, true);
+        told(blue, red);
+        // Nothing else gives it a value now, or the theme gives the one it gave before.
+        element.classes().remove("on");
+        told(red, red);
+        element.classes().add("on");
+        told(red, blue);
+        element.classes().remove("on");
+        told(blue, base);
+        ALL.take();
+        elements.iter().for_each(Element::release);
+    }
+    IS_INHERITED.set(true);
+}
+
 /// Both properties end with one value and one kind, those of a program with one property, and .NET hears what that hears: for every state before a write, each value and kind that
 /// is written, everything a handler may do meanwhile, and each way the change is told (`SecondHalves.lean`).
 fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
@@ -661,7 +722,6 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
     let calls = ManagedCallbacks { value_changed: hear_and_send_on, given_back: make_same, ..*calls };
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
-    crate::store::tests::place_of("Avalonia.Controls.Border", "BorderBrush", 8 | 32, 91);
     let brush = |value: Value| Some(crate::backend::cached_solid_brush(color_of(value)));
     let (mut wrong, mut count, waited) = (Vec::new(), 0, Cell::new(0));
     for (is_inherited, (start, before)) in [true, false].into_iter().flat_map(|is_inherited| STARTS.iter().enumerate().map(move |start| (is_inherited, start))) {

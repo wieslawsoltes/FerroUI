@@ -528,7 +528,7 @@ fn is_over(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroP
 /// Whether a change of FerroUI's property concerns the one of .NET beside it: somebody hears what that shows, or its current value is over. An application may read that also
 /// where nobody hears it.
 pub(crate) fn concerns_net(this: &FerroObject, own: &'static FerroProperty) -> bool {
-    let is_ended = |net| is_over(this, net, own) && !is_taking(this, own);
+    let is_ended = |net| !is_taking(this, own) && is_over(this, net, own);
     object_beside(own).is_some_and(|net| is_heard(this, net.as_property(), own) || is_ended(net.as_property()))
 }
 

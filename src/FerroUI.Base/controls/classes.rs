@@ -1,7 +1,7 @@
 use crate::collections::{CollectionChangedHandler, FerroList};
 #[cfg(feature = "language-binding")]
 use crate::language_binding::ClassesChange;
-use crate::styling::engine::{self, Mask};
+use crate::styling::engine::{self, AskedClasses, Mask};
 use crate::utilities::{HandlerList, OptionCell};
 use crate::{StyledElement, WeakRef};
 use std::cell::{Cell, OnceCell, Ref, RefCell};
@@ -32,9 +32,7 @@ pub struct Classes(Rc<ClassesData>);
 struct ClassesData {
     items: FerroList<String>,
     listeners: HandlerList<dyn IClassesChangedListener>,
-    /// The classes that selectors name, as bits, with the epoch of the bits (0 for none made) and whether a class is
-    /// there twice.
-    mask: Cell<(Mask, u32, bool)>,
+    bits: Cell<Bits>,
     /// The numbers of the classes whose number is too high for a bit.
     high: RefCell<Vec<u32>>,
     /// The element whose styles ask for its classes, and the classes they ask for.
@@ -43,6 +41,20 @@ struct ClassesData {
     /// What tells a host language each class that comes or goes by itself, as every pseudoclass does.
     #[cfg(feature = "language-binding")]
     told: OnceCell<Rc<dyn Fn(&str, bool)>>,
+}
+
+/// What is known of the classes for the selectors.
+#[derive(Clone, Copy, Default)]
+struct Bits {
+    /// The classes that selectors name and that have a bit, and the epoch of the bits, 0 for none made.
+    mask: Mask,
+    epoch: u32,
+    /// Whether a class is there twice.
+    is_twice: bool,
+    /// Classes came or went that nobody asked for: what is known is right for those with one of `marks`, and says nothing of the others.
+    is_partial: bool,
+    /// The [marks](engine::text_mark) of the classes that the styles of the element ask for.
+    marks: u64,
 }
 
 crate::ferro_thread_local! {
@@ -395,10 +407,21 @@ impl Classes {
 
     /// The classes that selectors name, as bits, and whether only the list tells: a class is in it twice.
     pub(crate) fn mask(&self) -> (Mask, bool) {
-        let (mask, epoch, is_exact) = self.0.mask.get();
-        if epoch == engine::names_epoch() {
-            return (mask, is_exact);
+        self.mask_for(u64::MAX)
+    }
+
+    /// [`mask`](Self::mask) for one who asks for classes with these [marks](engine::text_mark) alone: it may say nothing of others.
+    #[inline]
+    pub(crate) fn mask_for(&self, marks: u64) -> (Mask, bool) {
+        let known = self.0.bits.get();
+        if known.epoch == engine::names_epoch() && (!known.is_partial || marks & !known.marks == 0) {
+            return (known.mask, known.is_twice);
         }
+        self.look_at_classes()
+    }
+
+    #[inline(never)]
+    fn look_at_classes(&self) -> (Mask, bool) {
         let items = self.snapshot();
         let mut high = self.0.high.borrow_mut();
         high.clear();
@@ -410,19 +433,25 @@ impl Classes {
             }
         }
         let is_exact = items.iter().enumerate().any(|(index, name)| items[..index].contains(name));
-        self.0.mask.set((mask, engine::names_epoch(), is_exact));
+        self.0.bits.set(Bits { mask, epoch: engine::names_epoch(), is_twice: is_exact, is_partial: false, marks: self.0.bits.get().marks });
         (mask, is_exact)
     }
 
-    /// The classes that selectors name and that are not in the mask, as they were when it was asked for.
+    /// The classes that selectors name and that are not in the mask, as they were when it was asked for, and for whom.
     pub(crate) fn high(&self) -> Ref<'_, Vec<u32>> {
         self.0.high.borrow()
     }
 
-    /// Has the changes of `asked` (all classes, when it is all bits) restyle the element.
-    pub(crate) fn set_styled(&self, element: &StyledElement, asked: Mask) {
-        self.0.asked.set(asked);
-        if asked != 0 && !self.0.styled.is_some() {
+    /// Has the changes of `asked` restyle the element.
+    pub(crate) fn set_styled(&self, element: &StyledElement, asked: AskedClasses) {
+        self.0.asked.set(asked.bits);
+        let known = self.0.bits.get();
+        if known.marks != asked.marks {
+            // One that nobody asked for as it came or went may be asked for now.
+            let is_unseen = known.is_partial && asked.marks & !known.marks != 0;
+            self.0.bits.set(Bits { marks: asked.marks, ..if is_unseen { Bits::default() } else { known } });
+        }
+        if !asked.is_none() && !self.0.styled.is_some() {
             self.0.styled.set(Some(element.to_ref().downgrade()));
         }
     }
@@ -440,14 +469,24 @@ impl Classes {
 
     /// [`notify_of`](Self::notify_of) for those that are not the host language.
     fn notify_here_of(&self, name: &str, is_there: bool) {
-        let (mask, epoch, is_twice) = self.0.mask.get();
+        let known = self.0.bits.get();
+        let Bits { mask, epoch, is_twice, .. } = known;
         let asked = self.0.asked.get();
-        if asked == 0 && self.0.listeners.is_empty() {
-            // Nobody asks: bits that were made are of no use any more, and without them nothing is written.
-            if epoch != 0 {
-                self.0.mask.set((0, 0, false));
+        if self.0.listeners.is_empty() {
+            if asked == 0 {
+                // Nobody asks: bits that were made are of no use any more, and without them nothing is written.
+                if epoch != 0 {
+                    self.0.bits.set(Bits::default());
+                }
+                return;
             }
-            return;
+            // The styles do not ask for it: it is not looked for, and nothing is known of it from now on.
+            if !is_twice && engine::text_mark(name) & known.marks == 0 {
+                if !known.is_partial {
+                    self.0.bits.set(Bits { is_partial: true, ..known });
+                }
+                return;
+            }
         }
         let change = ClassChange::one(name);
         if epoch != engine::names_epoch() || is_twice {
@@ -459,7 +498,7 @@ impl Classes {
         if let Some(class) = change.class().flatten() {
             let bit = engine::bit(class);
             if bit != 0 {
-                self.0.mask.set((if is_there { mask | bit } else { mask & !bit }, epoch, false));
+                self.0.bits.set(Bits { mask: if is_there { mask | bit } else { mask & !bit }, ..known });
             } else {
                 // They are in the order of the list, where one that comes is the last.
                 let mut high = self.0.high.borrow_mut();
@@ -489,7 +528,9 @@ impl Classes {
     }
 
     fn notify_changed_with(&self, change: &ClassChange<'_>) {
-        let (before, epoch, was_exact) = self.0.mask.replace((0, 0, false));
+        let known = self.0.bits.get();
+        let Bits { mask: before, epoch, is_twice: was_exact, .. } = known;
+        self.0.bits.set(Bits { marks: known.marks, ..Bits::default() });
         let asked = self.0.asked.get();
         if asked != 0 {
             let (now, is_exact) = self.mask();
