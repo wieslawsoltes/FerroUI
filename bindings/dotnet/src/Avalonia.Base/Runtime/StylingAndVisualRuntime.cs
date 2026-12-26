@@ -31,7 +31,8 @@ namespace Avalonia
             var hooks = IsMadeKnown ? (FerroHooks)((FerroRecord*)NativeRecord)->Hooks : FerroClasses.HooksOf(this) ?? Introduce(GetType());
             if ((hooks & FerroHooks.Defaults) != 0) AvaloniaProperty.SendDefaults(this, GetType());
             // One of FerroUI goes on as it was: .NET only hears of it.
-            RequestHooks(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));
+            var all = AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks);
+            if (Lacks(all)) Attach(all);
             if ((hooks & FerroHooks.Children) != 0) HearChildren();
         }
 
@@ -46,15 +47,11 @@ namespace Avalonia
                     if (AvaloniaPropertyRegistry.Instance.FindRegistered(type, name) is { IsDirect: false } property) _ = property.Slot;
         }
 
-        private protected sealed override void RequestHooks(FerroHooks hooks)
-        {
-            if (FerroHandle == 0) return;
-            var record = NativeRecord != 0 ? (FerroRecord*)NativeRecord : FerroTrees.Record(_address);
-            // Mostly FerroUI tells all of it already, and nobody looks what the element is.
-            uint more = record->IsKnown ? (uint)hooks & ~record->Hooks : uint.MaxValue;
-            if (more != 0 && this is not Visual) (hooks, more) = (hooks & ~FerroHooks.Bounds, more & ~(uint)FerroHooks.Bounds);
-            if (more != 0) FerroElementBridge.Attach(FerroHandle, Weak, hooks);
-        }
+        private protected sealed override void RequestHooks(FerroHooks hooks) { if (FerroHandle != 0 && Lacks(hooks)) Attach(hooks); }
+
+        /// <summary>Mostly FerroUI tells all of it already, and nobody looks what the element is nor makes ready for a call.</summary>
+        private bool Lacks(FerroHooks hooks) { var record = NativeRecord != 0 ? (FerroRecord*)NativeRecord : FerroTrees.Record(_address); return !record->IsKnown || ((uint)hooks & ~record->Hooks) != 0; }
+        [MethodImpl(MethodImplOptions.NoInlining)] private void Attach(FerroHooks hooks) { if (this is Visual || Lacks(hooks &= ~FerroHooks.Bounds)) FerroElementBridge.Attach(FerroHandle, Weak, hooks); }
 
         /// <summary>The classes; the pseudo classes among them are those of FerroUI, told from the first time somebody asks.</summary>
         public Classes Classes => _classes ?? WatchClasses();

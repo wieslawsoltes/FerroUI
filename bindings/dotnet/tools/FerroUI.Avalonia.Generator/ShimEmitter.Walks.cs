@@ -19,8 +19,11 @@ internal sealed partial class ShimEmitter
             return $"=> global::Avalonia.AvaloniaObject.Down({from} ?? throw new global::System.ArgumentNullException(nameof({from})), {isVisual}, {(said == "GetSelfAndDescendants" ? "true" : "false")});";
         if (said == "FindDescendantOfType")
             return $"=> global::Avalonia.AvaloniaObject.Find<{FormatType(m.ReturnType)}>({from}, {isVisual}, {string.Join(", ", rest.Select(static p => Esc(p.Name!)))});";
-        // A way up is a loop over the parents, as in the original.
-        string Up(string first, string does) => $"for (var __above = {first}; __above != null; __above = __above.{tree}Parent) {does}";
+        // A way up is a loop over the parents, as in the original. A parent of the visual tree that is known is one test for each step: the property would be a second one.
+        const string Take = "__above = global::System.Runtime.CompilerServices.Unsafe.As<global::Avalonia.Visual>";
+        string Up(string first, string does) => tree != "Visual" ? $"for (var __above = {first}; __above != null; __above = __above.{tree}Parent) {does}"
+            : $"var __above = {first}; if (__above != null) while (true) {{ {does} if (__above.KnownAbove is {{ }} __known) {Take}(__known); "
+            + $"else if (__above.LookAbove(global::FerroUI.Avalonia.Interop.FerroTree.VisualParent) is {{ }} __found) {Take}(__found); else break; }}";
         if (said is "GetAncestors" or "GetSelfAndAncestors")
             return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); {Up(said == "GetAncestors" ? $"{from}.{tree}Parent" : from, "yield return __above;")} }}";
         if (said == "FindAncestorOfType" && rest is [var self, ..])
