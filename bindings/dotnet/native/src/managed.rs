@@ -1664,14 +1664,19 @@ impl ManagedItem {
         element
     }
 
-    /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first.
+    /// The index of the item now. Items are asked for one after another, so it is looked for beside the last one first: also where they came one by one, as those put in front of
+    /// each other, whose numbers go down.
     pub(crate) fn index(&self) -> Option<i32> {
         let items = items_of(self.owner)?;
         let items = items.snapshot();
         let last = LAST_PLACE.with(Cell::get);
         let near = items.get(last).and_then(|known| usize::try_from(last as i64 + self.id - known.id).ok());
         let is_here = |at: &usize| items.get(*at).is_some_and(|item| item.id == self.id);
-        let index = near.filter(is_here).or_else(|| items.iter().position(|item| item.id == self.id))?;
+        let index = near.into_iter().chain([last + 1, last.wrapping_sub(1)]).find(is_here).or_else(|| {
+            #[cfg(test)]
+            tests::SEARCHES.with(|searches| searches.set(searches.get() + 1));
+            items.iter().position(|item| item.id == self.id)
+        })?;
         LAST_PLACE.with(|place| place.set(index));
         i32::try_from(index).ok()
     }
@@ -2075,6 +2080,32 @@ pub(crate) mod tests {
     }
 
     /// Called by the test of what needs the UI thread.
+    ferroui_base::ferro_thread_local! {
+        /// How often an item was looked for among all.
+        pub(super) static SEARCHES: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The items of a list that came one by one, at the front or at the end, are found beside each other: none is looked for among all but the first.
+    #[test]
+    fn items_that_came_one_by_one_are_found_beside_each_other() {
+        const OWNER: usize = 0x10;
+        for is_front in [true, false] {
+            let tokens = FerroList::new();
+            for number in 0..100 {
+                tokens.insert(if is_front { 0 } else { number }, ManagedItem { id: 1_000 + number as i64 * 3, owner: OWNER });
+            }
+            ITEMS.with(|items| items.borrow_mut().insert(OWNER, Items { tokens: Rc::new(tokens), list: LIST_OF_OBJECTS, is_ahead: false }));
+            let all = items_of(OWNER).unwrap().snapshot();
+            LAST_PLACE.with(|place| place.set(50));
+            SEARCHES.with(|searches| searches.set(0));
+            for (index, item) in all.iter().enumerate().chain(all.iter().enumerate().rev()) {
+                assert_eq!(item.index(), Some(index as i32));
+            }
+            assert_eq!(SEARCHES.with(Cell::get), 1);
+        }
+        ITEMS.with(|items| items.borrow_mut().remove(&OWNER));
+    }
+
     pub(crate) fn the_second_object_of_an_element_stays_when_the_first_is_released() {
         assert_eq!(ferro_init(), FERRO_OK);
         // SAFETY: the name has its length.
