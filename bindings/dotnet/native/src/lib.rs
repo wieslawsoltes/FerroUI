@@ -30,6 +30,7 @@ mod drawing;
 mod errors;
 pub mod given_options;
 pub mod graphics;
+mod heirs;
 pub mod immediate_drawing;
 mod known;
 pub mod managed;

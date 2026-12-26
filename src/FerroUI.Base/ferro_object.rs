@@ -865,6 +865,8 @@ impl FerroObject {
             }
             children.push_back(self.to_weak());
         }
+        #[cfg(feature = "language-binding")]
+        let _moves = crate::language_binding::Moves::of(self, &old);
         self.values.set_inheritance_parent(self, value);
     }
 

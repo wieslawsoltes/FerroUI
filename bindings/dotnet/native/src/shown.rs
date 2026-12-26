@@ -13,7 +13,7 @@ use crate::slots::{give, Room, OBJECT};
 use crate::store::{deliver_all, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, GIVEN};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
-use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, states_going, told_from, wait_for_state};
+use ferroui_base::language_binding::{boxed_value, default_value, holders, is_to_come, states_going, told_from, wait_for_state, who_moves};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, WeakRef};
 use ferroui_capi::FERRO_OK;
 use std::cell::{Cell, RefCell};
@@ -28,7 +28,7 @@ const WAITING: usize = 4;
 
 /// What a property of .NET shows.
 #[derive(Clone)]
-enum Shown {
+pub(crate) enum Shown {
     /// The value .NET has for it, which may be its default.
     OfNet(ManagedObject),
     /// The value of the property of FerroUI beside it.
@@ -36,7 +36,15 @@ enum Shown {
 }
 
 impl Shown {
-    fn is_same(&self, other: &Self) -> bool {
+    /// The object of .NET that is shown, if there is one or none at all.
+    pub fn object(&self) -> Option<&ManagedObject> {
+        match self {
+            Self::OfNet(object) => Some(object),
+            Self::OfFerro(_) => None,
+        }
+    }
+
+    pub fn is_same(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::OfNet(one), Self::OfNet(other)) => one == other,
             (Self::OfFerro(one), Self::OfFerro(other)) => one.value_eq(&**other),
@@ -98,13 +106,23 @@ impl Notes {
             gone.extend(numbers.into_iter().filter_map(|number| self.take(number)));
             self.limit = self.all.len() * 2;
         }
-        let net = note.net.as_property().id();
         self.last += 1;
-        self.numbers.insert((note.address, net), self.last);
-        self.waiting.entry((note.waits_for, net)).or_insert((0, self.last)).0 += 1;
-        self.in_states += usize::from(note.going > 0);
-        self.all.insert(self.last, note);
+        gone.extend(self.put(self.last, note));
         gone
+    }
+
+    /// Keeps a note with its number. It gives it back where the object has another one.
+    fn put(&mut self, number: u64, note: Note) -> Option<Note> {
+        let net = note.net.as_property().id();
+        if self.numbers.contains_key(&(note.address, net)) {
+            return Some(note);
+        }
+        self.numbers.insert((note.address, net), number);
+        let waiting = self.waiting.entry((note.waits_for, net)).or_insert((0, number));
+        *waiting = (waiting.0 + 1, waiting.1.min(number));
+        self.in_states += usize::from(note.going > 0);
+        self.all.insert(number, note);
+        None
     }
 
     fn take(&mut self, number: u64) -> Option<Note> {
@@ -206,7 +224,7 @@ pub(crate) fn silently<T>(this: &FerroObject, property: &FerroProperty, write: i
     marked(Mark { object: this, property: property.id(), is_alone: false, goes_on: false }, write)
 }
 
-/// Runs the second half of a write that gives .NET's property none, which it had by default: only what FerroUI showed there changes.
+/// Runs the second half of a write that gives .NET's property a value it had by default or from above: only what FerroUI showed there changes.
 pub(crate) fn alone<T>(this: &FerroObject, own: &FerroProperty, write: impl FnOnce() -> T) -> T {
     marked(Mark { object: this, property: own.id(), is_alone: true, goes_on: false }, write)
 }
@@ -301,7 +319,7 @@ pub(crate) fn giver(this: &FerroObject, net: &'static FerroProperty, own: &'stat
     }
 }
 
-fn shown(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty) -> Shown {
+pub(crate) fn shown(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty) -> Shown {
     match giver(this, net.as_property(), own) {
         Some((_, true)) => Shown::OfFerro(this.get_value_untyped(own)),
         _ => Shown::OfNet(this.with_value(net, ManagedObject::clone)),
@@ -323,6 +341,20 @@ fn is_above(object: &FerroObject, at: &FerroObject) -> bool {
 /// The object whose value a change is one of: the one that hears it, or the one it inherits the value from. None where it moved, and inherits from another one.
 fn origin(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> Option<Ref<FerroObject>> {
     if change.is_inherited_value_change() { told_from(this) } else { Some(this.to_ref()) }
+}
+
+/// What an object showed that hears of a change because it came elsewhere, or something above it did: what the object above showed there. `None` where no object
+/// moves, or where the value came along: nothing is other then.
+fn shown_before_move(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty) -> Option<Shown> {
+    let (moved, old) = who_moves()?;
+    let came_along = giver(this, net.as_property(), own).is_some_and(|(holder, _)| std::ptr::eq(&*holder, &*moved) || is_above(&moved, &holder));
+    (!came_along).then(|| old.map_or_else(|| Shown::OfNet(ManagedObject::default()), |old| shown(&old, net, own)))
+}
+
+/// Whether an object that came elsewhere inherits another value of a property of .NET there, whose change comes or came: it tells what is shown.
+fn moves_net(this: &FerroObject, net: &'static StyledProperty<ManagedObject>) -> bool {
+    let known = |at: Option<&FerroObject>| at.map(|at| at.with_value(net, ManagedObject::clone)).unwrap_or_default();
+    who_moves().is_some_and(|(_, old)| known(old.as_deref()) != known(Some(this)))
 }
 
 // ---- the notes ---------------------------------------------------------------------------------------------------------
@@ -393,6 +425,49 @@ pub(crate) fn note_given(this: &FerroObject, change: &FerroPropertyChangedEventA
     is_heard
 }
 
+/// Whether a change waits on any object.
+#[inline]
+pub(crate) fn has_notes() -> bool {
+    NOTES.with(|notes| !notes.borrow().all.is_empty())
+}
+
+/// A change of an object that waits for the second one of another object, while .NET gives this one a value: what it shows is the new value already.
+pub(crate) struct Lifted(u64, Note);
+
+#[cold]
+pub(crate) fn lift(this: &FerroObject, net: &'static FerroProperty) -> Option<Lifted> {
+    let place = place_of(this, net);
+    NOTES.with(|notes| {
+        let mut notes = notes.borrow_mut();
+        let number = *notes.numbers.get(&place)?;
+        let waits = notes.all.get(&number).is_some_and(|note| note.waits_for != place.0);
+        waits.then(|| notes.take(number)).flatten().map(|note| Lifted(number, note))
+    })
+}
+
+impl Lifted {
+    /// The write is over. If the object has a value of its own now, it was told of that, and the other change does not come to it.
+    pub fn put_back(self, this: &FerroObject) {
+        let Self(number, mut note) = self;
+        if has_own(this, note.net.as_property()) || shows(this, note.own) {
+            note.before = shown(this, note.net, note.own);
+        }
+        let known = NOTES.with(|notes| notes.borrow_mut().put(number, note));
+        drop(known);
+    }
+}
+
+/// An object is told that it shows `now`, which it inherits from `from`: a change that waits for the second one of another object goes on from there.
+pub(crate) fn renew(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, from: &FerroObject, now: &Shown) {
+    let before = NOTES.with(|notes| {
+        let mut notes = notes.borrow_mut();
+        let number = *notes.numbers.get(&place_of(this, net.as_property()))?;
+        let note = notes.all.get_mut(&number).filter(|note| note.waits_for != address_of(from))?;
+        Some(std::mem::replace(&mut note.before, now.clone()))
+    });
+    drop(before);
+}
+
 pub(crate) fn is_noted(this: &FerroObject, net: &'static StyledProperty<ManagedObject>) -> bool {
     NOTES.with(|notes| notes.borrow().numbers.contains_key(&place_of(this, net.as_property())))
 }
@@ -443,6 +518,9 @@ pub(crate) fn concerns_net(this: &FerroObject, own: &'static FerroProperty) -> b
 /// before where a giver of .NET has given both.
 pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let own = change.property();
+    if change.is_inherited_value_change() && crate::heirs::is_told_later(this, own) {
+        return;
+    }
     let Some(net) = object_beside(own).filter(|_| change.is_effective_value_change()) else { return };
     let is_heard = is_heard(this, net.as_property(), own);
     if !is_heard && !is_over(this, net.as_property(), own) {
@@ -474,11 +552,18 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
     if !is_heard {
         return;
     }
+    if at.is_none() && who_moves().is_some() {
+        if let Some(before) = shown_before_move(this, net, own).filter(|_| !moves_net(this, net)) {
+            tell_shown(this, net, own, take_note(this, net).unwrap_or(before));
+        }
+        return;
+    }
     let is_hidden = giver(this, net.as_property(), own).is_some_and(|(holder, is_own)| !is_own && at.is_none_or(|at| !is_above(&holder, at)));
     if is_hidden && !is_alone {
         let waited = take_note(this, net);
-        // None is a value of .NET that no change of .NET's property tells from its default: the next one starts there.
-        if let Some(at) = at.filter(|_| this.with_value(net, |object| object.form().number == 0)) {
+        // None is a value of .NET that no change of .NET's property tells from its default: the next one starts there, unless FerroUI's property shows none too.
+        let is_other = || ValueTypes::normalize(this.get_value_untyped(own)).is_some();
+        if let Some(at) = at.filter(|_| this.with_value(net, |object| object.form().number == 0) && is_other()) {
             note(this, at, net, own, || waited.unwrap_or_else(|| Shown::OfNet(ManagedObject::default())));
         }
         return;
@@ -494,9 +579,13 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
 /// Tells .NET what a property shows now, where it showed something else before.
 fn tell_shown(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty, before: Shown) {
     let after = shown(this, net, own);
-    if before.is_same(&after) {
-        return;
+    if !before.is_same(&after) {
+        tell_from_to(this, net, own, before, after);
     }
+}
+
+/// Tells .NET that a property showed `before`, and shows `after` now.
+pub(crate) fn tell_from_to(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty, before: Shown, after: Shown) {
     // What an answer still has of the property came before.
     deliver_all(this, net.as_property());
     let Some((data, calls)) = managed_of(this) else { return };
@@ -504,8 +593,12 @@ fn tell_shown(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, o
     let mut sides = Sides { origin: None, net, own, before, is_noted: true, after: Some(after), told: [0; 2] };
     let mut room = Room::default();
     let flags = 1 | GIVEN as i32 | sides.write(this, &mut room, false);
+    let _tells = crate::heirs::tells(this, net.as_property());
+    // What a handler does is no part of the write that is told.
+    let mark = MARK.take();
     // SAFETY: .NET gave the function and the data; the room and what is in it live through the call.
-    unsafe { (calls.value_changed)(data, number_of(net.as_property()), priority as i32, flags, room.as_ptr().cast()) };
+    crate::store::telling(|| unsafe { (calls.value_changed)(data, number_of(net.as_property()), priority as i32, flags, room.as_ptr().cast()) });
+    MARK.set(mark);
 }
 
 /// A change of a property of .NET somebody hears, in what is shown: its old value was hidden where FerroUI's property had a nearer one, and its new one may be.
@@ -552,6 +645,9 @@ impl Sides {
         let noted = take_note(this, net);
         let is_noted = noted.is_some();
         let before = noted.unwrap_or_else(|| {
+            if origin.is_none() && who_moves().is_some() {
+                return shown_before_move(this, net, own).unwrap_or_else(|| shown(this, net, own));
+            }
             let old = change.old_value().and_then(|old| old.downcast_ref::<ManagedObject>()).cloned().unwrap_or_default();
             // It had none itself where it had the one from above, or none at all.
             let is_from_above = |at: &FerroObject| old.form().number == 0
@@ -605,7 +701,7 @@ impl Sides {
             // original.
             Some((holder, true)) if is_nearer(&holder) => false,
             // It came elsewhere, where FerroUI has the value: its property tells that.
-            Some((_, true)) if at.is_none() => false,
+            Some((_, true)) if at.is_none() && who_moves().is_none() => false,
             Some((_, true)) => {
                 let after = Shown::OfFerro(this.get_value_untyped(own));
                 let is_other = !self.before.is_same(&after);

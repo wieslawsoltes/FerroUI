@@ -537,13 +537,12 @@ fn follow(object: &FerroObject, property: &'static FerroProperty, value: &dyn st
 
 /// Whether the binding is the last one that hears of a change of `property` on an object, and nothing is done about it after that: what
 /// [`settle`] asks, and that the change has no effect. The binding may tell it when the write that made it is over then. Who is told that the change begins
-/// and ends has it between the two, and an object hears it before those that inherit the value.
-pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty) -> bool {
+/// and ends has it between the two, and an object hears it before those that inherit the value, unless the binding sees to both (`has_heirs`).
+pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty, has_heirs: bool) -> bool {
     HOOKS.with(Cell::get).is_some_and(|hooks| property.changed().effects_on_class(object.get_type(), property, hooks.is_own) == Some(0))
         && !object.is_listened_to(property)
         && !starts_transition(object, property)
-        && property.notifying().is_none()
-        && !(property.inherits() && has_inheritance_children(object))
+        && (has_heirs || property.notifying().is_none() && !(property.inherits() && has_inheritance_children(object)))
 }
 
 /// The priority of the expression that gives a property its value, or of the setter of a style that gives it a resource.
@@ -971,6 +970,8 @@ pub fn holders(object: &FerroObject, property: &'static FerroProperty) -> impl I
 crate::ferro_thread_local! {
     /// The object with the inherited value whose change is told below it.
     static ABOVE: Cell<*const FerroObject> = const { Cell::new(std::ptr::null()) };
+    /// The object that moves, and the one it inherited from before, in the frame of the call that moves it ([`Moves`]).
+    static MOVES: Cell<Option<Moved>> = const { Cell::new(None) };
     /// Who waits for the end of a change of state ([`wait_for_state`]).
     static WAITS: Cell<Option<fn(usize)>> = const { Cell::new(None) };
 }
@@ -992,15 +993,52 @@ impl Drop for Below {
     }
 }
 
+type Moved = (*const FerroObject, *const Option<Ref<FerroObject>>);
+
+/// Says for as long as it is there which object moves, and what it inherited from: it, and what is below it, is told what it inherits now.
+pub(crate) struct Moves<'a>(*const FerroObject, Option<Moved>, std::marker::PhantomData<&'a FerroObject>);
+
+impl<'a> Moves<'a> {
+    #[inline]
+    pub fn of(object: &'a FerroObject, old: &'a Option<Ref<FerroObject>>) -> Self {
+        Self(ABOVE.replace(std::ptr::null()), MOVES.replace(Some((object, old))), std::marker::PhantomData)
+    }
+}
+
+impl Drop for Moves<'_> {
+    #[inline]
+    fn drop(&mut self) {
+        ABOVE.set(self.0);
+        MOVES.set(self.1);
+    }
+}
+
+/// The object that moves, and the one above it before if there was one, where a change is told that comes from no object above ([`told_from`]).
+pub fn who_moves() -> Option<(Ref<FerroObject>, Option<Ref<FerroObject>>)> {
+    // SAFETY: the frame both lie in is there as long as they are set.
+    MOVES.get().map(|(object, old)| unsafe { ((*object).to_ref(), (*old).clone()) })
+}
+
 /// The object with the value whose change `object` hears because it inherits it. None where it moved, and inherits from another one.
 pub fn told_from(object: &FerroObject) -> Option<Ref<FerroObject>> {
     let from = ABOVE.get();
     std::iter::successors(object.inheritance_parent(), |above| above.inheritance_parent()).find(|above| std::ptr::eq(&**above, from))
 }
 
+/// Whether the inherited value whose change is told now is one of this object, which may be gone.
+#[inline]
+pub fn is_told_from(holder: *const FerroObject) -> bool {
+    std::ptr::eq(ABOVE.get(), holder)
+}
+
 /// Whether an object inherits from this one.
 pub fn has_inheritance_children(object: &FerroObject) -> bool {
     object.has_inheritance_children()
+}
+
+/// Whether `f` is true for all objects that inherit from this one, asked in the order in which they are told of an inherited value, up to the first it is false for.
+pub fn all_inheritance_children(object: &FerroObject, f: impl FnMut(&Ref<FerroObject>) -> bool) -> bool {
+    object.all_inheritance_children(f)
 }
 
 /// Whether the change of state an object is told of gives `property` another value after the one that is told now. Where the values are told by looks that is not

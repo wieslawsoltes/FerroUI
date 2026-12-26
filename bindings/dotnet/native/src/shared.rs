@@ -7,6 +7,7 @@
 //! The objects are those of the thread of the interface, which alone calls these functions where they say nothing else.
 
 use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
+use crate::heirs::Heirs;
 use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_wake, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
 use crate::managed_resources::ResourceAnswers;
@@ -44,6 +45,14 @@ impl Record {
     #[inline]
     pub fn is_heard(&self, id: u32) -> bool {
         self.heard.load(Ordering::Relaxed) >> (id & 63) & u64::from(self.heard_high.load(Ordering::Relaxed) >> (id >> 6 & 31)) & 1 != 0
+    }
+}
+
+impl Heirs {
+    /// A number that is another one as soon as one of them may show another value, or be elsewhere in the trees: both that are in it only grow.
+    #[inline]
+    pub unsafe fn version(&self) -> u64 {
+        (*self.values).load(Ordering::Relaxed).wrapping_add(self.places.read())
     }
 }
 
