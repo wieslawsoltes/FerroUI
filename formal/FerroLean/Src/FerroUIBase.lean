@@ -181,6 +181,8 @@ import FerroLean.Src.FerroUIBase.RecordingBlocks
 import FerroLean.Src.FerroUIBase.ItemRuns
 import FerroLean.Src.FerroUIBase.ItemBlocks
 import FerroLean.Src.FerroUIBase.ChildOrder
+import FerroLean.Src.FerroUIBase.PixelsHeld
+import FerroLean.Src.FerroUIBase.UsedMedia
 import FerroLean.Src.FerroUIBase.FewestMoved
 import FerroLean.Src.FerroUIBase.PlainTextLine
 import FerroLean.Src.FerroUIBase.StartTimes

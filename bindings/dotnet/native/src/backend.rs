@@ -11,7 +11,7 @@ use ferroui_base::platform::IPlatformRenderInterface;
 use ferroui_base::styling::{IStyle, Styles};
 #[cfg(feature = "headless")]
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::{FerroLocator, LocatorExtensions, Rect, Size, TypeInfo, Visual};
+use ferroui_base::{FerroLocator, Rect, Size, TypeInfo, Visual};
 use ferroui_capi::{
     call, ferro_init, object_of, FerroHandle, FerroStatus, FERRO_BAD_HANDLE, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE,
     FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
@@ -241,8 +241,7 @@ pub(crate) static ON_THREAD: OnceLock<fn() -> Rc<dyn IPlatformRenderInterface>> 
 /// Gives this thread the renderer the application draws with, where it has none: a bitmap is made and read on any thread, and each thread has
 /// services of its own. Nothing happens while the application has no renderer.
 pub(crate) fn with_renderer() {
-    let has_one = FerroLocator::current().get_service::<dyn IPlatformRenderInterface>().is_some();
-    if let (false, Some(on_thread)) = (has_one, ON_THREAD.get()) {
+    if let (false, Some(on_thread)) = (ferroui_base::platform::has_render_interface(), ON_THREAD.get()) {
         FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(on_thread());
     }
 }

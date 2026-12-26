@@ -14,8 +14,10 @@ pub trait ILockedFramebuffer {
     /// Gives `access` the pixel memory as a slice of
     /// `row_bytes() * size().height` bytes.
     ///
-    /// This is the safe counterpart of [`address`](Self::address). The
-    /// framebuffer must not be accessed again from within `access`.
+    /// This is the safe counterpart of [`address`](Self::address). Within
+    /// `access` the framebuffer says what it is, which does not change while
+    /// it is locked, and that of a bitmap its address too. It lends its
+    /// pixels to nobody else then, and must not be disposed.
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8]));
 
     /// The framebuffer size in device pixels.

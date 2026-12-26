@@ -1626,6 +1626,12 @@
       "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"
     },
     {
+      "id": "src.ferro_ui_base.a_release_writes_before_it_looks_for_a_holder",
+      "file": "src/FerroUI.Base/platform/held_pixels.rs",
+      "law": "FerroLean.Src.FerroUIBase.PixelsHeld.one_of_the_two_sees_the_other",
+      "pattern": "self\\.bitmap\\.store\\(u64::MAX, Ordering::SeqCst\\);\\s*let mut seen = self\\.holder\\.load\\(Ordering::SeqCst\\);"
+    },
+    {
       "id": "src.ferro_ui_base.pixel_format_bpp_pos_and_alpha_byte_aligned",
       "file": "src/FerroUI.Base/platform/pixel_format.rs",
       "law": "FerroLean.Src.FerroUIBase.Platform.pixel_format_bpp_pos_and_alpha_byte_aligned",
@@ -61321,7 +61327,7 @@
     {
       "id": "dotnet.dispatcher.next_one_at_once",
       "file": "bindings/dotnet/native/src/shared.rs",
-      "pattern": "if seen & 0x9fff_ffff > 0x8000_0000_u32 && \\(\\*places\\.goes_on\\)\\.load\\(Ordering::Relaxed\\) != 0 && highest\\(places\\) == priority",
+      "pattern": "if seen & 0x8000_0000 == 0 && \\(\\*places\\.waiting\\)\\.load\\(Ordering::Acquire\\) & 1_u32 << at != 0 \\{\\s*return places\\.first;",
       "law": "FerroLean.Bindings.DotNet.JoinedTurns.one_less_is_the_next_turn"
     },
     {
@@ -61789,8 +61795,14 @@
     {
       "id": "dotnet.pixels.locked_in_place",
       "file": "bindings/dotnet/native/src/members_bitmaps.rs",
-      "pattern": "Pixels::Writeable\\(bitmap\\) => Ok\\(bitmap\\.lock\\(\\)\\)[\\s\\S]{0,120}?address\\.set\\(buffer\\.address\\(\\) as isize\\);",
+      "pattern": "let buffer = bitmap\\.lock\\(\\);[\\s\\S]{0,700}?describe\\(place, &\\*buffer\\);\\s*place\\.bitmap\\.store\\(this, Ordering::Release\\);",
       "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
+    },
+    {
+      "id": "dotnet.pixels.for_one_thread_at_a_time",
+      "file": "bindings/dotnet/native/src/shared.rs",
+      "pattern": "if \\(\\*place\\)\\.holder\\.load\\(Ordering::Relaxed\\) & 0x3fff_ffff == thread \\{\\s*\\(\\*place\\)\\.depth\\.set\\(\\(\\*place\\)\\.depth\\.get\\(\\) \\+ 1\\);\\s*\\} else if \\(\\*place\\)\\.holder\\.compare_exchange\\(0, thread, Ordering::SeqCst, Ordering::Relaxed\\)[\\s\\S]{0,600}?if \\(\\*place\\)\\.bitmap\\.load\\(Ordering::SeqCst\\) == bitmap",
+      "law": "FerroLean.Src.FerroUIBase.PixelsHeld.one_of_the_two_sees_the_other"
     },
     {
       "id": "dotnet.text.pinned_for_the_call",

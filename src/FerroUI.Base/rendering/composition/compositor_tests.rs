@@ -32,6 +32,8 @@ mod left_out_tests;
 mod moved_pixels_tests;
 #[cfg(feature = "language-binding")]
 mod painted_brushes_tests;
+#[cfg(feature = "language-binding")]
+mod unused_media_tests;
 #[path = "full_frame_render_tests.rs"]
 mod full_frame_render_tests;
 

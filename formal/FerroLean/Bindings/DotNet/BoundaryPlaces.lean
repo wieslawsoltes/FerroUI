@@ -160,13 +160,13 @@ def placesOf : Area → Places
       contracts := ["parts_by_handle", "new_object_is_told", "freed_by_its_owner", "every_plane_has_its_number", "a_frame_has_its_texture", "an_import_ends_once", "what_was_current_is_again",
         "a_known_place_is_held"] }
   | .pixels => {
-      code := [native "members_bitmaps" "ferro_avalonia_bitmap_copy_pixels", native "members_bitmaps" "ferro_avalonia_writeable_bitmap_lock"]
-      tests := ["TestHeadlessCaptureAndInput", "TestMediaTransformsAndBitmaps"], contracts := ["locked_in_place"] }
+      code := [native "members_bitmaps" "ferro_avalonia_bitmap_copy_pixels", native "members_bitmaps" "ferro_avalonia_bitmap_lock", native "shared" "take"]
+      tests := ["TestHeadlessCaptureAndInput", "TestMediaTransformsAndBitmaps"], contracts := ["locked_in_place", "for_one_thread_at_a_time"] }
   | .text => {
       code := [native "managed_text" "ferro_avalonia_text_create", base "Text" "TextLayout"]
       tests := ["TestInlinesAndMultiBindingInpc"], contracts := ["pinned_for_the_call"] }
   | .dispatcher => {
-      code := [interop "FerroJobs" "FerroJobs", interop "FerroJobs" "Place", interop "FerroJobs" "GoesOn", ⟨"src/FerroUI.Base/threading/dispatcher_priority_queue.rs", "close_turns"⟩,
+      code := [interop "FerroJobs" "FerroJobs", interop "FerroJobs" "Place", native "shared" "next", ⟨"src/FerroUI.Base/threading/dispatcher_priority_queue.rs", "close_turns"⟩,
         base "Threading" "FerroJobQueue"]
       tests := ["TestThreading", "TestOneQueue"]
       laws := [``JoinedTurns.the_same_jobs_run, ``JoinedTurns.one_less_is_the_next_turn, ``JoinedTurns.joined_across_a_job_it_is_too_early,

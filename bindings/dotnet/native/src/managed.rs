@@ -892,8 +892,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
     }
     // SAFETY: the caller's.
     let made_as: &'static TypeInfo = managed.map_or_else(|| unsafe { &*class }, |class| class.made_as);
-    // What is no part of a tree, a window or a popup does something when it is made.
-    let can_wait = made_as.derives_from(Visual::IDENTITY) && !made_as.derives_from(TopLevel::IDENTITY) && !made_as.derives_from(Popup::IDENTITY);
+    // What is no part of a tree, a window or a popup does something when it is made, but for a brush, a pen and a transform.
+    let can_wait = made_as.derives_from(Visual::IDENTITY) && !made_as.derives_from(TopLevel::IDENTITY) && !made_as.derives_from(Popup::IDENTITY)
+        || ferroui_base::language_binding::is_idle_until_used(made_as);
     let count = count.clamp(0, if can_wait { AT_ONCE as i32 } else { 1 }) as usize;
     let hooks = managed.and_then(|class| class.hooks.get());
     let is_style = made_as.derives_from(ferroui_base::styling::StyleBase::IDENTITY);

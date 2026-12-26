@@ -47,6 +47,13 @@ pub trait IReadableBitmapImpl: IBitmapImpl {
 
     /// Locks the pixels for reading (and writing, for writeable bitmaps).
     fn lock(&self) -> Rc<dyn ILockedFramebuffer>;
+
+    /// Who has the pixels, where they stay at one place as long as the bitmap lives ([`pixels_stay!`](crate::pixels_stay)): a language binding asks once for
+    /// the place, and locks them itself from then on. `None` where each lock has to ask.
+    #[cfg(feature = "language-binding")]
+    fn held_pixels(&self) -> Option<&super::HeldPixels> {
+        None
+    }
 }
 
 /// Defines the platform-specific interface for a writeable bitmap.

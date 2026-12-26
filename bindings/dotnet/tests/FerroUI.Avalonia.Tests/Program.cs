@@ -192,6 +192,11 @@ internal static partial class Program
         Run("152. What Was Made Ahead on a Way Down Follows the Tree", TestMadeAheadFollowsTheTree);
         Run("161. What .NET Computes in Place of a Call Is What the Library Gives", TestComputed);
         Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
+        Run("170. The Pixels of a Bitmap Belong to One Thread at a Time", TestPixelsOfOneThread);
+        Run("171. The First Values of a Brush Are Seen by Who Paints With It Later", TestFirstValuesAreSeen);
+        Run("172. What a Brush of a Drawing or an Element Draws", TestContentOfABrush);
+        Run("173. What a Job Finds That Follows at Once", TestWhatAJobFinds);
+        Run("174. The Known Colors", TestKnownColors);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -326,6 +331,12 @@ internal static partial class Program
     private static void TestNativeCapabilities()
     {
         Assert(FerroNative.IsAvailable, "libferroui_avalonia must load cleanly");
+        // An assembly that was generated for another library: the message has the version and the number of both.
+        string said = "";
+        try { TableOf(1); }
+        catch (InvalidOperationException e) { said = e.Message; }
+        Assert(said.Contains($"{FerroBound.Version} (0000000000000001)") && said.Split($"{FerroBound.Version} (").Length == 3, $"The message names both, got \"{said}\"");
+        static unsafe void TableOf(ulong fingerprint) => _ = FerroBound.Table(fingerprint);
         FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.VelloCpu, FerroThemeKind.Fluent);
         var caps = FerroBackendHost.Capabilities;
         Assert(caps.HasFlag(FerroCapabilities.SharedSignals), "SharedSignals capability");

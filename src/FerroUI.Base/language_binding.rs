@@ -8,14 +8,14 @@
 
 use crate::data::BindingPriority;
 pub use crate::ferro_locator::set_stand_ins;
-use crate::ferro_property::Settled;
+use crate::ferro_property::{Question, Settled};
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 pub use crate::layout::own_layout::{lay_out_with, source_within};
 use crate::layout::Layoutable;
 use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry};
 use crate::styling::engine::Change;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
-use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledElement, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -719,6 +719,23 @@ pub(crate) fn listener_added(object: &FerroObject) {
     }
 }
 
+/// Tells the binding that every change of a brush, a pen or a transform concerns somebody from now on ([`crate::media::used`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn use_begins(object: &FerroObject) {
+    if object.record_number() != 0 {
+        if let Some(hooks) = HOOKS.with(Cell::get) {
+            (hooks.watch)(object, Marks::ALL);
+        }
+    }
+}
+
+/// Whether nothing happens with the values of an object of a class before something is drawn with it, or listens to it: the binding may have some that
+/// nobody has asked for yet.
+pub fn is_idle_until_used(class: &TypeInfo) -> bool {
+    [crate::media::Brush::IDENTITY, crate::media::Pen::IDENTITY, crate::media::Transform::IDENTITY].iter().any(|known| class.derives_from(*known))
+}
+
 /// Has the binding give the effects of what it wrote.
 #[inline]
 pub(crate) fn look() {
@@ -728,8 +745,11 @@ pub(crate) fn look() {
 }
 
 /// The properties whose changes the object itself hears at once: those its listeners were added for (all of them with a listener for every property),
-/// and those a change of which starts a transition.
+/// those a change of which starts a transition, and all of a brush, a pen or a transform that is used ([`crate::media::used`]).
 pub fn watched_by(object: &FerroObject) -> Marks {
+    if crate::media::used::is_used(object) {
+        return Marks::ALL;
+    }
     let listened = watched_when_made(object);
     object.downcast_ref::<crate::animation::Animatable>().map_or(listened, |animatable| listened.and(animatable.transition_marks()))
 }
@@ -776,16 +796,14 @@ pub fn may_wait<T: StyledValue>(object: &FerroObject, property: &'static StyledP
     !property.as_property().coerces(|| object.get_type()) && !MOVED.load(Ordering::Relaxed) && find_settled(object.get_type(), property.as_property(), is_own).is_some_and(is_settled)
 }
 
+/// The effects by the class. That a brush, a pen or a transform reacts while it is used only is in the marks of the object ([`watched_by`]).
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    find_effects(object.get_type(), plain, is_own)
+    let mut settled = find_settled(object.get_type(), plain, is_own)?;
+    settled.unless = settled.unless.filter(|question| !std::ptr::fn_addr_eq(*question, crate::media::used::reacts as Question));
+    settled.plain_effects()
 }
 
-/// [`effects_on`] for the objects of a class, whatever the values are.
-pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    find_settled(class, plain, is_own).and_then(Settled::plain_effects)
-}
-
-/// [`find_effects`], also where a handler looks at the value, or a class at the object.
+/// [`effects_on`] for the objects of a class, whatever the values are, also where a handler looks at the value, or a class at the object.
 pub(crate) fn find_settled(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<Settled> {
     if plain.notifying().is_some() {
         return None;
