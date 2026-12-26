@@ -1594,7 +1594,9 @@ impl Visual {
         }
         bump_geometry_version();
         self.look_again_at_what_is_left_out();
-        self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
+        let property = Self::bounds_property();
+        let old = self.bounds.replace(value);
+        self.raise_direct_property_changed(property, &old, &value);
     }
 
     /// The visual has other bounds: what the compositor reads, or what it draws, is made anew.

@@ -12468,3 +12468,9 @@ two.
 Which resource is looked up, when, in which order, and who is told is as before.
 
 Tests: `the_resources_of_an_element_are_looked_up_for_its_theme_variant_of_the_moment`; `ResourceBinding` in the tests of the styles compares the variant with that of the element at each look-up.
+
+### 9.r8-controls-16 Another place of an element is found out once
+
+`Visual::set_bounds` left out bounds that are what they were, and the function that sets a property and raises the change compared them once more. The change is raised from there.
+
+Not counted yet.
