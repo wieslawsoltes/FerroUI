@@ -936,7 +936,12 @@ impl ValueStore {
             StyleExtra { set: layout, entries, runs }
         });
         *self.rare().style_extra.borrow_mut() = next;
-        ended.extend(extra.into_iter().flat_map(|extra| extra.entries));
+        match extra {
+            // Those of the last rules, in the list they are in.
+            Some(extra) if ended.is_empty() => ended = extra.entries,
+            Some(extra) => ended.extend(extra.entries),
+            None => {}
+        }
         // From the weakest rule to the strongest.
         ended.sort_by_key(|own| own.place);
         ended_animations.append(&mut before.animations);
@@ -2532,7 +2537,7 @@ impl ValueStore {
         if let Some(given) = given.filter(is_given) {
             return self.tell_given(owner, change.property, known, given.priority, || Some(given.entry));
         }
-        let Some(state) = self.rare.state() else { return false };
+        let state = self.rare.state();
         let id = change.property.id();
         // A frame that gives the property too (the binding of a template to a part of it) has a rank of its own among
         // the rules: where it is weaker than the rule that gives the value, the change is told as without it; where it
@@ -2544,7 +2549,7 @@ impl ValueStore {
             let Some(giver) = self.single_frame_giver(change.property, is_animated) else { return false };
             if let Some((frame, given)) = giver {
                 let at = frame.base().frame_priority();
-                let rank = state.on_for(id).next().map(|(rule, _)| state.set().rules[rule as usize].rank);
+                let rank = state.as_ref().and_then(|state| state.on_for(id).next().map(|(rule, _)| state.set().rules[rule as usize].rank));
                 match rank {
                     Some(rank) if at > rank => {}
                     Some(rank) if at == rank => return false,
@@ -2552,7 +2557,9 @@ impl ValueStore {
                 }
             }
         }
-        let Some((rule, place)) = state.on_for(id).next() else { return self.tell_lost_value(owner, change.property, known) };
+        // Also where the last rules of the element went, and it has no state any more.
+        let on = state.as_ref().and_then(|state| state.on_for(id).next());
+        let (Some(state), Some((rule, place))) = (state, on) else { return self.tell_lost_value(owner, change.property, known) };
         // A change with a place of a rule is told there only while that rule gives the value. One told where it stands takes
         // the strongest rule that is on, as a look at the property does.
         if change.place != Place::Here && Place::of(&state, rule, place) != change.place {
@@ -2616,7 +2623,13 @@ impl ValueStore {
         if !Self::begin_telling(known) {
             return false;
         }
-        self.end_evaluation_of(owner, property, known);
+        if self.has_frames() {
+            // Asking one whether it is on may have run a handler.
+            self.end_evaluation_of(owner, property, known);
+        } else {
+            debug_assert!(self.is_held(property, known), "nothing ran since the value was asked for");
+            self.end_evaluation(owner, property, known);
+        }
         true
     }
 

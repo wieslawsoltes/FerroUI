@@ -946,6 +946,50 @@ fn rules_that_turn_under_a_transition_tell_the_value_under_it() {
     }
 }
 
+/// The last rules of an element go, and come again: a value they gave ends without a look at its property where nothing else gives one, and what else the element
+/// has for the property takes over as with the engine of the original.
+#[test]
+fn values_that_end_with_the_last_rules_are_told_without_a_look() {
+    use crate::property_store::ValueStore;
+    let besides: [(&str, fn(&Part)); 5] = [
+        ("nothing", |_| {}),
+        ("a value of the template", |of| { let _ = of.part.set_value_with_priority(coerced(), 20, Template); }),
+        ("a value set over that of the rule", |of| of.part.set_current_value(coerced(), 30)),
+        ("a local value", |of| of.part.set_value(coerced(), 40)),
+        ("an animation", |of| { let _ = of.part.set_value_with_priority(coerced(), 45, data::BindingPriority::Animation); }),
+    ];
+    for (beside, give) in besides {
+        let seen = RefCell::new(Vec::new());
+        in_each_engine(|of| {
+            of.control.set_value(inherited(), 9);
+            of.style(None, &[(coerced(), 12), (inherited(), 13), (plain(), 10)]);
+            of.attach();
+            give(of);
+            let now = || {
+                let values = [coerced(), inherited(), plain()].map(|property| (of.part.get_value(property), of.part.values().get_priority(property.as_property())));
+                (of.told.take(), values)
+            };
+            let mut all = vec![now()];
+            ValueStore::take_looks();
+            crate::property_store::take_going_counts();
+            of.part.invalidate_styles(false);
+            let looks = (ValueStore::take_looks(), crate::property_store::take_going_counts()[2]);
+            all.push(now());
+            of.part.apply_styling();
+            all.push(now());
+            seen.borrow_mut().push((all, looks));
+        });
+        let seen = seen.into_inner();
+        for (all, looks) in &seen[1..] {
+            assert_eq!(*all, seen[0].0, "{beside}");
+            if beside == "nothing" {
+                assert_eq!(*looks, (0, 0), "looks at a property, and at all");
+            }
+        }
+        assert_eq!(seen[0].0[1].1[1..], [(9, Inherited), (3, Unset)], "{beside}");
+    }
+}
+
 /// A local value takes the place of one that was set over the value of an animation, and the animation is asked again by the next look at every property.
 #[test]
 fn an_animation_gives_its_value_again_before_the_rules_that_come_with_the_look() {
