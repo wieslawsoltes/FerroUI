@@ -5,7 +5,7 @@ use crate::immutable_bitmap::{decode_bitmap, decode_bitmap_to_size};
 use crate::vello_platform::VelloPlatform;
 use ferroui_base::media::imaging::{BitmapEncoderOptions, BitmapInterpolationMode};
 use ferroui_base::platform::{
-    AlphaFormat, Held, HeldPixels, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, PixelFormat,
+    AlphaFormat, Held, HeldPixels, IBitmapImpl, ILockedFramebuffer, IReadableBitmapImpl, IWriteableBitmapImpl, LentPixels, PixelFormat,
 };
 use ferroui_base::{PixelSize, Vector};
 use peniko::ImageData;
@@ -206,7 +206,7 @@ impl IReadableBitmapImpl for WriteableBitmapImpl {
     fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
         let parent = self.weak_self.upgrade().expect("WriteableBitmapImpl is alive while it is used");
         let held = self.held.enter();
-        Rc::new(BitmapFramebuffer { parent: RefCell::new(Some((parent, held))) })
+        Rc::new(BitmapFramebuffer { parent: RefCell::new(Some((parent, held))), lent: LentPixels::default() })
     }
 
     ferroui_base::pixels_stay!(held);
@@ -217,6 +217,7 @@ impl IWriteableBitmapImpl for WriteableBitmapImpl {}
 /// Framebuffer for a bitmap.
 struct BitmapFramebuffer {
     parent: RefCell<Option<(Arc<WriteableBitmapImpl>, Held)>>,
+    lent: LentPixels,
 }
 
 impl BitmapFramebuffer {
@@ -232,11 +233,11 @@ impl ILockedFramebuffer for BitmapFramebuffer {
         // The pixels stay where they are until the bitmap is disposed: the
         // address outlives the lock it is read under, as the contract of a
         // framebuffer has it.
-        self.with_parent(|parent| parent.with_data(|data| data.as_mut_ptr()))
+        self.lent.address().unwrap_or_else(|| self.with_parent(|parent| parent.with_data(|data| data.as_mut_ptr())))
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        self.with_parent(|parent| parent.with_data(|data| access(data)));
+        self.with_parent(|parent| parent.with_data(|data| self.lent.lend(data, access)));
     }
 
     fn size(&self) -> PixelSize {

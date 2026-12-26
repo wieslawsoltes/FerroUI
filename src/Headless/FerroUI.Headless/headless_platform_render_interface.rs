@@ -16,7 +16,7 @@ use ferroui_base::platform::{
     IGeometryImpl, IGlyphRunImpl, ILockedFramebuffer, IOptionalFeatureProvider, IPlatformGraphicsContext,
     IPlatformRenderInterface, IPlatformRenderInterfaceContext, IPlatformRenderInterfaceRegion, IReadableBitmapImpl,
     IRenderTarget, IRenderTargetBitmapImpl, IStreamGeometryBuilder, ITransformedGeometryImpl, IWriteableBitmapImpl,
-    PixelFormat, PixelFormats, RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
+    LentPixels, PixelFormat, PixelFormats, RenderTargetDrawingContextProperties, RenderTargetProperties, RenderTargetSceneInfo,
 };
 use ferroui_base::{FerroLocator, LocatorExtensions, Matrix, PixelSize, Point, Rect, RoundedRect, Size, Vector};
 use std::any::{Any, TypeId};
@@ -979,6 +979,7 @@ impl IReadableBitmapImpl for HeadlessBitmapStub {
         Rc::new(HeadlessLockedFramebuffer {
             // Upstream allocates unmanaged memory and frees it when the framebuffer is disposed.
             memory: self.kept.lend(width * height * 4),
+            lent: LentPixels::default(),
             size: self.pixel_size,
             row_bytes: self.pixel_size.width * 4,
             dpi: self.dpi,
@@ -1020,6 +1021,7 @@ impl IDrawingContextLayerImpl for HeadlessBitmapStub {
 /// (`LockedFramebuffer` over memory of its own).
 struct HeadlessLockedFramebuffer {
     memory: LentMemory,
+    lent: LentPixels,
     size: PixelSize,
     row_bytes: i32,
     dpi: Vector,
@@ -1027,11 +1029,11 @@ struct HeadlessLockedFramebuffer {
 
 impl ILockedFramebuffer for HeadlessLockedFramebuffer {
     fn address(&self) -> *mut u8 {
-        self.memory.address()
+        self.lent.address().unwrap_or_else(|| self.memory.address())
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        self.memory.with_data(access);
+        self.memory.with_data(&mut |pixels| self.lent.lend(pixels, access));
     }
 
     fn size(&self) -> PixelSize {

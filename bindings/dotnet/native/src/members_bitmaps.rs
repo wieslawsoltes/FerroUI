@@ -775,8 +775,9 @@ mod tests {
     use crate::backend::{FERRO_RENDERER_PROGPU, FERRO_RENDERER_PROGPU_RUST};
     use crate::offered::{self, RENDERERS};
     use crate::shared::pixels;
+    use ferroui_base::media::imaging::PngBitmapEncoderOptions;
     use ferroui_base::media::Colors;
-    use ferroui_base::platform::{thread_number, AlphaFormat, IReadableBitmapImpl, PixelFormat, PixelPlace};
+    use ferroui_base::platform::{thread_number, AlphaFormat, ILockedFramebuffer, IReadableBitmapImpl, PixelFormat, PixelPlace};
     use ferroui_base::{PixelSize, Rect, Vector};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::mpsc;
@@ -894,5 +895,41 @@ mod tests {
             }
         }
         assert!(count > 0, "a renderer is in the library");
+    }
+
+    /// Who writes the pixels of a bitmap needs the length of a row for it, and may ask the framebuffer that lends them. ProGPU, which is made elsewhere, is not
+    /// among them: its framebuffer waits for itself where it is asked for the address.
+    #[test]
+    fn a_framebuffer_answers_what_it_is_asked_while_it_lends_its_pixels() {
+        within(Duration::from_secs(120), answers_while_it_lends);
+    }
+
+    fn answers_while_it_lends() {
+        let asked = |lock: &dyn ILockedFramebuffer| (lock.address() as usize, lock.size(), lock.row_bytes(), lock.dpi(), lock.format(), lock.alpha_format());
+        offered::all();
+        let (size, dpi) = (PixelSize::new(SIDE, SIDE), Vector::new(96.0, 96.0));
+        let mut count = 0;
+        for renderer in RENDERERS.iter().filter(|one| !one.numbers.contains(&FERRO_RENDERER_PROGPU) && !one.numbers.contains(&FERRO_RENDERER_PROGPU_RUST)) {
+            let interface = (renderer.on_thread)();
+            let target = interface.create_render_target_bitmap(size, dpi);
+            let mut encoded = Vec::new();
+            target.save(&mut encoded, &PngBitmapEncoderOptions::default().into()).expect("a bitmap is saved into memory");
+            let bitmaps = [
+                Some(interface.create_writeable_bitmap(size, dpi, PixelFormat::BGRA8888, AlphaFormat::Premul)),
+                interface.load_writeable_bitmap(&mut encoded.as_slice()).ok(),
+            ];
+            let decoded = interface.load_bitmap(&mut encoded.as_slice()).ok();
+            let all = bitmaps.iter().flatten().filter_map(|one| one.as_readable_bitmap()).chain(target.as_readable_bitmap()).chain(decoded.as_ref().and_then(|one| one.as_readable_bitmap()));
+            for (place, bitmap) in all.enumerate() {
+                let lock = bitmap.lock();
+                let (before, mut lent) = (asked(&*lock), None);
+                lock.with_data(&mut |bytes| lent = Some((bytes.as_ptr() as usize, asked(&*lock))));
+                assert_eq!(lent, Some((before.0, before)), "bitmap {place} of renderer {:?}", renderer.numbers);
+                assert_eq!(asked(&*lock), before);
+                lock.dispose();
+                count += 1;
+            }
+        }
+        assert!(count > 1, "a renderer is in the library");
     }
 }

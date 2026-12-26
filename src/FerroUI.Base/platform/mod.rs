@@ -25,6 +25,7 @@ mod i_partial_presentation_feature;
 mod i_render_target;
 mod i_scoped_resource;
 mod i_surface_orientation;
+mod lent_pixels;
 mod ltrb_rect;
 mod managed_dispatcher_impl;
 mod pixel_format;
@@ -67,6 +68,7 @@ pub use i_external_objects_render_interface_context_feature::{
 };
 pub use i_glyph_run_impl::IGlyphRunImpl;
 pub use i_locked_framebuffer::ILockedFramebuffer;
+pub use lent_pixels::LentPixels;
 pub use i_optional_feature_provider::IOptionalFeatureProvider;
 pub use i_platform_behavior_inhibition::IPlatformBehaviorInhibition;
 pub use i_platform_gpu::{

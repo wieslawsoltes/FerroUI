@@ -134,6 +134,7 @@ impl IReadableBitmapImpl for WriteableBitmap {
             owner: self.clone(),
             original,
             held: RefCell::new(Some(held)),
+            lent: LentPixels::default(),
         })
     }
     ferroui_base::pixels_stay!(0.held);
@@ -144,15 +145,18 @@ struct Framebuffer {
     owner: WriteableBitmap,
     original: Vec<u8>,
     held: RefCell<Option<Held>>,
+    lent: LentPixels,
 }
 impl ILockedFramebuffer for Framebuffer {
     fn address(&self) -> *mut u8 {
         assert!(self.held.borrow().is_some());
-        self.owner.memory().data_mut().as_mut_ptr()
+        self.lent
+            .address()
+            .unwrap_or_else(|| self.owner.memory().data_mut().as_mut_ptr())
     }
     fn with_data(&self, f: &mut dyn FnMut(&mut [u8])) {
         assert!(self.held.borrow().is_some());
-        f(self.owner.memory().data_mut());
+        self.lent.lend(self.owner.memory().data_mut(), f);
     }
     fn size(&self) -> PixelSize {
         self.owner.pixel_size()

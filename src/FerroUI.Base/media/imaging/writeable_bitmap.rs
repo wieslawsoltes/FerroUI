@@ -2,7 +2,7 @@ use crate::media::imaging::bitmap_memory::BitmapMemory;
 use crate::media::imaging::pixel_format_readers::PixelFormatReader;
 use crate::media::imaging::{Bitmap, BitmapEncoderOptions, BitmapInterpolationMode, IBitmap};
 use crate::media::{DrawingContext, IImage, IImageBrushSource};
-use crate::platform::{self, AlphaFormat, ILockedFramebuffer, IWriteableBitmapImpl, PixelFormat};
+use crate::platform::{self, AlphaFormat, ILockedFramebuffer, IWriteableBitmapImpl, LentPixels, PixelFormat};
 use crate::utilities::RefCounted;
 use crate::{PixelRect, PixelSize, Rect, Size, Vector};
 use std::any::Any;
@@ -123,6 +123,7 @@ impl WriteableBitmap {
             dpi: self.dpi(),
             format,
             alpha_format,
+            lent: LentPixels::default(),
             disposed: Cell::new(false),
         })
     }
@@ -215,6 +216,7 @@ struct MemoryLockedFramebuffer {
     dpi: Vector,
     format: PixelFormat,
     alpha_format: AlphaFormat,
+    lent: LentPixels,
     disposed: Cell<bool>,
 }
 
@@ -275,11 +277,11 @@ impl Drop for MemoryLockedFramebuffer {
 
 impl ILockedFramebuffer for MemoryLockedFramebuffer {
     fn address(&self) -> *mut u8 {
-        borrow(&self.memory).data_mut().as_mut_ptr()
+        self.lent.address().unwrap_or_else(|| borrow(&self.memory).data_mut().as_mut_ptr())
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        access(borrow(&self.memory).data_mut());
+        self.lent.lend(borrow(&self.memory).data_mut(), access);
     }
 
     fn size(&self) -> PixelSize {

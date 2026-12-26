@@ -287,7 +287,8 @@ impl IReadableBitmapImpl for WriteableBitmapImpl {
     fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
         let parent = self.weak_self.upgrade().expect("WriteableBitmapImpl is alive while it is used");
         let held = self.held.enter();
-        Rc::new(BitmapFramebuffer { parent: RefCell::new(Some((parent, held))) })
+        let bitmap = self.pixels.lock().unwrap().bitmap.as_ref().map(|bitmap| Bitmap::clone(bitmap));
+        Rc::new(BitmapFramebuffer { bitmap, parent: RefCell::new(Some((parent, held))) })
     }
 
     ferroui_base::pixels_stay!(held);
@@ -297,47 +298,59 @@ impl IWriteableBitmapImpl for WriteableBitmapImpl {}
 
 /// Framebuffer for a bitmap.
 struct BitmapFramebuffer {
+    /// The bitmap as it was locked, with a share of its pixels: neither they nor what they are change while it is locked, so nobody has to wait for it.
+    bitmap: Option<Bitmap>,
     parent: RefCell<Option<(Arc<WriteableBitmapImpl>, Held)>>,
 }
 
 impl BitmapFramebuffer {
-    fn with_bitmap<R>(&self, f: impl FnOnce(&WriteableBitmapImpl, &Bitmap) -> R) -> R {
+    fn with_parent<R>(&self, f: impl FnOnce(&WriteableBitmapImpl) -> R) -> R {
         let parent = self.parent.borrow();
         let (parent, _) = parent.as_ref().expect("the framebuffer has been unlocked");
-        parent.with_bitmap(|bitmap| f(parent, bitmap))
+        f(parent)
+    }
+
+    fn bitmap(&self) -> &Bitmap {
+        self.with_parent(|_| ());
+        self.bitmap.as_ref().expect("WriteableBitmapImpl has been disposed")
     }
 }
 
 impl ILockedFramebuffer for BitmapFramebuffer {
     fn address(&self) -> *mut u8 {
-        self.with_bitmap(|_, bitmap| bitmap.pixmap().addr() as *mut u8)
+        self.bitmap().pixmap().addr() as *mut u8
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        self.with_bitmap(|_, bitmap| match bitmap.peek_pixels().as_mut().and_then(|pixmap| pixmap.bytes_mut()) {
-            Some(bytes) => access(bytes),
-            None => access(&mut []),
+        let bitmap = self.bitmap();
+        self.with_parent(|parent| {
+            // The pictures of the bitmap are drawn before or after this.
+            let _pixels = parent.pixels.lock().unwrap();
+            match bitmap.peek_pixels().as_mut().and_then(|pixmap| pixmap.bytes_mut()) {
+                Some(bytes) => access(bytes),
+                None => access(&mut []),
+            }
         });
     }
 
     fn size(&self) -> PixelSize {
-        self.with_bitmap(|_, bitmap| PixelSize::new(bitmap.width(), bitmap.height()))
+        PixelSize::new(self.bitmap().width(), self.bitmap().height())
     }
 
     fn row_bytes(&self) -> i32 {
-        self.with_bitmap(|_, bitmap| bitmap.row_bytes() as i32)
+        self.bitmap().row_bytes() as i32
     }
 
     fn dpi(&self) -> Vector {
-        self.with_bitmap(|parent, _| parent.dpi)
+        self.with_parent(|parent| parent.dpi)
     }
 
     fn format(&self) -> PixelFormat {
-        self.with_bitmap(|_, bitmap| to_pixel_format(bitmap.color_type()))
+        to_pixel_format(self.bitmap().color_type())
     }
 
     fn alpha_format(&self) -> AlphaFormat {
-        self.with_bitmap(|_, bitmap| to_alpha_format(bitmap.alpha_type()))
+        to_alpha_format(self.bitmap().alpha_type())
     }
 
     fn dispose(&self) {
@@ -358,6 +371,20 @@ impl Drop for BitmapFramebuffer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The bitmap may go before who has locked it is done.
+    #[test]
+    fn locked_pixels_stay_until_they_are_given_back() {
+        let made = WriteableBitmapImpl::new(PixelSize::new(4, 2), SkiaPlatform::default_dpi(), PixelFormat::BGRA8888, AlphaFormat::Premul);
+        let lock = made.lock();
+        let address = lock.address();
+        lock.with_data(&mut |bytes| bytes.fill(7));
+        made.dispose();
+        drop(made);
+        assert_eq!((lock.address(), lock.size(), lock.row_bytes()), (address, PixelSize::new(4, 2), 16));
+        lock.with_data(&mut |bytes| assert_eq!(bytes, [7; 32]));
+        lock.dispose();
+    }
 
     /// The pixels are cleared once, by the allocation, and are what a clearing of them gives.
     #[test]
