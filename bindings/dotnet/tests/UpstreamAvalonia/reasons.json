@@ -252,9 +252,6 @@
   "Open, in FerroUI: a focused item that comes back into view has the place it had before its size was another one.": [
     "VirtualizingStackPanelTests.Focused_Container_Is_Positioned_Correctly_when_Container_Size_Change_Causes_It_To_Be_Moved_Into_Visible_Viewport"
   ],
-  "Open, in FerroUI: a style without setters has the elements it is for look for their styles again. Their values are the same (own test 46).": [
-    "StyleTests.Adding_Style_With_No_Setters_Or_Animations_Should_Not_Invalidate_Styles"
-  ],
   "Open: the message or the type of an exception, or a text for people, has other words.": [
     "AutoCompleteBoxTests.Custom_FilterMode_Without_ItemFilter_Setting_Throws_Exception",
     "FontFamilyTests.Should_Parse_FontFamily_With_BaseUri",

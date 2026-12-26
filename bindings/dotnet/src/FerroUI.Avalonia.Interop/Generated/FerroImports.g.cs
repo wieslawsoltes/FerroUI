@@ -841,6 +841,9 @@ public unsafe partial struct StyleCalls
     /// <summary>Gives the setters of a style with <c>ferro_avalonia_style_setters</c>: whether it could. If
     /// not, the style has none and asks again at the next element.</summary>
     public delegate* unmanaged[Cdecl]<void*, void*, byte> Setters;
+    /// <summary>Whether a style has a setter or an animation, for one that is added somewhere: its setters
+    /// stay unmade.</summary>
+    public delegate* unmanaged[Cdecl]<void*, byte> HasAny;
     /// <summary>Builds what the template of a setter makes for the element at an address, which keeps it, as
     /// a value of the property with a number of .NET.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, void*, void> Build;

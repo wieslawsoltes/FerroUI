@@ -698,3 +698,148 @@ fn elements_that_go_the_way_of_others_tell_the_same() {
     }
     assert!(turns >= self::turns(400) && endings > 400, "{turns} went the way of others, {endings} lost their rules in one step");
 }
+
+/// A class that no rule of an element asks for is not even looked for by its name. A rule that comes later and asks for it finds it.
+#[test]
+fn a_class_that_no_rule_of_an_element_asks_for_is_not_looked_for() {
+    let looked = || super::names::LOOKED_UP.replace(0);
+    let of = |class: &str| Selectors::class(Some(Selectors::of_type_info(None, Class1::TYPE)), class);
+    let (root, other) = (TestRoot::new(), TestRoot::new());
+    let focused = style(of(":focus"), &[1], 40.0);
+    root.styles().add(style(of(":pointerover"), &[0], 30.0));
+    other.styles().add(&focused);
+    let (element, beside) = (Class1::new(), Class1::new());
+    set_child(&root, &element);
+    set_child(&other, &beside);
+    beside.set_pseudo_class(":focus", true);
+    assert_eq!(beside.opacity(), 0.4, "a selector names the class");
+    element.set_pseudo_class(":pointerover", true);
+    element.set_pseudo_class(":pointerover", false);
+    looked();
+    for _ in 0..3 {
+        element.set_pseudo_class(":focus", true);
+        element.set_pseudo_class(":focus", false);
+    }
+    element.set_pseudo_class(":focus", true);
+    assert_eq!(looked(), 0, "a rule asks for :pointerover alone");
+    element.set_pseudo_class(":pointerover", true);
+    assert_eq!((looked(), element.min_width(), element.opacity()), (1, 30.0, 1.0));
+    assert!(other.styles().remove(&focused));
+    root.styles().add(&focused);
+    element.apply_styling();
+    assert_eq!((element.min_width(), element.opacity()), (30.0, 0.4));
+    element.set_pseudo_class(":focus", false);
+    element.set_pseudo_class(":pointerover", false);
+    assert_eq!((element.min_width(), element.opacity()), (0.0, 1.0));
+}
+
+/// Classes come and go at elements whose rules ask for a few of them, and the rules come and go too: each element has the value of the last rule whose
+/// classes it has. There are more classes than bits.
+#[test]
+fn classes_that_come_and_go_unseen_are_there_for_the_rules_that_ask_for_them() {
+    let names: Vec<String> = (0..200).map(|index| format!("{}{index}", ["c", ":state", "a-long-name-of-a-class-", "é"][index % 4])).collect();
+    let of = |kind: &'static TypeInfo, classes: &[usize]| {
+        classes.iter().fold(Selectors::of_type_info(None, kind), |selector, class| Selectors::class(Some(selector), &names[*class]))
+    };
+    let mut chance = 11_u64;
+    let mut next = move |count: usize| {
+        chance = chance.wrapping_mul(0x5851_F42D_4C95_7F2D).wrapping_add(0x1405_7B7E_F767_814F);
+        (chance >> 40) as usize % count
+    };
+    let root = TestRoot::new();
+    // Rules for another kind of element give every class its number, in an order of their own.
+    let mut order: Vec<usize> = (0..names.len()).collect();
+    for at in (1..order.len()).rev() {
+        order.swap(at, next(at + 1));
+    }
+    order.iter().for_each(|class| root.styles().add(style(of(Class3::TYPE, &[*class]), &[0], 1.0)));
+    let panel = TestPanel::new();
+    set_child(&root, &panel);
+    let other = Class3::new();
+    set_child(&panel, &other);
+    other.apply_styling();
+    let elements: Vec<_> = (0..4).map(|_| Class1::new()).collect();
+    elements.iter().for_each(|element| set_child(&panel, element));
+    // Of these twelve each rule asks for one or two.
+    let few: Vec<usize> = (0..12).map(|_| next(names.len())).collect();
+    let rules: Vec<_> = (0..16)
+        .map(|index| {
+            let classes: Vec<usize> = (0..1 + next(2)).map(|_| few[next(few.len())]).collect();
+            let classes = if classes.len() == 2 && classes[0] == classes[1] { vec![classes[0]] } else { classes };
+            (style(of(Class1::TYPE, &classes), &[2], 10.0 + index as f64), classes)
+        })
+        .collect();
+    let mut on: Vec<usize> = Vec::new();
+    let mut has: Vec<Vec<usize>> = vec![Vec::new(); elements.len()];
+    let mut turned = 0;
+    for step in 0..6_000 {
+        if next(40) == 0 {
+            let rule = next(rules.len());
+            match on.iter().position(|known| *known == rule) {
+                Some(at) => {
+                    on.remove(at);
+                    assert!(panel.styles().remove(&rules[rule].0));
+                }
+                None if on.len() < 5 => {
+                    on.push(rule);
+                    panel.styles().add(&rules[rule].0);
+                }
+                None => {}
+            }
+            elements.iter().for_each(|element| {
+                element.apply_styling();
+            });
+        } else {
+            let at = next(elements.len());
+            let class = if next(2) == 0 { few[next(few.len())] } else { next(names.len()) };
+            let is_there = match has[at].iter().position(|known| *known == class) {
+                Some(known) => {
+                    has[at].remove(known);
+                    false
+                }
+                None => {
+                    has[at].push(class);
+                    true
+                }
+            };
+            elements[at].pseudo_classes().set(&names[class], is_there);
+        }
+        for (element, has) in elements.iter().zip(&has) {
+            let expected = on.iter().rev().find(|rule| rules[**rule].1.iter().all(|class| has.contains(class))).map_or(0.0, |rule| 10.0 + *rule as f64);
+            assert_eq!(element.double(), expected, "step {step}");
+            turned += usize::from(expected != 0.0);
+        }
+    }
+    assert!(turned > 2_000, "{turned} times a rule was on");
+}
+
+/// An element has one activator for each of its rules that ask for more than classes, in the order of the rules, and a list with room for no more.
+#[test]
+fn the_activators_of_an_element_are_those_of_its_rules() {
+    let nth = |offset: i32, value: f64| style(Selectors::nth_child(Some(Selectors::of_type_info(None, Class1::TYPE)), 2, offset), &[0], value);
+    let (root, panel, element) = (TestRoot::new(), TestPanel::new(), Class1::new());
+    panel.add_child(&element);
+    let rules = [nth(1, 10.0), nth(2, 20.0), nth(1, 30.0), nth(2, 40.0)];
+    rules[..3].iter().for_each(|rule| root.styles().add(rule));
+    set_child(&root, &panel);
+    let now = || {
+        element.apply_styling();
+        let (activators, room) = element.values().activators();
+        assert_eq!((activators, activators), (room, panel.listener_count()));
+        (activators, element.min_width())
+    };
+    assert_eq!(now(), (3, 30.0));
+    assert!(root.styles().remove(&rules[1]));
+    assert_eq!(now(), (2, 30.0));
+    root.styles().insert(0, &rules[3]);
+    assert_eq!(now(), (3, 30.0));
+    assert!(root.styles().remove(&rules[2]));
+    assert_eq!(now(), (2, 10.0));
+    // Another place among the children: each rule hears of it.
+    panel.insert_child(0, &Class1::new());
+    assert_eq!(element.min_width(), 40.0);
+    element.classes().add("none asks for it");
+    assert_eq!(element.min_width(), 40.0);
+    root.styles().clear();
+    assert_eq!(now(), (0, 0.0));
+}

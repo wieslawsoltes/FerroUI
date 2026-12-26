@@ -33,6 +33,8 @@ pub struct StyleCalls {
     /// Gives the setters of a style with [`ferro_avalonia_style_setters`]: whether it could. If not, the style has none and asks again at
     /// the next element.
     pub setters: unsafe extern "C" fn(ObjectData, *const StyleBase) -> bool,
+    /// Whether a style has a setter or an animation, for one that is added somewhere: its setters stay unmade.
+    pub has_any: unsafe extern "C" fn(ObjectData) -> bool,
     /// Builds what the template of a setter makes for the element at an address, which keeps it, as a value of the property with a number of .NET.
     pub build: unsafe extern "C" fn(*const Form, *const FerroObject, i32, *mut c_void),
     /// Gives the element at an address the value of a setter whose property .NET keeps; the last argument says whether the style has an activator.
@@ -96,7 +98,12 @@ pub unsafe extern "C" fn ferro_avalonia_kept_calls(calls: *const KeptCalls) {
 /// Has a style of .NET ask for its setters when it needs them; called when the object is made, and when its list changed.
 pub(crate) fn connect(object: &FerroObject) {
     let Some(style) = object.downcast_ref::<StyleBase>() else { return };
-    style.set_setters_source(Rc::new(|style| {
+    let has_any = |style: &StyleBase| {
+        let calls = managed_of(style.upcast()).zip(for_call(CALLS.with(Cell::get)));
+        // SAFETY: .NET gave the function and the data; the style lives through the call.
+        calls.is_none_or(|((data, _), calls)| unsafe { (calls.has_any)(data) })
+    };
+    let add = Rc::new(|style: &StyleBase| {
         let object: &FerroObject = style.upcast();
         if let (Some((data, _)), Some(calls)) = (managed_of(object), for_call(CALLS.with(Cell::get))) {
             // SAFETY: .NET gave the function and the data; the style lives through the call.
@@ -106,7 +113,8 @@ pub(crate) fn connect(object: &FerroObject) {
                 connect(object);
             }
         }
-    }));
+    });
+    style.set_known_setters_source(add, has_any);
 }
 
 /// The setters of a style changed after it gave them. UI thread only.

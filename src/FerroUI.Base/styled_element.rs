@@ -2155,7 +2155,7 @@ impl StyledElement {
             if style
                 .as_object()
                 .and_then(|o| o.downcast_ref::<StyleBase>())
-                .is_some_and(StyleBase::has_setters_or_animations)
+                .is_some_and(StyleBase::has_any)
             {
                 return true;
             }

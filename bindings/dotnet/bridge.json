@@ -3303,6 +3303,7 @@
       "managed_styles.rs",
       {
         "setters": "StyleBase.Give(void*)",
+        "has_any": "get StyleBase.HasSettersOrAnimations()",
         "build": "Build(ITemplate, AvaloniaObject, int, void*)",
         "apply": "Setter.ApplyTo(AvaloniaObject, bool)"
       }
