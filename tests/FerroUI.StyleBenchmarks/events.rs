@@ -3,7 +3,7 @@
 use crate::harness::{Case, Run};
 use ferroui_base::interactivity::{Interactive, InteractiveImpl, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use ferroui_base::layout::LayoutableImpl;
-use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, StaticType, StyledElementImpl, Visual, VisualImpl};
+use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, StyledElementImpl, Visual, VisualImpl};
 use std::cell::Cell;
 use std::hint::black_box;
 use std::rc::Rc;

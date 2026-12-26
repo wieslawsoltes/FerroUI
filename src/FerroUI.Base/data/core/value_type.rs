@@ -1621,7 +1621,7 @@ impl ValueTypes {
     pub(crate) fn object_of_type(value: &dyn AnyValue, id: TypeId) -> Option<Ref<FerroObject>> {
         debug_assert_eq!(id, value_type_id(value), "the type is that of the value");
         if id == TypeId::of::<Ref<FerroObject>>() {
-            return value.downcast_ref::<Ref<FerroObject>>().cloned();
+            return value.as_any().downcast_ref::<Ref<FerroObject>>().cloned();
         }
         // A type is in one of the three tables: the first that has it answers, and the
         // tables after it are not asked.
@@ -2913,7 +2913,7 @@ mod tests {
 
     /// What is asked of nearly every value a binding or a template passes on, against the same with a question for each type.
     #[test]
-    fn a_value_is_asked_for_its_type_once() {
+    fn what_most_values_are_is_said_by_their_type_alone() {
         use crate::ferro_property::PLACES_ASKED;
         let asked = |run: &dyn Fn()| {
             let before = PLACES_ASKED.get();

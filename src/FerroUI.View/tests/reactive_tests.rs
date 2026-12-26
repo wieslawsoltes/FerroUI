@@ -672,7 +672,7 @@ fn frame_batch_defers_and_deduplicates_effects_until_flush() {
 fn an_effect_that_ends_is_looked_for_twice() {
     let (count, list) = in_owner(|| signal(1));
     let row = list.with(Owner::new);
-    row.with(|| effect(move || drop(count.get())));
+    row.with(|| effect(move || _ = count.get()));
     assert_eq!(subscriber_count(&count), 1);
     crate::reactive::NODES_LOOKED_FOR.set(0);
     row.dispose();
@@ -686,7 +686,9 @@ fn an_effect_that_ends_is_looked_for_twice() {
 #[test]
 fn what_a_node_holds_may_use_signals_as_it_is_released() {
     #[derive(Clone)]
-    struct Provided(Rc<Last>);
+    struct Provided {
+        _last: Rc<Last>,
+    }
     struct Last(Signal<i32>);
     impl Drop for Last {
         fn drop(&mut self) {
@@ -696,7 +698,7 @@ fn what_a_node_holds_may_use_signals_as_it_is_released() {
     }
     let (count, owner) = in_owner(|| signal(1));
     let provider = Owner::new_root();
-    provider.provide_context(Provided(Rc::new(Last(count))));
+    provider.provide_context(Provided { _last: Rc::new(Last(count)) });
     provider.dispose();
     assert_eq!(count.get(), 2);
     let runs = Owner::new_root();
