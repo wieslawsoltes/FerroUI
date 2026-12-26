@@ -7,7 +7,7 @@
 //! The objects are those of the thread of the interface, which alone calls these functions where they say nothing else.
 
 use crate::changes::{ferro_avalonia_changes, ferro_avalonia_changes_take, ferro_avalonia_changes_wait, ferro_avalonia_hearing_version, Answers, Changes};
-use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_wake, JobPlaces, TimerNote, TimerNotes};
+use crate::managed_jobs::{ferro_avalonia_jobs_post, ferro_avalonia_jobs_timers, ferro_avalonia_jobs_until, ferro_avalonia_jobs_wake, ticks, JobPlaces, TimerNote, TimerNotes};
 use crate::managed_object::{Form, PLACE_BITS};
 use crate::managed_resources::ResourceAnswers;
 use crate::records::{ferro_avalonia_record_blocks, Record};
@@ -489,15 +489,29 @@ pub mod turns {
         check(ferro_avalonia_jobs_post(places.jobs, priority));
     }
 
-    /// The turns of this priority after the one that runs, where the next of them is the next thing FerroUI has to do, and else 0.
-    pub unsafe fn following(places: &JobPlaces, priority: i32) -> u32 {
-        let seen = (*places.turns.add((priority - places.first) as usize)).load(Ordering::Acquire);
-        if seen & 0x9fff_ffff > 0x8000_0000_u32 && (*places.goes_on).load(Ordering::Relaxed) != 0 && highest(places) == priority { seen } else { 0 }
+    /// Takes the turn after the one that runs, whose job runs at once then, a turn less for FerroUI: where it is the next thing FerroUI has to do, nothing but the
+    /// last job has happened since, and no timer is due.
+    pub unsafe fn next(places: &JobPlaces, priority: i32) -> bool {
+        let turns: &AtomicU32 = &*places.turns.add((priority - places.first) as usize);
+        let mut seen = turns.load(Ordering::Acquire);
+        while seen & 0x9fff_ffff > 0x8000_0000_u32 && (*places.goes_on).load(Ordering::Relaxed) != 0 && highest(places) == priority && !is_timer_due(places) {
+            if turns.compare_exchange(seen, seen - 1 | 0x4000_0000, Ordering::AcqRel, Ordering::Acquire).is_ok() {
+                return true;
+            }
+            seen = turns.load(Ordering::Acquire);
+        }
+        false
     }
 
-    /// Takes one of the turns `following` found, where they are the same yet.
-    pub unsafe fn take(places: &JobPlaces, priority: i32, seen: u32) -> bool {
-        (*places.turns.add((priority - places.first) as usize)).compare_exchange(seen, seen - 1 | 0x4000_0000, Ordering::AcqRel, Ordering::Acquire).is_ok()
+    /// Whether a timer is due since the turn began. FerroUI says once for a row how long that takes, by its clock.
+    unsafe fn is_timer_due(places: &JobPlaces) -> bool {
+        if (*places.goes_on).load(Ordering::Relaxed) == 2 {
+            return false;
+        }
+        if (*places.until).load(Ordering::Relaxed) == 0 {
+            (*places.until).store(ticks() + ferro_avalonia_jobs_until(places.jobs), Ordering::Release);
+        }
+        ticks() >= (*places.until).load(Ordering::Relaxed)
     }
 }
 

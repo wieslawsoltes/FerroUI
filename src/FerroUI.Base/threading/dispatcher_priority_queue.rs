@@ -1,5 +1,5 @@
 #[cfg(feature = "language-binding")]
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU32, Ordering};
 use std::sync::Arc;
 #[cfg(feature = "language-binding")]
 use std::sync::Weak;
@@ -61,8 +61,8 @@ pub struct QueueWords {
     /// A bit for each priority with an item, from [`DispatcherPriority::INVALID`] on.
     pub waiting: AtomicU32,
     /// Not 0 while a turn runs after which the dispatcher would do nothing but look for the next job: no other job has run since, no timer has another due
-    /// time, no shutdown has begun, and there is no input to ask for at this priority. 1 where a timer runs, whose tick may be due when the clock shows another
-    /// time, and 2 where none does.
+    /// time, no shutdown has begun, and there is no input to ask for at this priority. 1 where a timer runs, which is due when the clock shows
+    /// [`QueueWords::until`], and 2 where none does.
     pub goes_on: AtomicU32,
     /// For each priority, from [`DispatcherPriority::INVALID`] on, the number of the turns that another one joins, with bit 29 where they have an item. Bit 31
     /// says that no other item is before that one at this priority, and bit 30 that a turn was taken since the queue was looked at, so that none may be left.
@@ -72,6 +72,9 @@ pub struct QueueWords {
     pub calls: AtomicU32,
     /// A bit for each priority with turns that have no item yet. Who wants to know the priorities that wait reads this one first, and then `waiting`.
     pub arrived: AtomicU32,
+    /// What the clock of the binding shows when the next timer is due, 0 for each turn FerroUI calls for: the binding asks
+    /// [`Dispatcher::until_timer`](super::Dispatcher::until_timer) for it where another turn follows.
+    pub until: AtomicI64,
 }
 
 /// The number of turns in one of [`QueueWords::turns`].

@@ -129,7 +129,7 @@ impl Dispatcher {
     fn execute_turn(&self, item: &Arc<OperationCore>, asks_input: DispatcherPriority) {
         // The item may have its next use, with another priority, as soon as its last turn is taken.
         let priority = item.priority();
-        let (dead_local_operations, host, due, waits_for_timers) = {
+        let (dead_local_operations, host, has_timer, waits_for_timers) = {
             let mut st = self.lock();
             // One that was added after the end does not run.
             if st.has_shutdown_finished {
@@ -139,15 +139,14 @@ impl Dispatcher {
             if !st.queue.take_turn(item) {
                 return;
             }
-            (std::mem::take(&mut st.dead_local_operations), st.turn_host.clone(), st.due_time_found.then_some(st.due_time_in_ms), st.waits_for_timers)
+            (std::mem::take(&mut st.dead_local_operations), st.turn_host.clone(), st.due_time_found, st.waits_for_timers)
         };
         let goes_on = priority > asks_input
             && !waits_for_timers
             && !self.has_shutdown_started()
-            && !host.as_ref().is_some_and(|host| host.is_beside())
-            // A timer that is due already ticks after the first job: nobody has looked since.
-            && due.is_none_or(|due| due.wrapping_sub(self.now()) > 0);
-        self.words.goes_on.store(if !goes_on { 0 } else if due.is_some() { 1 } else { 2 }, Ordering::Relaxed);
+            && !host.as_ref().is_some_and(|host| host.is_beside());
+        self.words.until.store(0, Ordering::Relaxed);
+        self.words.goes_on.store(if !goes_on { 0 } else if has_timer { 1 } else { 2 }, Ordering::Relaxed);
         for operation_id in dead_local_operations {
             self.discard_local_operation(operation_id);
         }

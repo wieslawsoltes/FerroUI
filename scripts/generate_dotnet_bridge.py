@@ -1625,7 +1625,7 @@ def code(text: str) -> str:
 IMPORTED = {
     "isize": "nint", "f64": "double", "f32": "float", "i32": "int", "u32": "uint", "i64": "long", "u64": "ulong", "bool": "bool",
     "FerroHandle": "ulong", "FerroStatus": "int", "c_void": "void", "u8": "byte", "u16": "char", "c_char": "byte",
-    "InputEvent": "FerroInputEvent", "AtomicU32": "uint", "AtomicBool": "bool", "AtomicU64": "ulong", "usize": "nuint", "Record": "FerroRecord", "SlotProperty": "FerroSlotProperty", "Made": "FerroMade", "Released": "FerroReleased",
+    "InputEvent": "FerroInputEvent", "AtomicU32": "uint", "AtomicBool": "bool", "AtomicU64": "ulong", "AtomicI64": "long", "usize": "nuint", "Record": "FerroRecord", "SlotProperty": "FerroSlotProperty", "Made": "FerroMade", "Released": "FerroReleased",
     "FerroAvaloniaApiTable": "FerroAvaloniaApiTableNative", "Bound": "nint",
     # What .NET has by its address only.
     "Binding": "void", "BindingPath": "void", "Link": "void", "FerroProperty": "void", "FerroObject": "void", "StyleBase": "void", "TypeInfo": "void",

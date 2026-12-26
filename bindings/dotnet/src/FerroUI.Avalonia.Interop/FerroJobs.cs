@@ -8,7 +8,6 @@ public abstract unsafe partial class FerroJobs
 
     protected readonly JobPlaces _places;
     private readonly bool _isUiThread;
-    private long _since;
     private (FerroRun How, CancellationToken Until) _run;
 
     /// <param name="platform">0 for that of FerroUI, which has the jobs of both sides. Else it is one of .NET, that says with 2 when there is time for jobs below input.</param>
@@ -34,15 +33,6 @@ public abstract unsafe partial class FerroJobs
         GC.KeepAlive(this);
     }
 
-    /// <summary>Whether another job of the priority of this turn runs at once, which is a turn less for FerroUI: its turn is the next one there, and nothing
-    /// but the last job has happened since. Where it has timers it looks at them after a millisecond at most.</summary>
-    private bool GoesOn(int priority)
-    {
-        while (FerroTurns.Following(in _places, priority) is not 0 and var seen && (_since < 0 || Ask(FerroAsk.Now, 0) == _since))
-            if (FerroTurns.Take(in _places, priority, seen)) return true;
-        return false;
-    }
-
     /// <summary>Runs the jobs of both sides down to a priority, a loop, or what the platform was asked for, until the token is canceled, and throws what a job of
     /// .NET threw. The thread of the dispatcher only.</summary>
     public void Run(FerroRun how, CancellationToken token = default, int least = Lowest)
@@ -63,13 +53,12 @@ public abstract unsafe partial class FerroJobs
     private long Answer(FerroAsk what, long value)
     {
         if (what > FerroAsk.Tick) return Ask(what, value);
-        _since = *_places.GoesOn == 1 ? Ask(FerroAsk.Now, 0) : -1;
         while (true)
         {
             Ask(what, value);
             if (_isUiThread) FerroCulture.Send();
             if (_run.Until.IsCancellationRequested || _run.How > FerroRun.Loop && IsEnding) return 1;
-            if (what == FerroAsk.Tick || !GoesOn((int)value)) return 0;
+            if (what == FerroAsk.Tick || !FerroTurns.Next(in _places, (int)value)) return 0;
         }
     }
 }

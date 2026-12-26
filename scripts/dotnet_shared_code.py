@@ -531,6 +531,8 @@ class Writer:
                 self.addresses[called] = (field, self.bridge.imported(address[1]) + "*")
                 return (field if self.held else f"Once.{field}"), WHOLE
             return f"FerroImports.{called}({self.given(values, True)})", WHOLE
+        if name == "ticks":
+            return "Environment.TickCount64", WHOLE
         if name == "check":
             return f"FerroNative.Check({self.given(values)})", WHOLE
         if name in ("null", "null_mut"):

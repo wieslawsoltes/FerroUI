@@ -132,6 +132,15 @@ impl Dispatcher {
         }
     }
 
+    /// The milliseconds until a timer is due: 0 where one is, and many where none runs. The thread of the dispatcher only.
+    pub fn until_timer(&self) -> i64 {
+        const MANY: i64 = i32::MAX as i64;
+        let state = self.lock();
+        let due = state.due_time_found.then_some(state.due_time_in_ms);
+        drop(state);
+        due.map_or(MANY, |due| due.wrapping_sub(self.now()).clamp(0, MANY))
+    }
+
     /// Asks the platform to call for the jobs that wait. Any thread.
     pub fn wake(&self) {
         let mut st = self.lock();
@@ -313,7 +322,7 @@ mod tests {
                 let turns = &self.words.turns[chain_index(priority)];
                 let seen = turns.load(Ordering::Acquire);
                 let is_next = seen & IS_FIRST != 0 && seen & TURNS != 0
-                    && self.words.goes_on.load(Ordering::Relaxed) != 0
+                    && (self.words.goes_on.load(Ordering::Relaxed) == 2 || self.words.goes_on.load(Ordering::Relaxed) == 1 && self.dispatcher.until_timer() > 0)
                     && 31 - (self.words.arrived.load(Ordering::Acquire) | self.words.waiting.load(Ordering::Acquire)).leading_zeros() as usize == chain_index(priority);
                 if !is_next || turns.compare_exchange(seen, (seen - 1) | IS_TAKEN, Ordering::AcqRel, Ordering::Acquire).is_err() {
                     return;
