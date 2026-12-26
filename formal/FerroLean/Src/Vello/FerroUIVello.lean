@@ -3,6 +3,7 @@ import FerroLean.Src.Vello.FerroUIVello.DrawingContextImplFiles
 import FerroLean.Src.Vello.FerroUIVello.FlattenedCache
 import FerroLean.Src.Vello.FerroUIVello.Gpu
 import FerroLean.Src.Vello.FerroUIVello.GpuFiles
+import FerroLean.Src.Vello.FerroUIVello.ActiveTileRegion
 import FerroLean.Src.Vello.FerroUIVello.Helpers
 import FerroLean.Src.Vello.FerroUIVello.HelpersFiles
 import FerroLean.Src.Vello.FerroUIVello.ImageMemory

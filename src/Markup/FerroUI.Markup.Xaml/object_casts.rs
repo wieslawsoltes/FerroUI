@@ -10,17 +10,17 @@
 
 use crate::styling::{MergeResourceInclude, ResourceInclude, StyleInclude};
 use ferroui_base::controls::{
-    IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef,
+    resource_preview, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef,
     ResourceKey, ResourceProvider, ResourceValue,
 };
-use ferroui_base::data::core::{IPropertyInfo, ValueType, ValueTypes};
+use ferroui_base::data::core::{IPropertyInfo, ValueType, ValueTypes, WeakValue};
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::styling::{IStyle, StyleBase, Styles, ThemeVariant};
+use ferroui_base::styling::{IStyle, Setter, StyleBase, Styles, ThemeVariant};
 use ferroui_base::{
     AnyValue, BoxedValue, FerroObject, FerroProperty, ObjectType, Ref, StyledElement, TypeInfo,
 };
 use ferroui_controls::Application;
-use std::any::Any;
+use std::any::{Any, TypeId};
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
@@ -97,26 +97,243 @@ impl XamlResourceNode {
     /// `IResourceNode.TryGetResource`.
     pub fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         match self {
-            XamlResourceNode::Element(element) => ferroui_base::controls::resource_preview::lookup(&**element, key, theme),
-            XamlResourceNode::Node(node) => ferroui_base::controls::resource_preview::lookup(&**node, key, theme),
+            XamlResourceNode::Element(element) => resource_preview::lookup(&**element, key, theme),
+            XamlResourceNode::Node(node) => resource_preview::lookup(&**node, key, theme),
         }
     }
 }
 
-impl XamlResourceNode {
-    /// The resource node an instance of a class is, if it is one.
-    pub(crate) fn of_object(object: &Ref<FerroObject>) -> Option<Self> {
-        if let Some(element) = object.cast::<StyledElement>() {
-            return Some(XamlResourceNode::Element(element));
+/// What an object around a place of markup is for the look-up of resources.
+///
+/// A class test walks up the classes of the object, so who keeps an object of a build keeps its kind with it, once somebody
+/// asked: a look-up passes over the elements of a template that have no resources by it alone.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum NodeKind {
+    /// Resources are not looked up in it.
+    NoNode,
+    Element,
+    Application,
+    Dictionary,
+    /// Another resource provider.
+    Provider,
+    Style,
+    Styles,
+    /// A resource include: no instance of a class, as what follows.
+    Include,
+    /// A style include or a resource host.
+    Plain,
+}
+
+impl NodeKind {
+    #[inline(never)]
+    pub fn of(object: &FerroObject) -> Self {
+        if object.is::<StyledElement>() {
+            NodeKind::Element
+        } else if object.is::<ResourceProvider>() {
+            if object.is::<ResourceDictionary>() { NodeKind::Dictionary } else { NodeKind::Provider }
+        } else if object.is::<StyleBase>() {
+            NodeKind::Style
+        } else if object.is::<Styles>() {
+            NodeKind::Styles
+        } else if object.is::<Application>() {
+            NodeKind::Application
+        } else {
+            NodeKind::NoNode
         }
-        if let Some(application) = object.cast::<Application>() {
-            return Some(XamlResourceNode::Node(application.as_resource_host()));
+    }
+}
+
+/// What a walk over the objects around a place looks for. The others are passed over, without a handle of them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Look {
+    /// The resource nodes.
+    Nodes,
+    /// Those that give the resources declared in them a theme variant.
+    Variants,
+    /// Those that a resource can be found in: not an element that has got neither a dictionary nor styles. An element whose
+    /// styles have a dictionary that only merges others says that it has no resources, and finds them.
+    Resources,
+}
+
+impl Look {
+    /// Whether it is for an entry of this `kind`, which is the `object` or a value.
+    pub fn takes(self, kind: NodeKind, object: Option<&Ref<FerroObject>>) -> bool {
+        match (self, kind, object) {
+            (_, NodeKind::NoNode, _) => false,
+            (Look::Variants, kind, _) => matches!(kind, NodeKind::Dictionary | NodeKind::Include),
+            (Look::Resources, NodeKind::Element, Some(object)) => {
+                object.downcast_ref::<StyledElement>().is_some_and(|element| element.may_have_resources()) || resource_preview::is_active()
+            }
+            _ => true,
         }
-        if let Some(provider) = object.cast::<ResourceProvider>() {
-            let provider: Rc<dyn IResourceProvider> = provider.into();
-            return Some(XamlResourceNode::Node(provider));
+    }
+}
+
+/// Something around a place of markup. No box and no handle is made for it.
+pub(crate) enum Around {
+    /// An instance of a class, its kind if that is known, and the type of the box it is in, if it is in one.
+    Object(Ref<FerroObject>, Option<NodeKind>, Option<TypeId>),
+    /// A value that is no instance of a class.
+    Plain(BoxedValue),
+    /// No object: what the dictionaries further out gave as the theme variant when the content that is built was declared
+    /// ([`content_on_demand`](crate::xaml_il::runtime::compiled::content_on_demand)).
+    DeclaredVariant(Option<ThemeVariant>),
+}
+
+impl Around {
+    #[inline(never)]
+    pub fn of(value: BoxedValue) -> Self {
+        match as_object(&value) {
+            Some(object) => Around::Object(object, None, Some((*value).as_any().type_id())),
+            None => Around::Plain(value),
         }
-        style_of_object(object).map(|style| XamlResourceNode::Node(style))
+    }
+
+    /// The instance of a class it is.
+    pub fn object(&self) -> Option<&Ref<FerroObject>> {
+        match self {
+            Around::Object(object, ..) => Some(object),
+            _ => None,
+        }
+    }
+
+    pub fn kind(&self) -> NodeKind {
+        match self {
+            Around::Object(object, kind, _) => kind.unwrap_or_else(|| NodeKind::of(object)),
+            Around::Plain(value) if resource_include_of(value).is_some() => NodeKind::Include,
+            Around::Plain(value) if rc_of::<StyleInclude>(value).is_some() || value.is::<ResourceHostRef>() => NodeKind::Plain,
+            _ => NodeKind::NoNode,
+        }
+    }
+
+    /// The handle that others get of it, if it is a resource node.
+    fn node(&self) -> Option<XamlResourceNode> {
+        let object = match self {
+            Around::Object(object, ..) => object,
+            Around::Plain(value) => {
+                if let Some(include) = resource_include_of(value) {
+                    return Some(XamlResourceNode::Node(include));
+                }
+                if let Some(include) = rc_of::<StyleInclude>(value) {
+                    return Some(XamlResourceNode::Node(include));
+                }
+                return Some(match value.downcast_ref::<ResourceHostRef>()? {
+                    ResourceHostRef::Element(element) => XamlResourceNode::Element(element.clone()),
+                    ResourceHostRef::Other(host) => XamlResourceNode::Node(host.clone()),
+                });
+            }
+            Around::DeclaredVariant(_) => return None,
+        };
+        Some(match self.kind() {
+            NodeKind::Element => XamlResourceNode::Element(object.cast()?),
+            NodeKind::Application => XamlResourceNode::Node(object.cast::<Application>()?.as_resource_host()),
+            NodeKind::Dictionary | NodeKind::Provider => {
+                let provider: Rc<dyn IResourceProvider> = object.cast::<ResourceProvider>()?.into();
+                XamlResourceNode::Node(provider)
+            }
+            NodeKind::Style | NodeKind::Styles => XamlResourceNode::Node(style_of_object(object)?),
+            NodeKind::NoNode | NodeKind::Include | NodeKind::Plain => return None,
+        })
+    }
+
+    /// The resource `key`, if it is a resource node that has it.
+    pub fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
+        match self.object() {
+            // The candidate of a document that is loaded again is known by the handle.
+            Some(object) if !resource_preview::is_active() => match self.kind() {
+                NodeKind::Element => object.downcast_ref::<StyledElement>()?.try_get_resource(key, theme),
+                NodeKind::Application => object.downcast_ref::<Application>()?.try_get_resource(key, theme),
+                NodeKind::Dictionary | NodeKind::Provider => object.downcast_ref::<ResourceProvider>()?.try_get_resource(key, theme),
+                NodeKind::Style => object.downcast_ref::<StyleBase>()?.try_get_resource(key, theme),
+                NodeKind::Styles => object.downcast_ref::<Styles>()?.try_get_resource(key, theme),
+                NodeKind::NoNode | NodeKind::Include | NodeKind::Plain => None,
+            },
+            _ => self.node()?.try_get_resource(key, theme),
+        }
+    }
+
+    /// It as deferred content captures it, if it is a resource node.
+    pub fn captured(&self) -> Option<WeakValue> {
+        if self.kind() == NodeKind::NoNode {
+            return None;
+        }
+        match self {
+            // An object that is in no box is captured as in the one of its class.
+            Around::Object(object, _, of_box) => {
+                let handle = of_box.or_else(|| object.get_type().handle()).unwrap_or_else(TypeId::of::<Ref<FerroObject>>);
+                Some(WeakValue::Object(object.downgrade(), handle))
+            }
+            Around::Plain(value) => Some(WeakValue::new(value)),
+            Around::DeclaredVariant(_) => None,
+        }
+    }
+
+    /// `(obj as IThemeVariantHost)?.ActualThemeVariant`.
+    pub fn actual_theme_variant(&self) -> Option<ThemeVariant> {
+        let object = self.object()?;
+        match object.downcast_ref::<StyledElement>() {
+            Some(element) => element.actual_theme_variant(),
+            None => object.downcast_ref::<Application>()?.actual_theme_variant(),
+        }
+    }
+
+    /// The theme variant that it gives the resources declared in it: the key of a dictionary.
+    pub fn dictionary_variant(&self) -> Option<ThemeVariant> {
+        match self {
+            Around::Object(object, ..) => object.downcast_ref::<ResourceDictionary>()?.key(),
+            Around::Plain(value) => resource_include_of(value)?.key(),
+            Around::DeclaredVariant(_) => None,
+        }
+    }
+
+    /// `obj as IThemeVariantProvider`.
+    pub fn theme_variant_provider(&self) -> Option<Rc<dyn IThemeVariantProvider>> {
+        match self {
+            Around::Object(object, ..) => object.cast::<ResourceDictionary>().map(Into::into),
+            Around::Plain(value) => {
+                let include: Rc<dyn IThemeVariantProvider> = resource_include_of(value)?;
+                Some(include)
+            }
+            Around::DeclaredVariant(_) => None,
+        }
+    }
+
+    /// `obj as IResourceProvider`.
+    pub fn resource_provider(&self) -> Option<Rc<dyn IResourceProvider>> {
+        if let Some(object) = self.object() {
+            if let Some(provider) = object.cast::<ResourceProvider>() {
+                return Some(provider.into());
+            }
+            let style = style_of_object(object)?;
+            style.as_resource_provider()?;
+            return Some(Rc::new(StyleResourceProvider(style)));
+        }
+        let Around::Plain(value) = self else { return None };
+        if let Some(include) = resource_include_of(value) {
+            return Some(include);
+        }
+        let include: Rc<dyn IResourceProvider> = rc_of::<StyleInclude>(value)?;
+        Some(include)
+    }
+
+    /// `obj as IResourceHost`.
+    pub fn resource_host(&self) -> Option<ResourceHostRef> {
+        if let Some(object) = self.object() {
+            if let Some(element) = object.cast::<StyledElement>() {
+                return Some(ResourceHostRef::Element(element));
+            }
+            let application = object.cast::<Application>()?;
+            let host: Rc<dyn IResourceHost> = application.as_resource_host();
+            return Some(ResourceHostRef::Other(host));
+        }
+        let Around::Plain(value) = self else { return None };
+        value.downcast_ref::<ResourceHostRef>().cloned()
+    }
+
+    /// The property it sets, if it is a setter.
+    pub fn setter_property(&self) -> Option<&'static FerroProperty> {
+        let Around::Plain(value) = self else { return None };
+        rc_of::<Setter>(value)?.property()
     }
 }
 
@@ -129,19 +346,7 @@ fn style_of_object(object: &Ref<FerroObject>) -> Option<Rc<dyn IStyle>> {
 
 impl FromXamlObject for XamlResourceNode {
     fn from_xaml_object(value: &BoxedValue) -> Option<Self> {
-        if let Some(object) = as_object(value) {
-            return Self::of_object(&object);
-        }
-        if let Some(include) = resource_include_of(value) {
-            return Some(XamlResourceNode::Node(include));
-        }
-        if let Some(include) = rc_of::<StyleInclude>(value) {
-            return Some(XamlResourceNode::Node(include));
-        }
-        match value.downcast_ref::<ResourceHostRef>()? {
-            ResourceHostRef::Element(element) => Some(XamlResourceNode::Element(element.clone())),
-            ResourceHostRef::Other(host) => Some(XamlResourceNode::Node(host.clone())),
-        }
+        Around::of(value.clone()).node()
     }
 }
 
@@ -169,15 +374,7 @@ impl IResourceNode for ElementResourceNode {
 
 impl FromXamlObject for ResourceHostRef {
     fn from_xaml_object(value: &BoxedValue) -> Option<Self> {
-        if let Some(object) = as_object(value) {
-            if let Some(element) = object.cast::<StyledElement>() {
-                return Some(ResourceHostRef::Element(element));
-            }
-            let application = object.cast::<Application>()?;
-            let host: Rc<dyn IResourceHost> = application.as_resource_host();
-            return Some(ResourceHostRef::Other(host));
-        }
-        value.downcast_ref::<ResourceHostRef>().cloned()
+        Around::of(value.clone()).resource_host()
     }
 }
 
@@ -193,29 +390,13 @@ impl FromXamlObject for Rc<dyn IStyle> {
 
 impl FromXamlObject for Rc<dyn IResourceProvider> {
     fn from_xaml_object(value: &BoxedValue) -> Option<Self> {
-        if let Some(object) = as_object(value) {
-            if let Some(provider) = object.cast::<ResourceProvider>() {
-                return Some(provider.into());
-            }
-            let style = style_of_object(&object)?;
-            style.as_resource_provider()?;
-            return Some(Rc::new(StyleResourceProvider(style)));
-        }
-        if let Some(include) = resource_include_of(value) {
-            return Some(include);
-        }
-        let include: Rc<dyn IResourceProvider> = rc_of::<StyleInclude>(value)?;
-        Some(include)
+        Around::of(value.clone()).resource_provider()
     }
 }
 
 impl FromXamlObject for Rc<dyn IThemeVariantProvider> {
     fn from_xaml_object(value: &BoxedValue) -> Option<Self> {
-        if let Some(object) = as_object(value) {
-            return object.cast::<ResourceDictionary>().map(Into::into);
-        }
-        let include: Rc<dyn IThemeVariantProvider> = resource_include_of(value)?;
-        Some(include)
+        Around::of(value.clone()).theme_variant_provider()
     }
 }
 
@@ -277,15 +458,6 @@ pub(crate) fn box_object(object: Ref<FerroObject>) -> BoxedValue {
         },
         None => root,
     }
-}
-
-/// `(obj as IThemeVariantHost)?.ActualThemeVariant`.
-pub(crate) fn actual_theme_variant_of(value: &BoxedValue) -> Option<ThemeVariant> {
-    let object = as_object(value)?;
-    if let Some(element) = object.cast::<StyledElement>() {
-        return element.actual_theme_variant();
-    }
-    object.cast::<Application>()?.actual_theme_variant()
 }
 
 /// Whether the object provides a data context: an element or the
@@ -365,6 +537,14 @@ impl TargetProperty {
         match self {
             TargetProperty::Ferro(property) => ferroui_base::type_names::value_type_of(property),
             TargetProperty::Info(info) => info.property_type(),
+        }
+    }
+
+    /// The property as a provide-value target has it.
+    pub(crate) fn into_value(self) -> BoxedValue {
+        match self {
+            TargetProperty::Ferro(property) => Rc::new(property),
+            TargetProperty::Info(info) => Rc::new(info),
         }
     }
 

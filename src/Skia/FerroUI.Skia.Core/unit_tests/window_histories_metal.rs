@@ -10,7 +10,7 @@ use ferroui_skia_core::gpu::ISkiaGpuFactory;
 use ferroui_skia_core::{FontManagerImpl, PlatformRenderInterface};
 use std::rc::Rc;
 use std::sync::Arc;
-use window_histories::{check_window_histories, Backend, Screen, Tolerance};
+use window_histories::{check_window_histories, Backend, Screen, Tolerance, AT_THE_EDGE};
 
 impl Screen for Arc<OffscreenMetalSurface> {
     fn surface(&self) -> Arc<dyn IPlatformRenderSurface> {
@@ -28,7 +28,7 @@ impl Screen for Arc<OffscreenMetalSurface> {
 
 /// The check on Metal with the GPU of `factory`. A frame that is drawn in parts may round an edge in another way than one that is
 /// drawn at once.
-pub(crate) fn check_on_metal(factory: Arc<dyn ISkiaGpuFactory>) {
+pub(crate) fn check_on_metal(factory: Arc<dyn ISkiaGpuFactory>, lost_at_the_edge: [usize; AT_THE_EDGE]) {
     let Some(graphics) = OffscreenMetalGraphics::try_new() else {
         eprintln!("skipped: no Metal device");
         return;
@@ -40,5 +40,6 @@ pub(crate) fn check_on_metal(factory: Arc<dyn ISkiaGpuFactory>) {
         screen: || Rc::new(OffscreenMetalSurface::new(PixelSize::new(1, 1), 1.0, OffscreenFramePresentation::Kept, None)),
         corner_radius: 3.0,
         tolerance: Tolerance { unseen: 2, pixels: 120, steps: 48 },
+        lost_at_the_edge,
     });
 }

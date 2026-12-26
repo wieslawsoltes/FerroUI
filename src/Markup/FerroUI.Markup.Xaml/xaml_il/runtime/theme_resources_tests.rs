@@ -427,6 +427,34 @@ fn a_failed_alias_is_the_error_of_the_static_resource_at_the_value_position() {
     let expected = static_resource_content(&provider, &DOCUMENT, "Missing", 7, 9).err().expect("the target is missing");
     assert_eq!(error.message(), expected.message());
     assert!(at_position(&error, 7, 9), "{}", error.message());
+    // And the extension itself at the same place.
+    let extension = StaticResourceExtension::__markup_new_1(string_object("Missing"));
+    let provided = invoked(extension.provide_value(&provider), 7, 9).err().expect("the target is missing");
+    assert_eq!(error.message(), provided.message());
+    assert!(error.message().starts_with("Static resource 'Missing' not found."), "{}", error.message());
+}
+
+/// A resource that names one that names a missing one: the error is that of the missing one, at the row that names it, and all
+/// of them are there as soon as it is.
+#[test]
+fn a_chain_of_aliases_that_ends_nowhere_says_what_is_missing() {
+    static CHAIN: &[ResourceAliasRow] = &[
+        ResourceAliasRow { key: "Outer", target: "Inner", namespaces: None, line: 6, position: 2, value_line: 6, value_position: 20 },
+        ResourceAliasRow { key: "Inner", target: "Missing", namespaces: None, line: 7, position: 2, value_line: 7, value_position: 20 },
+    ];
+    let (dictionary, context) = populated();
+    add_resource_aliases(&dictionary, &context, &DOCUMENT, CHAIN).expect("the aliases are added");
+    let error = crate::xaml_error_scope::with_xaml_errors(|| {
+        assert!(dictionary.try_get_value(&ResourceKey::from("Outer")).is_none());
+        Ok(())
+    })
+    .expect_err("the chain ends nowhere");
+    assert!(error.message().starts_with("Static resource 'Missing' not found."), "{}", error.message());
+    assert!(at_position(&error, 7, 20), "{}", error.message());
+    assert!(deferred(&dictionary, "Outer") && deferred(&dictionary, "Inner"));
+    dictionary.add("Missing", Some(Rc::new(String::from("found")) as BoxedValue));
+    let (outer, inner) = (resource(&dictionary, "Outer"), resource(&dictionary, "Inner"));
+    assert!(Rc::ptr_eq(&outer, &inner) && Rc::ptr_eq(&outer, &resource(&dictionary, "Outer")));
 }
 
 #[test]

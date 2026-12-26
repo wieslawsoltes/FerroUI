@@ -17,6 +17,18 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_native_mac_overlay_frame_metrics(zeroed(), 0.0, std::ptr::null_mut()) } < 0, "ferro_native_mac_overlay_frame_metrics");
     assert!(unsafe { ferro_ferro_native_rendering_mode_to_string(-1, std::ptr::null_mut(), -1, std::ptr::null_mut()) } < 0, "ferro_ferro_native_rendering_mode_to_string");
+    assert!(unsafe { ferro_mac_overlay_tile_frame_metrics(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_tile_frame_metrics");
+    assert!(unsafe { ferro_mac_overlay_tile_layer_kind(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_tile_layer_kind");
+    assert!(unsafe { ferro_mac_overlay_tile_is_visible(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_tile_is_visible");
+    assert!(unsafe { ferro_mac_overlay_tile_recycle_count(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_tile_recycle_count");
+    assert!(unsafe { ferro_mac_overlay_tile_hit_test_pixel(0, zeroed(), std::ptr::null_mut()) } < 0, "ferro_mac_overlay_tile_hit_test_pixel");
+    assert!(unsafe { ferro_mac_overlay_tile_hit_test_point(0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_tile_hit_test_point");
+    assert!(unsafe { ferro_mac_overlay_surface_provider_new(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_surface_provider_new");
+    assert!(unsafe { ferro_mac_overlay_surface_provider_catransaction_commits(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_surface_provider_catransaction_commits");
+    assert!(unsafe { ferro_mac_overlay_surface_provider_active_tile_count(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_surface_provider_active_tile_count");
+    assert!(unsafe { ferro_mac_overlay_surface_provider_pooled_slot_count(0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_surface_provider_pooled_slot_count");
+    assert!(unsafe { ferro_mac_overlay_surface_provider_hit_test_points(0, 0.0, 0.0, std::ptr::null_mut()) } < 0, "ferro_mac_overlay_surface_provider_hit_test_points");
 }
 

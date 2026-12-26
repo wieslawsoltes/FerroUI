@@ -43,7 +43,8 @@ use super::compiled::{
 };
 #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
 use super::xaml_il_runtime_helpers::DeferredCapture;
-use super::{IFerroXamlIlParentStackProvider, XamlIlContext};
+use super::xaml_il_runtime_helpers::DeferredParentServiceProvider;
+use super::{Surroundings, XamlIlContext};
 #[cfg(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions)))]
 use {super::compiled::deferred_content, super::DeferredContentBuilder};
 use crate::markup_extensions::StaticResourceExtension;
@@ -177,17 +178,24 @@ impl Place<'_> {
     /// `{StaticResource key}` with nothing around it that would change what is found: the value, or the error of the
     /// extension at `line`, `position`.
     pub fn resource(&self, key: &str, line: i32, position: i32) -> Result<MarkupValue, XamlLoadError> {
-        let key = ResourceKey::from(key);
-        let found = match self {
+        #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
+        let nodes;
+        let content;
+        let place = match self {
             #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
-            Place::Declaration(capture) => capture.find_resource(&key),
+            Place::Declaration(capture) => {
+                nodes = capture.place();
+                Surroundings::Nodes(&nodes)
+            }
             Place::Provider(provider) => {
-                let stack = provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
-                let variant = StaticResourceExtension::get_dictionary_variant(stack.as_ref());
-                StaticResourceExtension::find_above(stack.as_ref(), &key, variant.as_ref())
+                content = DeferredParentServiceProvider::of(provider);
+                match &content {
+                    Some(content) => Surroundings::Content(content),
+                    None => Surroundings::Services(&***provider),
+                }
             }
         };
-        Ok(to_value(invoked(found.ok_or_else(|| StaticResourceExtension::not_found(&key)), line, position)?))
+        Ok(to_value(invoked(StaticResourceExtension::provide_at(place, ResourceKey::from(key), None), line, position)?))
     }
 
     /// Builds with the services of the place.

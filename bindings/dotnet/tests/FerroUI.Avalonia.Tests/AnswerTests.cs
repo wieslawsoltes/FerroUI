@@ -71,6 +71,27 @@ internal static partial class Program
         Assert(drawing.GetBounds().Width > 10 && OfFerro(drawing, GlyphRunDrawing.GlyphRunProperty) is GlyphRun { FontRenderingEmSize: 20 }, $"FerroUI has the glyphs of a drawing: {drawing.GetBounds()}");
     }
 
+    /// <summary>An element that gives itself the brush it has from above already keeps it when another one comes from above, and FerroUI draws with it: as a current value, and as its own one
+    /// beside many others. So does one whose handler gives another value while it is told (<see cref="GivenMeanwhile"/>).</summary>
+    private static void TestSameAsAbove()
+    {
+        foreach (bool isCurrent in new[] { true, false })
+        {
+            var text = new TextBlock();
+            if (!isCurrent) (text.Width, text.Height, text.MinWidth, text.MinHeight, text.MaxWidth, text.MaxHeight, text.Opacity, text.FontSize) = (50, 50, 10, 10, 90, 90, 0.5, 20);
+            var above = new Border { Child = text };
+            TextElement.SetForeground(above, Brushes.Red);
+            if (isCurrent) text.SetCurrentValue(TextBlock.ForegroundProperty, Brushes.Red);
+            else text.Foreground = Brushes.Red;
+            TextElement.SetForeground(above, Brushes.Blue);
+            string? drawn = OfFerro(text, TextBlock.ForegroundProperty)?.ToString();
+            Assert(ReferenceEquals(text.Foreground, Brushes.Red) && drawn == Brushes.Red.ToString(), $"The text has {text.Foreground} and is drawn with {drawn}, as a current value: {isCurrent}");
+        }
+
+        string said = GivenMeanwhile.Say(OfFerro);
+        Assert(said == GivenMeanwhile.Expected, $"The elements say {said}");
+    }
+
     /// <summary>What finds glyphs for an application, which FerroUI does itself.</summary>
     private sealed class NoFonts : IFontManagerImpl
     {

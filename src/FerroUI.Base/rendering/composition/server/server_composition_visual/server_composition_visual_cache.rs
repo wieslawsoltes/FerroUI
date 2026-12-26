@@ -406,6 +406,8 @@ struct KeptSurfaceEntry {
     /// shows the visual exactly at each place that is whole pixels from this one, and between the pixels anywhere else.
     made_at: Vector,
     origin: Vector,
+    /// The clip of the visual that is in the surface ([`clip_in_surface`]).
+    clip: LtrbRect,
     /// The visual was drawn between the pixels in the last frame.
     is_between_pixels: bool,
     /// The visual rests where it is, and is drawn exactly.
@@ -438,6 +440,7 @@ impl KeptSurfaceEntry {
             came_at: Duration::ZERO,
             made_at: Vector::default(),
             origin: Vector::default(),
+            clip: LtrbRect::INFINITE,
             is_between_pixels: false,
             rests: false,
             render_options: visual.render_options(),
@@ -497,9 +500,25 @@ impl KeptSurfaceEntry {
         self.layer.as_ref().is_some_and(|layer| !layer.is_corrupted())
             && visual.sub_tree_bounds.get() == Some(self.bounds)
             && (self.scale - scale).abs() <= 1e-6
+            && self.clip == clip_in_surface(visual, self.bounds, scale)
             && self.render_options == visual.render_options()
             && self.text_options == visual.text_options()
             && self.layer_context.as_ref().is_some_and(|made| Rc::ptr_eq(made, context))
+    }
+}
+
+/// The sides of the rectangle `visual` is clipped to that cut what it shows, which is in `bounds`: those less than a pixel from there.
+/// Another size that is seen on no other side is nothing to the surface.
+fn clip_in_surface(visual: &ServerCompositionVisual, bounds: LtrbRect, scale: f64) -> LtrbRect {
+    if !visual.clip_to_bounds() {
+        return LtrbRect::INFINITE;
+    }
+    let (size, pixel) = (visual.size(), 1.0 / scale);
+    LtrbRect {
+        left: if bounds.left < pixel { 0.0 } else { LtrbRect::INFINITE.left },
+        top: if bounds.top < pixel { 0.0 } else { LtrbRect::INFINITE.top },
+        right: if bounds.right > size.x - pixel { size.x } else { LtrbRect::INFINITE.right },
+        bottom: if bounds.bottom > size.y - pixel { size.y } else { LtrbRect::INFINITE.bottom },
     }
 }
 
@@ -589,6 +608,7 @@ impl KeptSurfaceState {
         entry.layer_context = Some(context.clone());
         entry.bounds = visual.sub_tree_bounds.get().unwrap_or_default();
         entry.scale = scale;
+        entry.clip = clip_in_surface(visual, entry.bounds, scale);
         (entry.made_at, entry.origin) = (entry.place, origin);
         entry.render_options = visual.render_options();
         entry.text_options = visual.text_options();
@@ -596,6 +616,26 @@ impl KeptSurfaceState {
         self.vram_bytes += bytes;
         self.peak_vram_bytes = self.peak_vram_bytes.max(self.vram_bytes);
         self.promotions = self.promotions.saturating_add(1);
+    }
+}
+
+/// The kept surface of a visual, for one drawing of it.
+pub(super) struct KeptPicture {
+    layer: Rc<dyn IDrawingContextLayerImpl>,
+    /// Where its first pixel is from the place of the visual, in pixels.
+    origin: Vector,
+    /// How many visuals were visited and rendered for it.
+    pub(super) counts: (i32, i32),
+}
+
+impl KeptPicture {
+    /// Draws it in the space of the visual.
+    pub(super) fn draw(&self, canvas: &mut dyn IDrawingContextImpl, scale: f64) {
+        crate::perf_count!(RenderCachedVisualsDrawn);
+        let size = self.layer.pixel_size();
+        let src = Rect::new(0.0, 0.0, size.width as f64, size.height as f64);
+        let dst = Rect::new(self.origin.x / scale, self.origin.y / scale, size.width as f64 / scale, size.height as f64 / scale);
+        canvas.draw_bitmap(&*self.layer, 1.0, src, dst);
     }
 }
 
@@ -901,17 +941,17 @@ impl KeptSurfacePool {
         Some((ox, oy, PixelSize::new(pw, ph), bytes))
     }
 
-    /// Draws `visual` from its kept GPU surface, or rasterizes it into a new one once it is worth it.
-    /// Returns `Some((visited, rendered))` when handled, or `None` to draw the subtree normally.
-    pub(crate) fn try_draw_or_promote(
+    /// The kept GPU surface of `visual`, rasterized once it is worth it; `None` to draw the subtree normally. What the visual shows is
+    /// clipped to its bounds in the surface as it is without one, since a clip between two pixels cuts another shape in another way: the
+    /// surface is drawn without that clip.
+    pub(super) fn surface_of(
         &self,
         visual: &Rc<ServerCompositionVisual>,
-        outer_canvas: &mut dyn IDrawingContextImpl,
         world_transform: Matrix,
         scale: f64,
         max_size: PixelSize,
         render_context: &Rc<dyn IPlatformRenderInterfaceContext>,
-    ) -> Option<(i32, i32)> {
+    ) -> Option<KeptPicture> {
         if !self.enabled
             || !visual.is_kept_surface_tracked()
             || visual.is_kept_surface_dirty()
@@ -968,7 +1008,14 @@ impl KeptSurfacePool {
                 offscreen.clear(Colors::TRANSPARENT);
                 offscreen.set_transform(Matrix::create_scale(scale, scale) * Matrix::create_translation(-origin.x, -origin.y));
                 let full = LtrbRect::new(0.0, 0.0, f64::from(desired.width), f64::from(desired.height));
+                let is_clipped = visual.clip_to_bounds();
+                if is_clipped {
+                    visual.content.push_clip_to_bounds(visual, &mut *offscreen);
+                }
                 let counts = visual.render(&mut *offscreen, full, None, true, false, true);
+                if is_clipped {
+                    offscreen.pop_clip();
+                }
                 offscreen.dispose();
                 self.state.borrow_mut().hold(visual, &layer, render_context, origin, scale, bytes);
                 (layer, origin, counts)
@@ -982,17 +1029,7 @@ impl KeptSurfacePool {
             return None;
         }
 
-        crate::perf_count!(RenderCachedVisualsDrawn);
-        Self::blit(&*layer, outer_canvas, origin, scale);
-        Some(counts)
-    }
-
-    #[inline]
-    fn blit(layer: &dyn IDrawingContextLayerImpl, outer_canvas: &mut dyn IDrawingContextImpl, origin: Vector, scale: f64) {
-        let size = layer.pixel_size();
-        let src = Rect::new(0.0, 0.0, size.width as f64, size.height as f64);
-        let dst = Rect::new(origin.x / scale, origin.y / scale, size.width as f64 / scale, size.height as f64 / scale);
-        outer_canvas.draw_bitmap(layer, 1.0, src, dst);
+        Some(KeptPicture { layer, origin, counts })
     }
 
     /// Observes a rendered subtree at `post_subgraph`: how much of it is drawn unchanged.

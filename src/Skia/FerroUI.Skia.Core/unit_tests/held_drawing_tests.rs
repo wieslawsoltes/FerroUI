@@ -727,15 +727,17 @@ fn a_text_at_many_places_stays_in_the_cache_of_texts() {
             * Matrix::create_translation(60.0 + f64::from(index), 60.0)
     };
     assert_eq!(frames_of_a_text(|_| (0..PLACES).map(still).collect()), (99 * 12, 12), "twelve that are still");
-    assert_eq!(
-        frames_of_a_text(|frame| (0..PLACES).map(|index| turned(frame, index)).collect()),
-        (0, 0),
-        "twelve that turn"
-    );
-    assert_eq!(
+    // `DrawnTexts` knows a text by 16 bits, and the run lies at another address each time: about one of 100 starts has a text among the 1,200
+    // that turn which is taken for one that was drawn. It is one more blob and one more entry.
+    let is_met = |(blobs, entries): (usize, usize), (found, places): (usize, usize), what: &str| {
+        let by_chance = blobs.checked_sub(found).expect(what);
+        assert!(by_chance <= 2 && entries == places + by_chance, "{what}: {blobs} blobs and {entries} entries");
+    };
+    is_met(frames_of_a_text(|frame| (0..PLACES).map(|index| turned(frame, index)).collect()), (0, 0), "twelve that turn");
+    is_met(
         frames_of_a_text(|frame| (0..PLACES).flat_map(|index| [turned(frame, index), still(index)]).collect()),
         (99 * 12, 12),
-        "twelve that are still beside twelve that turn"
+        "twelve that are still beside twelve that turn",
     );
     // Each of the two halves is drawn in 50 of the 100 frames.
     assert_eq!(

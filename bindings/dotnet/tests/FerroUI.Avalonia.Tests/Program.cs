@@ -195,6 +195,7 @@ internal static partial class Program
         });
         Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say() == GivenNone.Expected, $"The buttons say {GivenNone.Say()}"));
         Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
+        Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

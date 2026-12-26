@@ -10,14 +10,14 @@
 //! loader fails.
 
 use std::any::{Any, TypeId};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt::Display;
 use std::hash::{BuildHasherDefault, Hasher};
 use std::rc::Rc;
 
 use ferroui_base::controls::{
-    IDeferredContent, INameScope, NameScope, NameScopeRef, NameScopeValueError, ResourceDictionary, ResourceKey,
+    IDeferredContent, INameScope, NameScope, NameScopeRef, NameScopeValueError, ResourceDictionary, ResourceKey, ResourceValue,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{
@@ -42,11 +42,14 @@ use ferroui_controls::templates::{ContentOnDemand, ContentOwner, IContentOnDeman
 
 use super::{
     DeferredContent, DeferredContentBuilder, FerroXamlIlXmlNamespaceInfo, FrameworkContextServices,
-    IFerroXamlIlXmlNamespaceInfoProvider, IStaticServiceProvider, IXamlIlContextServices, XamlIlContext,
+    IFerroXamlIlXmlNamespaceInfoProvider, IStaticServiceProvider, IXamlIlContextServices, Surroundings, XamlIlContext,
     XamlIlContextDefinition, XamlIlRuntimeHelpers, XmlNamespaceTypes, XmlNamespaces,
 };
-use crate::converters::ITypeDescriptorContext;
+use super::xaml_il_runtime_helpers::DeferredParentServiceProvider;
+use crate::converters::{ColorToBrushConverter, ITypeDescriptorContext};
 use crate::markup_extensions::compiled_bindings::PropertyInfoAccessorFactory;
+use crate::markup_extensions::StaticResourceExtension;
+use crate::object_casts::{resource_key_of, TargetProperty};
 use crate::{ServiceProviderExtensions, XamlLoadError};
 
 // The row tables of theme resources (#568, `theme_resources.rs`): the rows and the builders of
@@ -609,8 +612,9 @@ pub fn static_resource_content(
 /// (`StaticResourceExtension::__markup_new_1`), call `ProvideValue` with the property as the
 /// provide-value target property ([`provide_value_invoked`], a failure the error of an invoked
 /// member at `line`, `position`) and hold the provided value as the value of a node
-/// ([`to_value`]). The same calls, in the same order; the caller assigns the value with the
-/// setter it chooses.
+/// ([`to_value`]). The caller assigns the value with the setter it chooses.
+///
+/// The parents are asked as they are, without a box for each ([`StaticResourceExtension::provide_at`]).
 #[inline(never)]
 pub fn static_resource_value(
     context: &Rc<XamlIlContext>,
@@ -619,17 +623,20 @@ pub fn static_resource_value(
     line: i32,
     position: i32,
 ) -> Result<MarkupValue, XamlLoadError> {
-    use crate::markup_extensions::StaticResourceExtension;
-    let extension = StaticResourceExtension::__markup_new_1(string_object(key));
-    let provided = provide_value_invoked(
-        context,
-        property_value(property),
-        &extension,
-        StaticResourceExtension::__markup_ProvideValue_0,
-        line,
-        position,
-    )?;
-    Ok(to_value(provided))
+    static_resource(context, TargetProperty::Ferro(property), key, line, position)
+}
+
+/// [`static_resource_value`] for a target property of any kind.
+#[inline(never)]
+pub(super) fn static_resource(
+    context: &Rc<XamlIlContext>,
+    property: TargetProperty,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    let provided = StaticResourceExtension::provide_at(Surroundings::Context(context), ResourceKey::from(key), Some(property));
+    Ok(to_value(invoked(provided, line, position)?))
 }
 
 /// A deferred resource added to a resource dictionary under a text key: the deferred content
@@ -791,6 +798,12 @@ pub fn clr_property_info(
 /// application with a theme (#612).
 #[inline(never)]
 pub fn setter_value_property() -> MarkupValue {
+    Some(setter_value_target().into_value())
+}
+
+/// [`setter_value_property`] as the target property.
+#[inline(never)]
+pub(super) fn setter_value_target() -> TargetProperty {
     ferroui_base::ferro_thread_local! {
         static INFO: Rc<dyn IPropertyInfo> = new_clr_property_info(
             "FerroUI.Styling.Setter".to_string(),
@@ -801,7 +814,7 @@ pub fn setter_value_property() -> MarkupValue {
             false,
         );
     }
-    boxed(INFO.with(Rc::clone))
+    TargetProperty::Info(INFO.with(Rc::clone))
 }
 
 /// The target property of a markup extension nested in a binding, made from the declared member
@@ -1797,21 +1810,21 @@ pub fn defer(
 /// Leaves the elements a document adds to a collection property of `owner` for the first reader of the property
 /// ([`IContentOnDemand`], docs/xaml-themes.md 2.7): `build` adds them to the object that [`content_owner`] gives it.
 ///
-/// `resources` are the keys the elements name with `{StaticResource}`. They are looked up here, where the content is
-/// declared, and the content finds what this gave, whatever became of the resources until then. If there is none for
-/// one of them, the content is built here and now, so that its error is the error of the document that is loaded.
+/// `resources` are the keys the elements name with `{StaticResource}`, one for each place that names it. They are looked up
+/// here, where the content is declared, and `build` gets the values, whatever became of the resources until then. If there is
+/// none for one of them, the content is built here and now, so that its error is the error of the document that is loaded.
+#[doc(hidden)]
 pub fn content_on_demand<T: IContentOnDemand + ObjectType>(
     context: &Rc<XamlIlContext>,
     owner: &Ref<T>,
-    resources: &[&str],
-    build: DeferredBuild,
+    resources: &[&'static str],
+    build: ContentBuild,
     line: i32,
     position: i32,
 ) -> Result<(), XamlLoadError> {
     match content_with_resources(context, resources, build, line, position)? {
-        Some(content) => ContentOnDemand::leave(&**owner, content as Rc<dyn IDeferredContent>),
-        None => {
-            let content = defer(ValueType::object(), context, build, line, position)?;
+        (content, true) => ContentOnDemand::leave(&**owner, content as Rc<dyn IDeferredContent>),
+        (content, false) => {
             let owner: Rc<dyn IServiceProvider> = Rc::new(ContentOwner(owner.clone().upcast::<FerroObject>()));
             content.try_build_with(Some(&owner))?;
         }
@@ -1819,36 +1832,104 @@ pub fn content_on_demand<T: IContentOnDemand + ObjectType>(
     Ok(())
 }
 
-/// The content that `build` builds, with the static resources it names; `None` if one of them is not there.
+/// The content that `build` builds, and whether all the static resources it names are there.
 fn content_with_resources(
     context: &Rc<XamlIlContext>,
-    resources: &[&str],
-    build: DeferredBuild,
+    resources: &[&'static str],
+    build: ContentBuild,
     line: i32,
     position: i32,
-) -> Result<Option<Rc<DeferredContent>>, XamlLoadError> {
-    let mut capture = context.deferred_capture().map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
-    let builder = match resources {
-        [] => DeferredContentBuilder::try_new(build),
-        _ => {
-            let found = ResourceDictionary::new();
-            for key in resources {
-                let key = ResourceKey::from(*key);
-                let Some(value) = capture.find_resource(&key) else { return Ok(None) };
-                found.set(key, value);
-            }
-            capture = capture.with_nearest(to_value(found.clone()).as_ref());
-            // The content holds the objects around it weakly; these resources are its own.
-            DeferredContentBuilder::try_new(move |services| {
-                let _own = &found;
-                build(services)
-            })
-        }
+) -> Result<(Rc<DeferredContent>, bool), XamlLoadError> {
+    let capture = context.deferred_capture().map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
+    let nodes = capture.place();
+    let place = Surroundings::Nodes(&nodes);
+    let variant = StaticResourceExtension::dictionary_variant(place);
+    let find = |key: &&'static str| {
+        let value = StaticResourceExtension::find(place, &ResourceKey::from(*key), variant.as_ref())?;
+        Some(HeldResource { key, value, given: Cell::new(false) })
     };
-    Ok(Some(XamlIlRuntimeHelpers::deferred_content_of(ValueType::object(), builder, capture, context)))
+    let found: Option<Vec<HeldResource>> = resources.iter().map(find).collect();
+    let all = found.is_some();
+    let held = HeldResources(found.unwrap_or_default());
+    let builder = DeferredContentBuilder::try_new(move |services| {
+        held.give_again();
+        DeferredParentServiceProvider::set_declared_variant(services, variant.clone());
+        build(services, &held)
+    });
+    Ok((XamlIlRuntimeHelpers::deferred_content_of(ValueType::object(), builder, capture, context), all))
+}
+
+/// The function that adds the content of an object, with the static resources the content names.
+#[doc(hidden)]
+pub type ContentBuild = fn(&Rc<dyn IServiceProvider>, &HeldResources) -> Result<MarkupValue, XamlLoadError>;
+
+/// The static resources that the content of an object names, with the values they had where it is declared.
+#[doc(hidden)]
+#[derive(Default)]
+pub struct HeldResources(Vec<HeldResource>);
+
+/// The value for one of the places that name a resource. A resource that is not shared (`x:Shared="False"`) is made anew for
+/// each of them, so each place gets a value of its own.
+struct HeldResource {
+    key: &'static str,
+    value: ResourceValue,
+    given: Cell<bool>,
+}
+
+impl HeldResources {
+    /// The content is built from its beginning, perhaps after a build that failed and whose objects are gone.
+    fn give_again(&self) {
+        self.0.iter().for_each(|held| held.given.set(false));
+    }
+
+    /// What `{StaticResource key}` gives an object of the content that `context` builds: the resource of an object of the content
+    /// around it, or else the one of the declaration. `None` if the declaration had none.
+    fn get(&self, context: &Rc<XamlIlContext>, key: &str) -> Option<ResourceValue> {
+        let held = self.0.iter().find(|held| held.key == key && !held.given.replace(true))?;
+        Some(context.resource_of_own_parents(key).unwrap_or_else(|| held.value.clone()))
+    }
+}
+
+/// [`static_resource_value`] in the content of an object ([`content_on_demand`]).
+#[doc(hidden)]
+#[inline(never)]
+pub fn held_resource_value(
+    context: &Rc<XamlIlContext>,
+    resources: &HeldResources,
+    property: &'static FerroProperty,
+    key: &str,
+    line: i32,
+    position: i32,
+) -> Result<MarkupValue, XamlLoadError> {
+    match resources.get(context, key) {
+        Some(value) => Ok(to_value(ColorToBrushConverter::convert_to(value, Some(ferroui_base::type_names::value_type_of(property))))),
+        None => static_resource_value(context, property, key, line, position),
+    }
+}
+
+/// `{StaticResource}` for the target property `target` in the content of an object ([`content_on_demand`]).
+#[doc(hidden)]
+pub fn held_resource(
+    context: &Rc<XamlIlContext>,
+    resources: &HeldResources,
+    target: MarkupValue,
+    extension: &Rc<StaticResourceExtension>,
+    line: i32,
+    position: i32,
+) -> Result<Option<BoxedValue>, XamlLoadError> {
+    let key = extension.resource_key().as_ref().map(resource_key_of);
+    match key.as_ref().and_then(ResourceKey::as_str).and_then(|key| resources.get(context, key)) {
+        Some(value) => {
+            let property = TargetProperty::of(target.as_ref());
+            let (target_type, _) = StaticResourceExtension::look_at_target(Surroundings::Context(context).target().as_ref(), property.as_ref());
+            Ok(ColorToBrushConverter::convert_to(value, target_type))
+        }
+        None => provide_value_invoked(context, target, extension, StaticResourceExtension::__markup_ProvideValue_0, line, position),
+    }
 }
 
 /// The object whose content is built with `service_provider` ([`content_on_demand`]).
+#[doc(hidden)]
 pub fn content_owner<T: ObjectType>(service_provider: &Rc<dyn IServiceProvider>) -> Ref<T> {
     service_provider
         .get_service_of::<ContentOwner>()
@@ -1980,11 +2061,20 @@ pub fn bind_compiled_binding(
     let is_named = path.element(0).is_some_and(|first| first.kind() == CompiledBindingPathElementKind::ElementName);
     let binding = CompiledBinding::new(path);
     if !is_named && !target.is::<Visual>() {
-        let anchor = service_provider(context).get_default_anchor();
-        binding.set_default_anchor(anchor.map(|anchor| anchor.downgrade()));
+        binding.set_default_anchor(context.default_anchor().map(|anchor| anchor.downgrade()));
     }
     let _ = target.bind_binding(property, &*binding);
     Ok(())
+}
+
+/// What a `{CompiledBinding}` provides in `context` that generated code described in `binding`: the extension class derives
+/// from the class of the binding and provides a copy of itself with the anchor of the place. Nobody else has this one, so it
+/// is not copied.
+#[doc(hidden)]
+#[inline(never)]
+pub fn provided_binding(context: &Rc<XamlIlContext>, binding: &Rc<CompiledBinding>) -> Rc<CompiledBinding> {
+    binding.set_default_anchor(context.default_anchor().map(|anchor| anchor.downgrade()));
+    binding.clone()
 }
 
 /// `element.Name = name`, the setter of the direct property of a styled element.

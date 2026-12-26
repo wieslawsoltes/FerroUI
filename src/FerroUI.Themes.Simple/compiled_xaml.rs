@@ -107,14 +107,7 @@ pub fn populate_simpletheme_xaml(
     // SimpleTheme.xaml(9,15) Name
     rt::name_element(name_scope.as_ref(), &menu_item_0, &menu_item_0, "SelectableTextBlockContextFlyoutCopyItem", 9, 15)?;
     // SimpleTheme.xaml(9,65) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_3.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 9, 65)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 9, 65)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCopyText", 9, 65)?;
     // SimpleTheme.xaml(9,117) Command
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -132,8 +125,8 @@ pub fn populate_simpletheme_xaml(
     };
     rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 10, 15)?;
     // SimpleTheme.xaml(10,74) InputGesture
-    let value_4 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_4));
+    let value_3 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_3));
     rt::pop_parent_end_init(&context, &menu_item_0, 9, 6)?;
     context.pop_parent();
     rt::invoked(<dyn ::ferroui_base::controls::IResourceDictionary>::__markup_Add_0(&rt::cast(resource_dictionary_0.clone(), 8, 4)?, rt::string_object("SelectableTextBlockContextFlyout"), rt::to_object(::core::clone::Clone::clone(&menu_flyout_0))), 8, 4)?;
@@ -141,7 +134,7 @@ pub fn populate_simpletheme_xaml(
     let namespace_scope_4 = rt::push_namespace_scope(&context, POPULATE_SIMPLETHEME_XAML_XML_NAMESPACES_0);
     // SimpleTheme.xaml(6,6) ThemeDictionaries
     let theme_dictionaries_collection_0 = ::ferroui_base::controls::ResourceDictionary::__markup_get_ThemeDictionaries(&resource_dictionary_0);
-    let value_5 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Default();
+    let value_4 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Default();
     // SimpleTheme.xaml(6,6) ResourceDictionary
     let resource_dictionary_1 = ::ferroui_base::controls::ResourceDictionary::new();
     context.push_parent(rt::to_value(resource_dictionary_1.clone()));
@@ -151,14 +144,14 @@ pub fn populate_simpletheme_xaml(
         ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_1.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 6, 6)?, count_1.wrapping_add(38_i32));
     }
     // SimpleTheme.xaml(6,6) Key
-    let value_6 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Default();
-    <dyn ::ferroui_base::controls::IThemeVariantProvider>::__markup_set_Key(&rt::cast(resource_dictionary_1.clone(), 6, 6)?, rt::cast(::core::clone::Clone::clone(&value_6), 6, 6)?);
+    let value_5 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Default();
+    <dyn ::ferroui_base::controls::IThemeVariantProvider>::__markup_set_Key(&rt::cast(resource_dictionary_1.clone(), 6, 6)?, rt::cast(::core::clone::Clone::clone(&value_5), 6, 6)?);
     rt::apply_theme_unit(active_theme_units(), 1, 0, &context, &resource_dictionary_1)?;
     context.pop_parent();
-    rt::invoked(<::ferroui_base::collections::FerroDictionary<::ferroui_base::styling::ThemeVariant,::std::rc::Rc<dyn ::ferroui_base::controls::IThemeVariantProvider>>>::__markup_Add_0(&theme_dictionaries_collection_0, ::core::clone::Clone::clone(&value_5), rt::cast(resource_dictionary_1.clone(), 6, 6)?), 6, 6)?;
+    rt::invoked(<::ferroui_base::collections::FerroDictionary<::ferroui_base::styling::ThemeVariant,::std::rc::Rc<dyn ::ferroui_base::controls::IThemeVariantProvider>>>::__markup_Add_0(&theme_dictionaries_collection_0, ::core::clone::Clone::clone(&value_4), rt::cast(resource_dictionary_1.clone(), 6, 6)?), 6, 6)?;
     // SimpleTheme.xaml(52,6) ThemeDictionaries
     let theme_dictionaries_collection_1 = ::ferroui_base::controls::ResourceDictionary::__markup_get_ThemeDictionaries(&resource_dictionary_0);
-    let value_23 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Dark();
+    let value_22 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Dark();
     // SimpleTheme.xaml(52,6) ResourceDictionary
     let resource_dictionary_2 = ::ferroui_base::controls::ResourceDictionary::new();
     context.push_parent(rt::to_value(resource_dictionary_2.clone()));
@@ -168,11 +161,11 @@ pub fn populate_simpletheme_xaml(
         ::ferroui_base::controls::ResourceDictionary::__markup_EnsureCapacity_3(&rt::exact(resources_2.clone(), "FerroUI.Controls.ResourceDictionary.EnsureCapacity", 0, 52, 6)?, count_2.wrapping_add(38_i32));
     }
     // SimpleTheme.xaml(52,6) Key
-    let value_24 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Dark();
-    <dyn ::ferroui_base::controls::IThemeVariantProvider>::__markup_set_Key(&rt::cast(resource_dictionary_2.clone(), 52, 6)?, rt::cast(::core::clone::Clone::clone(&value_24), 52, 6)?);
+    let value_23 = ::ferroui_base::styling::ThemeVariant::__markup_static_get_Dark();
+    <dyn ::ferroui_base::controls::IThemeVariantProvider>::__markup_set_Key(&rt::cast(resource_dictionary_2.clone(), 52, 6)?, rt::cast(::core::clone::Clone::clone(&value_23), 52, 6)?);
     rt::apply_theme_unit(active_theme_units(), 1, 1, &context, &resource_dictionary_2)?;
     context.pop_parent();
-    rt::invoked(<::ferroui_base::collections::FerroDictionary<::ferroui_base::styling::ThemeVariant,::std::rc::Rc<dyn ::ferroui_base::controls::IThemeVariantProvider>>>::__markup_Add_0(&theme_dictionaries_collection_1, ::core::clone::Clone::clone(&value_23), rt::cast(resource_dictionary_2.clone(), 52, 6)?), 52, 6)?;
+    rt::invoked(<::ferroui_base::collections::FerroDictionary<::ferroui_base::styling::ThemeVariant,::std::rc::Rc<dyn ::ferroui_base::controls::IThemeVariantProvider>>>::__markup_Add_0(&theme_dictionaries_collection_1, ::core::clone::Clone::clone(&value_22), rt::cast(resource_dictionary_2.clone(), 52, 6)?), 52, 6)?;
     rt::apply_theme_unit(active_theme_units(), 1, 2, &context, &resource_dictionary_0)?;
     ::core::mem::drop(namespace_scope_4);
     rt::apply_theme_unit(active_theme_units(), 2, 0, &context, &resource_dictionary_0)?;
@@ -10303,7 +10296,7 @@ fn populate_simpletheme_xaml_deferred_214_value_0(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 69, 15)?, rt::cast(path_0.clone(), 69, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 69, 15)?, ::core::option::Option::Some(path_0.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10322,7 +10315,7 @@ fn populate_simpletheme_xaml_deferred_214_value_1(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 83, 15)?, rt::cast(path_1.clone(), 83, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 83, 15)?, ::core::option::Option::Some(path_1.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10341,7 +10334,7 @@ fn populate_simpletheme_xaml_deferred_214_value_2(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 95, 15)?, rt::cast(path_2.clone(), 95, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 95, 15)?, ::core::option::Option::Some(path_2.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10360,7 +10353,7 @@ fn populate_simpletheme_xaml_deferred_214_value_3(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 107, 15)?, rt::cast(path_3.clone(), 107, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 107, 15)?, ::core::option::Option::Some(path_3.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10379,7 +10372,7 @@ fn populate_simpletheme_xaml_deferred_214_value_4(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 150, 15)?, rt::cast(path_4.clone(), 150, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 150, 15)?, ::core::option::Option::Some(path_4.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10398,7 +10391,7 @@ fn populate_simpletheme_xaml_deferred_214_value_5(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_5), 164, 15)?, rt::cast(path_5.clone(), 164, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_5), 164, 15)?, ::core::option::Option::Some(path_5.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_5, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10417,7 +10410,7 @@ fn populate_simpletheme_xaml_deferred_214_value_6(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_6), 176, 15)?, rt::cast(path_6.clone(), 176, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_6), 176, 15)?, ::core::option::Option::Some(path_6.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_6, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10436,7 +10429,7 @@ fn populate_simpletheme_xaml_deferred_214_value_7(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 188, 15)?, rt::cast(path_7.clone(), 188, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 188, 15)?, ::core::option::Option::Some(path_7.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_7, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10455,7 +10448,7 @@ fn populate_simpletheme_xaml_deferred_214_value_8(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 233, 15)?, rt::cast(path_8.clone(), 233, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 233, 15)?, ::core::option::Option::Some(path_8.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_11 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_8, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10474,7 +10467,7 @@ fn populate_simpletheme_xaml_deferred_214_value_9(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 247, 15)?, rt::cast(path_9.clone(), 247, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 247, 15)?, ::core::option::Option::Some(path_9.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_12 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_9, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10493,7 +10486,7 @@ fn populate_simpletheme_xaml_deferred_214_value_10(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 259, 15)?, rt::cast(path_10.clone(), 259, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 259, 15)?, ::core::option::Option::Some(path_10.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_13 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10512,7 +10505,7 @@ fn populate_simpletheme_xaml_deferred_214_value_11(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_11), 271, 15)?, rt::cast(path_11.clone(), 271, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_11), 271, 15)?, ::core::option::Option::Some(path_11.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_14 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_11, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10531,7 +10524,7 @@ fn populate_simpletheme_xaml_deferred_214_value_12(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_12), 316, 15)?, rt::cast(path_12.clone(), 316, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_12), 316, 15)?, ::core::option::Option::Some(path_12.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_15 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_12, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10550,7 +10543,7 @@ fn populate_simpletheme_xaml_deferred_214_value_13(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_13), 330, 15)?, rt::cast(path_13.clone(), 330, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_13), 330, 15)?, ::core::option::Option::Some(path_13.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_13, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10569,7 +10562,7 @@ fn populate_simpletheme_xaml_deferred_214_value_14(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_14), 342, 15)?, rt::cast(path_14.clone(), 342, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_14), 342, 15)?, ::core::option::Option::Some(path_14.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_17 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_14, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10588,7 +10581,7 @@ fn populate_simpletheme_xaml_deferred_214_value_15(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_15), 354, 15)?, rt::cast(path_15.clone(), 354, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_15), 354, 15)?, ::core::option::Option::Some(path_15.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_18 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_15, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10760,7 +10753,7 @@ fn populate_simpletheme_xaml_deferred_214_value_21(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_16), 392, 15)?, rt::cast(path_16.clone(), 392, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_16), 392, 15)?, ::core::option::Option::Some(path_16.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_29 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_16, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10820,7 +10813,7 @@ fn populate_simpletheme_xaml_deferred_214_value_23(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_width_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_17), 402, 15)?, rt::cast(path_17.clone(), 402, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_17), 402, 15)?, ::core::option::Option::Some(path_17.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_32 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_17, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -10992,7 +10985,7 @@ fn populate_simpletheme_xaml_deferred_214_value_29(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_18), 435, 15)?, rt::cast(path_18.clone(), 435, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_18), 435, 15)?, ::core::option::Option::Some(path_18.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_43 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_18, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -11052,7 +11045,7 @@ fn populate_simpletheme_xaml_deferred_214_value_31(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::closed_pane_height_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_19), 445, 15)?, rt::cast(path_19.clone(), 445, 15)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_19), 445, 15)?, ::core::option::Option::Some(path_19.clone()));
     context.set_target_property(rt::setter_value_property());
     let provided_46 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_19, ::core::option::Option::Some(rt::service_provider(&context)));
     context.set_target_property(::core::option::Option::None);
@@ -14569,7 +14562,7 @@ fn populate_simpletheme_xaml_deferred_28(
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::cast(::core::clone::Clone::clone(&value_0), 34, 33)?);
     // SimpleTheme.xaml(35,22) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(35,30) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -14577,17 +14570,15 @@ fn populate_simpletheme_xaml_deferred_28(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ComboBox::selection_box_item_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 35, 30)?, rt::cast(path_0.clone(), 35, 30)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
     // SimpleTheme.xaml(35,104) Converter
     let value_1 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 35, 104)?, rt::cast(::core::clone::Clone::clone(&value_1), 35, 104)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_0, rt::cast(::core::clone::Clone::clone(&value_1), 35, 104)?);
+    let provided_10 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_10) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(36,22) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(36,30) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -14596,10 +14587,8 @@ fn populate_simpletheme_xaml_deferred_28(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ComboBox::is_editable_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 36, 30)?, rt::cast(path_1.clone(), 36, 30)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_11 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_1, ::core::option::Option::Some(path_1.clone()));
+    let provided_11 = rt::provided_binding(&context, &compiled_binding_extension_1);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_11) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 34, 20)?;
@@ -15053,10 +15042,8 @@ fn populate_simpletheme_xaml_deferred_38(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DataValidationErrors::errors_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
-    context.set_target_property(rt::property_value(::ferroui_controls::ContentControl::content_property()));
-    let provided_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
+    let provided_0 = rt::provided_binding(&context, &compiled_binding_extension_0);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
     if value_0.is_some() {
         rt::bind(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_0.clone(), 10, 27)?;
@@ -15128,10 +15115,8 @@ fn populate_simpletheme_xaml_deferred_39(
     canvas_0.set_value(::ferroui_controls::ToolTip::tip_property(), rt::to_object(::core::clone::Clone::clone(&items_control_0)));
     rt::push_parent(&context, &items_control_0);
     // SimpleTheme.xaml(39,27) ItemsSource
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    context.set_target_property(rt::property_value(::ferroui_controls::ItemsControl::items_source_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(items_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), provided_1, 39, 27)?;
     rt::pop_parent_end_init(&context, &items_control_0, 38, 14)?;
     // SimpleTheme.xaml(41,12) Children
@@ -15660,12 +15645,10 @@ fn populate_simpletheme_xaml_deferred_63(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::PipsPager::selected_page_index_property()));
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());
     // SimpleTheme.xaml(47,22) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 47, 22)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::SelectingItemsControl::selected_index_property()));
-    let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_1, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_1);
     rt::bind(list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_index_property(), provided_4, 47, 22)?;
     // SimpleTheme.xaml(38,14) AutoScrollToSelectedItem
     list_box_0.set_template_value(::ferroui_controls::primitives::SelectingItemsControl::auto_scroll_to_selected_item_property(), ::core::clone::Clone::clone(&false));
@@ -16151,10 +16134,8 @@ fn populate_simpletheme_xaml_deferred_73(
     // SimpleTheme.xaml(23,16) Margin
     text_block_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(12.0_f64, 12.0_f64, 12.0_f64, 12.0_f64));
     // SimpleTheme.xaml(24,26) Text
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
+    let provided_0 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_0, 24, 26)?;
     rt::pop_parent_end_init(&context, &text_block_0, 23, 16)?;
     ::core::result::Result::Ok(rt::to_value(text_block_0.clone()))
@@ -17156,14 +17137,7 @@ fn populate_simpletheme_xaml_deferred_90(
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_7, ::core::clone::Clone::clone(&content_control_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &content_control_0);
     // SimpleTheme.xaml(130,35) Content (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringCalendarWeekNumberHeader"));
-    let provided_9 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_9);
-    if value_3.is_some() {
-        rt::bind(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_3.clone(), 130, 35)?;
-    } else {
-        content_control_0.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_3.clone(), "ContentControl.Content", 1, 130, 35)?);
-    }
+    rt::bind_dynamic_resource(&context, content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringCalendarWeekNumberHeader", 130, 35)?;
     // SimpleTheme.xaml(130,20) FontSize
     content_control_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::font_size_property(), 9.5_f64);
     // SimpleTheme.xaml(130,20) VerticalAlignment
@@ -17425,10 +17399,8 @@ fn populate_simpletheme_xaml_deferred_91(
     let value_0 = rt::invoked(::ferroui_base::media::FontWeight::__markup_parse(::std::string::String::from("Bold")), 202, 20)?;
     text_block_0.set_value(::ferroui_controls::TextBlock::font_weight_property(), ::core::clone::Clone::clone(&value_0));
     // SimpleTheme.xaml(203,20) Text
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
+    let provided_0 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_0, 203, 20)?;
     rt::pop_parent_end_init(&context, &text_block_0, 198, 10)?;
     ::core::result::Result::Ok(rt::to_value(text_block_0.clone()))
@@ -17641,7 +17613,7 @@ fn populate_simpletheme_xaml_deferred_95(
     // SimpleTheme.xaml(125,23) DisplayDate
     rt::bind_template_bindings(calendar_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_SIMPLETHEME_XAML_BINDINGS_63)?;
     // SimpleTheme.xaml(130,23) SelectedDate
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(130,23) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -17649,12 +17621,10 @@ fn populate_simpletheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::CalendarDatePicker::selected_date_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 130, 23)?, rt::cast(path_0.clone(), 130, 23)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
     // SimpleTheme.xaml(130,23) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 130, 23)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::Calendar::selected_date_property()));
-    let provided_19 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_0, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_19 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(calendar_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Calendar::selected_date_property(), provided_19, 130, 23)?;
     // SimpleTheme.xaml(132,23) IsWeekNumberVisible
     rt::bind_template_bindings(calendar_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_SIMPLETHEME_XAML_BINDINGS_64)?;
@@ -17807,20 +17777,18 @@ fn populate_simpletheme_xaml_deferred_96(
     // SimpleTheme.xaml(66,32) FontSize
     rt::bind_dynamic_resources(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_SIMPLETHEME_XAML_RESOURCES_61)?;
     // SimpleTheme.xaml(68,32) Text
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(68,32) Source
     let value_0 = ::ferroui_base::utilities::DateTime::__markup_static_get_Today();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Source(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 68, 32)?, rt::to_object(::core::clone::Clone::clone(&value_0)));
+    ::ferroui_base::data::CompiledBinding::__markup_set_Source(&compiled_binding_extension_0, rt::to_object(::core::clone::Clone::clone(&value_0)));
     // SimpleTheme.xaml(68,32) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = rt::typed_path_property(&builder, "Day", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i32>()), false, false, ::ferroui_base::utilities::DateTime::__markup_get_Day, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 68, 32)?, rt::cast(path_0.clone(), 68, 32)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_7 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_7, 68, 32)?;
     rt::pop_parent_end_init(&context, &text_block_0, 59, 22)?;
     // SimpleTheme.xaml(70,22) Children
@@ -18298,10 +18266,8 @@ fn populate_simpletheme_xaml_deferred_100(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::NumericUpDown::inner_left_content_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBox::inner_left_content_property()));
-    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
+    let provided_16 = rt::provided_binding(&context, &compiled_binding_extension_0);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_16);
     if value_0.is_some() {
         rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_left_content_property(), value_0.clone(), 43, 22)?;
@@ -18315,10 +18281,8 @@ fn populate_simpletheme_xaml_deferred_100(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::NumericUpDown::inner_right_content_property()));
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBox::inner_right_content_property()));
-    let provided_17 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());
+    let provided_17 = rt::provided_binding(&context, &compiled_binding_extension_1);
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_17);
     if value_1.is_some() {
         rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_right_content_property(), value_1.clone(), 44, 22)?;
@@ -20229,7 +20193,7 @@ fn populate_simpletheme_xaml_deferred_145(
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::cast(::core::clone::Clone::clone(&value_0), 134, 31)?);
     // SimpleTheme.xaml(135,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(135,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -20237,17 +20201,15 @@ fn populate_simpletheme_xaml_deferred_145(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::use_floating_placeholder_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 135, 28)?, rt::cast(path_0.clone(), 135, 28)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_10 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_10) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(137,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(137,28) Converter
     let value_1 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 137, 28)?, rt::cast(::core::clone::Clone::clone(&value_1), 137, 28)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_1, rt::cast(::core::clone::Clone::clone(&value_1), 137, 28)?);
     // SimpleTheme.xaml(138,28) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -20255,10 +20217,8 @@ fn populate_simpletheme_xaml_deferred_145(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 138, 28)?, rt::cast(path_1.clone(), 138, 28)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_11 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_1, ::core::option::Option::Some(path_1.clone()));
+    let provided_11 = rt::provided_binding(&context, &compiled_binding_extension_1);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_11) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 134, 18)?;
@@ -20360,7 +20320,7 @@ fn populate_simpletheme_xaml_deferred_145(
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_1, rt::cast(::core::clone::Clone::clone(&value_4), 168, 39)?);
     // SimpleTheme.xaml(169,28) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(169,69) Path
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -20368,17 +20328,15 @@ fn populate_simpletheme_xaml_deferred_145(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::presenters::TextPresenter::preedit_text_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 169, 69)?, rt::cast(path_2.clone(), 169, 69)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_2, ::core::option::Option::Some(path_2.clone()));
     // SimpleTheme.xaml(169,88) Converter
     let value_5 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 169, 88)?, rt::cast(::core::clone::Clone::clone(&value_5), 169, 88)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_25 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_2, rt::cast(::core::clone::Clone::clone(&value_5), 169, 88)?);
+    let provided_25 = rt::provided_binding(&context, &compiled_binding_extension_2);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_25) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(170,28) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(170,86) Path
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -20386,13 +20344,11 @@ fn populate_simpletheme_xaml_deferred_145(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 170, 86)?, rt::cast(path_3.clone(), 170, 86)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_3, ::core::option::Option::Some(path_3.clone()));
     // SimpleTheme.xaml(170,98) Converter
     let value_6 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 170, 98)?, rt::cast(::core::clone::Clone::clone(&value_6), 170, 98)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_26 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_3, rt::cast(::core::clone::Clone::clone(&value_6), 170, 98)?);
+    let provided_26 = rt::provided_binding(&context, &compiled_binding_extension_3);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_26) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_1, 168, 26)?;
@@ -20520,12 +20476,10 @@ fn populate_simpletheme_xaml_deferred_147(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::reveal_password_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
     // SimpleTheme.xaml(252,27) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 252, 27)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::ToggleButton::is_checked_property()));
-    let provided_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_0, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_0 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(toggle_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_0, 252, 27)?;
     // SimpleTheme.xaml(253,27) Theme (setter chosen at run time)
     let priority_3 = ::ferroui_base::data::BindingPriority::Template;
@@ -20733,7 +20687,7 @@ fn populate_simpletheme_xaml_deferred_154(
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_0, rt::string_object("6"));
     // SimpleTheme.xaml(38,18) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(39,26) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -20742,14 +20696,12 @@ fn populate_simpletheme_xaml_deferred_154(
         let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 39, 26)?, rt::cast(path_0.clone(), 39, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_7 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_7) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(40,18) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(41,26) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -20758,14 +20710,12 @@ fn populate_simpletheme_xaml_deferred_154(
         let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 41, 26)?, rt::cast(path_1.clone(), 41, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_1, ::core::option::Option::Some(path_1.clone()));
+    let provided_8 = rt::provided_binding(&context, &compiled_binding_extension_1);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_8) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(42,18) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(43,26) Path
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -20774,10 +20724,8 @@ fn populate_simpletheme_xaml_deferred_154(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 43, 26)?, rt::cast(path_2.clone(), 43, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_2, ::core::option::Option::Some(path_2.clone()));
+    let provided_9 = rt::provided_binding(&context, &compiled_binding_extension_2);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_9) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::opacity_mask_property(), multi_binding_0, 36, 16)?;
@@ -21430,7 +21378,7 @@ fn populate_simpletheme_xaml_deferred_165(
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_0, rt::string_object("0"));
     // SimpleTheme.xaml(56,18) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(56,26) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -21438,14 +21386,12 @@ fn populate_simpletheme_xaml_deferred_165(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 56, 26)?, rt::cast(path_1.clone(), 56, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_1, ::core::option::Option::Some(path_1.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_1);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_1) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(58,18) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(58,26) Path
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -21454,14 +21400,12 @@ fn populate_simpletheme_xaml_deferred_165(
         let builder = rt::typed_path_property(&builder, "Y", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_Y, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 58, 26)?, rt::cast(path_2.clone(), 58, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_2, ::core::option::Option::Some(path_2.clone()));
+    let provided_2 = rt::provided_binding(&context, &compiled_binding_extension_2);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_2) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(60,18) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(60,26) Path
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -21470,14 +21414,12 @@ fn populate_simpletheme_xaml_deferred_165(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 60, 26)?, rt::cast(path_3.clone(), 60, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_3, ::core::option::Option::Some(path_3.clone()));
+    let provided_3 = rt::provided_binding(&context, &compiled_binding_extension_3);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_3) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(62,18) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_4 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(62,26) Path
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -21486,10 +21428,8 @@ fn populate_simpletheme_xaml_deferred_165(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 62, 26)?, rt::cast(path_4.clone(), 62, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_4, ::core::option::Option::Some(path_4.clone()));
+    let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_4);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_4) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 54, 16)?;
@@ -21534,7 +21474,7 @@ fn populate_simpletheme_xaml_deferred_165(
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_1, rt::string_object("100"));
     // SimpleTheme.xaml(75,18) Bindings
     let bindings_collection_4 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_6 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(75,26) Path
     let path_7 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -21542,14 +21482,12 @@ fn populate_simpletheme_xaml_deferred_165(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_6), 75, 26)?, rt::cast(path_7.clone(), 75, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_6, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_6, ::core::option::Option::Some(path_7.clone()));
+    let provided_6 = rt::provided_binding(&context, &compiled_binding_extension_6);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_4, ::core::clone::Clone::clone(&provided_6) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(77,18) Bindings
     let bindings_collection_5 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_7 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(77,26) Path
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -21558,14 +21496,12 @@ fn populate_simpletheme_xaml_deferred_165(
         let builder = rt::typed_path_property(&builder, "Y", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_Y, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 77, 26)?, rt::cast(path_8.clone(), 77, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_7, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_7, ::core::option::Option::Some(path_8.clone()));
+    let provided_7 = rt::provided_binding(&context, &compiled_binding_extension_7);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_5, ::core::clone::Clone::clone(&provided_7) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(79,18) Bindings
     let bindings_collection_6 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_8 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(79,26) Path
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -21574,14 +21510,12 @@ fn populate_simpletheme_xaml_deferred_165(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 79, 26)?, rt::cast(path_9.clone(), 79, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_8, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_8, ::core::option::Option::Some(path_9.clone()));
+    let provided_8 = rt::provided_binding(&context, &compiled_binding_extension_8);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_6, ::core::clone::Clone::clone(&provided_8) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(81,18) Bindings
     let bindings_collection_7 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_9 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(81,26) Path
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -21590,10 +21524,8 @@ fn populate_simpletheme_xaml_deferred_165(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 81, 26)?, rt::cast(path_10.clone(), 81, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_9, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_9, ::core::option::Option::Some(path_10.clone()));
+    let provided_9 = rt::provided_binding(&context, &compiled_binding_extension_9);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_7, ::core::clone::Clone::clone(&provided_9) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_1, 73, 16)?;
@@ -21732,7 +21664,7 @@ fn populate_simpletheme_xaml_deferred_169(
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, ::core::option::Option::Some(::core::clone::Clone::clone(&value_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IMultiValueConverter>));
     // SimpleTheme.xaml(48,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(48,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -21740,10 +21672,8 @@ fn populate_simpletheme_xaml_deferred_169(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TreeViewItem::level_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 48, 28)?, rt::cast(path_0.clone(), 48, 28)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_4) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(49,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
@@ -21970,10 +21900,8 @@ fn populate_simpletheme_xaml_deferred_171(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::indeterminate_starting_offset_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
+    let provided_2 = rt::provided_binding(&context, &compiled_binding_extension_0);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_12, rt::setter_value(&setter_12, rt::to_object(::core::clone::Clone::clone(&provided_2))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_0, ::core::clone::Clone::clone(&setter_12) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -22001,10 +21929,8 @@ fn populate_simpletheme_xaml_deferred_171(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::indeterminate_ending_offset_property()));
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());
+    let provided_3 = rt::provided_binding(&context, &compiled_binding_extension_1);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_13, rt::setter_value(&setter_13, rt::to_object(::core::clone::Clone::clone(&provided_3))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_1, ::core::clone::Clone::clone(&setter_13) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -22022,10 +21948,8 @@ fn populate_simpletheme_xaml_deferred_171(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_width_property()));
         builder.build()
     };
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_2.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_2.clone());
+    let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_2);
     rt::add_setter_value_with_parent(&context, style_5.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_14, rt::to_object(::core::clone::Clone::clone(&provided_4)));
     context.pop_parent();
     ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_5.clone(), 83, 6)?);
@@ -22077,10 +22001,8 @@ fn populate_simpletheme_xaml_deferred_171(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::indeterminate_starting_offset_property()));
         builder.build()
     };
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_3.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_3.clone());
+    let provided_5 = rt::provided_binding(&context, &compiled_binding_extension_3);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_15, rt::setter_value(&setter_15, rt::to_object(::core::clone::Clone::clone(&provided_5))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_2, ::core::clone::Clone::clone(&setter_15) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -22108,10 +22030,8 @@ fn populate_simpletheme_xaml_deferred_171(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::indeterminate_ending_offset_property()));
         builder.build()
     };
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_4 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_4.clone());
+    let provided_6 = rt::provided_binding(&context, &compiled_binding_extension_4);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_16, rt::setter_value(&setter_16, rt::to_object(::core::clone::Clone::clone(&provided_6))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_3, ::core::clone::Clone::clone(&setter_16) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -22129,10 +22049,8 @@ fn populate_simpletheme_xaml_deferred_171(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_width_property()));
         builder.build()
     };
-    let compiled_binding_extension_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_5.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_5, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_5 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_5.clone());
+    let provided_7 = rt::provided_binding(&context, &compiled_binding_extension_5);
     rt::add_setter_value_with_parent(&context, style_6.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_17, rt::to_object(::core::clone::Clone::clone(&provided_7)));
     context.pop_parent();
     ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_6.clone(), 98, 6)?);
@@ -22254,7 +22172,7 @@ fn populate_simpletheme_xaml_deferred_172(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_11));
     // SimpleTheme.xaml(46,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(46,28) Path
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -22262,10 +22180,8 @@ fn populate_simpletheme_xaml_deferred_172(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::RangeBase::value_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 46, 28)?, rt::cast(path_3.clone(), 46, 28)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_12 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_3, ::core::option::Option::Some(path_3.clone()));
+    let provided_12 = rt::provided_binding(&context, &compiled_binding_extension_3);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_12) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(48,20) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
@@ -22428,10 +22344,8 @@ fn populate_simpletheme_xaml_deferred_175(
     access_text_0.begin_init();
     rt::push_parent(&context, &access_text_0);
     // SimpleTheme.xaml(25,31) Text
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
+    let provided_0 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(access_text_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_0, 25, 31)?;
     rt::pop_parent_end_init(&context, &access_text_0, 25, 20)?;
     ::core::result::Result::Ok(rt::to_value(access_text_0.clone()))
@@ -22738,10 +22652,8 @@ fn populate_simpletheme_xaml_deferred_181(
     access_text_0.begin_init();
     rt::push_parent(&context, &access_text_0);
     // SimpleTheme.xaml(50,31) Text
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
+    let provided_0 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(access_text_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_0, 50, 31)?;
     rt::pop_parent_end_init(&context, &access_text_0, 50, 20)?;
     ::core::result::Result::Ok(rt::to_value(access_text_0.clone()))
@@ -24958,7 +24870,7 @@ fn populate_simpletheme_xaml_deferred_215(
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::new();
     context.push_parent(rt::to_value(column_definition_0.clone()));
     // SimpleTheme.xaml(41,17) Width
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(41,17) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -24967,10 +24879,8 @@ fn populate_simpletheme_xaml_deferred_215(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::pane_column_grid_length_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 41, 17)?, rt::cast(path_0.clone(), 41, 17)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::ColumnDefinition::width_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(column_definition_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ColumnDefinition::width_property(), provided_1, 41, 17)?;
     context.pop_parent();
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_0, ::core::clone::Clone::clone(&column_definition_0));
@@ -25089,7 +24999,7 @@ fn populate_simpletheme_xaml_deferred_216(
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::new();
     context.push_parent(rt::to_value(column_definition_1.clone()));
     // SimpleTheme.xaml(122,17) Width
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(122,17) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -25098,10 +25008,8 @@ fn populate_simpletheme_xaml_deferred_216(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::pane_column_grid_length_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 122, 17)?, rt::cast(path_0.clone(), 122, 17)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::ColumnDefinition::width_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(column_definition_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ColumnDefinition::width_property(), provided_1, 122, 17)?;
     context.pop_parent();
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_1, ::core::clone::Clone::clone(&column_definition_1));
@@ -25206,7 +25114,7 @@ fn populate_simpletheme_xaml_deferred_217(
     let row_definition_0 = ::ferroui_controls::RowDefinition::new();
     context.push_parent(rt::to_value(row_definition_0.clone()));
     // SimpleTheme.xaml(201,30) Height
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(201,30) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -25215,10 +25123,8 @@ fn populate_simpletheme_xaml_deferred_217(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::pane_row_grid_length_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 201, 30)?, rt::cast(path_0.clone(), 201, 30)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::RowDefinition::height_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(row_definition_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::RowDefinition::height_property(), provided_1, 201, 30)?;
     context.pop_parent();
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_collection_0, ::core::clone::Clone::clone(&row_definition_0));
@@ -25337,7 +25243,7 @@ fn populate_simpletheme_xaml_deferred_218(
     let row_definition_1 = ::ferroui_controls::RowDefinition::new();
     context.push_parent(rt::to_value(row_definition_1.clone()));
     // SimpleTheme.xaml(285,30) Height
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(285,30) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -25346,10 +25252,8 @@ fn populate_simpletheme_xaml_deferred_218(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::pane_row_grid_length_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 285, 30)?, rt::cast(path_0.clone(), 285, 30)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::RowDefinition::height_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(row_definition_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::RowDefinition::height_property(), provided_1, 285, 30)?;
     context.pop_parent();
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_collection_1, ::core::clone::Clone::clone(&row_definition_1));
@@ -25723,7 +25627,7 @@ fn populate_simpletheme_xaml_deferred_224(
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&child_fitter_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &child_fitter_0);
     // SimpleTheme.xaml(62,37) Width
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(62,37) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -25732,10 +25636,8 @@ fn populate_simpletheme_xaml_deferred_224(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 62, 37)?, rt::cast(path_0.clone(), 62, 37)?);
-    context.set_target_property(rt::property_value(::ferroui_base::layout::Layoutable::width_property()));
-    let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_5 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(child_fitter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), provided_5, 62, 37)?;
     // SimpleTheme.xaml(62,16) Dock
     child_fitter_0.set_template_value(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Right);
@@ -25781,7 +25683,7 @@ fn populate_simpletheme_xaml_deferred_224(
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_2, ::core::clone::Clone::clone(&child_fitter_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &child_fitter_1);
     // SimpleTheme.xaml(70,37) Width
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(70,37) Path
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -25790,10 +25692,8 @@ fn populate_simpletheme_xaml_deferred_224(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 70, 37)?, rt::cast(path_2.clone(), 70, 37)?);
-    context.set_target_property(rt::property_value(::ferroui_base::layout::Layoutable::width_property()));
-    let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_2, ::core::option::Option::Some(path_2.clone()));
+    let provided_8 = rt::provided_binding(&context, &compiled_binding_extension_2);
     rt::bind(child_fitter_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), provided_8, 70, 37)?;
     // SimpleTheme.xaml(70,16) Dock
     child_fitter_1.set_template_value(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Right);
@@ -25955,14 +25855,7 @@ fn populate_simpletheme_xaml_deferred_224(
     // SimpleTheme.xaml(103,18) MinWidth
     button_2.set_template_value(::ferroui_base::layout::Layoutable::min_width_property(), 60.0_f64);
     // SimpleTheme.xaml(103,62) Content (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserOkText"));
-    let provided_16 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_16);
-    if value_3.is_some() {
-        rt::bind(button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_3.clone(), 103, 62)?;
-    } else {
-        button_2.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_3.clone(), "ContentControl.Content", 1, 103, 62)?);
-    }
+    rt::bind_dynamic_resource(&context, button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringManagedFileChooserOkText", 103, 62)?;
     rt::pop_parent_end_init(&context, &button_2, 103, 18)?;
     // SimpleTheme.xaml(104,18) Children
     let children_collection_9 = ::ferroui_controls::Panel::__markup_get_Children(stack_panel_1.upcast_ref::<::ferroui_controls::Panel>());
@@ -25981,14 +25874,7 @@ fn populate_simpletheme_xaml_deferred_224(
     // SimpleTheme.xaml(104,18) MinWidth
     button_3.set_template_value(::ferroui_base::layout::Layoutable::min_width_property(), 60.0_f64);
     // SimpleTheme.xaml(104,66) Content (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserCancelText"));
-    let provided_18 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_18);
-    if value_4.is_some() {
-        rt::bind(button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_4.clone(), 104, 66)?;
-    } else {
-        button_3.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_4.clone(), "ContentControl.Content", 1, 104, 66)?);
-    }
+    rt::bind_dynamic_resource(&context, button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringManagedFileChooserCancelText", 104, 66)?;
     rt::pop_parent_end_init(&context, &button_3, 104, 18)?;
     rt::pop_parent_end_init(&context, &stack_panel_1, 95, 16)?;
     rt::pop_parent_end_init(&context, &dock_panel_2, 87, 14)?;
@@ -26023,15 +25909,13 @@ fn populate_simpletheme_xaml_deferred_224(
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectedFilter", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectedFilter", ::core::option::Option::Some(rt::markup_handle(<::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)) } };
         builder.build()
     };
-    let compiled_binding_extension_11 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_11.clone());
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::SelectingItemsControl::selected_item_property()));
-    let provided_21 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_11, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_21);
-    if value_5.is_some() {
-        rt::bind(combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_item_property(), value_5.clone(), 112, 23)?;
+    let compiled_binding_extension_11 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_11.clone());
+    let provided_21 = rt::provided_binding(&context, &compiled_binding_extension_11);
+    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_21);
+    if value_3.is_some() {
+        rt::bind(combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_item_property(), value_3.clone(), 112, 23)?;
     } else {
-        combo_box_0.set_direct_value(::ferroui_controls::primitives::SelectingItemsControl::selected_item_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.SelectingItemsControl.set_SelectedItem", 0, 112, 23)?);
+        combo_box_0.set_direct_value(::ferroui_controls::primitives::SelectingItemsControl::selected_item_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.SelectingItemsControl.set_SelectedItem", 0, 112, 23)?);
     }
     rt::pop_parent_end_init(&context, &combo_box_0, 108, 14)?;
     // SimpleTheme.xaml(114,14) Children
@@ -26677,20 +26561,18 @@ fn populate_simpletheme_xaml_deferred_226(
     // SimpleTheme.xaml(225,24) HorizontalAlignment
     text_block_3.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right);
     // SimpleTheme.xaml(227,28) Text
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_4 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(227,36) Path
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Size", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Size", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i64>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)) } };
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 227, 36)?, rt::cast(path_4.clone(), 227, 36)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_4, ::core::option::Option::Some(path_4.clone()));
     // SimpleTheme.xaml(229,32) Converter
     let file_size_string_converter_0 = ::ferroui_dialogs::internal::FileSizeStringConverter::__markup_new_0();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 229, 32)?, ::core::option::Option::Some(::core::clone::Clone::clone(&file_size_string_converter_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IValueConverter>));
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_4, ::core::option::Option::Some(::core::clone::Clone::clone(&file_size_string_converter_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IValueConverter>));
+    let provided_5 = rt::provided_binding(&context, &compiled_binding_extension_4);
     rt::bind(text_block_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_5, 227, 28)?;
     rt::pop_parent_end_init(&context, &text_block_3, 225, 24)?;
     rt::pop_parent_end_init(&context, &grid_0, 202, 22)?;
@@ -26750,7 +26632,7 @@ fn populate_simpletheme_xaml_deferred_228(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_5) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // SimpleTheme.xaml(263,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(263,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -26758,10 +26640,8 @@ fn populate_simpletheme_xaml_deferred_228(
         let builder = builder.ferro_property(rt::property(::ferroui_dialogs::ManagedFileChooserOverwritePrompt::file_name_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 263, 28)?, rt::cast(path_0.clone(), 263, 28)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_6 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_6) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 258, 18)?;
@@ -26790,14 +26670,7 @@ fn populate_simpletheme_xaml_deferred_228(
     let classes_collection_0 = ::ferroui_base::StyledElement::__markup_get_Classes(button_0.upcast_ref::<::ferroui_base::StyledElement>());
     ::ferroui_base::controls::Classes::__markup_Add_0(&classes_collection_0, ::std::string::String::from("accent"));
     // SimpleTheme.xaml(270,40) Content (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserOverwritePromptConfirmText"));
-    let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
-    if value_0.is_some() {
-        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_0.clone(), 270, 40)?;
-    } else {
-        button_0.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 270, 40)?);
-    }
+    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringManagedFileChooserOverwritePromptConfirmText", 270, 40)?;
     // SimpleTheme.xaml(270,16) MinWidth
     button_0.set_template_value(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64);
     // SimpleTheme.xaml(270,16) HorizontalContentAlignment
@@ -26821,14 +26694,7 @@ fn populate_simpletheme_xaml_deferred_228(
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
     // SimpleTheme.xaml(275,23) Content (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserOverwritePromptCancelText"));
-    let provided_9 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_9);
-    if value_1.is_some() {
-        rt::bind(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_1.clone(), 275, 23)?;
-    } else {
-        button_1.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_1.clone(), "ContentControl.Content", 1, 275, 23)?);
-    }
+    rt::bind_dynamic_resource(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringManagedFileChooserOverwritePromptCancelText", 275, 23)?;
     // SimpleTheme.xaml(275,16) MinWidth
     button_1.set_template_value(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64);
     // SimpleTheme.xaml(275,16) IsCancel
@@ -27852,12 +27718,10 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::is_open_property()));
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());
     // SimpleTheme.xaml(28,20) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 28, 20)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::SplitView::is_pane_open_property()));
-    let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_1, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_1);
     rt::bind(split_view_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::SplitView::is_pane_open_property(), provided_4, 28, 20)?;
     // SimpleTheme.xaml(30,14) Pane
     // SimpleTheme.xaml(30,14) DockPanel
@@ -27885,12 +27749,10 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::SplitView::is_pane_open_property()));
         builder.build()
     };
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_2.clone());
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_2.clone());
     // SimpleTheme.xaml(34,29) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 34, 29)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::ToggleButton::is_checked_property()));
-    let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_2, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_6 = rt::provided_binding(&context, &compiled_binding_extension_2);
     rt::bind(toggle_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_6, 34, 29)?;
     // SimpleTheme.xaml(32,16) Background
     toggle_button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
@@ -27924,13 +27786,11 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_3.clone());
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_3.clone());
     // SimpleTheme.xaml(44,21) Converter
     let value_0 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 44, 21)?, rt::cast(::core::clone::Clone::clone(&value_0), 44, 21)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_3, rt::cast(::core::clone::Clone::clone(&value_0), 44, 21)?);
+    let provided_9 = rt::provided_binding(&context, &compiled_binding_extension_3);
     rt::bind(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_9, 44, 21)?;
     // SimpleTheme.xaml(45,21) Data
     rt::bind_dynamic_resource(&context, path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), "DrawerPaneButtonIcon", 45, 21)?;
@@ -27957,13 +27817,11 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
+    let compiled_binding_extension_4 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_4.clone());
     // SimpleTheme.xaml(52,21) Converter
     let value_2 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNotNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 52, 21)?, rt::cast(::core::clone::Clone::clone(&value_2), 52, 21)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_13 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_4, rt::cast(::core::clone::Clone::clone(&value_2), 52, 21)?);
+    let provided_13 = rt::provided_binding(&context, &compiled_binding_extension_4);
     rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_13, 52, 21)?;
     // SimpleTheme.xaml(48,20) HorizontalAlignment
     content_presenter_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
@@ -28086,12 +27944,10 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::SplitView::is_pane_open_property()));
         builder.build()
     };
-    let compiled_binding_extension_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_5.clone());
+    let compiled_binding_extension_5 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_5.clone());
     // SimpleTheme.xaml(87,33) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_5), 87, 33)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::ToggleButton::is_checked_property()));
-    let provided_26 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_5, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_5, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_26 = rt::provided_binding(&context, &compiled_binding_extension_5);
     rt::bind(toggle_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_26, 87, 33)?;
     // SimpleTheme.xaml(86,20) Background
     toggle_button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
@@ -28121,13 +27977,11 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_6.clone());
+    let compiled_binding_extension_6 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_6.clone());
     // SimpleTheme.xaml(94,25) Converter
     let value_8 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_6), 94, 25)?, rt::cast(::core::clone::Clone::clone(&value_8), 94, 25)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_27 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_6, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_6, rt::cast(::core::clone::Clone::clone(&value_8), 94, 25)?);
+    let provided_27 = rt::provided_binding(&context, &compiled_binding_extension_6);
     rt::bind(path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_27, 94, 25)?;
     // SimpleTheme.xaml(95,25) Data
     rt::bind_dynamic_resource(&context, path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), "DrawerPaneButtonIcon", 95, 25)?;
@@ -28154,13 +28008,11 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_7.clone());
+    let compiled_binding_extension_7 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_7.clone());
     // SimpleTheme.xaml(102,25) Converter
     let value_10 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNotNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 102, 25)?, rt::cast(::core::clone::Clone::clone(&value_10), 102, 25)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_31 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_7, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_7, rt::cast(::core::clone::Clone::clone(&value_10), 102, 25)?);
+    let provided_31 = rt::provided_binding(&context, &compiled_binding_extension_7);
     rt::bind(content_presenter_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_31, 102, 25)?;
     // SimpleTheme.xaml(98,24) HorizontalAlignment
     content_presenter_4.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
@@ -28241,12 +28093,10 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::SplitView::is_pane_open_property()));
         builder.build()
     };
-    let compiled_binding_extension_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_8.clone());
+    let compiled_binding_extension_8 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_8.clone());
     // SimpleTheme.xaml(127,33) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 127, 33)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::ToggleButton::is_checked_property()));
-    let provided_37 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_8, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_8, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_37 = rt::provided_binding(&context, &compiled_binding_extension_8);
     rt::bind(toggle_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_37, 127, 33)?;
     // SimpleTheme.xaml(126,20) Background
     toggle_button_2.set_template_value(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
@@ -28276,13 +28126,11 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_9.clone());
+    let compiled_binding_extension_9 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_9.clone());
     // SimpleTheme.xaml(134,25) Converter
     let value_14 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 134, 25)?, rt::cast(::core::clone::Clone::clone(&value_14), 134, 25)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_38 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_9, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_9, rt::cast(::core::clone::Clone::clone(&value_14), 134, 25)?);
+    let provided_38 = rt::provided_binding(&context, &compiled_binding_extension_9);
     rt::bind(path_icon_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_38, 134, 25)?;
     // SimpleTheme.xaml(135,25) Data
     rt::bind_dynamic_resource(&context, path_icon_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), "DrawerPaneButtonIcon", 135, 25)?;
@@ -28309,13 +28157,11 @@ fn populate_simpletheme_xaml_deferred_260(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_10.clone());
+    let compiled_binding_extension_10 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_10.clone());
     // SimpleTheme.xaml(142,25) Converter
     let value_16 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNotNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 142, 25)?, rt::cast(::core::clone::Clone::clone(&value_16), 142, 25)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_42 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_10, rt::cast(::core::clone::Clone::clone(&value_16), 142, 25)?);
+    let provided_42 = rt::provided_binding(&context, &compiled_binding_extension_10);
     rt::bind(content_presenter_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_42, 142, 25)?;
     // SimpleTheme.xaml(138,24) HorizontalAlignment
     content_presenter_6.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
@@ -28506,12 +28352,10 @@ fn populate_simpletheme_xaml_deferred_267(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::NavigationPage::bottom_command_bar_property()), true);
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
     // SimpleTheme.xaml(61,31) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 61, 31)?, ::core::option::Option::None);
-    context.set_target_property(rt::property_value(::ferroui_controls::presenters::ContentPresenter::content_property()));
-    let provided_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_0, ::core::option::Option::None);
+    let provided_2 = rt::provided_binding(&context, &compiled_binding_extension_0);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
     if value_0.is_some() {
         rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 61, 31)?;
@@ -28842,12 +28686,10 @@ fn populate_simpletheme_xaml_deferred_267(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::Page::header_property()), true);
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_2.clone());
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_2.clone());
     // SimpleTheme.xaml(142,33) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 142, 33)?, ::core::option::Option::None);
-    context.set_target_property(rt::property_value(::ferroui_controls::presenters::ContentPresenter::content_property()));
-    let provided_15 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_1, ::core::option::Option::None);
+    let provided_15 = rt::provided_binding(&context, &compiled_binding_extension_1);
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_15);
     if value_1.is_some() {
         rt::bind(content_presenter_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_1.clone(), 142, 33)?;
@@ -28862,12 +28704,10 @@ fn populate_simpletheme_xaml_deferred_267(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::Page::header_template_property()), true);
         builder.build()
     };
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_3.clone());
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_3.clone());
     // SimpleTheme.xaml(143,33) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 143, 33)?, ::core::option::Option::None);
-    context.set_target_property(rt::property_value(::ferroui_controls::presenters::ContentPresenter::content_template_property()));
-    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_2, ::core::option::Option::None);
+    let provided_16 = rt::provided_binding(&context, &compiled_binding_extension_2);
     rt::bind(content_presenter_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), provided_16, 143, 33)?;
     // SimpleTheme.xaml(138,16) VerticalAlignment
     content_presenter_4.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
@@ -28903,12 +28743,10 @@ fn populate_simpletheme_xaml_deferred_267(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::NavigationPage::top_command_bar_property()), true);
         builder.build()
     };
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_4.clone());
     // SimpleTheme.xaml(154,33) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 154, 33)?, ::core::option::Option::None);
-    context.set_target_property(rt::property_value(::ferroui_controls::presenters::ContentPresenter::content_property()));
-    let provided_18 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_3, ::core::option::Option::None);
+    let provided_18 = rt::provided_binding(&context, &compiled_binding_extension_3);
     let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_18);
     if value_2.is_some() {
         rt::bind(content_presenter_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_2.clone(), 154, 33)?;
@@ -29799,7 +29637,7 @@ fn populate_simpletheme_xaml_deferred_300(
     // SimpleTheme.xaml(58,18) Margin
     rt::bind_dynamic_resource(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "TableViewColumnResizerMargin", 58, 18)?;
     // SimpleTheme.xaml(59,18) IsEnabled
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // SimpleTheme.xaml(59,18) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -29808,12 +29646,10 @@ fn populate_simpletheme_xaml_deferred_300(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::TableViewColumn::can_user_effectively_resize_property()), true);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 59, 18)?, rt::cast(path_1.clone(), 59, 18)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_1.clone()));
     // SimpleTheme.xaml(59,18) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 59, 18)?, rt::string_object("False"));
-    context.set_target_property(rt::property_value(::ferroui_base::input::InputElement::is_enabled_property()));
-    let provided_13 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_0, rt::string_object("False"));
+    let provided_13 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), provided_13, 59, 18)?;
     rt::pop_parent_end_init(&context, &thumb_0, 53, 12)?;
     rt::pop_parent_end_init(&context, &panel_0, 30, 10)?;
@@ -29975,6 +29811,7 @@ fn populate_simpletheme_xaml_deferred_364(
 /// Adds the content of the object at `SimpleTheme.xaml(8,4)` when somebody first reads it.
 fn populate_simpletheme_xaml_content_0(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -29987,14 +29824,7 @@ fn populate_simpletheme_xaml_content_0(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
     rt::push_parent(&context, &menu_item_0);
     // SimpleTheme.xaml(9,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_1 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_1);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 9, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 9, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCutText", 9, 15)?;
     // SimpleTheme.xaml(9,66) Command
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30012,8 +29842,8 @@ fn populate_simpletheme_xaml_content_0(
     };
     rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 10, 15)?;
     // SimpleTheme.xaml(10,61) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
+    let value_0 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_0));
     rt::pop_parent_end_init(&context, &menu_item_0, 9, 6)?;
     // SimpleTheme.xaml(11,6) Items
     let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
@@ -30023,14 +29853,7 @@ fn populate_simpletheme_xaml_content_0(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
     rt::push_parent(&context, &menu_item_1);
     // SimpleTheme.xaml(11,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 11, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 11, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCopyText", 11, 15)?;
     // SimpleTheme.xaml(11,67) Command
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30048,8 +29871,8 @@ fn populate_simpletheme_xaml_content_0(
     };
     rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_3.clone(), 12, 15)?;
     // SimpleTheme.xaml(12,62) InputGesture
-    let value_3 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
-    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_3));
+    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
+    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
     rt::pop_parent_end_init(&context, &menu_item_1, 11, 6)?;
     // SimpleTheme.xaml(13,6) Items
     let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
@@ -30059,14 +29882,7 @@ fn populate_simpletheme_xaml_content_0(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
     rt::push_parent(&context, &menu_item_2);
     // SimpleTheme.xaml(13,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
-    if value_4.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 13, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 13, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutPasteText", 13, 15)?;
     // SimpleTheme.xaml(13,68) Command
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30084,8 +29900,8 @@ fn populate_simpletheme_xaml_content_0(
     };
     rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_5.clone(), 14, 15)?;
     // SimpleTheme.xaml(14,63) InputGesture
-    let value_5 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
-    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_5));
+    let value_2 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
+    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_2));
     rt::pop_parent_end_init(&context, &menu_item_2, 13, 6)?;
     ::core::result::Result::Ok(::core::option::Option::None)
 }
@@ -30093,6 +29909,7 @@ fn populate_simpletheme_xaml_content_0(
 /// Adds the content of the object at `SimpleTheme.xaml(19,4)` when somebody first reads it.
 fn populate_simpletheme_xaml_content_1(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -30105,14 +29922,7 @@ fn populate_simpletheme_xaml_content_1(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
     rt::push_parent(&context, &menu_item_0);
     // SimpleTheme.xaml(22,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_2.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 22, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 22, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCutText", 22, 15)?;
     // SimpleTheme.xaml(23,15) Command
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30146,14 +29956,7 @@ fn populate_simpletheme_xaml_content_1(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
     rt::push_parent(&context, &menu_item_1);
     // SimpleTheme.xaml(26,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 26, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 26, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCopyText", 26, 15)?;
     // SimpleTheme.xaml(27,15) Command
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30187,14 +29990,7 @@ fn populate_simpletheme_xaml_content_1(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
     rt::push_parent(&context, &menu_item_2);
     // SimpleTheme.xaml(30,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_4.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 30, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 30, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutPasteText", 30, 15)?;
     // SimpleTheme.xaml(31,15) Command
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30228,14 +30024,7 @@ fn populate_simpletheme_xaml_content_1(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
     rt::push_parent(&context, &menu_item_3);
     // SimpleTheme.xaml(34,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutSelectAllText"));
-    let provided_14 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_14);
-    if value_5.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 34, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 34, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutSelectAllText", 34, 15)?;
     // SimpleTheme.xaml(35,15) Command
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30251,13 +30040,11 @@ fn populate_simpletheme_xaml_content_1(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
         builder.build()
     };
-    let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_10.clone());
+    let compiled_binding_extension_10 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_10.clone());
     // SimpleTheme.xaml(36,15) Converter
-    let value_6 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 36, 15)?, rt::cast(::core::clone::Clone::clone(&value_6), 36, 15)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let value_2 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNotNullOrEmpty();
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_10, rt::cast(::core::clone::Clone::clone(&value_2), 36, 15)?);
+    let provided_16 = rt::provided_binding(&context, &compiled_binding_extension_10);
     rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_16, 36, 15)?;
     rt::pop_parent_end_init(&context, &menu_item_3, 34, 6)?;
     ::core::result::Result::Ok(::core::option::Option::None)
@@ -30266,6 +30053,7 @@ fn populate_simpletheme_xaml_content_1(
 /// Adds the content of the object at `SimpleTheme.xaml(4,4)` when somebody first reads it.
 fn populate_simpletheme_xaml_content_2(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -30278,14 +30066,7 @@ fn populate_simpletheme_xaml_content_2(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
     rt::push_parent(&context, &menu_item_0);
     // SimpleTheme.xaml(5,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollHere"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 5, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 5, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollHere", 5, 15)?;
     // SimpleTheme.xaml(5,68) Command
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30312,14 +30093,7 @@ fn populate_simpletheme_xaml_content_2(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
     rt::push_parent(&context, &menu_item_1);
     // SimpleTheme.xaml(7,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarTop"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_1.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_1.clone(), 7, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_1.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 7, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarTop", 7, 15)?;
     // SimpleTheme.xaml(7,61) Command
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30339,14 +30113,7 @@ fn populate_simpletheme_xaml_content_2(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
     rt::push_parent(&context, &menu_item_2);
     // SimpleTheme.xaml(8,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarBottom"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 8, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 8, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarBottom", 8, 15)?;
     // SimpleTheme.xaml(8,64) Command
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30373,14 +30140,7 @@ fn populate_simpletheme_xaml_content_2(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
     rt::push_parent(&context, &menu_item_3);
     // SimpleTheme.xaml(10,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageUp"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 10, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 10, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarPageUp", 10, 15)?;
     // SimpleTheme.xaml(10,64) Command
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30400,14 +30160,7 @@ fn populate_simpletheme_xaml_content_2(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
     rt::push_parent(&context, &menu_item_4);
     // SimpleTheme.xaml(11,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageDown"));
-    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
-    if value_4.is_some() {
-        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 11, 15)?;
-    } else {
-        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 11, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarPageDown", 11, 15)?;
     // SimpleTheme.xaml(11,66) Command
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30434,14 +30187,7 @@ fn populate_simpletheme_xaml_content_2(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
     rt::push_parent(&context, &menu_item_5);
     // SimpleTheme.xaml(13,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollUp"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_5.is_some() {
-        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 13, 15)?;
-    } else {
-        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 13, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollUp", 13, 15)?;
     // SimpleTheme.xaml(13,66) Command
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30461,14 +30207,7 @@ fn populate_simpletheme_xaml_content_2(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
     rt::push_parent(&context, &menu_item_6);
     // SimpleTheme.xaml(14,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollDown"));
-    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
-    if value_6.is_some() {
-        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 14, 15)?;
-    } else {
-        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 14, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollDown", 14, 15)?;
     // SimpleTheme.xaml(14,68) Command
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30486,6 +30225,7 @@ fn populate_simpletheme_xaml_content_2(
 /// Adds the content of the object at `SimpleTheme.xaml(17,4)` when somebody first reads it.
 fn populate_simpletheme_xaml_content_3(
     service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
 ) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
     let context = rt::deferred_context(service_provider, &POPULATE_SIMPLETHEME_XAML_DOCUMENT);
     let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
@@ -30498,14 +30238,7 @@ fn populate_simpletheme_xaml_content_3(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
     rt::push_parent(&context, &menu_item_0);
     // SimpleTheme.xaml(18,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollHere"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 18, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 18, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollHere", 18, 15)?;
     // SimpleTheme.xaml(18,68) Command
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30532,14 +30265,7 @@ fn populate_simpletheme_xaml_content_3(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
     rt::push_parent(&context, &menu_item_1);
     // SimpleTheme.xaml(20,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarLeftEdge"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_1.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_1.clone(), 20, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_1.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 20, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarLeftEdge", 20, 15)?;
     // SimpleTheme.xaml(20,66) Command
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30559,14 +30285,7 @@ fn populate_simpletheme_xaml_content_3(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
     rt::push_parent(&context, &menu_item_2);
     // SimpleTheme.xaml(21,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarRightEdge"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 21, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 21, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarRightEdge", 21, 15)?;
     // SimpleTheme.xaml(21,67) Command
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30593,14 +30312,7 @@ fn populate_simpletheme_xaml_content_3(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
     rt::push_parent(&context, &menu_item_3);
     // SimpleTheme.xaml(23,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageLeft"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 23, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 23, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarPageLeft", 23, 15)?;
     // SimpleTheme.xaml(23,66) Command
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30620,14 +30332,7 @@ fn populate_simpletheme_xaml_content_3(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
     rt::push_parent(&context, &menu_item_4);
     // SimpleTheme.xaml(24,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageRight"));
-    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
-    if value_4.is_some() {
-        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 24, 15)?;
-    } else {
-        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 24, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarPageRight", 24, 15)?;
     // SimpleTheme.xaml(24,67) Command
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30654,14 +30359,7 @@ fn populate_simpletheme_xaml_content_3(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
     rt::push_parent(&context, &menu_item_5);
     // SimpleTheme.xaml(26,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollLeft"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_5.is_some() {
-        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 26, 15)?;
-    } else {
-        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 26, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollLeft", 26, 15)?;
     // SimpleTheme.xaml(26,68) Command
     let path_5 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -30681,14 +30379,7 @@ fn populate_simpletheme_xaml_content_3(
     ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
     rt::push_parent(&context, &menu_item_6);
     // SimpleTheme.xaml(27,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollRight"));
-    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
-    if value_6.is_some() {
-        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 27, 15)?;
-    } else {
-        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 27, 15)?);
-    }
+    rt::bind_dynamic_resource(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollRight", 27, 15)?;
     // SimpleTheme.xaml(27,69) Command
     let path_6 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();

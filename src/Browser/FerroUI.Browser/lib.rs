@@ -46,6 +46,7 @@ mod browser_input_pane;
 mod browser_insets_manager;
 mod browser_mouse_device;
 mod browser_native_control_host;
+pub mod browser_overlay_surface_provider;
 mod browser_navigation_history;
 #[cfg(feature = "haptics")]
 mod browser_platform_feedback;
@@ -98,6 +99,10 @@ pub use browser_insets_manager::BrowserInsetsManager;
 pub use browser_navigation_history::{
     BrowserNavigationEvent, BrowserNavigationHistory, BrowserNavigationKind, BrowserNavigationMode,
     BrowserNavigationOptions,
+};
+pub use browser_overlay_surface_provider::{
+    browser_overlay_canvas_style, BrowserOverlayCanvasStyle, BrowserOverlayCanvasTile,
+    BrowserOverlayGraphicsMode, BrowserOverlaySurfaceProvider, BROWSER_OVERLAY_BASE_Z_INDEX,
 };
 pub use browser_platform_lifetime_events::BrowserPlatformLifetimeEvents;
 pub use browser_platform_settings::BrowserPlatformSettings;

@@ -28,6 +28,10 @@
 
 #if defined(__APPLE__) && defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
 
+/* The members of `ferroui_ios::IosOverlayLayerKind`. */
+#define FERRO_IOS_IOS_OVERLAY_LAYER_KIND_CA_METAL_LAYER 0
+#define FERRO_IOS_IOS_OVERLAY_LAYER_KIND_CA_LAYER 1
+
 /* The members of `ferroui_ios::IosRenderingMode`. */
 #define FERRO_IOS_IOS_RENDERING_MODE_OPEN_GL 1
 #define FERRO_IOS_IOS_RENDERING_MODE_METAL 2
@@ -453,6 +457,10 @@ FerroStatus ferro_ios_hidden_frame(FerroBaseSize size, FerroBaseRect* out);
 // Calls `ferroui_ios::native_control_host_impl::shown_frame`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_ios_shown_frame(FerroBaseRect bounds, FerroBaseRect* out);
+
+// Calls `ferroui_ios::ios_overlay_view_metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_ios_ios_overlay_view_metrics(FerroBasePixelRect bounds, double render_scaling, bool has_hit_test_region, FerroHandle* out);
 
 // The identifier of the system sound of a click. Any thread.
 //
@@ -951,6 +959,46 @@ FerroStatus ferro_insets_manager_new(FerroHandle* out);
 // Calls `ferroui_ios::insets_manager::InsetsManager::display_edge_to_edge_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_insets_manager_display_edge_to_edge_changed(FerroHandle this, void (*handler)(void*, bool), void* handler_data, FerroReleaseFn handler_release, FerroHandle* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::layer_kind`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_layer_kind(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_metrics(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::is_visible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_is_visible(FerroHandle this, bool* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::recycle_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_recycle_count(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::point_inside_local_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_point_inside_local_points(FerroHandle this, double local_x_pts, double local_y_pts, bool* out);
+
+// Calls `ferroui_ios::FerroOverlayUIViewSlot::contains_window_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_overlay_ui_view_slot_contains_window_pixel(FerroHandle this, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_ios::IosOverlaySurfaceProvider::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_overlay_surface_provider_new(int32_t layer_kind, FerroHandle* out);
+
+// Calls `ferroui_ios::IosOverlaySurfaceProvider::active_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_overlay_surface_provider_active_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_ios::IosOverlaySurfaceProvider::pooled_slot_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_overlay_surface_provider_pooled_slot_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_ios::IosOverlaySurfaceProvider::hit_test_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ios_overlay_surface_provider_hit_test_points(FerroHandle this, double x_pts, double y_pts, bool* out);
 
 // Every style, in the order of its value: the index of the generator
 // of a style. Any thread.

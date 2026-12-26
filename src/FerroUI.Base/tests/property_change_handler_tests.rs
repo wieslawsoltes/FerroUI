@@ -88,6 +88,35 @@ fn a_class_names_the_properties_its_handler_reacts_to() {
     }
 }
 
+/// The handlers are listed as their classes derive from each other, so that the bits up to one of them are those of its class and of the base classes.
+#[test]
+fn one_question_is_for_a_class_and_its_base_classes() {
+    InputElement::TYPE.ensure_class_init();
+
+    let classes = [Animatable::TYPE, StyledElement::TYPE, Visual::TYPE, Layoutable::TYPE, InputElement::TYPE];
+    for (lower, upper) in classes.iter().zip(&classes[1..]) {
+        let mut bases = std::iter::successors(upper.base_type(), |class| class.base_type());
+        assert!(bases.any(|class| std::ptr::eq(class, *lower)), "{} derives from {}", upper.name(), lower.name());
+    }
+
+    let properties = [
+        Animatable::transitions_property().as_property(),
+        StyledElement::theme_property().as_property(),
+        ThemeVariant::actual_theme_variant_property().as_property(),
+        Visual::shadow_property().as_property(),
+        Visual::is_visible_property().as_property(),
+        InputElement::is_focused_property().as_property(),
+        Visual::opacity_property().as_property(),
+    ];
+    for (last, handler) in HANDLERS.into_iter().enumerate() {
+        for property in properties {
+            // Not the transitions, the first of the list: they are looked for on their own.
+            let any = HANDLERS[1..].iter().take(last).any(|handler| property.has_change_handler(*handler));
+            assert_eq!(property.change_handlers() & handler.bits_up_to() != 0, any, "{handler:?} and {}", property.name());
+        }
+    }
+}
+
 #[test]
 fn a_property_added_to_another_owner_is_named_with_the_property_it_was_added_from() {
     let source = Class1::foo_property().as_property();

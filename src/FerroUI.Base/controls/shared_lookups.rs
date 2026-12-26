@@ -94,7 +94,7 @@ crate::ferro_thread_local! {
     static ANSWERS: RefCell<Answers> = RefCell::new(Answers::default());
     /// Some of the answers, by the address of their key: with every change of those it is empty again.
     static KNOWN: RefCell<Vec<Option<Known>>> = const { RefCell::new(Vec::new()) };
-    /// Counts the changes, and the resources that are made anew for each question.
+    /// Counts the changes, and the answers that are for one question alone ([`is_made_anew`]).
     static CHANGES: Cell<u64> = const { Cell::new(0) };
 }
 
@@ -258,7 +258,7 @@ pub fn resource_answers_changed() {
     changed();
 }
 
-/// A resource is made for the question that is answered now, which is not the answer of the next.
+/// A resource is made for the question that is answered now, which is not the answer of the next. Nor is that of one that is being built or whose build failed.
 pub(crate) fn is_made_anew() {
     count();
 }

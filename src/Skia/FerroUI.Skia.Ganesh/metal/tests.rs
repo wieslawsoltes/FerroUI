@@ -57,5 +57,5 @@ fn pixels_of_a_surface_drawn_within_a_frame_are_sent_before_they_leave() {
 #[cfg(target_os = "macos")]
 #[test]
 fn a_window_on_the_gpu_shows_its_state_whatever_happened_before() {
-    window_histories_metal::check_on_metal(std::sync::Arc::new(crate::GaneshMetalGpuFactory));
+    window_histories_metal::check_on_metal(std::sync::Arc::new(crate::GaneshMetalGpuFactory), [30, 30, 30, 0, 109]);
 }

@@ -106,6 +106,15 @@ impl<'a> FerroPropertyChangedEventArgs<'a> {
         cfg!(debug_assertions) || self.property.has_change_handler(handler)
     }
 
+    /// Whether the change is of a property the handler of a class or that of one of its base classes reacts to: what [`reaches`](Self::reaches) says of
+    /// all of them, asked once. Where it does not, the handler of the class need not call that of its base class either.
+    ///
+    /// Always `true` in a debug build, as [`reaches`](Self::reaches).
+    #[inline]
+    pub fn reaches_up_to(&self, handler: PropertyChangeHandler) -> bool {
+        cfg!(debug_assertions) || self.property.change_handlers() & handler.bits_up_to() != 0
+    }
+
     /// Whether the change is of `property`: the comparison of a handler that asked
     /// [`reaches`](Self::reaches) first.
     ///

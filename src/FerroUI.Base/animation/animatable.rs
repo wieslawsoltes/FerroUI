@@ -202,60 +202,10 @@ crate::ferro_overrides! { impl FerroObjectImpl for Animatable {
     /// Classes deriving from `Animatable` must not override this member;
     /// override `on_property_changed` instead.
     fn on_property_changed_core(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
-        // The transitions collection is the one property this handler compares with; every
-        // other change goes on to the transitions of the property that changed.
-        if change.reaches(PropertyChangeHandler::Animatable)
-            && change.is_for(PropertyChangeHandler::Animatable, Self::transitions_property().as_property())
-            && change.is_effective_value_change()
-        {
-            let (old_transitions, new_transitions) = change.get_old_and_new_value::<Option<Transitions>>();
-
-            // When transitions are replaced, we add the new transitions before removing the old
-            // transitions, so that when the old transition being disposed causes the value to
-            // change, there is a corresponding entry in the transition states. This means that we
-            // need to account for any transitions present in both the old and new transitions
-            // collections.
-            if let Some(new_transitions) = &new_transitions {
-                let mut to_add = new_transitions.snapshot();
-
-                if let Some(old_transitions) = &old_transitions {
-                    if new_transitions.count() > 0 && old_transitions.count() > 0 {
-                        to_add = Rc::new(Self::except(&to_add, &old_transitions.snapshot()));
-                    }
-                }
-
-                // Subscribe to collection changes only if transitions are already enabled,
-                // i.e. control is attached to the visual tree
-                if this.transitions_enabled.get() {
-                    this.subscribe_to_collection(new_transitions);
-                }
-
-                this.add_transitions(&to_add);
-            }
-
-            if let Some(old_transitions) = &old_transitions {
-                let mut to_remove = old_transitions.snapshot();
-
-                if let Some(new_transitions) = &new_transitions {
-                    if old_transitions.count() > 0 && new_transitions.count() > 0 {
-                        to_remove = Rc::new(Self::except(&to_remove, &new_transitions.snapshot()));
-                    }
-                }
-
-                this.unsubscribe_from_collection(old_transitions);
-                this.remove_transitions(&to_remove);
-            }
-        } else if !change.property().is_direct() && this.transitions_enabled.get() {
-            if let Some(is_new) = this.transition_data().and_then(|data| data.is_new_for(change.property())) {
-                if is_new {
-                    this.keep_base_value(change);
-                }
-                if change.priority() > BindingPriority::Animation && this.start_transition(change.property()) {
-                    return;
-                }
-            }
+        // Few objects have transitions, and one property gives them: any other change goes on to the handlers of the classes.
+        if change.reaches(PropertyChangeHandler::Animatable) || this.transition_data().is_some() {
+            return this.change_with_transitions(change);
         }
-
         Self::parent_on_property_changed_core(this, change);
     }
 } }
@@ -287,7 +237,75 @@ impl Animatable {
         transition_data: OnceCell::new(),
     });
 
+    /// A change of an object that has transitions, or that is given some. The handlers of the classes hear of it, but for one that starts a transition:
+    /// they hear the values of that.
+    #[inline(never)]
+    fn change_with_transitions(&self, change: &FerroPropertyChangedEventArgs<'_>) {
+        // The transitions collection is the one property this handler compares with; every
+        // other change goes on to the transitions of the property that changed.
+        if change.reaches(PropertyChangeHandler::Animatable)
+            && change.is_for(PropertyChangeHandler::Animatable, Self::transitions_property().as_property())
+            && change.is_effective_value_change()
+        {
+            self.replace_transitions(change);
+        } else if !change.property().is_direct() && self.transitions_enabled.get() {
+            if let Some(is_new) = self.transition_data().and_then(|data| data.is_new_for(change.property())) {
+                if is_new {
+                    self.keep_base_value(change);
+                }
+                if change.priority() > BindingPriority::Animation && self.start_transition(change.property()) {
+                    return;
+                }
+            }
+        }
+
+        Self::parent_on_property_changed_core(self, change);
+    }
+
+    /// The object is given another collection of transitions.
+    #[inline(never)]
+    fn replace_transitions(&self, change: &FerroPropertyChangedEventArgs<'_>) {
+        let (old_transitions, new_transitions) = change.get_old_and_new_value::<Option<Transitions>>();
+
+        // When transitions are replaced, we add the new transitions before removing the old
+        // transitions, so that when the old transition being disposed causes the value to
+        // change, there is a corresponding entry in the transition states. This means that we
+        // need to account for any transitions present in both the old and new transitions
+        // collections.
+        if let Some(new_transitions) = &new_transitions {
+            let mut to_add = new_transitions.snapshot();
+
+            if let Some(old_transitions) = &old_transitions {
+                if new_transitions.count() > 0 && old_transitions.count() > 0 {
+                    to_add = Rc::new(Self::except(&to_add, &old_transitions.snapshot()));
+                }
+            }
+
+            // Subscribe to collection changes only if transitions are already enabled,
+            // i.e. control is attached to the visual tree
+            if self.transitions_enabled.get() {
+                self.subscribe_to_collection(new_transitions);
+            }
+
+            self.add_transitions(&to_add);
+        }
+
+        if let Some(old_transitions) = &old_transitions {
+            let mut to_remove = old_transitions.snapshot();
+
+            if let Some(new_transitions) = &new_transitions {
+                if old_transitions.count() > 0 && new_transitions.count() > 0 {
+                    to_remove = Rc::new(Self::except(&to_remove, &new_transitions.snapshot()));
+                }
+            }
+
+            self.unsubscribe_from_collection(old_transitions);
+            self.remove_transitions(&to_remove);
+        }
+    }
+
     /// The state of the transitions of the object, when it was given transitions.
+    #[inline]
     fn transition_data(&self) -> Option<&TransitionData> {
         self.transition_data.get().map(|data| &**data)
     }

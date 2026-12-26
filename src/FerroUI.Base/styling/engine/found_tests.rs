@@ -140,6 +140,38 @@ fn a_resource_nobody_sees_is_not_looked_for() {
     assert_eq!((element.min_width(), covered.get()), (50.0, 0));
 }
 
+/// What a setter finds while the resource is built is what every later one finds. The first element looks twice, since the look that builds the resource is
+/// not kept; the others have what its second look found.
+#[test]
+fn a_resource_that_is_built_while_a_setter_looks_for_it_is_that_of_every_element() {
+    let (root, panel, asked) = (TestRoot::new(), TestPanel::new(), looks());
+    set_child(&root, &panel);
+    root.resources().add_value("wide", 40.0);
+    let above = panel.downgrade();
+    panel.resources().add_deferred_fn("wide", move |_| {
+        let above = above.upgrade()?.find_resource(&"wide".into())?;
+        Some(Rc::new(above.downcast_ref::<f64>()? + 1.0))
+    });
+    let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
+    follow(&style, Layoutable::min_width_property().as_property(), "wide", asked);
+    root.styles().add(&style);
+    let hot = on_class("hot");
+    follow(&hot, Class1::double_property().as_property(), "wide", looks());
+    root.styles().add(&hot);
+    let all: Vec<Ref<Class1>> = (0..4).map(|_| Class1::new()).collect();
+    let look = |element: &Ref<Class1>| {
+        panel.add_child(element);
+        element.apply_styling();
+        (element.min_width(), asked.replace(0))
+    };
+    assert_eq!(all.iter().map(look).collect::<Vec<_>>(), [(41.0, 2), (41.0, 0), (41.0, 0), (41.0, 0)]);
+    // Another rule asks for the same resource when it was built.
+    for element in &all {
+        element.classes().add("hot");
+        assert_eq!((element.min_width(), element.double()), (41.0, 41.0));
+    }
+}
+
 /// An element that is asked for its resources where its state was looked for has them. A state that a class turned to has some that were known before, for
 /// which nobody looked there.
 #[test]

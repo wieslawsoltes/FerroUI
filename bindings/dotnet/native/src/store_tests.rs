@@ -314,7 +314,7 @@ pub(crate) fn a_member_of_an_enumeration_is_its_number() {
 }
 
 /// A property of .NET with an object, beside one of FerroUI.
-fn place_of(owner: &str, name: &str, flags: u32, number: i32) -> SlotProperty {
+pub(crate) fn place_of(owner: &str, name: &str, flags: u32, number: i32) -> SlotProperty {
     let none = [0u64; 4];
     let form = PropertyForm { class: std::ptr::null(), default: none.as_ptr().cast(), first: std::ptr::null(), kind: OBJECT, flags, number };
     let mut place = std::mem::MaybeUninit::<PropertyPlace>::uninit();

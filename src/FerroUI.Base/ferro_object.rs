@@ -279,14 +279,21 @@ impl PropertyChangedListeners {
         }
     }
 
+    /// Whether somebody may hear a property, asked with each change: `false` for an object without a listener, and for nearly all properties that the
+    /// listeners of the object do not hear.
+    #[inline(always)]
+    fn may_hear(&self, property_id: u32) -> bool {
+        // SAFETY: as in `hears_property`.
+        unsafe { &*self.state.as_ptr() }.as_ref().is_some_and(|state| (state.heard >> (property_id & 63)) & 1 != 0)
+    }
+
     /// Those who hear a property now, and the place of the first of them.
     #[inline]
     fn snapshot_for(&self, property_id: u32) -> Option<(Rc<PropertyChangedListenerState>, usize)> {
-        self.with(|state| {
-            let state = state.as_ref()?;
-            let first = state.first_that_hears(property_id)?;
-            Some((state.clone(), first))
-        })
+        // SAFETY: as in `hears_property`; what is given is another reference to the list, not a borrow of it.
+        let state = unsafe { &*self.state.as_ptr() }.as_ref()?;
+        let first = state.first_that_hears(property_id)?;
+        Some((state.clone(), first))
     }
 }
 
@@ -1475,7 +1482,7 @@ impl FerroObject {
             return false;
         }
         let old = field.replace(value.clone());
-        self.raise_property_changed(property, Some(&old), &value, BindingPriority::LocalValue, true);
+        self.raise_direct_value_changed(property, &old, &value);
         true
     }
 
@@ -1492,7 +1499,7 @@ impl FerroObject {
             return false;
         }
         field.set(value);
-        self.raise_property_changed(property, Some(&old), &value, BindingPriority::LocalValue, true);
+        self.raise_direct_value_changed(property, &old, &value);
         true
     }
 
@@ -1801,6 +1808,9 @@ impl FerroObject {
 
     /// [`raise_property_changed`](Self::raise_property_changed) with values
     /// that are already untyped (compiled once, not per value type).
+    ///
+    /// One function for all who set a styled value, not a part of each of them (docs/porting/desktop-performance.md, section 9.r8-motion-4).
+    #[inline(never)]
     pub(crate) fn raise_property_changed_values(
         &self,
         property: &'static FerroProperty,
@@ -1834,6 +1844,7 @@ impl FerroObject {
         property.changed().hears_inherited(self, property) || self.property_changed.hears_property(property.id())
     }
 
+    #[inline(never)]
     pub(crate) fn raise_inherited_property_changed(
         &self,
         property: &'static FerroProperty,
@@ -1847,31 +1858,28 @@ impl FerroObject {
         self.notify_property_changed(&e);
     }
 
-    #[inline]
+    /// Tells a change to all who hear it: the classes of the object, the handlers of the property, and those who listen to the object. Whether there is
+    /// anybody is asked here, and a call is made for those who hear alone: most changes are heard by nobody.
+    #[inline(always)]
     fn notify_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         if e.property().is_tested() {
-            return self.notify_tested_property_changed(e);
+            self.tell_tested_change(e);
+        } else {
+            self.tell_change(e);
         }
-        self.tell_property_changed(e);
     }
 
     /// A selector asks what the property is: those who hear of the change later than others are not up to date before it is told
     /// ([`is_tested_property_told`]).
+    #[cold]
     #[inline(never)]
-    fn notify_tested_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        struct Told;
-        impl Drop for Told {
-            fn drop(&mut self) {
-                TESTED_TOLD.with(|told| told.set(told.get() - 1));
-            }
-        }
-        TESTED_TOLD.with(|told| told.set(told.get() + 1));
-        let _told = Told;
-        self.tell_property_changed(e);
+    fn tell_tested_change(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        let _told = TestedTold::begin();
+        self.tell_change(e);
     }
 
-    #[inline(never)]
-    fn tell_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+    #[inline(always)]
+    fn tell_change(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         #[cfg(feature = "language-binding")]
         if e.is_effective_value_change() && crate::language_binding::settle(self, e) {
             return;
@@ -1893,8 +1901,15 @@ impl FerroObject {
     }
 
     /// Tells a change to those who listen to the object.
-    #[inline]
+    #[inline(always)]
     pub(crate) fn tell_listeners(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        if self.property_changed.may_hear(e.property().id()) {
+            self.tell_those_who_hear(e);
+        }
+    }
+
+    #[inline(never)]
+    fn tell_those_who_hear(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let id = e.property().id();
         if let Some((snapshot, first)) = self.property_changed.snapshot_for(id) {
             crate::perf_count!(PropertyChangesWithObjectListeners);
@@ -1909,7 +1924,13 @@ impl FerroObject {
         old_value: &T,
         new_value: &T,
     ) {
-        self.raise_property_changed(property, Some(old_value), new_value, BindingPriority::LocalValue, true);
+        self.raise_direct_value_changed(property, old_value, new_value);
+    }
+
+    /// The same for every value type. A direct value is always the one that holds, and it is a local one: who sets it does not say so each time.
+    #[inline(never)]
+    fn raise_direct_value_changed(&self, property: &'static FerroProperty, old_value: &dyn Any, new_value: &dyn Any) {
+        self.notify_property_changed(&FerroPropertyChangedEventArgs::new(self, property, Some(old_value), new_value, BindingPriority::LocalValue, true));
     }
 
     pub(crate) fn validate_priority(priority: BindingPriority) {
@@ -1922,6 +1943,22 @@ impl FerroObject {
 crate::ferro_thread_local! {
     /// How many changes of properties that selectors ask about are being told, one within the other.
     static TESTED_TOLD: Cell<u32> = const { Cell::new(0) };
+}
+
+/// Such a change, while it is told.
+struct TestedTold;
+
+impl TestedTold {
+    fn begin() -> Self {
+        TESTED_TOLD.with(|told| told.set(told.get() + 1));
+        Self
+    }
+}
+
+impl Drop for TestedTold {
+    fn drop(&mut self) {
+        TESTED_TOLD.with(|told| told.set(told.get() - 1));
+    }
 }
 
 /// Whether a change of a property that a selector asks about is being told now: its value is the new one, and who listens may not know yet.

@@ -372,7 +372,7 @@ fn clear(this: &FerroObject, own: &'static FerroProperty, with_current: bool) {
 /// `told` is where the change goes that the answer of the write tells .NET ([`written`]).
 pub(crate) fn settled(this: &FerroObject, property: &'static FerroProperty, takes: bool, told: *mut u64, write: impl FnOnce() -> FerroStatus) -> FerroStatus {
     let had = takes && has_own(this, property);
-    let (status, has_changed) = written(this, property, Hearing::Told, told, write);
+    let (status, Outcome { has_changed, .. }) = written(this, property, Hearing::Told, told, write);
     if status == FERRO_OK && !has_changed {
         if let Some(own) = own_beside(property) {
             deliver(this, property, told);
@@ -445,7 +445,7 @@ fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static Fe
 
 /// The flag of `value_changed` for a value the property of FerroUI beside has from a weaker giver, if it has it: .NET gives it that also when the
 /// value is no other one.
-const WEAKER: i32 = 8;
+pub(crate) const WEAKER: i32 = 8;
 
 /// The flag of a change that waits in the room of a write: one without another flag is none of an object without a value before.
 const WAITING: i32 = 16;
@@ -497,7 +497,18 @@ fn keep(entry: Entry) -> i64 {
 
 ferroui_base::ferro_thread_local! {
     /// The value .NET writes, in the innermost of its writes.
-    static WRITTEN: Cell<Written> = const { Cell::new(Written { object: std::ptr::null(), property: 0, hearing: Hearing::Told, has_changed: false, told: std::ptr::null_mut(), above: std::ptr::null() }) };
+    static WRITTEN: Cell<Written> = const { Cell::new(Written { object: std::ptr::null(), property: 0, hearing: Hearing::Told, outcome: Outcome { has_changed: false, is_sent: false, is_new: false }, told: std::ptr::null_mut(), above: std::ptr::null() }) };
+}
+
+/// What came of a write of .NET.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Outcome {
+    /// The value the object has became another one.
+    pub has_changed: bool,
+    /// .NET was told the change before the write was over, and gives the property beside its value then ([`note_sent`]).
+    pub is_sent: bool,
+    /// The object has the value itself now that it had from above, from a style or by default: a change that classes alone hear.
+    pub is_new: bool,
 }
 
 /// A write of .NET.
@@ -507,8 +518,7 @@ struct Written {
     /// The ID of the property.
     property: u32,
     hearing: Hearing,
-    /// The value the object has became another one.
-    has_changed: bool,
+    outcome: Outcome,
     /// Where a change goes that .NET is told with the answer, null for nowhere.
     told: *mut u64,
     /// The write this one was made in, which lies in the frame of [`written`] or [`second_half`], null for none.
@@ -536,21 +546,21 @@ pub const FERRO_AVALONIA_TOLD: FerroStatus = 100;
 
 /// Runs a write of a value: whether the object has another value after it. A change that .NET has to be told goes to `told`, unless that is null
 /// or somebody in FerroUI hears it after .NET ([`tell`]).
-pub(crate) fn written(object: &FerroObject, property: &FerroProperty, hearing: Hearing, told: *mut u64, write: impl FnOnce() -> FerroStatus) -> (FerroStatus, bool) {
+pub(crate) fn written(object: &FerroObject, property: &FerroProperty, hearing: Hearing, told: *mut u64, write: impl FnOnce() -> FerroStatus) -> (FerroStatus, Outcome) {
     if !told.is_null() {
         // SAFETY: .NET gives room for `TOLD_NUMBERS`, which lives through the call.
         unsafe { *told = 0 };
     }
     WRITTEN.with(|written| {
         let above = written.get();
-        written.set(Written { object, property: property.id(), hearing, has_changed: false, told, above: &above });
+        written.set(Written { object, property: property.id(), hearing, outcome: Outcome::default(), told, above: &above });
         if !above.object.is_null() {
             // What .NET writes below another write, as in a handler of the property beside, is a value after the one that waits there.
             deliver_all(object, property);
         }
         let status = write();
-        let has_changed = written.replace(above).has_changed;
-        (status, has_changed)
+        let outcome = written.replace(above).outcome;
+        (status, outcome)
     })
 }
 
@@ -562,7 +572,7 @@ pub(crate) fn second_half(object: &FerroObject, property: &FerroProperty, told: 
         unsafe { *told |= GIVEN };
     }
     let above = WRITTEN.with(Cell::get);
-    WRITTEN.with(|written| written.set(Written { object, property: property.id(), hearing: Hearing::Beside, has_changed: false, told, above: &above }));
+    WRITTEN.with(|written| written.set(Written { object, property: property.id(), hearing: Hearing::Beside, outcome: Outcome::default(), told, above: &above }));
     let status = write();
     WRITTEN.with(|written| written.set(above));
     answered(object, property, status, told)
@@ -626,7 +636,7 @@ pub(crate) fn is_waiting() -> bool {
 pub(crate) fn give_untold(this: &FerroObject, property: &'static FerroProperty, write: impl FnOnce()) -> Option<Given> {
     let (number, _, is_unheard) = hearing(this, property);
     let before = (number != 0 && !is_unheard).then(|| this.get_value_untyped(property));
-    let (_, has_changed) = written(this, property, Hearing::Later, std::ptr::null_mut(), || {
+    let (_, Outcome { has_changed, .. }) = written(this, property, Hearing::Later, std::ptr::null_mut(), || {
         write();
         FERRO_OK
     });
@@ -718,12 +728,21 @@ fn note_written(this: &FerroObject, changed: &FerroProperty, is_effective: bool)
     WRITTEN.with(|written| {
         let mut one = written.get();
         let is = std::ptr::eq(one.object, this) && one.property == changed.id();
-        if is && is_effective && !one.has_changed {
-            one.has_changed = true;
+        let noted = if is_effective { &mut one.outcome.has_changed } else { &mut one.outcome.is_new };
+        if is && !std::mem::replace(noted, true) {
             written.set(one);
         }
         is.then_some(one)
     })
+}
+
+/// .NET is told the change of the innermost write now, which gives the property beside its value too: .NET does it when it hears of the change, before anybody
+/// else does.
+fn note_sent() {
+    WRITTEN.with(|written| {
+        let one = written.get();
+        written.set(Written { outcome: Outcome { is_sent: true, ..one.outcome }, ..one });
+    });
 }
 
 /// Whether .NET has to be told a change of the value of a property that nobody in FerroUI hears: FerroUI asks this instead of raising the
@@ -1243,6 +1262,10 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         return;
     }
     let _telling = sides.as_ref().or(unheard.as_ref()).filter(|_| is_giver).map(|sides| sides.telling(this));
+    // A value of its own that is what the object showed already is no change for .NET, which sends nothing on then.
+    if !is_given && change.is_effective_value_change() && written.is_some_and(|written| written.hearing == Hearing::Heard) {
+        note_sent();
+    }
     // SAFETY: .NET gave the function and the data; the numbers live through the call.
     unsafe { (calls.value_changed)(data, number, change.priority() as i32, flags, numbers[1..].as_ptr().cast()) };
 }

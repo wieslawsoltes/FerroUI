@@ -28,6 +28,12 @@ pub use memory::{ferro_framebuffer_buffer, ferro_slice_release, FerroSlice};
 pub mod opaque;
 pub use opaque::{ferro_opaque_release, ferro_opaque_retain};
 
+// Area-gated PixelRegion C ABI shim (#2495): compiled only with feature `region` (`area-region`).
+#[cfg(feature = "region")]
+pub mod region;
+#[cfg(feature = "region")]
+pub use region::*;
+
 #[cfg(test)]
 mod generated_tests;
 

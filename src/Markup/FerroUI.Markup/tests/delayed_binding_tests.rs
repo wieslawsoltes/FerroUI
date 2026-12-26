@@ -4,7 +4,7 @@
 use super::test_support::*;
 use crate::data::Binding;
 use crate::markup::data::DelayedBinding;
-use ferroui_base::data::core::{ClrPropertyInfo, Maybe};
+use ferroui_base::data::core::{ClrPropertyInfo, Maybe, ValueType};
 use ferroui_base::*;
 use std::rc::Rc;
 
@@ -76,6 +76,34 @@ fn value_is_set_when_element_is_initialized() {
 
     DelayedBinding::add_value(&target, property, |_| bs("immediate")).unwrap();
     assert_eq!(target.text().as_deref(), Some("immediate"));
+}
+
+/// The resource is the one the element finds when it is initialized, made a value for the type that was given.
+#[test]
+fn resource_is_found_when_element_is_initialized() {
+    let target = TextBlock::new();
+    let property = Rc::new(ClrPropertyInfo::read_write::<Ref<FerroObject>, Maybe<String>>(
+        "Text",
+        |o| o.cast::<TextBlock>().and_then(|t| t.text()),
+        |o, v| o.cast::<TextBlock>().unwrap().set_text(v.as_deref()),
+    ));
+    let add = |key: &str| {
+        DelayedBinding::add_resource(&target, property.clone(), key.into(), Some(ValueType::object()), |found, target_type| {
+            assert!(target_type.is_some_and(|target_type| target_type.is_object()));
+            found
+        })
+    };
+
+    add("late").unwrap();
+    target.resources().add_value("late", s("late"));
+    assert!(target.text().is_none());
+
+    target.initialize_if_needed();
+    assert_eq!(target.text().as_deref(), Some("late"));
+
+    target.resources().add_value("now", s("now"));
+    add("now").unwrap();
+    assert_eq!(target.text().as_deref(), Some("now"));
 }
 
 #[cfg(all(feature = "hot-reload", debug_assertions))]
