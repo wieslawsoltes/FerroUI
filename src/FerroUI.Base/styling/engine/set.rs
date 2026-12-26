@@ -41,8 +41,8 @@ pub(crate) struct RuleEntry {
 }
 
 pub(crate) enum EntryKind {
-    /// The setter is the entry of every element. `plain`: an element can have the value without an effective value.
-    Shared { entry: Rc<dyn IValueEntry>, value: BoxedValue, plain: bool },
+    /// The setter is the entry of every element.
+    Shared(Winner),
     /// A binding or a template: every element has an entry of its own, made when its value is asked for.
     Own(Rc<Setter>),
 }
@@ -81,18 +81,27 @@ pub(crate) struct Rule {
     pub animations: Option<Rc<[Rc<dyn crate::animation::IAnimation>]>>,
 }
 
-/// The value of a property that a state gives to every element that is in it.
+/// What a setter gives every element for which it wins. It is made once, with the rule or with the resource that was found, and all states where the setter
+/// wins point to it: two states of one set have the same values but for a few.
 #[derive(Clone)]
 pub(crate) struct Winner {
     pub property: &'static FerroProperty,
-    pub priority: BindingPriority,
     pub entry: Rc<dyn IValueEntry>,
     pub value: BoxedValue,
     /// The value itself, of the value type of the property.
     data: *const (),
+    pub priority: BindingPriority,
+    /// An element can have the value without an effective value.
+    pub is_plain: bool,
 }
 
 impl Winner {
+    pub fn new(property: &'static FerroProperty, entry: Rc<dyn IValueEntry>, value: BoxedValue, priority: BindingPriority, is_plain: bool) -> Self {
+        let given: &dyn AnyValue = &*value;
+        let data = given.as_any() as *const dyn std::any::Any as *const ();
+        Self { property, entry, value, data, priority, is_plain }
+    }
+
     /// Where the value is, of the value type of the property. The box of the winner keeps it there.
     #[inline(always)]
     pub fn data(&self) -> *const () {
@@ -141,6 +150,13 @@ impl AskedClasses {
     }
 }
 
+/// The states of a set by what decides them. Nearly every set is [plain](StyleSet::is_plain): its states are looked for by one number, and a list of them is
+/// a sixth as long as one with whole keys.
+enum States {
+    ByOwn(Vec<(Mask, NonNull<StyleState>)>),
+    ByKey(Vec<(Key, NonNull<StyleState>)>),
+}
+
 /// The rules an element matches by its structure, weakest first. What is on is said by its states.
 pub(crate) struct StyleSet {
     pub rules: Box<[Rc<Rule>]>,
@@ -168,7 +184,7 @@ pub(crate) struct StyleSet {
     /// The properties of which one look can become a look at all: a rule that turns has only this one, and another that
     /// turns has more.
     pub uncertain: Box<[u32]>,
-    states: RefCell<Vec<(Key, NonNull<StyleState>)>>,
+    states: RefCell<States>,
     all: RefCell<Vec<Box<StyleState>>>,
     /// The version of the setters that was looked at last, and whether one gives another value than the states have.
     looked_at: Cell<(u32, bool)>,
@@ -231,14 +247,14 @@ pub(crate) struct StyleState {
     pub on: On,
     /// The presence bits of all properties the state has a value for.
     pub presence: u64,
-    ids: Box<[u32]>,
-    winners: Box<[Winner]>,
+    /// The properties the state has a value for, by number, and what gives it: of a rule or of a found resource of the set.
+    winners: Box<[(u32, NonNull<Winner>)]>,
     /// Where elements go from here, by the number of the state and whether their classes changed. Most states have one or two edges.
     edges: RefCell<Vec<(u64, Rc<Edge>)>>,
     /// The properties that have their value from an entry an element makes for itself: so many entries it makes, nearly always.
     pub own_givers: u32,
     /// Where elements went from here. The states are of the same set.
-    turns: RefCell<SmallVec<[Turn; 2]>>,
+    turns: RefCell<Vec<Turn>>,
     /// A resource of a rule that is on is not found yet: no element has the state, but one with more (`found::complete`), of which it knows some.
     #[cfg(feature = "language-binding")]
     pub(super) misses_some: bool,
@@ -380,8 +396,8 @@ impl StyleSet {
                 let id = entry.property.id();
                 by_property.push((id, index as u32, place as u32));
                 match &entry.kind {
-                    EntryKind::Shared { plain, .. } if *plain => {}
-                    EntryKind::Shared { .. } => kept.push(id),
+                    EntryKind::Shared(given) if given.is_plain => {}
+                    EntryKind::Shared(_) => kept.push(id),
                     EntryKind::Own(_) if follows_resource(index, place) => {
                         naming |= 1 << rule.type_ as u8;
                         if !can_be_plain(entry.property) {
@@ -419,8 +435,9 @@ impl StyleSet {
             order.into()
         });
         let animated = rules.iter().any(|rule| rule.animations.is_some());
+        let is_plain = parent == 0 && high.is_empty() && open.is_empty() && !animated;
         Rc::new(Self {
-            is_plain: parent == 0 && high.is_empty() && open.is_empty() && !animated,
+            is_plain,
             goes_by_classes: (own != 0 || parent != 0 || !open.is_empty() || !high.is_empty()) && open.len() <= 64 && high.len() <= 64 && !animated,
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
             naming,
@@ -440,7 +457,7 @@ impl StyleSet {
             own_entries: own_entries.into(),
             own_starts: own_starts.into(),
             uncertain: uncertain.into(),
-            states: RefCell::default(),
+            states: RefCell::new(if is_plain { States::ByOwn(Vec::new()) } else { States::ByKey(Vec::new()) }),
             all: RefCell::default(),
             looked_at: Cell::new((crate::styling::setter::setters_version(), false)),
             is_met: Cell::new(false),
@@ -470,7 +487,7 @@ impl StyleSet {
             return is_stale;
         }
         let is_stale = self.rules.iter().flat_map(|rule| rule.entries.iter()).any(|entry| match &entry.kind {
-            EntryKind::Shared { entry, value, .. } => !entry.get_value_boxed().is_some_and(|now| Rc::ptr_eq(&now, value)),
+            EntryKind::Shared(given) => !given.entry.get_value_boxed().is_some_and(|now| Rc::ptr_eq(&now, &given.value)),
             EntryKind::Own(_) => false,
         });
         self.looked_at.set((version, is_stale));
@@ -590,22 +607,36 @@ impl StyleSet {
 
     /// The state for a key.
     pub fn state(self: &Rc<Self>, key: Key) -> StateRef {
-        if let Some((_, state)) = self.states.borrow().iter().find(|(known, _)| *known == key) {
-            return StateRef::new(self, *state);
-        }
+        let known = match &*self.states.borrow() {
+            States::ByOwn(states) => states.iter().find(|(known, _)| *known == key.own).map(|(_, state)| *state),
+            States::ByKey(states) => states.iter().find(|(known, _)| *known == key).map(|(_, state)| *state),
+        };
+        StateRef::new(self, known.unwrap_or_else(|| self.state_of_new(key)))
+    }
+
+    #[inline(never)]
+    fn state_of_new(self: &Rc<Self>, key: Key) -> NonNull<StyleState> {
         let has = |_: &Rule, is_parent: bool, test: &ClassTest| {
             let (mask, of) = if is_parent { (key.parent, OF_PARENT) } else { (key.own, 0) };
             !test.is_twice && mask & test.mask == test.mask && test.high.iter().all(|class| key.high.contains(&(class | of)))
         };
         let state = self.state_where(&key.open, &has);
-        self.states.borrow_mut().push((key, state));
-        StateRef::new(self, state)
+        match &mut *self.states.borrow_mut() {
+            States::ByOwn(states) => states.push((key.own, state)),
+            States::ByKey(states) => states.push((key, state)),
+        }
+        state
     }
 
     /// The state of an element with these classes, whose set is plain, with the resources it finds.
     pub fn plain_state(self: &Rc<Self>, own: Mask, owner: &crate::FerroObject) -> StateRef {
         debug_assert!(self.is_plain);
-        let state = self.state(Key { own: own & self.own, ..Key::default() });
+        let own = own & self.own;
+        let known = match &*self.states.borrow() {
+            States::ByOwn(states) => states.iter().find(|(known, _)| *known == own).map(|(_, state)| *state),
+            States::ByKey(_) => None,
+        };
+        let state = StateRef::new(self, known.unwrap_or_else(|| self.state_of_new(Key { own, ..Key::default() })));
         #[cfg(feature = "language-binding")]
         let state = super::found::complete(state, owner);
         #[cfg(not(feature = "language-binding"))]
@@ -641,7 +672,8 @@ impl StyleSet {
         if let Some(state) = all.iter().find(|state| state.on == on) {
             return NonNull::from(&**state);
         }
-        let mut winners: Vec<Winner> = Vec::new();
+        // As many as nearly every state has: the list of the state is made once, in its length.
+        let mut winners: SmallVec<[(u32, NonNull<Winner>); 16]> = SmallVec::new();
         let (mut bits, mut own_givers) = (0, 0);
         let mut index = 0;
         while index < self.by_property.len() {
@@ -653,29 +685,18 @@ impl StyleSet {
                 own_givers += u32::from(self.own_entry(*rule, *place).is_some());
                 continue;
             }
-            #[cfg(feature = "language-binding")]
-            let index_of_rule = rule;
-            let rule = &self.rules[*rule as usize];
-            let entry = &rule.entries[*place as usize];
-            let (shared, value): (Rc<dyn IValueEntry>, &BoxedValue) = match &entry.kind {
-                EntryKind::Shared { entry, value, .. } => (entry.clone(), value),
+            let given = match &self.rules[*rule as usize].entries[*place as usize].kind {
+                EntryKind::Shared(given) => given,
                 #[cfg(feature = "language-binding")]
-                EntryKind::Own(_) => match self.found_entry(*index_of_rule, *place) {
-                    Some(found) => (found.clone(), &found.value),
+                EntryKind::Own(_) => match self.found_winner(*rule, *place) {
+                    Some(given) => given,
                     None => continue,
                 },
                 #[cfg(not(feature = "language-binding"))]
                 EntryKind::Own(_) => continue,
             };
             bits |= presence(id);
-            let data: &dyn AnyValue = &**value;
-            winners.push(Winner {
-                property: entry.property,
-                priority: rule.priority,
-                entry: shared,
-                value: value.clone(),
-                data: data.as_any() as *const dyn std::any::Any as *const (),
-            });
+            winners.push((id, NonNull::from(given)));
         }
         let serial = SERIAL.with(|serial| serial.replace(serial.get() + 1));
         #[cfg(feature = "language-binding")]
@@ -687,8 +708,7 @@ impl StyleSet {
             serial,
             on,
             presence: bits,
-            ids: winners.iter().map(|winner| winner.property.id()).collect(),
-            winners: winners.into(),
+            winners: winners.into_boxed_slice(),
             edges: RefCell::default(),
             own_givers,
             turns: RefCell::default(),
@@ -772,11 +792,15 @@ impl StyleState {
         if self.presence & presence(id) == 0 {
             return None;
         }
-        self.ids.iter().zip(&*self.winners).find(|(known, _)| **known == id).map(|(_, winner)| winner)
+        let (_, winner) = self.winners.iter().find(|(known, _)| *known == id)?;
+        // SAFETY: it is a part of a rule or of a found resource that the set of the state holds for as long as it lives, and who has the state holds the set.
+        Some(unsafe { winner.as_ref() })
     }
 
-    pub fn winners(&self) -> &[Winner] {
-        &self.winners
+    /// What gives each property the state has a value for.
+    pub fn winners(&self) -> impl Iterator<Item = &Winner> {
+        // SAFETY: as in `winner`.
+        self.winners.iter().map(|(_, winner)| unsafe { winner.as_ref() })
     }
 
     /// Where an element of this state goes with the classes and activators that are `by` now, and what changes by it, none where it stays: what an element
@@ -802,7 +826,7 @@ impl StyleState {
         if turns.len() >= 16 {
             turns.clear();
         }
-        turns.push(Turn { by, to: to.0, edge });
+        push_one(&mut turns, Turn { by, to: to.0, edge });
     }
 
     /// The rules that are on and have the property, from the strongest to the weakest.
@@ -1208,7 +1232,7 @@ impl Edge {
     pub fn untold(to: &StyleState) -> Edge {
         let class = to.set().class;
         let of = |winner: &Winner| change(winner.property, class, None, Some(winner.clone()), false);
-        Edge::new(to.winners.iter().map(of).collect(), 0, true)
+        Edge::new(to.winners().map(of).collect(), 0, true)
     }
 
     /// The edge between two states. `turned`: the classes changed, the rules are the same.

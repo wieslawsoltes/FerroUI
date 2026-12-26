@@ -33,6 +33,8 @@ mod found_tests;
 mod known_tests;
 #[cfg(test)]
 mod leaving_tests;
+#[cfg(test)]
+mod states_tests;
 mod names;
 mod set;
 pub(super) mod table;
@@ -1643,6 +1645,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
     let setters = style.setters().snapshot();
     let (shared, instance) = shared.map_or((None, None), |(entries, instance)| (Some(entries), Some(instance)));
     let count = shared.as_ref().map_or(setters.len(), |shared| shared.len());
+    let priority = if when.is_some() { BindingPriority::StyleTrigger } else { BindingPriority::Style };
     let mut entries: Vec<RuleEntry> = Vec::with_capacity(count);
     for at in 0..count {
         let entry = match &shared {
@@ -1654,7 +1657,7 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
                 let property = entry.property();
                 let value = entry.get_value_boxed().ok_or(Open)?;
                 let plain = value.value_type_id() == property.property_type() && set::can_be_plain(property);
-                (property, EntryKind::Shared { entry, value, plain })
+                (property, EntryKind::Shared(Winner::new(property, entry, value, priority, plain)))
             }
             None => {
                 let setter = setters[at].clone().as_shared_setter().ok_or(Open)?;
@@ -1675,7 +1678,6 @@ fn make_rule(style: &StyleBase, type_: FrameType, when: Option<compile::When>, c
         }
         entries.push(RuleEntry { property, kind });
     }
-    let priority = if when.is_some() { BindingPriority::StyleTrigger } else { BindingPriority::Style };
     Ok(Rule {
         style: style.to_ref().downgrade(),
         type_,

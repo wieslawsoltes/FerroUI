@@ -1074,7 +1074,7 @@ impl ValueStore {
         let of = &set.rules[rule as usize];
         let entry = &of.entries[place as usize];
         let setter = match &entry.kind {
-            EntryKind::Shared { entry, .. } => return Some((entry.clone(), None)),
+            EntryKind::Shared(given) => return Some((given.entry.clone(), None)),
             EntryKind::Own(setter) => setter,
         };
         #[cfg(feature = "language-binding")]
@@ -2776,7 +2776,7 @@ impl ValueStore {
         for (rule, place) in state.on_for(property.id()) {
             // One that is not made yet is not asked: making it begins a binding.
             let giver = match &state.set().rules[rule as usize].entries[place as usize].kind {
-                EntryKind::Shared { entry, .. } => Some(entry.clone()),
+                EntryKind::Shared(given) => Some(given.entry.clone()),
                 EntryKind::Own(_) => self.made_rule_entry(&state, rule, place),
             };
             match giver {
@@ -2843,7 +2843,7 @@ impl ValueStore {
                 to.on_for(property.id()).any(|(rule, place)| {
                     let of = &to.set().rules[rule as usize];
                     let entry = match &of.entries[place as usize].kind {
-                        EntryKind::Shared { entry, .. } => Some(entry.clone()),
+                        EntryKind::Shared(given) => Some(given.entry.clone()),
                         EntryKind::Own(_) => self.made_rule_entry(to, rule, place),
                     };
                     is_replaced(of.priority, entry)
@@ -2907,7 +2907,7 @@ impl ValueStore {
     pub(super) fn keep_style_winners(&self, owner: &FerroObject) {
         self.write_out_template(owner);
         let state = self.rare.state();
-        let mut winners: Vec<Winner> = state.as_ref().map_or(Vec::new(), |state| state.winners().to_vec());
+        let mut winners: Vec<Winner> = state.as_ref().map_or(Vec::new(), |state| state.winners().cloned().collect());
         if self.flag(FLAG_STYLE_GOING) {
             if let Some(going) = self.going() {
                 let edge = going.edge();
@@ -2981,6 +2981,12 @@ impl ValueStore {
     /// The entry the shared state of the element gives `property`, where no effective value of the element holds it.
     pub(crate) fn state_winner_entry(&self, property: &FerroProperty) -> Option<Rc<dyn IValueEntry>> {
         self.with_style_winner(property.id(), |winner| winner.entry.clone())
+    }
+
+    /// Where what the state of the element gives `property` is.
+    #[cfg(test)]
+    pub(crate) fn state_winner_place(&self, property: &FerroProperty) -> Option<*const ()> {
+        self.with_style_winner(property.id(), |winner| std::ptr::from_ref(winner).cast())
     }
 
     pub(super) fn all_givers(&self) -> SmallVec<[(FramePriority, Giver); 8]> {
@@ -3101,7 +3107,7 @@ impl ValueStore {
         let next = engine::found::alone_state(&state);
         // What the state gave alone, for a property that some setter gives a resource, has an effective value from now on. On the way to another state what
         // was told has one, and the rest is told when a look comes to it.
-        for winner in state.winners().iter().filter(|winner| going.is_none() && next.set().is_kept(winner.property.id())) {
+        for winner in state.winners().filter(|winner| going.is_none() && next.set().is_kept(winner.property.id())) {
             let id = winner.property.id();
             let is_hidden = self.find_inline_index(id).is_some() || winner.priority > BindingPriority::Template && self.is_under_template(id);
             if !is_hidden && self.get_rare_effective_value(winner.property).is_none() {

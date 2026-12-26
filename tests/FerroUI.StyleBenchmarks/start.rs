@@ -2,6 +2,8 @@
 
 use crate::harness::{live, Case, Run};
 use crate::scene::{application, element, panel_of, style, Scene, Theme, KINDS};
+use ferroui_base::media::immutable::ImmutableSolidColorBrush;
+use ferroui_base::media::{Color, IBrush};
 use ferroui_base::styling::{IStyle, Selectors, Setter};
 use ferroui_base::{Ref, Visual};
 use ferroui_controls::{Border, Control, StackPanel};
@@ -111,6 +113,27 @@ fn held_once_by_theme(theme: Theme) -> f64 {
     (live() - before) as f64
 }
 
+/// The bytes that `count` elements hold when each has got one of 60 classes that a style gives a brush: the first 60 elements have a class each that no
+/// element had before.
+fn held_by_classes(count: usize) -> f64 {
+    const CLASSES: usize = 60;
+    let scene = Scene::new(Theme::None);
+    let names: Vec<_> = (0..CLASSES).map(|index| format!("kind-{index}")).collect();
+    for (index, name) in names.iter().enumerate() {
+        let brush: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Color::from_uint32(0xFF00_0000 + index as u32)));
+        scene.root.styles().add(&style(Selectors::of_type::<Border>().class(name), vec![Setter::new(Border::border_brush_property(), Some(brush))]));
+    }
+    let borders: Vec<_> = (0..count).map(|_| Border::new()).collect();
+    let panel = StackPanel::new();
+    borders.iter().for_each(|border| { panel.children().add(border); });
+    scene.panel.children().add(&panel);
+    scene.lay_out();
+    let before = live();
+    borders.iter().enumerate().for_each(|(index, border)| border.classes().add(&names[index % CLASSES]));
+    scene.lay_out();
+    (live() - before) as f64
+}
+
 pub fn run(run: &Run) {
     for theme in Theme::ALL {
         run.case(&format!("start: the first window, {}", theme.name()), || first_window(theme));
@@ -121,6 +144,9 @@ pub fn run(run: &Run) {
     }
     for kind in ["Border", "Button", "ListBoxItem", "TextBox"] {
         run.held(&format!("held: a {kind}"), || held_by(kind));
+    }
+    for count in [60, 1_000] {
+        run.held(&format!("held: 60 classes with a style each, {count} elements"), || held_by_classes(count));
     }
     for theme in Theme::ALL {
         run.held(&format!("held: the first window, {}", theme.name()), || held_by_theme(theme));

@@ -132,7 +132,9 @@ make themselves, which rules are open, and whether any rule is animated.
 **A state** is the on bits of the rules and, for each property a rule gives, the winner: the strongest
 rule that is on and has the property. States are made on demand from a key (the classes of the
 element and of its templated parent that the rules test, the bits of the open rules) and cached in
-the set.
+the set. Where the classes of the element alone decide, as in nearly every set, the key is one number.
+A state has no copy of a value: the winner is kept once, with the rule or with the resource that was
+found, and the state points to it. Two states of a control differ in a few values and share the others.
 
 **An edge** lists the properties whose value or giver changes between two states, each with its old
 and new winner and its *place*: where the look of the original would meet it. Two kinds:

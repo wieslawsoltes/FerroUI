@@ -248,7 +248,7 @@ pub(crate) fn rules_as_text(theme: &ControlTheme, element: &StyledElement, type_
         Item::Rule(rule) => {
             let entries = rule.entries.iter().map(|entry| {
                 let given = match &entry.kind {
-                    EntryKind::Shared { value, plain, .. } => format!("shared, plain: {plain}, {}", crate::styling::testing::value_as_text(value)),
+                    EntryKind::Shared(given) => format!("shared, plain: {}, {}", given.is_plain, crate::styling::testing::value_as_text(&given.value)),
                     EntryKind::Own(setter) => crate::styling::testing::setter_as_text(setter, element),
                 };
                 format!("{} = {given}", entry.property.name())
