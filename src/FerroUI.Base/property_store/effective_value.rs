@@ -913,8 +913,8 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         is_overridden_current_value: bool,
         is_coerced_default_value: bool,
     ) {
-        let uncommon_fields = ferroui_system::expected!(self.uncommon.as_ref(), "a coerced write has the uncommon fields");
-        let operations = &uncommon_fields.operations;
+        let uncommon = ferroui_system::expected!(self.uncommon.as_deref(), "a coerced write has the uncommon fields");
+        let operations = &uncommon.operations;
         // What the untyped store asked of this write instead of a coercion of its input.
         let (value, output) = match self.state.pending_coercion.replace(EntryCoercion::Recompute) {
             EntryCoercion::Recompute | EntryCoercion::New => (value, None),
@@ -935,19 +935,18 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         // `v = value`, or the coerced value. The value as it was given is
         // only read again where it is stored uncoerced, so without a
         // coercion `v` is the value itself and not a copy of it.
-        let (v, uncoerced) = match &self.uncommon {
-            Some(uncommon) if !is_coerced_default_value => {
-                if output.is_none() {
-                    if priority <= self.state.priority.get() {
-                        uncommon.coerced_value_valid.set(false);
-                    }
-                    if priority <= self.state.base_priority.get() && priority >= BindingPriority::LocalValue {
-                        uncommon.coerced_base_valid.set(false);
-                    }
+        let (v, uncoerced) = if is_coerced_default_value {
+            (value, None)
+        } else {
+            if output.is_none() {
+                if priority <= self.state.priority.get() {
+                    uncommon.coerced_value_valid.set(false);
                 }
-                (output.unwrap_or_else(|| (uncommon.coerce)(owner, value.clone())), Some((uncommon, value)))
+                if priority <= self.state.base_priority.get() && priority >= BindingPriority::LocalValue {
+                    uncommon.coerced_base_valid.set(false);
+                }
             }
-            _ => (value, None),
+            (output.unwrap_or_else(|| (uncommon.coerce)(owner, value.clone())), Some(value))
         };
 
         let sets_base = |state: &EffectiveValueState| {
@@ -955,7 +954,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
         };
         let local_changed = watch_local
             && sets_base(&self.state)
-            && uncoerced.as_ref().is_some_and(|(_, requested)| self.local_input_changed(requested));
+            && uncoerced.as_ref().is_some_and(|requested| self.local_input_changed(requested));
 
         if priority <= self.state.priority.get() {
             value_changed = !(operations.equals)(&*self.value.borrow(), &v);
@@ -977,19 +976,19 @@ impl<T: Clone + 'static> EffectiveValue<T> {
                     self.set_base_to_value();
                 }
                 self.state.priority.set(priority);
-                if let Some((uncommon, value)) = &uncoerced {
+                if let Some(value) = &uncoerced {
                     uncommon.uncoerced_value.replace(value.clone());
                     uncommon.coerced_value_valid.set(true);
                 }
                 self.state.base_priority.set(priority);
-                if let Some((uncommon, value)) = uncoerced {
+                if let Some(value) = uncoerced {
                     uncommon.uncoerced_base_value.replace(value);
                     uncommon.coerced_base_valid.set(true);
                 }
             } else {
                 self.set_value_alone(v);
                 self.state.priority.set(priority);
-                if let Some((uncommon, value)) = uncoerced {
+                if let Some(value) = uncoerced {
                     uncommon.uncoerced_value.replace(value);
                     uncommon.coerced_value_valid.set(true);
                 }
@@ -998,7 +997,7 @@ impl<T: Clone + 'static> EffectiveValue<T> {
             base_value_changed = !self.base_value_equals(&v, operations.equals);
             self.set_base_value(v);
             self.state.base_priority.set(priority);
-            if let Some((uncommon, value)) = uncoerced {
+            if let Some(value) = uncoerced {
                 uncommon.uncoerced_base_value.replace(value);
                 uncommon.coerced_base_valid.set(true);
             }

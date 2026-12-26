@@ -2117,14 +2117,17 @@ impl ValueStore {
         if prop.holders() == 0 {
             return None;
         }
-        let nearest = if is_cloned_in_place::<S>() {
+        // One place after the other: a value that is found goes to who asks at once, and the last place is the last call.
+        if is_cloned_in_place::<S>() {
             // SAFETY: nothing of the holder is needed once code of others may run.
-            unsafe { self.inheritance_ancestor.with_live(|holder| holder.values().read_own::<S>(prop.id())) }.flatten()
-        } else {
-            // The holder is held as long as the clone is made.
-            self.inheritance_ancestor().and_then(|holder| holder.values().read_own::<S>(prop.id()))
-        };
-        nearest.or_else(|| self.held_further_up::<S>(prop))
+            if let Some(Some(value)) = unsafe { self.inheritance_ancestor.with_live(|holder| holder.values().read_own::<S>(prop.id())) } {
+                return Some(value);
+            }
+        } else if let Some(value) = self.inheritance_ancestor().and_then(|holder| holder.values().read_own::<S>(prop.id())) {
+            // The holder was held as long as the clone was made.
+            return Some(value);
+        }
+        self.held_further_up::<S>(prop)
     }
 
     /// The value of a property that the object has in a slot or an effective value. A property that inherits its value has no other of the object itself
@@ -2134,7 +2137,10 @@ impl ValueStore {
         if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
             return None;
         }
-        self.try_read_inline_stored::<S>(id).or_else(|| self.read_effective::<S>(id))
+        match self.try_read_inline_stored::<S>(id) {
+            Some(value) => Some(value),
+            None => self.read_effective::<S>(id),
+        }
     }
 
     /// The value the object has of its own, as the store keeps it, from wherever it is: for those who are in no hurry.

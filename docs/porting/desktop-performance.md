@@ -12465,6 +12465,14 @@ Counted before this commit, M3, `dist`, the least of three runs, instructions, m
 `the_object_of_a_value_is_found_through_whatever_stands_for_it` reads the object and the types of handles of the root class, of a class and of an interface, of references to an element that is there or gone, of handles that may be missing, of a member of an enumeration, a structure, a model, a number and a text, each by itself
 and through a value that stands for it, and compares it with the object by reference. `a_value_is_asked_for_its_type_once` counts the questions. The framework gate has `ValueObjects`: the object of a value of five kinds, and whether it is the same one as another.
 
+### 9.r8-motion-20 Three reads and a coerced write do nothing twice
+
+What was left above main after sections 9.r8-motion-7 and 9.r8-motion-12. The nearest holder of an inherited value was asked, and the walk over the holders behind it joined with `Option::or_else`: the compiler left that function where it is and moved the value through the stack for it, 18
+instructions for a brush. A value that is found is returned at once now, and the walk is the last call. A read into a box of a value that a template gives asked for its place, which looks at the styles as well, before it took the box; the part of the template is read directly now. A write of a coerced value
+looked at the rare part of the effective value twice, each time with the check whether there is one, and kept its place over the write; it looks once now.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: the value of a template read into a box, number 527 / 530, handle 555 / 561; an inherited brush 611 / 627; a coerced number `set_coerced_int_property_local_value` 39,493 / 40,574. It compiles; its own count and its tests have not run yet.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
