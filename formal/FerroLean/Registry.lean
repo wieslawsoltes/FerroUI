@@ -9,6 +9,7 @@ import FerroLean.Registry.ControlsAndThemesPart05
 import FerroLean.Registry.ControlsAndThemesPart06
 import FerroLean.Registry.ControlsAndThemesPart07
 import FerroLean.Registry.ControlsAndThemesPart08
+import FerroLean.Registry.ControlsAndThemesPart09
 import FerroLean.Registry.CoreFrameworkPart01
 import FerroLean.Registry.CoreFrameworkPart02
 import FerroLean.Registry.CoreFrameworkPart03
@@ -57,6 +58,7 @@ def allLaws : List LawEntry := List.flatten [
   ControlsAndThemesPart06.laws,
   ControlsAndThemesPart07.laws,
   ControlsAndThemesPart08.laws,
+  ControlsAndThemesPart09.laws,
   CoreFrameworkPart01.laws,
   CoreFrameworkPart02.laws,
   CoreFrameworkPart03.laws,
