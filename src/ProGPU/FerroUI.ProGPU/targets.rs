@@ -187,7 +187,7 @@ mod browser_webgpu {
         progpu_native_browser_bridge_begin_frame, progpu_native_browser_bridge_end_frame,
         progpu_native_browser_bridge_flush, progpu_native_browser_bridge_is_ready,
         progpu_native_browser_bridge_preferred_format, progpu_native_browser_bridge_set_async_pipelines,
-        progpu_native_browser_bridge_sync_limits,
+        progpu_native_browser_bridge_set_supports_compute, progpu_native_browser_bridge_sync_limits,
     };
     use progpu_native_sys::progpu::{
         PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM, PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
@@ -254,6 +254,10 @@ export function progpuJsPendingAsyncPipelineCount() {
         ? (bridge.pendingAsyncPipelineCount() >>> 0)
         : 0;
 }
+export function progpuJsSupportsCompute() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.supportsCompute === 'function' && !bridge.supportsCompute()) ? 0 : 1;
+}
 ")]
     extern "C" {
         #[wasm_bindgen(js_name = progpuSubmitPacket)]
@@ -280,6 +284,8 @@ export function progpuJsPendingAsyncPipelineCount() {
         fn js_is_fallback_adapter() -> i32;
         #[wasm_bindgen(js_name = progpuJsPendingAsyncPipelineCount)]
         fn js_pending_async_pipeline_count() -> u32;
+        #[wasm_bindgen(js_name = progpuJsSupportsCompute)]
+        fn js_supports_compute() -> i32;
     }
 
     pub(crate) fn is_device_lost() -> bool {
@@ -338,6 +344,11 @@ export function progpuJsPendingAsyncPipelineCount() {
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_bind_groups() -> u32 {
         js_max_bind_groups()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_supports_compute() -> i32 {
+        js_supports_compute()
     }
 
     struct BrowserPrewarmState {
@@ -508,6 +519,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                     return None;
                 }
                 progpu_native_browser_bridge_sync_limits();
+                progpu_native_browser_bridge_set_supports_compute(js_supports_compute());
                 self.max_texture_dim.set(js_max_texture_dim_2d().max(1));
                 let preferred = progpu_native_browser_bridge_preferred_format();
                 let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM {

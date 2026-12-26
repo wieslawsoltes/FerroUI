@@ -10,6 +10,7 @@
 import { FerroExports } from "../ferroExports";
 import { ownerDocumentOf, ownerWindowOf } from "../realm";
 import { SharedGlFrames } from "./sharedGlFrames";
+import { createWebGL2Device } from "./progpuWebGl2Backend";
 
 interface GpuLimitsLike {
     maxTextureDimension2D?: number;
@@ -389,6 +390,34 @@ function getNavigatorGpu(): NavigatorGpuLike | undefined {
     return (globalThis.navigator as (Navigator & { gpu?: NavigatorGpuLike }) | undefined)?.gpu;
 }
 
+function isWebGL2Forced(): boolean {
+    if ((globalThis as Record<string, unknown>).__ferrouiForceWebGL2 === true) {
+        return true;
+    }
+    try {
+        const search = globalThis.location?.search ?? "";
+        if (search.length > 1) {
+            const params = new URLSearchParams(search);
+            const backend = (
+                params.get("backend") ??
+                params.get("progpuBackend") ??
+                params.get("ProGpuBackend") ??
+                ""
+            ).toLowerCase();
+            if (backend === "webgl2") {
+                return true;
+            }
+        }
+    } catch {
+        // Ignore restricted location access.
+    }
+    return false;
+}
+
+function canProbeWebGL2(): boolean {
+    return typeof WebGL2RenderingContext !== "undefined";
+}
+
 /**
  * Returns `true` when running on Apple's WebKit engine (macOS Safari, iOS/iPadOS browsers,
  * WKWebView, WebKitGTK).
@@ -426,6 +455,7 @@ export class ProGpuWebGpuBridge {
 
     private device: GpuDeviceLike | undefined;
     private initPromise: Promise<boolean> | undefined;
+    private backendKind: "webgpu" | "webgl2" | "none" = "none";
     private deviceLost = false;
     private fallbackAdapter = false;
     private preferredCanvasFormat = "bgra8unorm";
@@ -484,7 +514,7 @@ export class ProGpuWebGpuBridge {
     }
 
     public static isSupported(): boolean {
-        return getNavigatorGpu() != null;
+        return getNavigatorGpu() != null || canProbeWebGL2();
     }
 
     public async ensureInitialized(): Promise<boolean> {
@@ -495,12 +525,7 @@ export class ProGpuWebGpuBridge {
             return await this.initPromise;
         }
         const gpu = getNavigatorGpu();
-        if (gpu == null) {
-            this.deviceLost = true;
-            this.pendingPackets = [];
-            return await Promise.resolve(false);
-        }
-        this.preferredCanvasFormat = gpu.getPreferredCanvasFormat() === "rgba8unorm" ? "rgba8unorm" : "bgra8unorm";
+        const forceWebGL2 = isWebGL2Forced();
         this.initPromise = (async () => {
             try {
                 let device: GpuDeviceLike | null = null;
@@ -509,51 +534,79 @@ export class ProGpuWebGpuBridge {
                     | undefined;
                 if (earlyPromise != null) {
                     delete (globalThis as Record<string, unknown>).__ferrouiEarlyWebGpuDevice;
-                    let early: EarlyWebGpuDevice | null = null;
-                    try {
-                        early = await earlyPromise;
-                    } catch {
-                        early = null;
-                    }
-                    if (early?.device != null) {
-                        device = early.device;
-                        // The adapter of a device the loader asked for is classified as that of one
-                        // asked for here: on a software adapter the idle prewarm of pipelines stays
-                        // off (targets.rs, `schedule_idle_prewarm`).
-                        this.fallbackAdapter = isSoftwareAdapter(early.info, early.forcedFallback === true);
-                    }
-                }
-                if (device == null) {
-                    let usedFallback = false;
-                    let adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
-                    if (adapter == null) {
-                        adapter = await gpu.requestAdapter({ forceFallbackAdapter: true });
-                        usedFallback = adapter != null;
-                    }
-                    if (adapter == null) {
-                        console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
-                        this.deviceLost = true;
-                        this.pendingPackets = [];
-                        return false;
-                    }
-                    this.fallbackAdapter = isSoftwareAdapter(adapter.info, usedFallback);
-                    const adapterMaxDim = adapter.limits?.maxTextureDimension2D;
-                    if (typeof adapterMaxDim === "number" && adapterMaxDim > 8192) {
+                    if (!forceWebGL2 && gpu != null) {
+                        let early: EarlyWebGpuDevice | null = null;
                         try {
-                            device = await adapter.requestDevice({
-                                requiredLimits: { maxTextureDimension2D: adapterMaxDim }
-                            });
+                            early = await earlyPromise;
                         } catch {
-                            device = await adapter.requestDevice();
+                            early = null;
                         }
-                    } else {
-                        device = await adapter.requestDevice();
+                        if (early?.device != null) {
+                            device = early.device;
+                            // The adapter of a device the loader asked for is classified as that of one
+                            // asked for here: on a software adapter the idle prewarm of pipelines stays
+                            // off (targets.rs, `schedule_idle_prewarm`).
+                            this.fallbackAdapter = isSoftwareAdapter(early.info, early.forcedFallback === true);
+                        }
+                    }
+                }
+                if (device == null && !forceWebGL2 && gpu != null) {
+                    try {
+                        let usedFallback = false;
+                        let adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+                        if (adapter == null) {
+                            adapter = await gpu.requestAdapter({ forceFallbackAdapter: true });
+                            usedFallback = adapter != null;
+                        }
+                        if (adapter != null) {
+                            this.fallbackAdapter = isSoftwareAdapter(adapter.info, usedFallback);
+                            const adapterMaxDim = adapter.limits?.maxTextureDimension2D;
+                            if (typeof adapterMaxDim === "number" && adapterMaxDim > 8192) {
+                                try {
+                                    device = await adapter.requestDevice({
+                                        requiredLimits: { maxTextureDimension2D: adapterMaxDim }
+                                    });
+                                } catch {
+                                    device = await adapter.requestDevice();
+                                }
+                            } else {
+                                device = await adapter.requestDevice();
+                            }
+                        }
+                    } catch {
+                        device = null;
+                    }
+                }
+                if (device != null && gpu != null) {
+                    this.backendKind = "webgpu";
+                    this.preferredCanvasFormat = gpu.getPreferredCanvasFormat() === "rgba8unorm" ? "rgba8unorm" : "bgra8unorm";
+                } else {
+                    // WebGPU is unavailable or failed to acquire an adapter/device:
+                    // fall back transparently to ProGPU's WebGL2 backend.
+                    let primaryCanvas: HTMLCanvasElement | OffscreenCanvas | null = null;
+                    for (const entry of this.canvases.values()) {
+                        if (entry.crossWindow !== true && entry.context == null) {
+                            primaryCanvas = entry.canvas;
+                            break;
+                        }
+                    }
+                    const glDevice = createWebGL2Device({
+                        canvas: primaryCanvas,
+                        powerPreference: "high-performance"
+                    });
+                    if (glDevice != null) {
+                        device = glDevice as unknown as GpuDeviceLike;
+                        this.backendKind = "webgl2";
+                        this.preferredCanvasFormat = "rgba8unorm";
+                        this.fallbackAdapter = isSoftwareAdapter(glDevice.adapterInfo, false);
                     }
                 }
                 if (device == null) {
-                    console.error("[ProGPU.WebGPU] adapter.requestDevice returned null");
+                    console.error("[ProGPU] Neither WebGPU nor WebGL2 could be initialized.");
+                    this.backendKind = "none";
                     this.deviceLost = true;
                     this.pendingPackets = [];
+                    this.initPromise = undefined;
                     return false;
                 }
                 this.device = device;
@@ -571,6 +624,7 @@ export class ProGpuWebGpuBridge {
                 if (device.lost != null) {
                     void device.lost.then(info => {
                         console.error(`[ProGPU.WebGPU] device lost: ${info?.reason ?? ""} ${info?.message ?? ""}`);
+                        this.backendKind = "none";
                         this.deviceLost = true;
                         this.device = undefined;
                         this.initPromise = undefined;
@@ -603,6 +657,7 @@ export class ProGpuWebGpuBridge {
                 return true;
             } catch (err) {
                 console.error("[ProGPU.WebGPU] initialization failed:", err);
+                this.backendKind = "none";
                 this.deviceLost = true;
                 this.pendingPackets = [];
                 this.initPromise = undefined;
@@ -614,6 +669,14 @@ export class ProGpuWebGpuBridge {
 
     public isReady(): boolean {
         return this.device != null && !this.deviceLost;
+    }
+
+    public supportsCompute(): boolean {
+        return this.backendKind === "webgpu";
+    }
+
+    public getBackendKind(): "webgpu" | "webgl2" | "none" {
+        return this.backendKind;
     }
 
     public isActive(): boolean {
@@ -655,7 +718,7 @@ export class ProGpuWebGpuBridge {
         return this.device?.limits?.maxBindGroups ?? 4;
     }
 
-    public registerCanvas(targetId: number, canvas: HTMLCanvasElement | OffscreenCanvas, context: GpuCanvasContextLike): void {
+    public registerCanvas(targetId: number, canvas: HTMLCanvasElement | OffscreenCanvas, context?: GpuCanvasContextLike): void {
         const entry: CanvasEntry = {
             canvas,
             renderCanvas: canvas,
@@ -667,8 +730,11 @@ export class ProGpuWebGpuBridge {
         };
         this.canvases.set(targetId, entry);
         void this.ensureInitialized();
-        if (this.device != null && canvas.width > 0 && canvas.height > 0) {
-            this.configureCanvasEntry(entry, canvas.width, canvas.height);
+        if (this.device != null) {
+            this.ensureEntryContext(entry);
+            if (canvas.width > 0 && canvas.height > 0) {
+                this.configureCanvasEntry(entry, canvas.width, canvas.height);
+            }
         }
     }
 
@@ -765,8 +831,37 @@ export class ProGpuWebGpuBridge {
         if (entry.context != null && entry.renderCanvas != null) {
             return true;
         }
-        if (!entry.crossWindow || this.device == null) {
+        if (this.device == null) {
             return false;
+        }
+        if (this.backendKind === "webgl2") {
+            const glDevice = this.device as any;
+            if (typeof glDevice.createCanvasContext !== "function") {
+                return false;
+            }
+            const glCtx = glDevice.createCanvasContext(entry.canvas) as GpuCanvasContextLike | null;
+            if (glCtx == null) {
+                return false;
+            }
+            entry.renderCanvas = entry.canvas;
+            entry.context = glCtx;
+            entry.proxyPresenter = undefined;
+            return true;
+        }
+        if (entry.crossWindow !== true) {
+            try {
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+                const directCtx = entry.canvas.getContext("webgpu") as GpuCanvasContextLike | null;
+                if (directCtx == null) {
+                    return false;
+                }
+                entry.renderCanvas = entry.canvas;
+                entry.context = directCtx;
+                entry.proxyPresenter = undefined;
+                return true;
+            } catch {
+                return false;
+            }
         }
         const childCanvas = entry.canvas as HTMLCanvasElement;
         if (this.canUseDirectCrossWindowWebGpu(childCanvas)) {
@@ -948,8 +1043,10 @@ export class ProGpuWebGpuBridge {
         try {
             if (this.resizeSnapCanvas == null || this.resizeSnapContext == null) {
                 const snapCanvas = new OffscreenCanvas(texW, texH);
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-                const snapContext = snapCanvas.getContext("webgpu") as GpuCanvasContextLike | null;
+                const snapContext = this.backendKind === "webgl2"
+                    ? ((device as any).createCanvasContext?.(snapCanvas) as GpuCanvasContextLike | null ?? null)
+                    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+                    : (snapCanvas.getContext("webgpu") as GpuCanvasContextLike | null);
                 if (snapContext == null) {
                     return undefined;
                 }
@@ -1261,6 +1358,15 @@ export class ProGpuWebGpuBridge {
         const h = height >>> 0;
         if (device == null || srcTex == null || w === 0 || h === 0) {
             return false;
+        }
+        if (this.backendKind === "webgl2" && typeof (device as any).readTextureRgba8 === "function") {
+            try {
+                const heap = heapU8 ?? FerroExports.heapU8();
+                return Boolean((device as any).readTextureRgba8(srcTex, heap, dstPtr >>> 0, w, h));
+            } catch (error) {
+                console.error("[ProGPU.WebGL2] readTextureRgba8 failed", error);
+                return false;
+            }
         }
         try {
             if (this.readbackPipeline == null) {

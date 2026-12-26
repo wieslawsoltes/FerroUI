@@ -375,3 +375,161 @@ test("the pipelines of the packets of the idle prewarm are counted apart from th
     assert.equal(bridge.pipelinesCreated, 3);
     assert.equal(bridge.pipelinesPrewarmed, 2);
 });
+
+function createFakeWebGl2Context() {
+    const ext = { UNMASKED_VENDOR_WEBGL: 0x9245, UNMASKED_RENDERER_WEBGL: 0x9246 };
+    return {
+        MAX_SAMPLES: 0x8D57,
+        MAX_COMBINED_TEXTURE_IMAGE_UNITS: 0x8B4D,
+        MAX_TEXTURE_SIZE: 0x0D33,
+        MAX_3D_TEXTURE_SIZE: 0x8073,
+        MAX_ARRAY_TEXTURE_LAYERS: 0x88FF,
+        MAX_UNIFORM_BLOCK_SIZE: 0x8A30,
+        UNIFORM_BUFFER_OFFSET_ALIGNMENT: 0x8A34,
+        MAX_VERTEX_ATTRIBS: 0x8869,
+        MAX_COLOR_ATTACHMENTS: 0x8CDF,
+        VENDOR: 0x1F00,
+        RENDERER: 0x1F01,
+        VERSION: 0x1F02,
+        TEXTURE0: 0x84C0,
+        TEXTURE_2D: 0x0DE1,
+        FRAMEBUFFER: 0x8D40,
+        READ_FRAMEBUFFER: 0x8CA8,
+        DRAW_FRAMEBUFFER: 0x8CA9,
+        COLOR_ATTACHMENT0: 0x8CE0,
+        RGBA: 0x1908,
+        RGBA8: 0x8058,
+        UNSIGNED_BYTE: 0x1401,
+        UNSIGNED_INT: 0x1405,
+        ARRAY_BUFFER: 0x8892,
+        UNIFORM_BUFFER: 0x8A11,
+        DYNAMIC_DRAW: 0x88E8,
+        PACK_ALIGNMENT: 0x0D05,
+        PACK_ROW_LENGTH: 0x0D02,
+        UNPACK_ALIGNMENT: 0x0CF5,
+        UNPACK_ROW_LENGTH: 0x0CF2,
+        TEXTURE_MIN_FILTER: 0x2801,
+        TEXTURE_MAG_FILTER: 0x2800,
+        TEXTURE_WRAP_S: 0x2802,
+        TEXTURE_WRAP_T: 0x2803,
+        NEAREST: 0x2600,
+        CLAMP_TO_EDGE: 0x812F,
+        getExtension: name => name === "WEBGL_debug_renderer_info" ? ext : null,
+        getParameter: p => {
+            if (p === 0x0D33) return 8192;
+            if (p === 0x8B4D) return 32;
+            if (p === 0x8A34) return 256;
+            if (p === 0x9245) return "Mesa";
+            if (p === 0x9246) return "ANGLE (Intel, Mesa Intel HD Graphics 630)";
+            if (p === 0x1F00) return "WebKit";
+            if (p === 0x1F01) return "WebKit WebGL";
+            if (p === 0x1F02) return "WebGL 2.0";
+            return 16;
+        },
+        activeTexture: () => {},
+        createFramebuffer: () => ({ kind: "fbo" }),
+        bindFramebuffer: () => {},
+        framebufferTexture2D: () => {},
+        createTexture: () => ({ kind: "tex" }),
+        bindTexture: () => {},
+        texStorage2D: () => {},
+        texParameteri: () => {},
+        deleteTexture: () => {},
+        deleteFramebuffer: () => {},
+        createBuffer: () => ({ kind: "buf" }),
+        bindBuffer: () => {},
+        bufferData: () => {},
+        bufferSubData: () => {},
+        deleteBuffer: () => {},
+        pixelStorei: () => {},
+        readPixels: (_x, _y, _w, _h, _fmt, _type, dst) => {
+            dst.set([12, 34, 56, 255]);
+        },
+        blitFramebuffer: () => {},
+        disable: () => {}
+    };
+}
+
+test("falls back transparently to WebGL2 when requestAdapter returns null without locking the canvas to WebGPU", async () => {
+    const origNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    const origGl2 = globalThis.WebGL2RenderingContext;
+    globalThis.WebGL2RenderingContext = function FakeWebGL2RenderingContext() {};
+    const requestedContexts = [];
+    const fakeGl = createFakeWebGl2Context();
+    const canvas = {
+        width: 640,
+        height: 480,
+        addEventListener: () => {},
+        getContext(kind) {
+            requestedContexts.push(kind);
+            if (kind === "webgl2") return fakeGl;
+            if (kind === "webgpu") return createFakeContext(canvas);
+            return null;
+        }
+    };
+    installNavigatorGpu({
+        getPreferredCanvasFormat: () => "bgra8unorm",
+        requestAdapter: async () => null
+    });
+    try {
+        assert.equal(ProGpuWebGpuBridge.isSupported(), true);
+        const bridge = new ProGpuWebGpuBridge();
+        bridge.registerCanvas(1, canvas);
+        assert.equal(await bridge.ensureInitialized(), true);
+        assert.equal(bridge.getBackendKind(), "webgl2");
+        assert.equal(bridge.supportsCompute(), false);
+        assert.equal(bridge.preferredFormat(), 1); // RGBA8_UNORM
+        assert.equal(bridge.isFallbackAdapter(), false);
+        assert.deepEqual(requestedContexts, ["webgl2"], "canvas must not have getContext('webgpu') called before adapter acquisition");
+
+        // Creating a surface texture works on the bound WebGL2 canvas and direct readTextureRgba8 reads pixels.
+        const pkt = buildCreateSurfaceTexturePacket(9, 1, 640, 480);
+        assert.equal(bridge.submitPacket(1, 0, pkt.byteLength, pkt), true);
+        const out = new Uint8Array(4);
+        assert.equal(bridge.readTextureRgba8(9, 1, 1, 0, out), true);
+        assert.deepEqual(Array.from(out), [12, 34, 56, 255]);
+    } finally {
+        globalThis.WebGL2RenderingContext = origGl2;
+        if (origNav) Object.defineProperty(globalThis, "navigator", origNav);
+    }
+});
+
+test("falls back transparently to WebGL2 when navigator.gpu is absent or __ferrouiForceWebGL2 is set", async () => {
+    const origNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    const origGl2 = globalThis.WebGL2RenderingContext;
+    globalThis.WebGL2RenderingContext = function FakeWebGL2RenderingContext() {};
+    const fakeGl = createFakeWebGl2Context();
+    const makeCanvas = () => ({
+        width: 320,
+        height: 240,
+        addEventListener: () => {},
+        getContext: kind => kind === "webgl2" ? fakeGl : null
+    });
+    try {
+        // Case 1: navigator.gpu missing
+        installNavigatorGpu(undefined);
+        assert.equal(ProGpuWebGpuBridge.isSupported(), true);
+        const b1 = new ProGpuWebGpuBridge();
+        b1.registerCanvas(1, makeCanvas());
+        assert.equal(await b1.ensureInitialized(), true);
+        assert.equal(b1.getBackendKind(), "webgl2");
+        assert.equal(b1.supportsCompute(), false);
+
+        // Case 2: WebGPU present, but __ferrouiForceWebGL2 forces WebGL2
+        let adapterCalls = 0;
+        installNavigatorGpu({
+            getPreferredCanvasFormat: () => "bgra8unorm",
+            requestAdapter: async () => { adapterCalls++; return null; }
+        });
+        globalThis.__ferrouiForceWebGL2 = true;
+        const b2 = new ProGpuWebGpuBridge();
+        b2.registerCanvas(1, makeCanvas());
+        assert.equal(await b2.ensureInitialized(), true);
+        assert.equal(b2.getBackendKind(), "webgl2");
+        assert.equal(adapterCalls, 0);
+    } finally {
+        delete globalThis.__ferrouiForceWebGL2;
+        globalThis.WebGL2RenderingContext = origGl2;
+        if (origNav) Object.defineProperty(globalThis, "navigator", origNav);
+    }
+});
