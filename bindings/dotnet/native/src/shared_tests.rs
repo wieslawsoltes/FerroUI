@@ -3,12 +3,13 @@
 use crate::managed::tests::{class, make, Element};
 use crate::managed_object::{Form, ManagedObject, PLACE_BITS};
 use crate::records::record_of;
-use crate::shared::{answers, changes, slots};
+use crate::shared::{answers, changes, ranges, slots};
 use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, PropertyForm, PropertyPlace, SlotProperty, OBJECT};
 use crate::store::{ferro_avalonia_store_end, ferro_avalonia_store_next, ferro_avalonia_store_open};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::Size;
 use ferroui_capi::FERRO_OK;
+use ferroui_controls::selection::IndexRange;
 use ferroui_controls::Border;
 use std::ffi::c_void;
 
@@ -171,4 +172,32 @@ pub(crate) fn what_waits_is_noted_once() {
         assert!(!changes::has_room(1 << 20) && changes::has_room(0xffff));
     }
     element.release();
+}
+
+/// The indexes in the ranges of a selection are counted and found as FerroUI does it.
+#[test]
+fn the_ranges_of_a_selection_are_those_of_ferroui() {
+    let mut state = 0x9E37_79B9_u32;
+    let mut any = |most: i32| {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        (state % most.unsigned_abs()) as i32
+    };
+    for _ in 0..2000 {
+        let (mut at, mut given) = (0, Vec::new());
+        for _ in 0..any(6) {
+            let begin = at + any(5);
+            at = begin + 1 + any(4);
+            given.push(IndexRange::new(begin, at - 1));
+        }
+        let count = IndexRange::get_count(&given);
+        assert_eq!(ranges::count(&given), count);
+        for place in 0..count {
+            assert_eq!(ranges::at(&given, place), IndexRange::get_at(&given, place), "{place} of {given:?}");
+        }
+        assert_eq!([-1, count, i32::MAX].map(|place| ranges::at(&given, place)), [-1; 3], "{given:?}");
+    }
+    let all = [IndexRange::new(0, i32::MAX)];
+    assert_eq!((ranges::count(&all), IndexRange::get_count(&all), ranges::at(&all, i32::MAX)), (i32::MIN, i32::MIN, i32::MAX));
 }

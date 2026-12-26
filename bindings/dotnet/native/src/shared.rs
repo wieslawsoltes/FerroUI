@@ -15,6 +15,7 @@ use crate::slots::{ferro_avalonia_inherited_version, ferro_avalonia_slot_over, f
 use ferroui_base::language_binding::TreePlaces;
 use ferroui_base::property_store::StoreLayout;
 use ferroui_base::FerroObject;
+use ferroui_controls::selection::IndexRange;
 use ferroui_capi::{FerroSignalTable, FerroStatus, FERRO_OK};
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -543,5 +544,38 @@ pub mod signals {
     pub unsafe fn write(table: *const FerroSignalTable, slot: i64, bits: u64) {
         AtomicU64::from_ptr((*table).values.add(slot as usize)).store(bits, Ordering::Release);
         AtomicU64::from_ptr((*table).dirty.add((slot >> 6) as usize)).fetch_or(1_u64 << (slot & 63), Ordering::AcqRel);
+    }
+}
+
+/// The indexes that are selected, which are in ranges: what `IndexRange::get_count` and `IndexRange::get_at` are in FerroUI.
+pub mod ranges {
+    use super::*;
+
+    /// How many indexes there are.
+    pub fn count(ranges: &[IndexRange]) -> i32 {
+        let mut count = 0;
+        let mut at = 0;
+        while at < ranges.len() as i32 {
+            let range = ranges[at as usize];
+            count = range.end().wrapping_sub(range.begin()).wrapping_add(1).wrapping_add(count);
+            at += 1;
+        }
+        count
+    }
+
+    /// The index at a place among them, and -1 where there is none.
+    pub fn at(ranges: &[IndexRange], place: i32) -> i32 {
+        let mut left = place;
+        let mut at = 0;
+        while left >= 0 && at < ranges.len() as i32 {
+            let range = ranges[at as usize];
+            let last = range.end().wrapping_sub(range.begin());
+            if left <= last {
+                return range.begin() + left;
+            }
+            left -= last + 1;
+            at += 1;
+        }
+        -1
     }
 }

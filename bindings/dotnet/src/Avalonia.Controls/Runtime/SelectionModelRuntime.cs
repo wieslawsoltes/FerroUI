@@ -38,29 +38,9 @@ namespace Avalonia.Controls.Selection
         /// <summary>The ranges of a change, or those that are selected, which lie in FerroUI until others are.</summary>
         private ReadOnlySpan<IndexRange> Ranges => ranges is null ? FerroElementBridge.SelectedRanges(selection!.NativeAddress) : ranges;
 
-        public override int Count
-        {
-            get
-            {
-                int count = 0;
-                foreach (ref readonly var range in Ranges) count += range.End - range.Begin + 1;
-                return count;
-            }
-        }
+        public override int Count => FerroRanges.Count(Ranges);
 
-        public override T? this[int index]
-        {
-            get
-            {
-                int place = index;
-                foreach (ref readonly var range in Ranges)
-                {
-                    if (place >= 0 && place <= range.End - range.Begin) return item(range.Begin + place);
-                    place -= range.End - range.Begin + 1;
-                }
-                throw new IndexOutOfRangeException("The index was out of range.");
-            }
-        }
+        public override T? this[int index] => FerroRanges.At(Ranges, index) is >= 0 and var at ? item(at) : throw new IndexOutOfRangeException("The index was out of range.");
 
         public override IEnumerator<T?> GetEnumerator()
         {
