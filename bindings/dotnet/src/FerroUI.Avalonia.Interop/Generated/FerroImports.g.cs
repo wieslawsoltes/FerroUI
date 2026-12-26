@@ -855,6 +855,10 @@ public unsafe partial struct KeptCalls
 {
     /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Known;
+    /// <summary>Has what a source of values was opened with (<c>crate::store::ferro_avalonia_store_open</c>)
+    /// give them from now on, the one there is at once, where the second argument says so. Without that it
+    /// stops until then, as a stronger value hides them.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, void> Go;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
     /// has a value equal to the second.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
@@ -1325,13 +1329,9 @@ public unsafe partial struct TreePlaces
     public uint IsFocused;
     public uint IsKeyboardFocusWithin;
     public uint IsPointerOver;
-    /// <summary>The binding writes 1 there when it has a reference of its own to what is above the element
-    /// in one of the two trees, which it takes without a look at the words from then on. FerroUI writes 0
-    /// there when either is another one, and says so (<c>set_moved</c>).</summary>
-    public uint IsAboveKnown;
-    /// <summary>Whether the element is the root of what is below it, which it stays when it is
-    /// closed.</summary>
-    public uint IsRoot;
+    /// <summary>A byte with the bits <c>TreePlaces::ABOVE_KNOWN</c> and <c>TreePlaces::ROOT</c>, among
+    /// others that are FerroUI's own.</summary>
+    public uint TreeMarks;
 }
 
 /// <summary>Where the items of a list are now, for a language binding that reads them there: the first of
@@ -4398,9 +4398,11 @@ public static unsafe partial class FerroImports
 
     /// <summary>Opens a source of values of a property at a priority other than that of local values: an
     /// observable, a binding or one value of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a
-    /// failure. UI thread only.</summary>
+    /// failure. <c>from</c> is what .NET has the values from, which is asked for them when the store wants
+    /// them, and told when it does not any more (<c>KeptCalls::go</c>): below 0 where it does not want them
+    /// yet. No object for a single value. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_open")]
-    public static partial long StoreOpen(void* @object, void* property, uint kind, int priority);
+    public static partial long StoreOpen(void* @object, void* property, uint kind, int priority, FerroObjectForm* from);
 
     /// <summary>Gives a source its next value: <c>state</c> is 0 for none (the property has its default
     /// value at the priority), 1 to leave the value as it is, 2 for <c>value</c>, and 3 when there are no

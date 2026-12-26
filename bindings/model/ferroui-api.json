@@ -72003,7 +72003,6 @@
     "ferro_untyped_binding_expression_stop_core",
     "ferro_untyped_binding_expression_keeps_running",
     "ferro_untyped_binding_expression_write_value_to_source",
-    "ferro_untyped_binding_expression_error_point",
     "ferro_untyped_binding_expression_should_log_error",
     "ferro_untyped_binding_expression_update_source_core",
     "ferro_untyped_binding_expression_update_target_core",

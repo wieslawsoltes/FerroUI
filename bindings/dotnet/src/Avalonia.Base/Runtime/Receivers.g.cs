@@ -734,7 +734,7 @@ namespace Avalonia
     {
         static KeptValues()
         {
-            var calls = new KeptCalls { Known = &KnownCalled, Equal = &IsEqualCalled };
+            var calls = new KeptCalls { Known = &KnownCalled, Go = &GoCalled, Equal = &IsEqualCalled };
             FerroImports.KeptCalls(&calls);
             Started();
         }
@@ -745,6 +745,12 @@ namespace Avalonia
         private static void KnownCalled(void* p0)
         {
             try { Known(AvaloniaObject.At((nint)p0)!); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void GoCalled(FerroObjectForm* p0, byte p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is object o0) Go(o0, p1 != 0); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]

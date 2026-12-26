@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
   "total_public_types": 13117,
-  "total_public_functions": 75568,
+  "total_public_functions": 75580,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -945,9 +945,9 @@
         "values-on-any-thread"
       ],
       "rs_files": 1847,
-      "source_lines": 533951,
+      "source_lines": 534742,
       "public_type_count": 2573,
-      "public_fn_count": 5498,
+      "public_fn_count": 5502,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -1607,9 +1607,9 @@
         "region"
       ],
       "rs_files": 8,
-      "source_lines": 174874,
+      "source_lines": 174858,
       "public_type_count": 211,
-      "public_fn_count": 11998,
+      "public_fn_count": 11997,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -2232,7 +2232,7 @@
         "text-menu"
       ],
       "rs_files": 1251,
-      "source_lines": 451545,
+      "source_lines": 451617,
       "public_type_count": 1154,
       "public_fn_count": 4997,
       "sample_types": [
@@ -6120,9 +6120,9 @@
         "hot-reload"
       ],
       "rs_files": 19,
-      "source_lines": 2016,
+      "source_lines": 2055,
       "public_type_count": 14,
-      "public_fn_count": 20,
+      "public_fn_count": 21,
       "sample_types": [
         "Binding",
         "ContainerQueryGrammar",
@@ -6141,6 +6141,7 @@
       ],
       "sample_functions": [
         "add",
+        "add_resource",
         "add_value",
         "apply_bindings",
         "encode",
@@ -6228,9 +6229,9 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 30466,
+      "source_lines": 30620,
       "public_type_count": 157,
-      "public_fn_count": 431,
+      "public_fn_count": 439,
       "sample_types": [
         "AddChildOfOn",
         "BindingPathImport",
@@ -6275,6 +6276,7 @@
       ],
       "sample_functions": [
         "active_theme_units",
+        "actual_theme_variant",
         "add",
         "add_color_resources",
         "add_corner_radius_resources",
@@ -6296,8 +6298,7 @@
         "add_packed_static_brushes",
         "add_packed_string_resources",
         "add_packed_thickness_resources",
-        "add_resource_aliases",
-        "add_setter"
+        "add_resource_aliases"
       ]
     },
     {
@@ -12361,5 +12362,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "289037f0fe6642ee"
+  "catalog_fingerprint": "7f351257d004c5a6"
 }
