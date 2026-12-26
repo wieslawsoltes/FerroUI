@@ -27,14 +27,14 @@ internal sealed partial class ShimEmitter
             return $"{{ {Up($"{Esc(self.Name!)} ? {from} : {from}?.{tree}Parent", $"if (__above is {FormatType(m.ReturnType)} __one{(rest is [_, var wanted] ? $" && {Esc(wanted.Name!)}?.Invoke(__one) != false" : "")}) return __one;")} return null; }}";
         // How far it is up to another element, and where two meet, is read by their addresses (`ways` in shared.rs).
         const string Ways = "global::FerroUI.Avalonia.Interop.FerroWays";
-        string Steps(string below, string above) => $"{Ways}.Distance((byte*){below}.NativeAddress, (byte*){above}.NativeAddress, {isVisual})";
+        string Steps(string below, string above) => $"{Ways}.Distance((byte*){below}.AddressInTree, (byte*){above}.NativeAddress, {isVisual})";
         if (said == "IsAncestorOf" && rest is [var target])
             return $"{{ {Up($"{Esc(target.Name!)}?.{tree}Parent", $"if (__above == {from}) return true;")} return false; }}";
-        if (said == "CalculateDistanceFromRoot") return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); return {Ways}.Depth((byte*){from}.NativeAddress, {isVisual}); }}";
+        if (said == "CalculateDistanceFromRoot") return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); return {Ways}.Depth((byte*){from}.AddressInTree, {isVisual}); }}";
         if (said == "CalculateDistanceFromAncestor" && rest is [var top])
             return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); return {Esc(top.Name!)} is null ? -1 : {Steps(from, Esc(top.Name!))}; }}";
         if (said == "FindCommonAncestor" && rest is [var second])
-            return $"=> {from} is null || {Esc(second.Name!)} is null ? null : global::System.Runtime.CompilerServices.Unsafe.As<{FormatType(m.ReturnType)}>(global::Avalonia.AvaloniaObject.At((nint){Ways}.Common((byte*){from}.NativeAddress, (byte*){Esc(second.Name!)}.NativeAddress)));";
+            return $"=> {from} is null || {Esc(second.Name!)} is null ? null : global::System.Runtime.CompilerServices.Unsafe.As<{FormatType(m.ReturnType)}>(global::Avalonia.AvaloniaObject.At((nint){Ways}.Common((byte*){from}.AddressInTree, (byte*){Esc(second.Name!)}.NativeAddress)));";
         if (said == "GetParent") return $"=> {from}.{tree}Parent{(m.IsGenericMethod ? $" as {FormatType(m.ReturnType)}" : "")};";
         return said == "GetSiblings" ? $"=> {from}.{tree}Parent?.{tree}Children ?? global::System.Linq.Enumerable.Empty<{FormatType(first.ParameterType)}>();" : null;
     }

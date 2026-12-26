@@ -11,6 +11,9 @@ namespace Avalonia
         internal static AvaloniaObject? At(nint place)
             => place == 0 ? null : Unsafe.As<AvaloniaObject>(FerroElementBridge.ObjectOf(FerroTrees.Record(place)->Data) ?? FerroObjects.Take(place));
 
+        /// <summary>The address for who reads a tree from there, which only the thread of the interface may: that one changes it.</summary>
+        internal nint AddressInTree { get { if (!FerroNative.IsUiThread) VerifyAccess(); return NativeAddress; } }
+
         /// <summary>What this object has above it.</summary>
         private protected AvaloniaObject? Look(FerroTree what)
         {
@@ -117,7 +120,7 @@ namespace Avalonia
         {
             if (andSelf && from is T self && wanted?.Invoke(self) != false) return self;
             if (from is null) return null;
-            if (wanted is null && (isVisual || !s_hasOthers) && from is AvaloniaObject { NativeAddress: var address } && typeof(T).IsAssignableTo(typeof(AvaloniaObject)) && FerroClasses.Of(typeof(T)) is var type && FerroClasses.ClassOf(type) == typeof(T))
+            if (wanted is null && (isVisual || !s_hasOthers) && from is AvaloniaObject { AddressInTree: var address } && typeof(T).IsAssignableTo(typeof(AvaloniaObject)) && FerroClasses.Of(typeof(T)) is var type && FerroClasses.ClassOf(type) == typeof(T))
                 return At((nint)FerroImports.TreeFind((void*)address, isVisual, (void*)type)) as T;
             foreach (var one in Down(from, isVisual, false)) if (one is T known && wanted?.Invoke(known) != false) return known;
             return null;

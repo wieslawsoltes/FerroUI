@@ -1,5 +1,5 @@
 #!/bin/sh
-# run.sh <library of FerroUI.DotNet> <budgets | lives | aot | micro | compare | start | starts | parts> [options]: counts, checks what lives, or times (README.md)
+# run.sh <library of FerroUI.DotNet> <budgets | lives | aot | micro | compare | threads | start | starts | parts> [options]: counts, checks what lives, or times (README.md)
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 library=$1; command=$2; shift 2
@@ -20,6 +20,16 @@ if [ "$command" = compare ]; then
     done
     "$here/run.sh" "$library" budgets --counts "$out/counts.json" > "$out/counts.txt" || tail -1 "$out/counts.txt"
     exec dotnet "$here/Official/bin/Release/net11.0/Official.dll" compare "$out/ours.json" "$out/official.json" "$out/counts.json"
+fi
+if [ "$command" = threads ]; then
+    # What the official packages answer on another thread, then the lines ours answers otherwise.
+    out="$here/obj/threads"; mkdir -p "$out"
+    dotnet build -c Release -v q -nologo "$here/Official" | grep -E "error" && exit 1
+    dotnet build -c Release -v q -nologo "$here" | grep -E "error" && exit 1
+    dotnet "$here/Official/bin/Release/net11.0/Official.dll" threads > "$out/official.txt"
+    FERROUI_AVALONIA_LIBRARY="$library" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" threads > "$out/ours.txt"
+    cat "$out/official.txt"; echo; diff "$out/official.txt" "$out/ours.txt" | sed -n 's/^> //p'
+    exit 0
 fi
 if [ "$command" = start ]; then
     # Each turn is a process of its own. With CROSSGEN (the compiler of the run time's own packages) both programs are compiled ahead as well.
