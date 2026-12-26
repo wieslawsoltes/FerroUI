@@ -17,6 +17,16 @@ public unsafe partial struct FerroRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool IsWatched(uint id) => (Watch >> (int)(id & 63) & (ulong)(WatchHigh >> (int)(id >> 6 & 31)) & 1) != 0;
 
+    /// <summary>Whether the property of FerroUI with the number <c>own</c>, beside one of .NET, may get its
+    /// value when FerroUI looks: nobody there hears it at once, and that of no other one waits. A record has
+    /// room for one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly bool WaitsFor(uint own)
+    {
+        uint other = Dirty >> 16;
+        return !IsWatched(own) && (other == 0 || other == own);
+    }
+
     /// <summary>Whether FerroUI tells .NET what happens to the object.</summary>
     public readonly bool IsKnown { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => (Marks & 1) != 0; }
 

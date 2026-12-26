@@ -193,3 +193,4 @@ import FerroLean.Src.FerroUIBase.WalkedPlaces
 import FerroLean.Src.FerroUIBase.MovedPixels
 import FerroLean.Src.FerroUIBase.StyleTables
 import FerroLean.Src.FerroUIBase.WaitingWords
+import FerroLean.Src.FerroUIBase.FollowedVisuals

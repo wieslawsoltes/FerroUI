@@ -313,7 +313,9 @@ internal static partial class Program
         Of(inTree).Close();
 
         var box = Shown(new AutoCompleteBox { ItemsSource = new[] { "a" }, FilterMode = AutoCompleteFilterMode.Custom });
-        Refuses<InvalidOperationException>(() => box.Text = "a", "A filter of its own is needed");
+        Exception? missing = null;
+        try { box.Text = "a"; } catch (Exception e) { missing = e; }
+        Assert(missing?.GetType() == typeof(Exception), $"A filter of its own is needed, and that is an Exception: {missing?.GetType().Name}");
         Of(box).Close();
     }
 

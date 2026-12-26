@@ -1342,9 +1342,9 @@ fn the_texts_of_a_broken_path_are_written_when_the_error_is_read() {
 }
 
 /// A template binding in a template, bound to a control that has its templated parent and
-/// following it, has made none of the state few expressions have. One that has no value,
-/// because its target has lost the parent, has: the default value of the target property,
-/// which it then stands for, is kept there.
+/// following it, has made none of the state few expressions have. Nor has one that has no value,
+/// because its target has lost the parent: the default value of the target property,
+/// which it then stands for, is one for all.
 #[test]
 fn a_template_binding_that_follows_its_parent_makes_no_rare_state() {
     let parent = TextBlock::new();
@@ -1361,7 +1361,7 @@ fn a_template_binding_that_follows_its_parent_makes_no_rare_state() {
 
     target.set_templated_parent(Option::<Ref<FerroObject>>::None);
     assert_eq!(target.text(), None);
-    assert!(base.has_rare_state());
+    assert!(!base.has_rare_state());
     target.set_templated_parent(&parent);
     assert_eq!(target.text(), Some(s("two")));
 }

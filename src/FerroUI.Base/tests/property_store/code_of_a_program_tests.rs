@@ -405,7 +405,8 @@ fn a_write_stands_over_a_comparison_that_changes_the_object_each_time() {
                 _ => vec![],
             };
             assert_eq!(heard.take(), told, "{name}, clears itself {clears_itself}, {written} is written");
-            assert!(item.get_value(count) >= f64::from(u32::from(!clears_itself)), "{name}: the comparison ran");
+            // It begins with -1.
+            assert_eq!(item.get_value(count) >= 0.0, !clears_itself, "{name}: the comparison ran");
         }
     }
     check("ChangedByEachComparison", false, plain::<1>);

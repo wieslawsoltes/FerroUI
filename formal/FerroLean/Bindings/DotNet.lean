@@ -69,3 +69,5 @@ import FerroLean.Bindings.DotNet.MenuHandlers
 import FerroLean.Bindings.DotNet.WindowPlatforms
 import FerroLean.Bindings.DotNet.KnownPlaces
 import FerroLean.Bindings.DotNet.ListsLooked
+import FerroLean.Bindings.DotNet.ToldInOneList
+import FerroLean.Bindings.DotNet.UnheardWrites

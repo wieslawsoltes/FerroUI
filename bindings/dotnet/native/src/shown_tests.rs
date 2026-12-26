@@ -9,10 +9,10 @@ use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Fo
 use crate::records::record_of;
 use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_read, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace, SlotProperty};
 use crate::store::{EQUAL, FERRO_AVALONIA_TOLD, TOLD_NUMBERS, WEAKER};
-use ferroui_base::animation::{Animatable, IClock, ITransition, Transitions};
+use ferroui_base::animation::{Animatable, IClock, ITransition, PlayState, SignedDuration, Transitions};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::IBrush;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver};
 use ferroui_base::styling::{Selectors, Setter, Style};
 use ferroui_base::{FerroObjectExtensions, StyledElement};
 use ferroui_base::Visual;
@@ -597,7 +597,9 @@ fn counterpart(value: Value) -> Counterpart {
 /// Gives the property of FerroUI what the one of .NET has (`AvaloniaObject.SyncPropertyToFerro`).
 fn follow_one(object: &FerroObject, value: Value) {
     // SAFETY: the address is that of an object.
-    assert_eq!(unsafe { ferro_avalonia_slot_write_both(object, std::ptr::null(), std::ptr::null(), &counterpart(value), false, null_mut()) }, FERRO_OK);
+    let status = unsafe { ferro_avalonia_slot_write_both(object, std::ptr::null(), std::ptr::null(), &counterpart(value), false, null_mut()) };
+    // SAFETY: a text with its end, which stays until the next failure.
+    assert_eq!(status, FERRO_OK, "{value}: {:?}", unsafe { std::ffi::CStr::from_ptr(ferroui_capi::ferro_last_error()) });
 }
 
 /// What .NET does with the answer of a write (`AvaloniaObject.Answered`): the change that waits there is told now. Whether one waited.
@@ -871,6 +873,23 @@ const BLACK: Value = 5000;
 /// A transition that notes from what to what it is asked to go, and lets the value change at once.
 struct Noted(Rc<dyn Fn(Value, Value)>);
 
+/// A clock that never ticks.
+struct Still;
+
+impl IObservable<SignedDuration> for Still {
+    fn subscribe(&self, _: Rc<dyn IObserver<SignedDuration>>) -> Rc<dyn IDisposable> {
+        Disposable::empty()
+    }
+}
+
+impl IClock for Still {
+    fn play_state(&self) -> PlayState {
+        PlayState::Run
+    }
+
+    fn set_play_state(&self, _: PlayState) {}
+}
+
 impl ITransition for Noted {
     fn apply(&self, _: &Animatable, _: Rc<dyn IClock>, old: &BoxedValue, new: &BoxedValue) -> Rc<dyn IDisposable> {
         (self.0)(with_the_default(old), with_the_default(new));
@@ -932,6 +951,7 @@ fn who_hears_in_ferro_hears_a_write_once(calls: &ManagedCallbacks, foreground: &
             }
             _ => {
                 let element = one.downcast_ref::<Animatable>().unwrap();
+                element.set_clock(Some(Rc::new(Still)));
                 element.set_transitions(Some(Transitions::from_items([Rc::new(Noted(note)) as Rc<dyn ITransition>])));
                 element.enable_transitions();
             }

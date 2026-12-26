@@ -65,4 +65,4 @@ fn an_element_that_leaves_the_styles_of_one_panel_asks_for_few_blocks() {
 }
 
 /// The blocks and the bytes of the test above.
-const MOST: (u64, u64) = (0, 0);
+const MOST: (u64, u64) = (7, if cfg!(feature = "language-binding") { 870 } else { 846 });

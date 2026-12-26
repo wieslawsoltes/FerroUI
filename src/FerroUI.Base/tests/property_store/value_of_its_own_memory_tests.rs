@@ -5,6 +5,7 @@ use crate::styling::test_support::Class1;
 use crate::*;
 use std::cell::RefCell;
 use std::fmt::Debug;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
 /// A value that starts where a vector register does, and one that is nothing.
@@ -66,7 +67,7 @@ fn the_next_value_takes_the_place_of_the_one_before() {
             if number == 5 {
                 property.as_property().styled_codec().set_local_boxed(item, new);
             } else {
-                assert!(item.set_value_untyped(property.as_property(), new.as_any(), BindingPriority::LocalValue).is_none(), "{name}, {number}");
+                assert!(item.set_value_untyped(property.as_property(), (*new).as_any(), BindingPriority::LocalValue).is_none(), "{name}, {number}");
             }
             assert_eq!(place::<V, T>(item, property), first, "{name}, {number} from a box");
             assert_eq!(item.get_value(property), value(number), "{name}, {number} from a box");
@@ -74,13 +75,13 @@ fn the_next_value_takes_the_place_of_the_one_before() {
         item.clear_value(property);
         assert_eq!(item.get_value(property), value(0), "{name}, cleared");
     }
-    check::<Vec<u32>, _>("PlaceOfAList", |number| vec![7; number as usize]);
+    check::<Vec<u32>, _>("PlaceOfAList", |number| vec![7_u32; number as usize]);
     check::<Vec<String>, _>("PlaceOfNames", |number| vec![number.to_string(), "name".into()]);
     check::<Box<Vec<Rc<u32>>>, _>("PlaceOfABox", |number| Box::new(vec![Rc::new(number)]));
     check::<(f64, String, bool), _>("PlaceOfThree", |number| (f64::from(number), number.to_string(), true));
     check::<Aligned, _>("PlaceOfAnAligned", |number| Aligned(9, number));
     check::<Nothing, _>("PlaceOfNothing", |_| Nothing);
-    check::<Vec<u32>, _>("PlaceOfAnOptionalList", |number| Some(vec![7; number as usize]));
+    check::<Vec<u32>, _>("PlaceOfAnOptionalList", |number| Some(vec![7_u32; number as usize]));
 }
 
 /// The value that is equal to the one before is another one all the same: it is there after the write, and the one before is released.
@@ -168,7 +169,8 @@ fn a_value_is_checked_once_and_a_refused_one_leaves_the_one_before() {
         let first = place::<Vec<u32>, _>(&item, property);
         for (list, now) in [(vec![2, 2], vec![2, 2]), (vec![3; 3], vec![2, 2]), (vec![2, 2], vec![2, 2]), (vec![4], vec![4])] {
             checked.take();
-            item.set_value(property, list.clone());
+            let written = catch_unwind(AssertUnwindSafe(|| item.set_value(property, list.clone())));
+            assert_eq!(written.is_ok(), list.len() < 3, "{list:?}");
             assert_eq!(checked.take(), [list]);
             assert_eq!(item.get_value(property), now);
             assert_eq!(place::<Vec<u32>, _>(&item, property), first);

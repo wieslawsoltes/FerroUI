@@ -1,6 +1,7 @@
 //! What the states of a set take. An element with a combination of classes that no element had before makes one, and where the elements of a list have a class
 //! each, there are as many states as elements.
 
+use crate::layout::Layoutable;
 use crate::styling::bench::harness::live;
 use crate::styling::test_support::*;
 use crate::styling::{Selectors, Setter, Style};
@@ -9,13 +10,15 @@ use crate::*;
 /// As many elements as there are classes that have a style.
 const COUNT: usize = 32;
 
-fn elements_with_a_class_each() -> (Ref<TestRoot>, Vec<Ref<Class1>>) {
+/// They come into the tree with a style for each class and with `all`.
+fn elements_with_a_class_each(all: Option<&Ref<Style>>) -> (Ref<TestRoot>, Vec<Ref<Class1>>) {
     let root = TestRoot::new();
     for index in 0..COUNT {
         let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE).class(&format!("states-{index}")));
         style.add_setter(Setter::new(Class1::double_property(), index as f64 + 1.0));
         root.styles().add(&style);
     }
+    all.into_iter().for_each(|all| root.styles().add(all));
     let panel = TestPanel::new();
     let elements: Vec<_> = (0..COUNT).map(|_| Class1::new()).collect();
     for element in &elements {
@@ -49,7 +52,7 @@ const NAMES: [&str; COUNT] = [
 
 #[test]
 fn a_state_of_a_class_of_its_own_takes_few_bytes() {
-    let (_root, elements) = elements_with_a_class_each();
+    let (_root, elements) = elements_with_a_class_each(None);
     let taken = bytes_of_a_state(&elements);
     assert!(taken <= MOST, "{taken} bytes");
     // Each goes back to the state without the class, and then to its own again: all states and the steps between them are there from then on.
@@ -63,18 +66,17 @@ fn a_state_of_a_class_of_its_own_takes_few_bytes() {
 }
 
 /// The bytes of the test above.
-const MOST: i64 = 0;
+const MOST: i64 = if cfg!(feature = "language-binding") { 671 } else { 567 };
 
 #[test]
 fn states_point_to_what_their_rules_give() {
-    let (root, elements) = elements_with_a_class_each();
     // A value that every state of the elements has, beside that of the class of each.
     let all = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
-    all.add_setter(Setter::new(Class1::foo_property(), "all".to_string()));
-    root.styles().add(&all);
+    all.add_setter(Setter::new(Layoutable::min_width_property(), 5.0));
+    let (_root, elements) = elements_with_a_class_each(Some(&all));
     elements.iter().zip(NAMES).for_each(|(element, name)| element.classes().set(name, true));
-    let given: Vec<_> = elements.iter().map(|element| element.values().state_winner_place(Class1::foo_property().as_property())).collect();
+    assert!(elements.iter().all(|element| element.min_width() == 5.0));
+    let given: Vec<_> = elements.iter().map(|element| element.values().state_winner_place(Layoutable::min_width_property().as_property())).collect();
     assert!(given[0].is_some());
     assert!(given.iter().all(|place| *place == given[0]), "one place for all states");
-    assert!(elements.iter().all(|element| element.foo() == "all"));
 }

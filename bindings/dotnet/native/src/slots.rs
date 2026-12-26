@@ -1400,6 +1400,11 @@ pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, pr
 pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, property: *const FerroProperty, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    // What .NET wrote and FerroUI has not heard of goes before it does.
+    if crate::unheard::takes_back(object, property) {
+        return FERRO_OK;
+    }
+    crate::changes::take_first!();
     if property.as_styled::<ManagedObject>().is_some() {
         return clear_object(object, property, told);
     }

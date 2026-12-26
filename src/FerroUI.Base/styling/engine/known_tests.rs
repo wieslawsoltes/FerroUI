@@ -852,7 +852,8 @@ fn classes_that_come_and_go_unseen_are_there_for_the_rules_that_ask_for_them() {
     assert!(turned > 2_000, "{turned} times a rule was on");
 }
 
-/// An element has one activator for each of its rules that ask for more than classes, in the order of the rules, and a list with room for no more.
+/// An element has one activator for each of its rules that ask for more than classes, in the order of the rules, and a list with room for no more. Where a
+/// rule goes, those that stay keep the list they are in.
 #[test]
 fn the_activators_of_an_element_are_those_of_its_rules() {
     let nth = |offset: i32, value: f64| style(Selectors::nth_child(Some(Selectors::of_type_info(None, Class1::TYPE)), 2, offset), &[0], value);
@@ -864,21 +865,21 @@ fn the_activators_of_an_element_are_those_of_its_rules() {
     let now = || {
         element.apply_styling();
         let (activators, room) = element.values().activators();
-        assert_eq!((activators, activators), (room, panel.listener_count()));
-        (activators, element.min_width())
+        assert_eq!(activators, panel.listener_count());
+        (activators, room, element.min_width())
     };
-    assert_eq!(now(), (3, 30.0));
+    assert_eq!(now(), (3, 3, 30.0));
     assert!(root.styles().remove(&rules[1]));
-    assert_eq!(now(), (2, 30.0));
+    assert_eq!(now(), (2, 3, 30.0));
     root.styles().insert(0, &rules[3]);
-    assert_eq!(now(), (3, 30.0));
+    assert_eq!(now(), (3, 3, 30.0));
     assert!(root.styles().remove(&rules[2]));
-    assert_eq!(now(), (2, 10.0));
+    assert_eq!(now(), (2, 3, 10.0));
     // Another place among the children: each rule hears of it.
     panel.insert_child(0, &Class1::new());
     assert_eq!(element.min_width(), 40.0);
     element.classes().add("none asks for it");
     assert_eq!(element.min_width(), 40.0);
     root.styles().clear();
-    assert_eq!(now(), (0, 0.0));
+    assert_eq!(now(), (0, 0, 0.0));
 }

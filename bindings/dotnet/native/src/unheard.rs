@@ -7,7 +7,8 @@
 
 use crate::managed::leaf;
 use crate::managed_object::{Form, ManagedObject};
-use crate::store::own_beside;
+use crate::records::record_of;
+use crate::store::{own_beside, unheard_beside};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::language_binding;
 use ferroui_base::{FerroObject, FerroProperty};
@@ -41,15 +42,16 @@ pub unsafe extern "C" fn ferro_avalonia_slot_current(object: *const FerroObject,
     place.map_or(std::ptr::null_mut(), |property| object.with_value(property, ManagedObject::clone).only_place())
 }
 
-/// Takes the local value of a property away before the property of FerroUI beside it has got its part: false, with nothing done, where that has a local value, of before, or
-/// where [`crate::slots::ferro_avalonia_slot_clear`] has to do it. UI thread only.
-///
-/// # Safety
-/// The addresses are those of an object and a property.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_slot_back(object: *const FerroObject, property: *const FerroProperty) -> bool {
-    let _leaf = leaf();
-    // SAFETY: the caller's; a property lives as long as the program.
-    let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
-    own_beside(property).is_some_and(|own| object.value_priority(own) > BindingPriority::LocalValue && !object.value_is_overridden(own)) && language_binding::take_away(object, property)
+/// Takes the local value of a property away before the property of FerroUI beside it has got its part: false, with nothing done, where that part does not wait or somebody in .NET
+/// hears it, where the property of FerroUI has a value, of before, and where the store has more to look at.
+pub(crate) fn takes_back(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    let Some(record) = record_of(object).filter(|record| record.dirty.get() >> 16 != 0) else { return false };
+    let has_none = |own: &&'static FerroProperty| object.value_priority(own) > BindingPriority::LocalValue && !object.value_is_overridden(own);
+    let waiting = || unheard_beside(object, property).filter(|own| own.id() == record.dirty.get() >> 16);
+    let is_back = !record.is_watched(property.id()) && waiting().filter(has_none).is_some() && language_binding::take_away(object, property);
+    if is_back {
+        // SAFETY: the record is that of the object. What the value has an effect on is noted since it came.
+        unsafe { crate::shared::slots::changed(object, record, 0) };
+    }
+    is_back
 }

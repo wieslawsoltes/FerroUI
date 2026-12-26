@@ -278,7 +278,13 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Bindings.DotNet.KnownPlaces.without_the_hold_it_is_of_another_one" "Bindings/DotNet" "bindings/dotnet/native/src/known.rs" "L10-L69" "Counterexample: without that the object of .NET for one that is gone is found for the next one at its place.",
   LawEntry.mk "FerroLean.Bindings.DotNet.ListsLooked.nobody_is_lost" "Bindings/DotNet" "bindings/dotnet/native/src/managed_collected.rs" "L72-L118" "In whatever order elements come and .NET looks at a list, each element is as often in a list or given back as it came.",
   LawEntry.mk "FerroLean.Bindings.DotNet.ListsLooked.given_back_once" "Bindings/DotNet" "bindings/dotnet/native/src/managed_collected.rs" "L72-L118" "An element that came once is given back to FerroUI once at most, and is in no list after that.",
-  LawEntry.mk "FerroLean.Bindings.DotNet.ListsLooked.without_what_came_meanwhile_one_is_lost" "Bindings/DotNet" "bindings/dotnet/native/src/managed_collected.rs" "L72-L118" "Counterexample: a list that is only what the look left of it loses the element that came during the look."
+  LawEntry.mk "FerroLean.Bindings.DotNet.ListsLooked.without_what_came_meanwhile_one_is_lost" "Bindings/DotNet" "bindings/dotnet/native/src/managed_collected.rs" "L72-L118" "Counterexample: a list that is only what the look left of it loses the element that came during the look.",
+  LawEntry.mk "FerroLean.Bindings.DotNet.ToldInOneList.told_as_by_the_original" "Bindings/DotNet" "bindings/dotnet/native/src/heirs.rs" "L1-L423" "Those who inherit a value are told in one list, the same ones and in the same order as by the original, whatever handlers do.",
+  LawEntry.mk "FerroLean.Bindings.DotNet.ToldInOneList.all_in_one_call" "Bindings/DotNet" "bindings/dotnet/native/src/heirs.rs" "L1-L423" "Where no handler changes who has a value of its own, one call tells all who have none.",
+  LawEntry.mk "FerroLean.Bindings.DotNet.ToldInOneList.a_list_that_goes_on_tells_too_many" "Bindings/DotNet" "bindings/dotnet/native/src/heirs.rs" "L1-L423" "Counterexample: a list that did not end after such a handler would tell one that has a value of its own by then.",
+  LawEntry.mk "FerroLean.Bindings.DotNet.UnheardWrites.quiet_and_told_end_alike" "Bindings/DotNet" "bindings/dotnet/native/src/unheard.rs" "L1-L55" "A value that is written without a change that is told leaves both properties as one that is told, once FerroUI looks.",
+  LawEntry.mk "FerroLean.Bindings.DotNet.UnheardWrites.what_came_and_went_is_gone" "Bindings/DotNet" "bindings/dotnet/native/src/unheard.rs" "L1-L55" "An object that came and went before FerroUI looked leaves nothing behind.",
+  LawEntry.mk "FerroLean.Bindings.DotNet.UnheardWrites.a_no_changes_nothing" "Bindings/DotNet" "bindings/dotnet/native/src/unheard.rs" "L1-L55" "Where the short way says no it did nothing, and the write that is told does it."
 ]
 
 end FerroLean.Registry.Tooling

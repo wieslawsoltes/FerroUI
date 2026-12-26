@@ -238,7 +238,8 @@ class Writer:
 
     def __init__(self, bridge, source: str, elsewhere: set, structs: str):
         self.bridge, self.text, self.elsewhere = bridge, Text(source), elsewhere
-        # What a struct .NET reads itself answers with one of its fields.
+        # What a struct .NET reads itself answers with one of its fields, and what one of its methods asks another one for.
+        self.methods = set(re.findall(r"\bpub fn (\w+)\(&self, ", source))
         self.getters = set(re.findall(r"\bpub fn (\w+)\(&self\) -> \w+ \{\s+self\.\1\s+\}", structs))
         self.properties = set(re.findall(r"\bpub (?:unsafe )?fn (\w+)\((?:&self)?\) ->", source))
         self.functions = {name: returned for name, taken, returned in re.findall(r'pub (?:unsafe )?extern "C" fn (ferro_\w+)\(([^)]*)\)(?: -> ([^{;]+?))? \{', "\n".join(bridge.rust_sources())) for returned in [returned if not taken.strip() else ""]}
@@ -610,6 +611,8 @@ class Writer:
             return f"{said(WHOLE)}.Length", WHOLE
         if name in self.getters and not values:
             return f"{said(WHOLE)}.{self.bridge.pascal(name)}", WHOLE
+        if value == ("name", ["self"]) and name in self.methods:
+            return f"{self.bridge.pascal(name)}({', '.join(self.said(one)[0] for one in values)})", WHOLE
         return self.text.fail(f"{name} is a method the bridge does not know")
 
 

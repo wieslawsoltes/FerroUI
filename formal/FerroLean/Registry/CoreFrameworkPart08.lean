@@ -86,7 +86,10 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIBase.ChildOrder.the_child_at_its_number_is_the_same_one" "coreFramework" "src/FerroUI.Base/rendering/composition/server/child_order.rs" "L72-L129" "The child visual at the number one is given after its list was read again is the same one.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.ChildOrder.each_child_that_stays_has_its_number_or_is_moved" "coreFramework" "src/FerroUI.Base/rendering/composition/server/child_order.rs" "L72-L129" "Each child visual that is in both lists has its number or is told as moved.",
   LawEntry.mk "FerroLean.Src.FerroUIBase.WaitingWords.found_in_one_of_two_words" "coreFramework" "src/FerroUI.Base/threading/dispatcher_priority_queue.rs" "L1-L40" "Who reads the word of the turns without an item and then that of the items finds the highest priority that waits, whatever FerroUI does between the two.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.WaitingWords.emptied_first_it_is_missed" "coreFramework" "src/FerroUI.Base/threading/dispatcher_priority_queue.rs" "L1-L40" "Counterexample: where the first word is emptied before the second one has its priorities, a reader between the two misses them."
+  LawEntry.mk "FerroLean.Src.FerroUIBase.WaitingWords.emptied_first_it_is_missed" "coreFramework" "src/FerroUI.Base/threading/dispatcher_priority_queue.rs" "L1-L40" "Counterexample: where the first word is emptied before the second one has its priorities, a reader between the two misses them.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.FollowedVisuals.all_that_is_followed_is_known" "coreFramework" "src/FerroUI.Base/rendering/composition/adorners.rs" "L1-L114" "Whatever adorners come and go, every visual that is followed is among those an update pass asks about.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.FollowedVisuals.what_is_followed_is_placed_again" "coreFramework" "src/FerroUI.Base/rendering/composition/adorners.rs" "L1-L114" "A frame in which something moved a visual that is followed places its adorner at its end.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.FollowedVisuals.without_adorners_nothing_moves" "coreFramework" "src/FerroUI.Base/rendering/composition/adorners.rs" "L1-L114" "Without an adorner a pass asks for nothing."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart08

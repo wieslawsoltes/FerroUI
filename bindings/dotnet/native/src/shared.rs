@@ -39,6 +39,14 @@ impl Record {
         self.watch.load(Ordering::Relaxed) >> (id & 63) & u64::from(self.watch_high.load(Ordering::Relaxed) >> (id >> 6 & 31)) & 1 != 0
     }
 
+    /// Whether the property of FerroUI with the number `own`, beside one of .NET, may get its value when FerroUI looks: nobody there hears it at once, and that of no
+    /// other one waits. A record has room for one.
+    #[inline]
+    pub fn waits_for(&self, own: u32) -> bool {
+        let other: u32 = self.dirty.get() >> 16;
+        !self.is_watched(own) && (other == 0 || other == own)
+    }
+
     /// Whether FerroUI tells .NET what happens to the object.
     #[inline]
     pub fn is_known(&self) -> bool {

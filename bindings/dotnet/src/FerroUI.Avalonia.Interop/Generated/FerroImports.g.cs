@@ -4612,14 +4612,6 @@ public static unsafe partial class FerroImports
     [SuppressGCTransition]
     public static partial FerroObjectForm* SlotCurrent(void* @object, void* property);
 
-    /// <summary>Takes the local value of a property away before the property of FerroUI beside it has got
-    /// its part: false, with nothing done, where that has a local value, of before, or where
-    /// <c>crate::slots::ferro_avalonia_slot_clear</c> has to do it. UI thread only.</summary>
-    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_slot_back")]
-    [SuppressGCTransition]
-    [return: MarshalAs(UnmanagedType.U1)]
-    public static partial bool SlotBack(void* @object, void* property);
-
     /// <summary>The list of this thread, for the life of the process. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_changes")]
     public static partial Changes* Changes();

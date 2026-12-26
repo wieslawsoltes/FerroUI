@@ -4,6 +4,7 @@ using System.Threading;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Calendar = Avalonia.Controls.Calendar;
 
 namespace FerroUI.Avalonia.Tests;
 

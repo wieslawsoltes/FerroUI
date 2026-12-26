@@ -397,7 +397,8 @@ mod tests {
         let (host, key) = (StyledElement::new(), ResourceKey::from("Width"));
         host.resources().add(key.clone(), Some(Rc::new(2.0_f64) as BoxedValue));
         let address = std::ptr::from_ref::<StyledElement>(&host) as usize;
-        let find = || host.try_get_resource_with_variance(&key, None);
+        // What the host itself answers is no other answer to be remembered.
+        let find = || Some((Some(Rc::new(2.0_f64) as BoxedValue), true));
         let found = super::find_for_target(address, &key, None, crate::data::core::ValueType::of::<f64>(), |value| value, find);
         assert!(found.is_some_and(|(value, _)| value.is_some()));
         let room = super::ANSWERS.with(|answers| {

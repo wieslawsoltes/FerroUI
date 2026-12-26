@@ -1,2 +1,5 @@
 {
+  "The pages of a navigation page are those FerroUI has on its stack, read when somebody goes through them, and no list that has them too.": [
+    "Avalonia.Controls.NavigationPage.Pages"
+  ]
 }

@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 7915,
+    "lines": 7923,
     "imports": 0,
     "unsafe": 79
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4740,
+      "lines": 4748,
       "imports": 0,
       "unsafe": 48
     },
@@ -225,6 +225,19 @@
         "unsafe": 80
       },
       "because": "A walk down a tree gives FerroUI its way, so that one call makes the objects of the parts that come next on it."
+    },
+    {
+      "was": {
+        "lines": 7915,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "is": {
+        "lines": 7923,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "because": "First and current objects of a property are written without a change that is told, in C# beside the write that replaces one."
     }
   ]
 }

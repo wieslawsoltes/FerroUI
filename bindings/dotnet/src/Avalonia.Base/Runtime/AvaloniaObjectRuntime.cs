@@ -260,22 +260,31 @@ namespace Avalonia
             return true;
         }
 
-        /// <summary>Puts another object into the place of the one a slot has.</summary>
-        private bool Replaces<T>(StyledProperty<T> property, T old, T value, int at, long answer)
+        /// <summary>Puts another object into the place of the one a slot has; and where nobody hears of it at once, the first one of a property, or another current one (<c>unheard.rs</c>).</summary>
+        private bool Replaces<T>(StyledProperty<T> property, T old, T value, int at, long answer, bool isCurrent = false)
         {
-            if (at < 0 || value is null || property.IsElement) return false;
             var record = (FerroRecord*)_record;
-            // The color of a brush that is one for good, or a text, waits beside it for the property of FerroUI until FerroUI looks at what changed (`Place` in
-            // `managed_object.rs`), unless somebody there hears that at once. A record has room for one property.
-            bool waits = (answer & 1L << 37) != 0 && !record->IsWatched(property.Place.OwnId) && (record->Dirty >> 16 is var other && (other == 0 || other == property.Place.OwnId));
+            // The color of a brush that is one for good, or a text, waits beside it (`Place` in `managed_object.rs`) until FerroUI looks at what changed, unless somebody there hears it at once.
+            bool waits = (answer & 1L << 37) != 0 && record->WaitsFor(property.Place.OwnId);
+            if (value is null || property.IsElement || at < 0 && (!waits || AvaloniaProperty.IsTold(answer) || record->IsHeard(property.Slot.Id))) return false;
             var text = typeof(T) == typeof(string) && waits ? Unsafe.As<T, string>(ref value) : null;
-            if (text != null && !FerroChanges.HasRoom(text.Length) || FerroSlots.PlaceAt(_address, at, property.Slot.Id) is var place && place == null) return false;
+            var place = at >= 0 ? FerroSlots.PlaceAt(_address, at, property.Slot.Id) : isCurrent ? FerroImports.SlotCurrent(There, property.Slot.Address) : null;
+            if (text != null && !FerroChanges.HasRoom(text.Length) || place == null && (at >= 0 || isCurrent)) return false;
             ulong beside = text != null ? FerroChanges.Text(text) : waits && value is ISolidColorBrush brush and not AvaloniaObject ? 1UL << 32 | Media.NativeMedia.Known(brush) : 0;
-            if (!_held.Replace(place, value, WeakHandle, beside)) return false;
+            var form = place == null && beside != 0 ? KeepValue(value) : default;
+            if (at < 0 && beside == 0 || (place != null ? !_held.Replace(place, value, WeakHandle, beside) : !FerroImports.SlotFirst(There, property.Slot.Address, &form, beside))) return false;
             FerroSlots.Changed(_address, record, (uint)answer & 0xff | (beside != 0 ? property.Place.OwnId << 16 : 0));
             if (property.NeedsSync && beside == 0) SyncPropertyToFerro(property, old, value);
-            Tell(property, old, value, answer);
+            if (at >= 0) Tell(property, old, value, answer);
             return true;
+        }
+
+        /// <summary>Gives a property its current value: in the place of the one before where nobody hears it.</summary>
+        internal void WriteCurrent<T>(StyledProperty<T> property, T value)
+        {
+            var record = (FerroRecord*)_record;
+            if (!StyledProperty<T>.HasObjects || record == null || record->IsWatched(property.Slot.Id) || property.AnswerFor(this, record->Class) is not (>= 0 and var answer)
+                || FerroSlots.SlotOf(_address, property.Slot.Id) >= 0 || !Replaces(property, value, value, -1, answer, true)) WriteInFerro(property, value, how: 1);
         }
 
         private void Tell<T>(StyledProperty<T> property, T old, T value, long answer)
@@ -819,12 +828,11 @@ namespace Avalonia.PropertyStore
             return new(owner, property, number, kept);
         }
 
-        public void SetCurrentValue<T>(StyledProperty<T> property, T value) => owner.WriteInFerro(property, value, how: 1);
+        public void SetCurrentValue<T>(StyledProperty<T> property, T value) => owner.WriteCurrent(property, value);
 
         public void ClearValue(AvaloniaProperty property)
         {
             if (property.IsDirect) return;
-            FerroChanges.TakeIfPending();
             ulong* told = stackalloc ulong[AvaloniaObject.ToldNumbers];
             owner.Answered(property, FerroImports.SlotClear(owner.There, property.Slot.Address, told), told);
             FerroFreed.Take();

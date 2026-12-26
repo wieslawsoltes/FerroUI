@@ -945,7 +945,7 @@
         "values-on-any-thread"
       ],
       "rs_files": 1864,
-      "source_lines": 546276,
+      "source_lines": 546310,
       "public_type_count": 2580,
       "public_fn_count": 5536,
       "sample_types": [
@@ -2235,7 +2235,7 @@
         "text-menu"
       ],
       "rs_files": 1251,
-      "source_lines": 452486,
+      "source_lines": 452493,
       "public_type_count": 1157,
       "public_fn_count": 5004,
       "sample_types": [
@@ -12373,5 +12373,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "34e1cad93303be1a"
+  "catalog_fingerprint": "4f52554ba888180c"
 }
