@@ -11836,3 +11836,8 @@ are in. The entries lie on the stack of their builds, so the list has no block, 
 found." with its line and position, where it ended with a full stack before (`DEVIATIONS.md`).
 Counted (M3, as it ships, the least of three to six runs in turns, before and after): 1,000 resources built 1,114,199 and 1,104,572 instructions, 1,000 built ones looked up 225,916 and 225,922, the first window of Fluent, Simple and WinUI
 inside the scatter of the runs, with the same blocks.
+
+**An application keeps no answer that is one of the moment.** It keeps what it found for a key, for types, for texts and for converted values. While its own resource is built, a look-up of the same key finds the one of its theme, and that answer
+was kept first and won from then on: a control theme that an application bases on the one of its theme under the same key was right at the first question and the one of the theme at each later one. The counter of the shared look-ups moves when
+an answer is one of the moment, also for a resource that is made anew for each question. The application asks it before and after a look-up and keeps the answer only if it did not move.
+Counted the same way: 1,000 resources built 1,104,572 and 1,100,175 instructions, 1,000 built ones looked up 225,922 and 225,922, the first windows inside the scatter of the runs.
