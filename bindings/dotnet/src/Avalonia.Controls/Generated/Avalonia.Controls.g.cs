@@ -1057,7 +1057,7 @@ namespace Avalonia.Controls
         internal double _transparent_level;
         internal double _blur_level;
         internal double _acrylic_blur_level;
-        public AcrylicPlatformCompensationLevels(double transparent, double blurred, double acrylic) { global::Avalonia.Controls.AcrylicPlatformCompensationLevels __result; FerroAbi.Check(FerroAbi.ferro_acrylic_platform_compensation_levels_new_by_value(transparent, blurred, acrylic, &__result)); this = __result; }
+        public AcrylicPlatformCompensationLevels(double transparent, double blurred, double acrylic) { this._transparent_level = transparent; this._blur_level = blurred; this._acrylic_blur_level = acrylic; }
         public double TransparentLevel { get => _transparent_level; }
         public double BlurLevel { get => _blur_level; }
         public double AcrylicBlurLevel { get => _acrylic_blur_level; }
@@ -2214,14 +2214,12 @@ namespace Avalonia.Controls
     {
         internal readonly double _value;
         internal readonly global::Avalonia.Controls.FlexBasisKind _kind;
-        public FlexBasis(double value) { global::Avalonia.Controls.FlexBasis __result; FerroAbi.Check(FerroAbi.ferro_flex_basis_absolute_by_value(value, &__result)); this = __result; }
+        public FlexBasis(double value) { if (value < 0.0 || double.IsNaN(value) || double.IsInfinity(value)) { { global::Avalonia.Controls.FlexBasis __result; FerroAbi.Check(FerroAbi.ferro_flex_basis_absolute_by_value(value, &__result)); this = __result; } return; } this._value = value; this._kind = global::Avalonia.Controls.FlexBasisKind.Absolute; return; }
         public FlexBasis(double value, global::Avalonia.Controls.FlexBasisKind kind) { this._value = value; this._kind = kind; }
-        private static readonly global::Avalonia.Controls.FlexBasis s_auto = ReadAuto();
-        private static global::Avalonia.Controls.FlexBasis ReadAuto() { global::Avalonia.Controls.FlexBasis __result; FerroAbi.Check(FerroAbi.ferro_flex_basis_auto_by_value(&__result)); return __result; }
-        public static global::Avalonia.Controls.FlexBasis Auto { get => s_auto; }
-        public bool IsAbsolute { get { byte __result; fixed (global::Avalonia.Controls.FlexBasis* __self = &this) FerroAbi.Check(FerroAbi.ferro_flex_basis_is_absolute_by_value(__self, &__result)); return __result != 0; } }
-        public bool IsAuto { get { byte __result; fixed (global::Avalonia.Controls.FlexBasis* __self = &this) FerroAbi.Check(FerroAbi.ferro_flex_basis_is_auto_by_value(__self, &__result)); return __result != 0; } }
-        public bool IsRelative { get { byte __result; fixed (global::Avalonia.Controls.FlexBasis* __self = &this) FerroAbi.Check(FerroAbi.ferro_flex_basis_is_relative_by_value(__self, &__result)); return __result != 0; } }
+        public static global::Avalonia.Controls.FlexBasis Auto { get => new global::Avalonia.Controls.FlexBasis(0.0, global::Avalonia.Controls.FlexBasisKind.Auto); }
+        public bool IsAbsolute { get => _kind == global::Avalonia.Controls.FlexBasisKind.Absolute; }
+        public bool IsAuto { get => _kind == global::Avalonia.Controls.FlexBasisKind.Auto; }
+        public bool IsRelative { get => _kind == global::Avalonia.Controls.FlexBasisKind.Relative; }
         public global::Avalonia.Controls.FlexBasisKind Kind { get => _kind; }
         public double Value { get => _value; }
         public bool Equals(global::Avalonia.Controls.FlexBasis other) { var other_0 = other; byte __result; fixed (global::Avalonia.Controls.FlexBasis* __self = &this) FerroAbi.Check(FerroAbi.ferro_flex_basis_value_equals_by_value(__self, &other_0, &__result)); return __result != 0; }
@@ -2339,15 +2337,15 @@ namespace Avalonia.Controls
     {
         internal int _type;
         internal double _value;
-        public GridLength(double value) { global::Avalonia.Controls.GridLength __result; FerroAbi.Check(FerroAbi.ferro_grid_length_from_pixels_by_value(value, &__result)); this = __result; }
-        public GridLength(double value, global::Avalonia.Controls.GridUnitType type) { global::Avalonia.Controls.GridLength __result; FerroAbi.CheckArgument(FerroAbi.ferro_grid_length_new_by_value(value, (int)type, &__result)); this = __result; }
+        public GridLength(double value) { if (value < 0.0 || double.IsNaN(value) || double.IsInfinity(value)) { { global::Avalonia.Controls.GridLength __result; FerroAbi.Check(FerroAbi.ferro_grid_length_from_pixels_by_value(value, &__result)); this = __result; } return; } this._type = (int)global::Avalonia.Controls.GridUnitType.Pixel; this._value = value; return; }
+        public GridLength(double value, global::Avalonia.Controls.GridUnitType type) { if ((uint)type > 2u) { { global::Avalonia.Controls.GridLength __result; FerroAbi.CheckArgument(FerroAbi.ferro_grid_length_new_by_value(value, (int)type, &__result)); this = __result; } return; } if (value < 0.0 || double.IsNaN(value) || double.IsInfinity(value)) { { global::Avalonia.Controls.GridLength __result; FerroAbi.CheckArgument(FerroAbi.ferro_grid_length_new_by_value(value, (int)type, &__result)); this = __result; } return; } this._type = (int)type; this._value = value; return; }
         private static readonly global::Avalonia.Controls.GridLength s_auto = ReadAuto();
         private static global::Avalonia.Controls.GridLength ReadAuto() { global::Avalonia.Controls.GridLength __result; FerroAbi.Check(FerroAbi.ferro_grid_length_auto_by_value(&__result)); return __result; }
         public static global::Avalonia.Controls.GridLength Auto { get => s_auto; }
-        public global::Avalonia.Controls.GridUnitType GridUnitType { get { int __result; fixed (global::Avalonia.Controls.GridLength* __self = &this) FerroAbi.Check(FerroAbi.ferro_grid_length_grid_unit_type_by_value(__self, &__result)); return (global::Avalonia.Controls.GridUnitType)__result; } }
-        public bool IsAbsolute { get { byte __result; fixed (global::Avalonia.Controls.GridLength* __self = &this) FerroAbi.Check(FerroAbi.ferro_grid_length_is_absolute_by_value(__self, &__result)); return __result != 0; } }
-        public bool IsAuto { get { byte __result; fixed (global::Avalonia.Controls.GridLength* __self = &this) FerroAbi.Check(FerroAbi.ferro_grid_length_is_auto_by_value(__self, &__result)); return __result != 0; } }
-        public bool IsStar { get { byte __result; fixed (global::Avalonia.Controls.GridLength* __self = &this) FerroAbi.Check(FerroAbi.ferro_grid_length_is_star_by_value(__self, &__result)); return __result != 0; } }
+        public global::Avalonia.Controls.GridUnitType GridUnitType { get => (global::Avalonia.Controls.GridUnitType)_type; }
+        public bool IsAbsolute { get => (global::Avalonia.Controls.GridUnitType)_type == global::Avalonia.Controls.GridUnitType.Pixel; }
+        public bool IsAuto { get => (global::Avalonia.Controls.GridUnitType)_type == global::Avalonia.Controls.GridUnitType.Auto; }
+        public bool IsStar { get => (global::Avalonia.Controls.GridUnitType)_type == global::Avalonia.Controls.GridUnitType.Star; }
         private static readonly global::Avalonia.Controls.GridLength s_star = ReadStar();
         private static global::Avalonia.Controls.GridLength ReadStar() { global::Avalonia.Controls.GridLength __result; FerroAbi.Check(FerroAbi.ferro_grid_length_star_by_value(&__result)); return __result; }
         public static global::Avalonia.Controls.GridLength Star { get => s_star; }

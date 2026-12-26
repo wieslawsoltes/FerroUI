@@ -4048,11 +4048,16 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_key")]
     public static partial int VariantKey(int number, KeyForm* key);
 
-    /// <summary>The variant an element or the application has now, 0 for none. It calls nothing of .NET. UI
-    /// thread only.</summary>
+    /// <summary>The variant an element or the application has now, 0 for none, and -1 where
+    /// <c>ferro_avalonia_variant_find</c> has to look. It calls nothing of .NET. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_of")]
     [SuppressGCTransition]
     public static partial int VariantOf(void* @object);
+
+    /// <summary>The same where the variant has no number yet, or .NET has to say whether it is equal to one
+    /// that has. The leaf knows it from then on, where it is a new one. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_variant_find")]
+    public static partial int VariantFind(void* @object);
 
     /// <summary>Asks for a variant for an element and what is in it, or for the application; 0 for the one
     /// around it. UI thread only.</summary>
@@ -5378,6 +5383,16 @@ public static unsafe class FerroCalls
     {
         FerroElementBridge.Enter();
         long result = FerroImports.Follow(@object, property, what, priority, expression);
+        FerroElementBridge.Leave();
+        return result;
+    }
+
+    /// <summary>The same where the variant has no number yet, or .NET has to say whether it is equal to one
+    /// that has. The leaf knows it from then on, where it is a new one. UI thread only.</summary>
+    public static int VariantFind(void* @object)
+    {
+        FerroElementBridge.Enter();
+        int result = FerroImports.VariantFind(@object);
         FerroElementBridge.Leave();
         return result;
     }
