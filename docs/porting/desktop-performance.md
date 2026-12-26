@@ -11901,7 +11901,13 @@ What was left of section 9.r8-controls-4 for the character at a point.
   where the distance is further from the edges of the glyph and from the middle of its character than two ways to add up the advances can be from each other, and the walk of before is made otherwise: on an edge or a middle to
   the last bit, among the last three glyphs of a run, and in a text with a negative advance.
 
-Not counted yet.
+| Instructions (M3, built as it ships, medians of three turns) | main | before | after |
+|---|---:|---:|---:|
+| the character at a point | 1,318 | 963 | 853 |
+| at a point of a line of 4,800 pixels | 4,331 | 3,689 | 2,855 |
+| the place of a character | 5,934 | 2,604 | 2,596 |
+
+The turns are equal to the instruction but for the last row (0.2 %). Called from .NET, in three turns with other steps beside it, the character at a point takes 44 ns; before it took 82, and 66 with the official packages.
 
 Test: `a_distance_finds_the_character_that_one_addition_after_the_other_finds` (random runs in both directions, with their edges and middles, beside the walk that defines the hit; it counts those that are found by that walk).
 
