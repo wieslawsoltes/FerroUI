@@ -12254,6 +12254,32 @@ Nothing in the product raises the clock or the class of its threads for this. It
 One frame is slow on both sides and at the same place: number 422 of the scene takes `main` 12.3 ms of the UI thread, where its frames take 5.3, and about 9.3 here, where they take 2.4. The word that changes in a paragraph goes from its end back to its
 beginning there, so two parts of the text change at once, and `shape_edited` looks for one.
 
+### 9.r8-frame-13 Children that stay are told nothing when another one goes elsewhere
+
+Where the children of a visual, or their order, had changed, the list of its composition children was cleared and each of them was put in again. Each one lost its parent and got it back, and with it all that is below lost the window and
+got it back: so all of them were written into the batch, read by the render thread and gone through by the next update pass, for a list in which one child is at another place. With 32 children or more, which have an index for the hit
+tests, each one that was put in again also numbered all the others again.
+
+`CompositionVisualCollection::set_all` takes the whole list. While the children are the ones there are, no list is made. Else those who left are told so, the list is put in place of the one before, and those who came get
+their parent, after another visual that showed them let them go: the order in the batch is the one it had. A child that stays is told nothing, wherever it goes in the list, and the index of the hit tests is numbered once.
+
+The render thread compares the list it reads with the one it had, to know which children stay in the order they had and which moved (sections 9.136 and 9.r8-frame-2). Each comparison made a hash table of all that stood between the
+first and the last changed place. The two lists are read side by side now (`side_by_side` in `child_order.rs`): where they go on with different children, the next one of each list says whether another one was put there, one was taken away, or
+one stands in the place of another, and a child that was taken from one place and put at another has moved. No fewer can have moved: at the first of its two places a child that moved stands on the other side of the next one, which stays;
+where two do so at the same place, they stand on the other side of each other too. A place that is nothing of this ends the reading, and a table is made as before.
+
+The next frame draws what a child that moved and one that it passed both cover. The pairs are two numbers of the list each, and no longer two references for each child. A list that is read before the update pass has looked at them draws the
+one that moved again as a whole, since the numbers are those of the list before.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `children_that_are_put_at_once_are_shown_as_those_of_a_list_that_is_filled_again` runs 40 histories of 40 frames twice, with this and with a list that is cleared and filled again: the drawings, the places that are drawn again and the
+children on the render thread are the same, with an opacity, a clip and an adorner below each child, and what is sent is a part of what was sent, in its order. `child_visuals_that_stay_are_not_sent_again_when_another_one_goes_to_another_place`
+counts what is sent for 4 and for 40 children. `many_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are` has so many children that they have an index. `lists_that_are_read_side_by_side_say_the_same_as_a_table`
+compares 5,000 lists with other orders, new and missing children.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
+
 ### 9.r8-frame-14 A question about a visual clones nothing
 
 The passes of a frame ask many things of each visual they come to: whether it has an effect, a mask, a clip, a cache, an adorner, a parent. Such a property is an optional handle, and its read gives a clone of it. In 65 places the clone was made
@@ -12316,6 +12342,98 @@ They are level: the middles differ by 0.0 to 0.2 %, and one program differs from
 Tests: `a_question_says_what_the_read_of_the_property_finds` sets and clears each of the properties, `the_walk_of_the_tree_clones_no_handle_of_a_visual_to_look_at_it` counts the handles while the walk is at a visual,
 `a_change_is_told_to_each_of_ten_thousand_visuals_above_it` runs on a stack of the size the render thread has,
 `the_visual_that_is_drawn_is_known_without_a_handle_of_it` holds for one drawn inside another and for a drawing that ends with a panic, `what_is_drawn_in_another_way_covers_nothing` for each way a visual or its parent can be drawn.
+
+### 9.r8-frame-15 An adorner follows a place
+
+The render thread shows an adorner where the visual it adorns is, so that the border of the focus stays on a control that is scrolled or animated there. For that the adorned visual had to have a composition visual, and its parent got one too. In most controls nothing
+else needs one: the visual that clips a few drawings to its bounds is an item of the visual that shows it (section 9.115). The first focus of a control therefore made two composition visuals with all they hold on both threads, took the drawings of the control out of
+the list they were in, and from then on each frame visited them.
+
+**The place.** An adorner is given the composition visual that shows the adorned visual, and where that is in it: `AdornedPlace::Within`, the corner, and the rectangle to which the visuals between the two cut it, which have no composition visual either.
+`AdornedPlace::Itself` is the visual itself, where the adorned one has a composition visual for another reason, and `AdornedPlace::Nowhere` hides the adorner of a visual that left its tree. The render thread puts the place before the transforms it follows, and the cut
+after the clips of the visuals above. What moves by itself on the render thread, an animation or a scrolled page, has a composition visual, and the adorner moves with it there as before.
+
+**What changes the place.** `Adorners` of the renderer has the adorners with what they follow. An update pass that looks at a visual asks whether it came or left as an adorned one, or whether it moved or cut something else and places are told through it, which the
+marks of section 9.41 say. A visual that gets a composition visual asks the same. If one did, the places are found again at the end of the passes of the frame, and only another place is sent. A frame without an adorner asks whether there is one.
+
+`Visual::adorn` says whom an adorner follows, in place of the property of its composition visual, and shows the adorner there at once. A visual that leaves its tree is looked at when it says so, as no pass comes to it. `CompositionVisual::adorned_visual` of such an adorner still gives the composition visual of the adorned visual, and makes it for whoever asks.
+
+**The layer of the adorners** was taken to be at the corner of the composition visual that holds it. It is where its manager is, and a manager without a composition visual may be anywhere in one: the adorners of such a layer were shown and cut as far off as the manager is
+from the corner. Both are told from the layer now.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `an_adorner_follows_a_visual_that_has_no_composition_visual` moves what is above the adorned visual, gives it a composition visual, asks for that of the adorned one, and takes it out of the tree and back. `adorners_in_any_history_are_where_the_visuals_are_that_they_follow`
+compares the picture of 2 x 9 x 40 random histories, with layers, clips, moves and children that leave and come back, with one that is painted from the visual tree.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
+
+### 9.r8-frame-16 What was read back is listed for those who read the list
+
+`ReadbackIndices` lists which readbacks the latest revisions wrote (section 9.49), so that the index of the hit tests of a visual with many children reads the children that changed and no others. It listed up to 4 096 entries of 16
+bytes, whether there was an index or not. Every program that ran long enough held 64 KB for it on the render thread, and each time the list had doubled was a block that an operation seemed to leave behind.
+
+Each index is a reader of the list now (`ReadbackIndices::reader`). It says up to which revision it heard. The render thread drops what all of them heard before it writes the next revision, and lists nothing where there is no reader, which
+is a window in which no visual has 32 children with composition visuals of their own, or where no hit test came yet. An index that hears in each frame, as with a pointer that moves, finds its frame there and nothing older. The list ends
+with its readers: they are counted by reference, and nobody has to sign off.
+
+A reader that sleeps while others change is behind by more and more. The list is never longer than the compositor has objects, each readback being that of an object: a reader whose revision has left it has more entries behind it than there
+are readbacks, and is told that the list does not know. It then reads each readback it follows, as before. What was written while nobody read is answered in the same way.
+
+An index is made by reading every child, and hears from that revision on. It read every child once more at its first question, since it began at revision 0.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `what_was_written_is_kept_for_those_who_did_not_hear_of_it` has two readers of different habits, one that leaves and one that comes after revisions that were not listed. `the_list_of_written_readbacks_is_as_long_as_what_was_not_heard_of`
+goes through 400 frames of 20 children that move, with an index and without. `a_reader_that_sleeps_through_many_frames_misses_no_readback` sleeps through 600. `a_hit_test_index_that_hears_the_written_children_finds_what_one_that_reads_every_child_finds`
+compares random histories, as before. `a_child_that_changes_among_many_does_not_have_the_index_read_the_other_children` expects no second reading after the index is made, where it expected one.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
+
+### 9.r8-frame-17 One child that shows something else is listed and sent alone
+
+A composition visual shows what is below its visual down to the next composition visuals: the drawings of the visuals between, and those composition visuals (section 9.42). Of a long panel in which a
+child came, left or showed something else, that child alone is listed again (section 9.134), but only while drawings were all that changed. Where a visual got a composition visual of its own, as one does at its first focus, its first
+opacity or its first animation, or where one with a composition visual came or left, the whole of the panel was looked at, two lists were made, and the render thread read all of the second one: the work of one control in one of 80 rows
+was that of all rows.
+
+**The UI thread.** A visual that gets a composition visual is noted by the visual that shows it (`note_shown_apart`), as is one that leaves with it (`note_child_visual_left`). `list_noted_children` lists the noted children, and what
+they show takes the place of all that stands between the entries of the neighbours that stay: a range of the drawings and one of the composition visuals (`ReplacedEntries`). An entry before or after is looked for once along the list,
+however many children are noted. The shadow of a child is an entry just before it and goes with it. Children that change places below a visual without a composition visual, or get another Z index there, are noted when they say so, and not in the next pass:
+between the two something may ask for a composition visual, for which the list is made between its neighbours as they are. The whole list is made again where children have a Z index, where the notes are more than half of the children, and where a list has no
+drawings and few children.
+
+**The batch.** `ServerListProxyHelper`, the list of every collection of composition objects, wrote all of its items for any change. It keeps how many items at its start and at its end are those the render thread has, and writes these two numbers and the
+items between. `CompositionVisualCollection::replace_ranges` has the order of section 9.r8-frame-13: those who left, the list, those who came.
+
+**The render thread.** `ServerList` puts the items into the range. The visuals as the walks have them, the table of their bounds (section 9.48) and the order that says who was painted before whom (section 9.136) are changed in that range alone. A child after it gets
+another number, and the bounds of 64 children are united again where one of them is another one.
+
+A debug build makes the whole list after each of these and compares the two.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `composition_work_of_a_child_that_gets_a_visual_of_its_own_is_its_own` counts the visuals that are looked at and the items that are written where one of 100 children gets a composition visual, leaves with it and comes back, with drawings around it and
+with composition visuals around it. `many_children_that_get_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are` runs random histories in which visuals are asked for a composition visual between two frames.
+`a_list_that_is_changed_child_by_child_is_the_one_the_render_thread_has` changes a list up to five times before a batch, 500 times. `lists_that_are_read_side_by_side_say_the_same_as_a_table` leaves out any part of what is the same at both ends.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
+
+### 9.r8-frame-18 What is not in the place that changed is asked for once
+
+**Between child visuals.** A composition visual paints its drawings and its child visuals in one order (section 9.42). A frame walks the child visuals that meet the place that changed, and leaves the others out by the table of their bounds (section 9.48). The
+drawings between those that are left were looked through child by child: for each child a range of one or two drawings, a transform and a clip that were made for it, and the question whether they are seen. Nothing is drawn between two children that are left. All
+drawings that stand before them are one range now, and the bounds that are kept of 64 drawings and of 4,096 (section 9.90) answer for them together.
+
+**A tick without a change.** While something may still come the render thread ticks with the display, and most of those ticks find nothing. Such a tick walked the tree of each window as far as its root, set up a list for the batches that wait and copied the list
+of the windows twice. It counts the batches now, and a tree is walked where its root was told of a change, which is what the walk asks at each child of a visual with many children.
+
+(Table still to be filled in with the counts of the final state.)
+
+Tests: `the_items_between_child_visuals_that_are_left_are_one_range` counts the ranges that a frame looks through below 40 and 90 rows. `items_between_child_visuals_that_are_left_are_drawn_as_where_none_is_left` compares 200 random frames with those of a walk
+that comes to every child. `a_tick_that_changed_nothing_walks_no_tree` counts the walks of ticks with a change and without.
+
+**Other backends.** It is in `ferroui_base`, before a frame reaches a backend: nothing to do in any of them.
 
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
