@@ -190,8 +190,16 @@ internal static partial class Program
         Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
         Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
         Run("152. What Was Made Ahead on a Way Down Follows the Tree", TestMadeAheadFollowsTheTree);
+        Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say(false) == GivenNone.Expected(false), $"The buttons say {GivenNone.Say(false)}"));
+        Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.New(GivenWhileTold.Say()) == GivenWhileTold.New(GivenWhileTold.Expected), $"They hear {GivenWhileTold.Say()}"));
+        Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));
         Run("161. What .NET Computes in Place of a Call Is What the Library Gives", TestComputed);
         Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
+        Run("166. What a Class Gives over the Value of an Application", static () =>
+        {
+            Assert(GivenOver.ByItem() == GivenOver.ExpectedByItem, $"The item says {GivenOver.ByItem()}");
+            Assert(GivenOver.ByButton() == GivenOver.ExpectedByButton, $"The button says {GivenOver.ByButton()}");
+        });
         Run("170. The Pixels of a Bitmap Belong to One Thread at a Time", TestPixelsOfOneThread);
         Run("171. The First Values of a Brush Are Seen by Who Paints With It Later", TestFirstValuesAreSeen);
         Run("172. What a Brush of a Drawing or an Element Draws", TestContentOfABrush);

@@ -506,7 +506,18 @@ impl ValueStore {
         let Some(going) = self.going().filter(|_| self.flag(FLAG_STYLE_GOING)) else { return false };
         let edge = going.edge();
         let untold = edge.changes.get(going.told.get()..).unwrap_or_default();
-        going.met.borrow().is_some() || untold.iter().any(|change| change.is_other && change.property.id() == property.id())
+        going.met.borrow().is_some() && self.may_change_by_looks(property) || untold.iter().any(|change| change.is_other && change.property.id() == property.id())
+    }
+
+    /// Whether looks at the element may give a property another value: something gives it one now, or gave it the one it has. One that was set over none, by
+    /// `set_current_value`, stays what it is without a giver, and nobody has to wait for it.
+    #[cfg(feature = "language-binding")]
+    fn may_change_by_looks(&self, property: &FerroProperty) -> bool {
+        let id = property.id();
+        self.with_rare_effective_value(property, |value| !value.is_overriden_current_value() || value.base_priority() < BindingPriority::Inherited) == Some(true)
+            || self.rare.state().is_some_and(|state| state.on_for(id).next().is_some())
+            || self.has_template_part() && self.is_of_template(id)
+            || self.rare.get().is_some_and(|rare| rare.frames.borrow().iter().any(|frame| frame.base().contains(property)))
     }
 
     /// The value of a property as the store keeps values, from the template or the state.

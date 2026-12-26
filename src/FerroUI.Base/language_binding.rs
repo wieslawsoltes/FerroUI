@@ -1050,7 +1050,7 @@ pub fn has_inheritance_children(object: &FerroObject) -> bool {
 }
 
 /// Whether the change of state an object is told of gives `property` another value after the one that is told now. Where the values are told by looks that is not
-/// known before: then it may.
+/// known before: then it may, where something gives the property a value, or gave it the one it has.
 pub fn is_to_come(object: &FerroObject, property: &FerroProperty) -> bool {
     object.values().is_to_come(property)
 }
