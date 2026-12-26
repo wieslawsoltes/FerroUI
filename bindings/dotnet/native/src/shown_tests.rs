@@ -788,6 +788,7 @@ fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
     let told = give(0, 51, 0);
     let count = |one: Data| told.iter().filter(|told| **told == one).count();
     assert_eq!([top, one, below].map(|at| count(Begins(at))), [top, one, below].map(|at| count(Ends(at))), "{told:?}");
+    assert_eq!([one, below].map(|at| count(Begins(at))), [0; 2], "one with a data context of its own is in no update of those above it");
     assert!(!told.iter().any(|told| matches!(told, Is(at, ..) if *at != top)), "{told:?}");
     ALL.take();
     all.iter().for_each(Element::release);

@@ -519,6 +519,10 @@ impl Down<'_> {
                     false => end_update(child, self.net),
                 }
             }
+            // One that got a value of FerroUI while its update began hears of no other one.
+            if self.is_data && !is_listed && changes[0].is_some() && self.is_updating(child) {
+                end_update(child, self.net);
+            }
             true
         });
     }
