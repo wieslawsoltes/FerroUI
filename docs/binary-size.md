@@ -2540,7 +2540,7 @@ What changed, in the order of the bytes:
   linker that folds equal functions would keep once; the one in use does not. Not built and not measured yet. What is left are the closures
   whose type is part of the API (`Rc<dyn Fn(..)>`), in about 900 places.
 - **Sorts of few items share one body** (`shared_sort.rs`). The sort of the standard library is about 4 kB for each type of item and each order.
-  The shared one sorts the numbers of the items and moves the items once. Sorts that run in a frame or over many items keep the other one.
+  The shared one sorts the numbers of the items and moves the items once. Sorts over many items keep the other one.
 - **A run of an animation is compiled once.** `AnimationRun` has the time, the iterations, the delay and the state; the part for a type is
   the interpolation and the write.
 - **One animator runs the steps of .NET** for all types. The value goes through as it was given, so nothing depends on its type.
@@ -2849,7 +2849,7 @@ Where such a piece runs in a frame, it is as it was.
 | The virtual members of the automation peers | 82 classes | A class names the members it overrides (`ferro_overrides!`), and has no body of its own for those it does not |
 | The place of an argument of a member called by its name | 2,641 | One function finds it by the type that is asked for, `ArgumentPlace::find`; what is generated for a member has the call of the member and the clone |
 | A value a member gives back | 1,778 | `ValueTypes::unwrapped` takes the box, so that no caller has the code that drops it |
-| Sorting of lists that are sorted once, or on demand | 11 places | One body for elements of one size (`SharedSort`). The sorts of a frame and of the style engine have their own |
+| Sorting of lists that are sorted once, or on demand | 11 places | One body for elements of one size (`SharedSort`). So have the few rectangles of a frame, the rules of a style set and the values of an element that leaves its styles since: 18 more places, 77 kB of code in a hello world. A list that is in its order already is only looked through |
 | An object as an interface (`ferro_*` functions that take one) | 75 | One conversion, and one list of the views |
 | The shader of an effect of an application | 19 | One function that is given the two that depend on the type |
 | A property that gets another owner | 285 | `FerroPropertyRegistry::add_owner` |
