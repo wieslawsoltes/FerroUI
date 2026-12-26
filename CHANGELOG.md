@@ -6,6 +6,9 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Changed
 
+- FerroUI.DotNet: a data context, or another value that is inherited, goes to all who inherit it in one call, and an equal one begins no update. What a program writes and nobody hears waits in the memory both sides read, also the first object of a property and one that is taken away again.
+- FerroUI.DotNet: the assemblies do nothing when they are loaded; what they tell FerroUI is told at the first use of an element.
+- **Moving the focus, checking a box and reordering children send and list only the child that changed** (`ferroui-base`, composition). A program that asks for no hit tests on long lists has no list of the latest positions on its render thread.
 - **The direct properties of a type come in the order they were made in** (`ferroui-base`), those of its base types included; before, the order was that of a table.
 - An untyped read of a value (`dyn AnyValue`) gives the box the value is in, where a template, a style or the metadata has one, and one shared box for each of the two values of `bool` on a thread, instead of a new box for each read (`ferroui-base`).
 - **Who hears of a change first** (`ferroui-base`, docs/porting/DEVIATIONS.md): a listener of `Classes::add_listener` is told after the styles of the element have reacted, whenever it was added, and `listener_count` counts such listeners only; the setters with a `DynamicResource` of an element are told at one place among its listeners, in their order; a template binding that a style covers for a time keeps its place. No value differs.
@@ -71,6 +74,15 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- **An adorner follows what it adorns in every case** (`ferroui-base`, docs/porting/DEVIATIONS.md): it is placed again when that visual goes to another parent, and drawn again when a clip above the visual, or whether the adorner is clipped at all, changes. Before, it showed the old place or the old cut until something else moved it.
+- An effect or a provided value that uses a signal while it is released no longer panics (`ferroui-view`, `ferroui-base`).
+- Styles that are added to a tree at run time reach the inlines of a text (`ferroui-controls`).
+- `AncestorLevel` in markup is checked (`ferroui-base`): below 1, or no number, is an error with a line and a position. Before, 0 was the nearest ancestor, and a text ended the load with an internal error.
+- The framebuffer of a bitmap answers for its size, its rows and its format while a program holds the pixels, where it waited for itself, and a bitmap that goes meanwhile keeps them until they are given back (`ferroui-skia-core` and the other backends).
+- FerroUI.DotNet: a circle in a `RelativePanel` ends its layout with the error of the official packages; before, it recursed until the stack was full.
+- FerroUI.DotNet: a current value ends when a style or a state of a theme gives the property another one. A binding whose level of an ancestor is out of range, a culture set in the middle of a job, and `Pages` of a new `NavigationPage` answer as the official packages do.
+- FerroUI.DotNet: `WriteableBitmap.Lock` keeps the renderer, a copy, a save and other threads from the pixels until the lock is given back; the content of a `DrawingBrush` and a `VisualBrush` can be read; the collector knows the pixels of bitmaps of 64 KB and more, so that a program which makes many and lets go of them no longer grows until it runs.
+- FerroUI.DotNet: elements that were made and never shown are given back.
 - **A two way binding does not write back what it has just given to its target** (`ferroui-base`): a format or a converter that cannot be reversed leaves the source as it is, also where the target may be without a value. A comparison of a program that publishes a value while the binding compares does not lose it.
 - **Resources that name each other are an error with a line and a position** (`ferroui-base`, `ferroui-markup-xaml`, docs/porting/DEVIATIONS.md): "Static resource '...' not found.", in a ring of any length. Before, they built each other until the stack was full.
 - **Many windows with effects no longer end the program on Metal** (`ferroui-skia-graphite`): an effect that comes to a context for the first time waits for the pipelines that compile, as the list both read moved in memory.

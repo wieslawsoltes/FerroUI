@@ -1928,13 +1928,13 @@ impl Visual {
         place.is_some()
     }
 
-    /// This visual and those between it and the composition visual that shows it which need one of their own for what they set, and have none.
+    /// This visual and those above it which need a composition visual of their own for what they set, and have none: one below them that has one is not where they put it.
     pub(crate) fn asking_to_be_shown_apart(&self) -> Vec<Ref<Visual>> {
         let mut asking = Vec::new();
         let mut above = Some(self.to_ref()).filter(|visual| visual.is_attached_to_visual_tree());
-        while let Some(visual) = above.take_if(|visual| !visual.has_composition_visual()) {
+        while let Some(visual) = above {
             above = visual.visual_parent();
-            if visual.sets_what_a_composition_visual_applies() {
+            if !visual.has_composition_visual() && visual.sets_what_a_composition_visual_applies() {
                 asking.push(visual);
             }
         }
@@ -1988,12 +1988,14 @@ impl Visual {
     }
 
     /// For a visual without a composition visual that the update pass looks at: whether what is below it, and is told from one further up,
-    /// is somewhere else since, or may be cut otherwise.
+    /// is somewhere else since, may be cut otherwise, or is where a transform puts it that only a composition visual applies: a hidden visual gets none for it.
     pub(crate) fn moves_places_below(&self) -> bool {
         let state = self.elided_state.get();
         state & ELIDED_OFFSET_MOVED != 0
             || (state & ELIDED_OFFSET_THROUGH != 0
-                && (state & ELIDED_CLIPS != 0 || self.composition_styled_inputs().clip_to_bounds))
+                && (state & ELIDED_CLIPS != 0
+                    || self.composition_styled_inputs().clip_to_bounds
+                    || self.sets_what_a_composition_visual_applies()))
     }
 
     /// Whether the visual has a composition visual of its own now. A visual attached to a tree

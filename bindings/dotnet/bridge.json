@@ -5302,7 +5302,7 @@
         [
           "GetString",
           "get_str",
-          "plain"
+          "reads"
         ],
         [
           "ResolvePropertyId",
@@ -5341,19 +5341,19 @@
           "SetHandle",
           "set_handle",
           "ignore",
-          "plain"
+          "reads"
         ],
         [
           "SetStr16",
           "set_str16",
           "ignore",
-          "plain"
+          "reads"
         ],
         [
           "Clear",
           "clear",
           "ignore",
-          "plain"
+          "reads"
         ],
         [
           "Invalidate",
@@ -5526,7 +5526,7 @@
           "of object",
           "named propertyName",
           "ignore",
-          "plain"
+          "reads"
         ],
         [
           "GetString",
@@ -5534,7 +5534,7 @@
           "property called propertyName",
           "of object",
           "named propertyName",
-          "plain"
+          "reads"
         ],
         [
           "AddChild",

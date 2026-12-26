@@ -1167,8 +1167,9 @@ impl CompositingRenderer {
                     visual.synchronize_composition_properties();
                     visual.settle_composition_offsets();
                 } else {
-                    // The list it is in has what it clips, hidden or not.
+                    // The list it is in has what it clips, hidden or not, and what is below it may be followed by an adorner.
                     self.list_around_when_clip_changed(visual);
+                    self.follow_in_pass(visual);
                 }
                 continue;
             }
@@ -1686,10 +1687,12 @@ impl IRenderer for CompositingRenderer {
     }
 
     fn adorner_follows(&self, adorner: &Visual, adorned: Option<&Visual>) {
-        let is_placed = adorned.is_some_and(|adorned| adorner.show_over(adorned));
-        if let Some(own) = adorner.own_composition_visual().filter(|_| adorned.is_some() && !is_placed) {
+        let is_shown = adorned.is_some_and(|adorned| adorner.show_over(adorned));
+        if let Some(own) = adorner.own_composition_visual().filter(|_| adorned.is_some() && !is_shown) {
             own.show_over(None, AdornedPlace::Itself);
         }
+        // Below a visual that needs a composition visual and has none yet it is somewhere else as soon as that has one.
+        let is_placed = is_shown && adorned.is_some_and(|adorned| adorned.asking_to_be_shown_apart().is_empty());
         self.adorners.borrow_mut().follow(adorner, adorned, is_placed);
         if adorned.is_some() && !self.is_disposed.get() {
             self.queue_update();

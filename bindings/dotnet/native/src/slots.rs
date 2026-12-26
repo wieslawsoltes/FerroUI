@@ -1323,7 +1323,17 @@ unsafe fn write_two(object: &FerroObject, property: &'static FerroProperty, valu
     if status != FERRO_OK || !is_left || outcome.is_sent && waits(told) {
         return answered(object, property, status, told);
     }
+    // A class of .NET may have made another object of it (`CoerceValue`): what that one is for FerroUI .NET says itself. Below an animation nobody sees which one it is.
+    let is_another = || {
+        // SAFETY: the caller's.
+        let form: Form = unsafe { *value };
+        let shows_another = |property: &'static StyledProperty<ManagedObject>| object.with_value(property, |now| now.form() != form);
+        is_coerced(object, property) && object.value_priority(property) != BindingPriority::Animation && property.as_styled::<ManagedObject>().is_some_and(shows_another)
+    };
     let write_own = || second_half(object, property, told, || {
+        if is_another() {
+            return crate::store::send_on(object, property, beside, is_current);
+        }
         // SAFETY: the caller's.
         unsafe {
             let status = crate::values::give_counterpart(object, own, Some(property), is_current);

@@ -4134,6 +4134,82 @@ fn an_adorner_follows_a_visual_that_has_no_composition_visual() {
 }
 
 #[test]
+fn an_adorner_is_placed_and_drawn_again_by_all_that_changes_where_it_is_seen() {
+    let s = CompositorCanvas::new();
+    let holder = |x: f64| {
+        // It has a composition visual and draws nothing.
+        let holder = TestBorder::new();
+        holder.set_bounds(Rect::new(x, x, 100.0, 100.0));
+        holder.set_opacity(0.5);
+        s.canvas.add(&holder);
+        holder
+    };
+    let (from, to) = (holder(100.0), holder(300.0));
+    let followed = TestBorder::layer(10.0, 10.0, 20.0, 10.0);
+    from.add(&followed);
+    let layer = TestBorder::new();
+    layer.set_bounds(Rect::new(0.0, 0.0, 1000.0, 1000.0));
+    let adorner = TestBorder::filled(0.0, 0.0, 30.0, 30.0);
+    layer.add(&adorner);
+    s.canvas.add(&layer);
+    s.run_jobs();
+    adorner.adorn(Some(&followed), true);
+    s.run_jobs();
+    let above = own_visual(&adorner);
+    let place = || {
+        s.run_jobs();
+        let server = s.compositor.server().get::<ServerCompositionVisual>(above.server()).expect("the adorner is shown");
+        let transform = server.own_transform.get().expect("it follows a visual");
+        (transform.m11, transform.m31, transform.m32)
+    };
+    assert_eq!((1.0, 110.0, 110.0), place());
+
+    // To another parent, at the same place in it.
+    from.remove(&followed);
+    to.add(&followed);
+    assert_eq!((1.0, 310.0, 310.0), place());
+
+    // What is above the visual cuts it, and then more of it: the adorner is larger than the visual, and drawn again where the visual is not.
+    let is_drawn = || {
+        s.events.rects.borrow_mut().clear();
+        s.run_jobs();
+        s.events.rects.borrow().iter().any(|rect| rect.contains(Point::new(335.0, 335.0)))
+    };
+    to.set_clip_to_bounds(true);
+    s.run_jobs();
+    to.set_bounds(Rect::new(300.0, 300.0, 25.0, 25.0));
+    assert!(is_drawn(), "it is cut");
+    adorner.adorn(Some(&followed), false);
+    assert!(is_drawn(), "it is cut no more");
+
+    // Below a hidden visual without a composition visual, which is drawn anew and moves in the same frame.
+    let hidden = TestBorder::new();
+    hidden.set_bounds(Rect::new(500.0, 500.0, 50.0, 50.0));
+    let below = TestBorder::layer(5.0, 5.0, 10.0, 10.0);
+    hidden.add(&below);
+    s.canvas.add(&hidden);
+    adorner.adorn(Some(&below), false);
+    assert_eq!((1.0, 505.0, 505.0), place());
+    hidden.set_is_visible(false);
+    s.run_jobs();
+    hidden.invalidate_visual();
+    hidden.set_bounds(Rect::new(520.0, 520.0, 50.0, 50.0));
+    assert_eq!((1.0, 525.0, 525.0), place());
+
+    // Below one that was never shown and has a transform, which only a composition visual applies.
+    let turned = TestBorder::new();
+    turned.set_is_visible(false);
+    turned.set_bounds(Rect::new(100.0, 100.0, 100.0, 100.0));
+    turned.set_render_transform(Some(Rc::new(crate::media::immutable::ImmutableTransform::new(Matrix::create_scale(2.0, 2.0)))));
+    let below = TestBorder::filled(10.0, 10.0, 10.0, 10.0);
+    turned.add(&below);
+    s.canvas.add(&turned);
+    s.run_jobs();
+    adorner.adorn(Some(&below), false);
+    assert_eq!((2.0, 70.0, 70.0), place());
+}
+
+#[test]
 fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     let s = CompositorCanvas::new();
     let (control, child) = decorator_with_layer();

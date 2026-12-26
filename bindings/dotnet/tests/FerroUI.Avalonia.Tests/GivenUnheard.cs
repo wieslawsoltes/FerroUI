@@ -238,7 +238,8 @@ internal static class GivenUnheard
                 case 10:
                     Dispatcher.UIThread.RunJobs();
                     if (Drawn is not { } drawn) break;
-                    foreach (var (one, its) in all) if (Name(drawn(one, its)) is var name && name != Name(one.GetValue(its))) said.Add($"drawn {name}");
+                    for (int which = 0; which < all.Length; which++)
+                        if (Name(drawn(all[which].Element, all[which].Property)) is var name && name != Name(all[which].Element.GetValue(all[which].Property))) said.Add($"{which} is drawn {name}");
                     break;
                 default: element.SetValue(property, null); break;
             }

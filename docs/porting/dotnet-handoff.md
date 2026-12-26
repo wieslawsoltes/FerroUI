@@ -122,9 +122,12 @@ about 1,900 plain implementations of virtual members turned into `ferro_override
 - Selecting trailing spaces in right-to-left text ends in a panic. The letter behind an inline object is lost.
 - A click does not always take a long selection away. The focus is wrong after a flyout closes, and with Tab in one case.
 - A panel hears all properties of its list. Graphite does not free the elements of its clip stack.
-- A signal that is used by a value which an effect or an owner releases ends in a panic (`RefCell already borrowed`). The repair is being tested.
+- A signal that is used by a value which an effect or an owner releases ended in a panic (`RefCell already borrowed`). Repaired here.
 - The border of the focus is at the wrong place where the visual that holds the adorners has no visual of the compositor and is not at the corner of its window.
-- A bitmap that is asked for its size while a program holds its pixels waits for itself for ever with Skia. The repair is being tested.
+- An adorner, such as that border, stayed where it was when the element below it went to another parent at the same place, when a clip above that element changed, when only whether the adorner is cut changed, and over an
+  element below a hidden one that has a transform, or that is drawn anew and moves in one frame. All five are repaired here (`tree_history_tests.rs` compares 7,200 random histories with trees built anew).
+- A bitmap that is asked for its size while a program holds its pixels waited for itself for ever with Skia. Repaired here.
+- A circle in a relative panel recursed until the stack was full where a refusal is no panic, which is every language binding. Repaired here.
 - A texture that is read back while the window closes can crash in Skia on Metal (once in 20 runs), and so can a program with several hundred windows on Graphite. Both need a patch of Skia. For the second one
   FerroUI does without the call.
 - Resources that name each other never end. A two way binding to a target that may be none gives no value back.

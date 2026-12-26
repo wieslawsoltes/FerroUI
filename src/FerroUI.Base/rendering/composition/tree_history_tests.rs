@@ -917,6 +917,10 @@ impl Scene {
         if visual.composition_item().is_some() {
             said.push_str(" item");
         }
+        let follows = |adorner: &&Adorner| std::ptr::eq(&*adorner.tile as &Visual, visual);
+        if let Some(adorned) = self.adorners.iter().find(follows).and_then(|adorner| adorner.follows.as_ref()) {
+            let _ = write!(said, " follows {}", self.name(adorned));
+        }
         let _ = writeln!(text, "    {:depth$}{} at {} {said}", "", self.name(visual), visual.bounds());
         for child in visual.visual_children().to_vec() {
             self.tree(&child, depth + 2, text);

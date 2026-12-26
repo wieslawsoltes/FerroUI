@@ -507,7 +507,7 @@ fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static Fe
 }
 
 /// Has the property of FerroUI beside one of .NET get what that has.
-fn send_on(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, is_current: bool) -> FerroStatus {
+pub(crate) fn send_on(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, is_current: bool) -> FerroStatus {
     // Before .NET has the handle of the object it gives nothing; it gives all it has when it gets that.
     if known_handle(this).is_none() {
         return FERRO_OK;
