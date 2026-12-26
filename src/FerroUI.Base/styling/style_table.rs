@@ -10,8 +10,8 @@
 //! A style that was read as an object can be changed in every way: from then on the engine asks the objects
 //! ([`Rows::is_read`]).
 
-use super::engine::compile::Open;
-use super::engine::table::{evaluate, last_compound, First, NestedIn};
+use super::engine::compile::{Matched, Open};
+use super::engine::table::{evaluate, last_compound, split, First, NestedIn};
 use super::style_base::{Found, StyleSource};
 use super::{ControlTheme, IStyle, Selector, SelectorMatchResult, Setter, SetterBase, Style, StyleBase};
 use crate::{BoxedValue, FerroProperty, Ref, StyledElement, TypeIdentity};
@@ -222,9 +222,18 @@ impl StyleSource for TableStyle {
             if matched.as_ref().is_ok_and(|(result, _)| *result < SelectorMatchResult::Sometimes) {
                 continue;
             }
+            let matched = match matched {
+                Ok((_, when)) => Matched::When(when),
+                // It asks what a property is, or for more, where its selector is built.
+                Err(Open) => match split(row.steps, element, NestedIn { theme, rows: &self.rows, row: row.parent }) {
+                    Ok(None) => continue,
+                    Ok(Some(split)) => Matched::Split(split),
+                    Err(Open) => Matched::Open,
+                },
+            };
             let style = self.object(theme, at as u32);
             let can_share = !matches!(row.steps.last(), Some(SelectorStep::Or { .. }));
-            if let Err(open) = found(&style, matched.map(|(_, when)| when), can_share) {
+            if let Err(open) = found(&style, matched, can_share) {
                 return Some(Err(open));
             }
         }

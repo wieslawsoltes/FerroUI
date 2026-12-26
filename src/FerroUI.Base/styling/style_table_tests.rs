@@ -18,6 +18,7 @@ impl StyleData for Numbered {
     }
 
     fn selector(&self, steps: &'static [SelectorStep]) -> Option<Selector> {
+        BUILT.set(BUILT.get() + 1);
         selector(steps)
     }
 }
@@ -254,4 +255,80 @@ fn an_element_walks_through_the_selectors_that_can_be_for_it() {
     };
     assert_eq!(walked(&control, FrameType::Theme), 3);
     assert_eq!(walked(&part, FrameType::TemplatedParentTheme), 2);
+}
+
+crate::ferro_thread_local! {
+    /// How many selectors were built of steps.
+    static BUILT: Cell<u32> = const { Cell::new(0) };
+}
+
+/// What a control and a part of it tell and have while classes and the property that the styles ask for change, and while they leave and come back.
+fn history(theme: &Ref<ControlTheme>, seed: u64) -> Vec<String> {
+    let mut chance = Chance(seed);
+    let (root, control) = (TestRoot::new(), Class1::new());
+    let part: Ref<Class1> = if chance.below(2) == 0 { Class1::new() } else { Class2::new().upcast() };
+    part.set_name(Some("one".to_string()));
+    part.set_templated_parent(&control);
+    set_child(&control, &part);
+    control.set_theme(Some(theme.clone()));
+    let told: Rc<RefCell<Vec<String>>> = Rc::default();
+    for (who, element) in [("control", &control), ("part", &part)] {
+        let told = told.clone();
+        element.add_property_changed_handler(Rc::new(move |e| {
+            let is_asked = [Class1::foo_property().id(), Class1::double_property().id()].contains(&e.property().id());
+            if is_asked {
+                told.borrow_mut().push(format!("{who} {} {:?}", e.property().name(), e.priority()));
+            }
+        }));
+    }
+    for _ in 0..40 {
+        let of = [&control, &part][chance.below(2)];
+        match chance.below(8) {
+            0 if control.parent().is_some() => remove_child(&root, &control),
+            0..=2 if control.parent().is_none() => set_child(&root, &control),
+            3..=5 => of.set_value(Layoutable::min_width_property(), [0.0, 1.0, 2.0][chance.below(3)]),
+            _ => {
+                let SelectorStep::Class(class) = chance.class() else { unreachable!() };
+                let is_there = chance.below(2) == 0;
+                if class.starts_with(':') {
+                    of.pseudo_classes().set(class, is_there);
+                } else {
+                    of.classes().set(class, is_there);
+                }
+            }
+        }
+        let values = [&control, &part].map(|element| format!("{:?} {}", element.foo(), element.double()));
+        told.borrow_mut().push(values.join(", "));
+    }
+    told.take()
+}
+
+#[test]
+fn a_property_that_a_style_asks_for_turns_the_rule_of_data_as_it_turns_that_of_an_object() {
+    let (mut asked, mut told) = (0, 0);
+    for seed in 1..=600_u64 {
+        let mut chance = Chance(seed.wrapping_mul(0xD1B5_4A32_D192_ED03) | 1);
+        let asks = |steps: &Steps| steps.iter().any(|step| matches!(step, SelectorStep::PropertyEquals { .. }));
+        // Half of the styles ask for a property, some of them inside of others that do.
+        let mut row = |wanted: bool| loop {
+            let steps = chance.chain();
+            if asks(&steps) == wanted {
+                break steps;
+            }
+        };
+        let rows: Vec<Steps> = (0..8).map(|at| row(at % 2 == 0)).collect();
+        let rows: Vec<(Steps, u32)> = rows.into_iter().enumerate().map(|(at, steps)| (steps, if at % 3 == 2 { at as u32 } else { 0 })).collect();
+        let [table, objects] = themes(Class1::TYPE, &rows);
+        BUILT.set(0);
+        let of_table = history(&table, seed);
+        // A child or a descendant is looked for by the selector.
+        let is_whole = |step: &SelectorStep| matches!(step, SelectorStep::Child | SelectorStep::Descendant);
+        if !rows.iter().any(|(steps, _)| steps.iter().any(is_whole)) {
+            assert_eq!(BUILT.get(), 0, "seed {seed}: a selector was built");
+            asked += 1;
+        }
+        assert_eq!(of_table, history(&objects, seed), "seed {seed}");
+        told += of_table.len();
+    }
+    assert!(asked > 100 && told > 25_000, "{asked} themes needed no selector, {told} lines were compared");
 }

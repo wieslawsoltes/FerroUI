@@ -64087,7 +64087,7 @@
     {
       "id": "base.styles.steps_are_walked_from_their_end",
       "file": "src/FerroUI.Base/styling/engine/table.rs",
-      "pattern": "steps\\.iter\\(\\)\\.rposition\\(is_combinator\\)[\\s\\S]*?compound\\(&steps\\[start\\.\\.\\], element, at_parent, above[\\s\\S]*?evaluate\\(&steps\\[\\.\\.combinator\\], &parent, true, above\\)",
+      "pattern": "steps\\.iter\\(\\)\\.rposition\\(is_combinator\\)[\\s\\S]*?\\(start, from\\) = \\(last_compound\\(steps\\), when\\.len\\(\\)\\)[\\s\\S]*?conditions\\(&steps\\[\\.\\.combinator\\], &parent, true, above, when, properties\\)",
       "law": "FerroLean.Src.FerroUIBase.StyleTables.steps_say_what_their_selector_says"
     },
     {

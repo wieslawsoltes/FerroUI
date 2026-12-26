@@ -4,10 +4,10 @@
 //! The walk is the same: the last compound first, its conditions from the left to the right, then what a combinator leads
 //! to. A step that reads more than the facts of an element makes the style open, where its selector is built.
 
-use super::compile::{self, all, read, ClassTest, Match, Open, When, READ_NAME, READ_PARENT};
+use super::compile::{self, all, read, AskedProperty, ClassTest, Match, Open, Split, When, READ_NAME, READ_PARENT};
 use super::names;
 use crate::styling::style_table::{Rows, SelectorStep};
-use crate::styling::{ControlTheme, SelectorMatchResult};
+use crate::styling::{ControlTheme, ExpectedValue, SelectorMatchResult};
 use crate::{StyledElement, TypeInfo};
 use smallvec::SmallVec;
 
@@ -77,57 +77,110 @@ crate::ferro_thread_local! {
 
 /// The selector `steps` of a style nested in `above`, for the element or (`at_parent`) its templated parent.
 pub(in crate::styling) fn evaluate(steps: &[SelectorStep], element: &StyledElement, at_parent: bool, above: NestedIn) -> Result<Match, Open> {
-    use SelectorMatchResult::*;
-    let start = last_compound(steps);
-    let mut conditions = Vec::new();
-    let result = compound(&steps[start..], element, at_parent, above, &mut conditions)?;
-    if result < Sometimes {
-        return Ok((result, None));
-    }
-    let when = all(conditions);
-    let Some(combinator) = start.checked_sub(1) else { return Ok((result, when)) };
-    if at_parent || !matches!(steps[combinator], SelectorStep::Template) {
-        return Err(Open);
-    }
-    read(READ_PARENT);
-    let (other, other_when) = match element.templated_parent().and_then(|parent| parent.cast::<StyledElement>()) {
-        Some(parent) => evaluate(&steps[..combinator], &parent, true, above)?,
-        None => (NeverThisInstance, None),
-    };
-    Ok(match result.min(other) {
-        AlwaysThisType => (AlwaysThisInstance, None),
-        NeverThisType => (NeverThisInstance, None),
-        Sometimes => (Sometimes, all(when.into_iter().chain(other_when).collect())),
-        result => (result, None),
-    })
+    let mut when = Vec::new();
+    let result = conditions(steps, element, at_parent, above, &mut when, &mut None)?;
+    Ok((result, if result == SelectorMatchResult::Sometimes { all(when) } else { None }))
 }
 
-fn compound(
+/// How a selector that [`evaluate`] says is open is asked at an element like `element`, as [`Split::of`] says it for the selector that the steps stand for:
+/// where all that is open are the values of properties. `None` where it never matches one. Open: its selector has to be built.
+pub(in crate::styling) fn split(steps: &[SelectorStep], element: &StyledElement, above: NestedIn) -> Result<Option<Split>, Open> {
+    let (mut classes, mut properties) = (Vec::new(), Some(Vec::new()));
+    let result = conditions(steps, element, false, above, &mut classes, &mut properties)?;
+    Ok((result >= SelectorMatchResult::Sometimes).then(|| Split::of_properties(classes, properties.unwrap_or_default())))
+}
+
+/// Adds what the steps ask of the element or (`at_parent`) its templated parent, and of the element that they lead to, in the order of the walk, to `when`,
+/// and the properties they ask for to `properties`; without a list for these a step that asks for one is open. Whether they can match the element.
+fn conditions(
     steps: &[SelectorStep],
     element: &StyledElement,
     at_parent: bool,
     above: NestedIn,
-    conditions: &mut Vec<When>,
+    when: &mut Vec<When>,
+    properties: &mut Option<Vec<AskedProperty>>,
 ) -> Result<SelectorMatchResult, Open> {
-    let mut result = SelectorMatchResult::AlwaysThisType;
-    let mut rest = steps;
+    use SelectorMatchResult::*;
+    // What a selector within this one asks is one condition of it, unless they are asked one by one.
+    let is_whole = properties.is_none();
+    let gather = |when: &mut Vec<When>, from: usize| {
+        if is_whole && when.len() > from + 1 {
+            let own = when.split_off(from);
+            when.push(When::All(own));
+        }
+    };
+    let (start, from) = (last_compound(steps), when.len());
+    let (mut rest, mut result) = (&steps[start..], AlwaysThisType);
     while let Some(first) = rest.first() {
-        // A type, a name and classes that follow each other are one node of a selector.
-        let is_named = |step: &SelectorStep| matches!(step, SelectorStep::Class(_) | SelectorStep::Name(_));
-        let begins_named = is_named(first) || matches!(first, SelectorStep::OfType(_) | SelectorStep::Is(_));
-        let count = 1 + if begins_named { rest[1..].iter().take_while(|step| is_named(step)).count() } else { 0 };
-        let (own, when) = match begins_named {
-            true => named(&rest[..count], element, at_parent),
-            false => node(first, element, at_parent, above)?,
+        let mut count = 1;
+        let own = match (first, &mut *properties) {
+            (SelectorStep::PropertyEquals { property, value }, Some(properties)) => {
+                let property = property();
+                property.mark_tested();
+                properties.push((property, at_parent, ExpectedValue::Value(value())));
+                Sometimes
+            }
+            (SelectorStep::Nesting, properties) => match above.rows.nested(above.row) {
+                None => compile::theme(above.theme, element),
+                // A nested style without a selector: the error is that of the selector.
+                Some((steps, _)) if steps.is_empty() => return Err(Open),
+                Some((steps, row)) => {
+                    let before = when.len();
+                    let own = conditions(steps, element, at_parent, NestedIn { row, ..above }, when, properties)?;
+                    gather(when, before);
+                    own
+                }
+            },
+            _ => {
+                count = count_of_node(rest);
+                let (own, asked) = one_node(&rest[..count], element, at_parent, above)?;
+                when.extend(asked);
+                own
+            }
         };
-        if own < SelectorMatchResult::Sometimes {
+        if own < Sometimes {
             return Ok(own);
         }
-        conditions.extend(when);
         result = result.min(own);
         rest = &rest[count..];
     }
-    Ok(result)
+    gather(when, from);
+    let Some(combinator) = start.checked_sub(1) else { return Ok(result) };
+    if at_parent || !matches!(steps[combinator], SelectorStep::Template) {
+        return Err(Open);
+    }
+    read(READ_PARENT);
+    let Some(parent) = element.templated_parent().and_then(|parent| parent.cast::<StyledElement>()) else { return Ok(NeverThisInstance) };
+    let before = when.len();
+    let other = conditions(&steps[..combinator], &parent, true, above, when, properties)?;
+    gather(when, before);
+    Ok(match result.min(other) {
+        AlwaysThisType => AlwaysThisInstance,
+        NeverThisType => NeverThisInstance,
+        result => result,
+    })
+}
+
+/// How many of the steps are the first node of a selector: a type, a name and classes that follow each other are one.
+fn count_of_node(steps: &[SelectorStep]) -> usize {
+    let is_named = |step: &SelectorStep| matches!(step, SelectorStep::Class(_) | SelectorStep::Name(_));
+    match is_named(&steps[0]) || begins_named(&steps[0]) {
+        true => 1 + steps[1..].iter().take_while(|step| is_named(step)).count(),
+        false => 1,
+    }
+}
+
+fn begins_named(step: &SelectorStep) -> bool {
+    matches!(step, SelectorStep::OfType(_) | SelectorStep::Is(_) | SelectorStep::Class(_) | SelectorStep::Name(_))
+}
+
+fn one_node(steps: &[SelectorStep], element: &StyledElement, at_parent: bool, above: NestedIn) -> Result<Match, Open> {
+    match &steps[0] {
+        SelectorStep::Not { argument } => Ok(compile::not(evaluate(argument, element, at_parent, above)?)),
+        SelectorStep::Or { alternatives } => compile::any(&mut alternatives.iter().map(|steps| evaluate(steps, element, at_parent, above))),
+        step if begins_named(step) => Ok(named(steps, element, at_parent)),
+        _ => Err(Open),
+    }
 }
 
 fn named(steps: &[SelectorStep], element: &StyledElement, at_parent: bool) -> Match {
@@ -163,22 +216,6 @@ fn named(steps: &[SelectorStep], element: &StyledElement, at_parent: bool) -> Ma
         return (Sometimes, Some(if at_parent { When::Parent(test) } else { When::Own(test) }));
     }
     (if name.is_some() { AlwaysThisInstance } else { AlwaysThisType }, None)
-}
-
-fn node(step: &SelectorStep, element: &StyledElement, at_parent: bool, above: NestedIn) -> Result<Match, Open> {
-    match *step {
-        SelectorStep::Nesting => match above.rows.nested(above.row) {
-            None => Ok((compile::theme(above.theme, element), None)),
-            // A nested style without a selector: the error is that of the selector.
-            Some((steps, _)) if steps.is_empty() => Err(Open),
-            Some((steps, row)) => evaluate(steps, element, at_parent, NestedIn { row, ..above }),
-        },
-        SelectorStep::Not { argument } => Ok(compile::not(evaluate(argument, element, at_parent, above)?)),
-        SelectorStep::Or { alternatives } => {
-            compile::any(&mut alternatives.iter().map(|steps| evaluate(steps, element, at_parent, above)))
-        }
-        _ => Err(Open),
-    }
 }
 
 /// What the engine makes of a theme for an element, a line for each rule or open style, for tests that compare a theme

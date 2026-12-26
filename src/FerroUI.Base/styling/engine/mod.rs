@@ -52,7 +52,7 @@ use crate::data::BindingPriority;
 use crate::property_store::few::Few;
 use crate::property_store::{FramePriority, FrameType};
 use crate::{FerroObject, Ref, StyledElement, TypeInfo, WeakRef};
-use compile::{ClassTest, Open, Split};
+use compile::{ClassTest, Matched, Open, Split};
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
@@ -112,6 +112,8 @@ struct OpenStyle {
     above_test: Option<Rc<above::AboveTest>>,
     /// The selector asks for classes of the element or of its templated parent too.
     split: Option<Split>,
+    /// [`can_share`] of the style.
+    can_share: bool,
 }
 
 /// The class an element of a `>` or descendant selector has to have above it, asked before the selector is.
@@ -1251,7 +1253,7 @@ impl RuleList {
                 Some(split) => split.when(result == 1),
                 None => (result == 2).then_some(compile::When::Open),
             };
-            let Some(rule) = rule(&style, open.type_, when, can_share(&style))? else { continue };
+            let Some(rule) = rule(&style, open.type_, when, open.can_share)? else { continue };
             if result == 2 {
                 activated.push(rule.clone());
             }
@@ -1265,8 +1267,8 @@ impl OpenStyle {
     fn match_for(&self, element: &StyledElement) -> SelectorMatch {
         let Some(style) = self.style.upgrade() else { return SelectorMatch::NEVER_THIS_TYPE };
         if let Some(style) = style.downcast_ref::<Style>() {
-            return match self.split.as_ref().zip(style.selector()) {
-                Some((split, selector)) => split.match_for(&selector, element, style.parent().as_deref()),
+            return match &self.split {
+                Some(split) => split.match_for(style, element),
                 None => style.match_for(element, || self.is_own),
             };
         }
@@ -1501,12 +1503,17 @@ impl Making<'_> {
         let element = self.element;
         // Nested styles that are data in a table become objects where they match.
         let matched = theme.source().and_then(|source| {
-            source.matching(theme, element, &mut |style, when, can_share| match when {
-                Ok(when) => self.rule(style, type_, when, can_share),
-                Err(Open) => {
-                    self.open(style, type_);
-                    Ok(())
+            source.matching(theme, element, &mut |style, matched, can_share| {
+                match matched {
+                    Matched::When(when) => return self.rule(style, type_, when, can_share),
+                    Matched::Split(split) => {
+                        let style = style.to_ref().upcast::<StyleBase>().downgrade();
+                        let open = OpenStyle { style, above: None, type_, is_own: false, above_test: None, split: Some(split), can_share };
+                        self.items.push(Item::Open(Rc::new(open)));
+                    }
+                    Matched::Open => self.open(style, type_),
                 }
+                Ok(())
             })
         });
         if let Some(matched) = matched {
@@ -1586,7 +1593,8 @@ impl Making<'_> {
             Some(Ok(split)) => split,
             Some(Err(Open)) | None => None,
         };
-        self.items.push(Item::Open(Rc::new(OpenStyle { style: style.to_ref().downgrade(), above, type_, is_own: self.is_own, above_test, split })));
+        let can_share = can_share(style);
+        self.items.push(Item::Open(Rc::new(OpenStyle { style: style.to_ref().downgrade(), above, type_, is_own: self.is_own, above_test, split, can_share })));
     }
 
     fn rule(&mut self, style: &StyleBase, type_: FrameType, when: Option<compile::When>, can_share: bool) -> Result<(), Open> {

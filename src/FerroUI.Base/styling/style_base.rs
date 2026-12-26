@@ -1,5 +1,5 @@
 use super::activators::IStyleActivator;
-use super::engine::compile::{Open, When};
+use super::engine::compile::{Matched, Open};
 use super::{
     empty_styles, ControlTheme, DuplicateSetterError, IStyle, Selector, Setter, SetterBase, Style, StyleChildren, StyleInstance,
     ThemeVariant,
@@ -106,7 +106,7 @@ pub(super) trait StyleSource {
 }
 
 /// What is told of a nested style that matches ([`StyleSource::matching`]).
-pub(super) type Found<'a> = dyn FnMut(&Style, Result<Option<When>, Open>, bool) -> Result<(), Open> + 'a;
+pub(super) type Found<'a> = dyn FnMut(&Style, Matched, bool) -> Result<(), Open> + 'a;
 
 /// A function that adds the setters and animations of a style.
 struct AddSetters {

@@ -7,12 +7,12 @@
 //! ([`Split`]), and the classes the selector asks for are in the condition of the rule as those of any other one.
 
 use super::names::{self, Mask};
-use crate::styling::activators::AndActivatorBuilder;
+use crate::styling::activators::{AndActivatorBuilder, PropertyEqualsActivator};
 use crate::styling::{
-    ContainerQuery, ControlTheme, NestingSelector, NotSelector, OrSelector, Selector, SelectorMatch, SelectorMatchResult,
+    ContainerQuery, ControlTheme, ExpectedValue, NestingSelector, NotSelector, OrSelector, Selector, SelectorMatch, SelectorMatchResult,
     Style, StyleBase, TemplateSelector, TypeNameAndClassSelector,
 };
-use crate::StyledElement;
+use crate::{FerroProperty, StyledElement};
 use smallvec::SmallVec;
 
 /// The classes a compound asks for: all of them have to be there.
@@ -112,6 +112,13 @@ impl When {
 
 /// The selector reads what is not in the key.
 pub(crate) struct Open;
+
+/// How a nested style that is data is for the elements like one: with a condition, as a [`Split`], or as its selector says at each of them.
+pub(in crate::styling) enum Matched {
+    When(Option<When>),
+    Split(Split),
+    Open,
+}
 
 /// What compiling read of an element besides its kind: its name ([`READ_NAME`]), its templated parent ([`READ_PARENT`]).
 /// A list made without reading one is the list of every element of the kind (`engine::part`).
@@ -366,21 +373,31 @@ fn walk_compound<'a>(selector: &'a Selector, at: At<'_>, visit: &mut dyn FnMut(&
 /// of each element says of the others alone whether they match.
 pub(crate) struct Split {
     classes: Vec<When>,
-    /// The nodes that are answered with the rule set, a bit for each in the order of the walk.
-    closed: u64,
+    open: AtEach,
 }
+
+/// What is asked at each element.
+enum AtEach {
+    /// The nodes of the selector without those that are answered with the rule set, a bit for each in the order of the walk.
+    Without(u64),
+    /// What properties are, those of the element or (`true`) of its templated parent, in the order of the walk: the selector is not needed for it.
+    Properties(Box<[AskedProperty]>),
+}
+
+/// A property, whether it is that of the templated parent, and what it is to be.
+pub(super) type AskedProperty = (&'static FerroProperty, bool, ExpectedValue);
 
 impl Split {
     /// How an open selector is asked at an element like `element`; `None` where it never matches one. Open: as a whole, as no node asks for classes, or
     /// a container has a say.
     pub fn of(selector: &Selector, element: &StyledElement, style: Option<&StyleBase>) -> Result<Option<Split>, Open> {
-        let mut split = Split { classes: Vec::new(), closed: 0 };
+        let (mut classes, mut closed) = (Vec::new(), 0_u64);
         let (mut place, mut is_never) = (0, false);
         let is_whole = walk(selector, At { element, is_parent: false, style }, &mut |selector, at| {
             if let Ok((result, when)) = node(selector, at.element, at.is_parent, at.style) {
                 is_never = result < SelectorMatchResult::Sometimes;
-                split.classes.extend(when);
-                split.closed |= 1 << place;
+                classes.extend(when);
+                closed |= 1 << place;
             }
             place += 1;
             !is_never && place < u64::BITS
@@ -388,7 +405,12 @@ impl Split {
         if is_never {
             return Ok(None);
         }
-        if is_whole && !split.classes.is_empty() { Ok(Some(split)) } else { Err(Open) }
+        if is_whole && !classes.is_empty() { Ok(Some(Split { classes, open: AtEach::Without(closed) })) } else { Err(Open) }
+    }
+
+    /// That of a selector which asks for classes and properties.
+    pub(super) fn of_properties(classes: Vec<When>, properties: Vec<AskedProperty>) -> Self {
+        Self { classes, open: AtEach::Properties(properties.into()) }
     }
 
     /// When the rule is on: its classes are there, and the activator says so where the other nodes do not always match.
@@ -398,11 +420,23 @@ impl Split {
     }
 
     /// Whether the nodes that the rule set does not answer match `element`, with an activator where that can change.
-    pub fn match_for(&self, selector: &Selector, element: &StyledElement, style: Option<&StyleBase>) -> SelectorMatch {
+    pub fn match_for(&self, style: &Style, element: &StyledElement) -> SelectorMatch {
         let mut activators = AndActivatorBuilder::new();
+        let closed = match &self.open {
+            AtEach::Without(closed) => *closed,
+            AtEach::Properties(properties) => {
+                let parent = element.templated_parent().and_then(|parent| parent.cast::<StyledElement>());
+                for (property, is_of_parent, value) in properties {
+                    let Some(asked) = (if *is_of_parent { parent.as_deref() } else { Some(element) }) else { return SelectorMatch::NEVER_THIS_INSTANCE };
+                    activators.add(Some(PropertyEqualsActivator::new(asked, property, value.clone())));
+                }
+                return SelectorMatch::sometimes(activators.get());
+            }
+        };
+        let (Some(selector), above) = (style.selector(), style.parent()) else { return SelectorMatch::NEVER_THIS_TYPE };
         let (mut place, mut result) = (0, SelectorMatchResult::AlwaysThisInstance);
-        walk(selector, At { element, is_parent: false, style }, &mut |selector, at| {
-            let is_closed = self.closed >> place & 1 != 0;
+        walk(&selector, At { element, is_parent: false, style: above.as_deref() }, &mut |selector, at| {
+            let is_closed = closed >> place & 1 != 0;
             place += 1;
             if is_closed {
                 return true;
