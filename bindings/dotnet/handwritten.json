@@ -1,12 +1,12 @@
 {
   "total": {
-    "lines": 7920,
+    "lines": 7923,
     "imports": 0,
     "unsafe": 79
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4745,
+      "lines": 4748,
       "imports": 0,
       "unsafe": 48
     },
@@ -238,6 +238,19 @@
         "unsafe": 79
       },
       "because": "First and current objects of a property are written without a change that is told, in C# beside the write that replaces one."
+    },
+    {
+      "was": {
+        "lines": 7920,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "is": {
+        "lines": 7923,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "because": "a listener of all properties hears one .NET gets to know later; FerroUI asks whether two data contexts are equal"
     }
   ]
 }

@@ -2081,14 +2081,14 @@ impl ValueStore {
                     // SAFETY: `T::Storage` is `<= 8 B` and `!needs_drop`; zero user `Clone` runs.
                     let copy = unsafe { read_soa_pod::<T::Storage>(payload) };
                     return unsafe { T::with_storage_trusted(&copy, read) };
-                } else {
-                    // Rare `<= 8 B` drop-bearing handle: promote once so `EffectiveValue::RefCell`
-                    // provides a zero-clone borrow with identical aliasing protection.
-                    if let Some(effective) = self.promote_inline_slot(owner, property.as_property()) {
-                        return cast_effective_value::<T::Storage>(&*effective)
-                            .with_value(|value| unsafe { T::with_storage_trusted(value, read) });
-                    }
                 }
+                // A handle with something to release, which is in the word of the slot: `read` gets a handle of its own, as whoever asks for the value does. The
+                // value stays in its slot, where the next write finds it, and `read` may do with the property what it wants.
+                let place = std::ptr::from_ref(&payload).cast::<T::Storage>();
+                // SAFETY: the slot holds a `T::Storage` that fits into its word, and it stays there as long as the slot is lent.
+                let held = unsafe { clone_in_place(place, || self.lend_slot(idx)) };
+                // SAFETY: the slots of a property are made for `StyledProperty<T>`.
+                return unsafe { T::with_storage_trusted(&held, read) };
             }
             effective = self.get_rare_effective_value(property.as_property());
             if effective.is_none() && !property.inherits() {
