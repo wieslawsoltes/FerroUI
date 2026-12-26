@@ -1195,6 +1195,9 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write(object: *const FerroObject, p
     if how == 2 {
         return crate::store::taking(object, property, || crate::shown::silently(object, property, write));
     }
+    if kind != OBJECT {
+        return write();
+    }
     crate::heirs::told_after(object, property, crate::store::own_beside(property), told, write)
 }
 
@@ -1379,6 +1382,10 @@ pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, p
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
     let clear = || call(|| object.clear_value_untyped(property));
+    // Only a property with an object has one of FerroUI beside it that shows what it does.
+    if property.as_styled::<ManagedObject>().is_none() {
+        return crate::store::settled(object, property, true, told, clear);
+    }
     match crate::store::unheard_beside(object, property) {
         Some(own) => crate::store::both_cleared(object, property, own, clear),
         None => crate::heirs::told_after(object, property, crate::store::own_beside(property), told, || crate::store::settled(object, property, true, told, clear)),
