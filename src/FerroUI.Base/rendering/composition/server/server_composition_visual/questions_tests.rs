@@ -10,6 +10,7 @@ use crate::rendering::composition::server::render_scope::with_painting_visual;
 use crate::rendering::composition::test_compositor::TestCompositor;
 use crate::rendering::composition::CompositionBitmapCache;
 use crate::rendering::testing::MockGeometryImpl;
+use crate::rendering::ThreadProxyRenderTimer;
 use crate::{Rect, Thickness, Vector};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -116,6 +117,52 @@ fn the_walk_of_the_tree_clones_no_handle_of_a_visual_to_look_at_it() {
     let mut handles = Handles::default();
     walk(&mut handles, &servers[0], compositor.pools());
     assert_eq!(handles.0, before);
+}
+
+/// On the stack the render thread has: the visuals above are told one after another, not one inside the other.
+#[test]
+fn a_change_is_told_to_each_of_ten_thousand_visuals_above_it() {
+    let told = || {
+        let tc = TestCompositor::new();
+        let visuals: Vec<_> = (0..10_000).map(|_| tc.compositor.create_container_visual()).collect();
+        for pair in visuals.windows(2) {
+            pair[0].children().add(pair[1].clone());
+        }
+        tc.run_jobs();
+
+        let servers: Vec<_> =
+            visuals.iter().map(|visual| tc.server::<ServerCompositionVisual>(visual.server())).collect();
+        let forget = |visuals: &[Rc<ServerCompositionVisual>]| {
+            for visual in visuals {
+                visual.needs_bounding_box_update.set(false);
+                visual.is_dirty_for_render_in_subgraph.set(false);
+            }
+        };
+        let knows = |visual: &Rc<ServerCompositionVisual>| {
+            visual.needs_bounding_box_update.get() && visual.is_dirty_for_render_in_subgraph.get()
+        };
+        let (deepest, above) = servers.split_last().expect("there are visuals");
+        let handles: Vec<_> = servers.iter().map(Rc::strong_count).collect();
+        forget(above);
+        deepest.propagate_flags(true, true, false);
+        assert!(above.iter().all(knows));
+        assert!(servers.iter().map(Rc::strong_count).eq(handles), "no handle stays");
+
+        // It ends at the first one that knows.
+        let (top, rest) = above.split_at(5_000);
+        forget(top);
+        deepest.propagate_flags(true, true, false);
+        assert!(!top.iter().any(knows) && rest.iter().all(knows));
+
+        // Taken apart from below: a chain that goes at once is dropped one visual inside the other.
+        drop(servers);
+        for visual in visuals.iter().rev() {
+            visual.children().clear();
+        }
+        tc.run_jobs();
+    };
+    let thread = std::thread::Builder::new().stack_size(ThreadProxyRenderTimer::DEFAULT_MAX_STACK_SIZE);
+    thread.spawn(told).expect("a thread").join().expect("each visual above is told");
 }
 
 #[test]

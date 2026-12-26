@@ -1,6 +1,7 @@
 use super::ServerCompositionVisual;
 use crate::platform::LtrbRect;
 use crate::Matrix;
+use std::rc::Rc;
 
 impl ServerCompositionVisual {
     pub fn own_transform(&self) -> Option<Matrix> {
@@ -78,7 +79,12 @@ impl ServerCompositionVisual {
         additional_dirty_region: bool,
     ) {
         self.with_root(|root| root.request_update());
-        self.tell_parent(needs_bounding_box_update, additional_dirty_region || dirty_for_render);
+        // A loop: a tree may be deeper than the stack of the render thread. Mostly the parent knows, and is only asked.
+        let is_dirty_for_render_in_subgraph = additional_dirty_region || dirty_for_render;
+        let mut told = self.tell_parent(needs_bounding_box_update, is_dirty_for_render_in_subgraph);
+        while let Some(visual) = told {
+            told = visual.tell_parent(needs_bounding_box_update, is_dirty_for_render_in_subgraph);
+        }
 
         self.needs_bounding_box_update.set(self.needs_bounding_box_update.get() | needs_bounding_box_update);
         self.is_dirty_for_render.set(self.is_dirty_for_render.get() | dirty_for_render);
@@ -92,22 +98,28 @@ impl ServerCompositionVisual {
         }
     }
 
-    /// Tells the parent that something below it changed, and the ones above it as far as that is new to them.
-    fn tell_parent(&self, needs_bounding_box_update: bool, is_dirty_for_render_in_subgraph: bool) {
+    /// Tells the parent that something below it changed. Returns it where that is new to it: its own parent is to be told, too.
+    fn tell_parent(
+        &self,
+        needs_bounding_box_update: bool,
+        is_dirty_for_render_in_subgraph: bool,
+    ) -> Option<Rc<ServerCompositionVisual>> {
         self.with_parent(|parent| {
             // The table of the parent's children says which of them the update pass comes to (not
             // from upstream; section 9.48): this one, and every visual above that gets a flag here.
             parent.child_is_dirty(self);
             let is_new = (needs_bounding_box_update && !parent.needs_bounding_box_update.get())
                 || (is_dirty_for_render_in_subgraph && !parent.is_dirty_for_render_in_subgraph.get());
-            if is_new {
-                parent.needs_bounding_box_update.set(parent.needs_bounding_box_update.get() | needs_bounding_box_update);
-                parent
-                    .is_dirty_for_render_in_subgraph
-                    .set(parent.is_dirty_for_render_in_subgraph.get() | is_dirty_for_render_in_subgraph);
-                parent.tell_parent(needs_bounding_box_update, is_dirty_for_render_in_subgraph);
+            if !is_new {
+                return None;
             }
-        });
+            parent.needs_bounding_box_update.set(parent.needs_bounding_box_update.get() | needs_bounding_box_update);
+            parent
+                .is_dirty_for_render_in_subgraph
+                .set(parent.is_dirty_for_render_in_subgraph.get() | is_dirty_for_render_in_subgraph);
+            parent.rc()
+        })
+        .flatten()
     }
 
     /// What the visual shows itself changed, and where it was is not known any more: the layer that a bitmap cache keeps of it is drawn
