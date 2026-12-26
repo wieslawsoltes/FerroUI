@@ -189,6 +189,7 @@ internal static partial class Program
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
         Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
         Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
+        Run("155. A Culture That Is Set in the Middle of a Job", TestCulture);
         Run("156. What a Class Gives over the Value of an Application", static () =>
         {
             Assert(GivenOver.ByItem() == GivenOver.ExpectedByItem, $"The item says {GivenOver.ByItem()}");

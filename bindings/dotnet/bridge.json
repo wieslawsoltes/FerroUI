@@ -4979,6 +4979,12 @@
       "calls": "Give"
     },
     {
+      "in": "FerroCulture",
+      "name": "OnFormats",
+      "type": "FerroFormatsFn",
+      "calls": "Send"
+    },
+    {
       "in": "FerroJobs",
       "name": "OnAsk",
       "type": "AskJobs",

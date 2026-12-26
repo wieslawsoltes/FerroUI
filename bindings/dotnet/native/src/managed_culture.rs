@@ -1,10 +1,12 @@
 //! The culture of .NET: the conventions it has, which may be of a region FerroUI has no data for, or changed by the user.
 
+use crate::managed::for_call;
+use ferroui_base::language_binding::ask_before_formatting;
 use ferroui_base::utilities::{set_current_ui_locale, CalendarWeekRule, CultureInfo, DateTimeFormatInfo, DayOfWeek, ICultureDataProvider, Locale, NumberFormatInfo};
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT};
 use ferroui_capi_base::ferro_opaque_release;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_char;
 use std::rc::Rc;
@@ -114,6 +116,10 @@ pub unsafe extern "C" fn ferro_avalonia_set_number_format(object: FerroHandle, p
 /// that thread. It gives none for a name .NET does not know.
 pub type FerroConventionsFn = Option<unsafe extern "C" fn(name: *const u8, length: i64)>;
 
+/// What tells this thread the culture of .NET if it is another one now (`ferro_avalonia_set_culture`), called before a text is written or read in that thread:
+/// a program may set it at any time, and nothing else says so.
+pub type FerroFormatsFn = Option<unsafe extern "C" fn()>;
+
 /// The conventions .NET gave for a culture: none for dates of another calendar.
 type Conventions = (Rc<NumberFormatInfo>, Option<Rc<DateTimeFormatInfo>>);
 
@@ -157,12 +163,13 @@ enum Asked {
 }
 
 /// Has FerroUI write and read numbers and dates in this thread as a culture of .NET does, and take the language of another: `text` (UTF-8) has the names of
-/// the two. `conventions` is called when something is first written or read, which may be never, and for each other culture that is used.
+/// the two. `conventions` is called when something is first written or read, which may be never, and for each other culture that is used; `formats` before each
+/// text that is written or read with the culture of the thread.
 ///
 /// # Safety
-/// `text` has `length` bytes, and `conventions` can be called as long as the thread runs.
+/// `text` has `length` bytes, and the two functions can be called as long as the thread runs.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length: i64, conventions: FerroConventionsFn) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length: i64, conventions: FerroConventionsFn, formats: FerroFormatsFn) -> FerroStatus {
     let Ok(length) = usize::try_from(length) else {
         return FERRO_INVALID_ARGUMENT;
     };
@@ -183,10 +190,19 @@ pub unsafe extern "C" fn ferro_avalonia_set_culture(text: *const c_char, length:
             }
         });
         set_current_ui_locale(CultureInfo::get_culture_info(names.text()).locale().clone());
+        FORMATS.set(formats);
+        ask_before_formatting(formats.is_some().then_some(ask_net as fn()));
         if LAST.with_borrow(|last| last.as_ref().is_some_and(|last| last.name.is_none())) {
             LAST.take();
         }
     })
+}
+
+fn ask_net() {
+    if let Some(formats) = for_call(FORMATS.with(Cell::get)) {
+        // SAFETY: who gave the function says that it can be called.
+        unsafe { formats() }
+    }
 }
 
 /// Gives the culture that is asked for, which is mostly the one this thread writes and reads with, the conventions in `text` (UTF-8): those for numbers and, for
@@ -244,6 +260,7 @@ impl Drop for Last {
 ferroui_base::ferro_thread_local! {
     static LAST: RefCell<Option<Last>> = const { RefCell::new(None) };
     static ASKED: RefCell<Asked> = const { RefCell::new(Asked::ForThread) };
+    static FORMATS: Cell<FerroFormatsFn> = const { Cell::new(None) };
 }
 
 /// The handle of the culture with the name `name` (UTF-8), of the current one for NULL, 0 for a name that is no text. It is the one of the call before where
@@ -256,20 +273,20 @@ pub unsafe extern "C" fn ferro_avalonia_culture(name: *const c_char, length: i64
     // SAFETY: the caller's.
     let name = (!name.is_null()).then(|| std::str::from_utf8(unsafe { std::slice::from_raw_parts(name.cast(), length as usize) }));
     let Ok(name) = name.transpose() else { return 0 };
-    LAST.with_borrow_mut(|last| match last {
-        Some(last) if last.name.as_deref() == name => last.handle,
-        _ => {
-            let culture = name.map_or_else(CultureInfo::current_formatting, CultureInfo::get_culture_info);
-            let handle = ferroui_capi_base::opaque::insert(culture);
-            *last = Some(Last { name: name.map(Box::from), handle });
-            handle
-        }
+    let known = LAST.with_borrow(|last| last.as_ref().filter(|last| last.name.as_deref() == name).map(|last| last.handle));
+    known.unwrap_or_else(|| {
+        // .NET may have another culture, and say so now.
+        let culture = name.map_or_else(CultureInfo::current_formatting, CultureInfo::get_culture_info);
+        let handle = ferroui_capi_base::opaque::insert(culture);
+        LAST.set(Some(Last { name: name.map(Box::from), handle }));
+        handle
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ferroui_base::utilities::current_locale;
 
     #[test]
     fn the_culture_of_the_last_call_is_given_again() {
@@ -282,5 +299,38 @@ mod tests {
         let now = current();
         assert!(now != 0 && now == current());
         assert!(named("de-DE") != 0);
+    }
+
+    /// Checks that a culture .NET has set since it told of one is that of the next text, and that one more is not told of twice.
+    #[test]
+    fn the_culture_is_asked_for_before_a_text_is_written() {
+        thread_local!(static OF_NET: Cell<(&'static str, i32)> = const { Cell::new(("en-GB", 0)) });
+        fn tell() {
+            let names = format!("{0}{VALUES}{0}", OF_NET.get().0);
+            // SAFETY: the text has its length, and the function can always be called.
+            assert_eq!(unsafe { ferro_avalonia_set_culture(names.as_ptr().cast(), names.len() as i64, None, Some(asked)) }, ferroui_capi::FERRO_OK);
+        }
+        unsafe extern "C" fn asked() {
+            let (now, times) = OF_NET.get();
+            OF_NET.set((now, times + 1));
+            if current_locale().to_string() != now {
+                tell();
+            }
+        }
+        // Another test has the thread's culture after this one.
+        std::thread::spawn(|| {
+            tell();
+            assert_eq!((CultureInfo::current_formatting().name(), OF_NET.get().1), ("en-GB", 1));
+            OF_NET.set(("de-DE", 0));
+            assert_eq!(current_locale().to_string(), "en-GB");
+            assert_eq!((CultureInfo::current_formatting().name(), current_locale().to_string().as_str(), OF_NET.get().1), ("de-DE", "de-DE", 1));
+            // .NET tells of one while its handle is asked for, too.
+            OF_NET.set(("fr-FR", 0));
+            // SAFETY: NULL is the culture of the thread.
+            assert_ne!(unsafe { ferro_avalonia_culture(std::ptr::null(), 0) }, 0);
+            assert_eq!((CultureInfo::current_formatting().name(), current_locale().to_string().as_str()), ("fr-FR", "fr-FR"));
+        })
+        .join()
+        .unwrap();
     }
 }

@@ -1000,6 +1000,8 @@ crate::ferro_thread_local! {
     static ABOVE: Cell<*const FerroObject> = const { Cell::new(std::ptr::null()) };
     /// The object that moves, and the one it inherited from before, in the frame of the call that moves it ([`Moves`]).
     static MOVES: Cell<Option<Moved>> = const { Cell::new(None) };
+    /// Who is asked for the culture ([`ask_before_formatting`]).
+    static FORMATS: Cell<Option<fn()>> = const { Cell::new(None) };
     /// Who waits for the end of a change of state ([`wait_for_state`]).
     static WAITS: Cell<Option<fn(usize)>> = const { Cell::new(None) };
 }
@@ -1018,6 +1020,20 @@ impl Drop for Below {
     #[inline]
     fn drop(&mut self) {
         ABOVE.set(self.0);
+    }
+}
+
+/// Has the current thread call `ask` before anything formats or reads with its culture ([`current_formatting`](crate::utilities::CultureInfo::current_formatting)):
+/// where the program sets the culture in another language, it may be another one since that language told of it, and `ask` sets that one here then. The locale of
+/// the thread is not asked for: the layout of every text reads [`current_locale`](fn@crate::utilities::current_locale), which stays the one that was told.
+pub fn ask_before_formatting(ask: Option<fn()>) {
+    FORMATS.set(ask);
+}
+
+#[inline]
+pub(crate) fn culture_is_used() {
+    if let Some(ask) = FORMATS.get() {
+        ask();
     }
 }
 
