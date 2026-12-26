@@ -7,7 +7,7 @@ use super::*;
 use crate::layout::{Layoutable, LayoutableImpl};
 use crate::reactive::{Disposable, IDisposable, ObservableExt};
 use crate::styling::test_support::*;
-use crate::styling::{Style, Styles, ThemeVariant};
+use crate::styling::{ControlTheme, Setter, Style, Styles, ThemeVariant};
 use crate::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -799,6 +799,112 @@ fn elements_at_one_place_find_the_same() {
         }
     }
     assert!(from_before > 10_000, "known from a step before: {from_before}");
+}
+
+/// Not upstream, which keeps no answers. A resource that is defined again from the one above it is not there while it is built, so the one above is found
+/// then. That is the answer of this moment alone: each later question finds the resource that was built.
+#[test]
+fn an_answer_from_while_a_resource_is_built_is_not_kept() {
+    let (parent, target) = (Class3::new(), Class1::new());
+    set_child(&parent, &target);
+    for key in [key("foo"), ResourceKey::Type(Class1::TYPE), ResourceKey::object(7)] {
+        parent.resources().add_value(key.clone(), "above".to_string());
+        let (element, name, builds) = (target.downgrade(), key.clone(), Rc::new(Cell::new(0)));
+        let count = builds.clone();
+        target.resources().add_deferred_fn(key.clone(), move |_| {
+            count.set(count.get() + 1);
+            let above = string(Some(element.upgrade()?.find_resource(&name)))?;
+            Some(Rc::new(above + ", again"))
+        });
+        // The first question builds it, the second one is the first whose answer is kept, the others ask with the key that is known by then.
+        for question in 1..=4 {
+            #[cfg(feature = "language-binding")]
+            let before = resource_answers_version();
+            assert_eq!(string(Some(target.find_resource(&key))).as_deref(), Some("above, again"), "{key}, question {question}");
+            // A host language keeps an answer where the number is the same after the question.
+            #[cfg(feature = "language-binding")]
+            assert_eq!(resource_answers_version() == before, question > 1, "{key}, question {question}");
+        }
+        assert_eq!(string(Some(parent.find_resource(&key))).as_deref(), Some("above"));
+        assert_eq!(builds.get(), 1);
+    }
+}
+
+/// The same for a colour that is a brush for who asks.
+#[test]
+fn a_brush_of_a_resource_that_is_defined_again_is_the_one_of_that_resource() {
+    use crate::data::core::ValueType;
+    use crate::media::immutable::ImmutableSolidColorBrush;
+    use crate::media::{Color, Colors, IBrush};
+
+    fn brush(value: Option<BoxedValue>) -> Option<BoxedValue> {
+        let color = value.as_ref().and_then(|value| value.downcast_ref::<Color>().copied());
+        color.map_or(value, |color| Some(Rc::new(Rc::new(ImmutableSolidColorBrush::new(color)) as Rc<dyn IBrush>)))
+    }
+    let color = |element: &StyledElement, key: &ResourceKey| {
+        let found = element.try_get_cached_resource_for_target(key, None, ValueType::of::<Rc<dyn IBrush>>(), brush);
+        found.and_then(|(value, _)| value?.downcast_ref::<Rc<dyn IBrush>>()?.as_solid_color_brush().map(|brush| brush.color()))
+    };
+    let (parent, target, key) = (Class3::new(), Class1::new(), key("accent"));
+    set_child(&parent, &target);
+    parent.resources().add_value(key.clone(), Colors::RED);
+    let element = target.downgrade();
+    target.resources().add_deferred_fn("accent", move |_| {
+        let above = element.upgrade()?.find_resource(&"accent".into())?;
+        assert_eq!(above.downcast_ref::<Color>(), Some(&Colors::RED));
+        Some(Rc::new(Colors::BLUE))
+    });
+    for _ in 0..3 {
+        assert_eq!((color(&target, &key), color(&parent, &key)), (Some(Colors::BLUE), Some(Colors::RED)));
+    }
+}
+
+/// A control theme that is based on the one with its key above it is that of each element below it.
+#[test]
+fn a_control_theme_based_on_the_one_above_is_that_of_every_element() {
+    let (root, parent) = (TestRoot::new(), Class3::new());
+    set_child(&root, &parent);
+    let above = ControlTheme::with_setters(Class1::TYPE, [Setter::new(Class1::double_property(), 7.0)]);
+    root.resources().add(Class1::TYPE, Some(boxed(above)));
+    let element = parent.downgrade();
+    parent.resources().add_deferred_fn(Class1::TYPE, move |_| {
+        let above = element.upgrade()?.find_resource(&Class1::TYPE.into())?;
+        let again = ControlTheme::with_setters(Class1::TYPE, [Setter::new(Class1::foo_property(), "again".to_string())]);
+        again.set_based_on(above.downcast_ref::<Ref<ControlTheme>>().cloned());
+        Some(boxed(again))
+    });
+    for element in [Class1::new(), Class1::new(), Class1::new()] {
+        set_child(&parent, &element);
+        assert_eq!((element.foo().as_str(), element.double()), ("again", 7.0));
+    }
+}
+
+/// A resource whose build failed is built again at the next question, and what it is then is the answer.
+#[test]
+fn an_answer_from_a_build_that_failed_is_not_kept() {
+    struct FailsOnce(Rc<Cell<u32>>);
+    impl IDeferredContent for FailsOnce {
+        fn build(&self, _: Option<&Rc<dyn crate::metadata::IServiceProvider>>) -> Option<BoxedValue> {
+            unreachable!("a dictionary asks whether the build failed")
+        }
+
+        fn try_build(&self, _: Option<&Rc<dyn crate::metadata::IServiceProvider>>) -> Result<Option<BoxedValue>, DeferredContentFailed> {
+            self.0.set(self.0.get() + 1);
+            if self.0.get() == 1 { Err(DeferredContentFailed) } else { Ok(Some(Rc::new("made".to_string()))) }
+        }
+    }
+
+    let (parent, target, key) = (Class3::new(), Class1::new(), key("foo"));
+    set_child(&parent, &target);
+    parent.resources().add_value("foo", "above".to_string());
+    let builds = Rc::new(Cell::new(0));
+    target.resources().add_deferred("foo", Rc::new(FailsOnce(builds.clone())));
+    // Not there, so the one above is found, as upstream.
+    assert_eq!(string(Some(target.find_resource(&key))).as_deref(), Some("above"));
+    for _ in 0..3 {
+        assert_eq!(string(Some(target.find_resource(&key))).as_deref(), Some("made"));
+    }
+    assert_eq!(builds.get(), 2);
 }
 
 #[test]
