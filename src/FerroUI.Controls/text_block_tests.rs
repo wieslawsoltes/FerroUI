@@ -15,6 +15,7 @@ use crate::{Border, Button, ContentControl, Control, Image, StackPanel, TextBloc
 use ferroui_base::input::InputElement;
 use ferroui_base::data::{BindingMode, TemplateBinding};
 use ferroui_base::layout::{HorizontalAlignment, LayoutHelper, VerticalAlignment};
+use ferroui_base::styling::{Selectors, Setter, Style};
 use ferroui_base::media::{
     Brushes, DrawingImage, FlowDirection, FontManager, FontStyle, GeometryDrawing, IImage, RectangleGeometry,
     TextAlignment, TextDecorations, TextTrimming, TextWrapping,
@@ -2315,4 +2316,73 @@ fn a_layout_is_kept_by_what_it_was_made_with() {
     TextBlock::set_text_trimming_on(&parent, <dyn TextTrimming>::none());
     TextBlock::set_text_wrapping_on(&parent, TextWrapping::NoWrap);
     assert_eq!((lines_at(200.0), lines_at(30.0)), (1, 1));
+}
+
+/// The brush of the first run of the layout that has one.
+fn laid_out_background(target: &TextBlock) -> Option<Rc<dyn ferroui_base::media::IBrush>> {
+    let layout = target.text_layout();
+    let mut all = layout.text_lines().iter().flat_map(|line| line.text_runs().to_vec());
+    all.find_map(|run| run.properties().and_then(|look| look.background_brush().cloned()))
+}
+
+#[test]
+fn a_style_that_comes_at_run_time_reaches_the_inlines() {
+    let _scope = test_scope();
+    let of_code = || {
+        Style::with_setters(
+            Selectors::of_type::<Run>().class("code"),
+            [Setter::new(TextElement::background_property(), Some(Brushes::red()))],
+        )
+    };
+    let of_others = || {
+        Style::with_setters(Selectors::of_type::<Border>(), [Setter::new(Visual::opacity_property(), 0.5)])
+    };
+    // In a span or not, and where the style comes: 0 the root has one and gets another, 1 the root,
+    // 2 the run, 3 the span around it.
+    for (in_a_span, place) in [(false, 0), (true, 0), (false, 1), (true, 1), (false, 2), (true, 2), (true, 3)] {
+        let root = TestRoot::new();
+        let run = Run::with_text(Some("code"));
+        run.classes().add("code");
+        let span = Span::new();
+        let target = TextBlock::new();
+        if in_a_span {
+            span.inlines().add(run.clone());
+            target.set_inlines(Some(inlines_of([span.clone().upcast()])));
+        } else {
+            target.set_inlines(Some(inlines_of([run.clone().upcast()])));
+        }
+        if place == 0 {
+            root.styles().add(of_code());
+        }
+        root.set_child(&target);
+        root.execute_initial_layout_pass();
+        assert_eq!(laid_out_background(&target).is_some(), place == 0, "at first ({in_a_span}, {place})");
+
+        match place {
+            0 => root.styles().add(of_others()),
+            1 => root.styles().add(of_code()),
+            2 => run.styles().add(of_code()),
+            _ => span.styles().add(of_code()),
+        }
+        root.layout_manager().execute_layout_pass();
+
+        assert!(run.background().is_some(), "the run ({in_a_span}, {place})");
+        assert!(laid_out_background(&target).is_some(), "the layout ({in_a_span}, {place})");
+    }
+}
+
+#[test]
+fn a_style_for_something_else_keeps_the_runs_of_inlines() {
+    let _scope = test_scope();
+    let root = TestRoot::new();
+    let target = TextBlock::new();
+    target.set_inlines(Some(inlines_of([Run::with_text(Some("Hello")).upcast()])));
+    root.set_child(&target);
+    root.execute_initial_layout_pass();
+    let runs = target.text_runs().unwrap();
+
+    root.styles().add(Style::with_setters(Selectors::of_type::<Border>(), [Setter::new(Visual::opacity_property(), 0.5)]));
+    root.layout_manager().execute_layout_pass();
+
+    assert!(Rc::ptr_eq(&runs, &target.text_runs().unwrap()));
 }

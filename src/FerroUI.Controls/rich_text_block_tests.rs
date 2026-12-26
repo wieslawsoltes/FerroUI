@@ -670,3 +670,25 @@ fn rich_is_text_trimmed_changed_is_raised_on_each_change() {
     measure(&clipped, 65.0, 100.0);
     assert!(!clipped.is_text_trimmed(), "without trimming the text is clipped, not trimmed");
 }
+
+#[test]
+fn a_style_that_comes_at_run_time_reaches_the_elements_of_a_document() {
+    use crate::documents::TextElement;
+    use crate::test_support::TestRoot;
+    use ferroui_base::styling::{Selectors, Setter, Style};
+    let _scope = test_scope();
+    let root = TestRoot::new();
+    let view = rich("code");
+    root.set_child(&view);
+    root.execute_initial_layout_pass();
+    let background = |view: &RichTextBlock| rich_source_properties(view, 0).background_brush().is_some();
+    assert!(!background(&view));
+
+    root.styles().add(Style::with_setters(
+        Selectors::of_type::<Run>(),
+        [Setter::new(TextElement::background_property(), Some(ferroui_base::media::Brushes::red()))],
+    ));
+    root.layout_manager().execute_layout_pass();
+
+    assert!(background(&view));
+}
