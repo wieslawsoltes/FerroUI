@@ -55,8 +55,8 @@ struct Write {
     place: u64,
     /// The update of the data context of the object is over when those below have been told.
     ends: Cell<bool>,
-    /// So are those of the objects below that the engine began.
-    ends_below: Cell<bool>,
+    /// The objects below whose updates the engine has ended meanwhile, which are over then as well.
+    begun: RefCell<Vec<Ref<FerroObject>>>,
 }
 
 /// The write whose changes nobody below its object hears now.
@@ -133,17 +133,17 @@ pub(crate) fn told_after(from: &FerroObject, net: &'static FerroProperty, own: O
 
 fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty, told: *mut u64, run: &mut dyn FnMut() -> FerroStatus) -> FerroStatus {
     let before = shown(from, net, own);
-    let write = Write { from, net, own, given: RefCell::new(None), place: place(), ends: Cell::new(false), ends_below: Cell::new(false) };
+    let write = Write { from, net, own, given: RefCell::new(None), place: place(), ends: Cell::new(false), begun: RefCell::new(Vec::new()) };
     let is_innermost = Innermost(WRITE.replace(&raw const write));
     let mut status = run_quietly(&write, run);
     // Nothing is another one for those below: neither the value, nor an update that began.
-    if write.given.borrow().is_none() && !write.ends.get() && !write.ends_below.get() && shown(from, net, own).is_same(&before) {
+    if write.given.borrow().is_none() && !write.ends.get() && write.begun.borrow().is_empty() && shown(from, net, own).is_same(&before) {
         return status;
     }
     let mut reached = ROOM.take();
     let mut walk = Walk { from, net, own, before, now: None, is_data: is_data_context(net.as_property()) };
     walk.gather(from, &mut reached);
-    if !reached.objects.is_empty() || reached.is_cut || !reached.updates.is_empty() || write.ends.get() {
+    if !reached.objects.is_empty() || reached.is_cut || !write.begun.borrow().is_empty() || write.ends.get() {
         let _loud = Until::new(LOUD);
         let asked = versions();
         // Its own change comes first. Those below hear what a handler makes of it, but not that it takes the value away.
@@ -155,10 +155,9 @@ fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: 
         drop(is_innermost);
         walk.now = Some(if from.is_set(net.as_property()) || from.is_set(own) { shown(from, net, own) } else { given });
         walk.tell(&reached, asked);
-        // Of those as well that were not come to: a handler may have moved them. One that this write did not begin is that of another one, which ends it.
-        if write.ends_below.get() {
-            reached.updates.iter().for_each(|(_, object)| end_update(object, net));
-        }
+        // Of those as well that were not come to: a handler may have moved them, or what they show is a value FerroUI gave above them. One that this write did not begin
+        // is that of another one, which ends it.
+        write.begun.take().iter().for_each(|object| end_update(object, net));
         if write.ends.get() {
             end_update(from, net);
         }
@@ -250,7 +249,7 @@ pub(crate) fn ends_later(this: &FerroObject, net: &FerroProperty) -> bool {
     let ends = is_told_later(this, net) && has_updates(this);
     // SAFETY: as in `write_of`.
     if let Some(write) = unsafe { WRITE.get().as_ref() }.filter(|_| ends) {
-        write.ends_below.set(true);
+        write.begun.borrow_mut().push(this.to_ref());
     }
     ends
 }
