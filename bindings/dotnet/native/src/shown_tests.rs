@@ -578,10 +578,6 @@ fn draws_now(object: &FerroObject) -> Value {
     brush_value(&object.get_value(drawn()))
 }
 
-fn boxed_brush(value: &BoxedValue) -> Value {
-    brush_value((**value).as_any().downcast_ref().unwrap())
-}
-
 fn brush_value(brush: &Option<Rc<dyn IBrush>>) -> Value {
     brush.as_ref().map_or(0, |brush| value_of_color(brush.as_solid_color_brush().unwrap().color().to_uint32()))
 }
@@ -863,8 +859,8 @@ fn a_state_ends_a_current_value(calls: &ManagedCallbacks, foreground: &SlotPrope
     IS_INHERITED.set(true);
 }
 
-/// The value of a property in FerroUI, where the default of an inherited one is a black brush and not none: the two are one number for .NET here ([`brush_value`]), and a change from
-/// the one to the other is a change in FerroUI.
+/// The value of a property in FerroUI, where the default of an inherited one is a black brush and not none: a change from the one to the other is a change there. For .NET none is the
+/// default here ([`hear_and_send_on`]), and hears nothing of it.
 fn with_the_default(value: &BoxedValue) -> Value {
     let brush: &Option<Rc<dyn IBrush>> = (**value).as_any().downcast_ref().unwrap();
     if brush.is_some() && brush_value(brush) == 0 { BLACK } else { brush_value(brush) }
@@ -954,7 +950,7 @@ fn who_hears_in_ferro_hears_a_write_once(calls: &ManagedCallbacks, foreground: &
             let is_change = should[0][0] != should[0][1];
             assert_eq!(noted.take(), &should[..usize::from(is_change)], "{who}, {case}, step {step}");
             let told = TOLD_OF.take().into_iter().filter(|(at, _)| *at == 0).collect::<Vec<_>>();
-            assert_eq!(told, &[(0, [before, after, after])][..usize::from(is_heard && drawn_before != drawn_after)], "{who}, {case}, step {step}, in .NET");
+            assert_eq!(told, &[(0, [before, after, after])][..usize::from(is_heard && before != after)], "{who}, {case}, step {step}, in .NET");
             assert_eq!([shows_now(one), draws_now(one)], [after; 2], "{who}, {case}, step {step}");
             (before, drawn_before) = (after, drawn_after);
         }
