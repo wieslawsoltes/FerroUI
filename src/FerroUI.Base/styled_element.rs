@@ -2486,6 +2486,8 @@ crate::ferro_thread_local! {
     pub(crate) static SCOPE_WALKS: Cell<u32> = const { Cell::new(0) };
     /// A subtree that leaves forgets its scopes before anything else happens, as one does that stays in a tree and has another parent.
     pub(crate) static FORGETS_AT_ONCE: Cell<bool> = const { Cell::new(false) };
+    /// How many elements at a time might stay when their subtree leaves, at most.
+    pub(crate) static MOST_STAYING: Cell<usize> = const { Cell::new(0) };
 }
 
 #[cfg(test)]
@@ -2507,7 +2509,7 @@ pub(crate) struct Leaving {
     #[cfg(not(feature = "language-binding"))]
     keeps_scopes: Cell<bool>,
     #[cfg(not(feature = "language-binding"))]
-    staying: RefCell<Vec<Ref<StyledElement>>>,
+    staying: RefCell<smallvec::SmallVec<[Ref<StyledElement>; 2]>>,
     /// The tree of the first element that asked to be measured, where the renderer can wait for the next layout pass (`IRenderer::waits_for_layout`).
     layout: OnceCell<Option<Rc<dyn IPresentationSource>>>,
     /// It is among `SUBTREES_LEAVING`: not any more where each element goes to the layout manager itself.
@@ -2525,7 +2527,7 @@ impl Leaving {
             #[cfg(not(feature = "language-binding"))]
             keeps_scopes: Cell::new(false),
             #[cfg(not(feature = "language-binding"))]
-            staying: RefCell::new(Vec::new()),
+            staying: RefCell::default(),
             layout: OnceCell::new(),
             is_counted: Cell::new(true),
         }
@@ -2589,20 +2591,37 @@ impl Leaving {
 
 #[cfg(not(feature = "language-binding"))]
 impl Leaving {
-    /// The element was detached, and those of its subtree with it: another one that inherits from it may stay. Most are detached later, as what is in a
-    /// control after its presenter.
+    /// The element was detached, and those of its subtree with it: another one that inherits from it may stay ([`may_stay`](Self::may_stay)).
     fn note_who_stays(element: &StyledElement) {
         // SAFETY: as in `queue_with_others`.
         let last = unsafe { LEAVING.with(Cell::get).as_ref() }.filter(|last| last.keeps_scopes.get());
         element.for_each_inheritance_child(|child| {
             if let Some(child) = child.downcast_ref::<StyledElement>().filter(|child| child.style_scope.get() != 0) {
                 match last {
-                    Some(last) => last.staying.borrow_mut().push(child.to_ref()),
+                    Some(last) => last.may_stay(child),
                     // A program told the elements itself, with what it was told before.
                     None => element.forget_scopes_below(),
                 }
             }
         });
+    }
+
+    /// Most that may stay are detached a little later, as what is in a control after its presenter. These have no scope any more and go from the list when
+    /// the next one comes: a page keeps no more at a time than its controls are deep in each other.
+    fn may_stay(&self, element: &StyledElement) {
+        loop {
+            let mut staying = self.staying.borrow_mut();
+            if staying.last().is_none_or(|last| last.style_scope.get() != 0) {
+                staying.push(element.to_ref());
+                #[cfg(test)]
+                MOST_STAYING.set(MOST_STAYING.get().max(staying.len()));
+                return;
+            }
+            let detached = staying.pop();
+            drop(staying);
+            // The last reference to an element runs what a program does at its end.
+            drop(detached);
+        }
     }
 
     /// Those that kept a scope are detached and have forgotten it, but for `staying`; a subtree in whose notifications this one left may keep some still.

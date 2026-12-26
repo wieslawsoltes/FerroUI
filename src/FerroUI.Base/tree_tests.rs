@@ -1217,6 +1217,32 @@ mod leaving_tests {
         assert_eq!(hosts(), [Some(0); 2]);
     }
 
+    /// What is in a control inherits from its presenter, which is detached first: until the control has it detached as well nobody knows that it leaves too.
+    /// It is kept for that long, not until all of the page has left.
+    #[cfg(not(feature = "language-binding"))]
+    #[test]
+    fn a_page_that_leaves_keeps_what_is_in_one_control_at_a_time() {
+        let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+        let (root, page) = (TestRoot::new(), Node::new(false));
+        root.styles().add(Style::with_setters(Selectors::of_type::<Node>(), [Setter::new(Layoutable::min_width_property(), 5.0)]));
+        root.logical_children().add(page.clone().upcast());
+        let contents: Vec<_> = (0..20)
+            .map(|_| {
+                let [control, presenter, content, below] = std::array::from_fn(|_| Node::new(false));
+                page.logical_children().add(control.clone().upcast());
+                [&presenter, &content].into_iter().for_each(|child| control.logical_children().add(child.clone().upcast()));
+                content.logical_children().add(below.upcast());
+                content.set_inheritance_parent(presenter.upcast::<FerroObject>());
+                content
+            })
+            .collect();
+        assert!(contents.iter().all(|content| hosts(content) == Some(1)));
+        crate::styled_element::MOST_STAYING.set(0);
+        root.logical_children().remove(&page.clone().upcast());
+        assert_eq!(crate::styled_element::MOST_STAYING.get(), 1);
+        assert!(contents.iter().all(|content| hosts(content).is_none() && content.keeps_no_wrong_scope()));
+    }
+
     /// A handler takes an element that is just leaving away once more, before it is detached, and may change what styles the elements have. What stays and
     /// inherits from it does not keep the styles that were above it.
     #[cfg(not(feature = "language-binding"))]
