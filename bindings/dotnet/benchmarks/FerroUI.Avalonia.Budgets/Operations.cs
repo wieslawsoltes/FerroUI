@@ -18,7 +18,11 @@ namespace FerroUI.Avalonia.Budgets;
 /// <summary>Something an application does to <c>n</c> things. The same operation is counted for the budgets and timed for the benchmarks.</summary>
 /// <param name="Make">Makes what it is done to: the action, which may run many times, and what ends it.</param>
 /// <param name="Per">How many times the thing is done for each of the <c>n</c>.</param>
-internal sealed record Operation(string Name, Func<int, Case> Make, double Per = 1);
+internal sealed record Operation(string Name, Func<int, Case> Make, double Per = 1)
+{
+    /// <summary>Whether it is done with Skia (<c>--drawn</c>). The renderer of the headless platform makes no pixels, neither here nor in the official packages.</summary>
+    public bool IsDrawn { get; init; }
+}
 
 /// <summary>What is counted and timed, and what ends it.</summary>
 internal sealed record Case(Action Run, Action End)

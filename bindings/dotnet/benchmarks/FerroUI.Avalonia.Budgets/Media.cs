@@ -47,6 +47,11 @@ internal static partial class Operations
         return new(() => { control.InvalidateVisual(); Frame(); }, Close(window));
     }
 
+    private static Case Bitmaps(int n, int size) => new(() =>
+    {
+        for (int i = 0; i < n; i++) using (var made = new WriteableBitmap(new PixelSize(size, size), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul)) s_sink += made.PixelSize.Width;
+    }, static () => { });
+
     private static void Frame()
     {
         Dispatcher.UIThread.RunJobs();
@@ -111,6 +116,8 @@ internal static partial class Operations
         {
             for (int i = 0; i < n; i++) using (var made = new WriteableBitmap(new PixelSize(16, 16), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul)) s_sink += made.PixelSize.Width;
         }, static () => { })),
+        new("bitmap: one of 16 x 16 with Skia, made and given back", static n => Bitmaps(n, 16)) { IsDrawn = true },
+        new("bitmap: one of 256 x 256 with Skia, made and given back", static n => Bitmaps(n, 256)) { IsDrawn = true },
         new("bitmap: its pixels, held and given back", static n =>
         {
             var bitmap = new WriteableBitmap(new PixelSize(16, 16), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);

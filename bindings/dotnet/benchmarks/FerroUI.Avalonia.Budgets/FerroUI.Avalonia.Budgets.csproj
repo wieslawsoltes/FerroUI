@@ -11,7 +11,7 @@
   <ItemGroup>
     <!-- The same cases with the official packages are a program of their own, and so are the start with the packages of the same names and what that start
          compiles and loads. -->
-    <Compile Remove="Official/**;Ours/**;Hears/**" />
+    <Compile Remove="Official/**;Drawn/**;Ours/**;Hears/**" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/FerroUI.Avalonia.Interop/FerroUI.Avalonia.Interop.csproj" />
