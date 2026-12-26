@@ -11920,7 +11920,17 @@ The handlers of an element go on the route together. The class handlers of an el
 
 Who hears an event, in which order and in which pass is as before, also where a handler handles the event, writes another pass into the args, or adds and removes handlers.
 
-Not counted yet.
+| M3, built as it ships, medians of three turns | main | before | after |
+|---|---:|---:|---:|
+| nobody listens, instructions | 214 | 212 | 188 |
+| a handler of each of 16 elements | 5,192 | 5,163 | 4,601 |
+| a class handler | 5,059 | 4,692 | 4,386 |
+| a class handler that runs for none of them | 3,907 | 4,052 | 3,762 |
+| a handler of each, ns | 208 | 215 | 170 |
+| a class handler, ns | 250 | 215 | 170 |
+| a class handler that runs for none, ns | 211 | 216 | 171 |
+
+The turns differ by 0.1 % in instructions and 4 % in time at most. In the style benchmark, on a chain of 16 elements as well, a handler of each element goes from 5,146 to 4,584 instructions, three of each from 11,354 to 9,576, and a class handler with a handler of each in two passes from 8,294 to 6,534; main takes 5,154, 11,266 and 10,911.
 
 Tests: `an_event_asks_its_args_for_their_state_whatever_the_depth_is`, `the_handlers_of_random_routes_run_in_their_order`, `a_pass_nobody_listens_to_visits_no_element`.
 
