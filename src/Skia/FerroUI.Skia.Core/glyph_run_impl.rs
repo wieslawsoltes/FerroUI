@@ -7,11 +7,13 @@ use ferroui_base::media::{
     BaselinePixelAlignment, EdgeMode, GlyphTypeface, RenderOptions, TextHintingMode, TextOptions, TextRenderingMode,
 };
 use ferroui_base::platform::IGlyphRunImpl;
+use ferroui_base::utilities::math_utilities::{max, min};
 use ferroui_base::{Point, Rect, Vector};
 use skia_safe::font::Edging;
 use skia_safe::{Font, FontHinting, TextBlob};
 use smallvec::SmallVec;
 use std::any::Any;
+use std::mem::MaybeUninit;
 #[cfg(feature = "outline-text")]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -123,6 +125,40 @@ const INLINE_GLYPHS: usize = 16;
 
 type GlyphIndices = SmallVec<[u16; INLINE_GLYPHS]>;
 
+/// The list of a value for each glyph. Its length is known before the first is written, so none looks for room, and one loop writes
+/// a list of any length where it stays.
+fn list_of<T: Copy>(values: impl ExactSizeIterator<Item = T>) -> SmallVec<[T; INLINE_GLYPHS]>
+where
+    [T; INLINE_GLYPHS]: smallvec::Array<Item = T>,
+{
+    let count = values.len();
+    let mut list = SmallVec::<[T; INLINE_GLYPHS]>::with_capacity(count);
+    // SAFETY: the list has room for `count` values, which nothing else reads or writes while `places` is used.
+    let places = unsafe { std::slice::from_raw_parts_mut(list.as_mut_ptr().cast::<MaybeUninit<T>>(), count) };
+    let mut written = 0;
+    for (place, value) in places.iter_mut().zip(values) {
+        place.write(value);
+        written += 1;
+    }
+    // SAFETY: the first `written` values were written above.
+    unsafe { list.set_len(written) };
+    list
+}
+
+/// The bounds of a run with those of one more glyph: what [`Rect::union`] gives, bit for bit. A call of that for each glyph has both
+/// rectangles in memory, and the next glyph waits for them.
+fn with_glyph(run: Rect, glyph: Rect) -> Rect {
+    if run.width == 0.0 && run.height == 0.0 {
+        return glyph;
+    }
+    if glyph.width == 0.0 && glyph.height == 0.0 {
+        return run;
+    }
+    let (x, y) = (min(run.x, glyph.x), min(run.y, glyph.y));
+    let (right, bottom) = (max(run.x + run.width, glyph.x + glyph.width), max(run.y + run.height, glyph.y + glyph.height));
+    Rect::new(x, y, right - x, bottom - y)
+}
+
 /// A two level cache optimized for single-entry read, keyed by the font
 /// configuration.
 type TextBlobCache = Mutex<TwoLevelCache<TextOptions, Option<TextBlob>>>;
@@ -231,7 +267,7 @@ impl GlyphRunImpl {
             .unwrap_or_else(|| panic!("The platform typeface was not created by the Skia backend"));
 
         let font = glyph_typeface_impl.create_sk_font(font_rendering_em_size as f32);
-        let glyph_indices: GlyphIndices = glyph_infos.iter().map(|glyph| glyph.glyph_index).collect();
+        let glyph_indices = list_of(glyph_infos.iter().map(|glyph| glyph.glyph_index));
 
         // The bounds the typeface kept for its glyphs at this size, and Skia's for the others
         // (`glyph_bounds_cache`): a run of glyphs measured before takes no lock of Skia.
@@ -269,7 +305,7 @@ impl GlyphRunImpl {
 
         // The glyph bounds can only be fetched once the indices are known,
         // so this walk has to come first.
-        let glyph_indices: GlyphIndices = glyphs.iter().map(|glyph| glyph.glyph_index).collect();
+        let glyph_indices = list_of(glyphs.iter().map(|glyph| glyph.glyph_index));
         let mut glyph_bounds = vec![skia_safe::Rect::default(); glyph_indices.len()];
         measuring_font(&font).get_bounds(&glyph_indices, &mut glyph_bounds, None);
 
@@ -285,27 +321,26 @@ impl GlyphRunImpl {
         glyph_bounds: &[skia_safe::Rect],
         baseline_origin: Point,
     ) -> Self {
-        let mut glyph_positions = SmallVec::with_capacity(glyphs.len());
+        debug_assert_eq!(glyphs.len(), glyph_bounds.len(), "every glyph has its bounds");
 
         // Build the glyph positions and union the run bounds in a single
         // pass: one accumulator covers both outputs.
         let mut current_x = 0.0;
         let mut run_bounds = Rect::default();
 
-        for (glyph, g_bounds) in glyphs.iter().zip(glyph_bounds) {
+        let glyph_positions = list_of(glyphs.iter().zip(glyph_bounds).map(|(glyph, g_bounds)| {
             let offset = glyph.glyph_offset;
+            let position = skia_safe::Point::new((current_x + offset.x) as f32, offset.y as f32);
 
-            glyph_positions.push(skia_safe::Point::new((current_x + offset.x) as f32, offset.y as f32));
-
-            run_bounds = run_bounds.union(Rect::new(
-                current_x + g_bounds.left as f64,
-                g_bounds.top as f64,
-                g_bounds.width() as f64,
-                g_bounds.height() as f64,
-            ));
+            let (width, height) = (g_bounds.right - g_bounds.left, g_bounds.bottom - g_bounds.top);
+            run_bounds = with_glyph(
+                run_bounds,
+                Rect::new(current_x + g_bounds.left as f64, g_bounds.top as f64, width as f64, height as f64),
+            );
 
             current_x += glyph.glyph_advance;
-        }
+            position
+        }));
 
         Self {
             font,
@@ -713,5 +748,63 @@ pub(crate) mod blob_draws {
             }
             (drawn.len(), entries.len())
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_bounds_grow_as_the_union_of_two_rectangles() {
+        let sides = [0.0, -0.0, 0.1, -7.3, 1.0e9, f64::INFINITY, f64::NAN];
+        // Which of two values that are no number a sum gives is not said.
+        let bits = |rect: Rect| [rect.x, rect.y, rect.width, rect.height].map(|side| if side.is_nan() { u64::MAX } else { side.to_bits() });
+        let rects: Vec<Rect> = (0..sides.len().pow(4))
+            .step_by(5)
+            .map(|at| {
+                let side = |place: u32| sides[at / sides.len().pow(place) % sides.len()];
+                Rect::new(side(0), side(1), side(2), side(3))
+            })
+            .collect();
+        for (at, &run) in rects.iter().enumerate() {
+            for &glyph in rects.iter().skip(at % 3).step_by(3) {
+                assert_eq!(bits(with_glyph(run, glyph)), bits(run.union(glyph)), "{run:?} and {glyph:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_run_of_any_length_has_a_place_for_each_glyph_and_the_bounds_of_all() {
+        for count in [0, 1, INLINE_GLYPHS - 1, INLINE_GLYPHS, INLINE_GLYPHS + 1, 40] {
+            let glyphs: Vec<GlyphInfo> = (0..count)
+                .map(|at| {
+                    let mut glyph = GlyphInfo::new(at as u16 + 3, at as i32, 7.3 + at as f64 * 0.1);
+                    glyph.glyph_offset = Vector::new(at as f64 * 0.3, -(at as f64) * 0.7);
+                    glyph
+                })
+                .collect();
+            // Every fourth is a space, which covers nothing.
+            let bounds: Vec<skia_safe::Rect> = (0..count)
+                .map(|at| match at % 4 {
+                    3 => skia_safe::Rect::default(),
+                    _ => skia_safe::Rect::new(0.4 * at as f32, -9.1 - at as f32, 6.7 + 0.4 * at as f32, 0.3 * at as f32),
+                })
+                .collect();
+            let indices = list_of(glyphs.iter().map(|glyph| glyph.glyph_index));
+            let run = GlyphRunImpl::with_bounds(Font::default(), 12.0, &glyphs, indices, &bounds, Point::new(2.0, 20.0));
+
+            let (mut x, mut expected, mut places) = (0.0, Rect::default(), Vec::new());
+            for (glyph, bounds) in glyphs.iter().zip(&bounds) {
+                places.push(skia_safe::Point::new((x + glyph.glyph_offset.x) as f32, glyph.glyph_offset.y as f32));
+                let (width, height) = (bounds.width() as f64, bounds.height() as f64);
+                expected = expected.union(Rect::new(x + bounds.left as f64, bounds.top as f64, width, height));
+                x += glyph.glyph_advance;
+            }
+            assert_eq!(run.glyph_indices(), glyphs.iter().map(|glyph| glyph.glyph_index).collect::<Vec<_>>());
+            assert_eq!(run.glyph_positions(), places);
+            assert_eq!(run.bounds, expected.translate(Vector::new(2.0, 20.0)));
+            assert_eq!(run.is_one_block(), count <= INLINE_GLYPHS);
+        }
     }
 }
