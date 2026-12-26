@@ -294,8 +294,9 @@ namespace Avalonia
         private protected AvaloniaObject? Above(FerroTree what)
             => what > FerroTree.VisualParent ? Look(what) : (what == FerroTree.VisualParent ? _visualParent : _parent) ?? LookAbove(what);
 
+        internal AvaloniaObject? KnownAbove => _visualParent;
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private AvaloniaObject? LookAbove(FerroTree what)
+        internal AvaloniaObject? LookAbove(FerroTree what)
         {
             var found = Look(what);
             if (found != null && _isAsked && FerroNative.IsUiThread) { FerroWays.Know((byte*)_address); (what == FerroTree.VisualParent ? ref _visualParent : ref _parent) = found; }
