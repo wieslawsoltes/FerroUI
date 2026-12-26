@@ -7,4 +7,4 @@ ferro_transition_class!(
     IntegerTransition: i32
 );
 
-transition_by_steps!(IntegerTransition: i32, |_, from, to| TransitionSteps::of::<Int32Animator>(from, to));
+transition_by_steps!(IntegerTransition: i32, |_, from, to| TransitionSteps::by(from, to, Int32Animator::interpolate_core));

@@ -12433,6 +12433,16 @@ Counted before this commit, M3, `dist`, the least of three runs, instructions, m
 
 `value_of_its_own_memory_tests.rs` holds that the place stays the same for each kind of value, that a value somebody else has is not touched, that both values stay what they are while who is told of them writes the property again, and that each value is released once. The tests of section 9.r8-motion-23 have a list as one of their kinds.
 
+### 9.r8-motion-25 A step of a transition makes no animator
+
+A transition keeps a function for the value between two (`TransitionSteps::between`). For twelve kinds, among them numbers, colors, thicknesses and points, this function made a new animator in every frame, called its calculation and dropped it. An animator has a list of key frames, which the calculation does not read.
+
+The compiler removes all of it in a program that aborts on a panic, so the shipped build never showed it. In a program that unwinds the empty list stayed: 15 instructions to make it and call its release, 15 to release it. The benchmarks of the gate are such a program, because a test program unwinds in every profile, and so is an application built with `dist-unwind`. The steps are the calculation of the animator itself now (`DoubleAnimator::interpolate_core`), as those of brushes and effects were already.
+
+Counted on the M1 in `dist-unwind`, two runs in turns, 251 cases on each side, instructions, before / now: `TransitionBenchmark.new_transition` with 10 frames 2,828 / 2,528 (1.12x), with 100 frames 16,599 / 13,599 (1.22x). No other case rose by more than 0.3%. In a program that aborts on a panic nothing changes that a count sees.
+
+A repair is therefore counted in both builds. A number that is lower in the shipped build alone says that the compiler took the work away there, not that nobody asks for it.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

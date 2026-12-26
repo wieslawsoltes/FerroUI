@@ -7,4 +7,4 @@ ferro_transition_class!(
     BoolTransition: bool
 );
 
-transition_by_steps!(BoolTransition: bool, |_, from, to| TransitionSteps::of::<BoolAnimator>(from, to));
+transition_by_steps!(BoolTransition: bool, |_, from, to| TransitionSteps::by(from, to, BoolAnimator::interpolate_core));

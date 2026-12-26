@@ -7,4 +7,4 @@ ferro_transition_class!(
     FloatTransition: f32
 );
 
-transition_by_steps!(FloatTransition: f32, |_, from, to| TransitionSteps::of::<FloatAnimator>(from, to));
+transition_by_steps!(FloatTransition: f32, |_, from, to| TransitionSteps::by(from, to, FloatAnimator::interpolate_core));

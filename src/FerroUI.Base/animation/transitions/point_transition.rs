@@ -8,4 +8,4 @@ ferro_transition_class!(
     PointTransition: Point
 );
 
-transition_by_steps!(PointTransition: Point, |_, from, to| TransitionSteps::of::<PointAnimator>(from, to));
+transition_by_steps!(PointTransition: Point, |_, from, to| TransitionSteps::by(from, to, PointAnimator::interpolate_core));

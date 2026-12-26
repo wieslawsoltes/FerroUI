@@ -8,4 +8,4 @@ ferro_transition_class!(
     BoxShadowsTransition: BoxShadows
 );
 
-transition_by_steps!(BoxShadowsTransition: BoxShadows, |_, from, to| TransitionSteps::of::<BoxShadowsAnimator>(from, to));
+transition_by_steps!(BoxShadowsTransition: BoxShadows, |_, from, to| TransitionSteps::by(from, to, BoxShadowsAnimator::interpolate_core));
