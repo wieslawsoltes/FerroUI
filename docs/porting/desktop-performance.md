@@ -11857,7 +11857,7 @@ The way back of a two way binding is the same: the value of the target is read w
 
 Tests: `a_value_of_any_type_is_opened_where_it_is_not_plain`, `a_value_between_two_properties_of_one_type_is_not_converted`, `a_value_that_goes_to_no_property_decides_nothing`, `a_multi_binding_takes_what_its_template_bindings_give`, and 6,000 histories chosen by chance that go this way and the one with a conversion, `a_value_that_goes_on_as_it_is_says_what_one_says_that_is_converted`.
 
-The cases had `Tag` alone. New are the content and the header of a control as the content of a presenter, `TemplateBindingContents.produce_content` and `produce_header`, and the content in the way of a compiled theme, `TemplateContents.produce_content`, which has no expression and is not changed by this. The themes of the framework bind the content 430 times and the header 100 times, always one way.
+The cases had `Tag` alone. New are the content and the header of a control as the content of a presenter, `TemplateBindingContents.produce_content` and `produce_header`, and the content in the way of a compiled theme, `TemplateContents.produce_content`, which has no expression and is not changed by this. (On main that case has an expression.) The themes of the framework bind the content 430 times and the header 100 times, always one way.
 
 | Instructions, `dist`, Apple M3 Pro, five runs in turns, the whole case | Main | Before | This | Factor, main / this |
 |---|---:|---:|---:|---:|
@@ -11867,6 +11867,8 @@ The cases had `Tag` alone. New are the content and the header of a control as th
 | `TemplateBindingContents.produce_header` | 423,439 | 415,100 | 337,862 | 1.25x |
 | `TemplateBindingSetup.setup_template_binding_one_way` | 798,239 | 755,824 | 669,602 | 1.19x |
 | `TemplateBindingSetup.setup_template_binding_two_way` | 964,253 | 919,046 | 840,113 | 1.15x |
+
+The content in the way of a compiled theme, `TemplateContents.produce_content`, was counted in another turn with the same settings: main 415,936, with this change 263,052, 1.58x. What it gains against main comes from the list of the template, not from this change.
 
 The other lines of the bindings are within 0.4 % of what they were, but for `compiled_binding_source_comes_and_goes`, which takes one of two numbers 0.7 % apart from run to run, and `fire_local_value_bindings` (2 % less). "Before" has the parts of sections 9.r9-pixels-4, 5 and 7 already. The count was made without the rule for an expression that gives its value to no property; that question comes with the first value of an expression alone.
 
