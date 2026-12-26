@@ -1037,6 +1037,13 @@ pub fn is_to_come(object: &FerroObject, property: &FerroProperty) -> bool {
     object.values().is_to_come(property)
 }
 
+/// Whether an object may have a value of a property, and one that was set by `set_current_value`, of this property or of another one. For most objects and
+/// properties the answer is no, which two bits say: the question to ask before those that look for the values.
+#[inline]
+pub fn may_have_where_current(object: &FerroObject, property: &FerroProperty) -> bool {
+    object.values().may_have_where_current(property)
+}
+
 /// How many changes of state are told now, each in a handler of the one before.
 pub fn states_going() -> usize {
     crate::property_store::states_going()

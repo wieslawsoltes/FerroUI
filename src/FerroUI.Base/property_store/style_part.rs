@@ -509,6 +509,13 @@ impl ValueStore {
         going.met.borrow().is_some() && self.may_change_by_looks(property) || untold.iter().any(|change| change.is_other && change.property.id() == property.id())
     }
 
+    /// See [`may_have_where_current`](crate::language_binding::may_have_where_current).
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn may_have_where_current(&self, property: &FerroProperty) -> bool {
+        self.has_rare_values() && self.bloom_mask.get() & bloom_bit(property.id()) != 0
+    }
+
     /// Whether looks at the element may give a property another value: something gives it one now, or gave it the one it has. One that was set over none, by
     /// `set_current_value`, stays what it is without a giver, and nobody has to wait for it.
     #[cfg(feature = "language-binding")]
