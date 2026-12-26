@@ -156,6 +156,7 @@ pub mod shown;
 pub mod slots;
 pub mod start_ahead;
 pub mod store;
+pub mod unheard;
 pub mod values;
 
 pub use api_table::{ferro_avalonia_api_table, FerroAvaloniaApiTable, FERRO_AVALONIA_API_TABLE_VERSION};

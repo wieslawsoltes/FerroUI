@@ -71,6 +71,15 @@ impl ManagedObject {
         Self(Some(NonNull::from(Box::leak(Box::new(place)))))
     }
 
+    /// The object with what .NET wrote beside it for the property of FerroUI, which gets it later ([`take_beside`](Self::take_beside)).
+    pub(crate) fn waiting(form: Form, beside: u64) -> Self {
+        let object = Self::new(form);
+        if let Some(place) = object.place() {
+            place.beside.set(beside);
+        }
+        object
+    }
+
     pub fn form(&self) -> Form {
         self.place().map_or(Form::default(), |place| place.form.get())
     }

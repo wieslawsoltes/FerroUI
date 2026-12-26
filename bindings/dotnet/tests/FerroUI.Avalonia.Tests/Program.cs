@@ -202,6 +202,12 @@ internal static partial class Program
         Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));
         Run("161. What .NET Computes in Place of a Call Is What the Library Gives", TestComputed);
         Run("162. Elements Are Measured in the Order in Which They Changed", static () => Assert(GivenHeights.Say() == GivenHeights.Expected, $"The panels say {GivenHeights.Say()}"));
+        Run("163. Values Nobody Hears", static () =>
+        {
+            GivenUnheard.Drawn = OfFerro;
+            Assert(GivenUnheard.Differs() is null, $"In the steps {GivenUnheard.Differs()}");
+            Assert(GivenUnheard.SayCases() == GivenUnheard.ExpectedCases, $"The elements say {GivenUnheard.SayCases()}");
+        });
         Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
 
         Console.WriteLine("========================================================================");

@@ -831,6 +831,12 @@ pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledP
     Some((unsafe { T::from_storage_trusted(before) }, is_other))
 }
 
+/// Takes the local value of a property away and tells nobody, as [`put_over`] gives it: what a style gives, or the default, is there again. False, with nothing done, where
+/// [`FerroObject::clear_value_untyped`] has to do it.
+pub fn take_away(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    !property.coerces(|| object.get_type()) && object.values().take_local_away(object, property)
+}
+
 /// [`put_over`] for a property [`member_slot`] has an answer for, with the numbers of its members.
 pub fn put_member_over(object: &FerroObject, property: &'static FerroProperty, number: i64) -> Option<(i64, bool)> {
     // The store has numbers of members only.

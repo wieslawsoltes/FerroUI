@@ -58,10 +58,10 @@ WORDS = frozenset("if while match for return in fn move loop as let else unsafe 
 STANDARD = frozenset("""add add_assign all and and_then any as_any as_deref as_deref_mut as_mut as_mut_ptr as_ptr as_ref as_str bits borrow borrow_mut byte_add cast cast_const cast_mut chain clone cloned
     collect is_ok ok_or_else contains contains_key copied count default downcast downcast_ref downgrade enumerate eq expect extend fetch_and fetch_or filter filter_map find find_map first flatten fold
     for_each from from_bits from_ref from_raw_parts from_raw_parts_mut get get_mut get_or_insert_with insert into into_iter is_empty is_finite is_none is_none_or is_null is_some
-    is_some_and iter iter_mut last last_mut len load map map_err map_or map_or_else max min ne new next null null_mut ok ok_or or or_else partition_point pop position ptr_eq push read retain
+    is_some_and iter iter_mut last last_mut leak len load map map_err map_or map_or_else max min ne new next null null_mut ok ok_or or or_else partition_point pop position ptr_eq push read retain
     replace rev set size_of skip step_by store strong_count sub successors swap take take_while then then_some to_bits to_string trailing_zeros try_from try_into try_with unwrap_or
     unwrap_or_default unwrap_or_else upgrade values values_mut with with_borrow with_borrow_mut with_capacity wrapping_add wrapping_mul wrapping_sub write zip as_bytes""".split())
-TYPES = re.compile(r"[fiu]\d+|[iu]size|bool|str|Box|Rc|Arc|Weak|Cell|RefCell|Option|Some|String|Vec|HashMap|NonNull|Default|From|Into|Any")
+TYPES = re.compile(r"[fiu]\d+|[iu]size|bool|str|Box|Rc|Arc|Weak|Cell|RefCell|Option|Some|String|Vec|HashMap|NonNull|OnceCell|Default|From|Into|Any")
 # Then what FerroUI has. Each of them was looked at: it reads fields of an object, values of its store or a list it has, or writes to a field nobody hears of.
 LOOKED_AT = frozenset("""
     cast downcast_ref is to_ref upcast Ref::upcast get_type FerroObject::vtable_of record_number id is_assignable_from ferroui_capi::base_type_of
@@ -69,7 +69,7 @@ LOOKED_AT = frozenset("""
     items_panel_root items_control template_calendar Application::current Visual::visual_children_snapshot StyledElement::logical_children_snapshot
     children snapshot opened_popups navigation_stack modal_stack language_binding::known_inlines Span::inlines TextBlock::text_property bounds
     render_scaling Marks::of value_priority is_animating is_set value_is_overridden with_value ThemeVariant::actual_theme_variant_property
-    language_binding::put_member_over may_have_resources resource_answers_version selected_index anchor_index single_select ranges_enabled is_selected
+    language_binding::put_member_over language_binding::put_over language_binding::take_away as_styled finds_the_same may_have_resources resource_answers_version selected_index anchor_index single_select ranges_enabled is_selected
     node binding::selected selection_mode IndexRange::get_at IndexRange::get_count IndexRange::from_index binding::model_of as_internal_selection_model commit_select
     commit_deselect base_on_items_added ItemsView::window MarkupType::registered_types ferroui_skia_capi::ferro_skia_api_table class_parts::with_list
     shim::run shim::out opaque::get_rc composition_type_name type_name code_page_coverage is_primary IEasing::ease SpringEasing::with_values KeySplineSolver::new get_spline_progress

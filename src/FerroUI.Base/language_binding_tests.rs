@@ -428,6 +428,52 @@ fn a_value_is_put_over_the_default_and_under_nothing() {
     drop(animated);
 }
 
+#[test]
+fn a_value_that_is_taken_away_leaves_what_a_clear_leaves() {
+    let property = Class1::double_property();
+    for is_on in [false, true] {
+        let (taken, cleared) = (Styled::new(), Styled::new());
+        for styled in [&taken, &cleared] {
+            styled.element.set_value(property, 5.0);
+            if is_on {
+                styled.element.classes().add("on");
+            }
+            styled.told();
+        }
+        cleared.element.clear_value(property);
+        let is_taken = take_away(&taken.element, property.as_property());
+        assert!(is_taken, "{is_on}");
+        assert_eq!((taken.now(), taken.told()), (cleared.now(), Vec::new()), "the binding tells it");
+        assert!(!take_away(&taken.element, property.as_property()), "there is none any more");
+        cleared.told();
+        // What the styles give later is told as before.
+        for styled in [&taken, &cleared] {
+            if is_on {
+                styled.element.classes().remove("on");
+            } else {
+                styled.element.classes().add("on");
+            }
+        }
+        assert_eq!((taken.now(), taken.told()), (cleared.now(), cleared.told()));
+    }
+
+    let element = element();
+    element.set_max_width(7.0);
+    let before = element.values().value_generation();
+    assert!(take_away(&element, Layoutable::max_width_property().as_property()));
+    assert!(element.max_width().is_infinite() && element.values().value_generation() != before, "who kept the value asks again");
+    // There is more to do for what is inherited, below an animation, and for a current value.
+    element.set_use_layout_rounding(false);
+    element.set_min_width(2.0);
+    let animated = element.set_value_with_priority(Layoutable::min_width_property(), 4.0, BindingPriority::Animation);
+    element.set_current_value(Layoutable::max_height_property(), 3.0);
+    for property in [Layoutable::use_layout_rounding_property().as_property(), Layoutable::min_width_property().as_property(), Layoutable::max_height_property().as_property()] {
+        assert!(!take_away(&element, property), "{}", property.name());
+    }
+    assert_eq!((element.use_layout_rounding(), element.min_width(), element.max_height()), (false, 4.0, 3.0));
+    drop(animated);
+}
+
 /// A change as it is told: the old value, the new one and its priority.
 type Told = (f64, f64, BindingPriority);
 

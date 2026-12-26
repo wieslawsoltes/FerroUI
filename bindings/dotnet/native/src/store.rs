@@ -261,16 +261,24 @@ pub(crate) fn give_beside(this: &FerroObject, own: u32) {
     match this.with_value(net, ManagedObject::take_beside) {
         Some(Beside::Color(color)) => {
             if let Some(own) = own.as_styled::<Option<Rc<dyn IBrush>>>() {
-                taking(this, own.as_property(), || this.set_value(own, Some(cached_solid_brush(color))));
+                give_as(this, net, own, Some(cached_solid_brush(color)));
             }
         }
         Some(Beside::Text(text)) => {
             if let Some(own) = own.as_styled::<Option<String>>() {
-                taking(this, own.as_property(), || this.set_value(own, Some(text)));
+                give_as(this, net, own, Some(text));
             }
         }
         None => {}
     }
+}
+
+/// Gives the property of FerroUI a value as what .NET's has it: the local one, or the current one.
+fn give_as<T: ferroui_base::StyledValue>(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static StyledProperty<T>, value: T) {
+    taking(this, own.as_property(), || match this.value_is_overridden(net.as_property()) {
+        true => this.set_current_value(own, value),
+        false => this.set_value(own, value),
+    });
 }
 
 /// The property of .NET that gets what a class of FerroUI gives one of its own on an element of .NET. One .NET has not used yet gets it then. Of an
