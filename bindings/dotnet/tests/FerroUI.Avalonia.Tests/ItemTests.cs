@@ -445,6 +445,14 @@ internal static partial class Program
         Assert(string.Join(", ", parts) == "0 two, 3  , 4 words", $"The words are {string.Join(", ", parts)}");
         Assert(!PixelSize.TryParse("1024x768", out var size) && size == default, $"The size is {size}");
         Assert(!Color.TryParse("no color", out var color) && color == default, $"The color is {color}");
+
+        // What cannot be done for a reason of its own is an Exception, whose text is that of FerroUI alone.
+        var (left, right) = (new Border(), new Border());
+        RelativePanel.SetRightOf(left, right);
+        RelativePanel.SetRightOf(right, left);
+        Exception? failure = null;
+        try { new RelativePanel { Children = { left, right } }.Measure(new Size(100, 100)); } catch (Exception e) { failure = e; }
+        Assert(failure?.GetType() == typeof(Exception) && failure.Message == "RelativePanel error: Circular dependency detected. Layout could not complete.", $"The failure is {failure?.GetType().Name}: {failure?.Message}");
     }
 
     /// <summary>The theme of FerroUI shows the errors of a control, and gives them to the box in it.</summary>

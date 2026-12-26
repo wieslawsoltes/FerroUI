@@ -932,6 +932,16 @@ fn property_equals_selector_should_have_correct_string_representation() {
     assert!(target.to_string().starts_with("Class1[(Visual.FlowDirection)="));
 }
 
+// Not from the reference tests: a property a language binding keeps beside one of FerroUI is named after its class.
+#[cfg(feature = "language-binding")]
+#[test]
+fn a_selector_writes_the_name_of_a_property_alone() {
+    let beside = FerroProperty::register::<Class1, i32>("Shop:Card:Price", 0);
+    assert_eq!(beside.name(), "Shop:Card:Price");
+    assert_eq!(beside.as_property().to_string(), "Price");
+    assert_eq!(Selectors::of_type::<Class1>().property_equals(beside, 5).to_string(), "Class1[Price=5]");
+}
+
 #[test]
 fn property_equals_compares_untyped_property_values_by_content() {
     let value: BoxedValue = Rc::new("foo".to_string());

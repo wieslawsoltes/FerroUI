@@ -4904,6 +4904,7 @@
         "Io": "System.IO.IOException",
         "AccessDenied": "UnauthorizedAccessException",
         "BadHandle": "ObjectDisposedException: null",
+        "Error": "Exception",
         "*": "FerroInteropException: status"
       },
       "others": {
