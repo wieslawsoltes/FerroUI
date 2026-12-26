@@ -84,6 +84,23 @@ pub(crate) unsafe fn has_text(object: &FerroObject, property: &'static FerroProp
     })
 }
 
+/// Whether a property of FerroUI has the value .NET gives it, where that is plain to see: a color, a text, or none. Any other is given again, which changes nothing where
+/// it is the same.
+///
+/// # Safety
+/// As [`give_counterpart`].
+pub(crate) unsafe fn has_given(object: &FerroObject, property: &'static FerroProperty, own: &Counterpart) -> bool {
+    let Some(brush) = property.as_styled::<Option<Rc<dyn IBrush>>>() else {
+        // SAFETY: the caller's.
+        return unsafe { has_text(object, property, own) };
+    };
+    object.with_value(brush, |brush| match (own.kind, brush) {
+        (1, Some(brush)) => brush.as_object().is_none() && brush.opacity() == 1.0 && brush.as_solid_color_brush().is_some_and(|brush| u64::from(brush.color().to_uint32()) == own.value),
+        (2, None) => own.value == 0,
+        _ => false,
+    })
+}
+
 /// Writes a property of FerroUI for .NET. What is a current value there (`SetCurrentValue`) is one here too: who gives the property its value ends both with
 /// another one, where a local value would hide that for good.
 #[derive(Clone, Copy)]

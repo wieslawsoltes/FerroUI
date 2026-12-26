@@ -61201,8 +61201,14 @@
     {
       "id": "dotnet.values.both_before_the_event",
       "file": "bindings/dotnet/native/src/slots.rs",
-      "pattern": "let write_own = \\|\\| second_half\\(object, property, told, \\|\\| \\{\\s*unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given, is_current\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\s*\\}\\);[\\s\\S]{0,400}?let status = if is_none && !has_changed \\{ crate::shown::alone\\(object, beside, write_own\\) \\} else \\{ write_own\\(\\) \\};\\s*drop\\(before\\);",
+      "pattern": "let write_own = \\|\\| second_half\\(object, property, told, \\|\\| \\{\\s*unsafe \\{\\s*let status = crate::values::give_counterpart\\(object, own, given, is_current\\);\\s*crate::store::take_coerced\\(object, own, told\\);\\s*status\\s*\\}\\s*\\}\\);[\\s\\S]{0,400}?let status = if is_none && !outcome\\.has_changed \\{ crate::shown::alone\\(object, beside, write_own\\) \\} else \\{ write_own\\(\\) \\};\\s*drop\\(before\\);",
       "law": "FerroLean.Bindings.DotNet.AnswerRecords.a_write_makes_no_callback"
+    },
+    {
+      "id": "dotnet.values.one_rule_for_both",
+      "file": "bindings/dotnet/native/src/slots.rs",
+      "pattern": "let is_left = if outcome\\.has_changed && !outcome\\.is_sent \\{[\\s\\S]{0,140}?is_current \\|\\| has\\(property\\)\\s*\\} else \\{[\\s\\S]{0,240}?!\\(has\\(beside\\) && \\(outcome\\.is_sent \\|\\| is_same\\(\\)\\)\\) && has\\(property\\)\\s*\\};",
+      "law": "FerroLean.Bindings.DotNet.SecondHalves.every_write_leaves_one_value_and_one_kind"
     },
     {
       "id": "dotnet.values.marked_as_given",

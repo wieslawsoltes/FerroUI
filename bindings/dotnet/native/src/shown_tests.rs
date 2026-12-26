@@ -4,11 +4,18 @@
 use super::*;
 use crate::managed::tests::{class, make, Element};
 use crate::managed_calls::ManagedCallbacks;
-use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, PLACE_BITS};
+use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Form, PLACE_BITS};
 use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace};
+use crate::store::{FERRO_AVALONIA_TOLD, TOLD_NUMBERS};
+use ferroui_base::layout::Layoutable;
+use ferroui_base::media::IBrush;
+use ferroui_base::Visual;
+use ferroui_capi::FerroStatus;
 use ferroui_controls::documents::TextElement;
+use ferroui_controls::Border;
 use std::ffi::c_void;
 use std::ptr::null_mut;
+use std::rc::Rc;
 use std::sync::atomic::Ordering;
 
 /// What .NET heard a property shows: an object of its own by its number, 0 for none, or a colour of FerroUI below 0.
@@ -16,8 +23,9 @@ type Value = i64;
 
 ferroui_base::ferro_thread_local! {
     static HEARD: RefCell<Vec<(usize, [Value; 2])>> = const { RefCell::new(Vec::new()) };
-    /// What .NET does when it hears the next change.
+    /// What .NET does when it hears the next change, or a later one: how many come before that.
     static THEN: RefCell<Option<Box<dyn FnOnce()>>> = const { RefCell::new(None) };
+    static LATER: Cell<usize> = const { Cell::new(0) };
 }
 
 unsafe extern "C" fn hear(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
@@ -34,7 +42,9 @@ unsafe extern "C" fn hear(data: *mut c_void, _: i32, _: i32, flags: i32, values:
         -(form.value as u32 as Value)
     });
     HEARD.with(|heard| heard.borrow_mut().push((data as usize, sides)));
-    if let Some(then) = THEN.with(RefCell::take) {
+    if LATER.get() > 0 {
+        LATER.set(LATER.get() - 1);
+    } else if let Some(then) = THEN.with(RefCell::take) {
         then();
     }
 }
@@ -138,6 +148,9 @@ pub(crate) fn net_hears_what_a_property_shows() {
     theme.unwrap().dispose();
     all_heard(of_ferro(green), 0);
     assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "nothing waits");
+    both_have_what_a_write_leaves(&calls);
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     notes_are_those_of_a_list(net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap(), own.as_property(), &form_of);
 
     // A current value of .NET is over when a theme gives FerroUI's property another one, and not before.
@@ -217,9 +230,426 @@ pub(crate) fn net_hears_what_a_property_shows() {
     theme.unwrap().dispose();
     heard(data, of_ferro(green), 0);
 
+    // An object that gives itself the value it has from above already shows no other one, and has it from itself then: .NET reads it and FerroUI draws with it also when another one
+    // comes from above. As a current value, and as its own beside eight others, which leave the store no slot for it.
+    let many: [&'static StyledProperty<f64>; 8] = [
+        Layoutable::width_property(),
+        Layoutable::height_property(),
+        Layoutable::min_width_property(),
+        Layoutable::min_height_property(),
+        Layoutable::max_width_property(),
+        Layoutable::max_height_property(),
+        Visual::opacity_property(),
+        TextElement::font_size_property(),
+    ];
+    for is_current in [true, false] {
+        if !is_current {
+            many.iter().for_each(|property| last.object.set_value(property, 0.5));
+        }
+        give_both(both, red);
+        let beside = Counterpart { property: own.as_property(), id: 0, kind: 1, length: 0, value: red.into() };
+        // SAFETY: as above.
+        unsafe { assert_eq!(ferro_avalonia_slot_write_both(last.at(), of.address, form_of(both).as_ptr().cast(), &beside, is_current, null_mut()), FERRO_OK) };
+        give_both(other, 0xff00_00ff);
+        let has = (last.object.with_value(net, |object| object.form().serial as Value), last.object.get_value(own).map(|brush| brush.as_solid_color_brush().unwrap().color().to_uint32()));
+        assert_eq!(has, (both, Some(red)), "{is_current}");
+        clear(last);
+        clear(above);
+    }
+    many.iter().for_each(|property| last.object.clear_value(property));
+    HEARD.take();
+
     all.iter().for_each(Element::release);
     // SAFETY: the list of this thread, whose places nobody looks at any more, and a count that lives as long as the process.
     unsafe { (*ferro_avalonia_freed_count()).fetch_sub((*ferro_avalonia_freed()).count.replace(0), Ordering::Relaxed) };
+}
+
+// ---- one property ------------------------------------------------------------------------------------------------------
+
+/// What an object of a program with one property has: its own value and whether that is a current one, and the one of a theme with its number.
+#[derive(Default)]
+struct Plain {
+    local: Option<(Value, bool)>,
+    theme: Option<(Value, usize)>,
+    parent: Option<usize>,
+    children: Vec<usize>,
+}
+
+/// What was heard: the number of the object, the values before and after, and what it showed then.
+type Told = (usize, [Value; 3]);
+
+ferroui_base::ferro_thread_local! {
+    static PLAIN: RefCell<Vec<Plain>> = const { RefCell::new(Vec::new()) };
+    static ALL: RefCell<Vec<(usize, Ref<FerroObject>)>> = const { RefCell::new(Vec::new()) };
+    static TOLD_OF: RefCell<Vec<Told>> = const { RefCell::new(Vec::new()) };
+    /// See [`drawn`].
+    static IS_INHERITED: Cell<bool> = const { Cell::new(true) };
+}
+
+fn plain<R>(at: usize, f: impl FnOnce(&mut Plain) -> R) -> R {
+    PLAIN.with(|all| f(&mut all.borrow_mut()[at]))
+}
+
+/// The value of an object: its own, or else the one above it has.
+fn plain_value(at: usize) -> Value {
+    let (own, parent) = plain(at, |one| (one.local.map(|(value, _)| value).or(one.theme.map(|(value, _)| value)), one.parent));
+    own.unwrap_or_else(|| parent.map_or(0, plain_value))
+}
+
+fn plain_tells(at: usize, old: Value, new: Value) {
+    if old != new {
+        told_of(at, old, new, plain_value(at));
+    }
+}
+
+/// Those below hear it in their order, but for one that has a value of its own when its turn comes, and what is below that.
+fn plain_below(at: usize, old: Value, new: Value) {
+    for child in plain(at, |one| one.children.clone()) {
+        if plain(child, |one| one.local.is_none() && one.theme.is_none()) {
+            plain_tells(child, old, new);
+            plain_below(child, old, new);
+        }
+    }
+}
+
+/// The object hears it first. Those below hear of the value it has then, or of the one it got where a handler took it away.
+fn plain_change(at: usize, change: impl FnOnce(&mut Plain)) {
+    let old = plain_value(at);
+    plain(at, change);
+    let new = plain_value(at);
+    if old != new {
+        plain_tells(at, old, new);
+        let is_own = plain(at, |one| one.local.is_some() || one.theme.is_some());
+        plain_below(at, old, if is_own { plain_value(at) } else { new });
+    }
+}
+
+fn plain_give(at: usize, value: Value, is_current: bool) {
+    plain_change(at, |one| one.local = Some((value, is_current && one.local.is_none_or(|(_, is_current)| is_current))));
+}
+
+/// A theme that gives another value ends a current one. That stays when the theme gives none any more, as in the original (`ValueStore.HasHigherPriority`).
+fn plain_theme(at: usize, theme: Option<(Value, usize)>) {
+    plain_change(at, |one| {
+        if one.theme != theme && theme.is_some() && one.local.is_some_and(|(_, is_current)| is_current) {
+            one.local = None;
+        }
+        one.theme = theme;
+    });
+}
+
+fn plain_move(at: usize, to: usize) {
+    // One that is there keeps its place among the others.
+    if plain(at, |one| one.parent == Some(to)) {
+        return;
+    }
+    let old = plain_value(at);
+    if let Some(from) = plain(at, |one| one.parent.replace(to)) {
+        plain(from, |one| one.children.retain(|child| *child != at));
+    }
+    plain(to, |one| one.children.push(at));
+    let new = plain_value(at);
+    if plain(at, |one| one.local.is_none() && one.theme.is_none()) && old != new {
+        plain_tells(at, old, new);
+        plain_below(at, old, new);
+    }
+}
+
+fn told_of(at: usize, old: Value, new: Value, now: Value) {
+    TOLD_OF.with(|told| told.borrow_mut().push((at, [old, new, now])));
+    if LATER.get() > 0 {
+        LATER.set(LATER.get() - 1);
+    } else if let Some(then) = THEN.with(RefCell::take) {
+        then();
+    }
+}
+
+/// The object of .NET with a number, whose colour in FerroUI says the number too, as the one of a theme does from 1000 on.
+fn color_of(value: Value) -> u32 {
+    if value < 1000 { 0xff00_0000 + value as u32 } else { 0xffff_0000 + value as u32 - 1000 }
+}
+
+fn value_of_color(color: u32) -> Value {
+    Value::from(color & 0xffff) + if color >> 16 == 0xffff { 1000 } else { 0 }
+}
+
+/// .NET hears a change, step by step as `StyledProperty.ValueChanged` in `AvaloniaPropertyRuntime.cs`, and `Shown` and `ValueChanged` of `AvaloniaObjectRuntime.cs`. What these do besides
+/// has no place here:
+/// - the priority of a change, and who of .NET hears it (`IsForHearers`, `IsHeard`, `TellHearers`): here one hears all of them;
+/// - what is only for an animated value (`IsInFerro`), for an element (`ElementValueChanged`) and for the parts of a collection (`GivesParts`): these are brushes, which nothing animates;
+/// - that .NET's objects may be equal without being one, that values may be no objects, and the default of a class: a brush of a table of its own has no equal, and none is the default.
+unsafe extern "C" fn hear_and_send_on(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
+    const NUMBERED_NEW: i32 = NUMBERED << 1;
+    const NOT_SENT_ON: i32 = GIVEN as i32 | NUMBERED_NEW;
+    // `RaisePropertyChanged` with a value that is not the effective one: only classes hear of it. What is weaker is effective.
+    if flags & 1 == 0 {
+        return;
+    }
+    // SAFETY: FerroUI gives eight numbers.
+    let values: &[u64; 8] = unsafe { &*values.cast() };
+    // `FromTold` for both, or the default where nothing was before; `ShownChange` for one FerroUI has the value of, which .NET reads by its number.
+    let [old, new] = [0, 1].map(|side| {
+        let half = &values[side * 4..];
+        if flags & NUMBERED << side == 0 {
+            return if side == 0 && flags & 2 == 0 || half[0] == 0 { 0 } else { half[1] as Value };
+        }
+        let mut form = ValueForm::none();
+        // SAFETY: there is room for one.
+        assert!(unsafe { ferro_avalonia_told_value(half[0], &mut form) });
+        if form.what == 0 { 0 } else { value_of_color(form.value as u32) }
+    });
+    let (at, object) = ALL.with(|all| all.borrow().iter().enumerate().find(|(_, one)| one.0 == data as usize).map(|(at, one)| (at, one.1.clone())).unwrap());
+    let numbered = flags & (NUMBERED | NUMBERED_NEW);
+    if numbered != 0 {
+        // `Shown`: what is .NET's goes to FerroUI's property, and an object of .NET beside a value of FerroUI that is the same is no change.
+        if flags & NOT_SENT_ON == 0 {
+            follow_one(&object, new);
+        }
+        let beside = values[if numbered == NUMBERED { 4 } else { 0 }];
+        if numbered == NUMBERED | NUMBERED_NEW || beside == 0 || old != new {
+            told_of(at, old, new, shows_now(&object));
+        }
+        return;
+    }
+    // The first lines of `StyledProperty.ValueChanged`: no other value, which the object has from a stronger giver now.
+    if flags & crate::store::WEAKER != 0 && new != 0 && old == new {
+        return follow_one(&object, new);
+    }
+    // `AvaloniaObject.ValueChanged`: the same value is no change; FerroUI's property gets it (`SyncPropertyToFerro`), and what the property has after that is told, unless it is the one before.
+    if old == new {
+        return;
+    }
+    let mut now = new;
+    if flags & NOT_SENT_ON == 0 {
+        follow_one(&object, new);
+        now = shows_now(&object);
+    }
+    if old != now {
+        told_of(at, old, now, shows_now(&object));
+    }
+}
+
+/// The property of FerroUI the table is about: an inherited one, whose changes are told at once, or one that is not, whose changes may wait for the end of the write.
+fn drawn() -> &'static StyledProperty<Option<Rc<dyn IBrush>>> {
+    if IS_INHERITED.get() { TextElement::foreground_property() } else { Border::border_brush_property() }
+}
+
+/// What the property of .NET shows, as .NET reads it.
+fn shows_now(object: &FerroObject) -> Value {
+    let own = drawn();
+    let net = net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap();
+    match shown(object, net, own.as_property()) {
+        Shown::OfNet(object) => object.form().serial as Value,
+        Shown::OfFerro(_) => draws_now(object),
+    }
+}
+
+/// What FerroUI draws with.
+fn draws_now(object: &FerroObject) -> Value {
+    object.get_value(drawn()).map_or(0, |brush| value_of_color(brush.as_solid_color_brush().unwrap().color().to_uint32()))
+}
+
+/// The value of .NET in FerroUI (`AvaloniaObject.Beside`): a colour, or none that is a value.
+fn counterpart(value: Value) -> Counterpart {
+    Counterpart { property: drawn().as_property(), id: 0, kind: if value == 0 { 2 } else { 1 }, length: 0, value: if value == 0 { 0 } else { color_of(value).into() } }
+}
+
+/// Gives the property of FerroUI what the one of .NET has (`AvaloniaObject.SyncPropertyToFerro`).
+fn follow_one(object: &FerroObject, value: Value) {
+    // SAFETY: the address is that of an object.
+    assert_eq!(unsafe { ferro_avalonia_slot_write_both(object, std::ptr::null(), std::ptr::null(), &counterpart(value), false, null_mut()) }, FERRO_OK);
+}
+
+/// What .NET does with the answer of a write (`AvaloniaObject.Answered`): the change that waits there is told now. Whether one waited.
+fn answered_in_net(object: &FerroObject, write: impl FnOnce(*mut u64) -> FerroStatus) -> bool {
+    let mut told = [0_u64; TOLD_NUMBERS];
+    let status = write(told.as_mut_ptr());
+    assert!(matches!(status, FERRO_OK | FERRO_AVALONIA_TOLD), "{status}");
+    if status == FERRO_AVALONIA_TOLD {
+        let data = ALL.with(|all| all.borrow().iter().find(|one| std::ptr::eq(&*one.1, object)).unwrap().0);
+        // SAFETY: eight numbers follow the first.
+        unsafe { hear_and_send_on(data as *mut c_void, 0, (told[0] >> 32) as i32, told[0] as i32, told[1..].as_ptr().cast()) };
+    }
+    status == FERRO_AVALONIA_TOLD
+}
+
+/// Gives an object a value of .NET, its own or a current one, where .NET hears the property (`AvaloniaObject.WriteInFerro`): both properties get it in one call. Whether the change waited
+/// for the end of the write. The shorter ways of `AvaloniaObject.Write`, for a value in the place of one that is there, are those of own test 164, and where FerroUI hears .NET's property
+/// itself, .NET writes that alone.
+fn give_one(object: &FerroObject, value: Value, is_current: bool) -> bool {
+    let (net, form) = (net_beside(drawn().as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap(), if value == 0 { [0; 4] } else { [(value as u64) << PLACE_BITS | 1, value as u64, 0, 0] });
+    answered_in_net(object, |told| {
+        // SAFETY: the addresses are those of an object, its property and a form.
+        unsafe { ferro_avalonia_slot_write_both(object, net.as_property(), form.as_ptr().cast(), &counterpart(value), is_current, told) }
+    })
+}
+
+/// Takes the value of an object away (`ValueStore.ClearValue`).
+fn clear_one(object: &FerroObject) {
+    // SAFETY: the addresses are those of an object and its property.
+    answered_in_net(object, |told| unsafe { ferro_avalonia_slot_clear(object, net_beside(drawn().as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap().as_property(), told) });
+}
+
+/// What an object has for a property: nothing, a value from above, its own, a current one, or one of a theme.
+fn kind_of_value(object: &FerroObject, property: &'static FerroProperty) -> &'static str {
+    match object.value_priority(property) {
+        _ if object.value_is_overridden(property) => "current",
+        BindingPriority::LocalValue => "own",
+        BindingPriority::Unset => "nothing",
+        BindingPriority::Inherited => "inherited",
+        _ => "theme",
+    }
+}
+
+/// Both properties end with one value and one kind, those of a program with one property: for every state before a write, each value and kind that
+/// is written, everything a handler may do meanwhile, and a change that is told at once or when the write is over (`SecondHalves.lean`).
+fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
+    const STARTS: [&str; 14] = [
+        "nothing",
+        "inherited",
+        "own",
+        "current",
+        "current over own",
+        "theme",
+        "own over theme",
+        "current over theme",
+        "inherited, theme",
+        "FerroUI's alone",
+        "inherited, FerroUI's alone",
+        "current, FerroUI's own",
+        "FerroUI's alone, current",
+        "inherited, FerroUI's alone, current",
+    ];
+    const DOES: [&str; 6] = ["nothing", "own", "none", "clear", "current", "none as current"];
+    const TOLD: [&str; 2] = ["told at the end", "told at once"];
+    let calls = ManagedCallbacks { value_changed: hear_and_send_on, ..*calls };
+    // SAFETY: the functions live as long as the process.
+    assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
+    crate::store::tests::place_of("Avalonia.Controls.Border", "BorderBrush", 8 | 32, 91);
+    let brush = |value: Value| Some(crate::backend::cached_solid_brush(color_of(value)));
+    let (mut wrong, mut count, waited) = (Vec::new(), 0, Cell::new(0));
+    for (is_inherited, (start, before)) in [true, false].into_iter().flat_map(|is_inherited| STARTS.iter().enumerate().map(move |start| (is_inherited, start))) {
+        if !is_inherited && matches!(start, 1 | 8 | 10 | 13) {
+            continue;
+        }
+        IS_INHERITED.set(is_inherited);
+        let own = drawn();
+        let net = net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap();
+        for (is_current, value, how, does) in (0..DOES.len() * 16).map(|at| (at & 1 == 1, [30, 10, 5, 0][at >> 1 & 3], at >> 3 & 1, at >> 4)) {
+            let run = |is_plain: bool| {
+                let elements: Vec<Element> = (0..2).map(|_| make(class("Border", 0))).collect();
+                ALL.with(|all| *all.borrow_mut() = elements.iter().map(|one| (one.data, one.object.clone())).collect());
+                PLAIN.with(|all| *all.borrow_mut() = (0..2).map(|_| Plain::default()).collect());
+                let one = &elements[1].object;
+                plain_move(1, 0);
+                one.set_inheritance_parent(elements[0].object.clone());
+                let give = |at: usize, value: Value, is_current: bool| {
+                    if is_plain {
+                        plain_give(at, value, is_current);
+                    } else {
+                        give_one(&elements[at].object, value, is_current);
+                    }
+                };
+                if matches!(start, 1 | 8 | 10 | 13) {
+                    give(0, 5, false);
+                }
+                let _theme = match start {
+                    5..=8 if is_plain => {
+                        plain_theme(1, Some((1000, 1)));
+                        None
+                    }
+                    5..=8 => one.set_value_with_priority(own, brush(1000), BindingPriority::Style),
+                    _ => None,
+                };
+                if matches!(start, 2 | 4 | 6) {
+                    give(1, 10, false);
+                }
+                if matches!(start, 3 | 7) {
+                    give(1, 10, true);
+                }
+                if start == 4 {
+                    give(1, 12, true);
+                }
+                match start {
+                    9.. if is_plain => plain_give(1, 10, start >= 12),
+                    12.. => one.set_current_value(own, brush(10)),
+                    9.. => {
+                        if start == 11 {
+                            one.set_current_value(net, ManagedObject::new(crate::managed_object::Form { number: 10 << PLACE_BITS | 1, serial: 10 }));
+                        }
+                        one.set_value(own, brush(10));
+                    }
+                    _ => {}
+                }
+                TOLD_OF.take();
+                let object = one.clone();
+                let act = move || {
+                    let give = |value: Value, is_current: bool| {
+                        if is_plain {
+                            plain_give(1, value, is_current);
+                        } else {
+                            give_one(&object, value, is_current);
+                        }
+                    };
+                    match does {
+                        1 => give(40, false),
+                        2 => give(0, false),
+                        3 if is_plain => plain_change(1, |one| one.local = None),
+                        3 => clear_one(&object),
+                        4 => give(40, true),
+                        5 => give(0, true),
+                        _ => {}
+                    }
+                };
+                LATER.set(0);
+                THEN.with(|then| *then.borrow_mut() = Some(Box::new(act)));
+                if is_plain {
+                    plain_give(1, value, is_current);
+                } else {
+                    // A change waits for the end of the write, but that of an inherited property, and one FerroUI hears, too.
+                    if how == 1 {
+                        one.property_changed_for(net.as_property().id(), |_| {}).detach();
+                    }
+                    let is_told = give_one(one, value, is_current);
+                    assert!(how == 0 && !is_inherited || !is_told, "{before}");
+                    waited.set(waited.get() + usize::from(is_told));
+                }
+                THEN.with(|then| drop(then.take()));
+                let answer = if is_plain {
+                    let kind = plain(1, |one| one.local.map(|(_, is_current)| if is_current { "current" } else { "own" }));
+                    ([plain_value(1); 2], kind)
+                } else {
+                    let [first, second] = [net.as_property(), own.as_property()].map(|property| kind_of_value(one, property));
+                    // A none of its own over a current none is the same to FerroUI. What only a theme or an element above gives is nobody's here.
+                    let is_one = first == second || first == "own" && second == "current" && one.value_priority(own.as_property()) == BindingPriority::LocalValue || second == "theme" && matches!(first, "nothing" | "inherited");
+                    let kind = match second {
+                        _ if !is_one => Some("two kinds"),
+                        // A current value over one of its own takes the place of that, for all who ask.
+                        "current" if one.value_priority(own.as_property()) == BindingPriority::LocalValue => Some("own"),
+                        "own" | "current" => Some(second),
+                        _ => None,
+                    };
+                    ([shows_now(one), draws_now(one)], kind)
+                };
+                TOLD_OF.take();
+                ALL.take();
+                elements.iter().for_each(Element::release);
+                answer
+            };
+            // .NET does not hear yet that the value from above came in the place of one only FerroUI has: no handler acts then.
+            if value == 5 && matches!(start, 8 | 10 | 13) && does != 0 {
+                continue;
+            }
+            count += 1;
+            let (is, expected) = (run(false), run(true));
+            if is != expected {
+                wrong.push(format!("{}{before}: {} {value}, a handler gives {}, {}: is {is:?}, not {expected:?}", if is_inherited { "" } else { "not inherited, " }, if is_current { "current" } else { "own" }, DOES[does], TOLD[how]));
+            }
+        }
+    }
+    IS_INHERITED.set(true);
+    assert!(wrong.is_empty(), "{} of {count}\n{}", wrong.len(), wrong.join("\n"));
+    assert!(count == 24 * 96 - 60 && waited.get() > 300, "{count}, {} of them waited", waited.get());
 }
 
 /// The notes are those of a list that is looked through for each question, without looking through it. What waits is told in the order it was made in.
