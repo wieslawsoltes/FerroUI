@@ -11758,3 +11758,33 @@ Tests: `who_asks_for_the_styles_above_while_a_subtree_leaves_is_told_the_same` (
 notification), `nobody_walks_over_a_subtree_that_leaves_to_have_its_scopes_forgotten`,
 `what_inherits_from_a_subtree_that_left_does_not_keep_its_styles`, `what_inherits_from_an_element_that_leaves_twice_at_once_does_not_keep_its_styles`. `FERROUI_TEST_SEEDS=<times>` runs that many times as many
 random histories as usual, and all of those that differ are told.
+
+### 9.r8-controls-12 Two pieces of code that were larger than needed
+
+- The children of a visual with Z indexes were put in order by a sort of their handles, which asked two visuals for their Z index in each comparison and was compiled for this one type. One number for each child has its Z index and
+  its place, and those are sorted.
+- A service that is kept for the next look-up (section 9.142) is found by one function for all services, where each had its own. It is looked up again after a registration of a service that is kept, not after any registration.
+
+| Instructions (M3, built as it ships, medians of three turns), main / before both steps / after both | | | |
+|---|---:|---:|---:|
+| another child of 4 with a Z index becomes the last one, and the frame | 69,160 | 69,304 | 69,339 |
+| of 20 | 123,020 | 132,353 | 132,313 |
+| of 100 | 362,653 | 396,420 | 346,577 |
+| without a Z index, of 4 | 92,365 | 90,269 | 90,329 |
+| of 20 | 200,655 | 215,746 | 216,059 |
+| of 100 | 711,935 | 732,927 | 732,906 |
+| the first of 100 gets another opacity, and the frame | 50,597 | 39,325 | 39,401 |
+| the four services of a text | 781 | 303 | 303 |
+| after another service is registered | 2,460 | 2,240 | 1,497 |
+| after one of the four is registered | 2,146 | 1,809 | 1,917 |
+| Button leaves a window | 46,828 | 40,805 | 40,996 |
+| TextBox leaves a window | 183,641 | 142,928 | 142,876 |
+| a page of 1,000 leaves a window, each: Fluent | 40,303 | 31,566 | 31,466 |
+| Simple | 26,383 | 20,165 | 20,128 |
+| WinUI | 55,636 | 38,676 | 38,552 |
+| a pop-up opens | 470,298 | 372,105 | 373,062 |
+| a pop-up closes | 270,323 | 227,966 | 227,920 |
+
+The orders of 20 and of 100 children without a Z index are above main before and after: by samples, about a twelfth of the frame of 100 is how the server finds out who passed whom (`ChildOrder::between`), which main does not ask. The style benchmark has 7,372 bytes of code less with both steps than without.
+
+Tests: `children_are_in_the_order_of_their_z_index_and_then_of_their_places`, `a_registration_of_another_service_leaves_a_frequent_one`.

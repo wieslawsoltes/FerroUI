@@ -518,6 +518,20 @@ fn below_a_root_that_was_empty_the_styles_are_those_of_its_first_place() {
 }
 
 #[test]
+fn children_are_in_the_order_of_their_z_index_and_then_of_their_places() {
+    let values = [3, 0, -1, i32::MAX, 0, 3, i32::MIN, -1, 1, 0, i32::MIN, 2];
+    let visuals = values.map(|value| {
+        let visual = Leaf::new(1.0, 1.0);
+        visual.set_z_index(value);
+        visual.upcast::<Visual>()
+    });
+    let mut expected: Vec<_> = (0..values.len()).collect();
+    expected.sort_by_key(|place| values[*place]);
+    let places: Vec<_> = crate::visual::places_by_z_index(&visuals).iter().map(|key| *key as u32 as usize).collect();
+    assert_eq!(places, expected);
+}
+
+#[test]
 fn layout_rounding_snaps_to_device_pixels() {
     // The layout manager verifies that it is called on the UI thread.
     let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
