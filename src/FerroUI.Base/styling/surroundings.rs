@@ -79,16 +79,18 @@ impl Kind {
 
 /// The number of a record, for as long as nothing moves.
 #[derive(Clone, Copy)]
-pub(crate) struct Number(u16);
+pub(crate) struct Number(u32);
 
 /// What an element keeps: the count of moves it saw last, the number of its record, and whether somebody below asked through it. In the same word, as a
 /// field of its own would cost every element eight bytes: whether resources are heard at the element or below it (`StyledElement::hear_resources`).
 pub(crate) struct Place(Cell<u64>);
 
+/// The last number an element keeps.
 const NUMBER: u64 = 0x7fff;
 const HAS_ASKED_BELOW: u64 = 1 << 15;
 const HAS_ASKED_APART: u64 = 1 << 16;
 const HEARS_RESOURCES: u64 = 1 << 17;
+/// The count of moves is in the bits above, which are 46.
 const COUNT_AT: u32 = 18;
 
 /// Who has a record through an element whose own one was forgotten.
@@ -121,12 +123,17 @@ impl Place {
     #[inline]
     pub fn number(&self) -> Option<Number> {
         let word = self.0.get();
-        (word >> COUNT_AT == MOVES.get()).then_some(Number((word & NUMBER) as u16))
+        (word >> COUNT_AT == MOVES.get()).then_some(Number((word & NUMBER) as u32))
     }
 
+    /// A number the word has no room for is not kept, and the element asks again the next time. There are so many records only where that many hosts, none of
+    /// which had one, are above each other (`tidy`), and those above an element have lower numbers: who keeps one has nobody above it that does not.
     #[inline]
     pub fn keep(&self, number: Number) {
-        self.0.set(MOVES.get() << COUNT_AT | self.0.get() & HEARS_RESOURCES | u64::from(number.0));
+        let number = u64::from(number.0);
+        if number <= NUMBER {
+            self.0.set(MOVES.get() << COUNT_AT | self.0.get() & HEARS_RESOURCES | number);
+        }
     }
 
     /// Somebody has its record through this element, which has one: when this one's is another, that one's is. Whoever inherits from the element is
@@ -168,7 +175,7 @@ struct Table {
     /// The record with the number n is the nth, from 0.
     records: RefCell<Vec<Rc<Surroundings>>>,
     /// The last record for a host, by the number of the record above it and its address.
-    by_host: RefCell<FxHashMap<(u16, usize), u16>>,
+    by_host: RefCell<FxHashMap<(u32, usize), u32>>,
     /// With so many records those of hosts that are gone are looked for.
     limit: Cell<usize>,
 }
@@ -178,7 +185,8 @@ const MOST: usize = 4096;
 const FIRST_LIMIT: usize = 64;
 
 crate::ferro_thread_local! {
-    /// Counts the moves that concern everybody ([`all_moved`]): a number is one as long as the count is the same.
+    /// Counts the moves that concern everybody ([`all_moved`]): a number is one as long as the count is the same. The word of an element has room for 2^46 of
+    /// them. From there on the count in it is never this one, so nobody keeps a number and each question is answered anew.
     static MOVES: Cell<u64> = const { Cell::new(1) };
     /// A record is of a host that is no element and had no styles yet: it does not have the number of the list that comes.
     static IS_OPEN: Cell<bool> = const { Cell::new(false) };
@@ -226,13 +234,13 @@ pub(crate) fn tidy() {
 /// The record with a number.
 #[inline]
 pub(crate) fn get(number: Number) -> Rc<Surroundings> {
-    TABLE.with(|table| table.records.borrow()[usize::from(number.0)].clone())
+    TABLE.with(|table| table.records.borrow()[number.0 as usize].clone())
 }
 
 /// Whether the record with a number is the one a reference is to, which keeps its address from being that of another one.
 #[inline]
 pub(crate) fn is(number: Number, record: &Weak<Surroundings>) -> bool {
-    TABLE.with(|table| std::ptr::eq(Rc::as_ptr(&table.records.borrow()[usize::from(number.0)]), record.as_ptr()))
+    TABLE.with(|table| std::ptr::eq(Rc::as_ptr(&table.records.borrow()[number.0 as usize]), record.as_ptr()))
 }
 
 /// The record of what has nobody above it.
@@ -268,14 +276,14 @@ pub(crate) fn below_element(element: &StyledElement, kind: Kind, above: Number) 
 }
 
 /// The key of a record: what is above its host, from 1, and where that is.
-fn key(above: Option<Number>, address: usize) -> (u16, usize) {
+fn key(above: Option<Number>, address: usize) -> (u32, usize) {
     (above.map_or(0, |above| above.0 + 1), address)
 }
 
 fn known(above: Option<Number>, address: usize, kind: Kind) -> Option<Number> {
     TABLE.with(|table| {
         let number = *table.by_host.borrow().get(&key(above, address))?;
-        (table.records.borrow()[usize::from(number)].kind == kind).then_some(Number(number))
+        (table.records.borrow()[number as usize].kind == kind).then_some(Number(number))
     })
 }
 
@@ -283,7 +291,7 @@ fn known(above: Option<Number>, address: usize, kind: Kind) -> Option<Number> {
 fn add(above: Option<Number>, address: usize, record: Surroundings) -> Number {
     TABLE.with(|table| {
         let mut records = table.records.borrow_mut();
-        let number = records.len() as u16;
+        let number = records.len() as u32;
         records.push(Rc::new(record));
         table.by_host.borrow_mut().insert(key(above, address), number);
         Number(number)
