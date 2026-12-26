@@ -60,6 +60,63 @@ static LIGHTS_LEFT_OUT_REPORTED: AtomicBool = AtomicBool::new(false);
 static UNSAMPLED_BRUSHES: AtomicU64 = AtomicU64::new(0);
 static UNSAMPLED_BRUSHES_REPORTED: AtomicBool = AtomicBool::new(false);
 
+/// Execution tier of a 3D scene renderer (#608, #2484).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Scene3DExecutionTier {
+    /// Tier 1: Hardware GPU (Discrete, Integrated, or Virtual GPU).
+    Tier1HardwareGpu,
+    /// Tier 2: Software GPU executing `scene3d.wgsl` through Vulkan/DX12/wgpu SIMD pipelines
+    /// (Google VROOOM Cranelift AVX2/NEON, WARP, Mesa llvmpipe/lavapipe, SwiftShader).
+    Tier2SoftwareGpu,
+    /// Tier 3: Safe-Rust CPU reference rasterizer fallback (`report_scene_drawn_on_cpu`).
+    Tier3CpuReference,
+}
+
+/// Software GPU driver family admitted to [`Scene3DExecutionTier::Tier2SoftwareGpu`] (#2484).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Scene3DSoftwareGpuDriver {
+    GoogleVrooom,
+    MesaLavapipe,
+    SwiftShader,
+    MicrosoftWarp,
+    OtherSoftwareGpu,
+}
+
+/// Classifies a GPU adapter (e.g. Vulkan `VkPhysicalDeviceProperties` or `wgpu::AdapterInfo`)
+/// into FerroUI's 3-tier `Viewport3D` execution policy (#608, #2484).
+///
+/// Google VROOOM, WARP, Mesa llvmpipe/lavapipe, and SwiftShader all execute `scene3d.wgsl`
+/// via GPU shader pipelines (`Tier2SoftwareGpu`) and must NEVER increment [`scenes_drawn_on_cpu`].
+pub fn classify_scene3d_adapter(
+    is_cpu_device: bool,
+    adapter_name: &str,
+    driver_name: &str,
+) -> (Scene3DExecutionTier, Option<Scene3DSoftwareGpuDriver>) {
+    if !is_cpu_device {
+        return (Scene3DExecutionTier::Tier1HardwareGpu, None);
+    }
+    let combined = format!("{adapter_name} {driver_name}").to_ascii_lowercase();
+    let driver = if combined.contains("vrooom") {
+        Scene3DSoftwareGpuDriver::GoogleVrooom
+    } else if combined.contains("llvmpipe") || combined.contains("lavapipe") {
+        Scene3DSoftwareGpuDriver::MesaLavapipe
+    } else if combined.contains("swiftshader") {
+        Scene3DSoftwareGpuDriver::SwiftShader
+    } else if combined.contains("microsoft basic render") || combined.contains("warp") {
+        Scene3DSoftwareGpuDriver::MicrosoftWarp
+    } else {
+        Scene3DSoftwareGpuDriver::OtherSoftwareGpu
+    };
+    (Scene3DExecutionTier::Tier2SoftwareGpu, Some(driver))
+}
+
+/// Returns `true` iff a scene executed at `tier` must increment [`scenes_drawn_on_cpu`].
+/// Only Tier-3 CPU reference fallbacks are counted; Tier-2 software GPUs (including VROOOM)
+/// execute the canonical `scene3d.wgsl` GPU pipeline.
+pub const fn counts_as_cpu_fallback(tier: Scene3DExecutionTier) -> bool {
+    matches!(tier, Scene3DExecutionTier::Tier3CpuReference)
+}
+
 /// How many times a scene was drawn by the CPU reference on a GPU surface since the process
 /// started: the gap of the backends without a GPU executor (`docs/porting/gpu-rendering.md`), which
 /// the GPU executors of steps D4 and later close. A surface without a GPU (Skia raster, the CPU

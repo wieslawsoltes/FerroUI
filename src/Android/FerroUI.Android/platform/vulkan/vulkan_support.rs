@@ -159,6 +159,36 @@ impl IVulkanKhrSurfacePlatformSurface for AndroidVulkanSurface {
     }
 }
 
+/// Shared-library filenames of Google VROOOM that must NEVER be bundled inside a retail
+/// Android APK (`lib/<abi>/` or `jniLibs/<abi>/`): Android 12+ `untrusted_app` SELinux
+/// policies reject `mmap`/`mprotect(PROT_EXEC)` (`execmem`) for anonymous JIT pages (#2487).
+/// VROOOM on Android is supported exclusively as an AOSP `/vendor/lib64/hw/vulkan.vrooom.so`
+/// SP-HAL on `userdebug` / Cuttlefish test images.
+pub const FORBIDDEN_RETAIL_APK_VULKAN_LIBRARIES: [&str; 2] = ["vulkan.vrooom.so", "libvulkan_vrooom.so"];
+
+/// Android 15+ 16 KB ELF page alignment requirement (`TARGET_BOOTS_16K`).
+pub const ANDROID_SPHAL_PAGE_SIZE_16K: u64 = 16 * 1024;
+
+/// Rejects any retail APK native-library entry that attempts to package Google VROOOM inside
+/// an `untrusted_app` APK (#2487).
+pub fn reject_retail_apk_vrooom_library(entry_path: &str) -> Result<(), String> {
+    let filename = entry_path.rsplit(['/', '\\']).next().unwrap_or(entry_path);
+    let lower = filename.to_ascii_lowercase();
+    if FORBIDDEN_RETAIL_APK_VULKAN_LIBRARIES.iter().any(|forbidden| lower == *forbidden) {
+        return Err(format!(
+            "Refusing to package '{entry_path}' inside a retail Android APK: Android 12+ untrusted_app \
+             SELinux policies deny execmem (PROT_EXEC) on anonymous JIT pages. Install Google VROOOM \
+             only as an AOSP userdebug/Cuttlefish SP-HAL at /vendor/lib64/hw/vulkan.vrooom.so (#2487)."
+        ));
+    }
+    Ok(())
+}
+
+/// Returns `true` iff `offset` satisfies Android 16 KB ELF segment/page alignment.
+pub const fn is_android_sphal_16k_aligned(offset: u64) -> bool {
+    offset % ANDROID_SPHAL_PAGE_SIZE_16K == 0
+}
+
 #[cfg(test)]
 mod tests {
     // Not from the reference, which has no tests for this file.
@@ -167,5 +197,21 @@ mod tests {
     #[test]
     fn the_loader_is_opened_by_the_name_of_the_reference() {
         assert_eq!(VULKAN_LIBRARY, "libvulkan.so");
+    }
+
+    #[test]
+    fn retail_apk_guardrail_rejects_bundled_vrooom_and_allows_app_libraries() {
+        assert!(reject_retail_apk_vrooom_library("lib/arm64-v8a/libferroui_app.so").is_ok());
+        assert!(reject_retail_apk_vrooom_library("jniLibs/x86_64/libskia.so").is_ok());
+        assert!(reject_retail_apk_vrooom_library("lib/arm64-v8a/vulkan.vrooom.so").is_err());
+        assert!(reject_retail_apk_vrooom_library("jniLibs/x86_64/libvulkan_vrooom.so").is_err());
+    }
+
+    #[test]
+    fn android_sphal_16k_alignment_check() {
+        assert!(is_android_sphal_16k_aligned(0));
+        assert!(is_android_sphal_16k_aligned(16384));
+        assert!(is_android_sphal_16k_aligned(65536));
+        assert!(!is_android_sphal_16k_aligned(4096));
     }
 }

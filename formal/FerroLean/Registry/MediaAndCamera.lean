@@ -95,7 +95,9 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIMedia.RootFiles.build_module_exports_contract" "mediaAndCamera" "src/FerroUI.Media/build.rs" "L1-L3" "build.rs: 1 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing.",
   LawEntry.mk "FerroLean.Src.FerroUIMedia.RootFiles.event_bounded_clamp_order_safe" "mediaAndCamera" "src/FerroUI.Media/event.rs" "L44-L59" "event.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi.",
   LawEntry.mk "FerroLean.Src.FerroUIMedia.RootFiles.lib_media_error_kind_discriminants_valid" "mediaAndCamera" "src/FerroUI.Media/lib.rs" "L17-L29" "lib.rs (`MediaErrorKind`): 7 enum discriminants are pairwise distinct and clamping raw tags into [0, 6] is bounded & idempotent.",
-  LawEntry.mk "FerroLean.Src.FerroUIMedia.Root.media_project_identity_and_behind_plane_rejected" "Media" "src/FerroUI.Media/renderer.rs" "L298-L309" "Planar projective texture mapping preserves identity and rejects w <= 0 behind viewing plane."
+  LawEntry.mk "FerroLean.Src.FerroUIMedia.Root.media_project_identity_and_behind_plane_rejected" "Media" "src/FerroUI.Media/renderer.rs" "L298-L309" "Planar projective texture mapping preserves identity and rejects w <= 0 behind viewing plane.",
+  LawEntry.mk "FerroLean.Src.FerroUIMediaAndroid.AhbZeroCopy.media_android_ahb_frame_valid_iff_positive_extent" "mediaAndCamera" "src/FerroUI.Media.Android/lib.rs" "L22-L60" "AndroidHardwareBufferFrameDescriptor::is_valid_zero_copy holds iff width > 0 and height > 0 with zero CPU readback.",
+  LawEntry.mk "FerroLean.Src.FerroUIMediaCameraAndroid.AhbZeroCopy.media_camera_android_ahb_zero_copy_rejects_empty_frames" "mediaAndCamera" "src/FerroUI.Media.Camera.Android/lib.rs" "L6-L15" "CameraX re-exported AHB zero-copy frame descriptor rejects zero-width or zero-height frames."
 ]
 
 end FerroLean.Registry.MediaAndCamera

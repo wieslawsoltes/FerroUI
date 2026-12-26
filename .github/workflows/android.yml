@@ -91,6 +91,11 @@ jobs:
           job: android
       - name: Tests of the Android crate (the logic, on the host)
         run: cargo test --locked -p ferroui-android --no-fail-fast
+      - name: Android VROOOM SP-HAL guardrail & dry-run harness
+        shell: bash
+        run: |
+          cargo test --locked -p cargo-ferro --no-fail-fast
+          bash scripts/android/emu-vrooom-sphal.sh --dry-run
       # The thread-local variables of the framework are slots of one table per thread on Android
       # (android-platform.md, section 5.1); --cfg ferro_tls_table makes the host build use the table,
       # so the tests of the base crate run against it.
