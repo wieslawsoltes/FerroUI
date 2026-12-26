@@ -27,16 +27,6 @@ pub(crate) fn while_used(_property: &'static FerroProperty) -> InheritedReaction
     InheritedReaction::While(reacts)
 }
 
-/// A visual puts its handler into the list of a media object it has (`Visual::follow_value`): the use of a pen and of a transform begins with that. The
-/// visuals of a brush are in a list apart ([`Brush::visuals`]), and its use begins with a copy or on the render thread.
-#[inline(always)]
-pub(crate) fn follow_begins(_object: &FerroObject) {
-    #[cfg(feature = "language-binding")]
-    if _object.downcast_ref::<Pen>().is_some() || _object.downcast_ref::<Transform>().is_some() {
-        crate::language_binding::use_begins(_object);
-    }
-}
-
 /// Somebody draws with an object of these classes from now on, or listens to it.
 #[inline(always)]
 pub(crate) fn use_begins(_object: &FerroObject) {
