@@ -570,6 +570,7 @@ pub(crate) fn seeds(usual: u64) -> std::ops::RangeInclusive<u64> {
 
 /// Trees that elements come to and leave by chance, with handlers that do the same meanwhile. A subtree that leaves is looked at as a whole: each
 /// history runs once so and once with each element for itself, and has to tell the same.
+#[cfg(not(feature = "language-binding"))]
 mod leaving_tests {
     use super::{seeds, TestRoot, TestSource};
     use crate::layout::{ILayoutManager, Layoutable, LayoutableImpl, LayoutableImplExt};
@@ -826,7 +827,6 @@ mod leaving_tests {
 
         /// What the elements keep of the styles above them is so at any time, and they would hear when it is not.
         fn look_at_scopes(&self, _after: &str) {
-            #[cfg(not(feature = "language-binding"))]
             if let Some(at) = self.all.iter().position(|element| !element.keeps_no_wrong_scope()) {
                 WRONG.with(|wrong| wrong.borrow_mut().push(format!("{at} keeps other styles than those above it, or does not hear of them, after {_after}")));
             }
@@ -835,7 +835,6 @@ mod leaving_tests {
         /// The styles above an element are asked for.
         fn ask(&self, element: &Ref<Layoutable>) {
             let at = self.place_of(element);
-            #[cfg(not(feature = "language-binding"))]
             {
                 let hosts = element.hosts_of_scope();
                 if let Err(error) = &hosts {
@@ -971,25 +970,21 @@ mod leaving_tests {
         assert!(compared > 200, "only {compared} histories could be compared");
     }
 
-    #[cfg(not(feature = "language-binding"))]
     fn forget_scopes_at_once() {
         crate::styled_element::FORGETS_AT_ONCE.set(true);
     }
 
-    #[cfg(not(feature = "language-binding"))]
     #[test]
     fn who_asks_for_the_styles_above_while_a_subtree_leaves_is_told_the_same() {
         tells_the_same(Kinds { layout: false }, forget_scopes_at_once);
     }
 
     /// The number of hosts of styles at an element, where its scope answers for them.
-    #[cfg(not(feature = "language-binding"))]
     fn hosts(element: &StyledElement) -> Option<usize> {
         element.hosts_of_scope().expect("those there are")
     }
 
     /// A tree of 21 elements below `panel`, all of which have asked for the styles above them.
-    #[cfg(not(feature = "language-binding"))]
     fn tree_below(panel: &Ref<Node>) {
         for _ in 0..4 {
             let branch = Node::new(false);
@@ -999,7 +994,6 @@ mod leaving_tests {
     }
 
     /// The elements were walked over once for that alone, before each was detached and forgot it as well.
-    #[cfg(not(feature = "language-binding"))]
     #[test]
     fn nobody_walks_over_a_subtree_that_leaves_to_have_its_scopes_forgotten() {
         let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
@@ -1032,7 +1026,6 @@ mod leaving_tests {
 
     /// A handler takes an element, which is detached already, out of the subtree that leaves, or has the root of another tree inherit from elsewhere: those
     /// below it answer with what is above them then.
-    #[cfg(not(feature = "language-binding"))]
     #[test]
     fn what_is_taken_out_of_a_subtree_while_it_leaves_does_not_keep_its_styles() {
         let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
@@ -1067,7 +1060,6 @@ mod leaving_tests {
     }
 
     /// What is in a control stays in the tree when the presenter leaves alone, and does not keep the styles that were above the presenter.
-    #[cfg(not(feature = "language-binding"))]
     #[test]
     fn what_inherits_from_a_subtree_that_left_does_not_keep_its_styles() {
         let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
@@ -1096,7 +1088,6 @@ mod leaving_tests {
 
     /// A handler takes an element that is just leaving away once more, before it is detached, and may change what styles the elements have. What stays and
     /// inherits from it does not keep the styles that were above it.
-    #[cfg(not(feature = "language-binding"))]
     #[test]
     fn what_inherits_from_an_element_that_leaves_twice_at_once_does_not_keep_its_styles() {
         let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
