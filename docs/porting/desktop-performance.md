@@ -11739,6 +11739,60 @@ The runs of a line lie within 0.1 % of each other. The first two lines were the 
 Tests: `a_state_is_over_the_clips_and_leaves_them_as_they_were` holds the order of the two stacks, `a_saved_state_is_its_transform_and_no_more` the size of a state, and
 `gradients_and_dashes_are_drawn_with_one_paint_of_the_context` counts the paints that are taken from the cache of the thread.
 
+### 9.r9-pixels-4 A typed binding is one shared core that asks nothing it knows
+
+A typed binding (`TypedBindingExpression<TSource, TValue>`) carries a value from a property of one type to a property of one type without a box. For the size of a program its code had been divided: the parts that know the types
+were compiled for each pair, the parts that do not were a controller that every pair shares. For each value they called each other through a table up to six times, and the controller asked for a new handle of the expression, of the
+source and of the target where the caller had them.
+
+Now all of the binding is one type that is compiled once, `TypedBindingCore`. What differs by the types belongs to the property and is asked of it: read the source into the place of the value, write the value of the target into the
+source, copy the value out, box it, drop it. The place holds a value of up to three words as it is (numbers, strings, handles) and a larger one in one box that every later value uses again. What the binding listens with has a direct
+handle of the core.
+
+A getter may tell of a change of its own property while it is read, and may read the binding again. The value goes into its place after the getter has returned, and the one before is dropped after the place is free.
+
+Tests: `a_typed_binding_gives_the_accessors_the_handle_it_has` counts the handles that are made for a value, `a_getter_may_tell_of_a_change_and_ask_the_binding` does what its name says, and
+`a_held_value_is_in_place_or_in_one_box` counts what is dropped.
+
+| Instructions, `dist`, Apple M3 Pro, five runs in turns, the whole case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `TypedBindingValues.produce_typed_one_way` | 107,191 | 112,447 | 89,355 | 1.20x |
+| `TypedBindingValues.produce_typed_two_way` | 235,344 | 289,819 | 225,373 | 1.04x |
+| `TypedBindingValues.typed_source_comes_and_goes` | 494,581 | 501,019 | 450,710 | 1.10x |
+| `TypedBindingSetup.setup_typed_one_way` | 736,317 | 585,570 | 550,968 | 1.34x |
+| `TypedBindingSetup.setup_typed_two_way` | 741,263 | 622,566 | 636,960 | 1.16x |
+
+The setup of a two way binding costs 2 % more than before this change. It still costs less than on main.
+
+### 9.r9-pixels-5 A binding asks once what a value is, and for a culture only where it converts
+
+A compiled binding, or one with a path, takes a value through a few questions: is it the marker of no value, the one that says to do nothing, null, or of the type of the target. Each of them read the type of the value again, five
+times for a value that is of the right type from the start, and the conversion that gives such a value back as it is came after the culture of the binding had been read: the rare settings, the preview settings of the target and a
+copy of the culture of the thread.
+
+The value has a `ValueKind` now that is found once and again only where a converter, a format or a replacement gives another value. A value of the type of the target is passed on before the culture is read, on the way to the
+target and on the way back. The values for null and for a failure are read when there is null or a failure.
+
+Test: `a_value_of_the_type_of_the_target_asks_for_no_culture` counts the cultures that are read, for both ways and for values that are converted.
+
+| Instructions, `dist`, Apple M3 Pro, five runs in turns, the whole case | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `TypedBindingValues.produce_compiled_binding_one_way` | 233,755 | 243,136 | 207,753 | 1.13x |
+| `TypedBindingValues.produce_compiled_binding_two_way` | 750,832 | 784,890 | 694,651 | 1.08x |
+| `TypedBindingValues.compiled_binding_source_comes_and_goes` | 1,250,225 | 1,068,082 | 1,042,041 | 1.20x |
+| `TypedBindingValues.produce_reflection_one_way` | 404,798 | 369,518 | 329,520 | 1.23x |
+| `TypedBindingValues.produce_reflection_two_way` | 1,198,575 | 1,164,576 | 1,060,282 | 1.13x |
+| `BindingValues.produce_data_context_property_binding_value_one_way` | 24,918 | 23,685 | 23,289 | 1.07x |
+| `BindingValues.produce_data_context_property_binding_value_two_way` | 702,236 | 698,886 | 634,187 | 1.11x |
+| `TemplateBindingValues.produce_template_binding_value_one_way` | 386,996 | 380,929 | 376,788 | 1.03x |
+| `TemplateBindingValues.produce_template_binding_value_two_way` | 1,166,648 | 1,245,542 | 1,237,293 | 0.94x |
+| `TypedBindingSetup.setup_compiled_binding_one_way` | 1,634,915 | 1,549,680 | 1,500,407 | 1.09x |
+| `TypedBindingSetup.setup_compiled_binding_two_way` | 1,773,307 | 1,703,688 | 1,654,384 | 1.07x |
+| `TypedBindingSetup.setup_reflection_one_way` | 2,463,933 | 2,333,906 | 2,287,021 | 1.08x |
+| `TypedBindingSetup.setup_reflection_two_way` | 2,609,050 | 2,487,809 | 2,441,071 | 1.07x |
+
+A two way binding of a template still costs more than on main. That part is not in this change.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
