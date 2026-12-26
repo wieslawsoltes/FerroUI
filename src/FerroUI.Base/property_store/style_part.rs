@@ -566,8 +566,8 @@ impl ValueStore {
     pub(super) fn style_stored<S: StyledValue>(&self, id: u32) -> Option<S> {
         if !S::SHARED_STORAGE {
             // SAFETY: a storage type that is that of one value type alone is the value type of the property (`StoredProperty` says so when it is made), of
-            // which what a template or a style gives it is.
-            return self.with_given(id, |value| unsafe { (*(value as *const S)).clone() });
+            // which what a template or a style gives it is, and it is in the box they give.
+            return self.with_given(id, |value| unsafe { clone_in_place(value.cast::<S>(), || self.given_value(id)) });
         }
         let mut out: Option<S> = None;
         self.write_style_stored(id, &mut out);

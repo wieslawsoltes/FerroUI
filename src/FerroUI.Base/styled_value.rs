@@ -86,6 +86,8 @@ fn foreign_stored_ref() -> ! {
 
 impl<T: ObjectType> StyledValue for Ref<T> {
     type Storage = StoredRef;
+    // SAFETY: a clone adds one to the count of the object.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
     #[inline(always)]
     fn into_storage(self) -> StoredRef {
@@ -119,9 +121,13 @@ impl<T: ObjectType> StyledValue for Ref<T> {
 
 // The value types of this crate that are their own storage type: those many properties have, and those .NET reads in memory.
 styled_value!(
-    crate::media::Color, crate::media::BoxShadow, crate::media::BoxShadows, crate::animation::Transitions,
-    crate::controls::NameScopeRef, crate::styling::ThemeVariant, crate::media::FontFamily, crate::media::FontWeight,
-    crate::media::HslColor, crate::media::HsvColor, crate::animation::SignedDuration, crate::numerics::Quaternion,
+    crate::media::Color, crate::media::BoxShadow, crate::media::FontWeight, crate::media::HslColor, crate::media::HsvColor,
+    crate::animation::SignedDuration, crate::numerics::Quaternion,
+);
+// SAFETY: a clone copies numbers and adds one to the count of what is shared.
+styled_value!(unsafe stated
+    crate::media::BoxShadows, crate::media::FontFamily, crate::animation::Transitions, crate::controls::NameScopeRef,
+    crate::styling::ThemeVariant,
 );
 
 // Those few properties have.
@@ -137,6 +143,8 @@ styled_value!(shared impl<K, V> for crate::collections::FerroDictionary<K, V>);
 
 impl<T: ObjectType> StyledValue for ElementRef<T> {
     type Storage = StoredWeakRef;
+    // SAFETY: a clone adds one to the count of the weak references.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
     #[inline(always)]
     fn into_storage(self) -> StoredWeakRef {
@@ -182,6 +190,8 @@ where
     WeakRef<T>: Clone + PartialEq,
 {
     type Storage = StoredWeakRef;
+    // SAFETY: a clone adds one to the count of the weak references.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
     #[inline(always)]
     fn into_storage(self) -> StoredWeakRef {

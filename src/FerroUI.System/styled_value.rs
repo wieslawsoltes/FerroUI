@@ -253,45 +253,49 @@ macro_rules! styled_value {
         where
             $type_: ::core::clone::Clone + ::core::cmp::PartialEq,
         {
-            type Storage = Self;
-
-            #[inline(always)]
-            fn into_storage(self) -> Self {
-                self
-            }
-
-            #[inline(always)]
-            fn from_storage(storage: Self) -> Self {
-                storage
-            }
-
-            #[inline(always)]
-            fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-                read(storage)
-            }
+            $crate::__own_storage!();
         }
+    };
+    // `$stated` is a function of `CloneRunsNoProgramCode`, whose safety rules whoever writes `unsafe` here vouches for.
+    (unsafe $stated:ident $($type_:ty),* $(,)?) => {
+        $(
+            impl $crate::StyledValue for $type_ {
+                // SAFETY: as above.
+                const CLONE_RUNS_NO_PROGRAM_CODE: $crate::CloneRunsNoProgramCode<Self> = unsafe { $crate::CloneRunsNoProgramCode::$stated() };
+                $crate::__own_storage!();
+            }
+        )*
     };
     ($($type_:ty),* $(,)?) => {
         $(
             impl $crate::StyledValue for $type_ {
-                type Storage = Self;
-
-                #[inline(always)]
-                fn into_storage(self) -> Self {
-                    self
-                }
-
-                #[inline(always)]
-                fn from_storage(storage: Self) -> Self {
-                    storage
-                }
-
-                #[inline(always)]
-                fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-                    read(storage)
-                }
+                $crate::__own_storage!();
             }
         )*
+    };
+}
+
+/// The items of [`StyledValue`] for a type whose values are kept as they are.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __own_storage {
+    () => {
+        type Storage = Self;
+
+        #[inline(always)]
+        fn into_storage(self) -> Self {
+            self
+        }
+
+        #[inline(always)]
+        fn from_storage(storage: Self) -> Self {
+            storage
+        }
+
+        #[inline(always)]
+        fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
+            read(storage)
+        }
     };
 }
 

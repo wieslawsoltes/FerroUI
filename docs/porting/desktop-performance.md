@@ -12317,6 +12317,20 @@ Tests: `a_question_says_what_the_read_of_the_property_finds` sets and clears eac
 `a_change_is_told_to_each_of_ten_thousand_visuals_above_it` runs on a stack of the size the render thread has,
 `the_visual_that_is_drawn_is_known_without_a_handle_of_it` holds for one drawn inside another and for a drawing that ends with a panic, `what_is_drawn_in_another_way_covers_nothing` for each way a visual or its parent can be drawn.
 
+### 9.r8-motion-18 A value stays where it is while code of a program clones it
+
+A read clones the value where it is. The clone of a type of a program is code of the program: it can write or clear the same property, or take away the style the value is from, and the value it is made of was released under it. The slots brought this. An effective value refuses such a
+write, because the read has it borrowed, and a store without slots, as main has it, refuses it everywhere.
+
+- A slot is lent as long as such a clone is made, with the count that `with_value` uses, so a write of the value it is made of panics with the same words. This holds for a read as the type, for a read in a box, for `get_base_value` and for a diagnostic.
+- The value of a style or a template is in a box, and the box is held as long as the clone is made: for a read, and for the first local value over it, which tells who listens what was there before.
+- What has nothing to release is copied first and cloned from the copy (section 9.r8-motion-7), and a type that states that its clone runs no code of a program needs none of this. The handles of objects, `FontFamily`, `BoxShadows`, `Transitions`, `NameScopeRef` and `ThemeVariant` state it now, so a read of one takes no loan. All of it is decided when the program is compiled.
+
+The end of a loan looks at the place where the slot was first, which is where it still is unless another slot was removed meanwhile. `with_value` gains by that as well.
+
+`a_clone_cannot_write_the_value_it_is_made_of` writes and clears the value in its clone, for a type that fits a slot and a larger one, in a slot, in an effective value and at the parent, as its type and in a box, while another slot is removed. `a_clone_for_a_box_cannot_write_the_value_it_is_made_of` does it
+for the value below a frame and for a diagnostic, and `a_clone_that_ends_the_style_it_is_from_still_gives_the_value` clears the styles while the value of one is cloned, for a read and for a write.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
