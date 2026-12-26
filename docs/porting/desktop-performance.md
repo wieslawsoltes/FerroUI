@@ -11739,6 +11739,30 @@ The runs of a line lie within 0.1 % of each other. The first two lines were the 
 Tests: `a_state_is_over_the_clips_and_leaves_them_as_they_were` holds the order of the two stacks, `a_saved_state_is_its_transform_and_no_more` the size of a state, and
 `gradients_and_dashes_are_drawn_with_one_paint_of_the_context` counts the paints that are taken from the cache of the thread.
 
+### 9.r8-motion-19 The properties of a type are a list
+
+A property is registered with its type on the first use of the type on a thread, for a `Border` some hundred of them. The registry had a hash map for each type, from the number of a property to the property, one more over all, and one from the types to these maps. All
+of them had the hash of the standard library, which is made to stand an attack, and each map grew three or four times while the properties came. Of the first element of a thread that was the largest single part.
+
+A thread numbers its properties in the order it makes them. So each map is a list in the order of the numbers now: a new property goes to its end, and only one that a type takes over from another is put between. A number is found by halves, and the lists of a type, which were
+sorted each time, are the list. The maps from the types have the hash that the kept answers for direct properties had already. The list of all properties is one of these too and not an array by number: the numbers of a thread may have holes and need not begin at zero.
+
+The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. "Before" and "now" differ by this change alone. Instructions, each count a thread of its own that ends after it:
+
+| | main | before | now | main / now |
+|---|---:|---:|---:|---:|
+| the first element of a thread | 467,254 | 474,586 | 421,236 | 1.11x |
+| and an animation that is made | 508,953 | 517,204 | 456,656 | 1.11x |
+| and applied | 535,220 | 548,404 | 487,264 | 1.10x |
+| and its first frame | 538,122 | 553,048 | 491,431 | 1.10x |
+| `first_animation_of_type` | 543,105 | 555,474 | 494,102 | 1.10x |
+
+What is allocated and still there after the first element is 72,656 bytes on main, 84,864 before and 80,720 now; with ten threads that are there together it is 645,760, 767,840 and 726,400. With an animation it is 71,328, 84,880 and 80,256, and 697,760, 833,280 and 787,040 for ten. The number of blocks is the same before and now.
+The other cases of the gate stay where they are. Those that allocate move by steps of 72 instructions for each operation from one program to the next, up and down, and so do the ones that run code of the benchmarks alone.
+
+`the_registry_answers_as_maps_by_number_do` registers properties in random orders with types and their bases, attached and direct ones and two with one number, before and after somebody asked, and compares each answer with maps from the number to the property. The direct properties of one type came in
+the order of a hash map before, a different one each time; they come in the order they were made in now.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
