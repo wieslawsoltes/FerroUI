@@ -20,8 +20,9 @@ use crate::presenters::ScrollContentPresenter;
 use crate::primitives::popup_positioning::{IManagedPopupPositionerPopup, IPopupPositioner, PopupPositionerParameters};
 use crate::primitives::{OverlayPopupHost, PopupRoot, SelectingItemsControl};
 use crate::selection::{ISelectionModel, IndexRange, InternalSelectionModel, SelectionModel};
-use crate::{Carousel, ContentControl, Control, DefinitionBase, Design, Grid, ItemsSource, PreviewTarget, ScrollViewer, SelectionMode, TabbedPage, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
+use crate::{Carousel, ContentControl, Control, DefinitionBase, Design, Grid, ItemsControl, ItemsSource, MenuFlyout, PreviewTarget, ScrollViewer, SelectionMode, TabbedPage, TableViewColumn, TableViewColumnHeader, TextBlock, TopLevel, TreeView, VirtualizingCarouselPanel, VirtualizingStackPanel};
 use ferroui_base::animation::SlideAxis;
+use ferroui_base::collections::FerroList;
 use ferroui_base::data::model::INotifyPropertyChanged;
 use ferroui_base::data::BindingBase;
 use ferroui_base::input::{Cursor, ICommandSource, InputElement};
@@ -325,6 +326,22 @@ pub fn is_listed(control: &SelectingItemsControl) -> bool {
 /// The inlines of a text block, `None` where nobody asked for them yet: a leaf reads them, and makes nothing.
 pub fn known_inlines(block: &TextBlock) -> Option<crate::documents::InlineCollection> {
     block.known_inlines()
+}
+
+/// The list of the items a control has itself, as those a theme gives it: `None` where it has none yet, and where it shows an items source. A leaf reads it, and makes nothing.
+pub fn known_items(control: &ItemsControl) -> Option<Rc<FerroList<Option<BoxedValue>>>> {
+    control.items().known_list()
+}
+
+/// That of a menu, as [`known_items`].
+pub fn known_items_of_menu(menu: &MenuFlyout) -> Option<Rc<FerroList<Option<BoxedValue>>>> {
+    menu.known_items().known_list()
+}
+
+/// That of a menu for the first who asks for it: the items of a document that wait for a reader are made then. `None` only where the menu shows an items source.
+pub fn items_of_menu(menu: &MenuFlyout) -> Option<Rc<FerroList<Option<BoxedValue>>>> {
+    let items = menu.items();
+    (!items.is_read_only()).then(|| items.writable_source())
 }
 
 /// The model a control has.

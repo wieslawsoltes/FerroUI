@@ -131,7 +131,13 @@ impl ItemCollection {
         }
     }
 
-    fn writable_source(&self) -> Rc<DefaultCollection> {
+    /// The list of the items the collection has itself, `None` where nobody has put one in yet and where an items source is in use: nothing is made.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn known_list(&self) -> Option<Rc<DefaultCollection>> {
+        self.0.writable.borrow().clone()
+    }
+
+    pub(crate) fn writable_source(&self) -> Rc<DefaultCollection> {
         if self.is_read_only() {
             ferroui_base::unless_refused!(Self::throw_is_items_source(), return Self::create_default_collection());
         }

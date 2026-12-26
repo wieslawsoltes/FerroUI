@@ -336,6 +336,7 @@ mod tests {
             a_root_of_net_in_a_host_knows_nobody_above();
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
+            the_items_of_ferroui_are_a_list_too();
         }
         managed_drawn::tests::a_value_counts_from_when_it_is_the_one_to_when_another_is();
         managed_drawn::tests::a_property_has_its_effect_on_a_class_of_dotnet();

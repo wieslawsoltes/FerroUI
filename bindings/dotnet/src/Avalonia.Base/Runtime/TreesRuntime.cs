@@ -158,7 +158,7 @@ namespace Avalonia
     /// list <see cref="Follow">follows</see> it.</summary>
     internal sealed class ChildrenLink<T> where T : class
     {
-        private readonly StyledElement _owner;
+        private readonly AvaloniaObject _owner;
         private readonly FerroBelow _which;
         /// <summary>The next change of the list comes from FerroUI.</summary>
         private bool _isTaking;
@@ -169,7 +169,7 @@ namespace Avalonia
 
         internal AvaloniaList<T> List { get; }
 
-        internal ChildrenLink(StyledElement owner, FerroBelow which, AvaloniaList<T> list)
+        internal ChildrenLink(AvaloniaObject owner, FerroBelow which, AvaloniaList<T> list)
         {
             (_owner, _which, List) = (owner, which, list);
             list.CollectionChanged += OnChanged;
@@ -206,13 +206,13 @@ namespace Avalonia
             if (which == FerroBelow.Inlines && list is { Count: > 0 }) link!.Follow();
         }
 
-        /// <summary>FerroUI changes the children too.</summary>
+        /// <summary>FerroUI changes the children too. It may make the first ones when they are asked for, before they are read.</summary>
         internal unsafe void Follow()
         {
             if (_isFollowing) return;
             _isFollowing = true;
-            Read();
             FerroNative.Check(FerroImports.TreeWatch((void*)_owner.NativeAddress, (int)_which));
+            Read();
         }
 
         /// <summary>FerroUI has made a change, or is making one of the list.</summary>

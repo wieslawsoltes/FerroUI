@@ -948,11 +948,11 @@
     },
     "Avalonia.Controls/ItemsControl.cs": {
       "only": {
-        "ItemsControl": "_items Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate new()"
+        "ItemsControl": "_itemsHere Items ItemsView _itemContainerGenerator ItemContainerGenerator _childIndexChanged IChildIndexProvider.ChildIndexChanged IChildIndexProvider.GetChildIndex IChildIndexProvider.TryGetTotalCount DefaultRecycleKey ContainerFromItem ItemFromContainer ScrollIntoView(object) NeedsContainer ItemContainerPrepared ItemContainerIndexChanged GetEffectiveItemTemplate _displayMemberItemTemplate new()"
       },
       "replace": {
-        "private readonly ItemCollection _items": "private protected readonly ItemCollection _items",
-        "            UpdatePseudoClasses();\n            _items.": "            _items.SourceChanged += (_, _) => { _isSourceNew = true; OnItemsViewSourceChanged(); };\n            _items.",
+        "private readonly ItemCollection _items": "private readonly ItemCollection _itemsHere",
+        "            UpdatePseudoClasses();\n            _items.": "            _itemsHere.SourceChanged += (_, _) => { _isSourceNew = true; OnItemsViewSourceChanged(); };\n            _itemsHere.",
         "add => _childIndexChanged += value;": "add { RequestHooks(FerroHooks.Prepared); _childIndexChanged += value; }",
         "ContainerPrepared?.Invoke": "_containerPrepared?.Invoke",
         "ContainerIndexChanged?.Invoke": "_containerIndexChanged?.Invoke"

@@ -69,7 +69,6 @@
     "Avalonia.Controls.MenuFlyout.CreatePresenter()": "{ ulong __made; FerroAbi.Check(FerroAbi.ferro_avalonia_popup_flyout_base_create_presenter(FerroHandle, &__made)); var __presenter = FerroObjects.Take<global::Avalonia.Controls.MenuFlyoutPresenter>(__made)!; __presenter.ItemsSource = Items; return __presenter; }",
     "Avalonia.StyledElement.new()": "{ Begin(); }",
     "Avalonia.Controls.Primitives.FlyoutBase.new()": "{ if (FerroHandle != 0) Begin(); }",
-    "Avalonia.Controls.MenuFlyout.new()": "{ Items = new global::Avalonia.Controls.ItemCollection(); }",
     "Avalonia.Controls.Primitives.PopupFlyoutBase.Hide()": "=> HideCore();",
     "Avalonia.Controls.Primitives.PopupFlyoutBase.ShowAt(Control,Boolean)": "=> ShowAtCore(placementTarget, showAtPointer);",
     "Avalonia.Controls.Primitives.PopupFlyoutBase.ShowAt(Control)": "=> ShowAtCore(placementTarget);",

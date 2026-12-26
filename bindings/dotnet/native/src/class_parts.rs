@@ -25,7 +25,7 @@ use ferroui_controls::presenters::{ItemsPresenter, ScrollContentPresenter};
 use ferroui_controls::primitives::{FlyoutBase, OverlayPopupHost, Popup, PopupFlyoutBase, RangeBase, SelectingItemsControl, Thumb};
 use ferroui_controls::shapes::{Path, Shape};
 use ferroui_controls::{
-    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, DataValidationErrors, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, Panel, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
+    AutoCompleteBox, CalendarDatePicker, Carousel, CarouselPage, CommandBar, ContextMenu, DataValidationErrors, DrawerPage, Expander, Flyout, Grid, ItemsControl, ItemsSource, MenuFlyout, MultiPage, NativeMenu, NavigationPage, NotificationCard, Page, Panel, PipsPagerTemplateSettings, ScrollViewer, Spinner, SplitView, TabControl, TabItem, TabbedPage, TableView, TextBlock, TextBox,
     ToolTip, TopLevel, TrayIcon, TransitioningContentControl, TreeView, TreeViewItem, VirtualizingCarouselPanel, VirtualizingPanel,
 };
 use std::any::TypeId;
@@ -239,8 +239,9 @@ class_parts! {
     }
     ferro_avalonia_class_gradient_brush: GradientBrush { parts: Some(object_parts::stops_of_gradient) }
     ferro_avalonia_class_grid: Grid { lists: Some(crate::managed_trees::lists_of_grid) }
-    ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items) }
+    ferro_avalonia_class_items_control: ItemsControl { patch: Some(crate::managed::patch_items), lists: Some(crate::managed_lists::lists_of_items) }
     ferro_avalonia_class_items_presenter: ItemsPresenter { views: Some(crate::managed_views::scrolls) }
+    ferro_avalonia_class_menu_flyout: MenuFlyout { lists: Some(crate::managed_lists::lists_of_menu) }
     ferro_avalonia_class_multi_page: MultiPage {
         lists: Some(crate::managed_lists::lists_of_pages),
         items: Some(MultiPage::items_source_property),
