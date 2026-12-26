@@ -13,7 +13,7 @@ use ferroui_base::platform::{
 };
 use ferroui_base::{PixelSize, Vector};
 use skia_safe::canvas::SrcRectConstraint;
-use skia_safe::{images, Bitmap, Canvas, Color, Data, Image, ImageInfo, Paint, Rect, SamplingOptions};
+use skia_safe::{images, Bitmap, Canvas, Color, ColorType, Data, Image, ImageInfo, Paint, Rect, SamplingOptions};
 use std::any::Any;
 use std::cell::RefCell;
 use std::io::{self, Read, Write};
@@ -101,7 +101,10 @@ impl WriteableBitmapImpl {
         if !bitmap.try_alloc_pixels_info(&nfo, None) {
             panic!("Unable to allocate a {}x{} bitmap", size.width, size.height);
         }
-        bitmap.erase_color(Color::TRANSPARENT);
+        // Skia gives them as zeros, which is transparent. Only the byte of a format that has no alpha is another one.
+        if color_type == ColorType::RGB888x {
+            bitmap.erase_color(Color::TRANSPARENT);
+        }
 
         Self::from_bitmap(bitmap, size, dpi)
     }
@@ -349,5 +352,27 @@ impl ILockedFramebuffer for BitmapFramebuffer {
 impl Drop for BitmapFramebuffer {
     fn drop(&mut self) {
         self.dispose();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The pixels are cleared once, by the allocation, and are what a clearing of them gives.
+    #[test]
+    fn new_pixels_are_transparent_in_every_format() {
+        for format in [PixelFormat::RGB565, PixelFormat::BGRA8888, PixelFormat::RGBA8888, PixelFormat::RGB32] {
+            for alpha_format in [AlphaFormat::Premul, AlphaFormat::Unpremul, AlphaFormat::Opaque] {
+                let made = WriteableBitmapImpl::new(PixelSize::new(33, 7), SkiaPlatform::default_dpi(), format, alpha_format);
+                let bytes = |bitmap: &Bitmap| bitmap.pixmap().bytes().expect("the bitmap has pixels").to_vec();
+                let (new, cleared) = made.with_bitmap(|bitmap| {
+                    let new = bytes(bitmap);
+                    bitmap.erase_color(Color::TRANSPARENT);
+                    (new, bytes(bitmap))
+                });
+                assert!(new == cleared, "{format} with {alpha_format:?}");
+            }
+        }
     }
 }
