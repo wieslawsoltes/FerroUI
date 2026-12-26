@@ -590,14 +590,18 @@ impl ValueStore {
         self.set_next(set, 0, activated);
     }
 
-    fn set_next(&self, set: Option<Rc<StyleSet>>, removed: u8, activated: ActivatedRules) {
+    fn set_next(&self, set: Option<Rc<StyleSet>>, removed: u8, mut activated: ActivatedRules) {
         debug_assert!(self.styling_count() > 0, "a set changes in a styling pass");
         NEXT.with(|next| {
             let mut next = next.borrow_mut();
             match next.iter_mut().rev().find(|next| std::ptr::eq(next.0, self)) {
                 Some(known) => {
                     (known.1, known.2) = (set, known.2 | removed);
-                    known.3.extend(activated);
+                    // Behind those of before: a rule takes the last one that is for it. The order among the new ones is of no matter, as two for one rule
+                    // tell the same.
+                    while let Some(new) = activated.pop() {
+                        known.3.push(new);
+                    }
                 }
                 None => next.push((self, set, removed, activated)),
             }
@@ -744,6 +748,7 @@ impl ValueStore {
         #[cfg(feature = "language-binding")]
         let set = &engine::found::for_element(set.clone(), false);
         let asked = set.asked();
+        // Rules that name a class have the list of the classes made before it is read.
         let classes = if asked.is_none() { owner.classes_if_created() } else { Some(owner.classes_ref()) };
         let own = classes.map_or(Some(0), |classes| Self::own_of(classes, asked.marks));
         let Some(own) = own.filter(|_| set.is_plain || set.goes_by_classes && !set.asks_parent()) else { return false };
@@ -1344,14 +1349,14 @@ impl ValueStore {
     /// the element, where who asks has them. `None` where that is not all that the rules ask.
     fn by_classes(&self, owner: &FerroObject, classes: Option<&Classes>, set: &StyleSet, open: u64) -> Option<By> {
         let own = classes.or_else(|| owner.downcast_ref::<StyledElement>()?.classes_if_created());
-        if !set.asks_parent() {
-            return set.by(own, None, open);
+        let mut by = set.by(own, open)?;
+        if set.asks_parent() {
+            let extra = self.rare.get()?.style_extra.borrow();
+            if let Some(parent) = &extra.as_ref()?.runs.as_ref()?.parent {
+                set.add_parent(&mut by, parent.only()?)?;
+            }
         }
-        let extra = self.rare.get()?.style_extra.borrow();
-        match extra.as_ref()?.runs.as_ref()?.parent.as_ref() {
-            Some(parent) => set.by(own, Some(parent.only()?), open),
-            None => set.by(own, None, open),
-        }
+        Some(by)
     }
 
     /// The classes of a list that selectors name, unless one is there twice; those with these marks alone have to be right.

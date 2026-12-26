@@ -25,11 +25,13 @@ pub(crate) struct ClassTest {
     pub is_twice: bool,
     /// The numbers of all of them, in the order they are named in.
     pub classes: SmallVec<[u32; 2]>,
+    /// The [marks](names::text_mark) of their texts.
+    pub marks: u64,
 }
 
 impl ClassTest {
-    pub fn new(classes: SmallVec<[u32; 2]>) -> Self {
-        let mut test = Self { mask: 0, high: SmallVec::new(), is_twice: false, classes };
+    pub fn new(classes: SmallVec<[u32; 2]>, marks: u64) -> Self {
+        let mut test = Self { mask: 0, high: SmallVec::new(), is_twice: false, classes, marks };
         for (index, class) in test.classes.iter().enumerate() {
             test.is_twice |= test.classes[..index].contains(class);
             match names::bit(*class) {
@@ -272,7 +274,8 @@ fn node(selector: &Selector, element: &StyledElement, at_parent: bool, parent: O
         };
         let classes = node.class_match();
         if !classes.names().is_empty() {
-            let test = ClassTest::new(SmallVec::from_slice(classes.numbers(names::name_class)));
+            let marks = classes.names().iter().fold(0, |marks, name| marks | names::text_mark(name));
+            let test = ClassTest::new(SmallVec::from_slice(classes.numbers(names::name_class)), marks);
             return Ok((Sometimes, Some(if at_parent { When::Parent(test) } else { When::Own(test) })));
         }
         return Ok((if has_name { AlwaysThisInstance } else { AlwaysThisType }, None));

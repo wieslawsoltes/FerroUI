@@ -1158,7 +1158,7 @@ impl RuleList {
     /// The set of an element: the open styles are matched, in their order.
     fn resolve(&self, element: &StyledElement, activated: &mut ActivatedRules) -> Result<Option<Rc<StyleSet>>, OneByOne> {
         let mut key: SmallVec<[u8; 8]> = SmallVec::new();
-        let mut activators: SmallVec<[Rc<dyn IStyleActivator>; 2]> = SmallVec::new();
+        let mut activators: SmallVec<[Option<Rc<dyn IStyleActivator>>; 2]> = SmallVec::new();
         for open in self.open.iter() {
             if open.above.is_some_and(|above| !above.holds(element)) {
                 key.push(0);
@@ -1166,7 +1166,7 @@ impl RuleList {
             }
             if let Some(test) = open.above_test.as_ref().filter(|_| open.style.upgrade().is_some()) {
                 match test.activator_for(element) {
-                    Some(activator) => {
+                    activator @ Some(_) => {
                         key.push(2);
                         activators.push(activator);
                     }
@@ -1181,23 +1181,30 @@ impl RuleList {
                 SelectorMatchResult::AlwaysThisInstance | SelectorMatchResult::AlwaysThisType => 1,
             });
             if key.last() == Some(&2) {
-                activators.extend(match_.into_activator());
+                activators.push(match_.into_activator());
             }
         }
         if self.open.len() == self.items.len() && key.iter().all(|result| *result == 0) {
             return Ok(None);
         }
-        let known = self.sets.borrow().iter().find(|(known, _)| *known == key).map(|(_, set)| set.clone());
-        let (set, open) = match known {
-            Some(known) => known,
+        let known = self.sets.borrow().iter().position(|(known, _)| *known == key);
+        let at = match known {
+            Some(at) => at,
             None => {
                 let made = self.make(&key).map_err(|Open| OneByOne)?;
-                self.sets.borrow_mut().push((key, made.clone()));
-                made
+                let mut sets = self.sets.borrow_mut();
+                sets.push((key, made));
+                sets.len() - 1
             }
         };
-        activated.extend(open.into_iter().zip(activators));
-        Ok(set)
+        let sets = self.sets.borrow();
+        let (_, (set, open)) = &sets[at];
+        for (rule, activator) in open.iter().zip(&mut activators) {
+            if let Some(activator) = activator.take() {
+                activated.push((rule.clone(), activator));
+            }
+        }
+        Ok(set.clone())
     }
 
     fn make(&self, key: &[u8]) -> Result<RuleSet, Open> {
