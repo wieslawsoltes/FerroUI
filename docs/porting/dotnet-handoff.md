@@ -76,6 +76,10 @@ about 1,900 plain implementations of virtual members turned into `ferro_override
    at the number only where the memory of an element ends: after the element has left its tree, and with a full fence before the look. It keeps that memory until no reader is left. Setting a parent is such
    a place too where it lets go of the last weak reference to a parent that has ended, since that frees the memory. The price is a fence for each element that ends, to be measured against making an
    element and giving it back. Ways down are more work, because a list that grows moves to other memory. A part without a .NET object stays refused: only the thread of the interface can make one.
+   All 20 of the questions that are refused (`run.sh <library> threads`) need more than that, by one of two ways. *Parents and children kept by .NET*: a read costs what it does now, but every element
+   that comes, goes or gets another parent is told to .NET, which is a call for each of the two trees, and every part of a template gets a .NET object when it is made, 128 bytes at least. *A lock around
+   each change of a tree and each question from another thread*: a read on the thread of the interface costs nothing more, as only that thread writes; a question from another thread costs one lock, and
+   so does each change of a parent, also where no other thread ever asks. Parts without a .NET object stay refused with the lock. None of this is measured but the 128 bytes.
 
 ### 2.5 Faults found on the way that `main` has too
 
