@@ -5,6 +5,7 @@ use super::compact_store::{
     soa_value_equals, vtable_for, write_soa_value, InlinePropertySlot, Under, INLINE_SLOTS, META_BORROW_MAX,
 };
 use super::effective_value::{cast_effective_value, entry_value};
+use super::few::Few;
 use super::{
     entry_ptr_eq, frame_ptr_eq, AnimValue, BindingSource, BoxedBindingEntry, BoxedLocalValueBindingObserver, BoxedSource,
     DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
@@ -177,7 +178,7 @@ struct InheritedLookups {
 #[derive(Default)]
 struct ValueStoreRareExt {
     /// Value frames ordered from lowest to highest precedence.
-    frames: RefCell<Vec<Rc<dyn ValueFrame>>>,
+    frames: RefCell<Few<Rc<dyn ValueFrame>, 4>>,
     /// Overflow / multi-priority / coerced effective values sorted by property ID.
     effective_values: RefCell<Vec<(u32, EffectiveValueRef)>>,
     /// Local value bindings, allocated lazily on first binding.
@@ -835,7 +836,7 @@ impl ValueStore {
         if !self.has_frames() {
             return Vec::new();
         }
-        self.rare.get().map_or_else(Vec::new, |rare| rare.frames.borrow().clone())
+        self.rare.get().map_or_else(Vec::new, |rare| rare.frames.borrow().to_vec())
     }
 
     fn local_bindings_opt(&self) -> Option<&LocalBindings> {

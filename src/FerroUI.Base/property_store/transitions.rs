@@ -80,7 +80,11 @@ impl ValueStore {
     fn take_transition(&self, entry: &Rc<dyn IValueEntry>) -> bool {
         let Some(frame) = self.frame_of_transition(entry) else { return false };
         if with_transitions(&frame, |frame| frame.loses(entry.property())) {
-            self.rare().frames.borrow_mut().retain(|other| !frame_ptr_eq(other, &frame));
+            let mut frames = self.rare().frames.borrow_mut();
+            if let Some(index) = frames.iter().position(|other| frame_ptr_eq(other, &frame)) {
+                frames.remove(index);
+            }
+            drop(frames);
             self.frames_did_change();
         }
         self.note_frames();

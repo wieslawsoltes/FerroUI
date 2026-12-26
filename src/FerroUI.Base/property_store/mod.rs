@@ -6,6 +6,7 @@ mod boxed_binding_entry;
 mod boxed_local_value_binding_observer;
 mod compact_store;
 mod effective_value;
+mod few;
 mod follow_entry;
 mod frame_priority;
 #[cfg(all(test, feature = "language-binding"))]
