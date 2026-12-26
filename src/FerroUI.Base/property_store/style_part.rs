@@ -1364,6 +1364,10 @@ impl ValueStore {
     /// the element, where who asks has them. `None` where that is not all that the rules ask.
     fn by_classes(&self, owner: &FerroObject, classes: Option<&Classes>, set: &StyleSet, open: u64) -> Option<By> {
         let own = classes.or_else(|| owner.downcast_ref::<StyledElement>()?.classes_if_created());
+        debug_assert!(
+            own.is_some() || set.asked().is_none() || !owner.downcast_ref::<StyledElement>().is_some_and(StyledElement::has_unlisted_class),
+            "a set that asks for a class has the list made"
+        );
         let mut by = set.by(own, open)?;
         if set.asks_parent() {
             let extra = self.rare.get()?.style_extra.borrow();
