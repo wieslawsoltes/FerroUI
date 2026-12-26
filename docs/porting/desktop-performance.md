@@ -11741,116 +11741,6 @@ Tests: `a_state_is_over_the_clips_and_leaves_them_as_they_were` holds the order 
 
 ### 9.r9-pixels-4 A typed binding is one shared core that asks nothing it knows
 
-### 9.r8-motion-19 The properties of a type are a list
-
-A property is registered with its type on the first use of the type on a thread, for a `Border` some hundred of them. The registry had a hash map for each type, from the number of a property to the property, one more over all, and one from the types to these maps. All
-of them had the hash of the standard library, which is made to stand an attack, and each map grew three or four times while the properties came. Of the first element of a thread that was the largest single part.
-
-A thread numbers its properties in the order it makes them. So each map is a list in the order of the numbers now: a new property goes to its end, and only one that a type takes over from another is put between. A number is found by halves, and the lists of a type, which were
-sorted each time, are the list. The maps from the types have the hash that the kept answers for direct properties had already. The list of all properties is one of these too and not an array by number: the numbers of a thread may have holes and need not begin at zero.
-
-The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. "Before" and "now" differ by this change alone. Instructions, each count a thread of its own that ends after it:
-
-| | main | before | now | main / now |
-|---|---:|---:|---:|---:|
-| the first element of a thread | 467,254 | 474,586 | 421,236 | 1.11x |
-| and an animation that is made | 508,953 | 517,204 | 456,656 | 1.11x |
-| and applied | 535,220 | 548,404 | 487,264 | 1.10x |
-| and its first frame | 538,122 | 553,048 | 491,431 | 1.10x |
-| `first_animation_of_type` | 543,105 | 555,474 | 494,102 | 1.10x |
-
-What is allocated and still there after the first element is 72,656 bytes on main, 84,864 before and 80,720 now; with ten threads that are there together it is 645,760, 767,840 and 726,400. With an animation it is 71,328, 84,880 and 80,256, and 697,760, 833,280 and 787,040 for ten. The number of blocks is the same before and now.
-The other cases of the gate stay where they are. Those that allocate move by steps of 72 instructions for each operation from one program to the next, up and down, and so do the ones that run code of the benchmarks alone.
-
-`the_registry_answers_as_maps_by_number_do` registers properties in random orders with types and their bases, attached and direct ones and two with one number, before and after somebody asked, and compares each answer with maps from the number to the property. The direct properties of one type came in
-the order of a hash map before, a different one each time; they come in the order they were made in now.
-
-### 9.r8-motion-7 A value that is in no slot
-
-Main keeps every value of an object in one sorted list, and a read is one search in it, made at the caller. Here most values are in a slot of the object. What has more than one source (a local value over that of a style, an animated or a coerced one) is an
-effective value beside the slots; what only a template or a style gives stays there; an inherited value stays with the holder that has it. A read of one of those went through two or three calls, each of which saved the registers for every place that was left, and
-handed the value back in an `Option` that was copied once more. The read into a box (`get_value_untyped`, which markup, bindings and the C ABI use) had functions of its own for the same places, and made a second box for a value of a template or a style, which is in
-a box already.
-
-Each place has one function for each storage type now, and both reads use it:
-
-- `get_value`, in the accessor: a value in a slot, and the default one. A value of the parent is one call, and what an effective value, a template or a style gives is another.
-- `get_given_value`: the effective value, else the one the styles give now. Both are read there without a further call where the type has nothing to release: the bytes are copied and the clone is made of the copy, because a clone is code of the program, which may take
-  the value away. `get_value_from_elsewhere` is behind it: a template, a style that is going, the parent, the default.
-- `inherited_value`: the nearest holder is looked at first and at once, for a slot and an effective value; `held_further_up` walks on only when it has none. Only values of at most eight bytes without anything to release were read like this.
-- `get_value_boxed`, the read into a box: a value in a slot, and else one call that looks at the effective value and leaves every other place to a last one.
-
-The list of effective values is sorted. The last number is looked at first, because it ends the search for every property behind it and lets the walk that follows go on without a check of the end; up to 16 of them are looked through in turn, more
-are searched by halves. The search by halves began at the ninth, in about 44 instructions for nine of them. A read of a type with nothing to release does not lock the list either: it copies the bytes of the value, and whoever changes the list runs no code of others before the change is
-over, which the three places that change it say. The same holds where a clone runs no code of a program: that of an object handle, a counted reference or a shared storage type, which are the brushes, the geometries and the templates, counts one more who has the value, and that of a text copies its bytes.
-Such a type states it (`StyledValue::CLONE_RUNS_NO_PROGRAM_CODE`). Because memory is read by that statement, it is a value that `unsafe` code alone can make, and it belongs to its type: safe code can neither state it for a type of its own nor hand on the one of another. Every other type is read under a lock
-of the list and the value until its clone is made, as in main. A read into a box hands out the box a style or a
-template has, and for a default value the one that all objects of a class share; nobody changes a value in such a box, and the entries that follow another property have shared both before. The form of a value type has the three functions of its conversion as they are, so that one look says whether it is kept as another type.
-
-The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. Instructions of the cases, each of which makes 900
-typed reads, counted together with the change of section 9.r8-motion-18:
-
-| | main | before | now | main / now |
-|---|---:|---:|---:|---:|
-| `get_local_values_with_style_values` | 118,560 | 161,464 | 101,562 | 1.17x |
-| `get_inherited_values[Depth=1]` | 163,160 | 207,769 | 152,563 | 1.07x |
-| `get_inherited_values[Depth=200]` | 163,160 | 207,766 | 152,567 | 1.07x |
-| `get_local_values` | 118,561 | 75,268 | 72,361 | 1.64x |
-| `get_default_values` | 34,957 | 25,762 | 26,060 | 1.34x |
-
-Instructions of one read into a box (`UntypedRoutes`), main / before / now:
-
-| a value read into a box | number | enumeration | handle | brush | structure | text |
-|---|---:|---:|---:|---:|---:|---:|
-| its own | 527 / 522 / 507 | 532 / 148 / 125 | 555 / 561 / 539 | 555 / 552 / 526 | 537 / 546 / 514 | 1,010 / 999 / 974 |
-| the default one | 520 / 519 / 155 | 521 / 145 / 141 | 534 / 547 / 155 | 534 / 539 / 155 | 529 / 536 / 155 | 549 / 548 / 159 |
-| of a style | 527 / 549 / 169 | 532 / 361 / 155 | 555 / 778 / 169 | 555 / 579 / 169 | 537 / 571 / 169 | 1,014 / 1,030 / 173 |
-| of a template | 527 / 571 / 531 | 532 / 196 / 143 | 555 / 612 / 561 | 555 / 607 / 549 | 537 / 596 / 538 | 1,014 / 1,072 / 1,003 |
-| of the parent | 587 / 592 / 573 | 592 / 214 / 182 | - | 611 / 658 / 629 | - | - |
-
-A number and a handle of a template are 4 and 6 instructions above main, and a brush of the parent 18.
-
-`a_value_that_is_read_in_a_box_is_found_at_every_place` reads numbers, members of an enumeration, texts, spans of time and spans that may be missing at each of these places, in a box and as their type, for a property that inherits and one that does not.
-`a_value_of_a_style_or_a_template_is_read_in_the_box_it_is_in` compares the boxes. `a_clone_that_changes_the_object_it_is_read_from_still_gives_the_value` reads a value whose clone takes it away or replaces it and
-gives the object twelve more effective values, in a slot, in an effective value and at the parent, and `a_clone_that_lets_the_parent_go_still_gives_its_value` one whose clone lets the parent go. The framework gate has the reads of a default value and of one from a style, a template and the parent beside that of a local value (`UntypedRoutes`).
-
-### 9.r8-motion-12 A local value for a property without a slot
-
-A property with a coercion never has a slot, and one that has a value of a style or an animation as well has an effective value instead. The setter of a local value looked
-through the slots, asked whether the property could have one, and called a function that found the effective value and asked it for its state through a virtual call. After
-the slots it looks for the effective value itself now, and only a property without one goes on to the questions.
-
-The numbers are those of the next section: the two changes were counted together.
-
-### 9.r8-motion-15 A change that nothing follows is told at once
-
-A change of a styled value is told by one function for all types and both places of a value. It asked whether the property announces its changes, told the change, asked whether others inherit the value, and asked the first question again. For that it kept six registers over the call, and
-the function that tells a change could not take its place. Nearly every property does neither: the two questions come first now, and the function that tells the change is the last thing that is done. A property that announces its changes, or whose value is inherited, goes the way it went.
-
-Nobody hears less by it. The classes of the object, the handlers of the property, its effect on the layout and the picture, a transition, the binding of another language and those who listen to the object are all told by the function that both ways call.
-
-The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. Instructions of the cases with this change and the one of
-section 9.r8-motion-12, which were counted together; "before" has the reads of section 9.r8-motion-7:
-
-| | main | before | now | main / now |
-|---|---:|---:|---:|---:|
-| `set_coerced_int_property_local_value` | 39,493 | 47,234 | 40,672 | 0.97x |
-| `set_local_values_with_style_values` | 267,863 | 310,571 | 253,924 | 1.05x |
-| `fire_local_value_bindings_with_style_values` | 436,406 | 481,662 | 421,671 | 1.03x |
-| `property_changed_subscription` | 525,821 | 534,356 | 506,022 | 1.04x |
-| `bind_int_property_multiple_priorities` | 278,265 | 294,646 | 288,069 | 0.97x |
-| `set_int_property_local_value` | 26,408 | 22,295 | 19,597 | 1.35x |
-| `set_values` | 267,863 | 207,361 | 181,860 | 1.47x |
-| `fire_local_value_bindings` | 445,328 | 371,079 | 342,634 | 1.30x |
-
-A write into a box is 27 instructions less for each kind of value that is no member of an enumeration, which has a function of its own (`set_untyped`: a number 362 to 335, a brush 570 to 543, a structure 430 to 403; main has 497, 754 and 518). A coerced number is 12 instructions above main
-for a read and a write.
-
-`only_a_property_that_announces_or_is_inherited_does_more_than_tell` counts the ways, for a slot and an effective value. `a_change_told_at_once_reaches_all_who_hear_it` compares what a class, a handler, the layout, a listener and those who come while the change is told hear in both ways;
-`a_transition_hears_a_change_wherever_the_value_is`, `a_visual_is_drawn_again_wherever_the_value_is` and `the_binding_hears_a_change_wherever_the_value_is` do the same for the other three.
-
-## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
-
 A typed binding (`TypedBindingExpression<TSource, TValue>`) carries a value from a property of one type to a property of one type without a box. For the size of a program its code had been divided: the parts that know the types
 were compiled for each pair, the parts that do not were a controller that every pair shares. For each value they called each other through a table up to six times, and the controller asked for a new handle of the expression, of the
 source and of the target where the caller had them.
@@ -12057,6 +11947,114 @@ inside the scatter of the runs, with the same blocks.
 was kept first and won from then on: a control theme that an application bases on the one of its theme under the same key was right at the first question and the one of the theme at each later one. The counter of the shared look-ups moves when
 an answer is one of the moment, also for a resource that is made anew for each question. The application asks it before and after a look-up and keeps the answer only if it did not move.
 Counted the same way: 1,000 resources built 1,104,572 and 1,100,175 instructions, 1,000 built ones looked up 225,922 and 225,922, the first windows inside the scatter of the runs.
+
+### 9.r8-motion-19 The properties of a type are a list
+
+A property is registered with its type on the first use of the type on a thread, for a `Border` some hundred of them. The registry had a hash map for each type, from the number of a property to the property, one more over all, and one from the types to these maps. All
+of them had the hash of the standard library, which is made to stand an attack, and each map grew three or four times while the properties came. Of the first element of a thread that was the largest single part.
+
+A thread numbers its properties in the order it makes them. So each map is a list in the order of the numbers now: a new property goes to its end, and only one that a type takes over from another is put between. A number is found by halves, and the lists of a type, which were
+sorted each time, are the list. The maps from the types have the hash that the kept answers for direct properties had already. The list of all properties is one of these too and not an array by number: the numbers of a thread may have holes and need not begin at zero.
+
+The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. "Before" and "now" differ by this change alone. Instructions, each count a thread of its own that ends after it:
+
+| | main | before | now | main / now |
+|---|---:|---:|---:|---:|
+| the first element of a thread | 467,254 | 474,586 | 421,236 | 1.11x |
+| and an animation that is made | 508,953 | 517,204 | 456,656 | 1.11x |
+| and applied | 535,220 | 548,404 | 487,264 | 1.10x |
+| and its first frame | 538,122 | 553,048 | 491,431 | 1.10x |
+| `first_animation_of_type` | 543,105 | 555,474 | 494,102 | 1.10x |
+
+What is allocated and still there after the first element is 72,656 bytes on main, 84,864 before and 80,720 now; with ten threads that are there together it is 645,760, 767,840 and 726,400. With an animation it is 71,328, 84,880 and 80,256, and 697,760, 833,280 and 787,040 for ten. The number of blocks is the same before and now.
+The other cases of the gate stay where they are. Those that allocate move by steps of 72 instructions for each operation from one program to the next, up and down, and so do the ones that run code of the benchmarks alone.
+
+`the_registry_answers_as_maps_by_number_do` registers properties in random orders with types and their bases, attached and direct ones and two with one number, before and after somebody asked, and compares each answer with maps from the number to the property. The direct properties of one type came in
+the order of a hash map before, a different one each time; they come in the order they were made in now.
+
+### 9.r8-motion-7 A value that is in no slot
+
+Main keeps every value of an object in one sorted list, and a read is one search in it, made at the caller. Here most values are in a slot of the object. What has more than one source (a local value over that of a style, an animated or a coerced one) is an
+effective value beside the slots; what only a template or a style gives stays there; an inherited value stays with the holder that has it. A read of one of those went through two or three calls, each of which saved the registers for every place that was left, and
+handed the value back in an `Option` that was copied once more. The read into a box (`get_value_untyped`, which markup, bindings and the C ABI use) had functions of its own for the same places, and made a second box for a value of a template or a style, which is in
+a box already.
+
+Each place has one function for each storage type now, and both reads use it:
+
+- `get_value`, in the accessor: a value in a slot, and the default one. A value of the parent is one call, and what an effective value, a template or a style gives is another.
+- `get_given_value`: the effective value, else the one the styles give now. Both are read there without a further call where the type has nothing to release: the bytes are copied and the clone is made of the copy, because a clone is code of the program, which may take
+  the value away. `get_value_from_elsewhere` is behind it: a template, a style that is going, the parent, the default.
+- `inherited_value`: the nearest holder is looked at first and at once, for a slot and an effective value; `held_further_up` walks on only when it has none. Only values of at most eight bytes without anything to release were read like this.
+- `get_value_boxed`, the read into a box: a value in a slot, and else one call that looks at the effective value and leaves every other place to a last one.
+
+The list of effective values is sorted. The last number is looked at first, because it ends the search for every property behind it and lets the walk that follows go on without a check of the end; up to 16 of them are looked through in turn, more
+are searched by halves. The search by halves began at the ninth, in about 44 instructions for nine of them. A read of a type with nothing to release does not lock the list either: it copies the bytes of the value, and whoever changes the list runs no code of others before the change is
+over, which the three places that change it say. The same holds where a clone runs no code of a program: that of an object handle, a counted reference or a shared storage type, which are the brushes, the geometries and the templates, counts one more who has the value, and that of a text copies its bytes.
+Such a type states it (`StyledValue::CLONE_RUNS_NO_PROGRAM_CODE`). Because memory is read by that statement, it is a value that `unsafe` code alone can make, and it belongs to its type: safe code can neither state it for a type of its own nor hand on the one of another. Every other type is read under a lock
+of the list and the value until its clone is made, as in main. A read into a box hands out the box a style or a
+template has, and for a default value the one that all objects of a class share; nobody changes a value in such a box, and the entries that follow another property have shared both before. The form of a value type has the three functions of its conversion as they are, so that one look says whether it is kept as another type.
+
+The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. Instructions of the cases, each of which makes 900
+typed reads, counted together with the change of section 9.r8-motion-18:
+
+| | main | before | now | main / now |
+|---|---:|---:|---:|---:|
+| `get_local_values_with_style_values` | 118,560 | 161,464 | 101,562 | 1.17x |
+| `get_inherited_values[Depth=1]` | 163,160 | 207,769 | 152,563 | 1.07x |
+| `get_inherited_values[Depth=200]` | 163,160 | 207,766 | 152,567 | 1.07x |
+| `get_local_values` | 118,561 | 75,268 | 72,361 | 1.64x |
+| `get_default_values` | 34,957 | 25,762 | 26,060 | 1.34x |
+
+Instructions of one read into a box (`UntypedRoutes`), main / before / now:
+
+| a value read into a box | number | enumeration | handle | brush | structure | text |
+|---|---:|---:|---:|---:|---:|---:|
+| its own | 527 / 522 / 507 | 532 / 148 / 125 | 555 / 561 / 539 | 555 / 552 / 526 | 537 / 546 / 514 | 1,010 / 999 / 974 |
+| the default one | 520 / 519 / 155 | 521 / 145 / 141 | 534 / 547 / 155 | 534 / 539 / 155 | 529 / 536 / 155 | 549 / 548 / 159 |
+| of a style | 527 / 549 / 169 | 532 / 361 / 155 | 555 / 778 / 169 | 555 / 579 / 169 | 537 / 571 / 169 | 1,014 / 1,030 / 173 |
+| of a template | 527 / 571 / 531 | 532 / 196 / 143 | 555 / 612 / 561 | 555 / 607 / 549 | 537 / 596 / 538 | 1,014 / 1,072 / 1,003 |
+| of the parent | 587 / 592 / 573 | 592 / 214 / 182 | - | 611 / 658 / 629 | - | - |
+
+A number and a handle of a template are 4 and 6 instructions above main, and a brush of the parent 18.
+
+`a_value_that_is_read_in_a_box_is_found_at_every_place` reads numbers, members of an enumeration, texts, spans of time and spans that may be missing at each of these places, in a box and as their type, for a property that inherits and one that does not.
+`a_value_of_a_style_or_a_template_is_read_in_the_box_it_is_in` compares the boxes. `a_clone_that_changes_the_object_it_is_read_from_still_gives_the_value` reads a value whose clone takes it away or replaces it and
+gives the object twelve more effective values, in a slot, in an effective value and at the parent, and `a_clone_that_lets_the_parent_go_still_gives_its_value` one whose clone lets the parent go. The framework gate has the reads of a default value and of one from a style, a template and the parent beside that of a local value (`UntypedRoutes`).
+
+### 9.r8-motion-12 A local value for a property without a slot
+
+A property with a coercion never has a slot, and one that has a value of a style or an animation as well has an effective value instead. The setter of a local value looked
+through the slots, asked whether the property could have one, and called a function that found the effective value and asked it for its state through a virtual call. After
+the slots it looks for the effective value itself now, and only a property without one goes on to the questions.
+
+The numbers are those of the next section: the two changes were counted together.
+
+### 9.r8-motion-15 A change that nothing follows is told at once
+
+A change of a styled value is told by one function for all types and both places of a value. It asked whether the property announces its changes, told the change, asked whether others inherit the value, and asked the first question again. For that it kept six registers over the call, and
+the function that tells a change could not take its place. Nearly every property does neither: the two questions come first now, and the function that tells the change is the last thing that is done. A property that announces its changes, or whose value is inherited, goes the way it went.
+
+Nobody hears less by it. The classes of the object, the handlers of the property, its effect on the layout and the picture, a transition, the binding of another language and those who listen to the object are all told by the function that both ways call.
+
+The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. Instructions of the cases with this change and the one of
+section 9.r8-motion-12, which were counted together; "before" has the reads of section 9.r8-motion-7:
+
+| | main | before | now | main / now |
+|---|---:|---:|---:|---:|
+| `set_coerced_int_property_local_value` | 39,493 | 47,234 | 40,672 | 0.97x |
+| `set_local_values_with_style_values` | 267,863 | 310,571 | 253,924 | 1.05x |
+| `fire_local_value_bindings_with_style_values` | 436,406 | 481,662 | 421,671 | 1.03x |
+| `property_changed_subscription` | 525,821 | 534,356 | 506,022 | 1.04x |
+| `bind_int_property_multiple_priorities` | 278,265 | 294,646 | 288,069 | 0.97x |
+| `set_int_property_local_value` | 26,408 | 22,295 | 19,597 | 1.35x |
+| `set_values` | 267,863 | 207,361 | 181,860 | 1.47x |
+| `fire_local_value_bindings` | 445,328 | 371,079 | 342,634 | 1.30x |
+
+A write into a box is 27 instructions less for each kind of value that is no member of an enumeration, which has a function of its own (`set_untyped`: a number 362 to 335, a brush 570 to 543, a structure 430 to 403; main has 497, 754 and 518). A coerced number is 12 instructions above main
+for a read and a write.
+
+`only_a_property_that_announces_or_is_inherited_does_more_than_tell` counts the ways, for a slot and an effective value. `a_change_told_at_once_reaches_all_who_hear_it` compares what a class, a handler, the layout, a listener and those who come while the change is told hear in both ways;
+`a_transition_hears_a_change_wherever_the_value_is`, `a_visual_is_drawn_again_wherever_the_value_is` and `the_binding_hears_a_change_wherever_the_value_is` do the same for the other three.
 
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
