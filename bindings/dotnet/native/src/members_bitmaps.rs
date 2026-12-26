@@ -4,7 +4,6 @@
 //!
 //! .NET has a handle of the bitmap and nothing else of it. When it is released the bitmap goes, and stays only where it is shown.
 
-use crate::backend::with_renderer;
 use crate::custom_draw::begin_drawing;
 use crate::managed_released::ferro_avalonia_release_later;
 use ferroui_base::media::imaging::{Bitmap, BitmapEncoderOptions, JpegBitmapEncoderOptions, PngBitmapEncoderOptions, RenderTargetBitmap, WriteableBitmap};
@@ -111,7 +110,7 @@ unsafe fn made(out: *mut FerroHandle, make: impl FnOnce() -> Outcome<(Pixels, bo
     unsafe { made_with_size(out, std::ptr::null_mut(), make) }
 }
 
-/// Writes the handle and the size of a new bitmap, which a thread without a renderer gets one for. .NET keeps the size: it never changes, and is
+/// Writes the handle and the size of a new bitmap. .NET keeps the size: it never changes, and is
 /// asked for with nearly every bitmap.
 ///
 /// # Safety
@@ -120,7 +119,6 @@ unsafe fn made_with_size(out: *mut FerroHandle, size: *mut FerroBasePixelSize, m
     shim::run(|| {
         // SAFETY: the caller's.
         let (out, size) = unsafe { (shim::out(out)?, shim::optional_out(size)) };
-        with_renderer();
         let before = refusal::count();
         let (pixels, is_transcoded) = make()?;
         // What was refused leaves no bitmap, which nobody would release: the call says why.
@@ -461,7 +459,6 @@ pub unsafe extern "C" fn ferro_avalonia_bitmap_copy_pixels_to(
                 bitmap.copy_pixels_to_framebuffer(&memory);
                 return Ok(());
             }
-            with_renderer();
             let target = RenderTargetBitmap::new(own);
             let mut context = target.create_drawing_context();
             IImage::draw(bitmap, &mut context, Rect::from_size(bitmap.size()), Rect::from_size(target.size()));
