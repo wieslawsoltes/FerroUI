@@ -11,6 +11,7 @@
 //! | `["if", c, [..]]`, `["if", c, [..], [..]]` | the statements of one side |
 //! | `["match", o, name, [..], [..]]` | the value of an option under a name, or the other side |
 //! | `["return", e]`, `["fail", text]` | the result, or the failure of the call |
+//! | `["refuse"]` | the function refuses what it was given: its call of the ABI says how |
 //!
 //! | expression | meaning |
 //! |---|---|
@@ -23,11 +24,15 @@
 //! | `[f, e..]` | a function of numbers by its name in Rust; `min` and `max` have no number for no number |
 //!
 //! What does not fit (a loop, text, an object) has no body: it stays a call of the ABI.
+//!
+//! A struct with private fields that crosses by value is one of the table too, where its fields are what the
+//! ABI writes for it ([`Reader::keeps_its_fields`]): `GridLength::is_star` is a comparison of one.
 
 use crate::api::{DefKind, Target, TypeContext, Workspace};
 use crate::code::{cfgs_of, ident_name, is_test_only};
 use crate::json::Json;
 use crate::shape::Shape;
+use crate::shims::Access;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use syn::{BinOp, Expr, FnArg, ImplItem, Item, Lit, Member, Pat, Stmt, Type, UnOp};
 
@@ -84,8 +89,17 @@ pub fn may_fit(block: &syn::Block) -> bool {
                 .is_some_and(|init| init.diverge.is_none() && plain(&init.expr)),
             Stmt::Item(item) => matches!(item, Item::Const(_)),
             Stmt::Expr(expr, _) => plain(expr),
-            Stmt::Macro(invocation) => invocation.mac.path.is_ident("panic"),
+            Stmt::Macro(invocation) => ends(&invocation.mac),
         })
+}
+
+/// Whether a macro ends the function, with a failure or a refusal (`refuse!` of `ferroui_base::refusal`).
+fn ends(invocation: &syn::Macro) -> bool {
+    invocation.path.is_ident("panic") || is_refusal(invocation)
+}
+
+fn is_refusal(invocation: &syn::Macro) -> bool {
+    invocation.path.segments.last().is_some_and(|last| last.ident == "refuse")
 }
 
 fn plain(expr: &Expr) -> bool {
@@ -119,7 +133,7 @@ fn plain(expr: &Expr) -> bool {
                 && chosen.arms.iter().all(|arm| arm.guard.is_none() && plain(&arm.body))
         }
         Expr::ForLoop(each) => plain(&each.expr) && may_fit(&each.body),
-        Expr::Macro(invocation) => invocation.mac.path.is_ident("panic"),
+        Expr::Macro(invocation) => ends(&invocation.mac),
         _ => false,
     }
 }
@@ -139,13 +153,39 @@ enum Code<'a> {
     Constant(&'a Type, &'a Expr),
 }
 
-/// The table of the functions of `values` (the structs of the C ABI) that only compute, by their
-/// paths: those of `exported`, the paths of what the ABI has a function for, with those they call.
+/// The table of the functions of `values` (the structs of the C ABI) and of `by_value` (those that
+/// cross by value alone, and how one with private fields is made and read) that only compute, by
+/// their paths: those of `exported`, the paths of what the ABI has a function for, with those they
+/// call.
 pub fn read(
     workspace: &Workspace,
     values: &HashSet<String>,
+    by_value: &BTreeMap<String, Option<Access>>,
     exported: &HashSet<&str>,
 ) -> Vec<PureFunction> {
+    let mut plain: HashSet<String> = values.iter().chain(by_value.keys()).cloned().collect();
+    loop {
+        let mut reader = read_with(workspace, &plain, exported);
+        // A field another code knows only as the ABI writes it has to be what is read here.
+        let others: Vec<&String> = by_value
+            .iter()
+            .filter(|(path, access)| {
+                plain.contains(*path)
+                    && access.as_ref().is_some_and(|access| !reader.keeps_its_fields(path, access))
+            })
+            .map(|(path, _)| path)
+            .collect();
+        if others.is_empty() {
+            return reader.found.into_values().flatten().collect();
+        }
+        drop(reader);
+        for path in others {
+            plain.remove(path);
+        }
+    }
+}
+
+fn read_with<'a>(workspace: &'a Workspace, values: &'a HashSet<String>, exported: &HashSet<&str>) -> Reader<'a> {
     let mut reader = Reader {
         workspace,
         values,
@@ -171,7 +211,7 @@ pub fn read(
     for path in wanted {
         reader.function(&path);
     }
-    reader.found.into_values().flatten().collect()
+    reader
 }
 
 /// The table for the summary (`pure` of the model).
@@ -354,6 +394,35 @@ impl Reader<'_> {
         Some(PureFunction { path: path.to_string(), params, output, body })
     }
 
+    /// Whether the fields of a struct that crosses by value are what the ABI writes for it, although they are
+    /// private: each method it is read with returns the field alone, and the constructor it is made with keeps each
+    /// parameter as it is, or refuses it. Any other struct may have other numbers in its fields than those that cross.
+    fn keeps_its_fields(&mut self, path: &str, access: &Access) -> bool {
+        let Some(fields) = self.fields(path) else { return false };
+        let is_read = fields.len() == access.read.len()
+            && fields.iter().zip(&access.read).all(|((field, _), method)| {
+                let read = node("return", [node(".", ["self".into(), field.as_str().into()])]);
+                self.body(&format!("{path}::{method}")).is_some_and(|(_, body)| body == [read])
+            });
+        is_read
+            && self.body(&format!("{path}::{}", access.make)).is_some_and(|(params, body)| {
+                let made = access.order.iter().zip(&params).map(|(&place, (param, _))| (place, param));
+                let mut parts: Vec<(usize, Json)> = made
+                    .map(|(place, param)| (place, Json::Array(vec![fields[place].0.as_str().into(), param.as_str().into()])))
+                    .collect();
+                parts.sort_by_key(|(place, _)| *place);
+                let parts = std::iter::once(path.into()).chain(parts.into_iter().map(|(_, part)| part));
+                let kept = node("return", [node("new", parts)]);
+                body.last() == Some(&kept) && body.iter().map(returns).sum::<usize>() == 1
+            })
+    }
+
+    /// The parameters and the statements of a function of the table.
+    fn body(&mut self, path: &str) -> Option<(Vec<(String, Shape)>, Vec<Json>)> {
+        self.function(path)?;
+        self.found.get(path)?.as_ref().map(|function| (function.params.clone(), function.body.clone()))
+    }
+
     /// The fields of a struct of the C ABI, with their shapes.
     fn fields(&self, path: &str) -> Option<Vec<(String, Shape)>> {
         let &(krate, index) = self.structs.get(path)?;
@@ -460,6 +529,12 @@ struct Writer<'r, 'a> {
 
 fn node(name: &str, parts: impl IntoIterator<Item = Json>) -> Json {
     Json::Array(std::iter::once(Json::from(name)).chain(parts).collect())
+}
+
+/// How many of the statements in a statement return something.
+fn returns(statement: &Json) -> usize {
+    let Json::Array(parts) = statement else { return 0 };
+    usize::from(parts.first() == Some(&Json::from("return"))) + parts.iter().map(returns).sum::<usize>()
 }
 
 fn is_float(shape: &Shape) -> bool {
@@ -664,6 +739,17 @@ impl Writer<'_, '_> {
     }
 
     fn failure(&mut self, invocation: &syn::Macro) -> Option<Json> {
+        if is_refusal(invocation) {
+            // One that goes on with a value is not the end of the function.
+            let back = |input: syn::parse::ParseStream| -> syn::Result<Expr> {
+                input.parse::<syn::Ident>()?;
+                input.parse::<syn::Token![,]>()?;
+                let back = input.parse::<Expr>()?;
+                input.parse::<proc_macro2::TokenStream>()?;
+                Ok(back)
+            };
+            return matches!(invocation.parse_body_with(back), Ok(Expr::Return(_))).then(|| node("refuse", []));
+        }
         if !invocation.path.is_ident("panic") {
             return None;
         }
@@ -1290,5 +1376,75 @@ mod tests {
         assert!(!fits("{ items.iter().map(|item| item.x) }"));
         assert!(!fits("{ while x > 0.0 { x -= 1.0; } x }"));
         assert!(!fits("{ write!(f, \"{}\", self.x) }"));
+    }
+
+    /// The table of a crate that has nothing but `code`, whose struct `Length` crosses by value.
+    fn table(name: &str, code: &str) -> Vec<(String, String)> {
+        let dir = std::env::temp_dir().join(format!("ferroui-capi-gen-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a folder");
+        let lib = dir.join("lib.rs");
+        std::fs::write(&lib, code).expect("a file");
+        let info = crate::workspace::CrateInfo {
+            package: "of-a-test".to_string(),
+            ident: "of_a_test".to_string(),
+            dir: String::new(),
+            lib: Some(lib),
+            features: Vec::new(),
+            skipped: None,
+        };
+        let workspace = Workspace::load(&[info]);
+        std::fs::remove_dir_all(&dir).expect("the folder of this test");
+        let access = Access { make: "new".to_string(), order: vec![1, 0], read: vec!["unit".to_string(), "value".to_string()] };
+        let by_value = BTreeMap::from([("of_a_test::Length".to_string(), Some(access))]);
+        let names = ["new", "unit", "value", "is_star", "from_pixels"].map(|name| format!("of_a_test::Length::{name}"));
+        let exported = names.iter().map(String::as_str).collect();
+        let functions = read(&workspace, &HashSet::new(), &by_value, &exported);
+        functions.iter().map(|f| (f.path["of_a_test::Length::".len()..].to_string(), Json::Array(f.body.clone()).compact())).collect()
+    }
+
+    const LENGTH: &str = "
+        #[derive(Clone, Copy, PartialEq)]
+        pub enum Unit { Auto, Pixel, Star }
+        #[derive(Clone, Copy)]
+        pub struct Length { unit_: Unit, value: f64 }
+        impl Length {
+            pub fn new(value: f64, unit_: Unit) -> Self {
+                if value < 0.0 { ferroui_base::refuse!(Argument, return Self { unit_, value: 0.0 }, \"Invalid value\"); }
+                Self { unit_, value }
+            }
+            pub fn from_pixels(value: f64) -> Self { Self::new(value, Unit::Pixel) }
+            pub fn unit(&self) -> Unit { self.unit_ }
+            pub fn value(&self) -> f64 { self.value }
+            pub fn is_star(&self) -> bool { self.unit_ == Unit::Star }
+        }";
+
+    #[test]
+    fn a_struct_that_crosses_by_value_has_bodies_although_its_fields_are_private() {
+        let found = table("plain", LENGTH);
+        let of = |name: &str| found.iter().find(|(path, _)| path == name).map(|(_, body)| body.as_str());
+        assert_eq!(of("is_star"), Some(r#"[["return",["==",[".","self","unit_"],["enum","of_a_test::Unit","Star"]]]]"#));
+        assert_eq!(
+            of("new"),
+            Some(r#"[["if",["<","value",["f64","0.0"]],[["refuse"]]],["return",["new","of_a_test::Length",["unit_","unit_"],["value","value"]]]]"#),
+        );
+        assert_eq!(found.len(), 5);
+    }
+
+    #[test]
+    fn a_struct_whose_fields_are_not_what_crosses_has_none() {
+        for (name, from, to) in [
+            ("read", "-> f64 { self.value }", "-> f64 { self.value * 2.0 }"),
+            ("made", "Self { unit_, value }\n", "Self { unit_, value: value * 0.5 }\n"),
+            ("chosen", "if value < 0.0 { ferroui_base::refuse!(Argument, return Self { unit_, value: 0.0 }, \"Invalid value\"); }", "if value < 0.0 { return Self { unit_, value: 0.0 }; }"),
+        ] {
+            assert_eq!(LENGTH.matches(from).count(), 1, "{name}");
+            assert!(table(name, &LENGTH.replace(from, to)).is_empty(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_refusal_that_goes_on_is_no_end() {
+        let on = LENGTH.replace("return Self { unit_, value: 0.0 }", "()");
+        assert!(table("goes-on", &on).is_empty());
     }
 }
