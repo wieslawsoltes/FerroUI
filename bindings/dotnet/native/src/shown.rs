@@ -13,7 +13,7 @@ use crate::slots::{give, Room, OBJECT};
 use crate::store::{back, deliver_all, goes_back, has_own, hearing, is_given_beside, is_taking, net_beside, number_of, taking, Back, GIVEN};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
-use ferroui_base::language_binding::{boxed_value, current_of, default_value, holders, is_to_come, states_going, told_from, wait_for_state, who_moves};
+use ferroui_base::language_binding::{boxed_value, current_of, default_value, holders, is_to_come, may_have_where_current, states_going, told_from, wait_for_state, who_moves};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, WeakRef};
 use ferroui_capi::FERRO_OK;
 use std::cell::{Cell, RefCell};
@@ -531,8 +531,9 @@ pub(crate) fn concerns_net(this: &FerroObject, own: &'static FerroProperty) -> b
     let back = back(own);
     let Some(net) = back.net().map(StyledProperty::as_property) else { return goes_back(this, own, back).is_some() };
     // Only an element with a current value of one of the two has more to ask, but for the values of a class that go back in any case.
-    let is_asked = || matches!(back, Back::Goes(_)) || current_of(this, own, net).is_some();
-    is_heard(this, net, own) || !is_taking(this, own) && is_asked() && (goes_back(this, own, back).is_some() || is_over(this, net, own))
+    let is_class = matches!(back, Back::Goes(_));
+    let is_asked = || (is_class || may_have_where_current(this, net)) && !is_taking(this, own) && (is_class || current_of(this, own, net).is_some());
+    is_heard(this, net, own) || is_asked() && (goes_back(this, own, back).is_some() || is_over(this, net, own))
 }
 
 /// FerroUI's property beside one of .NET changed: tells .NET, where somebody hears that one, what it shows now. A change of .NET's own property follows or came

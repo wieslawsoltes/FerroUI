@@ -1162,6 +1162,13 @@ pub fn current_of(object: &FerroObject, first: &FerroProperty, second: &FerroPro
     object.values().current_of(first, second)
 }
 
+/// Whether an object may have a value of a property, and one that was set by `set_current_value`, of this property or of another one. For most objects the
+/// answer is no, which two bits say: what stands before a question that costs more than that.
+#[inline]
+pub fn may_have_where_current(object: &FerroObject, property: &FerroProperty) -> bool {
+    object.values().may_have_where_current(property)
+}
+
 /// How many changes of state are told now, each in a handler of the one before.
 pub fn states_going() -> usize {
     crate::property_store::states_going()
