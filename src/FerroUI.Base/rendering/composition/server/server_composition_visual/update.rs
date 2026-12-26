@@ -335,10 +335,12 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         // The child visuals that passed each other (not from upstream; section 9.r8-frame-2): what both of the two cover.
         if node.take_children_passed() {
             let is_everywhere = node.is_among_backdrops();
-            for (one, other) in node.children().map(|children| children.take_passed()).unwrap_or_default() {
-                // Where one of them came or moved it is drawn again itself, and one that left has no bounds here.
-                let bounds = [one, other].map(|visual| visual.upgrade()?.transformed_sub_tree_bounds());
-                if let [Some(one), Some(other)] = bounds {
+            // Where one of two came or moved it is drawn again itself, and one that left has no bounds here.
+            let (children, passed) = node.children().map(|children| (children.list(), children.take_passed())).unwrap_or_default();
+            let bounds = |child: u32| children[child as usize].transformed_sub_tree_bounds();
+            for pairs in passed.chunk_by(|a, b| a.0 == b.0) {
+                let Some(one) = bounds(pairs[0].0) else { continue };
+                for other in pairs.iter().filter_map(|pair| bounds(pair.1)) {
                     // One that paints what is behind it reads that beyond its bounds.
                     self.add_to_dirty_region(if is_everywhere { Some(one.union(other)) } else { one.intersect_or_null(other) });
                 }

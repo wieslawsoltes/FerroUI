@@ -7,6 +7,7 @@ use super::{
 };
 use crate::rendering::composition::animations::{ICompositionAnimation, ICompositionAnimationBase};
 use crate::rendering::composition::expressions::ExpressionVariant;
+use rustc_hash::FxHashSet;
 use std::any::Any;
 use std::rc::{Rc, Weak};
 
@@ -73,6 +74,38 @@ impl CompositionVisualCollection {
 
     pub fn clear(&self) {
         self.props.clear(self);
+    }
+
+    /// The children are `children` from now on, in this order. One that stays keeps its parent and its root wherever it goes in the list: nothing of it,
+    /// or of what is below it, is sent again, and the list alone is (docs/porting/desktop-performance.md, section 9.r8-frame-13). All but the
+    /// last `others` of them may be shown by another visual, which they leave then.
+    pub(crate) fn set_all(&self, children: impl IntoIterator<Item = Rc<CompositionVisual>>, others: usize) {
+        let Some(children) = self.props.unless_same(children) else { return };
+        let Some(owner) = self.owner() else { return };
+        let own = children.len() - others;
+        let is_here = |child: &Rc<CompositionVisual>| child.parent().is_some_and(|parent| Rc::ptr_eq(&parent, &owner));
+        let came: Vec<(usize, Rc<CompositionVisual>)> =
+            children.iter().enumerate().filter(|(_, child)| !is_here(child)).map(|(index, child)| (index, child.clone())).collect();
+        let staying = children.len() - came.len();
+        let mut left = Vec::new();
+        if staying != self.count() {
+            let here: FxHashSet<*const CompositionVisual> = children.iter().map(Rc::as_ptr).collect();
+            left = self.items();
+            left.retain(|child| !here.contains(&Rc::as_ptr(child)));
+        }
+
+        // The batch has them in this order, whichever way the list is changed: those who leave, the list, and those who come.
+        for child in &left {
+            child.set_parent(None);
+        }
+        self.props.replace_all(self, children);
+        for (index, child) in &came {
+            if let Some(parent) = child.parent().filter(|_| *index < own) {
+                parent.children().remove(child);
+            }
+            self.on_before_added(child);
+        }
+        owner.hit_test_children_changed(&left, &came);
     }
 
     pub fn contains(&self, item: &Rc<CompositionVisual>) -> bool {

@@ -31,6 +31,16 @@ impl CompositionVisual {
         Self::update_hit_test_child_order(self, tree);
     }
 
+    /// The children `left`, those of `came` are where these say, and the others may be in another order.
+    pub(crate) fn hit_test_children_changed(&self, left: &[Rc<CompositionVisual>], came: &[(usize, Rc<CompositionVisual>)]) {
+        let mut tree = self.hit_test_children.borrow_mut();
+        let Some(tree) = tree.as_mut() else { return };
+
+        left.iter().for_each(|child| tree.remove(child));
+        came.iter().for_each(|(order, child)| tree.update(child, *order as i32));
+        Self::update_hit_test_child_order(self, tree);
+    }
+
     pub(crate) fn clear_hit_test_children(&self) {
         if let Some(tree) = self.hit_test_children.borrow_mut().as_mut() {
             tree.clear();

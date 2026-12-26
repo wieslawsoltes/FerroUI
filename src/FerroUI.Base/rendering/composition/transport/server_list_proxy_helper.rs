@@ -102,6 +102,33 @@ impl<TClient: ICompositionObject + ?Sized> ServerListProxyHelper<TClient> {
         parent.register_for_serialization();
     }
 
+    /// `items` as a list, or `None` where they are the items there are, in this order: no list is made then.
+    pub fn unless_same(&self, items: impl IntoIterator<Item = Rc<TClient>>) -> Option<Vec<Rc<TClient>>> {
+        let list = self.list.borrow();
+        let mut items = items.into_iter();
+        let mut same = 0;
+        loop {
+            match (items.next(), list.get(same)) {
+                (None, None) => return None,
+                (Some(item), Some(there)) if std::ptr::addr_eq(Rc::as_ptr(&item), Rc::as_ptr(there)) => same += 1,
+                (next, _) => {
+                    let mut all = Vec::with_capacity(list.len().max(4));
+                    all.extend_from_slice(&list[..same]);
+                    all.extend(next);
+                    all.extend(items);
+                    return Some(all);
+                }
+            }
+        }
+    }
+
+    /// Puts `items` in place of those there are.
+    pub fn replace_all(&self, parent: &dyn IRegisterForSerialization, items: Vec<Rc<TClient>>) {
+        drop(self.list.replace(items));
+        self.changed.set(true);
+        parent.register_for_serialization();
+    }
+
     pub fn serialize(&self, writer: &mut BatchStreamWriter<'_>) {
         writer.write(u8::from(self.changed.get()));
         if self.changed.get() {

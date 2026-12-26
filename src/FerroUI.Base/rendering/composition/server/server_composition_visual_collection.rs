@@ -119,12 +119,9 @@ pub struct ServerCompositionVisualCollection {
     /// The items as visuals: what the tree walks iterate.
     typed: RefCell<Rc<Vec<Rc<ServerCompositionVisual>>>>,
     table: RefCell<ChildrenTable>,
-    /// The pairs of child visuals that are painted in the other order than in the last frame.
-    passed: RefCell<Vec<PassedChildren>>,
+    /// The pairs of child visuals, by their numbers in `typed`, that are painted in the other order than in the last frame, those of one after each other.
+    passed: RefCell<Vec<(u32, u32)>>,
 }
-
-/// Two child visuals of which one passed the other in the order they are painted in.
-pub(super) type PassedChildren = (Weak<ServerCompositionVisual>, Weak<ServerCompositionVisual>);
 
 impl ServerCompositionVisualCollection {
     pub fn new(compositor: &Rc<ServerCompositor>) -> Rc<ServerCompositionVisualCollection> {
@@ -140,12 +137,12 @@ impl ServerCompositionVisualCollection {
         })
     }
 
-    /// Notes children that passed each other, for the update pass.
-    pub(super) fn note_passed(&self, pairs: impl Iterator<Item = PassedChildren>) {
-        self.passed.borrow_mut().extend(pairs);
+    /// Notes the children that passed each other in the list that was just read, for the update pass.
+    pub(super) fn note_passed(&self, pairs: Vec<(u32, u32)>) {
+        self.passed.replace(pairs);
     }
 
-    pub(super) fn take_passed(&self) -> Vec<PassedChildren> {
+    pub(super) fn take_passed(&self) -> Vec<(u32, u32)> {
         std::mem::take(&mut *self.passed.borrow_mut())
     }
 
@@ -371,6 +368,11 @@ impl IServerObject for ServerCompositionVisualCollection {
         self.props.deserialize_changes_core(self, reader, committed_at);
         let now = Rc::new(self.props.list().items::<ServerCompositionVisual>());
         let before = self.typed.replace(now.clone());
+        // No update pass came here since children passed others in the list before (a second batch of the frame, a holder that is not visible): the numbers are of
+        // that list, and each of these children is drawn again itself.
+        for pairs in self.take_passed().chunk_by(|a, b| a.0 == b.0) {
+            before[pairs[0].0 as usize].order_changed();
+        }
         self.read_table();
         if let Some(compositor) = self.object.compositor() {
             compositor.orders.children_changed(before, now);
@@ -380,6 +382,7 @@ impl IServerObject for ServerCompositionVisualCollection {
     fn dispose(&self) {
         self.props.list().clear();
         *self.typed.borrow_mut() = Rc::new(Vec::new());
+        self.take_passed();
         self.read_table();
     }
 

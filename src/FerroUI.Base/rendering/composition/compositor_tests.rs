@@ -26,6 +26,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
+mod child_list_tests;
 mod clip_shapes_tests;
 mod kept_surfaces_tests;
 mod left_out_tests;
@@ -4937,6 +4938,108 @@ fn two_child_visuals_that_change_places_are_drawn_again() {
         s.assert_hit_test_first(45.0, 65.0, None, Some(top));
         assert_eq!(order.to_vec(), drawn(&log), "from {from} to {to}");
     }
+}
+
+/// Child visuals that changed places are drawn again where both of them are, though another list of them comes before the frame that shows it: what was
+/// noted of the first list has the numbers the child visuals had in it.
+#[test]
+fn child_visuals_that_changed_places_are_drawn_again_when_another_list_comes_before_the_frame() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let first = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    let second = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    second.set_background(Some(Brushes::blue()));
+    s.canvas.add(&first);
+    s.canvas.add(&second);
+    s.run_jobs();
+    log.clear();
+    s.canvas.visual_children().move_item(0, 1);
+    Dispatcher::ui_thread().run_jobs(None);
+    s.compositor.commit();
+    let far = TestBorder::layer(400.0, 600.0, 20.0, 10.0);
+    far.set_background(Some(Brushes::green()));
+    s.canvas.visual_children().insert(0, far.upcast());
+    Dispatcher::ui_thread().run_jobs(None);
+    s.compositor.commit();
+    s.run_jobs();
+    assert_eq!(vec!["Green", "Blue", "Red"], drawn(&log));
+}
+
+/// Where a child visual goes to another place, the list of the children is sent and none of those that stay is, nor what is below them: as many objects
+/// for forty children as for four.
+#[test]
+fn child_visuals_that_stay_are_not_sent_again_when_another_one_goes_to_another_place() {
+    let written = |count: usize| {
+        let s = CompositorCanvas::new();
+        let layers: Vec<_> = (0..count).map(|_| TestBorder::layer(40.0, 60.0, 20.0, 10.0)).collect();
+        for layer in &layers {
+            layer.add(&TestBorder::layer(0.0, 0.0, 5.0, 5.0));
+            s.canvas.add(layer);
+        }
+        // With forty there is an index for the hit tests by now, which follows the order.
+        s.assert_hit_test_first(55.0, 65.0, None, layers.last());
+        super::compositor::WRITTEN_FOR_TESTS.take();
+        s.canvas.visual_children().move_item(0, count - 1);
+        s.run_jobs();
+        let written = super::compositor::WRITTEN_FOR_TESTS.take().len();
+        let shown = s.canvas.own_composition_visual().expect("the canvas shows them").children().items();
+        let expected = layers[1..].iter().chain(&layers[..1]).map(|layer| layer.own_composition_visual().expect("a layer has one"));
+        assert_eq!(count, shown.len());
+        assert!(shown.iter().zip(expected).all(|(shown, expected)| Rc::ptr_eq(shown, &expected)));
+        s.assert_hit_test_first(55.0, 65.0, None, layers.first());
+        written
+    };
+    let few = written(4);
+    assert!((1..=2).contains(&few), "{few}");
+    assert_eq!(few, written(40));
+}
+
+/// Children that stay, come, leave and go to another place at once: each one that is in the list has the visual as its parent and is in its tree, and each
+/// other one is in none. One that comes from another visual is no longer in the list of that one.
+#[test]
+fn the_children_of_a_composition_visual_are_put_at_once() {
+    let s = CompositorCanvas::new();
+    let shown = s.canvas.composition_visual().expect("it has one");
+    let other = s.compositor.create_container_visual();
+    s.run_jobs();
+    let all: Vec<Rc<super::CompositionVisual>> = (0..48).map(|_| s.compositor.create_container_visual()).collect();
+    let mut seed = 5_u64;
+    let mut next = |below: usize| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % below
+    };
+    let mut now: Vec<Rc<super::CompositionVisual>> = Vec::new();
+    for round in 0..300 {
+        for _ in 0..1 + next(6) {
+            let child = all[next(all.len())].clone();
+            match now.iter().position(|one| Rc::ptr_eq(one, &child)) {
+                Some(at) if next(2) == 0 => drop(now.remove(at)),
+                Some(at) => {
+                    now.remove(at);
+                    now.insert(next(now.len() + 1), child);
+                }
+                None => {
+                    if child.parent().is_none() && next(2) == 0 {
+                        other.children().add(child.clone());
+                    }
+                    now.insert(next(now.len() + 1), child);
+                }
+            }
+        }
+        if next(20) == 0 {
+            now.clear();
+        }
+        shown.children().set_all(now.clone(), 0);
+        let items = shown.children().items();
+        assert!(items.len() == now.len() && items.iter().zip(&now).all(|(one, other)| Rc::ptr_eq(one, other)), "round {round}");
+        for child in &all {
+            let is_shown = now.iter().any(|one| Rc::ptr_eq(one, child));
+            assert_eq!(is_shown, child.parent().is_some_and(|parent| Rc::ptr_eq(&parent, &shown)), "round {round}");
+            assert_eq!(is_shown, child.root().is_some(), "round {round}");
+            assert!(!is_shown || !other.children().contains(child), "round {round}");
+        }
+    }
+    shown.children().set_all(Vec::new(), 0);
 }
 
 /// Of two visuals with composition visuals that change places, only what is where both of them are is drawn again.

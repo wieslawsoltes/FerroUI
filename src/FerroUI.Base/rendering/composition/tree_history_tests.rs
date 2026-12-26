@@ -1060,6 +1060,15 @@ fn many_children_in_any_history_are_shown_and_hit_as_the_visuals_are() {
     assert_histories(Kind { visuals: 130, parents: 2, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false, kept: false }, 25, 40);
 }
 
+/// So many composition visuals below a few visuals that these have an index of them for the hit tests, wherever one of them comes, leaves or goes: with
+/// surfaces of their own, and without.
+#[test]
+fn many_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are() {
+    for kept in [false, true] {
+        assert_histories(Kind { visuals: 110, parents: 2, layers: 1, apart: true, free: true, z_index: true, round: false, moves: false, placed: false, kept }, 25, 40);
+    }
+}
+
 /// Composition visuals between the drawings.
 #[test]
 fn composition_visuals_between_drawings_are_shown_and_hit_as_the_visuals_are() {

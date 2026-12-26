@@ -1413,6 +1413,16 @@ class Generator:
         HOOKS::on_replace(host, &old, &value);
     }
 
+    /// `items` as a list, or `None` where they are the items there are, in this order: no list is made then.
+    pub fn unless_same(&self, items: impl IntoIterator<Item = Rc<ITEM>>) -> Option<Vec<Rc<ITEM>>> {
+        self.list.unless_same(items)
+    }
+
+    /// Puts `items` in place of those there are. No hook hears of it: the caller knows who comes and who leaves.
+    pub fn replace_all(&self, HOST, items: Vec<Rc<ITEM>>) {
+        self.list.replace_all(host, items);
+    }
+
     /// Writes the changes of the object: the list, then the base class.
     pub fn serialize_changes_core(&self, _HOST, writer: &mut BatchStreamWriter<'_>) {
         self.list.serialize(writer);

@@ -5,6 +5,7 @@
 
 use super::ServerCompositionVisual;
 use rustc_hash::FxHashMap;
+use smallvec::SmallVec;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
@@ -37,9 +38,9 @@ impl ChangedOrders {
             let Some(order) = ChildOrder::between(&before, &now, |child| Rc::as_ptr(child) as usize) else { continue };
             // Its child visuals have their parents by now.
             let Some(holder) = now[0].parent() else { continue };
-            let items = holder.draw_items().filter(|items| items.are_between_children());
-            match order.passed().filter(|_| items.is_none()) {
-                Some(pairs) => holder.children_passed(&now, &pairs),
+            let has_items_between = holder.draw_items().is_some_and(|items| items.are_between_children());
+            match if has_items_between { None } else { order.passed() } {
+                Some(pairs) => holder.children_passed(pairs),
                 // An item may have been passed as well, or it takes too long to find out who was.
                 None => order.moved.iter().for_each(|child| now[*child as usize].order_changed()),
             }
@@ -67,10 +68,13 @@ pub(super) struct ChildOrder {
     count_last: u32,
     /// The numbers now of the others that were there: the fewest there can be, as with the items. They are painted before or after child visuals they
     /// were not.
-    pub(super) moved: Vec<u32>,
+    pub(super) moved: Few,
     /// The numbers these had.
-    moved_from: Vec<u32>,
+    moved_from: Few,
 }
+
+/// The numbers of the child visuals that moved: mostly one or two.
+type Few = SmallVec<[u32; 4]>;
 
 /// The most child visuals that are looked at for those that moved in the order, to find who passed whom.
 const MOST_PASSED: usize = 1024;
@@ -87,28 +91,19 @@ impl ChildOrder {
         let last = before.iter().rev().zip(now.iter().rev()).take(left).take_while(is_same).count();
         let (end_before, end) = (before.len() - last, now.len() - last);
 
-        let (mut between, mut moved, mut moved_from) = (Vec::new(), Vec::new(), Vec::new());
         // Where one of the two is empty, child visuals came or left, and none that stays is in another place.
-        if first < end_before && first < end {
-            let places: FxHashMap<usize, u32> = (first..end_before).map(|index| (key(&before[index]), index as u32)).collect();
-            let found: Vec<Option<u32>> = now[first..end].iter().map(|child| places.get(&key(child)).copied()).collect();
-            let is_moved = find_moved(found.len(), |index| found[index].map(|before| (before as usize, 1)));
-            for (index, before) in found.iter().enumerate().filter_map(|(index, before)| Some((index, (*before)?))) {
-                let number = (first + index) as u32;
-                if is_moved.get(index).is_some_and(|moved| *moved) {
-                    moved.push(number);
-                    moved_from.push(before);
-                } else {
-                    between.push((before, number));
-                }
-            }
-        }
+        let Places { between, moved, moved_from } = if first < end_before && first < end {
+            let (before, now) = (&before[first..end_before], &now[first..end]);
+            side_by_side(before, now, first, &key).unwrap_or_else(|| from_table(before, now, first, &key))
+        } else {
+            Places::default()
+        };
         let last = ((end_before as u32, end as u32), last as u32);
         Some(ChildOrder { first: first as u32, between, last: last.0, count_last: last.1, moved, moved_from })
     }
 
-    /// The pairs of child visuals, by their numbers now, that are painted in the other order than before: what both of the two cover is another picture, and
-    /// nothing else is (docs/porting/desktop-performance.md, section 9.r8-frame-2). `None` where too many would have to be looked at.
+    /// The pairs of child visuals, by their numbers now, that are painted in the other order than before, those of one after each other: what both of the two
+    /// cover is another picture, and nothing else is (docs/porting/desktop-performance.md, section 9.r8-frame-2). `None` where too many would have to be looked at.
     fn passed(&self) -> Option<Vec<(u32, u32)>> {
         let mut left = MOST_PASSED;
         let mut pairs = Vec::new();
@@ -158,6 +153,76 @@ impl ChildOrder {
     }
 }
 
+/// The child visuals that are in both lists, as [`ChildOrder`] keeps them.
+#[derive(Debug, Default)]
+struct Places {
+    between: Vec<(u32, u32)>,
+    moved: Few,
+    moved_from: Few,
+}
+
+/// Reads two lists side by side. Where they go on with different child visuals, and the one of the first list is the next one of the second, another one was
+/// put there; the other way round one was taken away, and where both go on with the same one after these, one was put in the place of another. A child visual
+/// that was put and taken away has moved. No fewer can have moved: at the first of its two places it stands on the other side of the next one, which stays,
+/// and where two do so at the same place, they stand on the other side of each other too. `None` where a place is nothing of this, or where so many were
+/// taken away and put that to look for one among the others takes longer than to read the lists.
+fn side_by_side<T>(before: &[T], now: &[T], first: usize, key: &impl Fn(&T) -> usize) -> Option<Places> {
+    let mut places = Places { between: Vec::with_capacity(before.len().min(now.len())), ..Places::default() };
+    let (mut taken, mut put) = (SmallVec::<[usize; 4]>::new(), SmallVec::<[usize; 4]>::new());
+    let (mut was, mut is) = (0, 0);
+    while let (Some(one), Some(other)) = (before.get(was).map(key), now.get(is).map(key)) {
+        if one == other {
+            places.between.push(((first + was) as u32, (first + is) as u32));
+            (was, is) = (was + 1, is + 1);
+            continue;
+        }
+        let (after_one, after_other) = (before.get(was + 1).map(key), now.get(is + 1).map(key));
+        let is_put = after_other == Some(one);
+        let is_taken = !is_put && after_one == Some(other);
+        if !is_put && !is_taken && after_one != after_other {
+            return None;
+        }
+        if !is_taken {
+            put.push(is);
+            is += 1;
+        }
+        if !is_put {
+            taken.push(was);
+            was += 1;
+        }
+    }
+    taken.extend(was..before.len());
+    put.extend(is..now.len());
+    if taken.len() * put.len() > before.len() + now.len() {
+        return None;
+    }
+    for is in put {
+        if let Some(was) = taken.iter().find(|was| key(&before[**was]) == key(&now[is])) {
+            places.moved.push((first + is) as u32);
+            places.moved_from.push((first + was) as u32);
+        }
+    }
+    Some(places)
+}
+
+/// The same for any two lists.
+fn from_table<T>(before: &[T], now: &[T], first: usize, key: &impl Fn(&T) -> usize) -> Places {
+    let numbers: FxHashMap<usize, u32> = before.iter().enumerate().map(|(index, child)| (key(child), (first + index) as u32)).collect();
+    let found: Vec<Option<u32>> = now.iter().map(|child| numbers.get(&key(child)).copied()).collect();
+    let is_moved = find_moved(found.len(), |index| found[index].map(|before| (before as usize, 1)));
+    let mut places = Places::default();
+    for (index, before) in found.iter().enumerate().filter_map(|(index, before)| Some((index, (*before)?))) {
+        let number = (first + index) as u32;
+        if is_moved.get(index).is_some_and(|moved| *moved) {
+            places.moved.push(number);
+            places.moved_from.push(before);
+        } else {
+            places.between.push((before, number));
+        }
+    }
+    places
+}
+
 /// Which of the `count` parts of a list have to be taken for moved in the order: those with the fewest entries that leave the others in the order they
 /// had. `place` says where the entries of a part began before and how many they are, `None` where they were not there; such a part is said to be moved
 /// where another one is. Nothing where all are in order.
@@ -178,7 +243,13 @@ pub(super) fn find_moved(count: usize, place: impl Fn(usize) -> Option<(usize, u
             entries += more;
         }
         let beaten = rows[at..].iter().take_while(|(_, others, _)| *others <= entries).count();
-        rows.splice(at..at + beaten, [(start, entries, index)]);
+        match beaten {
+            0 => rows.insert(at, (start, entries, index)),
+            _ => {
+                rows[at] = (start, entries, index);
+                rows.drain(at + 1..at + beaten);
+            }
+        }
     }
     let mut moved = vec![true; count];
     let mut next = rows.last().map(|(.., last)| *last);
@@ -191,31 +262,79 @@ pub(super) fn find_moved(count: usize, place: impl Fn(usize) -> Option<(usize, u
 
 #[cfg(test)]
 mod tests {
-    use super::ChildOrder;
+    use super::{from_table, side_by_side, ChildOrder};
+
+    /// The numbers `0..count`, and those after up to `changes` of them went to another place, left or came.
+    fn lists(next: &mut impl FnMut(usize) -> usize, count: usize, changes: usize) -> (Vec<usize>, Vec<usize>) {
+        let before: Vec<usize> = (0..1 + next(count)).collect();
+        let mut now = before.clone();
+        for _ in 0..1 + next(changes) {
+            let (from, to) = (next(now.len()), next(now.len()));
+            match next(4) {
+                0 if now.len() > 1 => drop(now.remove(from)),
+                1 => now.insert(to, 100 + next(1000) * 100 + now.len()),
+                _ => {
+                    let moved = now.remove(from);
+                    now.insert(to, moved);
+                }
+            }
+        }
+        (before, now)
+    }
+
+    fn numbers(mut seed: u64) -> impl FnMut(usize) -> usize {
+        move |below| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % below
+        }
+    }
+
+    /// Two lists read side by side say as few moved as a table does, and the others are in the order they had.
+    #[test]
+    fn lists_that_are_read_side_by_side_say_the_same_as_a_table() {
+        let mut next = numbers(11);
+        let (mut found, mut asked) = (0, 0);
+        for _ in 0..5000 {
+            let (before, now) = lists(&mut next, 14, 5);
+            let table = from_table(&before, &now, 3, &|id| *id);
+            asked += 1;
+            let Some(places) = side_by_side(&before, &now, 3, &|id| *id) else { continue };
+            found += 1;
+            assert_eq!(places.moved.len(), table.moved.len(), "{before:?} to {now:?}");
+            assert_eq!(places.between.len(), table.between.len(), "{before:?} to {now:?}");
+            assert!(places.between.windows(2).all(|two| two[0].0 < two[1].0 && two[0].1 < two[1].1));
+            let of_both = places.between.iter().copied().chain(places.moved_from.iter().copied().zip(places.moved.iter().copied()));
+            assert!(of_both.into_iter().all(|(was, is)| before[was as usize - 3] == now[is as usize - 3]));
+        }
+        assert!(found * 2 > asked, "{found} of {asked}");
+    }
+
+    /// No table is made for one child visual that goes to another place, wherever that is, nor for two that change their places.
+    #[test]
+    fn one_that_moved_and_two_that_changed_places_are_found_without_a_table() {
+        let before: Vec<usize> = (0..40).collect();
+        for (from, to) in (0..40).flat_map(|from| (0..40).map(move |to| (from, to))).filter(|(from, to)| from != to) {
+            let mut now = before.clone();
+            let moved = now.remove(from);
+            now.insert(to, moved);
+            let places = side_by_side(&before, &now, 0, &|id| *id).expect("one moved");
+            // Of two neighbours either one can be the one that moved.
+            let is_it = places.moved_from[0] as usize == from || from.abs_diff(to) == 1;
+            assert!(places.moved.len() == 1 && places.between.len() == 39 && is_it, "{from} to {to}: {places:?}");
+            now.clone_from(&before);
+            now.swap(from, to);
+            let places = side_by_side(&before, &now, 0, &|id| *id).expect("two changed places");
+            assert_eq!(places.moved.len(), if from.abs_diff(to) == 1 { 1 } else { 2 }, "{from} and {to}: {places:?}");
+        }
+    }
 
     /// Each pair of child visuals that is painted in the other order is found once, and no other one.
     #[test]
     fn the_pairs_that_passed_each_other_are_those_in_the_other_order() {
-        let mut seed = 7_u64;
-        let mut next = |below: usize| {
-            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            (seed >> 33) as usize % below
-        };
+        let mut next = numbers(7);
         let mut found = 0;
         for _ in 0..2000 {
-            let before: Vec<usize> = (0..1 + next(12)).collect();
-            let mut now = before.clone();
-            for _ in 0..1 + next(4) {
-                let (from, to) = (next(now.len()), next(now.len()));
-                match next(4) {
-                    0 if now.len() > 1 => drop(now.remove(from)),
-                    1 => now.insert(to, 100 + next(1000) * 100 + now.len()),
-                    _ => {
-                        let moved = now.remove(from);
-                        now.insert(to, moved);
-                    }
-                }
-            }
+            let (before, now) = lists(&mut next, 12, 4);
             let mut pairs = Vec::new();
             for (at, one) in now.iter().enumerate() {
                 for other in now[..at].iter().filter(|other| one < other && before.contains(one) && before.contains(other)) {

@@ -917,7 +917,6 @@ impl VisualImpl for Visual {
         let shadow_at = |c: usize| -> Option<&Rc<CompositionVisual>> {
             shadows.as_ref().and_then(|shadows| shadows[c].as_ref())
         };
-        let shadow_count = shadows.as_ref().map_or(0, |shadows| shadows.iter().flatten().count());
 
         // Where the composition children are among the items: a shadow is where its caster is,
         // and a child without an entry is after every item.
@@ -935,90 +934,14 @@ impl VisualImpl for Visual {
         }
         composition_visual.set_draw_items(items, positions);
 
-        let mut expected_count = child_count + shadow_count + unloading_visuals.len();
-        if child_visual.is_some() {
-            expected_count += 1;
-        }
-        if layer_visual.is_some() {
-            expected_count += 1;
-        }
-
-        let same = |a: &Rc<CompositionVisual>, b: Option<CompositionDrawListVisual>| {
-            b.is_some_and(|b| Rc::ptr_eq(a, &b))
-        };
-
-        if composition_children.count() == expected_count {
-            let mut mismatch = false;
-            let mut index = 0;
-            for c in 0..child_count {
-                if let Some(shadow) = shadow_at(c) {
-                    if !Rc::ptr_eq(&composition_children.get(index), shadow) {
-                        mismatch = true;
-                        break;
-                    }
-                    index += 1;
-                }
-                if !same(&composition_children.get(index), child_at(c).own_composition_visual()) {
-                    mismatch = true;
-                    break;
-                }
-                index += 1;
-            }
-
-            if !mismatch {
-                for unloading in &unloading_visuals {
-                    if !Rc::ptr_eq(&composition_children.get(index), unloading) {
-                        mismatch = true;
-                    }
-                    index += 1;
-                }
-                if let Some(child_visual) = &child_visual {
-                    if !Rc::ptr_eq(&composition_children.get(index), child_visual) {
-                        mismatch = true;
-                    }
-                    index += 1;
-                }
-                if let Some(layer_visual) = &layer_visual {
-                    if !Rc::ptr_eq(&composition_children.get(index), layer_visual) {
-                        mismatch = true;
-                    }
-                }
-            }
-
-            if !mismatch {
-                return;
-            }
-        }
-
-        composition_children.clear();
-        for c in 0..child_count {
-            if let Some(shadow) = shadow_at(c) {
-                // The shadow is shown by the visual that shows its caster (section 9.41).
-                if let Some(old_parent) = shadow.parent() {
-                    old_parent.children().remove(shadow);
-                }
-                composition_children.add(shadow.clone());
-            }
-            if let Some(composition_child) = child_at(c).own_composition_visual() {
-                let composition_child: Rc<CompositionVisual> = (*composition_child).clone();
-                // A composition visual that was shown by a visual further up (this visual had
-                // no composition visual then, section 9.41) leaves it: it has one parent.
-                if let Some(old_parent) = composition_child.parent() {
-                    old_parent.children().remove(&composition_child);
-                }
-                composition_children.add(composition_child);
-            }
-        }
-
-        for unloading in unloading_visuals {
-            composition_children.add(unloading);
-        }
-        if let Some(child_visual) = child_visual {
-            composition_children.add(child_visual);
-        }
-        if let Some(layer_visual) = layer_visual {
-            composition_children.add(layer_visual);
-        }
+        // A shadow is shown by the visual that shows its caster, and a composition visual that was shown by a visual further up (this visual had no
+        // composition visual then, section 9.41) leaves it.
+        let own = (0..child_count).flat_map(|c| {
+            let child = child_at(c).own_composition_visual().map(|child| (*child).clone());
+            shadow_at(c).cloned().into_iter().chain(child)
+        });
+        let others = unloading_visuals.len() + usize::from(child_visual.is_some()) + usize::from(layer_visual.is_some());
+        composition_children.set_all(own.chain(unloading_visuals).chain(child_visual).chain(layer_visual), others);
     }
 
     fn synchronize_composition_properties(this: &Self) {
