@@ -70,6 +70,10 @@ extern "C" {
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_vulkan_create_khr_render_target(FerroHandle surface, FerroHandle context, FerroHandle* out);
 
+// Calls `ferroui_vulkan::IVulkanContextExternalObjectsFeature::get_synchronization_capabilities`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_vulkan_context_external_objects_feature_get_synchronization_capabilities(FerroHandle this, const char* image_handle_type, int64_t image_handle_type_length, int32_t* out);
+
 // Calls `ferroui_vulkan::IVulkanContextExternalObjectsFeature::import_image`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_vulkan_context_external_objects_feature_import_image(FerroHandle this, FerroHandle handle, FerroHandle properties, FerroHandle* out);
@@ -386,6 +390,10 @@ FerroStatus ferro_vulkan_error_message(FerroHandle this, char* buffer, int64_t c
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vulkan_error_throw_on_error(const char* func_name, int64_t func_name_length, int32_t res);
 
+// Calls `ferroui_vulkan::VulkanError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_vulkan::VulkanFrameCompletionQueue::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vulkan_frame_completion_queue_new(FerroHandle context, FerroHandle* out);
@@ -428,6 +436,10 @@ FerroStatus ferro_vulkan_offscreen_image_device(FerroHandle this, FerroHandle* o
 // ferro_last_error(). Any thread.
 FerroStatus ferro_version_new(int32_t major, int32_t minor, int32_t build, FerroVulkanVersion* out);
 
+// Calls `ferroui_vulkan::Version::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_version_to_string(const FerroVulkanVersion* this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_vulkan::VulkanSoftwareDriverPolicy::parse_token`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vulkan_software_driver_policy_parse_token(const char* raw, int64_t raw_length, int32_t* out, bool* present);
@@ -467,6 +479,26 @@ FerroStatus ferro_vulkan_platform_graphics_new(FerroHandle factory, FerroHandle 
 // Calls `ferroui_vulkan::VulkanPlatformGraphics::try_create`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_vulkan_platform_graphics_try_create(FerroHandle options, FerroHandle platform_options, FerroHandle* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_image_spec_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_image_spec_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_vulkan::VulkanAdapterTelemetry::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_adapter_telemetry_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_vulkan::VulkanAdapterTelemetry::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_adapter_telemetry_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_vulkan::VulkanAdapterTelemetry::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_adapter_telemetry_value_default(FerroHandle* out);
 
 #ifdef __cplusplus
 }

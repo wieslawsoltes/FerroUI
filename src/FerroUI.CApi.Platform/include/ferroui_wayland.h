@@ -54,6 +54,17 @@
 #define FERRO_WAYLAND_DECORATION_MODE_CLIENT_SIDE 0
 #define FERRO_WAYLAND_DECORATION_MODE_SERVER_SIDE 1
 
+/* The members of `ferroui_wayland::server::persistent::xdg_configure_batch::XdgToplevelStates`. */
+#define FERRO_WAYLAND_XDG_TOPLEVEL_STATES_MAXIMIZED 1
+#define FERRO_WAYLAND_XDG_TOPLEVEL_STATES_FULLSCREEN 2
+#define FERRO_WAYLAND_XDG_TOPLEVEL_STATES_RESIZING 4
+#define FERRO_WAYLAND_XDG_TOPLEVEL_STATES_ACTIVATED 8
+#define FERRO_WAYLAND_XDG_TOPLEVEL_STATES_TILED_LEFT 16
+#define FERRO_WAYLAND_XDG_TOPLEVEL_STATES_TILED_RIGHT 32
+#define FERRO_WAYLAND_XDG_TOPLEVEL_STATES_TILED_TOP 64
+#define FERRO_WAYLAND_XDG_TOPLEVEL_STATES_TILED_BOTTOM 128
+#define FERRO_WAYLAND_XDG_TOPLEVEL_STATES_SUSPENDED 256
+
 /* The members of `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode`. */
 #define FERRO_WAYLAND_WAYLAND_WSI_TRANSPORT_MODE_DMA_BUF_V1 0
 #define FERRO_WAYLAND_WAYLAND_WSI_TRANSPORT_MODE_WL_SHM_FALLBACK 1
@@ -69,6 +80,19 @@
 /* The members of `ferroui_wayland::server::wayland_dispatch_priority::WaylandDispatchPriority`. */
 #define FERRO_WAYLAND_WAYLAND_DISPATCH_PRIORITY_NORMAL 0
 #define FERRO_WAYLAND_WAYLAND_DISPATCH_PRIORITY_OOB 1
+
+/* The members of `ferroui_wayland::text_input_options_converter::ContentHint`. */
+#define FERRO_WAYLAND_CONTENT_HINT_NONE 0
+#define FERRO_WAYLAND_CONTENT_HINT_COMPLETION 1
+#define FERRO_WAYLAND_CONTENT_HINT_SPELLCHECK 2
+#define FERRO_WAYLAND_CONTENT_HINT_AUTO_CAPITALIZATION 4
+#define FERRO_WAYLAND_CONTENT_HINT_LOWERCASE 8
+#define FERRO_WAYLAND_CONTENT_HINT_UPPERCASE 16
+#define FERRO_WAYLAND_CONTENT_HINT_TITLECASE 32
+#define FERRO_WAYLAND_CONTENT_HINT_HIDDEN_TEXT 64
+#define FERRO_WAYLAND_CONTENT_HINT_SENSITIVE_DATA 128
+#define FERRO_WAYLAND_CONTENT_HINT_LATIN 256
+#define FERRO_WAYLAND_CONTENT_HINT_MULTILINE 512
 
 /* The members of `ferroui_wayland::text_input_options_converter::ContentPurpose`. */
 #define FERRO_WAYLAND_CONTENT_PURPOSE_NORMAL 0
@@ -155,6 +179,14 @@ FerroStatus ferro_iw_surface_event_sink_on_pointer_enter(FerroHandle this, uint6
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_iw_surface_event_sink_on_pointer_leave(FerroHandle this, uint32_t serial);
 
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_pointer_motion`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_iw_surface_event_sink_on_pointer_motion(FerroHandle this, uint64_t timestamp, FerroBasePoint position, int32_t modifiers);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_pointer_axis`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_iw_surface_event_sink_on_pointer_axis(FerroHandle this, uint64_t timestamp, FerroBaseVector delta, int32_t modifiers, FerroBasePoint position);
+
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_touch_move`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_iw_surface_event_sink_on_touch_move(FerroHandle this, uint64_t timestamp, int32_t touch_id, FerroBasePoint position);
@@ -166,6 +198,18 @@ FerroStatus ferro_iw_surface_event_sink_on_touch_up(FerroHandle this, uint64_t t
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_touch_cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_iw_surface_event_sink_on_touch_cancel(FerroHandle this, int32_t touch_id, FerroBasePoint position);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_down`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_iw_surface_event_sink_on_key_down(FerroHandle this, uint64_t timestamp, int32_t modifiers, FerroHandle key);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_key_up`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_iw_surface_event_sink_on_key_up(FerroHandle this, uint64_t timestamp, int32_t modifiers, FerroHandle key);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_held_key_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_iw_surface_event_sink_on_held_key_changed(FerroHandle this, int32_t modifiers, FerroHandle key);
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::IWSurfaceEventSink::on_keyboard_enter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -211,6 +255,10 @@ FerroStatus ferro_iw_xdg_popup_event_sink_on_popup_configure(FerroHandle this, F
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_iw_xdg_popup_event_sink_on_popup_done(FerroHandle this);
 
+// Calls `ferroui_wayland::server::persistent::w_surface::compute_scale`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_compute_scale(bool has_preferred_fractional_scale, double preferred_fractional_scale, bool has_last_preferred_buffer_scale, int32_t last_preferred_buffer_scale, const int32_t* output_scales, int64_t output_scales_count, double* out);
+
 // Calls `ferroui_wayland::server::persistent::w_surface::scale_differs`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wayland_scale_differs(double new_scale, double current_scale, bool* out);
@@ -230,6 +278,10 @@ FerroStatus ferro_wayland_buffer_scale(double scaling, int32_t* out);
 // Calls `ferroui_wayland::server::persistent::w_surface::min_max_size_request`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wayland_min_max_size_request(bool has_min_size, FerroBaseSize min_size, bool has_max_size, FerroBaseSize max_size, int32_t* out, int32_t* out_, int32_t* out__, int32_t* out___);
+
+// Calls `ferroui_wayland::server::persistent::w_surface::calculate_max_size`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_calculate_max_size(bool has_bounds, FerroBasePixelSize bounds, const FerroBasePixelSize* output_logical_sizes, int64_t output_logical_sizes_count, FerroBaseSize* out);
 
 // The first version of `xdg_wm_base` with `xdg_popup.reposition`. Any thread.
 //
@@ -275,6 +327,14 @@ FerroStatus ferro_wayland_compute_vulkan_surface_pixel_size(FerroBaseSize logica
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wayland_map_button(uint32_t button, bool pressed, int32_t* out, bool* present);
 
+// Calls `ferroui_wayland::server::transient::wayland_input_dispatcher::button_to_modifier`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_button_to_modifier(uint32_t button, int32_t* out);
+
+// Calls `ferroui_wayland::server::transient::wayland_input_dispatcher::modifiers_from_xkb_mask`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_modifiers_from_xkb_mask(uint32_t mask, int32_t* out);
+
 // Calls `ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3::enable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_text_input_v3_enable(FerroHandle this);
@@ -282,6 +342,10 @@ FerroStatus ferro_i_text_input_v3_enable(FerroHandle this);
 // Calls `ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3::disable`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_text_input_v3_disable(FerroHandle this);
+
+// Calls `ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3::set_content_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_text_input_v3_set_content_type(FerroHandle this, int32_t hint, int32_t purpose);
 
 // Calls `ferroui_wayland::server::transient::wayland_text_input_v3::ITextInputV3::set_cursor_rectangle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -344,6 +408,14 @@ FerroStatus ferro_wayland_build_csd_input_region(FerroBasePixelSize surface_size
 // Calls `ferroui_wayland::surface_regions::build_csd_opaque_region`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_wayland_build_csd_opaque_region(FerroBasePixelSize surface_size, FerroBaseThickness shadow_extents, int32_t corner_radius, FerroHandle* out);
+
+// Calls `ferroui_wayland::text_input_options_converter::convert`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_convert(FerroHandle options, int32_t* out, int32_t* out_);
+
+// Calls `ferroui_wayland::text_input_options_converter::convert_with_input_scope`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_wayland_convert_with_input_scope(FerroHandle options, bool has_scope, int32_t scope, int32_t* out, int32_t* out_);
 
 // Calls `ferroui_wayland::wayland_text_utils::utf16_length`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -433,6 +505,14 @@ FerroStatus ferro_w_surface_event_sink_proxy_on_pointer_enter(FerroHandle this, 
 // ferro_last_error(). Any thread.
 FerroStatus ferro_w_surface_event_sink_proxy_on_pointer_leave(FerroHandle this, uint32_t serial);
 
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_pointer_motion`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_event_sink_proxy_on_pointer_motion(FerroHandle this, uint64_t timestamp, FerroBasePoint position, int32_t modifiers);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_pointer_axis`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_event_sink_proxy_on_pointer_axis(FerroHandle this, uint64_t timestamp, FerroBaseVector delta, int32_t modifiers, FerroBasePoint position);
+
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_touch_move`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_w_surface_event_sink_proxy_on_touch_move(FerroHandle this, uint64_t timestamp, int32_t touch_id, FerroBasePoint position);
@@ -444,6 +524,18 @@ FerroStatus ferro_w_surface_event_sink_proxy_on_touch_up(FerroHandle this, uint6
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_touch_cancel`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_w_surface_event_sink_proxy_on_touch_cancel(FerroHandle this, int32_t touch_id, FerroBasePoint position);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_down`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_event_sink_proxy_on_key_down(FerroHandle this, uint64_t timestamp, int32_t modifiers, FerroHandle key);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_key_up`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_event_sink_proxy_on_key_up(FerroHandle this, uint64_t timestamp, int32_t modifiers, FerroHandle key);
+
+// Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_held_key_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_event_sink_proxy_on_held_key_changed(FerroHandle this, int32_t modifiers, FerroHandle key);
 
 // Calls `ferroui_wayland::server::persistent::i_w_surface_event_sink::WSurfaceEventSinkProxy::on_keyboard_enter`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -504,6 +596,10 @@ FerroStatus ferro_w_surface_id_new(FerroHandle* out);
 // Calls `ferroui_wayland::server::persistent::wayland_key_info::WaylandKeyInfo::apply_to`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_key_info_apply_to(FerroHandle this, FerroHandle args);
+
+// Calls `ferroui_wayland::server::persistent::xdg_configure_batch::XdgConfigureBatch::parse_states`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_xdg_configure_batch_parse_states(const uint8_t* data, int64_t data_count, int32_t* out);
 
 // Calls `ferroui_wayland::server::server_signaler::ServerSignaler::signal`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -815,6 +911,14 @@ FerroStatus ferro_ferro_wayland_error_inner(FerroHandle this, char* buffer, int6
 // ferro_last_error(). Any thread.
 FerroStatus ferro_ferro_wayland_error_is_network(FerroHandle this, bool* out);
 
+// Calls `ferroui_wayland::FerroWaylandError::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ferro_wayland_error_to_string(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_wayland::WaylandRenderingMode::to_string`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_rendering_mode_to_string(int32_t this, char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_wayland::WaylandPlatformOptions::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_wayland_platform_options_new(FerroHandle* out);
@@ -850,6 +954,38 @@ FerroStatus ferro_xkb_key_transform_resolve_key_with_text(FerroHandle keymap, ui
 // Calls `ferroui_wayland::xkb_key_transform::XkbKeyTransform::filter_key_symbol`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_xkb_key_transform_filter_key_symbol(bool has_text, const char* text, int64_t text_length, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_wayland::screens::WaylandScreenHandle::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_screen_handle_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_wayland::screens::WaylandScreenHandle::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_screen_handle_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_wayland::screens::WaylandOutputId::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_output_id_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_wayland::screens::WaylandOutputId::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_output_id_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_wayland::screens::WaylandOutputId::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_wayland_output_id_value_default(FerroHandle* out);
+
+// Calls `ferroui_wayland::server::persistent::w_surface::WSurfaceId::value_equals`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_id_value_equals(FerroHandle this, FerroHandle other, bool* out);
+
+// Calls `ferroui_wayland::server::persistent::w_surface::WSurfaceId::value_hash`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_id_value_hash(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_wayland::server::persistent::w_surface::WSurfaceId::value_default`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_w_surface_id_value_default(FerroHandle* out);
 
 #ifdef __cplusplus
 }

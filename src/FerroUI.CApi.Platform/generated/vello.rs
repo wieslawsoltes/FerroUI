@@ -1120,7 +1120,7 @@ pub unsafe extern "C" fn ferro_vrooom_perf_telemetry_from_env(out: *mut FerroHan
     shim::run(|| {
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_vello::perf::VrooomPerfTelemetry::from_env();
-        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_vello::perf::VrooomPerfTelemetry>(result));
+        out.set(::ferroui_capi_base::opaque::insert_value::<::ferroui_vello::perf::VrooomPerfTelemetry>(result));
         Ok(())
     })
 }
