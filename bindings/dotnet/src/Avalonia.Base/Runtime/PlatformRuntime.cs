@@ -27,9 +27,7 @@ namespace Avalonia.Platform
 
         private static void OnChanged(bool isLanguage)
         {
-            if (Current is not DefaultPlatformSettings own) return;
-            Action tell = isLanguage ? own.OnPreferredApplicationLanguageChanged : () => own.OnColorValuesChanged(own.GetColorValues());
-            Dispatcher.UIThread.Post(tell);
+            if (Current is DefaultPlatformSettings own) Dispatcher.UIThread.Post(isLanguage ? own.OnPreferredApplicationLanguageChanged : () => own.OnColorValuesChanged(own.GetColorValues()));
         }
 
         /// <summary>The gestures of the platform, which are kept as soon as there is one: FerroUI has those of the application from then on.</summary>
