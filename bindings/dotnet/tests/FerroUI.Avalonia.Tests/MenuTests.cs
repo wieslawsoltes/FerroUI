@@ -10,10 +10,7 @@ using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
-using Avalonia.Markup.Xaml;
-using Avalonia.Styling;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using FerroUI.Avalonia.Interop;
 
 namespace FerroUI.Avalonia.Tests;
@@ -172,70 +169,43 @@ internal static partial class Program
     /// <summary>A menu and the items of a control that a theme gives are made by FerroUI: .NET has the same ones, and each side sees what the other one changes.</summary>
     private static void TestItemsOfATheme()
     {
-        static string Said(IEnumerable<object?> items) => string.Join(", ", items.Select(static item => item is HeaderedSelectingItemsControl { Header: var header } ? header : item));
+        string said = ItemsOfATheme.Say();
+        Assert(said == ItemsOfATheme.Expected, $"The items of a theme are other ones, it says\n{said}");
+
+        // What FerroUI has at each step, and what it changes itself.
         var box = new TextBox { Text = "text", Width = 200 };
         var window = new Window { Width = 600, Height = 500, Content = box };
         window.Show();
         Dispatcher.UIThread.RunJobs();
-
         var menu = (MenuFlyout)box.ContextFlyout!;
-        Assert(Said(menu.Items) == "Cut, Copy, Paste", $"The menu of a text box has its items: {Said(menu.Items)}");
-        void BothHave(string expected, string when)
+        void BothHave(int count, string when)
         {
-            var ofFerro = ItemsInFerro(menu);
-            Assert(Said(menu.Items) == expected && Said(ofFerro) == expected, $"{when} .NET has {Said(menu.Items)}, and FerroUI {Said(ofFerro)}");
-            Assert(menu.Items.SequenceEqual(ofFerro), $"{when} both have the same objects");
+            // What is no element is an item of .NET alone.
+            var (ofFerro, elements) = (ItemsInFerro(menu), menu.Items.Where(static item => item is AvaloniaObject));
+            Assert(menu.Items.Count == count && elements.SequenceEqual(ofFerro), $"{when} .NET has {menu.Items.Count} items, and FerroUI {ofFerro.Length}, or others");
         }
-        BothHave("Cut, Copy, Paste", "At first");
+        BothHave(3, "At first");
         var (own, other) = (new MenuItem { Header = "Own" }, new MenuItem { Header = "Other" });
         menu.Items.Insert(1, own);
-        BothHave("Cut, Own, Copy, Paste", "After .NET put one in");
+        BothHave(4, "After .NET put one in");
         PutInFerro(menu, 0, other);
-        BothHave("Other, Cut, Own, Copy, Paste", "After FerroUI put one in");
-
-        void Shows(string expected, string when)
-        {
-            Dispatcher.UIThread.RunJobs();
-            var presenter = own.FindLogicalAncestorOfType<MenuFlyoutPresenter>();
-            Assert(menu.IsOpen && presenter is not null && Said(presenter.GetRealizedContainers()) == expected, $"{when} the menu shows {Said(presenter?.GetRealizedContainers() ?? [])}");
-        }
+        BothHave(5, "After FerroUI put one in");
+        Assert(menu.Items[0] == other && menu.Items[2] == own, "Each is where it was put");
         box.RaiseEvent(new ContextRequestedEventArgs());
-        Shows("Other, Cut, Own, Copy, Paste", "Opened");
+        Dispatcher.UIThread.RunJobs();
+        var presenter = own.FindLogicalAncestorOfType<MenuFlyoutPresenter>();
+        Assert(menu.IsOpen && presenter is not null && presenter.GetRealizedContainers().SequenceEqual(menu.Items), "The menu shows them all, in their order");
         menu.Items.Remove(other);
-        Shows("Cut, Own, Copy, Paste", "Without one");
-        menu.Items.RemoveAt(1);
-        menu.Items.Add(own);
-        Shows("Cut, Copy, Paste, Own", "With one at another place");
-        BothHave("Cut, Copy, Paste, Own", "At last");
-        // What is no element is an item of .NET, which the menu shows as well.
         menu.Items.Insert(0, "said");
-        Assert(menu.Items.Count == 5 && Said(ItemsInFerro(menu)) == "Cut, Copy, Paste, Own", $"A text is an item of .NET: {Said(menu.Items)}");
-        menu.Items.RemoveAt(4);
-        menu.Items.Insert(1, own);
-        Assert(Said(ItemsInFerro(menu)) == "Own, Cut, Copy, Paste", $"Beside a text one finds its place: {Said(ItemsInFerro(menu))}");
+        BothHave(5, "With a text");
         PutInFerro(menu, 1, other);
-        Assert(Said(menu.Items) == "said, Own, Other, Cut, Copy, Paste", $"and one of FerroUI too: {Said(menu.Items)}");
+        BothHave(6, "With a text, and one more of FerroUI");
+        Assert(menu.Items[2] == other && menu.Items[3] == own, "Beside a text one of FerroUI finds its place");
+        menu.Items.RemoveAt(0);
+        menu.Items.Remove(own);
+        menu.Items.Remove(other);
+        BothHave(3, "At last");
         menu.Hide();
-
-        // The tabs in the template of a control: an application has them, and can add one.
-        var colors = new ColorView();
-        window.Styles.Add(AvaloniaRuntimeXamlLoader.Parse<Styles>("<Styles xmlns='https://github.com/avaloniaui'><StyleInclude Source='avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml'/></Styles>"));
-        window.Content = colors;
-        window.UpdateLayout();
-        var tabs = window.GetVisualDescendants().OfType<TabControl>().First(static part => part.Name == "PART_TabControl");
-        int count = tabs.ItemCount;
-        Assert(count == 3 && tabs.Items.Count == count && tabs.Items.SequenceEqual(tabs.GetRealizedContainers()), $"The view has its tabs: {tabs.Items.Count} of {count}, {Said(tabs.Items)}");
-        tabs.SelectedIndex = 1;
-        var added = new TabItem { Header = "Own", Content = "own" };
-        tabs.Items.Add(added);
-        window.UpdateLayout();
-        Assert(tabs.ItemCount == count + 1 && ReferenceEquals(tabs.ContainerFromIndex(count), added), $"It shows one more: {tabs.ItemCount}, {tabs.ContainerFromIndex(count)}");
-        Assert(tabs.SelectedIndex == 1 && ReferenceEquals(tabs.SelectedItem, tabs.Items[1]), $"What was selected still is: {tabs.SelectedIndex}, {tabs.SelectedItem}");
-        tabs.SelectedItem = added;
-        Assert(tabs.SelectedIndex == count && added.IsSelected, $"The new one can be selected: {tabs.SelectedIndex}");
-        tabs.Items.Remove(added);
-        window.UpdateLayout();
-        Assert(tabs.ItemCount == count && added.Parent is null && !ReferenceEquals(tabs.SelectedItem, added), $"and goes again: {tabs.ItemCount}, {tabs.SelectedItem}");
         window.Close();
     }
 }
