@@ -545,10 +545,6 @@ fn draws_now(object: &FerroObject) -> Value {
     brush_value(&object.get_value(drawn()))
 }
 
-fn boxed_brush(value: &BoxedValue) -> Value {
-    brush_value((**value).as_any().downcast_ref().unwrap())
-}
-
 fn brush_value(brush: &Option<Rc<dyn IBrush>>) -> Value {
     brush.as_ref().map_or(0, |brush| value_of_color(brush.as_solid_color_brush().unwrap().color().to_uint32()))
 }
