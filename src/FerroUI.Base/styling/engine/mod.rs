@@ -389,6 +389,9 @@ pub(crate) fn hosts_changed() {
         if let Ok(mut scopes) = scopes.try_borrow_mut() {
             COUNTS.with(|counts| {
                 counts.first_scope.set(scopes.next);
+                if counts.first_kept.get() != u32::MAX {
+                    counts.first_kept.set(scopes.next);
+                }
                 counts.empty_scope.set(0);
                 counts.other_above();
             });
@@ -402,7 +405,20 @@ pub(crate) fn hosts_changed() {
 #[cfg(not(feature = "language-binding"))]
 #[inline]
 pub(crate) fn is_scope(number: u32) -> bool {
-    number != 0 && COUNTS.with(|counts| number >= counts.first_scope.get())
+    number != 0 && COUNTS.with(|counts| number >= counts.first_kept.get())
+}
+
+/// Whether elements keep the scope of a place they are leaving ([`scopes_are_left`]).
+#[cfg(not(feature = "language-binding"))]
+#[inline]
+pub(crate) fn are_scopes_left() -> bool {
+    COUNTS.with(|counts| counts.first_kept.get() == u32::MAX)
+}
+
+/// Elements keep the scope of a place they are leaving: until this is said to be over, no number that an element kept is that of a scope.
+#[cfg(not(feature = "language-binding"))]
+pub(crate) fn scopes_are_left(are_left: bool) {
+    COUNTS.with(|counts| counts.first_kept.set(if are_left { u32::MAX } else { counts.first_scope.get() }));
 }
 
 /// Whether there are no styles in a scope.
@@ -653,6 +669,9 @@ struct Counts {
     /// The first number of a scope that is valid ([`Scopes`]).
     #[cfg(not(feature = "language-binding"))]
     first_scope: Cell<u32>,
+    /// The first number that an element may have kept, which is the same one; none while a subtree leaves ([`scopes_are_left`]).
+    #[cfg(not(feature = "language-binding"))]
+    first_kept: Cell<u32>,
     /// The scope without a list, 0 as long as nobody asked for it.
     #[cfg(not(feature = "language-binding"))]
     empty_scope: Cell<u32>,
@@ -667,6 +686,8 @@ impl Counts {
             changes: Cell::new(0),
             #[cfg(not(feature = "language-binding"))]
             first_scope: Cell::new(1),
+            #[cfg(not(feature = "language-binding"))]
+            first_kept: Cell::new(1),
             #[cfg(not(feature = "language-binding"))]
             empty_scope: Cell::new(0),
             #[cfg(not(feature = "language-binding"))]
