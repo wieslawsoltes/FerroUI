@@ -6,7 +6,7 @@
 //! ([`EffectEntries::comes`]), and the effect is drawn here first, alone, on a recorder that is never snapped: its
 //! code is added, and nothing is compiled or drawn. That recorder and its surface are made with the context
 //! ([`Unseen`]) and stay with it, so a new effect costs a draw and not a texture, and no frame lets go of them. A trim
-//! of the memory does; the next new effect then makes them again.
+//! of the memory does, and so does a list that is full ([`MOST_KNOWN`]); the next new effect then makes them again.
 
 use super::SharedContext;
 use ferroui_skia_core::gpu::Undisturbed;
@@ -78,7 +78,8 @@ impl EffectEntries {
         self.known.borrow().len()
     }
 
-    /// Lets go of what new effects are drawn on: when the memory is trimmed, and before the context ends.
+    /// Lets go of what new effects are drawn on: when the memory is trimmed, when the list is begun again, and before
+    /// the context ends.
     #[cold]
     pub(super) fn rest(&self) {
         let unseen = self.unseen.borrow_mut().take();
@@ -137,6 +138,8 @@ impl EffectEntries {
         let mut known = self.known.borrow_mut();
         if known.len() == MOST_KNOWN {
             known.clear();
+            // Effects that come again are drawn again, and a recorder that is never snapped keeps all its draws.
+            self.rest();
         }
         known.push(effect.clone());
     }
