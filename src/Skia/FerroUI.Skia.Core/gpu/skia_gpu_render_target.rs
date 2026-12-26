@@ -1,4 +1,4 @@
-use super::{ISkiaGpu, ISkiaGpuRenderTarget, ISkiaGrContext, SkiaGpuBackend};
+use super::{ISkiaGpu, ISkiaGpuRenderTarget, ISkiaGrContext, SkiaGpuBackend, Undisturbed};
 use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl, FrameEnd};
 use crate::skia_options::SkiaOptions;
 use crate::skia_platform::SkiaPlatform;
@@ -23,6 +23,8 @@ pub struct SkiaGpuRenderTarget {
     /// The Skia backend of the context the frames of the target are drawn with, known from the
     /// first of them on (`clips_regions_per_draw`).
     backend: Cell<Option<SkiaGpuBackend>>,
+    /// The last [`prewarm`](IRenderTarget::prewarm) found the context compiling and drew nothing.
+    prewarm_is_put_off: Cell<bool>,
 }
 
 impl SkiaGpuRenderTarget {
@@ -30,11 +32,12 @@ impl SkiaGpuRenderTarget {
     /// of the frames), or of the recorder of a prewarm of its own when the
     /// context has one (Graphite), and compiles what was drawn: on a thread
     /// of its own for a prewarm recorder, by the flush of the context
-    /// otherwise.
+    /// otherwise. `undisturbed` is let go of when `paint` has drawn.
     fn prewarm_with(
         &self,
         gr_context: &Rc<dyn ISkiaGrContext>,
         scene_info: &RenderTargetSceneInfo,
+        undisturbed: Option<Undisturbed>,
         paint: &mut dyn FnMut(&mut dyn IDrawingContextImpl),
     ) -> bool {
         let (prewarm_context, finish): (Rc<dyn ISkiaGrContext>, Box<dyn FnOnce()>) = match gr_context.begin_prewarm() {
@@ -75,6 +78,7 @@ impl SkiaGpuRenderTarget {
             // The context and its surface are released here: the surface
             // hands its draws to the recorder.
         }
+        drop(undisturbed);
         finish();
         true
     }
@@ -99,7 +103,27 @@ impl SkiaGpuRenderTarget {
             text_rendering,
             frame_text_rendering: Rc::default(),
             backend: Cell::new(None),
+            prewarm_is_put_off: Cell::new(false),
         }
+    }
+
+    /// Makes the pipelines of the effects and the animations of the backend on a recorder of its own (Graphite).
+    /// Returns whether it did: not while the context compiles, for the effects are new to it.
+    fn prewarm_own_pipelines(&self, gr_context: &Rc<dyn ISkiaGrContext>, scene_info: &RenderTargetSceneInfo) -> bool {
+        crate::composition_effects::compile_all();
+        // The context is told of all of them at once, which is short; what they are drawn with is not new to it.
+        let Some(undisturbed) = gr_context.undisturbed(false) else { return false };
+        crate::composition_effects::come_all(gr_context);
+        drop(undisturbed);
+        let prewarm_scene =
+            RenderTargetSceneInfo { size: ferroui_base::PixelSize::new(512, 512), ..scene_info.clone() };
+        self.prewarm_with(gr_context, &prewarm_scene, None, &mut |prewarm_ctx| {
+            if let Some(skia_ctx) = prewarm_ctx.as_any_mut().downcast_mut::<DrawingContextImpl>() {
+                skia_ctx.prewarm_runtime_effects();
+            }
+            prewarm_animation_pipelines(prewarm_ctx);
+        });
+        true
     }
 }
 
@@ -171,28 +195,28 @@ impl IRenderTarget for SkiaGpuRenderTarget {
         // frame that first needs them. On Graphite, run both runtime effects
         // and animation pipelines on the separate prewarm recorder so the live
         // frame 2 render pass does not pay shader compilation overhead (skipped
-        // on the iOS simulator where destination-read shaders are rejected).
+        // on the iOS simulator where destination-read shaders are rejected); while
+        // the context compiles pipelines, they wait for a later frame, never the
+        // frame for them.
         // On Ganesh for WebGL2, Android, and Windows ANGLE, skip synchronous
         // Frame-2 shader compiles so startup and pages that never draw runtime
         // effects pay zero synchronous driver compile stall.
         if !cfg!(all(target_os = "ios", target_abi = "sim"))
             && !cfg!(target_os = "emscripten")
             && prewarm_frame(&gr_context)
-            && prewarm_effect_pipelines()
         {
-            if gr_context.backend() == SkiaGpuBackend::Graphite {
-                let prewarm_scene = RenderTargetSceneInfo {
-                    size: ferroui_base::PixelSize::new(512, 512),
-                    ..scene_info.clone()
-                };
-                self.prewarm_with(&gr_context, &prewarm_scene, &mut |prewarm_ctx| {
-                    if let Some(skia_ctx) = prewarm_ctx.as_any_mut().downcast_mut::<DrawingContextImpl>() {
-                        skia_ctx.prewarm_runtime_effects();
-                    }
-                    prewarm_animation_pipelines(prewarm_ctx);
-                });
-            } else if !cfg!(any(target_os = "android", target_os = "windows")) {
-                context.prewarm_runtime_effects();
+            let is_done = if !prewarm_effect_pipelines() {
+                true
+            } else if gr_context.backend() == SkiaGpuBackend::Graphite {
+                self.prewarm_own_pipelines(&gr_context, scene_info)
+            } else {
+                if !cfg!(any(target_os = "android", target_os = "windows")) {
+                    context.prewarm_runtime_effects();
+                }
+                true
+            };
+            if !is_done {
+                put_prewarm_off(&gr_context);
             }
         }
 
@@ -231,7 +255,7 @@ impl IRenderTarget for SkiaGpuRenderTarget {
     /// thread of its own; on Ganesh with the context of the frames, whose
     /// flush compiles the programs on this thread. Not when
     /// [`SkiaOptions::prewarm_effect_pipelines`] is off or the context is
-    /// lost.
+    /// lost, and not yet while the context compiles: what is drawn may be new to it.
     fn prewarm(&self, scene_info: &RenderTargetSceneInfo, paint: &mut dyn FnMut(&mut dyn IDrawingContextImpl)) -> bool {
         // The Metal compiler of the iOS simulator rejects the destination
         // reads of the blend modes the effects use (gpu-rendering.md, "The
@@ -241,9 +265,16 @@ impl IRenderTarget for SkiaGpuRenderTarget {
         }
         let Some(scoped) = self.skia_gpu.try_get_gr_context() else { return false };
         let gr_context = scoped.value().clone();
-        let prewarmed = !gr_context.is_lost() && self.prewarm_with(&gr_context, scene_info, paint);
+        let is_lost = gr_context.is_lost();
+        let undisturbed = if is_lost { None } else { gr_context.undisturbed(false) };
+        self.prewarm_is_put_off.set(!is_lost && undisturbed.is_none());
+        let prewarmed = undisturbed.is_some() && self.prewarm_with(&gr_context, scene_info, undisturbed, paint);
         scoped.dispose();
         prewarmed
+    }
+
+    fn is_prewarm_put_off(&self) -> bool {
+        self.prewarm_is_put_off.get()
     }
 
     fn dispose(&self) {
@@ -371,13 +402,14 @@ fn prewarm_effect_pipelines() -> bool {
 }
 
 ferroui_base::ferro_thread_local! {
-    /// The GPU contexts of this thread and how many frames each drew.
+    /// The GPU contexts of this thread and how many frames each drew, up to the one that prewarms.
     static FRAMES: std::cell::RefCell<Vec<(std::rc::Weak<dyn super::ISkiaGrContext>, usize)>> =
         std::cell::RefCell::new(Vec::new());
 }
 
 /// Whether the frame of `gr_context` that is beginning is the one that
-/// prewarms the runtime effects: its second frame. The first paint of the
+/// prewarms the runtime effects: its second frame, or the next one after the prewarm was put off
+/// ([`put_prewarm_off`]). The first paint of the
 /// application is not delayed, and an application draws its next frames
 /// while it starts (what it loads, its animations), before a user scrolls.
 /// Rendered frames are the only time a render target has: a frame drawn
@@ -397,6 +429,22 @@ pub(crate) fn prewarm_frame(gr_context: &Rc<dyn super::ISkiaGrContext>) -> bool 
         frames[index].1 = frame.saturating_add(1);
         frame == 1
     })
+}
+
+/// Has the next frame of `gr_context` prewarm, for the one that is beginning did not.
+///
+/// It ends on its own: the pipelines a context compiles are those of what was drawn, so they are finite, and a frame
+/// that asks in vain asks once. A frame that draws an effect before the prewarm did tells the context of it itself
+/// ([`ISkiaGrContext::effect_comes`]), and the prewarm makes the others later.
+fn put_prewarm_off(gr_context: &Rc<dyn super::ISkiaGrContext>) {
+    FRAMES.with(|frames| {
+        let mut frames = frames.borrow_mut();
+        if let Some((_, frame)) =
+            frames.iter_mut().find(|(context, _)| std::ptr::addr_eq(context.as_ptr(), Rc::as_ptr(gr_context)))
+        {
+            *frame = 1;
+        }
+    });
 }
 
 #[cfg(test)]
@@ -440,6 +488,13 @@ mod tests {
         // Each context prewarms its own programs.
         assert!(!prewarm_frame(&other));
         assert!(prewarm_frame(&other));
+        // Put off, it is the next frame's, until one did it.
+        put_prewarm_off(&other);
+        assert!(prewarm_frame(&other));
+        put_prewarm_off(&other);
+        assert!(prewarm_frame(&other));
+        assert!(!prewarm_frame(&other));
+        assert!(!prewarm_frame(&context));
     }
 
     /// Both Ganesh and Graphite convert multi-rect regions into non-convex boundary paths
