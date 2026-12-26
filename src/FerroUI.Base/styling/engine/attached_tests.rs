@@ -325,6 +325,83 @@ fn the_styles_of_one_branch_are_for_the_elements_of_that_branch() {
     assert_eq!(seen, at_once(&[0.0, 0.0, 5.0, 5.0, 8.0, 0.0, 6.0, 6.0, 5.0, 0.0]));
 }
 
+/// The styles of an element are for what is below it, most of the time: it has the rules of those like it then, and nothing is made of its list for it.
+#[test]
+fn an_element_whose_own_styles_are_for_others_is_styled_as_one_without_them() {
+    let below = || width(Selectors::of_type::<Class3>(), 7.0);
+    let seen = at_both(|| {
+        let (root, (panel, items)) = (root(), panel(3));
+        root.styles().add(width(of(), 5.0));
+        items[1].styles().add(below());
+        set_child(&root, &panel);
+        let mut seen = widths(&items);
+        // A style for the element itself comes to its list and goes.
+        let own = width(of(), 9.0);
+        items[1].styles().add(own.clone());
+        items[1].apply_styling();
+        seen.push(items[1].min_width());
+        assert!(items[1].styles().remove(own));
+        items[1].apply_styling();
+        seen.push(items[1].min_width());
+        seen
+    });
+    assert_eq!(seen, [at_once(&[5.0; 3]), vec![9.0, 5.0]].concat());
+
+    let (root, (panel, items)) = (root(), panel(3));
+    root.styles().add(width(of(), 5.0));
+    items[1].styles().add(below());
+    set_child(&root, &panel);
+    assert_eq!(widths(&items), at_once(&[5.0; 3]));
+    let number = |item: &Ref<Class1>| item.styles().known().number.get();
+    assert_eq!(number(&items[1]), 0, "nobody asked the list");
+    super::LOOKED_FOR.set(0);
+    let more = below();
+    items[1].styles().add(more.clone());
+    assert!(items[1].styles().remove(more));
+    items[1].apply_styling();
+    assert_eq!((number(&items[1]), super::LOOKED_FOR.get(), items[1].min_width()), (0, 0, 5.0));
+}
+
+/// A host that begins to have styles, or has none any more, concerns those below it that know what is above them, and nobody else.
+#[cfg(not(feature = "language-binding"))]
+#[test]
+fn the_scopes_stay_where_nobody_below_the_host_has_one() {
+    // One that somebody asked for: it is none any more as soon as the scopes are thrown away.
+    let scope = || super::scope_of(&[]).expect("a scope");
+    let (root, outer, (inner, items)) = (root(), TestPanel::new(), panel(3));
+    let beside = TestPanel::new();
+    set_child(&outer, &inner);
+    outer.add_child(&beside);
+    set_child(&root, &outer);
+    let before = scope();
+    let rule = width(of(), 5.0);
+    beside.styles().add(rule.clone());
+    assert!(beside.styles().remove(rule.clone()));
+    assert!(super::is_scope(before), "nobody is below it");
+    // What comes there later has the styles that came meanwhile.
+    beside.styles().add(rule.clone());
+    let late = Class1::new();
+    beside.add_child(&late);
+    late.apply_styling();
+    assert_eq!(late.min_width(), 5.0);
+    assert!(beside.styles().remove(rule.clone()));
+    late.apply_styling();
+    assert_eq!(late.min_width(), 0.0);
+    for host in [&inner, &outer] {
+        // The elements below it know what is above them once they looked at their rules anew: nobody has asked since the last change.
+        items.iter().for_each(|item| item.invalidate_styles(false));
+        assert_eq!(widths(&items)[3..], [0.0; 3]);
+        let before = scope();
+        host.styles().add(rule.clone());
+        assert_eq!(widths(&items)[3..], [5.0; 3]);
+        assert!(!super::is_scope(before));
+        let before = scope();
+        assert!(host.styles().remove(rule.clone()));
+        assert_eq!(widths(&items)[3..], [0.0; 3]);
+        assert!(!super::is_scope(before));
+    }
+}
+
 #[test]
 fn elements_of_one_kind_that_differ_in_what_a_rule_asks_for() {
     type Sets = fn(&Ref<Class1>);
