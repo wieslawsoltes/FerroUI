@@ -13,12 +13,14 @@ use crate::slots::{give, kind_of, ManagedProperties, ENUMERATION, FLAGS};
 use crate::store::{both, call, give_untold, net_beside, tell_given};
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingExpressionBase, BindingPriority, CompiledBinding};
+use ferroui_base::input::KeyGesture;
 use ferroui_base::media::ITransform;
 use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::{BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, Ref, StyledElement, StyledProperty, StyledPropertyOptions, Upcast};
 use ferroui_capi::{
     ferro_get_value, object_of, property_of, FerroHandle, FerroStatus, FerroValue, FerroValueData, FERRO_BAD_HANDLE, FERRO_TYPE_MISMATCH, FERRO_VALUE_TEXT,
 };
+use ferroui_capi_base::enums;
 use ferroui_controls::language_binding::{Copied, CopiedFrom};
 use ferroui_controls::language_binding::content::{give_made, give_search, set_hooks, take_search, ContentHooks, DataOf, Search};
 use ferroui_controls::presenters::{as_content_presenter_host, ContentPresenter};
@@ -669,6 +671,8 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     /// The kinds of the numbers of 64 and of 32 bits (`slots.rs`).
     const LONG: i32 = 12;
     const INT: i32 = 4;
+    /// A key with its modifiers, which is no value .NET has the handle of.
+    const KEYS: i32 = 7;
     let kind = kind_of(property);
     if let Some(template) = (*value).as_any().downcast_ref::<Option<Rc<dyn IDataTemplate>>>() {
         if let Some(data) = template.as_ref().and_then(data_of_template) {
@@ -699,6 +703,10 @@ pub(crate) fn write_of(property: &'static FerroProperty, value: BoxedValue, form
     }
     if let Some((class, handle)) = crate::values::owned_value((*value).as_any()) {
         (form.what, form.kind, form.value) = (12, class, handle);
+        return Some((true, None));
+    }
+    if let Some(Some(gesture)) = (*value).as_any().downcast_ref::<Option<KeyGesture>>() {
+        (form.what, form.kind, form.value, form.second) = (12, KEYS, enums::key_to(gesture.key()) as u64, gesture.key_modifiers().bits() as u64);
         return Some((true, None));
     }
     let value = ValueTypes::normalize(value);
