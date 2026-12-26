@@ -11812,3 +11812,31 @@ random histories as usual, and all of those that differ are told.
 The orders of 20 and of 100 children without a Z index are above main before and after: by samples, about a twelfth of the frame of 100 is how the server finds out who passed whom (`ChildOrder::between`), which main does not ask. The style benchmark has 7,372 bytes of code less with both steps than without.
 
 Tests: `children_are_in_the_order_of_their_z_index_and_then_of_their_places`, `a_registration_of_another_service_leaves_a_frequent_one`.
+
+### 9.r8-controls-11 The character at a point asks its line once
+
+What was left of section 9.r8-controls-4 for the character at a point.
+
+- The layout asked the line for its hit, and then ten times for its measures, each time through a table of functions. It asks once (`TextLine::hit_test_point`), and the line reads its own measures. A line of a program that says
+  its hits and its measures itself is asked for them as before.
+- The run that a distance is in is the last one of the line where it is none of those before it. The width of the last run was asked for all the same, and most lines have one run.
+- The advances of the glyphs are added up in fours, so that an addition waits for a quarter of those before it. That sum differs in the last bits from that of one advance after the other, which decides what is hit. It is taken
+  where the distance is further from the edges of the glyph and from the middle of its character than two ways to add up the advances can be from each other, and the walk of before is made otherwise: on an edge or a middle to
+  the last bit, among the last three glyphs of a run, and in a text with a negative advance.
+
+Not counted yet.
+
+Test: `a_distance_finds_the_character_that_one_addition_after_the_other_finds` (random runs in both directions, with their edges and middles, beside the walk that defines the hit; it counts those that are found by that walk).
+
+### 9.r8-controls-13 An event asks its args for their state once
+
+The args of an event have their state (the pass, handled or not, the source) in the base they embed, which `IRoutedEventArgs::as_routed_event_args` gives by a call of a table. Since a pass that nobody listens to is left out (section 9.28)
+and the class of an element is asked last, the state was asked for three times more at each element than before. A raise gets the state once and reads it at each element (`EventRoute::raise_along`); it is the same object for as long as the args live.
+
+The handlers of an element go on the route together. The class handlers of an element run before its first handler, or at its marker: an element with handlers has no marker any more.
+
+Who hears an event, in which order and in which pass is as before, also where a handler handles the event, writes another pass into the args, or adds and removes handlers.
+
+Not counted yet.
+
+Tests: `an_event_asks_its_args_for_their_state_whatever_the_depth_is`, `the_handlers_of_random_routes_run_in_their_order`, `a_pass_nobody_listens_to_visits_no_element`.

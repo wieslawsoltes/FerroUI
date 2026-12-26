@@ -1,4 +1,4 @@
-use super::{IRoutedEventArgs, Interactive, RoutedEvent, RoutingStrategies};
+use super::{IRoutedEventArgs, Interactive, RoutedEvent, RoutedEventArgs, RoutingStrategies};
 use crate::stored_call::Call2;
 use crate::Ref;
 use std::cell::RefCell;
@@ -31,6 +31,7 @@ impl StoredRouteHandler {
     }
 }
 
+/// The handlers of one element, one after the other, or a marker without a handler where the element has none and the classes hear of it.
 struct RouteItem {
     target: Ref<Interactive>,
     handler: Option<StoredRouteHandler>,
@@ -53,6 +54,8 @@ crate::ferro_thread_local! {
 crate::ferro_thread_local! {
     /// How many routes got a list of handlers.
     pub(crate) static LISTS_RENTED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// How many entries of routes the passes of events went over.
+    pub(crate) static VISITED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 fn rent() -> Vec<RouteItem> {
@@ -108,23 +111,25 @@ impl EventRoute {
         routes: RoutingStrategies,
         handled_events_too: bool,
     ) {
-        self.add_stored(target, StoredRouteHandler::Shared(handler), routes, handled_events_too);
+        self.add_handlers_of(target, std::iter::once((&StoredRouteHandler::Shared(handler), routes, handled_events_too)));
     }
 
-    pub(crate) fn add_stored(
+    /// Adds the handlers of an element.
+    #[inline]
+    pub(crate) fn add_handlers_of<'a>(
         &mut self,
         target: &Ref<Interactive>,
-        handler: StoredRouteHandler,
-        routes: RoutingStrategies,
-        handled_events_too: bool,
+        handlers: impl ExactSizeIterator<Item = (&'a StoredRouteHandler, RoutingStrategies, bool)>,
     ) {
-        self.handler_routes |= routes;
-        self.route.get_or_insert_with(rent).push(RouteItem {
-            target: target.clone(),
-            handler: Some(handler),
-            routes,
-            handled_events_too,
-        });
+        let handler_routes = &mut self.handler_routes;
+        let route = match &mut self.route {
+            Some(route) => route,
+            none => none.insert(rent()),
+        };
+        route.extend(handlers.map(|(handler, routes, handled_events_too)| {
+            *handler_routes |= routes;
+            RouteItem { target: target.clone(), handler: Some(handler.clone()), routes, handled_events_too }
+        }));
     }
 
     /// Adds a class handler to the route: a marker that makes the class
@@ -140,25 +145,18 @@ impl EventRoute {
 
     /// Raises an event along the route.
     pub fn raise_event(&self, source: &Ref<Interactive>, e: &dyn IRoutedEventArgs) {
-        e.set_source(source);
+        let state = e.as_routed_event_args();
+        state.set_source(source);
 
         let strategies = self.event.routing_strategies();
 
         if strategies == RoutingStrategies::DIRECT {
-            e.set_route(RoutingStrategies::DIRECT);
-            self.raise_event_impl(e);
-            self.event.invoke_route_finished(e);
+            self.raise_event_impl(RoutingStrategies::DIRECT, e, state);
         } else {
-            if strategies.contains(RoutingStrategies::TUNNEL) {
-                e.set_route(RoutingStrategies::TUNNEL);
-                self.raise_event_impl(e);
-                self.event.invoke_route_finished(e);
-            }
-
-            if strategies.contains(RoutingStrategies::BUBBLE) {
-                e.set_route(RoutingStrategies::BUBBLE);
-                self.raise_event_impl(e);
-                self.event.invoke_route_finished(e);
+            for pass in [RoutingStrategies::TUNNEL, RoutingStrategies::BUBBLE] {
+                if strategies.contains(pass) {
+                    self.raise_event_impl(pass, e, state);
+                }
             }
         }
     }
@@ -173,10 +171,11 @@ impl EventRoute {
 
     /// Delivers the local snapshot assembled by `Interactive::raise_event_local`.
     pub(crate) fn raise_event_local(&self, source: &Ref<Interactive>, e: &dyn IRoutedEventArgs) {
-        e.set_source(source);
-        e.set_route(RoutingStrategies::DIRECT);
+        let state = e.as_routed_event_args();
+        state.set_source(source);
+        state.set_route(RoutingStrategies::DIRECT);
         if let Some(route) = &self.route {
-            self.event.invoke_raised(source, e);
+            self.event.invoke_raised(source, e, state);
             for entry in route {
                 if let Some(handler) = &entry.handler {
                     handler.invoke(source, e);
@@ -188,23 +187,32 @@ impl EventRoute {
 
     /// Raises a direct event that only the class handlers of `target` hear: a route of one marker, without a list.
     pub(crate) fn raise_to_classes(event: &RoutedEvent, target: Ref<Interactive>, e: &dyn IRoutedEventArgs) {
-        e.set_source(&target);
-        e.set_route(RoutingStrategies::DIRECT);
+        let state = e.as_routed_event_args();
+        state.set_source(&target);
+        state.set_route(RoutingStrategies::DIRECT);
         let marker = RouteItem { target, handler: None, routes: RoutingStrategies::empty(), handled_events_too: false };
-        Self::raise_along(event, RoutingStrategies::empty(), std::slice::from_ref(&marker), e);
+        Self::raise_along(event, RoutingStrategies::empty(), std::slice::from_ref(&marker), RoutingStrategies::DIRECT, e, state);
         event.invoke_route_finished(e);
     }
 
     #[inline]
-    fn raise_event_impl(&self, e: &dyn IRoutedEventArgs) {
+    fn raise_event_impl(&self, pass: RoutingStrategies, e: &dyn IRoutedEventArgs, state: &RoutedEventArgs) {
+        state.set_route(pass);
         if let Some(route) = &self.route {
-            Self::raise_along(&self.event, self.handler_routes, route, e);
+            Self::raise_along(&self.event, self.handler_routes, route, pass, e, state);
         }
+        self.event.invoke_route_finished(e);
     }
 
-    fn raise_along(event: &RoutedEvent, handler_routes: RoutingStrategies, route: &[RouteItem], e: &dyn IRoutedEventArgs) {
-        let route_strategy = e.route();
-
+    /// `state`: that of `e`, which is asked for it once for all elements of the route.
+    fn raise_along(
+        event: &RoutedEvent,
+        handler_routes: RoutingStrategies,
+        route: &[RouteItem],
+        route_strategy: RoutingStrategies,
+        e: &dyn IRoutedEventArgs,
+        state: &RoutedEventArgs,
+    ) {
         // Nothing on the route and no class handler listens to this pass, so nothing runs in it, a handler that would add one
         // included: the targets are not visited (not from upstream; desktop-performance.md, section 9.28). A pointer event is
         // registered for both passes and is almost always heard in one.
@@ -216,6 +224,8 @@ impl EventRoute {
         let mut last_target: Option<&Ref<Interactive>> = None;
 
         for step in 0..count {
+            #[cfg(test)]
+            VISITED.set(VISITED.get() + 1);
             let index = if route_strategy == RoutingStrategies::TUNNEL { count - 1 - step } else { step };
             let entry = &route[index];
 
@@ -228,21 +238,17 @@ impl EventRoute {
                     return;
                 }
 
-                event.invoke_raised(&entry.target, e);
-                if e.route() != route_strategy {
-                    e.set_route(route_strategy);
-                }
+                event.invoke_raised(&entry.target, e, state);
+                state.set_route(route_strategy);
 
                 last_target = Some(&entry.target);
             }
 
             // Raise the event handler.
             if let Some(handler) = &entry.handler {
-                if entry.routes.contains(route_strategy) && (!e.handled() || entry.handled_events_too) {
+                if entry.routes.contains(route_strategy) && (!state.handled() || entry.handled_events_too) {
                     handler.invoke(&entry.target, e);
-                    if e.route() != route_strategy {
-                        e.set_route(route_strategy);
-                    }
+                    state.set_route(route_strategy);
                 }
             }
         }

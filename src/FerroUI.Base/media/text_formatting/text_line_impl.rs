@@ -1502,15 +1502,14 @@ impl TextLine for TextLineImpl {
             );
         }
 
-        // The hit is within the line: the run it is in is found first, and only that one is asked.
-        let mut hit_run = None;
+        // The hit is within the line: the run it is in is found first, and only that one is asked. It is the last one where it is
+        // none of those before.
+        let mut hit_run = last_index as usize;
         let mut current_distance = 0.0;
         // Where two runs meet, the first of them is hit, but behind a run that goes from right to left the second one.
         let mut is_behind_right_to_left = false;
 
-        for (index, run) in text_runs.iter().enumerate().take(last_index as usize + 1).skip(first_index as usize) {
-            hit_run = Some((index, distance - current_distance));
-
+        for (index, run) in text_runs.iter().enumerate().take(last_index as usize).skip(first_index as usize) {
             // Deviation (DEVIATIONS.md, Text formatting): behind a run that goes from right to left upstream leaves out the width of
             // the objects in the line, and finds a character further on.
             let Some(drawable_text_run) = run.as_drawable() else { continue };
@@ -1520,15 +1519,18 @@ impl TextLine for TextLineImpl {
                 run.downcast_ref::<ShapedTextRun>().is_some_and(|run| !run.shaped_buffer().is_left_to_right());
 
             if distance < run_end || distance == run_end && !is_behind_right_to_left {
+                hit_run = index;
                 break;
             }
 
             current_distance = run_end;
         }
 
-        hit_run.map_or_else(CharacterHit::default, |(index, distance)| {
-            Self::get_run_character_hit(&*text_runs[index], self.get_run_text_source_position(index), distance)
-        })
+        Self::get_run_character_hit(
+            &*text_runs[hit_run],
+            self.get_run_text_source_position(hit_run),
+            distance - current_distance,
+        )
     }
 
     fn get_distance_from_character_hit(&self, character_hit: CharacterHit) -> f64 {
