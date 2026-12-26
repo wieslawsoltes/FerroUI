@@ -142,7 +142,7 @@ struct Known {
 
 /// What becomes of a value a class of FerroUI gives one of its own properties on an element of .NET.
 #[derive(Clone, Copy, Default)]
-enum Back {
+pub(crate) enum Back {
     /// Nobody asked.
     #[default]
     Open,
@@ -154,6 +154,13 @@ enum Back {
     Goes(&'static StyledProperty<ManagedObject>),
     /// It goes there where that has a value, which would hide it. Without one .NET reads the property of FerroUI.
     Over(&'static StyledProperty<ManagedObject>),
+}
+
+impl Back {
+    /// The property of .NET beside it, where that has an object.
+    pub(crate) fn net(self) -> Option<&'static StyledProperty<ManagedObject>> {
+        if let Self::Goes(net) | Self::Over(net) = self { Some(net) } else { None }
+    }
 }
 
 /// Changes what is known of the property with an ID.
@@ -194,58 +201,67 @@ fn is_told(own: &FerroProperty) -> bool {
 }
 
 ferroui_base::ferro_thread_local! {
-    /// The property that gets the value of the one beside it now, by its object and its ID.
-    static TAKING: Cell<(*const FerroObject, u32)> = const { Cell::new((std::ptr::null(), 0)) };
-    /// The properties a control of FerroUI gives values now that .NET has beside them already ([`both`]).
-    static BOTH: RefCell<Vec<(*const FerroObject, u32)>> = const { RefCell::new(Vec::new()) };
+    static TAKING: Taking = const { Taking { one: Cell::new((std::ptr::null(), 0)), several: RefCell::new(Vec::new()) } };
+}
+
+/// The properties that get the values of those beside them now, by their objects and IDs: what every change asks for, in one place.
+struct Taking {
+    /// That of the write that runs ([`taking`]).
+    one: Cell<(*const FerroObject, u32)>,
+    /// Those a control of FerroUI gives values that .NET has beside them already ([`both`]).
+    several: RefCell<Vec<(*const FerroObject, u32)>>,
 }
 
 /// Runs a write that gives a property of an object the value the one beside it has: its change does not go back there. Every write that sends on what .NET has is
 /// made in this or in [`both`], and one of what the binding needs there itself in [`shown::kept_there`]: any other one is a value of FerroUI, of which .NET is told.
 pub(crate) fn taking<T>(this: &FerroObject, property: &FerroProperty, write: impl FnOnce() -> T) -> T {
-    let above = TAKING.replace((std::ptr::from_ref(this), property.id()));
+    let above = TAKING.with(|taking| taking.one.replace((std::ptr::from_ref(this), property.id())));
     let answer = write();
-    TAKING.set(above);
+    TAKING.with(|taking| taking.one.set(above));
     answer
 }
 
 /// Runs what tells .NET of a change: what a handler writes then is no part of the write the change is of, also where it is of the same property.
 pub(crate) fn telling<T>(tell: impl FnOnce() -> T) -> T {
-    let above = TAKING.replace((std::ptr::null(), 0));
+    let above = TAKING.with(|taking| taking.one.replace((std::ptr::null(), 0)));
     let answer = tell();
-    TAKING.set(above);
+    TAKING.with(|taking| taking.one.set(above));
     answer
 }
 
 /// Runs a write that gives several properties of an object values .NET has beside them already: none of their changes goes back there.
 pub(crate) fn both<'a>(this: &FerroObject, properties: impl Iterator<Item = &'a FerroProperty>, write: impl FnOnce()) {
-    let count = BOTH.with(|both| {
-        let mut both = both.borrow_mut();
+    let count = TAKING.with(|taking| {
+        let mut both = taking.several.borrow_mut();
         let count = both.len();
         both.extend(properties.map(|property| (std::ptr::from_ref(this), property.id())));
         count
     });
     write();
-    BOTH.with(|both| both.borrow_mut().truncate(count));
+    TAKING.with(|taking| taking.several.borrow_mut().truncate(count));
 }
 
 /// Whether a property of an object gets the value of the one beside it now.
 pub(crate) fn is_taking(this: &FerroObject, property: &FerroProperty) -> bool {
-    TAKING.get() == (std::ptr::from_ref(this), property.id()) || is_given_beside(this, property)
+    let is = (std::ptr::from_ref(this), property.id());
+    TAKING.with(|taking| taking.one.get() == is || taking.several.borrow().contains(&is))
 }
 
 /// Whether that is by a write of several properties ([`both`]).
 pub(crate) fn is_given_beside(this: &FerroObject, property: &FerroProperty) -> bool {
-    BOTH.with(|both| both.borrow().contains(&(std::ptr::from_ref(this), property.id())))
+    TAKING.with(|taking| taking.several.borrow().contains(&(std::ptr::from_ref(this), property.id())))
 }
 
 /// Whether a change is that of such a write. The next one of [`taking`], which a handler of this one makes, is none.
 fn takes(this: &FerroObject, property: &FerroProperty) -> bool {
-    let is = is_taking(this, property);
-    if TAKING.get() == (std::ptr::from_ref(this), property.id()) {
-        TAKING.set((std::ptr::null(), 0));
-    }
-    is
+    let is = (std::ptr::from_ref(this), property.id());
+    TAKING.with(|taking| {
+        let is_one = taking.one.get() == is;
+        if is_one {
+            taking.one.set((std::ptr::null(), 0));
+        }
+        is_one || taking.several.borrow().contains(&is)
+    })
 }
 
 /// The property of FerroUI beside one of .NET.
@@ -276,8 +292,18 @@ pub(crate) fn give_beside(this: &FerroObject, own: u32) {
 /// The property of .NET that gets what a class of FerroUI gives one of its own on an element of .NET. One .NET has not used yet gets it then. Of an
 /// element FerroUI made .NET reads the other one as long as its own has no value. The current value a class gives over one of .NET takes the place of that, as in
 /// one property: .NET reads and hears it, and what .NET gives after it is a change, also when it is what .NET gave before.
-pub(crate) fn back_of(this: &FerroObject, own: &'static FerroProperty) -> Option<&'static StyledProperty<ManagedObject>> {
-    match KNOWN.with(|known| known.borrow().get(own.id() as usize).map_or(Back::Open, |known| known.back)) {
+fn back_of(this: &FerroObject, own: &'static FerroProperty) -> Option<&'static StyledProperty<ManagedObject>> {
+    goes_back(this, own, back(own))
+}
+
+/// What is known of the way back from a property of FerroUI.
+pub(crate) fn back(own: &FerroProperty) -> Back {
+    KNOWN.with(|known| known.borrow().get(own.id() as usize).map_or(Back::Open, |known| known.back))
+}
+
+/// [`back_of`] with what is known of it.
+pub(crate) fn goes_back(this: &FerroObject, own: &'static FerroProperty, back: Back) -> Option<&'static StyledProperty<ManagedObject>> {
+    match back {
         Back::Goes(net) => Some(net).filter(|net| is_of_net(this) || has_own(this, net.as_property())),
         Back::Over(net) => {
             // Most elements have no value of .NET there, which is quick to see.
