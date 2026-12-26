@@ -100,8 +100,12 @@ impl ManagedObject {
 
     /// Takes what .NET wrote beside the object for the property of FerroUI, if that has not got it yet.
     pub fn take_beside(&self) -> Option<Beside> {
-        match self.place()?.beside.replace(0) {
-            beside if beside & IS_EQUAL != 0 => None,
+        let beside = &self.place()?.beside;
+        // The serial of an object it equals stays: it says for as long as the object lives which others are the same value.
+        if beside.get() & IS_EQUAL != 0 {
+            return None;
+        }
+        match beside.replace(0) {
             beside if beside & IS_COLOR != 0 => Some(Beside::Color(beside as u32)),
             beside if beside & IS_TEXT != 0 => crate::changes::text(beside).map(Beside::Text),
             _ => None,
