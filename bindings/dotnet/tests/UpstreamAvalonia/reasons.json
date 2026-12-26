@@ -249,9 +249,6 @@
   "Open, in FerroUI: the level of an ancestor in markup is not checked when it is no number above 0.": [
     "CompiledBindingExtensionTests.ThrowsOnInvalidRelativeSourceAncestorLevel"
   ],
-  "Open, in FerroUI: a focused item that comes back into view has the place it had before its size was another one.": [
-    "VirtualizingStackPanelTests.Focused_Container_Is_Positioned_Correctly_when_Container_Size_Change_Causes_It_To_Be_Moved_Into_Visible_Viewport"
-  ],
   "Open: the message or the type of an exception, or a text for people, has other words.": [
     "AutoCompleteBoxTests.Custom_FilterMode_Without_ItemFilter_Setting_Throws_Exception",
     "FontFamilyTests.Should_Parse_FontFamily_With_BaseUri",

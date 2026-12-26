@@ -3760,6 +3760,9 @@
     ],
     "bindings/dotnet/native/src/store.rs": [],
     "bindings/dotnet/native/src/shown.rs": [],
+    "bindings/dotnet/native/src/heirs.rs": [
+      "Heirs"
+    ],
     "bindings/dotnet/native/src/changes.rs": [],
     "bindings/dotnet/native/src/records.rs": [
       "Record",
@@ -4196,6 +4199,7 @@
         "private protected TellClass(Type type)": "Gives FerroUI the default a class of an application has, and has it ask this property what a value is coerced to for one that coerces.",
         "private protected ForgetDefault()": "A class got another default: the one all have is none any more.",
         "internal ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)": "FerroUI gave an object another value.",
+        "internal ValueInherited(AvaloniaObject from, Heirs* heirs)": "Those below an object inherit another value it has.",
         "internal Coerce(AvaloniaObject target, nint value): bool = false": "What .NET makes of a value FerroUI is about to take: whether it is another one."
       },
       "Avalonia.Input.InputElement": {
@@ -4559,6 +4563,15 @@
       "answers": "bindings/dotnet/native/src/store.rs",
       "doc": "A property of an object .NET made has another value (`store.rs`): the number is the one .NET gave the property, the flags say whether it is the effective value (1) and whether there is the value before (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say so (32).",
       "does": "AvaloniaProperty.OfNumber(property).ValueChanged(this, (BindingPriority)priority, flags, values)"
+    },
+    {
+      "name": "value_inherited",
+      "args": [
+        "property i32",
+        "heirs memory"
+      ],
+      "doc": "The value of an object went to those below it that inherit it, which hear it now, one after another (`Heirs` in `heirs.rs`).",
+      "does": "AvaloniaProperty.OfNumber(property).ValueInherited(this, (Heirs*)heirs)"
     },
     {
       "name": "coerce",

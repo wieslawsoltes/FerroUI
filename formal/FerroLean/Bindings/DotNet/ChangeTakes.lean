@@ -98,11 +98,11 @@ theorem a_record_that_leaves_nothing_loses_the_change :
     goes then leaves its effects behind the place that was looked at: the list is empty, and it is still owed. .NET asks only
     whether the list is empty (`TakeIfPending`), so it does not see that either. -/
 theorem a_take_that_looks_once_at_what_was_left_misses_some :
-    let s := run true [.attach 1 7, .attach 2 8, .note 8 0, .note 7 0, .takeLeft, .takeOne, .release 8, .takeOne]
+    let s := run true [.attach 1 7, .attach 2 8, .note 7 0, .note 8 0, .takeLeft, .takeOne, .release 8, .takeOne]
     (s.list, s.left, s.owed 2) = ([], [(2, [0])], [0]) := by decide
 
 /-- A take that ends only when both are empty gives that too, as `empty_lists_owe_nothing` says of every one. -/
-theorem a_take_that_looks_again_gives_it : let s := takeAll (run true [.attach 1 7, .attach 2 8, .note 8 0, .note 7 0, .takeLeft, .takeOne, .release 8, .takeOne])
+theorem a_take_that_looks_again_gives_it : let s := takeAll (run true [.attach 1 7, .attach 2 8, .note 7 0, .note 8 0, .takeLeft, .takeOne, .release 8, .takeOne])
     (s.left, s.owed 2) = ([], []) := by decide
 
 /-- `Note` when the list is full and making room fails after some rounds: marked first, the record has effects and is in no

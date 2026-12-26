@@ -3435,10 +3435,11 @@ def main() -> int:
             print(f"{path.relative_to(ROOT)} written")
         return 1
 
+    structs = "\n".join((ROOT / path).read_text(encoding="utf-8") for path, names in table["imports"].items() if names)
     # The functions of this one are read below.
     stale += settled(RUST_OPTIONS, rust_options(table))
     for path, text in sealed([(RUST, rust(table, calls)), (CSHARP, csharp(table, calls)),
-                       (CSHARP_SHARED, csharp_shared(table)), (CSHARP_SHARED_CODE, dotnet_shared_code.csharp(sys.modules[__name__], SHARED_CODE.read_text(encoding="utf-8"), {entry["in"] for entry in table["places"]})),
+                       (CSHARP_SHARED, csharp_shared(table)), (CSHARP_SHARED_CODE, dotnet_shared_code.csharp(sys.modules[__name__], SHARED_CODE.read_text(encoding="utf-8"), {entry["in"] for entry in table["places"]}, structs)),
                        (CSHARP_BACKENDS, csharp_backends(table)),
                        *((CSHARP_SOURCES / package / ("Runtime" if package.startswith("Avalonia") else "Generated") / "Objects.g.cs", csharp_objects(table, package)) for package in dict.fromkeys(entry["package"] for entry in table["parts"] if "package" in entry)),
                        (RUST_EVENTS, rust_events(table)), (CSHARP_EVENTS, csharp_events(table)),

@@ -1539,6 +1539,11 @@ pub struct ManagedItem {
 ferroui_base::styled_value!(ManagedItem);
 
 impl ManagedItem {
+    /// What tells it from all others.
+    pub(crate) fn number(&self) -> i64 {
+        self.id
+    }
+
     /// The .NET object of the items control, or null.
     pub(crate) fn owner_data(&self) -> *mut c_void {
         self.owner_peer().map_or(std::ptr::null_mut(), |peer| peer.data)
@@ -1593,9 +1598,12 @@ impl ManagedItem {
         LEAVING.with(|all| {
             let all = all.borrow();
             let (leaving, are_moved) = all.get(&self.owner)?;
-            // Those that came together have their numbers in order.
-            let near = usize::try_from(self.id - leaving.first()?.id).ok().filter(|at| leaving.get(*at).is_some_and(|item| item.id == self.id));
-            let place = near.or_else(|| leaving.iter().position(|item| item.id == self.id))?;
+            // Those that came together have their numbers in order, and they are asked for one after another.
+            let is_here = |at: &usize| leaving.get(*at).is_some_and(|item| item.id == self.id);
+            let near = usize::try_from(self.id - leaving.first()?.id).ok();
+            let last = LAST_LEFT.with(Cell::get);
+            let place = near.into_iter().chain([last, last + 1]).find(is_here).or_else(|| leaving.iter().position(|item| item.id == self.id))?;
+            LAST_LEFT.with(|left| left.set(place));
             Some((i32::try_from(place).ok()?, *are_moved))
         })
     }
@@ -1645,6 +1653,8 @@ ferroui_base::ferro_thread_local! {
     static WANTED: RefCell<Vec<i32>> = const { RefCell::new(Vec::new()) };
     /// Where the item was that was looked for last.
     static LAST_PLACE: Cell<usize> = const { Cell::new(0) };
+    /// The same among the items that leave.
+    static LAST_LEFT: Cell<usize> = const { Cell::new(0) };
 }
 
 /// The key of the items of a control: its address.

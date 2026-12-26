@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -53,9 +54,17 @@ internal static class GivenMeanwhile
                     static string Kind(bool isCurrent) => isCurrent ? "a current" : "its own";
                     lines.Add(($"{property.Name}, {Name(brush)} as {Kind(isCurrent)} value over {Kind(isOverCurrent)} one", Does.Select(does =>
                     {
-                        var one = new ContentControl();
-                        panel.Children.Add(one);
-                        return (Func<string>)(() => Case(one, property, isOverCurrent, isCurrent, brush, does, drawn));
+                        // FerroUI hears a property itself that a binding follows, and is told its change at once then.
+                        var (alone, followed) = (new ContentControl(), new ContentControl());
+                        var follower = new Border { [!Border.BackgroundProperty] = new Binding(property.Name) { Source = followed } };
+                        panel.Children.AddRange([alone, followed, follower]);
+                        return (Func<string>)(() =>
+                        {
+                            string Says(ContentControl one) => Case(one, property, isOverCurrent, isCurrent, brush, does, drawn);
+                            var (says, saysFollowed) = (Says(alone), Says(followed));
+                            string follows = Name(follower.Background), has = Name(followed.GetValue(property));
+                            return says + (saysFollowed == says ? "" : $" (followed: {saysFollowed})") + (follows == has ? "" : $" (the follower has {follows})");
+                        });
                     }).ToList()));
                 }
             }

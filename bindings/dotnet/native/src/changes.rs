@@ -46,6 +46,8 @@ pub struct Changes {
     records: Noted,
     /// Objects whose record went with something that is not given yet. .NET does not know of them.
     left: RefCell<Vec<(Ref<FerroObject>, u32)>>,
+    /// How many of the records are taken already, while FerroUI takes the list: less than there are, and 0 when there is none.
+    taken: Cell<u32>,
 }
 
 impl Changes {
@@ -73,6 +75,7 @@ pub extern "C" fn ferro_avalonia_changes() -> *const Changes {
                 is_awaited: Cell::new(0),
                 records: Noted([const { Cell::new(std::ptr::null()) }; CAPACITY]),
                 left: RefCell::default(),
+                taken: Cell::new(0),
             }))
         });
         slot.set(Some(changes));
@@ -324,19 +327,28 @@ fn give(object: &FerroObject, noted: u32) {
     apply_effects(object, noted as u8);
 }
 
-/// Gives what is noted for everything in the list. What that calls may write more, which is taken too.
+/// Gives what is noted for everything in the list, in the order .NET wrote it: what is not valid any more is measured in the order in which it became so, and a
+/// panel that hears of the first of its children asks what that one shows by now. What this calls may write more, which is taken too.
 pub(crate) fn take() {
     let Some(changes) = CHANGES.with(Cell::get) else { return };
     loop {
-        // Both lists until both are empty: what hears of an invalid layout may write more, behind the place this one is at, or let go of
-        // an object whose record is further on.
+        // Both lists until both are empty: what hears of an invalid layout may write more, or let go of an object whose record is further on. It may take the
+        // list as well, from here on.
         let left = changes.left.borrow_mut().pop();
         if let Some((object, noted)) = left {
             give(&object, noted);
             continue;
         }
-        let Some(place) = changes.count.get().checked_sub(1) else { break };
-        changes.count.set(place);
+        let (place, count) = (changes.taken.get(), changes.count.get());
+        if count == 0 {
+            break;
+        }
+        // The last one leaves the list empty before it is given.
+        let is_last = place + 1 == count;
+        changes.taken.set(if is_last { 0 } else { place + 1 });
+        if is_last {
+            changes.count.set(0);
+        }
         // SAFETY: a record lives as long as the process, and .NET writes no other address.
         let record = unsafe { &*changes.records.0[place as usize % CAPACITY].get() };
         let noted = record.dirty.replace(0);
