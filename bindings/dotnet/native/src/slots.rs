@@ -1364,6 +1364,16 @@ pub unsafe extern "C" fn ferro_avalonia_slot_read(object: *const FerroObject, pr
 pub unsafe extern "C" fn ferro_avalonia_slot_clear(object: *const FerroObject, property: *const FerroProperty, told: *mut u64) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe { (&*object, &*property) };
+    if property.as_styled::<ManagedObject>().is_some() {
+        return clear_object(object, property, told);
+    }
+    // One with a value of its own has none of FerroUI beside it, which would lose it too.
+    crate::store::settled(object, property, false, told, || call(|| object.clear_value_untyped(property)))
+}
+
+/// The same for a property with an object: one of FerroUI beside it has what .NET sent on.
+#[inline(never)]
+fn clear_object(object: &FerroObject, property: &'static FerroProperty, told: *mut u64) -> FerroStatus {
     let clear = || call(|| object.clear_value_untyped(property));
     match crate::store::unheard_beside(object, property) {
         Some(own) => crate::store::both_cleared(object, property, own, clear),
