@@ -153,21 +153,23 @@ public static unsafe partial class FerroNative
     {
         if (!IsAvailable) return;
         if (!IsUiThread) Check(Library.Table->Init());
-        t_isUiThread = t_isReady = true;
+        // A program may have FerroUI begin before its first element, or have none: what is called of those is looked for again until their assembly gives it.
+        (t_isUiThread, t_isReady) = (true, s_started != null);
+        if (!t_isReady) return;
         FerroElementBridge.Register();
         Start();
     }
 
-    private static Action? s_started;
+    private static volatile Action? s_started;
 
     /// <summary>FerroUI has its thread, this one, or a platform for it.</summary>
     internal static void Start() => s_started?.Invoke();
 
-    /// <summary>Calls the action when FerroUI gets its thread or a platform, and now when it has them.</summary>
+    /// <summary>Calls the action when FerroUI gets its thread or a platform, and now when this is that thread. It is the last thing the assembly of the elements gives.</summary>
     public static void WhenStarted(Action action)
     {
         s_started = action;
-        if (t_isReady) action();
+        if (t_isUiThread) MakeReady();
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

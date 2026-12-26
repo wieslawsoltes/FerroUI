@@ -243,10 +243,23 @@ better in the first row is no gain of the library: ours from its old text begins
 *Compiled ahead* is what an application gets with `PublishReadyToRun`: the assemblies have machine code beside their own,
 which `ahead.sh` makes for the measurement, of all assemblies of both programs. Compiling them together gives no more than
 each for itself. The compiler has to be of the version of .NET the program runs with: with another one the code is thrown away, which was the reason for the
-27.2 ms. The time before the program begins is slower than with the official packages, in 21 of 24 turns.
+27.2 ms. The time before the program begins was slower than with the official packages, in 21 of 24 turns; the state after that is in the next table.
 
 What .NET compiles before the first line is a part of that: `HelloWorld` compiled 26 methods until then, `Main` among them, where it is one with the official
-packages. Since 26 December there are 16, and the instructions until the first line are 208.6 million instead of 213.9 (official: 201.7), the middle of 30 starts.
+packages. Since 26 December it is `Main` alone here too: the assemblies say what FerroUI has to know of them at their first use. That moves the work behind the first
+line and does not save it. The middle of 30 starts in turns, a library of commit `86962440b5`, at a load of 14 to 20, where the instructions say more than the times:
+
+| Program | Until | Official, million instructions | Before | Now | Official, ms | Before | Now |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `HelloWorld` | the first line | 201.5 | 209.5 | 199.1 | 22.5 | 23.7 | 22.1 |
+| `HelloWorld` | the first frame | 3,785.1 | 1,500.5 | 1,497.6 | 462.7 | 205.8 | 199.8 |
+| `EveryControl` | the first line | 203.7 | 210.0 | 199.9 | 29.6 | 27.0 | 26.2 |
+| `EveryControl` | the first frame | 8,370.5 | 2,312.5 | 2,316.5 | 904.8 | 289.0 | 292.4 |
+| `Contacts` | the first line | 204.1 | 210.5 | 201.0 | 29.7 | 30.1 | 26.7 |
+| `Contacts` | the first frame | 5,371.4 | 2,150.2 | 2,151.7 | 636.0 | 286.3 | 279.8 |
+
+*Before* is the state with 16 methods. Start by start, the first frame of `EveryControl` takes 4.3 million instructions more than before and that of `Contacts` 3.3 million (0.2%), which is
+inside the scatter of the starts (95%: -1.2 to +7.6 and -0.6 to +7.4). A trimmed `HelloWorld` begins after 271 million instead of 294 and draws its first frame after 1,835 in both.
 
 **The start against the same application in Rust**, from the start of the program to the first frame, without the
 tools of the comparison, the median of several second starts:

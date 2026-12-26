@@ -17,12 +17,12 @@ namespace Avalonia
         public static AppBuilder UseFerroRendering(this AppBuilder builder, FerroRenderingBackend renderer, string name)
         {
             FerroBackendHost.ConfiguredRenderer = renderer;
-            return builder.UseRenderingSubsystem(() => FerroBackendHost.Initialize(renderer: renderer), name);
+            return builder.UseRenderingSubsystem(() => { ElementReceivers.Start(); FerroBackendHost.Initialize(renderer: renderer); }, name);
         }
 
         internal static void Start(FerroWindowingBackend windowing)
         {
-            FerroBackendHost.Initialize(windowing);
+            ElementReceivers.Start(); FerroBackendHost.Initialize(windowing);
             // What follows an await goes on in this thread.
             Threading.AvaloniaSynchronizationContext.InstallIfNeeded();
             FerroNative.PostFailed ??= static e => Threading.Dispatcher.UIThread.Post(() => System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e), Threading.DispatcherPriority.Send);

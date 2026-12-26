@@ -3,24 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Avalonia
 {
-    /// <summary>The assemblies of this package: what they declare is a member of FerroUI.</summary>
-    internal static class OwnAssemblies
-    {
-        private static readonly ConcurrentDictionary<Type, Type?> s_known = new();
-        private static readonly HashSet<string> s_linked = new(StringComparer.Ordinal);
-
-        /// <summary>Takes the names of the classes of an assembly that are the source of Avalonia: they do in .NET what they do, as those of an application.</summary>
-        public static void Linked(string[] types)
-        {
-            s_linked.UnionWith(types);
-            s_known.Clear();
-        }
-
-        public static bool Contains(Type type) => s_known.GetOrAdd(type, static type => !s_linked.Contains(type.FullName ?? "") && type.Assembly.GetName().Name
-            is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Dialogs" or "Avalonia.Markup" or "Avalonia.Markup.Xaml"
-            or "Avalonia.Themes.Fluent" or "Avalonia.Themes.Simple" or "Avalonia.Desktop" or "Avalonia.Headless" or "Avalonia.OpenGL" ? type : null) is not null;
-    }
-
     /// <summary>What FerroUI has for a property. The original has the rest (<c>originals.json</c>): what a property is, and its metadata.</summary>
     public abstract unsafe partial class AvaloniaProperty
     {

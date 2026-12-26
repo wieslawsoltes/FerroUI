@@ -44,12 +44,13 @@ internal static partial class Program
 
     private static int Main()
     {
+        if (Environment.GetEnvironmentVariable("FIRST") is { } first) return FirstUse(first);
         // The first of all: the tests themselves use a part of it.
         long compiled = CompiledBeforeAProgram();
         Console.WriteLine($"FerroUI.DotNet Integration & Runtime Test Suite (.NET {Environment.Version})");
         Console.WriteLine("========================================================================");
 
-        Run("00. What .NET Compiles before a Program Begins", () => Assert(compiled <= 22, $"{compiled} methods are compiled before a program begins, two of them its own"));
+        Run("00. What .NET Compiles before a Program Begins", () => Assert(compiled <= 4, $"{compiled} methods are compiled before a program begins, two of them its own"));
         Run("01. Native C ABI & Capabilities", TestNativeCapabilities);
         Run("02. Shared-Memory Signal Table (Zero-P/Invoke Writes)", TestSharedSignals);
         Run("03. Shared-Memory Command Ring Batching", TestSharedRing);
@@ -190,6 +191,7 @@ internal static partial class Program
         Run("144. A Command That Is Not There, a Converter of Dates and a Text That Is None", TestWhatIsNotThere);
         Run("145. The Errors of a Control Are Shown Below It", TestErrorsShown);
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
+        Run("151. The First Use of FerroUI, from Several Threads and by an Application", TestFirstUse);
         Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
         Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
         Run("151. Who Hears a Weak Event", TestWhoHearsAWeakEvent);

@@ -22,7 +22,7 @@ namespace Avalonia.Controls.Selection
 
         private static ulong New()
         {
-            FerroNative.EnsureUiInitialized();
+            ElementReceivers.Start(); FerroNative.EnsureUiInitialized();
             return FerroImports.SelectionNew();
         }
 
