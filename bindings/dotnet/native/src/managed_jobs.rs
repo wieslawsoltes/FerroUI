@@ -962,7 +962,8 @@ pub(crate) mod tests {
             while priority != places.first {
                 assert_eq!(Dispatcher::current_priority().map(|current| current.value()), Some(priority));
                 let count = ASKED.with_borrow_mut(|asked| {
-                    asked.push((0, i64::from(priority)));
+                    // A job, which is no question.
+                    asked.push((-1, i64::from(priority)));
                     asked.len()
                 });
                 // SAFETY: as above.
