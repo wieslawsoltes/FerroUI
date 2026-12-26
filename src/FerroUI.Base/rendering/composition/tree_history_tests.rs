@@ -162,6 +162,10 @@ enum Change {
     Round(u32),
     /// The visual `.0` is drawn again.
     Invalidate(u32),
+    /// The visual `.0` is asked for a composition visual of its own.
+    Ask(u32),
+    /// The adorner `.0` follows the visual `.1`, or none, and is cut by what cuts that visual where `.2` is even.
+    Follow(u32, u32, u32),
     /// What changed since the last batch is a batch of its own: the next frame has more than one.
     Commit,
     /// A hit test before the next frame.
@@ -191,6 +195,8 @@ struct Kind {
     placed: bool,
     /// Whether a visual that is drawn unchanged is drawn from a surface of its own, worth it or not.
     kept: bool,
+    /// How many adorners are in a layer above the tree, each over one of the visuals.
+    adorners: usize,
 }
 
 struct Dice(u64);
@@ -310,11 +316,25 @@ impl IPlatformRenderInterfaceContext for SurfacesContext {
     fn dispose(&self) {}
 }
 
+struct Adorner {
+    tile: Ref<Tile>,
+    follows: Option<Ref<Tile>>,
+    /// Whether it is cut by what cuts the visual it follows.
+    is_cut: bool,
+    /// Whether that visual was in the tree in a frame since the adorner follows it, or when it was told to.
+    was_there: bool,
+}
+
 /// The tree a history changes, and the picture that is kept from frame to frame.
 struct Scene {
     s: CompositorCanvas,
     all: Vec<Ref<Tile>>,
     out: Vec<Ref<Visual>>,
+    /// What the first visuals are in, and the layer above it.
+    content: Ref<Visual>,
+    layer: Option<Ref<Visual>>,
+    /// The adorners in the layer.
+    adorners: Vec<Adorner>,
     colors: u32,
     picture: Vec<u32>,
     /// How many times pixels were moved.
@@ -373,10 +393,14 @@ impl Scene {
         super::super::server::keep_all_visuals(kind.kept);
         // The frame of the empty canvas, which the picture begins with.
         s.render_interface.log().clear();
+        let content = s.canvas.clone().upcast();
         let mut scene = Scene {
             s,
             all: Vec::new(),
             out: Vec::new(),
+            content,
+            layer: None,
+            adorners: Vec::new(),
             colors: 1,
             picture: vec![0; (SIDE * SIDE) as usize],
             moved: 0,
@@ -385,16 +409,25 @@ impl Scene {
             drawn_from_kept: 0,
         };
         let mut random = Dice(seed | 1);
+        if kind.adorners != 0 {
+            // As a window has them: a manager without a composition visual, somewhere in a visual that has one, holds the content and the
+            // layer above it.
+            let holder = Self::tile(true, false);
+            holder.set_bounds(Rect::new(4.0, 3.0, 90.0, 92.0));
+            let manager = Self::tile(false, false);
+            manager.set_bounds(Rect::new(2.0, 5.0, 86.0, 84.0));
+            let (content, layer) = (Self::tile(false, false), Self::tile(false, false));
+            for visual in [&content, &layer] {
+                visual.set_bounds(Rect::new(0.0, 0.0, 86.0, 84.0));
+                manager.visual_children().add(visual.clone().upcast());
+            }
+            holder.visual_children().add(manager.upcast());
+            scene.s.canvas.visual_children().add(holder.upcast());
+            (scene.content, scene.layer) = (content.upcast(), Some(layer.upcast()));
+        }
         for index in 0..kind.visuals {
-            let tile = instantiate(Tile {
-                base: Visual::construct(),
-                colors: RefCell::new(Vec::new()),
-                live: RefCell::new(None),
-                overdraw: Cell::new(0),
-                radius: Cell::new(0.0),
-                layer: Cell::new(kind.layers != 0 && random.below(kind.layers) == 0),
-                placed: Cell::new(kind.placed && random.below(5) == 0),
-            });
+            let layer = kind.layers != 0 && random.below(kind.layers) == 0;
+            let tile = Self::tile(layer, kind.placed && random.below(5) == 0);
             let is_top = index < 3;
             let (x, y) = if is_top { (random.place(), random.place()) } else { (random.small(), random.small()) };
             let (width, height) = (random.size() + if is_top { 25 } else { 0 }, random.size() + if is_top { 25 } else { 0 });
@@ -408,7 +441,76 @@ impl Scene {
             parent.visual_children().add(tile.clone().upcast());
             scene.all.push(tile);
         }
+        if let Some(layer) = scene.layer.clone() {
+            for index in 0..kind.adorners as u32 {
+                let adorner = Self::tile(false, false);
+                adorner.set_bounds(Rect::new(f64::from(index) - 2.0, 1.0, 6.0 + f64::from(index), 7.0));
+                scene.fill(&adorner, 1);
+                layer.visual_children().add(adorner.clone().upcast());
+                scene.adorners.push(Adorner { tile: adorner, follows: None, is_cut: false, was_there: false });
+                scene.follow(index, random.number(), index + 1);
+            }
+        }
         scene
+    }
+
+    fn tile(layer: bool, placed: bool) -> Ref<Tile> {
+        instantiate(Tile {
+            base: Visual::construct(),
+            colors: RefCell::new(Vec::new()),
+            live: RefCell::new(None),
+            overdraw: Cell::new(0),
+            radius: Cell::new(0.0),
+            layer: Cell::new(layer),
+            placed: Cell::new(placed),
+        })
+    }
+
+    fn follow(&mut self, adorner: u32, adorned: u32, cut: u32) {
+        if self.adorners.is_empty() {
+            return;
+        }
+        let adorned = (adorned % 8 != 0).then(|| self.at(adorned));
+        let at = adorner as usize % self.adorners.len();
+        let adorner = &mut self.adorners[at];
+        adorner.tile.adorn(adorned.as_ref().map(|adorned| &**adorned as &Visual), cut % 2 == 0);
+        adorner.was_there = adorned.as_ref().is_some_and(|adorned| adorned.is_attached_to_visual_tree());
+        (adorner.follows, adorner.is_cut) = (adorned, cut % 2 == 0);
+    }
+
+    /// There was an update pass for the adorners that `is_told` says.
+    fn look_at_adorned(&mut self, is_told: impl Fn(&Visual) -> bool) {
+        for adorner in &mut self.adorners {
+            let is_there = adorner.follows.as_ref().is_some_and(|adorned| adorned.is_attached_to_visual_tree());
+            adorner.was_there |= is_there && is_told(&adorner.tile);
+        }
+    }
+
+    /// Paints the adorners, which are above the tree: each where the visual is that it follows, wherever that is, and not at all where that left. One that
+    /// follows none, or one that was in no tree yet, is where it is in the layer.
+    fn paint_adorners(&self, picture: &mut Vec<u32>) {
+        for Adorner { tile: adorner, follows, is_cut, was_there } in &self.adorners {
+            let (mut x, mut y) = (0.0, 0.0);
+            let mut above: Vec<Ref<Visual>> = Vec::new();
+            let mut at = match follows.as_ref().filter(|_| *was_there) {
+                Some(adorned) if !adorned.is_attached_to_visual_tree() => continue,
+                Some(adorned) => Some(adorned.clone().upcast::<Visual>()),
+                None => self.layer.clone(),
+            };
+            while let Some(visual) = at {
+                at = visual.visual_parent();
+                above.push(visual);
+            }
+            let mut clip = ALL;
+            for (index, visual) in above.iter().enumerate().rev() {
+                let place = Self::place_of(visual);
+                (x, y) = (x + place.0, y + place.1);
+                if *is_cut && index != 0 && visual.clip_to_bounds() {
+                    clip = meet(clip, [x, y, x + visual.bounds().width, y + visual.bounds().height]);
+                }
+            }
+            self.paint(adorner, (x, y), clip, picture);
+        }
     }
 
     fn fill(&mut self, tile: &Tile, pieces: u32) {
@@ -440,7 +542,7 @@ impl Scene {
     fn parent(&self, index: u32, kind: Kind) -> Ref<Visual> {
         let count = kind.parents.min(self.all.len()) + 1;
         match index as usize % count {
-            0 => self.s.canvas.clone().upcast(),
+            0 => self.content.clone(),
             index => self.all[index - 1].clone().upcast(),
         }
     }
@@ -589,6 +691,8 @@ impl Scene {
                 tile.invalidate_visual();
             }
             Change::Invalidate(index) => self.at(index).invalidate_visual(),
+            Change::Ask(index) => drop(self.at(index).materialize_composition_visual()),
+            Change::Follow(adorner, adorned, cut) => self.follow(adorner, adorned, cut),
             Change::HitBefore(x, y) => {
                 let point = Point::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
                 self.s.renderer.hit_test(point, &self.s.root, None);
@@ -597,6 +701,8 @@ impl Scene {
             Change::Commit => {
                 Dispatcher::ui_thread().run_jobs(None);
                 self.s.compositor.commit();
+                // Where a batch waits for the render thread there was no pass.
+                self.look_at_adorned(|adorner| adorner.own_composition_visual().is_some_and(|own| own.is_shown_over_another()));
             }
             Change::Frame => return self.frame(kind),
         }
@@ -612,7 +718,8 @@ impl Scene {
 
     /// Paints `visual`, which is at `x`, `y` of the picture, and what is below it.
     fn paint(&self, visual: &Visual, (x, y): (f64, f64), clip: [f64; 4], picture: &mut Vec<u32>) {
-        if !visual.is_visible() {
+        // The adorners are painted last, each where the visual is that it follows.
+        if !visual.is_visible() || self.layer.as_ref().is_some_and(|layer| std::ptr::eq(&**layer, visual)) {
             return;
         }
         let (bounds, place) = (visual.bounds(), Self::place_of(visual));
@@ -823,9 +930,11 @@ impl Scene {
         self.s.run_jobs();
         // What was changed while a batch waited for the render thread is in the frame after.
         self.s.run_jobs();
+        self.look_at_adorned(|_| true);
         let entries = self.show()?;
         let mut painted = vec![0; self.picture.len()];
         self.paint(&self.s.root, (0.0, 0.0), ALL, &mut painted);
+        self.paint_adorners(&mut painted);
         if let Some(at) = (0..painted.len()).find(|&at| painted[at] != self.picture[at]) {
             let count = (0..painted.len()).filter(|&at| painted[at] != self.picture[at]).count();
             let mut tree = String::new();
@@ -841,7 +950,8 @@ impl Scene {
                 painted[at]
             ));
         }
-        for number in 0..if kind.round { 0 } else { 12 } {
+        // What is below the point is asked of the tree itself.
+        for number in 0..if kind.round || kind.adorners != 0 { 0 } else { 12 } {
             let point = Point::new(f64::from(number * 37 % SIDE) + 0.5, f64::from(number * 61 % SIDE) + 0.5);
             let mut hits = Vec::new();
             self.hit(&self.s.root, (0.0, 0.0), [f64::NEG_INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::INFINITY], point, &mut hits);
@@ -905,6 +1015,8 @@ fn history(kind: Kind, random: &mut Dice, frames: usize) -> Vec<Change> {
                 21 => Change::Reparent(a, b, c, d),
                 22 => Change::Replace(a, b),
                 23 if kind.z_index => Change::ZIndex(a, random.below(3) as i32 - 1),
+                23 if kind.layers != 0 && !kind.moves => Change::Ask(a),
+                25 if kind.adorners != 0 => Change::Follow(a, b, c),
                 24 if kind.layers != 0 => Change::Opacity(a),
                 26 if kind.layers != 0 => Change::Translate(a, random.below(9) as i32 - 4, random.below(3) as i32 * 7),
                 27 if kind.round => Change::Round(a),
@@ -979,25 +1091,25 @@ fn assert_histories(kind: Kind, histories: u64, frames: usize) -> usize {
 /// Drawings alone, few enough to be items of one composition visual.
 #[test]
 fn drawings_in_any_history_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 14, parents: 6, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false, kept: false }, 150, 40);
+    assert_histories(Kind { visuals: 14, parents: 6, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false, kept: false, adorners: 0 }, 150, 40);
 }
 
 /// More drawings than a block of the hit tests and a range of the render thread have, with Z indexes.
 #[test]
 fn many_drawings_in_any_history_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: false, z_index: true, round: false, moves: false, placed: false, kept: false }, 25, 40);
+    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: false, z_index: true, round: false, moves: false, placed: false, kept: false, adorners: 0 }, 25, 40);
 }
 
 /// A frame drawn in a rectangle for each place that changed: nothing of the others is drawn over itself, and nothing that changed is left out.
 #[test]
 fn drawings_in_any_history_are_shown_where_only_what_changed_is_drawn() {
-    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: true, z_index: true, round: false, moves: false, placed: false, kept: false }, 25, 40);
+    assert_histories(Kind { visuals: 170, parents: 12, layers: 0, apart: true, free: true, z_index: true, round: false, moves: false, placed: false, kept: false, adorners: 0 }, 25, 40);
 }
 
 /// The same with composition visuals between the drawings.
 #[test]
 fn composition_visuals_in_any_history_are_shown_where_only_what_changed_is_drawn() {
-    assert_histories(Kind { visuals: 60, parents: 15, layers: 7, apart: true, free: true, z_index: true, round: false, moves: false, placed: false, kept: false }, 50, 40);
+    assert_histories(Kind { visuals: 60, parents: 15, layers: 7, apart: true, free: true, z_index: true, round: false, moves: false, placed: false, kept: false, adorners: 0 }, 50, 40);
 }
 
 /// Composition visuals that move by whole pixels, with others over them, behind them, in them and beside them that change: the layer moves their
@@ -1005,7 +1117,7 @@ fn composition_visuals_in_any_history_are_shown_where_only_what_changed_is_drawn
 #[test]
 fn moved_pixels_in_any_history_show_what_a_drawing_of_all_shows() {
     for free in [true, false] {
-        let kind = Kind { visuals: 60, parents: 15, layers: 4, apart: true, free, z_index: true, round: false, moves: true, placed: false, kept: false };
+        let kind = Kind { visuals: 60, parents: 15, layers: 4, apart: true, free, z_index: true, round: false, moves: true, placed: false, kept: false, adorners: 0 };
         let moved = assert_histories(kind, 60, 40);
         assert!(moved > 100, "pixels were moved {moved} times only");
     }
@@ -1014,7 +1126,7 @@ fn moved_pixels_in_any_history_show_what_a_drawing_of_all_shows() {
 /// The same with few visuals, that move often and seldom have another one in their place.
 #[test]
 fn moved_pixels_of_few_visuals_in_any_history_show_what_a_drawing_of_all_shows() {
-    let kind = Kind { visuals: 8, parents: 4, layers: 2, apart: true, free: true, z_index: false, round: false, moves: true, placed: false, kept: false };
+    let kind = Kind { visuals: 8, parents: 4, layers: 2, apart: true, free: true, z_index: false, round: false, moves: true, placed: false, kept: false, adorners: 0 };
     let moved = assert_histories(kind, 200, 40);
     assert!(moved > 500, "pixels were moved {moved} times only");
 }
@@ -1023,7 +1135,7 @@ fn moved_pixels_of_few_visuals_in_any_history_show_what_a_drawing_of_all_shows()
 #[test]
 fn what_an_application_draws_by_its_place_is_right_in_moved_pixels() {
     for (visuals, parents, layers) in [(60, 15, 4), (8, 4, 2)] {
-        let kind = Kind { visuals, parents, layers, apart: true, free: true, z_index: false, round: false, moves: true, placed: true, kept: false };
+        let kind = Kind { visuals, parents, layers, apart: true, free: true, z_index: false, round: false, moves: true, placed: true, kept: false, adorners: 0 };
         let moved = assert_histories(kind, 100, 40);
         assert!(moved > 50, "pixels were moved {moved} times only");
     }
@@ -1035,7 +1147,7 @@ fn what_an_application_draws_by_its_place_is_right_in_moved_pixels() {
 fn visuals_kept_in_surfaces_in_any_history_show_what_a_drawing_of_all_shows() {
     for (visuals, parents, layers) in [(60, 15, 4), (24, 9, 2)] {
         for (free, moves) in [(true, false), (false, false), (true, true)] {
-            let kind = Kind { visuals, parents, layers, apart: true, free, z_index: true, round: false, moves, placed: false, kept: true };
+            let kind = Kind { visuals, parents, layers, apart: true, free, z_index: true, round: false, moves, placed: false, kept: true, adorners: 0 };
             let kept = assert_histories(kind, 60, 40);
             assert!(kept > 500, "{kind:?}: visuals were drawn from surfaces {kept} times only");
         }
@@ -1047,7 +1159,7 @@ fn visuals_kept_in_surfaces_in_any_history_show_what_a_drawing_of_all_shows() {
 fn what_an_application_draws_beside_visuals_kept_in_surfaces_shows_its_place_in_any_history() {
     for (visuals, parents, layers) in [(60, 15, 4), (24, 9, 2)] {
         for moves in [false, true] {
-            let kind = Kind { visuals, parents, layers, apart: true, free: true, z_index: true, round: false, moves, placed: true, kept: true };
+            let kind = Kind { visuals, parents, layers, apart: true, free: true, z_index: true, round: false, moves, placed: true, kept: true, adorners: 0 };
             let kept = assert_histories(kind, 60, 40);
             assert!(kept > 100, "{kind:?}: visuals were drawn from surfaces {kept} times only");
         }
@@ -1057,25 +1169,56 @@ fn what_an_application_draws_beside_visuals_kept_in_surfaces_shows_its_place_in_
 /// So many children that a visual with them has a composition visual for their number, and more in a clip than its item cuts.
 #[test]
 fn many_children_in_any_history_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 130, parents: 2, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false, kept: false }, 25, 40);
+    assert_histories(Kind { visuals: 130, parents: 2, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false, kept: false, adorners: 0 }, 25, 40);
+}
+
+/// So many composition visuals below a few visuals that these have an index of them for the hit tests, wherever one of them comes, leaves or goes: with
+/// surfaces of their own, and without.
+#[test]
+fn many_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are() {
+    for kept in [false, true] {
+        assert_histories(Kind { visuals: 110, parents: 2, layers: 1, apart: true, free: true, z_index: true, round: false, moves: false, placed: false, kept, adorners: 0 }, 25, 40);
+    }
+}
+
+/// Many children of a few visuals, some of which have a composition visual or get one of their own later, with one or without one below them: what comes, leaves
+/// or shows something else is listed again by itself, between drawings and composition visuals that stay (docs/porting/desktop-performance.md, section 9.r8-frame-17).
+#[test]
+fn many_children_that_get_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are() {
+    for (visuals, parents, layers) in [(150, 2, 3), (180, 12, 8), (24, 9, 9)] {
+        let kind = Kind { visuals, parents, layers, apart: true, free: true, z_index: false, round: false, moves: false, placed: false, kept: false, adorners: 0 };
+        assert_histories(kind, 40, 40);
+    }
+}
+
+/// Adorners over visuals that have a composition visual or none, get one, move, are clipped by others, leave and come back: each is where its visual is, and cut by what cuts
+/// that one (docs/porting/desktop-performance.md, section 9.r8-frame-15).
+#[test]
+fn adorners_in_any_history_are_where_the_visuals_are_that_they_follow() {
+    for (visuals, parents, layers) in [(60, 15, 7), (24, 9, 3), (14, 6, 0)] {
+        for (moves, kept) in [(false, false), (true, false), (false, true)] {
+            let kind = Kind { visuals, parents, layers, apart: true, free: true, z_index: false, round: false, moves, placed: false, kept, adorners: 4 };
+            assert_histories(kind, 40, 40);
+        }
+    }
 }
 
 /// Composition visuals between the drawings.
 #[test]
 fn composition_visuals_between_drawings_are_shown_and_hit_as_the_visuals_are() {
-    assert_histories(Kind { visuals: 24, parents: 9, layers: 9, apart: true, free: false, z_index: true, round: false, moves: false, placed: false, kept: false }, 100, 40);
+    assert_histories(Kind { visuals: 24, parents: 9, layers: 9, apart: true, free: false, z_index: true, round: false, moves: false, placed: false, kept: false, adorners: 0 }, 100, 40);
 }
 
 /// Clips with corners, inside one another.
 #[test]
 fn clips_with_corners_in_any_history_cut_what_the_visuals_do() {
-    assert_histories(Kind { visuals: 18, parents: 9, layers: 0, apart: false, free: false, z_index: false, round: true, moves: false, placed: false, kept: false }, 80, 40);
+    assert_histories(Kind { visuals: 18, parents: 9, layers: 0, apart: false, free: false, z_index: false, round: true, moves: false, placed: false, kept: false, adorners: 0 }, 80, 40);
 }
 
 /// Drawings whose commands become longer than any block a recording is kept in (`MAX_SLICE_BYTES`), after some that are in one, and shorter again.
 #[test]
 fn drawings_that_grow_past_a_block_and_back_are_shown() {
-    let kind = Kind { visuals: 3, parents: 1, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false, kept: false };
+    let kind = Kind { visuals: 3, parents: 1, layers: 0, apart: false, free: false, z_index: false, round: false, moves: false, placed: false, kept: false, adorners: 0 };
     let changes: Vec<Change> = [1, 60, 1, 30, 45, 2, 80].into_iter().flat_map(|pieces| [0, 1, 2].map(|visual| Change::Fill(visual, pieces)).into_iter().chain([Change::Frame])).collect();
     if let Err(error) = run(kind, 1, &changes) {
         panic!("{error}");

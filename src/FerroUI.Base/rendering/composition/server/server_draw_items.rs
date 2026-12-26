@@ -51,6 +51,18 @@ const RANGE: usize = 64;
 /// 60,000 items is 15 questions where nothing changed and nothing is drawn, not 900.
 const BLOCK: usize = 64;
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many ranges of items the render walk looked through for what is to be drawn.
+    static RANGES_DRAWN: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many ranges of items the render walk looked through since the last call.
+#[cfg(test)]
+pub(crate) fn take_item_ranges_drawn() -> usize {
+    RANGES_DRAWN.with(|ranges| ranges.replace(0))
+}
+
 /// What is kept of a range of [`RANGE`] items, and of a block of [`BLOCK`] ranges.
 #[derive(Clone, Copy)]
 struct ItemRange {
@@ -636,17 +648,12 @@ impl ServerDrawItems {
         let ChangedItems { positions_before, replaced, runs } = changed;
         let positions_before = positions_before.as_deref().unwrap_or(&positions);
         // The child visuals that stay in the order they had have the same places in it before and now; only these are looked at.
+        let numbers = |place: usize| children.map_or((place as u32, place as u32), |children| children.numbers(place));
         let position = |positions: &[u32], child: u32| positions.get(child as usize).copied().unwrap_or(u32::MAX);
-        let in_order = children.map(|children| -> (Vec<u32>, Vec<u32>) {
-            let numbers = (0..children.count()).map(|place| children.numbers(place));
-            numbers.map(|(before, now)| (position(positions_before, before), position(&positions, now))).unzip()
-        });
-        let (before, now) = match &in_order {
-            Some((before, now)) => (before.as_slice(), now.as_slice()),
-            None => (positions_before, positions.as_slice()),
-        };
-        let number = |place: usize| children.map_or(place as u32, |children| children.numbers(place).1);
-        let children = before.len().max(now.len());
+        let was_at = |place: usize| position(positions_before, numbers(place).0);
+        let is_at = |place: usize| position(&positions, numbers(place).1);
+        let number = |place: usize| numbers(place).1;
+        let children = children.map_or(positions_before.len().max(positions.len()), ChildOrder::count);
         if children == 0 {
             return;
         }
@@ -675,20 +682,31 @@ impl ServerDrawItems {
         let end = replaced.start + count;
         let (len_before, len) = (items.len() + replaced.len() - count, items.len());
         let mut is_few = (0..children).all(|child| {
-            let was = before.get(child).map_or(len_before, |position| (*position as usize).min(len_before));
-            let is = now.get(child).map_or(len, |position| (*position as usize).min(len));
+            let (was, is) = ((was_at(child) as usize).min(len_before), (is_at(child) as usize).min(len));
             let (first, other) = (was.min(replaced.start), is.min(replaced.start));
             let (last, other_last) = (was.max(replaced.end) - replaced.end + end, is.max(end));
+            if first == other && last == other_last {
+                return true;
+            }
             pass(child..child + 1, &items[first.min(other)..first.max(other)])
                 && pass(child..child + 1, &items[last.min(other_last)..last.max(other_last)])
         });
         // The items of the range that stay.
-        let children_before =
-            |positions: &[u32], index: usize| positions.partition_point(|position| *position as usize <= index);
+        let children_before = |position: &dyn Fn(usize) -> u32, index: usize| {
+            let (mut first, mut end) = (0, children);
+            while first < end {
+                let middle = first.midpoint(end);
+                match position(middle) as usize <= index {
+                    true => first = middle + 1,
+                    false => end = middle,
+                }
+            }
+            first
+        };
         let mut at = replaced.start;
         for run in &runs {
             for (index, was) in (at..).zip(run.kept().unwrap_or_default()) {
-                let (was, is) = (children_before(before, was), children_before(now, index));
+                let (was, is) = (children_before(&was_at, was), children_before(&is_at, index));
                 is_few = is_few && pass(was.min(is)..was.max(is), &items[index..=index]);
             }
             at += run.len();
@@ -889,9 +907,14 @@ impl ServerDrawItems {
 
     /// The items painted just before the child visual `child`: after the child before it.
     pub(super) fn range_before_child(&self, child: usize) -> Range<usize> {
+        self.range_before_children(child..child + 1)
+    }
+
+    /// The items painted before the child visuals `children`, at least one, that follow each other: after the child before them.
+    pub(super) fn range_before_children(&self, children: Range<usize>) -> Range<usize> {
         let count = self.count();
-        let end = self.position(child, count);
-        let start = if child == 0 { 0 } else { self.position(child - 1, count).min(end) };
+        let end = self.position(children.end - 1, count);
+        let start = if children.start == 0 { 0 } else { self.position(children.start - 1, count).min(end) };
         start..end
     }
 
@@ -916,6 +939,8 @@ impl ServerDrawItems {
         places: Option<InPlaces<'_>>,
         mut batch_accumulator: Option<&mut super::PrimitiveBatchAccumulator>,
     ) -> (bool, u32, u32) {
+        #[cfg(test)]
+        RANGES_DRAWN.with(|ranges| ranges.set(ranges.get() + 1));
         let items = self.items.borrow();
         let meets = |bounds: LtrbRect| {
             if near.is_some_and(|near| !near.intersects(bounds)) {

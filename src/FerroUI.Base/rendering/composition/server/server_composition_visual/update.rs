@@ -6,6 +6,18 @@ use crate::rendering::composition::server::{CompositorPools, IDirtyRectCollector
 use crate::Matrix;
 use std::rc::Rc;
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many trees the update pass walked.
+    static UPDATE_WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many trees the update pass walked since the last call.
+#[cfg(test)]
+pub(crate) fn take_update_walks() -> usize {
+    UPDATE_WALKS.with(|walks| walks.replace(0))
+}
+
 struct UpdateContext<'a> {
     context: TreeWalkContext,
     dirty_region: Rc<dyn IDirtyRectCollector>,
@@ -335,10 +347,12 @@ impl IServerTreeVisitor for UpdateContext<'_> {
         // The child visuals that passed each other (not from upstream; section 9.r8-frame-2): what both of the two cover.
         if node.take_children_passed() {
             let is_everywhere = node.is_among_backdrops();
-            for (one, other) in node.children().map(|children| children.take_passed()).unwrap_or_default() {
-                // Where one of them came or moved it is drawn again itself, and one that left has no bounds here.
-                let bounds = [one, other].map(|visual| visual.upgrade()?.transformed_sub_tree_bounds());
-                if let [Some(one), Some(other)] = bounds {
+            // Where one of two came or moved it is drawn again itself, and one that left has no bounds here.
+            let (children, passed) = node.children().map(|children| (children.list(), children.take_passed())).unwrap_or_default();
+            let bounds = |child: u32| children[child as usize].transformed_sub_tree_bounds();
+            for pairs in passed.chunk_by(|a, b| a.0 == b.0) {
+                let Some(one) = bounds(pairs[0].0) else { continue };
+                for other in pairs.iter().filter_map(|pair| bounds(pair.1)) {
                     // One that paints what is behind it reads that beyond its bounds.
                     self.add_to_dirty_region(if is_everywhere { Some(one.union(other)) } else { one.intersect_or_null(other) });
                 }
@@ -384,7 +398,10 @@ impl IServerTreeVisitor for UpdateContext<'_> {
 
 impl ServerCompositionVisual {
     pub fn update_root(self: &Rc<Self>, tracker: Rc<dyn IDirtyRectCollector>, transform: Matrix, clip: LtrbRect) {
-        self.update_root_with_moves(tracker, transform, clip, None);
+        // As at a child of a table: where nothing changed in the visual or below it, a visit changes nothing. That is most ticks.
+        if self.update_pass_comes_here() {
+            self.update_root_with_moves(tracker, transform, clip, None);
+        }
     }
 
     /// The update pass, which finds the visuals whose pixels can be moved among those of `moves`.
@@ -396,6 +413,8 @@ impl ServerCompositionVisual {
         moves: Option<&Moves>,
     ) {
         let Some(compositor) = self.compositor() else { return };
+        #[cfg(test)]
+        UPDATE_WALKS.with(|walks| walks.set(walks.get() + 1));
         let pools = compositor.pools();
         if let Some(moves) = moves {
             moves.begin_pass(clip);

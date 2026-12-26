@@ -913,6 +913,8 @@ impl Compositor {
                     self.write_pending_creations(&mut writer);
                     writer.write_server_object(Some(server_object));
                     object.serialize_changes(self, &mut writer);
+                    #[cfg(test)]
+                    WRITTEN_FOR_TESTS.with_borrow_mut(|written| written.push(server_object));
                     if cfg!(debug_assertions) {
                         writer.write(super::server::OBJECT_END_MAGIC);
                         writer.write_marker(BatchMarker::ObjectEnd);
@@ -1836,6 +1838,12 @@ impl<T: Send + 'static> std::future::Future for ServerJobResult<T> {
         }
         std::task::Poll::Pending
     }
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// The objects that were written into batches, in their order.
+    pub(crate) static WRITTEN_FOR_TESTS: std::cell::RefCell<Vec<ServerObjectId>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 #[cfg(test)]

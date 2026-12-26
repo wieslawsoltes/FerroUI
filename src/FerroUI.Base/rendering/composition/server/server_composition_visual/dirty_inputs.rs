@@ -2,7 +2,6 @@ use super::ServerCompositionVisual;
 use crate::platform::LtrbRect;
 use crate::rendering::composition::generated::{CompositionVisualChangedFields as F, ServerCompositionVisualProps as P};
 use crate::rendering::composition::server::CompositionProperty;
-use std::rc::Rc;
 
 const COMPOSITION_FIELDS_MASK: F = F::OPACITY
     .union(F::OPACITY_ANIMATED)
@@ -296,11 +295,11 @@ impl ServerCompositionVisual {
         self.enqueue_own_properties_recompute();
     }
 
-    /// The two of each of `pairs`, by their numbers in `children`, are painted in the other order than before. The update pass, which knows where each is,
-    /// adds what both of them cover to the dirty region.
-    pub(crate) fn children_passed(&self, children: &[Rc<ServerCompositionVisual>], pairs: &[(u32, u32)]) {
+    /// The two child visuals of each of `pairs`, by their numbers in the list that was just read, are painted in the other order than before. The update pass,
+    /// which knows where each is, adds what both of them cover to the dirty region.
+    pub(crate) fn children_passed(&self, pairs: Vec<(u32, u32)>) {
         let Some(collection) = self.children().filter(|_| !pairs.is_empty()) else { return };
-        collection.note_passed(pairs.iter().map(|(one, other)| (children[*one as usize].weak(), children[*other as usize].weak())));
+        collection.note_passed(pairs);
         self.draw_item_flags.set(self.draw_item_flags.get() | CHILDREN_PASSED);
         self.something_below_changed();
     }

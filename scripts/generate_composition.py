@@ -312,6 +312,7 @@ TYPES = {
         "CompositionBackfaceVisibility",
         ["crate::rendering::composition::CompositionBackfaceVisibility"],
     ),
+    "AdornedPlace": ("value", "AdornedPlace", ["crate::rendering::composition::AdornedPlace"]),
     "CompositionCompositeMode": (
         "value",
         "CompositionCompositeMode",
@@ -404,6 +405,9 @@ DEFAULTS = {
         "CompositionBitmapInterpolationMode.Linear",
     ): "CompositionBitmapInterpolationMode::Linear",
 }
+
+# The property types that the crate alone knows.
+HIDDEN_TYPES = {"AdornedPlace"}
 
 # The property types whose value has an expression variant form
 # (Generator.VariantPropertyTypes; matched on the schema spelling of the
@@ -729,6 +733,7 @@ class Generator:
             "BackfaceVisibility",
             "CompositeMode",
             "ParentForTransform",
+            "AdornedPlace",
         ),
     }
 
@@ -1190,6 +1195,11 @@ class Generator:
             )
             unit.emit("        }")
 
+    def hide(self, unit, prop):
+        # What only the crate knows is no part of the interface of the generated structures.
+        if prop.type in HIDDEN_TYPES:
+            unit.emit("    #[doc(hidden)]")
+
     def generate_client_property(self, unit, cl, prop):
         info = self.get_type_info(prop.type)
         hooks = cl.name + "Hooks"
@@ -1216,12 +1226,14 @@ class Generator:
 
         unit.emit()
         unit.emit("    /// " + doc)
+        self.hide(unit, prop)
         unit.emit("    pub fn %s(&self) -> %s {" % (accessor, info.client_type))
         unit.emit("        " + self.field_get(info, field))
         unit.emit("    }")
         self.generate_questions(unit, cl, prop, accessor, info.client_type, "ui")
         unit.emit()
         unit.emit("    /// Sets " + doc)
+        self.hide(unit, prop)
         unit.emit("    pub fn set_%s(&self, host: &dyn %s, value: %s) {" % (accessor, hooks, info.client_type))
         unit.emit("        let mut changed = false;")
         unit.emit("        let old_value = %s;" % self.field_get(info, field))
@@ -1295,6 +1307,7 @@ class Generator:
         if base_kind != "none" or cl.properties:
             raise SystemExit("list class %s: base classes and properties are not supported" % name)
         unit.use(
+            "std::ops::Range",
             "std::rc::Rc",
             COMPOSITION + "::ICompositionObject",
             COMPOSITION + "::ICompositionObjectHost",
@@ -1411,6 +1424,25 @@ class Generator:
         HOOKS::on_before_replace(host, &old, &value);
         self.list.set(host, index, value.clone());
         HOOKS::on_replace(host, &old, &value);
+    }
+
+    /// The index of an item that is the one at `from` or after it.
+    #[doc(hidden)]
+    pub fn index_from(&self, from: usize, item: &Rc<ITEM>) -> Option<usize> {
+        self.list.index_from(from, item)
+    }
+
+    /// The part of the list that is another one where the list is to be `items`, with what comes there. `None` where they are the items there are.
+    #[doc(hidden)]
+    pub fn what_differs(&self, items: impl IntoIterator<Item = Rc<ITEM>>) -> Option<(Range<usize>, Vec<Rc<ITEM>>)> {
+        self.list.what_differs(items)
+    }
+
+    /// Puts other items in place of ranges of the list, which are in its order and apart from one another, and returns those that were there. No hook hears
+    /// of it: the caller knows who comes and who leaves.
+    #[doc(hidden)]
+    pub fn replace_ranges(&self, HOST, edits: Vec<(Range<usize>, Vec<Rc<ITEM>>)>) -> Vec<Rc<ITEM>> {
+        self.list.replace_ranges(host, edits)
     }
 
     /// Writes the changes of the object: the list, then the base class.
@@ -1575,6 +1607,8 @@ class Generator:
         unit.emit()
         unit.emit("    /// Reads the changes of the object: the base class first, then the")
         unit.emit("    /// changed-fields mask and the changed members of this class.")
+        if cl.is_list:
+            unit.emit("    /// Returns the range of the list that is another one, and how many items are there now.")
         uses_host = base_kind in ("generated", "manual") or has_changed or cl.is_list
         uses_reader = uses_host
         uses_time = base_kind in ("generated", "manual") or any(p.animated for p in props)
@@ -1583,11 +1617,13 @@ class Generator:
         unit.emit("        %shost: &dyn %s," % ("" if uses_host else "_", hooks))
         unit.emit("        %sreader: &mut BatchStreamReader<'_>," % ("" if uses_reader else "_"))
         unit.emit("        %scommitted_at: Duration," % ("" if uses_time else "_"))
-        unit.emit("    ) {")
+        unit.emit("    ) -> Option<(Range<usize>, usize)> {" if cl.is_list else "    ) {")
         if needs_compositor:
             unit.emit("        let compositor = host.server_compositor();")
         if cl.is_list:
-            unit.emit("        self.list.deserialize_changes_core(reader, compositor.as_ref());")
+            if has_changed or base_kind in ("generated", "manual"):
+                raise SystemExit("list class %s: base classes and properties are not supported" % name)
+            unit.emit("        self.list.deserialize_changes_core(reader, compositor.as_ref())")
         if base_kind == "generated":
             unit.emit("        self.base.deserialize_changes_core(host, reader, committed_at);")
         elif base_kind == "manual":
@@ -1709,6 +1745,7 @@ class Generator:
         # static CompositionProperty registration
         unit.emit()
         unit.emit("    /// The composition property of `%s`." % prop.name)
+        self.hide(unit, prop)
         unit.emit("    pub const fn id_of_%s_property() -> &'static CompositionPropertyOf<%s> {" % (field, info.server_type))
         if field in self.rare:
             place = "rare_%s()/store_rare_%s(): %s" % (field, field, info.server_type)
@@ -1720,11 +1757,13 @@ class Generator:
 
         unit.emit()
         unit.emit("    /// `%s`%s." % (prop.name, " (animated)" if prop.animated else ""))
+        self.hide(unit, prop)
         unit.emit("    pub fn %s(&self) -> %s {" % (field, info.server_type))
         unit.emit("        " + self.field_get(info, field))
         unit.emit("    }")
         self.generate_questions(unit, cl, prop, field, info.server_type, "server")
         unit.emit()
+        self.hide(unit, prop)
         unit.emit("    pub fn set_%s(&self, host: &dyn %s, value: %s) {" % (field, hooks, info.server_type))
         if prop.animated:
             unit.emit("        " + self.field_set(info, field, "value"))

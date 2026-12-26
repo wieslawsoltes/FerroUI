@@ -27,6 +27,8 @@ mod winui_members;
 
 #[cfg(test)]
 pub(crate) use moves::move_all_visuals;
+#[cfg(test)]
+pub(crate) use update::take_update_walks;
 pub(crate) use moves::Moves;
 pub use readback::{ReadbackData, VisualReadback};
 pub use server_composition_visual_cache::{KeptSurfacePool, ServerCompositionVisualCache};
@@ -52,6 +54,7 @@ use crate::rendering::composition::generated::{
     ServerCompositionVisualProps,
 };
 use crate::rendering::composition::transport::BatchStreamReader;
+use crate::rendering::composition::AdornedPlace;
 use crate::utilities::OptionCell;
 use crate::{Matrix, Rect, Thickness, Vector, Vector3D};
 use std::any::{Any, TypeId};
@@ -565,6 +568,10 @@ impl ServerCompositionVisual {
         self.props.base().adorner_is_clipped()
     }
 
+    pub(super) fn adorned_place(&self) -> AdornedPlace {
+        self.props.base().adorned_place()
+    }
+
     pub fn opacity_mask_brush(&self) -> Option<Rc<dyn IBrush>> {
         self.props.base().opacity_mask_brush().map(|brush| brush.value)
     }
@@ -682,6 +689,10 @@ impl ServerCompositionVisualHooks for ServerCompositionVisual {
 
     fn on_adorned_visual_changed(&self) {
         self.on_adorned_visual_changed_core();
+    }
+
+    fn on_adorned_place_changed(&self) {
+        self.adorner_helper_enqueue_for_adorner_update();
     }
 
     fn on_cache_mode_changing(&self) {

@@ -363,11 +363,33 @@ pub(crate) enum CompositionEntry {
 }
 
 /// Items that take the place of a range of a list.
-pub(crate) struct ReplacedItems {
-    pub(crate) range: Range<usize>,
+struct ReplacedItems {
+    range: Range<usize>,
+    items: Vec<Rc<CompositionDrawItem>>,
+}
+
+/// What some neighbours of the visual tree show, in place of what they showed.
+#[derive(Default)]
+pub(crate) struct ReplacedEntries {
+    /// The items and the child visuals that were there: neighbours of both lists, painted between the ones before and those after both.
+    pub(crate) items_before: Range<usize>,
+    pub(crate) visuals_before: Range<usize>,
     pub(crate) items: Vec<Rc<CompositionDrawItem>>,
-    /// How many child visuals are painted before `items`.
-    pub(crate) children_before: usize,
+    pub(crate) visuals: Vec<Rc<CompositionVisual>>,
+    /// How many of `items` are painted before each of `visuals`.
+    pub(crate) positions: Vec<u32>,
+}
+
+impl ReplacedEntries {
+    /// Where the entries that were there are among the items and the child visuals together.
+    pub(crate) fn range(&self) -> Range<usize> {
+        self.items_before.start + self.visuals_before.start..self.items_before.end + self.visuals_before.end
+    }
+
+    /// Whether nothing comes in place of them.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.items.is_empty() && self.visuals.is_empty()
+    }
 }
 
 impl ReplacedItems {
@@ -396,6 +418,8 @@ pub(crate) struct NotedChanges {
     pub(crate) children: Vec<(WeakRef<Visual>, Option<usize>)>,
     /// The items whose visuals left, and where they are in the list.
     pub(crate) left: Vec<(Rc<CompositionDrawItem>, usize)>,
+    /// The child visuals whose visuals left, and their shadows.
+    pub(crate) left_visuals: Vec<Rc<CompositionVisual>>,
 }
 
 /// The items of a composition visual, and what the server was not told of them yet.
@@ -591,9 +615,19 @@ impl DrawItemList {
         self.note(|noted| noted.children.push((child.downgrade(), near)));
     }
 
+    /// Notes that the visual of `child`, a child visual of the one the list is of, left its tree.
+    pub(crate) fn note_left_visual(&self, child: &Rc<CompositionVisual>) {
+        self.note(|noted| noted.left_visuals.push(child.clone()));
+    }
+
     /// Notes that the visual of `item`, which is in the list, left its tree.
     pub(crate) fn note_left(&self, item: &Rc<CompositionDrawItem>) {
         self.note(|noted| noted.left.push((item.clone(), item.index.get() as usize)));
+    }
+
+    /// Where the item is that was noted last as one whose visual left.
+    pub(crate) fn last_that_left(&self) -> Option<usize> {
+        self.noted.with(|noted| noted?.left.last().map(|(_, index)| *index))
     }
 
     fn note(&self, add: impl FnOnce(&mut NotedChanges)) {
@@ -607,9 +641,9 @@ impl DrawItemList {
         self.noted.take()
     }
 
-    /// How many children are noted.
-    pub(crate) fn noted_children(&self) -> usize {
-        self.noted.with(|noted| noted.map_or(0, |noted| noted.children.len()))
+    /// How many children are noted, and how many child visuals that left.
+    pub(crate) fn noted_count(&self) -> (usize, usize) {
+        self.noted.with(|noted| noted.map_or((0, 0), |noted| (noted.children.len(), noted.left_visuals.len())))
     }
 
     /// How many child visuals are painted before the item at `index`.
@@ -626,31 +660,49 @@ impl DrawItemList {
         positions: Vec<u32>,
     ) -> bool {
         self.noted.set(None);
-        let changed = self.replace(holder, vec![ReplacedItems { range: 0..self.count(), items, children_before: 0 }]);
+        let changed = self.replace(holder, vec![ReplacedItems { range: 0..self.count(), items }]);
         self.set_child_positions(positions) || changed
     }
 
-    /// Has other items in ranges of the list of `holder`, which are in the order of the list and apart from one another, and leaves the rest of
-    /// it as it is. The child visuals are the ones they were, `children` of them. Returns whether the server has to be told.
-    pub(super) fn set_ranges(&self, holder: &CompositionVisual, edits: Vec<ReplacedItems>, children: usize) -> bool {
+    /// Has other entries in ranges of the list of `holder`, which are in the order of the list and apart from one another, and leaves the rest of
+    /// it as it is. The child visuals of `holder` are the caller's to replace. Returns whether the server has to be told.
+    pub(super) fn set_ranges(&self, holder: &CompositionVisual, edits: &mut [ReplacedEntries]) -> bool {
         let count = self.count();
-        let mut positions = self.child_positions.borrow().clone();
-        // One without an entry is after every item, which may be before some of the new ones.
-        positions.resize(children, count as u32);
-        let mut before = edits.iter().peekable();
-        let mut more = 0isize;
-        for (child, position) in positions.iter_mut().enumerate() {
-            while let Some(edit) = before.next_if(|edit| edit.children_before <= child) {
-                more += edit.items.len() as isize - edit.range.len() as isize;
+        let positions = {
+            let before = self.child_positions.borrow();
+            let mut positions = Vec::with_capacity(before.len() + edits.iter().map(|edit| edit.visuals.len()).sum::<usize>());
+            let (mut child, mut more) = (0, 0isize);
+            for edit in edits.iter() {
+                // One without an entry is after every item, which may be before some of the new ones.
+                let position = |child: usize| before.get(child).map_or(count, |position| *position as usize);
+                positions.extend((child..edit.visuals_before.start).map(|child| position(child).wrapping_add_signed(more) as u32));
+                let start = edit.items_before.start.wrapping_add_signed(more) as u32;
+                positions.extend(edit.positions.iter().map(|position| start + position));
+                more += edit.items.len() as isize - edit.items_before.len() as isize;
+                child = edit.visuals_before.end;
             }
-            *position = (*position as isize + more) as u32;
-        }
-        let changed = self.replace(holder, edits);
-        let count = self.count();
-        while positions.last().is_some_and(|position| *position as usize == count) {
-            positions.pop();
-        }
+            let rest = before.get(child..).unwrap_or_default();
+            positions.extend(rest.iter().map(|position| (*position as usize).wrapping_add_signed(more) as u32));
+            let now = count.wrapping_add_signed(more);
+            while positions.last().is_some_and(|position| *position as usize == now) {
+                positions.pop();
+            }
+            positions
+        };
+        let replaced = |edit: &mut ReplacedEntries| ReplacedItems { range: edit.items_before.clone(), items: std::mem::take(&mut edit.items) };
+        let changed = self.replace(holder, edits.iter_mut().map(replaced).collect());
         self.set_child_positions(positions) || changed
+    }
+
+    /// The child visual `child` leaves the visual of the list, and the others stay where they are. Returns whether the server has to be told.
+    pub(super) fn forget_child(&self, child: usize) -> bool {
+        let mut positions = self.child_positions.borrow_mut();
+        if child >= positions.len() {
+            return false;
+        }
+        positions.remove(child);
+        self.positions_changed.set(true);
+        true
     }
 
     fn set_child_positions(&self, positions: Vec<u32>) -> bool {

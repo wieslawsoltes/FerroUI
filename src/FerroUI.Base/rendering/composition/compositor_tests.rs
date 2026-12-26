@@ -26,6 +26,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
+mod child_list_tests;
 mod clip_shapes_tests;
 mod kept_surfaces_tests;
 mod left_out_tests;
@@ -4069,6 +4070,70 @@ fn what_is_under_a_new_composition_visual_is_hit_before_the_first_frame_with_it(
 }
 
 #[test]
+fn an_adorner_follows_a_visual_that_has_no_composition_visual() {
+    // As a window has them: the holder of the content and of the layer above it.
+    let s = CompositorCanvas::new();
+    let outer = TestBorder::new();
+    outer.set_bounds(Rect::new(100.0, 100.0, 200.0, 200.0));
+    let (control, child) = decorator_with_child();
+    outer.add(&control);
+    let layer = TestBorder::new();
+    layer.set_bounds(Rect::new(0.0, 0.0, 1000.0, 1000.0));
+    let adorner = TestBorder::filled(0.0, 0.0, 5.0, 5.0);
+    layer.add(&adorner);
+    s.canvas.add(&outer);
+    s.canvas.add(&layer);
+    s.run_jobs();
+    adorner.adorn(Some(&control), true);
+    s.run_jobs();
+    assert!(!control.has_composition_visual() && !outer.has_composition_visual());
+    let above = own_visual(&adorner);
+    let place = || {
+        let server = s.compositor.server().get::<ServerCompositionVisual>(above.server()).expect("the adorner is shown");
+        let transform = server.own_transform.get().expect("it follows the control");
+        (transform.m11, transform.m31, transform.m32)
+    };
+    assert_eq!((1.0, 130.0, 150.0), place());
+
+    // Where what is above the control moves, it is another place in the same composition visual.
+    outer.set_bounds(Rect::new(110.0, 120.0, 200.0, 200.0));
+    s.run_jobs();
+    assert_eq!((1.0, 140.0, 170.0), place());
+    s.assert_hit_test(155.0, 185.0, None, &[&child]);
+
+    // What is above it is given a composition visual, and nobody hears of that but the renderer.
+    outer.set_opacity(0.5);
+    s.run_jobs();
+    assert!(outer.has_composition_visual() && !control.has_composition_visual());
+    assert_eq!((1.0, 140.0, 170.0), place());
+    outer.set_opacity(1.0);
+
+    // Who asks for the adorned visual gets the composition visual of the control, with the offset and the parent the visual tree has, and the adorner is where
+    // it is moved to.
+    let asked = above.adorned_visual().expect("it follows the control");
+    assert!(Rc::ptr_eq(&own_visual(&control), &asked));
+    s.run_jobs();
+    assert_eq!(Vector3D::new(30.0, 50.0, 0.0), asked.offset());
+    assert!(Rc::ptr_eq(&composition_parent(&control), &own_visual(&outer)));
+    assert_eq!((1.0, 140.0, 170.0), place());
+    asked.set_offset(Vector3D::new(31.0, 52.0, 0.0));
+    s.run_jobs();
+    assert_eq!((1.0, 141.0, 172.0), place());
+
+    // Over a visual that left the tree nothing is shown.
+    outer.remove(&control);
+    s.run_jobs();
+    assert_eq!((0.0, 0.0, 0.0), place());
+    outer.add(&control);
+    s.run_jobs();
+    assert!(!control.has_composition_visual());
+    assert_eq!((1.0, 140.0, 170.0), place());
+    assert!(s.renderer.adorned_by(&adorner).is_some_and(|adorned| std::ptr::eq(&*adorned, &*control as &Visual)));
+    layer.remove(&adorner);
+    assert!(s.renderer.adorned_by(&adorner).is_none());
+}
+
+#[test]
 fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     let s = CompositorCanvas::new();
     let (control, child) = decorator_with_layer();
@@ -4942,6 +5007,108 @@ fn two_child_visuals_that_change_places_are_drawn_again() {
         s.assert_hit_test_first(45.0, 65.0, None, Some(top));
         assert_eq!(order.to_vec(), drawn(&log), "from {from} to {to}");
     }
+}
+
+/// Child visuals that changed places are drawn again where both of them are, though another list of them comes before the frame that shows it: what was
+/// noted of the first list has the numbers the child visuals had in it.
+#[test]
+fn child_visuals_that_changed_places_are_drawn_again_when_another_list_comes_before_the_frame() {
+    let s = CompositorCanvas::new();
+    let log = s.render_interface.log().clone();
+    let first = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    let second = TestBorder::layer(40.0, 60.0, 20.0, 10.0);
+    second.set_background(Some(Brushes::blue()));
+    s.canvas.add(&first);
+    s.canvas.add(&second);
+    s.run_jobs();
+    log.clear();
+    s.canvas.visual_children().move_item(0, 1);
+    Dispatcher::ui_thread().run_jobs(None);
+    s.compositor.commit();
+    let far = TestBorder::layer(400.0, 600.0, 20.0, 10.0);
+    far.set_background(Some(Brushes::green()));
+    s.canvas.visual_children().insert(0, far.upcast());
+    Dispatcher::ui_thread().run_jobs(None);
+    s.compositor.commit();
+    s.run_jobs();
+    assert_eq!(vec!["Green", "Blue", "Red"], drawn(&log));
+}
+
+/// Where a child visual goes to another place, the list of the children is sent and none of those that stay is, nor what is below them: as many objects
+/// for forty children as for four.
+#[test]
+fn child_visuals_that_stay_are_not_sent_again_when_another_one_goes_to_another_place() {
+    let written = |count: usize| {
+        let s = CompositorCanvas::new();
+        let layers: Vec<_> = (0..count).map(|_| TestBorder::layer(40.0, 60.0, 20.0, 10.0)).collect();
+        for layer in &layers {
+            layer.add(&TestBorder::layer(0.0, 0.0, 5.0, 5.0));
+            s.canvas.add(layer);
+        }
+        // With forty there is an index for the hit tests by now, which follows the order.
+        s.assert_hit_test_first(55.0, 65.0, None, layers.last());
+        super::compositor::WRITTEN_FOR_TESTS.take();
+        s.canvas.visual_children().move_item(0, count - 1);
+        s.run_jobs();
+        let written = super::compositor::WRITTEN_FOR_TESTS.take().len();
+        let shown = own_visual(&s.root).children().items();
+        let expected = layers[1..].iter().chain(&layers[..1]).map(|layer| layer.own_composition_visual().expect("a layer has one"));
+        assert_eq!(count, shown.len());
+        assert!(shown.iter().zip(expected).all(|(shown, expected)| Rc::ptr_eq(shown, &expected)));
+        s.assert_hit_test_first(55.0, 65.0, None, layers.first());
+        written
+    };
+    let few = written(4);
+    assert!((1..=2).contains(&few), "{few}");
+    assert_eq!(few, written(40));
+}
+
+/// Children that stay, come, leave and go to another place at once: each one that is in the list has the visual as its parent and is in its tree, and each
+/// other one is in none. One that comes from another visual is no longer in the list of that one.
+#[test]
+fn the_children_of_a_composition_visual_are_put_at_once() {
+    let s = CompositorCanvas::new();
+    let shown = s.canvas.composition_visual().expect("it has one");
+    let other = s.compositor.create_container_visual();
+    s.run_jobs();
+    let all: Vec<Rc<super::CompositionVisual>> = (0..48).map(|_| s.compositor.create_container_visual()).collect();
+    let mut seed = 5_u64;
+    let mut next = |below: usize| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % below
+    };
+    let mut now: Vec<Rc<super::CompositionVisual>> = Vec::new();
+    for round in 0..300 {
+        for _ in 0..1 + next(6) {
+            let child = all[next(all.len())].clone();
+            match now.iter().position(|one| Rc::ptr_eq(one, &child)) {
+                Some(at) if next(2) == 0 => drop(now.remove(at)),
+                Some(at) => {
+                    now.remove(at);
+                    now.insert(next(now.len() + 1), child);
+                }
+                None => {
+                    if child.parent().is_none() && next(2) == 0 {
+                        other.children().add(child.clone());
+                    }
+                    now.insert(next(now.len() + 1), child);
+                }
+            }
+        }
+        if next(20) == 0 {
+            now.clear();
+        }
+        shown.children().set_all(now.clone(), 0);
+        let items = shown.children().items();
+        assert!(items.len() == now.len() && items.iter().zip(&now).all(|(one, other)| Rc::ptr_eq(one, other)), "round {round}");
+        for child in &all {
+            let is_shown = now.iter().any(|one| Rc::ptr_eq(one, child));
+            assert_eq!(is_shown, child.parent().is_some_and(|parent| Rc::ptr_eq(&parent, &shown)), "round {round}");
+            assert_eq!(is_shown, child.root().is_some(), "round {round}");
+            assert!(!is_shown || !other.children().contains(child), "round {round}");
+        }
+    }
+    shown.children().set_all(Vec::new(), 0);
 }
 
 /// Of two visuals with composition visuals that change places, only what is where both of them are is drawn again.
@@ -6119,7 +6286,7 @@ fn composition_work_of_children_that_come_and_leave_is_theirs() {
     for (index, (tile, item)) in tiles.iter().zip(&items).enumerate().filter(|(index, _)| ![3, 9].contains(index)) {
         assert!(Rc::ptr_eq(item, &item_of(tile)), "the item of the tile {index} is another one");
     }
-    // One that gets a composition visual is an entry of another kind: all is listed.
+    // One that gets a composition visual is an entry of another kind.
     tiles[100].composition_visual().expect("in a tree");
     s.run_jobs();
     assert_shows_what_is_below(&s, &panel);
@@ -6131,6 +6298,89 @@ fn composition_work_of_children_that_come_and_leave_is_theirs() {
         children.add(tile(302).upcast());
         children.insert(0, tile(303).upcast());
     }) <= 4);
+}
+
+/// One of 100 children that gets a composition visual of its own, or leaves with it and comes back, is the only one that is listed and that the render thread
+/// is told of; so it is where one below it gets it, where the others have one too, and for its shadow (section 9.r8-frame-17, not from upstream).
+#[test]
+fn composition_work_of_a_child_that_gets_a_visual_of_its_own_is_its_own() {
+    use super::transport::ITEMS_WRITTEN_FOR_TESTS;
+    use crate::visual::LISTED_FOR_TESTS;
+
+    const CHILDREN: usize = 100;
+    let s = CompositorCanvas::new();
+    let panel = TestBorder::new();
+    panel.set_bounds(Rect::new(0.0, 0.0, 400.0, 100.0));
+    // Rows, with something to focus in each of them.
+    let part = |index: usize| TestBorder::filled((index % 10) as f64 * 2.0, 1.0, 1.0, 1.0);
+    let rows: Vec<_> = (0..CHILDREN).map(|index| TestBorder::filled((index % 20) as f64 * 20.0, (index / 20) as f64 * 10.0, 18.0, 8.0)).collect();
+    let parts: Vec<_> = rows.iter().enumerate().map(|(index, row)| {
+        let parts = [part(index), part(index + 1)];
+        parts.iter().for_each(|part| row.add(part));
+        parts
+    }).collect();
+    let children = panel.visual_children();
+    children.add_range(rows.iter().map(|row| row.clone().upcast()));
+    s.canvas.add(&panel);
+    s.run_jobs();
+    // The panel shows them.
+    own(&panel);
+    s.run_jobs();
+
+    // How many visuals are looked at to list what changed, and how many child visuals the render thread is told.
+    fn own(visual: &Visual) -> Rc<super::CompositionVisual> {
+        (*visual.composition_visual().expect("in a tree")).clone()
+    }
+    let of_change = |change: &dyn Fn()| {
+        LISTED_FOR_TESTS.set(0);
+        ITEMS_WRITTEN_FOR_TESTS.set(0);
+        change();
+        s.run_jobs();
+        let work = (LISTED_FOR_TESTS.get(), ITEMS_WRITTEN_FOR_TESTS.get());
+        assert_shows_what_is_below(&s, &panel);
+        work
+    };
+    let is_few = |work: (usize, usize)| assert!(work.0 <= 6 && work.1 <= 2, "{work:?}");
+    // The render thread is told of one range of the list: from where a child was to where it is.
+    let is_from_here_to_there = |work: (usize, usize)| assert!(work.0 <= 6 && work.1 <= 8, "{work:?}");
+    let leave = |row: usize| assert!(children.remove(&rows[row].clone().upcast()));
+    let come = |row: usize, at: usize| children.insert(at, rows[row].clone().upcast());
+
+    // The first one of all, and then others before, after and beside it.
+    for row in [50, 0, 99, 51, 49, 20] {
+        is_few(of_change(&|| drop(own(&rows[row]))));
+    }
+    // One below a child, and then the other one.
+    for part in [&parts[30][1], &parts[30][0], &parts[31][0], &parts[98][1]] {
+        is_few(of_change(&|| drop(own(part))));
+    }
+    // They leave with it and come back: where they were, somewhere else, and in one frame.
+    for (row, at) in [(50, 50), (0, 0), (99, 99), (30, 30), (51, 7), (20, 80)] {
+        is_few(of_change(&|| leave(row)));
+        is_few(of_change(&|| come(row, at)));
+    }
+    is_from_here_to_there(of_change(&|| {
+        leave(49);
+        come(49, 3);
+    }));
+    is_from_here_to_there(of_change(&|| {
+        leave(31);
+        come(31, 60);
+    }));
+    // One that gets it and leaves before a frame, with what it drew.
+    is_few(of_change(&|| {
+        own(&rows[70]);
+        leave(70);
+    }));
+    is_few(of_change(&|| come(70, 70)));
+
+    // All of them have one.
+    rows.iter().for_each(|row| drop(own(row)));
+    s.run_jobs();
+    for (row, at) in [(50, 50), (0, 99), (99, 1), (30, 30)] {
+        is_few(of_change(&|| leave(row)));
+        is_few(of_change(&|| come(row, at)));
+    }
 }
 
 /// A hidden visual lets go of a drawing that holds a brush, and the list it was in keeps what the others show (section 9.134).
@@ -6941,6 +7191,39 @@ fn a_hit_test_index_that_hears_the_written_children_finds_what_one_that_reads_ev
     }
 }
 
+/// An index reads its children at the revision that was read last. What was written since, and is not read yet, it hears of like all that comes after: from the
+/// list where another reader had it listed, and else by being told that the list does not know.
+#[test]
+fn an_index_that_is_made_between_a_write_and_its_reading_hears_of_the_write() {
+    for is_listed in [false, true] {
+        let s = CompositorCanvas::new();
+        let children: Vec<_> = (0..40).map(|i| TestBorder::layer(f64::from(i) * 20.0, 0.0, 15.0, 15.0)).collect();
+        children.iter().for_each(|child| s.canvas.add(child));
+        s.run_jobs();
+        let indices = s.compositor.readback();
+        indices.next_read();
+        let other = is_listed.then(|| indices.reader());
+
+        children[7].set_bounds(Rect::new(500.0, 500.0, 15.0, 15.0));
+        s.run_jobs();
+        assert!(indices.read_revision() < indices.last_completed_write(), "nobody has read it");
+        let holder = own_visual(&children[0]).parent().expect("the composition visual of the root");
+        let mut tree = CompositionHitTestAabbTree::new(holder.children().clone());
+
+        indices.next_read();
+        let revision = indices.read_revision();
+        tree.hear_written(revision, indices);
+        let mut find = |x: f64, y: f64| {
+            let mut found = Vec::new();
+            tree.query::<PointCompositionHitTester>(&Point::new(x, y), &mut found, revision);
+            found
+        };
+        assert!(find(145.0, 5.0).is_empty(), "listed: {is_listed}");
+        assert!(find(505.0, 505.0).iter().any(|found| Rc::ptr_eq(found, &own_visual(&children[7]))), "listed: {is_listed}");
+        drop(other);
+    }
+}
+
 #[test]
 fn a_child_that_changes_among_many_does_not_have_the_index_read_the_other_children() {
     let s = CompositorCanvas::new();
@@ -6954,11 +7237,10 @@ fn a_child_that_changes_among_many_does_not_have_the_index_read_the_other_childr
     let holder = own_visual(&children[0]).parent().expect("the composition visual of the root");
     let walks = || holder.hit_test_children.borrow().as_ref().map_or(0, |tree| tree.bucket_walks);
 
-    // The first frame wrote every child, more than a pass is listed with: every bucket is read
-    // once, by the hit tests that come to it.
+    // The first hit test makes the index of what every child says: no bucket is read after that.
     s.assert_hit_test(5.0, 5.0, None, &[&children[0]]);
     let read_once = walks();
-    assert_eq!(2_000_usize.div_ceil(32), read_once);
+    assert_eq!(0, read_once);
 
     for frame in 0..20 {
         let moved = &children[(frame * 97) % 2_000];
@@ -6970,6 +7252,74 @@ fn a_child_that_changes_among_many_does_not_have_the_index_read_the_other_childr
         assert_eq!(Some(children[1_999].clone().upcast()), last);
         assert_eq!(read_once, walks(), "frame {frame}");
     }
+}
+
+#[test]
+fn the_list_of_written_readbacks_is_as_long_as_what_was_not_heard_of() {
+    // However many frames there were: 20 children that move in each of 400 frames are 8 000 entries. With 40 children there is an index that hears of them, with 20 there is none.
+    for (count, rooms) in [(20, 0..1), (40, 20..129)] {
+        list_of_moving_children(count, rooms);
+    }
+}
+
+fn list_of_moving_children(count: i32, rooms: std::ops::Range<usize>) {
+    let s = CompositorCanvas::new();
+    let mut children = Vec::new();
+    for i in 0..count {
+        let child = TestBorder::layer(f64::from(i) * 40.0, 10.0, 30.0, 30.0);
+        s.canvas.add(&child);
+        children.push(child);
+    }
+    s.run_jobs();
+    for frame in 0..400 {
+        let top = f64::from(frame % 50) * 10.0;
+        children.iter().zip(0..20).for_each(|(child, i)| child.set_bounds(Rect::new(f64::from(i) * 40.0, top, 30.0, 30.0)));
+        s.run_jobs();
+        s.assert_hit_test(45.0, top + 5.0, None, &[&children[1]]);
+    }
+    let room = s.compositor.server().readback().room_of_written();
+    assert!(rooms.contains(&room), "{count} children: room for {room} entries");
+}
+
+#[test]
+fn a_reader_that_sleeps_through_many_frames_misses_no_readback() {
+    let s = CompositorCanvas::new();
+    let mut children = Vec::new();
+    for i in 0..100 {
+        let child = TestBorder::layer((i % 10) as f64 * 20.0, (i / 10) as f64 * 25.0, 18.0, 23.0);
+        s.canvas.add(&child);
+        children.push(child);
+    }
+    s.run_jobs();
+    s.assert_hit_test(145.0, 5.0, None, &[&children[7]]);
+    let holder = own_visual(&children[0]).parent().expect("the composition visual of the root");
+    let walks = || holder.hit_test_children.borrow().as_ref().map_or(0, |tree| tree.bucket_walks);
+    let (heard, read_once) = (s.compositor.server().readback().last_completed_write(), walks());
+
+    // One child moves, and others do in 600 frames after it, in which nobody asks what is where.
+    children[7].set_bounds(Rect::new(900.0, 900.0, 18.0, 18.0));
+    s.run_jobs();
+    for frame in 0..600 {
+        let at = 20 + frame % 50;
+        children[at].set_bounds(Rect::new((at % 10) as f64 * 20.0, 500.0 + (frame / 50) as f64, 18.0, 1.0));
+        s.run_jobs();
+    }
+    // The move of the first has left the list, which says so: the reader reads the children, not the list.
+    let indices = s.compositor.server().readback();
+    let mut keys = Vec::new();
+    assert!(!indices.written_between(heard, indices.last_completed_write(), &mut keys) && keys.is_empty());
+    s.assert_hit_test(905.0, 905.0, None, &[&children[7]]);
+    s.assert_hit_test(145.0, 5.0, None, &[]);
+    s.assert_hit_test(185.0, 511.5, None, &[&children[69], &children[59], &children[49], &children[39], &children[29]]);
+    let read_again = walks();
+    assert!(read_again > read_once);
+
+    // Awake again, it hears of what moves from the list alone.
+    children[3].set_bounds(Rect::new(900.0, 100.0, 18.0, 18.0));
+    s.run_jobs();
+    s.assert_hit_test(905.0, 105.0, None, &[&children[3]]);
+    s.assert_hit_test(65.0, 5.0, None, &[]);
+    assert_eq!(read_again, walks());
 }
 
 #[test]
