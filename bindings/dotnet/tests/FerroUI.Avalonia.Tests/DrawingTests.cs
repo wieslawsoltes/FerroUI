@@ -200,6 +200,31 @@ internal static partial class Program
         second.Close();
     }
 
+    /// <summary>What a brush draws that draws a drawing or an element: where it lies, with the values of the brush, until it is given back.</summary>
+    private static void TestContentOfABrush()
+    {
+        static ISceneBrushContent? Of(TileBrush brush) => ((ISceneBrush)brush).CreateContent();
+        var turned = new RotateTransform(30);
+        var drawing = new GeometryDrawing { Geometry = new RectangleGeometry(new Rect(3, 4, 10, 20)), Brush = Brushes.Red };
+        var brush = new DrawingBrush(drawing) { Opacity = 0.5, Transform = turned, TransformOrigin = RelativePoint.TopLeft };
+        var content = Of(brush)!;
+        Assert(content.Brush == brush && content.Rect == new Rect(3, 4, 10, 20), $"It is of the brush, and as large as what is drawn: {content.Rect}");
+        Assert((content.Opacity, content.Transform, content.TransformOrigin, content.RelativeTransform) == (0.5, turned, RelativePoint.TopLeft, null), "It has the values of the brush");
+        (brush.Opacity, drawing.Geometry) = (1, new RectangleGeometry(new Rect(0, 0, 5, 5)));
+        Assert(content.Opacity == 1 && content.Rect == new Rect(3, 4, 10, 20), "It follows the brush, and stays the drawing that was recorded");
+        using (var later = Of(brush)) Assert(later!.Rect == new Rect(0, 0, 5, 5), $"A later one is another: {later.Rect}");
+        content.Dispose();
+        content.Dispose();
+        Assert(content.Brush == brush, "It is given back twice");
+        Assert(Of(new DrawingBrush()) is null && Of(new DrawingBrush(new DrawingGroup())) is null && Of(new VisualBrush()) is null, "Nothing to draw is no content");
+
+        var element = new Border { Width = 30, Height = 20, Background = Brushes.Blue };
+        element.Measure(Size.Infinity);
+        element.Arrange(new Rect(7, 8, 30, 20));
+        using var shown = Of(new VisualBrush(element));
+        Assert(shown!.Rect == new Rect(0, 0, 30, 20), $"An element is as large as it was laid out: {shown.Rect}");
+    }
+
     /// <summary>The values of a brush, a pen and a transform that nothing paints with yet are seen by whoever does later, and each change after that is, whoever comes when.</summary>
     private static void TestFirstValuesAreSeen()
     {

@@ -193,6 +193,7 @@ internal static partial class Program
         Run("161. What .NET Computes in Place of a Call Is What the Library Gives", TestComputed);
         Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
         Run("171. The First Values of a Brush Are Seen by Who Paints With It Later", TestFirstValuesAreSeen);
+        Run("172. What a Brush of a Drawing or an Element Draws", TestContentOfABrush);
         Run("173. What a Job Finds That Follows at Once", TestWhatAJobFinds);
 
         Console.WriteLine("========================================================================");

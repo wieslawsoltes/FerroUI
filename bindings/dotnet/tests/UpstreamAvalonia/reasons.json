@@ -257,8 +257,5 @@
     "FontFamilyTests.Should_Parse_FontFamily_With_BaseUri",
     "PixelSizeTests.Parse",
     "SelectorTests_PropertyEquals.PropertyEquals_Selector_Should_Have_Correct_String_Representation"
-  ],
-  "Open: the content of a brush that draws an element or a drawing (`ISceneBrush.CreateContent`) is not given to .NET.": [
-    "RelativeTransformBrushTests.Scene_Brush_Content_Carries_Relative_Transform"
   ]
 }
