@@ -76,9 +76,10 @@ pub struct UntypedBindingExpressionBase {
     value: OptionCell<BoxedValue>,
 }
 
-/// The state of an expression that few expressions have: the default value of the target
-/// property, read when the expression has no value; an error; and the adapter of an
-/// expression that is observed instead of bound. An expression without any of them, which
+/// The state of an expression that few expressions have: the unset value of a direct
+/// property, read when the expression has no value (that of a styled property is in one box
+/// for all); an error; and the adapter of an expression that is observed instead of bound.
+/// An expression without any of them, which
 /// is nearly every expression of a template, keeps one empty cell for the three.
 #[derive(Default)]
 struct RareState {
@@ -301,24 +302,24 @@ impl UntypedBindingExpressionBase {
     pub fn get_value_or_default(&self) -> Option<BoxedValue> {
         let result = self.get_value();
         if is_unset(&result) {
-            self.get_cached_default_value()
+            self.default_value()
         } else {
             result
         }
     }
 
-    fn get_cached_default_value(&self) -> Option<BoxedValue> {
+    /// The unset value of a direct property, the default value of a styled property.
+    fn default_value(&self) -> Option<BoxedValue> {
         if let Some(value) = self.read_rare(|rare| rare.and_then(|rare| rare.default_value.clone())) {
             return value;
         }
-        if let (Some(property), Some(target)) = (self.target_property(), self.try_get_target()) {
-            // The unset value of a direct property, the default value of a
-            // styled property.
-            let value = Some(property.routes().route_get_default_value(target.get_type()));
+        let (Some(property), Some(target)) = (self.target_property(), self.try_get_target()) else { return Some(FerroProperty::unset_value()) };
+        let value = Some(property.routes().route_get_default_value(target.get_type()));
+        // That of a styled property is one for all its expressions, which keep nothing of it.
+        if property.is_direct() {
             drop(self.write_rare(|rare| rare.default_value.replace(value.clone())));
-            return value;
         }
-        Some(FerroProperty::unset_value())
+        value
     }
 
     #[doc(hidden)]

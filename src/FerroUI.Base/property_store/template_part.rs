@@ -380,7 +380,7 @@ impl ValueStore {
     /// the template that goes this way has the same order, so it is made once.
     #[inline]
     pub(super) fn in_order_of_template(&self, edge: Rc<Edge>, to: Option<&StyleState>) -> Rc<Edge> {
-        if self.has_template_part() && edge.changes.len() != edge.all_from { self.with_places_of_template(edge, to) } else { edge }
+        if self.has_template_part() && edge.changes.len() != edge.all_from() { self.with_places_of_template(edge, to) } else { edge }
     }
 
     #[inline(never)]
@@ -396,7 +396,7 @@ impl ValueStore {
                 index.map(|index| (place, 0, index))
             };
             let (places, order) = Self::told_order(edge, to, of_list);
-            let (alone, together) = edge.changes.split_at(edge.all_from);
+            let (alone, together) = edge.changes.split_at(edge.all_from());
             let is_same = order.iter().enumerate().all(|(at, index)| *index as usize == at && places[at].0 == together[at].place);
             (!is_same).then(|| {
                 let mut changes = alone.to_vec();
@@ -405,7 +405,7 @@ impl ValueStore {
                     change.place = places[*index as usize].0;
                     change
                 }));
-                Edge::new(changes.into(), edge.all_from, edge.looks_at_all)
+                Edge::new(changes.into(), edge.all_from(), edge.looks_at_all)
             })
         })
     }

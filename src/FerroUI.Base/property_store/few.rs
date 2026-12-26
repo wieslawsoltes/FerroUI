@@ -3,7 +3,7 @@
 use std::ops::Deref;
 
 /// A list that has its only item in its own place: it asks for a block of memory with the second one, and then for one with room for `ROOM`.
-pub(super) enum Few<T, const ROOM: usize> {
+pub(crate) enum Few<T, const ROOM: usize> {
     One(T),
     List(Vec<T>),
 }
@@ -35,6 +35,11 @@ impl<T, const ROOM: usize> Few<T, ROOM> {
             Self::List(_) => *self = Self::One(item),
             Self::One(_) => self.insert_second(index, item),
         }
+    }
+
+    #[inline]
+    pub fn push(&mut self, item: T) {
+        self.insert(self.len(), item);
     }
 
     fn insert_second(&mut self, index: usize, item: T) {
@@ -80,8 +85,10 @@ mod tests {
                 assert_eq!(few.remove(index), list.remove(index));
                 assert_eq!(*few, *list);
             }
-            few.insert(0, Rc::new(9));
+            few.push(Rc::new(9));
             assert_eq!(*few, [Rc::new(9)]);
+            few.push(Rc::new(8));
+            assert_eq!(*few, [Rc::new(9), Rc::new(8)]);
         }
     }
 

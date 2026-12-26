@@ -233,7 +233,8 @@ pub(crate) struct StyleState {
     pub presence: u64,
     ids: Box<[u32]>,
     winners: Box<[Winner]>,
-    edges: RefCell<Vec<(u64, bool, Rc<Edge>)>>,
+    /// Where elements go from here, by the number of the state and whether their classes changed. Most states have one or two edges.
+    edges: RefCell<Vec<(u64, Rc<Edge>)>>,
     /// The properties that have their value from an entry an element makes for itself: so many entries it makes, nearly always.
     pub own_givers: u32,
     /// Where elements went from here. The states are of the same set.
@@ -930,18 +931,25 @@ impl Change {
     pub fn priority(&self) -> BindingPriority {
         self.new.as_ref().map_or(BindingPriority::Unset, |new| new.priority)
     }
+
+    /// The presence bit of the property, if it had a value before.
+    fn had(&self) -> u64 {
+        if self.old.is_some() { crate::property_store::bloom_bit(self.property.id()) } else { 0 }
+    }
 }
 
 /// What changes when an element goes from one state to another, in the order in which it is told.
 pub(crate) struct Edge {
     pub changes: Box<[Change]>,
-    /// The changes from here on are told by one look at every property; those before by a look at each.
-    pub all_from: usize,
+    /// [`all_from`](Self::all_from).
+    all_from: u32,
     /// The reference looks at every property on this edge (a rule with several setters turns, or the rules change): a
     /// value that a look changes (a current value, an explicit coercion) may change too.
     pub looks_at_all: bool,
-    /// For each place in `changes`, the presence bits of the properties from there on that had a value before: what an
-    /// element that has told the changes before that place still reads from its old state. Made the first time asked.
+    /// The presence bits of the properties that had a value before.
+    had: u64,
+    /// The same for each place in `changes` and the properties from there on: what an element that has told the changes before that place still reads from
+    /// its old state. Made the first time asked for a place between the first and the last.
     untold_old: std::cell::OnceCell<Box<[u64]>>,
     /// The changes as an element is told them whose template gives some of the properties, by the list of its values and how many items of that it has:
     /// `None` where that is as they are here.
@@ -966,9 +974,20 @@ fn change(
     change
 }
 
+/// Adds to a list that nearly always has one item, and room for that alone then.
+fn push_one<T>(list: &mut Vec<T>, item: T) {
+    if list.capacity() == 0 {
+        list.reserve_exact(1);
+    }
+    list.push(item);
+}
+
+/// The properties of an edge that is made.
+type Properties = SmallVec<[&'static FerroProperty; 16]>;
+
 /// The properties a state gives values for, the strongest rule first, each once.
-fn in_order(state: &StyleState) -> Vec<&'static FerroProperty> {
-    let mut order: Vec<&'static FerroProperty> = Vec::new();
+fn in_order(state: &StyleState) -> Properties {
+    let mut order = Properties::new();
     let set = state.set();
     for index in (0..set.rules.len()).rev().filter(|index| is_on(&state.on, *index)) {
         for entry in set.rules[index].entries.iter() {
@@ -981,10 +1000,9 @@ fn in_order(state: &StyleState) -> Vec<&'static FerroProperty> {
 }
 
 /// The rules that are on for a kept property, for comparing two states.
-fn givers(state: Option<&StyleState>, id: u32) -> Vec<(*const Rule, u32)> {
-    state.map_or(Vec::new(), |state| {
-        state.on_for(id).map(|(rule, place)| (Rc::as_ptr(&state.set().rules[rule as usize]), place)).collect()
-    })
+fn givers(state: Option<&StyleState>, id: u32) -> impl Iterator<Item = (*const Rule, u32)> + '_ {
+    let of = |state: &StyleState, rule: u32| Rc::as_ptr(&state.set().rules[rule as usize]);
+    state.into_iter().flat_map(move |state| state.on_for(id).map(move |(rule, place)| (of(state, rule), place)))
 }
 
 /// Whether the setters of a property that are on found other resources, where the same ones are on.
@@ -1003,10 +1021,12 @@ const fn found_differs(_: Option<&StyleState>, _: Option<&StyleState>, _: u32) -
 
 impl Edge {
     pub fn new(changes: Box<[Change]>, all_from: usize, looks_at_all: bool) -> Edge {
+        let had = changes.iter().fold(0, |had, change| had | change.had());
         Edge {
             changes,
-            all_from,
+            all_from: all_from as u32,
             looks_at_all,
+            had,
             untold_old: std::cell::OnceCell::new(),
             of_templates: RefCell::default(),
             #[cfg(feature = "language-binding")]
@@ -1032,30 +1052,44 @@ impl Edge {
             if all.len() >= 8 {
                 all.clear();
             }
-            all.push((shape.clone(), count, edge.clone()));
+            push_one(&mut all, (shape.clone(), count, edge.clone()));
             edge
         });
         edge.unwrap_or(self)
     }
 
+    /// The changes from here on are told by one look at every property; those before by a look at each.
+    pub fn all_from(&self) -> usize {
+        self.all_from as usize
+    }
+
     /// The presence bits of the properties that change at `told` and after and had a value before.
+    #[inline]
     pub fn untold_old(&self, told: usize) -> u64 {
-        let bits = self.untold_old.get_or_init(|| {
-            let mut bits = vec![0u64; self.changes.len() + 1];
-            for (at, change) in self.changes.iter().enumerate().rev() {
-                let own = if change.old.is_some() { crate::property_store::bloom_bit(change.property.id()) } else { 0 };
-                bits[at] = bits[at + 1] | own;
-            }
-            bits.into()
-        });
-        bits.get(told).copied().unwrap_or(0)
+        // Most are asked before the first is told, and an edge of one property has nothing to keep for later.
+        if told == 0 {
+            return self.had;
+        }
+        if told >= self.changes.len() {
+            return 0;
+        }
+        self.untold_old.get_or_init(|| self.had_from_each())[told]
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn had_from_each(&self) -> Box<[u64]> {
+        let mut had = 0;
+        let mut from_each: Box<[u64]> = self.changes.iter().rev().map(|change| { had |= change.had(); had }).collect();
+        from_each.reverse();
+        from_each
     }
 
     /// All that differs, as one evaluation of every property tells it: the winners, the strongest rule first, and then
     /// the properties without a value any more, by number downwards.
     fn full(from: Option<&StyleState>, to: Option<&StyleState>, class: &'static TypeInfo) -> Edge {
-        let mut order = to.map_or(Vec::new(), in_order);
-        let mut lost: Vec<_> = from.map_or(Vec::new(), in_order);
+        let mut order = to.map_or_else(Properties::new, in_order);
+        let mut lost = from.map_or_else(Properties::new, in_order);
         lost.retain(|property| !order.iter().any(|known| known.id() == property.id()));
         lost.sort_by_key(|property| std::cmp::Reverse(property.id()));
         order.extend(lost);
@@ -1065,7 +1099,9 @@ impl Edge {
             change.place = giver.unwrap_or(Place::Lost(u32::MAX - property.id()));
             Some(change)
         };
-        Edge::new(order.into_iter().filter_map(of).collect(), 0, true)
+        // An element that leaves goes from the styles of a panel, which go too: its edge is made each time, of few changes, and has the room they need.
+        let changes: SmallVec<[Change; 4]> = order.into_iter().filter_map(of).collect();
+        Edge::new(changes.into_boxed_slice(), 0, true)
     }
 
     fn of(
@@ -1080,7 +1116,7 @@ impl Edge {
         let new = to.and_then(|state| state.winner(id)).cloned();
         if is_kept(from) || is_kept(to) {
             // A value that no effective value has yet gets one, also when who gives it stays.
-            let moves = old.is_some() && is_kept(to) || givers(from, id) != givers(to, id) || found_differs(from, to, id);
+            let moves = old.is_some() && is_kept(to) || givers(from, id).ne(givers(to, id)) || found_differs(from, to, id);
             return moves.then(|| change(property, class, old, new, true));
         }
         let is_same = match (&old, &new) {
@@ -1184,7 +1220,8 @@ impl Edge {
         };
         // To the keeper itself is from nothing.
         let other = if from.is_none() { keeper.serial } else { other };
-        if let Some((_, _, edge)) = keeper.edges.borrow().iter().find(|(serial, kind, _)| *serial == other && *kind == turned) {
+        let key = other << 1 | u64::from(turned);
+        if let Some((_, edge)) = keeper.edges.borrow().iter().find(|(known, _)| *known == key) {
             return edge.clone();
         }
         let class = keeper.set().class;
@@ -1196,7 +1233,7 @@ impl Edge {
         if edges.len() >= 64 {
             edges.clear();
         }
-        edges.push((other, turned, edge.clone()));
+        push_one(&mut edges, (key, edge.clone()));
         edge
     }
 }

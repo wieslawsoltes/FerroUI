@@ -121,7 +121,7 @@ pub mod testing;
 
 #[cfg(test)]
 #[path = "bench_tests.rs"]
-mod bench;
+pub(crate) mod bench;
 
 #[cfg(test)]
 mod selector_tests;

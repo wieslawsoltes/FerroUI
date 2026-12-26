@@ -46,7 +46,7 @@ impl FollowEntry {
             None => source.values().shared_value(&source, self.row.source),
         };
         if !self.row.property.is_valid_value((*value).as_any()) {
-            value = self.row.property.styled_codec().default_value_boxed(owner.get_type());
+            value = super::shared_boxes::default_value(self.row.property, owner.get_type());
         }
         if self.value.borrow().as_ref().is_some_and(|known| known.value_eq(&*value)) {
             return;

@@ -29,6 +29,8 @@ mod attached_tests;
 mod found_tests;
 #[cfg(test)]
 mod known_tests;
+#[cfg(test)]
+mod leaving_tests;
 mod names;
 mod set;
 pub(super) mod table;
@@ -45,6 +47,7 @@ use super::{
 };
 use crate::controls::{ClassChange, Classes, IClassesChangedListener};
 use crate::data::BindingPriority;
+use crate::property_store::few::Few;
 use crate::property_store::{FramePriority, FrameType};
 use crate::{FerroObject, Ref, StyledElement, TypeInfo, WeakRef};
 use compile::{ClassTest, Open, Split};
@@ -646,8 +649,11 @@ struct OfList {
     /// The themes that are based on it.
     based_on: SmallVec<[u32; 2]>,
     /// Sets that know others, which they were joined with or are a part of, where one of their rules comes from the list.
-    linked: Vec<Weak<StyleSet>>,
+    linked: Few<Weak<StyleSet>, 4>,
 }
+
+/// The rules of a set that is looked for: most are there, and nothing is made of the list then.
+type Rules = SmallVec<[Rc<Rule>; 16]>;
 
 /// The sets, by where their rules come from.
 ///
@@ -956,7 +962,7 @@ fn generation() -> (u32, u32) {
 
 /// Cuts the links between the sets of these lists.
 fn forget<'a>(lists: impl Iterator<Item = &'a OfList>) {
-    lists.flat_map(|of| &of.linked).filter_map(Weak::upgrade).for_each(|set| set.forget());
+    lists.flat_map(|of| of.linked.iter()).filter_map(Weak::upgrade).for_each(|set| set.forget());
 }
 
 impl Engine {
@@ -976,11 +982,16 @@ impl Engine {
             }
         }
         for list in lists {
-            push_alive(&mut self.of_list(list).linked, Rc::downgrade(set), |sets| {
-                sets.retain(|set| set.strong_count() > 0);
-                sets.sort_unstable_by_key(Weak::as_ptr);
-                sets.dedup_by(|a, b| a.ptr_eq(b));
-            });
+            let set = Rc::downgrade(set);
+            match &mut self.of_list(list).linked {
+                Few::List(sets) if !sets.is_empty() => push_alive(sets, set, |sets| {
+                    sets.retain(|set| set.strong_count() > 0);
+                    sets.sort_unstable_by_key(Weak::as_ptr);
+                    sets.dedup_by(|a, b| a.ptr_eq(b));
+                }),
+                // The list of one panel links a set or two.
+                sets => sets.push(set),
+            }
         }
     }
 
@@ -996,7 +1007,7 @@ impl Engine {
     }
 
     /// The set with these rules; `None` without a rule.
-    fn set_of(&mut self, mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo) -> Option<Rc<StyleSet>> {
+    fn set_of(&mut self, mut rules: Rules, class: &'static TypeInfo) -> Option<Rc<StyleSet>> {
         if rules.is_empty() {
             return None;
         }
@@ -1009,7 +1020,7 @@ impl Engine {
         if let Some(set) = known.iter().filter_map(Weak::upgrade).find(|set| std::ptr::eq(set.class, class) && set.same_rules(&rules)) {
             return Some(set);
         }
-        let set = StyleSet::new(rules, class, 0);
+        let set = StyleSet::new(rules.into_vec(), class, 0);
         known.push(Rc::downgrade(&set));
         // What is gone leaves an empty entry: they are looked for when there are as many as sets.
         if self.by_rules.len() > 1024 && self.by_rules.len().is_power_of_two() {
@@ -1209,7 +1220,7 @@ impl RuleList {
 
     fn make(&self, key: &[u8]) -> Result<RuleSet, Open> {
         let mut results = key.iter();
-        let mut rules = Vec::with_capacity(self.items.len());
+        let mut rules = Rules::with_capacity(self.items.len());
         let mut activated = SmallVec::new();
         for item in self.items.iter() {
             let open = match item {

@@ -217,6 +217,9 @@ impl ValueFrame for EntryFrame {
     }
 }
 
+/// The entries that end with their rules: one or two of an element that leaves.
+type EndedEntries = SmallVec<[OwnEntry; 2]>;
+
 impl StyleExtra {
     fn of(set: Rc<StyleSet>) -> Self {
         Self { set, entries: Vec::new(), runs: None }
@@ -235,7 +238,7 @@ impl StyleExtra {
     /// Has the entries fit another set: those of rules that it has too get their places there, and the others end (`ended`, with the places they had), as
     /// do those of the kinds of rules in `removed`, a bit for each, though the set has the rules, and those that are of no use any more (`is_idle`). Whether
     /// some of a kind in `removed` did.
-    fn fit(&mut self, set: &Rc<StyleSet>, removed: u8, is_idle: impl Fn(&OwnEntry) -> bool, ended: &mut Vec<OwnEntry>) -> bool {
+    fn fit(&mut self, set: &Rc<StyleSet>, removed: u8, is_idle: impl Fn(&OwnEntry) -> bool, ended: &mut EndedEntries) -> bool {
         let mut is_renewed = false;
         let before = std::mem::replace(&mut self.set, set.clone());
         let mut at = 0;
@@ -950,9 +953,11 @@ impl ValueStore {
             return false;
         }
         let mut is_renewed = false;
-        let mut ended = Vec::new();
+        let mut ended = EndedEntries::new();
         let mut ended_animations: Vec<RuleAnimations> = Vec::new();
-        let mut before = extra.as_mut().and_then(|extra| extra.runs.take()).map_or_else(Runs::default, |runs| *runs);
+        // What runs with the new rules has the block of what ran.
+        let mut block = extra.as_mut().and_then(|extra| extra.runs.take());
+        let mut before = block.as_deref_mut().map(std::mem::take).unwrap_or_default();
         // The kinds of rules that stay.
         let kept = extra.as_ref().map_or(0, |extra| extra.set.kinds & !removed);
         let next = needs.map(|set| {
@@ -963,7 +968,16 @@ impl ValueStore {
                 std::mem::take(&mut extra.entries)
             });
             #[cfg_attr(not(feature = "language-binding"), allow(unused_mut))]
-            let mut runs = runs(set).then(|| Box::new(self.runs_of(owner, set, &mut before, removed, kept, activated, &mut ended_animations)));
+            let mut runs = runs(set).then(|| {
+                let runs = self.runs_of(owner, set, &mut before, removed, kept, activated, &mut ended_animations);
+                match block.take() {
+                    Some(mut block) => {
+                        *block = runs;
+                        block
+                    }
+                    None => Box::new(runs),
+                }
+            });
             #[cfg(feature = "language-binding")]
             runs.iter_mut().for_each(|runs| runs.keeps_found = keeps_found);
             StyleExtra { set: layout, entries, runs }
@@ -971,7 +985,7 @@ impl ValueStore {
         *self.rare().style_extra.borrow_mut() = next;
         match extra {
             // Those of the last rules, in the list they are in.
-            Some(extra) if ended.is_empty() => ended = extra.entries,
+            Some(extra) if ended.is_empty() => ended = EndedEntries::from_vec(extra.entries),
             Some(extra) => ended.extend(extra.entries),
             None => {}
         }
@@ -1009,9 +1023,25 @@ impl ValueStore {
         if !set.open.is_empty() {
             let mut known = std::mem::take(&mut before.activators);
             let mut activated = activated;
+            let open = || set.open.iter().map(|rule| &set.rules[*rule as usize]);
+            if activated.is_empty() {
+                // Rules went and none came: the activators of those that stay keep their places and their list.
+                known.retain(|((of, activator), _)| {
+                    let stays = open().any(|rule| Rc::ptr_eq(rule, of));
+                    if !stays {
+                        activator.dispose();
+                    }
+                    stays
+                });
+                let is_all = known.len() == set.open.len() && known.iter().zip(open()).all(|(((of, _), _), rule)| Rc::ptr_eq(of, rule));
+                if is_all && known.iter().all(|((_, activator), _)| activator.is_subscribed()) {
+                    runs.activators = known;
+                    return runs;
+                }
+            }
             runs.activators.reserve_exact(set.open.len());
             // The strongest first, as a look meets them, and the newest where a rule was applied again.
-            for rule in set.open.iter().rev().map(|rule| &set.rules[*rule as usize]) {
+            for rule in open().rev() {
                 let own = if let Some(at) = activated.iter().rposition(|(of, _)| Rc::ptr_eq(of, rule)) {
                     let sink = RuleTurned { element: owner.to_weak(), rule: Rc::downgrade(rule) };
                     (activated.remove(at), Rc::new(sink))
@@ -1126,7 +1156,7 @@ impl ValueStore {
 
     #[inline(never)]
     fn fit_other_entries(&self, rare: &ValueStoreRareExt, state: &StyleState) -> bool {
-        let mut ended = Vec::new();
+        let mut ended = EndedEntries::new();
         match rare.style_extra.borrow_mut().as_mut() {
             Some(extra) if !std::ptr::eq(&*extra.set, state.set().layout()) => {
                 extra.fit(&state.set_rc().layout_rc(), 0, |_| false, &mut ended);
@@ -1914,7 +1944,7 @@ impl ValueStore {
             frame.or(rule).unwrap_or((Place::Lost(u32::MAX - id), 0, 0))
         };
         // Most edges are in that order already: the places are kept inline and checked as they are found.
-        let rest = &edge.changes[edge.all_from..];
+        let rest = &edge.changes[edge.all_from()..];
         let mut places = LookPlaces::with_capacity(rest.len());
         let mut is_sorted = true;
         for change in rest {
@@ -1948,18 +1978,18 @@ impl ValueStore {
             placed.find_map(|(at, (frame, place))| frame.entry_place(property).map(|(index, _)| (*place, at, index)))
         };
         let (keys, order) = Self::told_order(edge, to, of_frame);
-        let rest = &edge.changes[edge.all_from..];
+        let rest = &edge.changes[edge.all_from()..];
         let is_sorted = order.iter().enumerate().all(|(at, index)| *index as usize == at);
-        order.iter().zip(&mut places[edge.all_from..]).for_each(|(index, place)| *place = keys[*index as usize].0);
-        let changes_before = |at: Option<(Place, usize, usize)>| edge.all_from + order.partition_point(|index| Some(keys[*index as usize]) < at);
+        order.iter().zip(&mut places[edge.all_from()..]).for_each(|(index, place)| *place = keys[*index as usize].0);
+        let changes_before = |at: Option<(Place, usize, usize)>| edge.all_from() + order.partition_point(|index| Some(keys[*index as usize]) < at);
         let before: Before = unasked.iter().map(|(_, property)| changes_before(of_frame(*property, None))).collect();
         if is_sorted {
             return (None, places, before);
         }
         let mut changes: Vec<engine::Change> = Vec::with_capacity(edge.changes.len());
-        changes.extend_from_slice(&edge.changes[..edge.all_from]);
+        changes.extend_from_slice(&edge.changes[..edge.all_from()]);
         changes.extend(order.into_iter().map(|index| rest[index as usize].clone()));
-        (Some(Edge::new(changes.into(), edge.all_from, edge.looks_at_all)), places, before)
+        (Some(Edge::new(changes.into(), edge.all_from(), edge.looks_at_all)), places, before)
     }
 
     /// Of two properties that frames of the element give at one place, whether the first is told before the second: the one of the stronger frame, and of one
@@ -2051,7 +2081,7 @@ impl ValueStore {
         let (told, edge) = (going.told.get(), going.edge());
         let place = going.at.get();
         // Told by the look at every property, not by the look at one before it.
-        let is_of_all = told > edge.all_from || edge.all_from == 0 || place != Place::Here;
+        let is_of_all = told > edge.all_from() || edge.all_from() == 0 || place != Place::Here;
         if is_of_all {
             self.wait_for_look(owner, state, place, going.tells.get());
             if !going.turned {

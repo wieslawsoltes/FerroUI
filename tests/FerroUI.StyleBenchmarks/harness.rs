@@ -67,6 +67,17 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static ALLOCATOR: Counting = Counting;
 
+/// The blocks and the bytes that the thread asks for while `run` runs, also those that it gives back: for the tests
+/// of the base library.
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn asked_by(run: impl FnOnce()) -> (u64, u64) {
+    let before = BLOCKS.with(Cell::get);
+    run();
+    let after = BLOCKS.with(Cell::get);
+    (after.0 - before.0, after.1 - before.1)
+}
+
 /// The bytes the thread holds.
 pub(crate) fn live() -> i64 {
     BLOCKS.with(Cell::get).2

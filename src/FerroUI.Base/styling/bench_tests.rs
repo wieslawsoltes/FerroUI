@@ -10,7 +10,7 @@ use std::hint::black_box;
 use std::rc::Rc;
 
 #[path = "../../../tests/FerroUI.StyleBenchmarks/harness.rs"]
-mod harness;
+pub(crate) mod harness;
 
 use harness::{live, Case, Run};
 
