@@ -62107,7 +62107,7 @@
     {
       "id": "dotnet.object_values.given_back_unless_it_came_from_there",
       "file": "bindings/dotnet/native/src/store.rs",
-      "pattern": "let Some\\(net\\) = back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\)\\) else \\{ return false \\};\\s*if takes\\(this, own\\) \\{\\s*return [^;]*;\\s*\\}\\s*let is_noted = [^;]*;\\s*give_to\\(this, net, own\\);",
+      "pattern": "let Some\\(net\\) = back_of\\(this, own\\)\\.filter\\(\\|_\\| change\\.is_effective_value_change\\(\\)\\) else \\{ return false \\};\\s*if takes\\(this, own\\) \\{\\s*return [^;]*;\\s*\\}\\s*let is_noted = [^;]*;\\s*let is_given = give_to\\(this, net, own\\);",
       "law": "FerroLean.Bindings.DotNet.ValuesGivenBack.both_have_one_value"
     },
     {

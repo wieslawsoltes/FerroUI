@@ -293,34 +293,38 @@ fn give_back(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> 
         return !shown::is_alone(this, own) && !is_given_beside(this, own);
     }
     let is_noted = shown::note_given(this, change, net);
-    give_to(this, net, own);
-    is_noted && !shown::is_noted(this, net)
+    let is_given = give_to(this, net, own);
+    // Where nobody hears it there is no more to do for a value .NET's property has now: it is no current one that is over.
+    if is_noted { !shown::is_noted(this, net) } else { is_given }
 }
 
-/// See [`give_back`]. On an element of .NET a binding for both gave its value to both, and what a style gives has a way of its own.
-fn give_to(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty) {
+/// See [`give_back`]. On an element of .NET a binding for both gave its value to both, and what a style gives has a way of its own. Whether .NET's property
+/// has what the class gave.
+fn give_to(this: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty) -> bool {
     let beside = net.as_property();
     if is_of_net(this) && !this.value_is_overridden(own) {
         if this.has_local_value_binding(own) {
-            return;
+            return false;
         }
         if this.value_priority(own) != BindingPriority::LocalValue {
             // The class took its value back.
             if this.value_is_overridden(beside) {
                 taking(this, beside, || this.clear_value(net));
             }
-            return;
+            return false;
         }
     }
     let value = ValueTypes::normalize(this.get_value_untyped(own));
     let given = match value.as_ref().and_then(|value| managed_object(&**value)) {
-        Some(object) if this.with_value(net, |known| *known == object) => None,
+        Some(object) if this.with_value(net, |known| *known == object) => return true,
         // None, or one of FerroUI: .NET makes or finds its object, which the element keeps.
         known => known.or_else(|| given_back(this, beside, own)),
     };
+    let has_given = given.is_some();
     if let Some(given) = given {
         taking(this, beside, || this.set_current_value(net, given));
     }
+    has_given
 }
 
 /// Has the property of .NET beside `own` get what FerroUI gives that on one object, where it is none that .NET is told in any case.
@@ -749,7 +753,7 @@ fn note_sent() {
 /// change ([`ferroui_base::language_binding::Hooks::hears`]).
 pub(crate) fn hears(this: &FerroObject, property: &'static FerroProperty) -> bool {
     let (number, own, is_unheard) = hearing(this, property);
-    if number != 0 && !is_unheard || number == 0 && (back_of(this, property).is_some() && !is_taking(this, property) || shown::heard_beside(this, property).is_some()) {
+    if number != 0 && !is_unheard || number == 0 && (back_of(this, property).is_some() && !is_taking(this, property) || shown::concerns_net(this, property)) {
         return true;
     }
     if property.is_direct() && crate::managed_trees::hears_place(this, property) {

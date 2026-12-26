@@ -5,6 +5,7 @@ use super::*;
 use crate::managed::tests::{class, make, Element};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Form, PLACE_BITS};
+use crate::records::record_of;
 use crate::slots::{ferro_avalonia_property, ferro_avalonia_slot_clear, ferro_avalonia_slot_write, ferro_avalonia_slot_write_both, Counterpart, PropertyForm, PropertyPlace};
 use crate::store::{FERRO_AVALONIA_TOLD, TOLD_NUMBERS};
 use ferroui_base::layout::Layoutable;
@@ -173,12 +174,38 @@ pub(crate) fn net_hears_what_a_property_shows() {
     both_have_what_a_write_leaves(&calls);
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
-    notes_are_those_of_a_list(net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap(), own.as_property(), &form_of);
+
+    // A current value is over when a theme gives FerroUI's property another one, also where nobody hears the object itself: it is read there. Those below hear what they had
+    // before, and what the theme gives.
+    let net = net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap();
+    for hears in [1, 0] {
+        if hears == 0 {
+            // As .NET does it, for a class that hears nothing.
+            record_of(&above.object).unwrap().class.set(13);
+            // SAFETY: the addresses are those of an object, a property and its answers.
+            unsafe { crate::changes::ferro_avalonia_quiet(above.at(), of.address, of.answers, of.kind, 0) };
+        }
+        let heard = |before: Value, after: Value| {
+            let heard = HEARD.with(RefCell::take);
+            assert_eq!(heard, all[1 - hears..].iter().map(|one| (one.data, [before, after])).collect::<Vec<_>>(), "{hears}");
+        };
+        let beside = Counterpart { property: own.as_property(), id: 0, kind: 1, length: 0, value: red.into() };
+        // SAFETY: as above.
+        unsafe { assert_eq!(ferro_avalonia_slot_write_both(above.at(), of.address, form_of(both).as_ptr().cast(), &beside, true, null_mut()), FERRO_OK) };
+        heard(0, both);
+        let theme = above.object.set_value_with_priority(own, Some(crate::backend::cached_solid_brush(green)), BindingPriority::Style);
+        heard(both, of_ferro(green));
+        assert!(above.object.with_value(net, |object| object.form().number == 0) && !above.object.value_is_overridden(net.as_property()));
+        theme.unwrap().dispose();
+        heard(of_ferro(green), 0);
+        assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "nothing waits");
+    }
+    record_of(&above.object).unwrap().class.set(0);
+    notes_are_those_of_a_list(net, own.as_property(), &form_of);
 
     // A current value of .NET is over when a theme gives FerroUI's property another one, and not before.
     let last = all.last().unwrap();
     let data = last.data;
-    let net = net_beside(own.as_property()).and_then(FerroProperty::as_styled::<ManagedObject>).unwrap();
     let theme = last.object.set_value_with_priority(own, Some(crate::backend::cached_solid_brush(green)), BindingPriority::Style);
     heard(data, 0, of_ferro(green));
     let [number, serial, ..] = form_of(one);
