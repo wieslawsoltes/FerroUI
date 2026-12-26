@@ -124,6 +124,27 @@ impl TypedBindingValues {
         d.dispose();
     }
 
+    pub fn produce_compiled_binding_text_two_way(&self) {
+        self.text_two_way(&*Self::create_compiled_binding(BindingMode::TwoWay));
+    }
+
+    pub fn produce_reflection_text_two_way(&self) {
+        self.text_two_way(&*Self::create_reflection_binding(BindingMode::TwoWay));
+    }
+
+    /// The number of the source as a text of the target, which may be null, and the text as a number.
+    fn text_two_way(&self, binding: &dyn BindingBase) {
+        self.data.set_int_value(-1);
+        let d = self.target.bind_binding(TestControl::text_value_property(), binding);
+
+        for i in 0..100 {
+            self.data.set_int_value(i * 2);
+            self.target.set_text_value(Some(((i * 2) + 1).to_string()));
+        }
+
+        d.dispose();
+    }
+
     pub fn typed_source_comes_and_goes(&self) {
         self.source_comes_and_goes(&*Self::create_typed_binding(BindingMode::OneWay));
     }
@@ -204,6 +225,10 @@ ferro_properties! {
         pub fn int_value_property() -> StyledProperty<i32> {
             FerroProperty::register::<TestControl, _>("IntValue", 0)
         }
+
+        pub fn text_value_property() -> StyledProperty<Option<String>> {
+            FerroProperty::register::<TestControl, _>("TextValue", None)
+        }
     }
 }
 
@@ -222,6 +247,10 @@ impl TestControl {
 
     pub fn set_int_value(&self, value: i32) {
         self.set_value(Self::int_value_property(), value)
+    }
+
+    pub fn set_text_value(&self, value: Option<String>) {
+        self.set_value(Self::text_value_property(), value)
     }
 }
 
@@ -294,6 +323,12 @@ pub fn register(registry: &mut Registry) {
         b.produce_compiled_binding_two_way()
     });
     class.benchmark("produce_reflection_two_way", "", TypedBindingValues::new, |b| b.produce_reflection_two_way());
+    class.benchmark("produce_compiled_binding_text_two_way", "", TypedBindingValues::new, |b| {
+        b.produce_compiled_binding_text_two_way()
+    });
+    class.benchmark("produce_reflection_text_two_way", "", TypedBindingValues::new, |b| {
+        b.produce_reflection_text_two_way()
+    });
     class.benchmark("typed_source_comes_and_goes", "", TypedBindingValues::new, |b| b.typed_source_comes_and_goes());
     class.benchmark("compiled_binding_source_comes_and_goes", "", TypedBindingValues::new, |b| {
         b.compiled_binding_source_comes_and_goes()

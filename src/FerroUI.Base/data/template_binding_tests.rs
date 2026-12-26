@@ -3,10 +3,10 @@
 //! their old and new value and priority, in their order, what both have while they are told, what a converter is asked, and after each step the value,
 //! priority and base value of both properties.
 
-use super::{ALWAYS_CONVERTS, CONVERTED};
-use crate::data::converters::IValueConverter;
-use crate::data::core::ValueType;
-use crate::data::{BindingError, BindingMode, BindingPriority, TemplateBinding};
+use super::{TemplateBindingExpression, Way, ALWAYS_CONVERTS, CONVERTED};
+use crate::data::converters::{IMultiValueConverter, IValueConverter};
+use crate::data::core::{IBindingExpressionSink, SinkRef, UntypedBindingExpression, ValueType};
+use crate::data::{BindingBase, BindingError, BindingExpressionBase, BindingMode, BindingPriority, MultiBinding, TemplateBinding};
 use crate::layout::HorizontalAlignment;
 use crate::media::{immutable::ImmutableSolidColorBrush, Colors, IBrush, SolidColorBrush};
 use crate::reactive::IDisposable;
@@ -122,7 +122,7 @@ impl World {
     }
 
     fn anything(&self, at: usize) -> Anything {
-        let value: BoxedValue = match at % 7 {
+        let value: BoxedValue = match at % 11 {
             0 => return None,
             1 => Rc::new(1),
             2 => Rc::new("start".to_string()),
@@ -130,7 +130,12 @@ impl World {
             4 => Rc::new(Foreign(2)),
             // One in another: a binding opens it.
             5 => Rc::new(Rc::new(1) as BoxedValue),
-            _ => Rc::new(Some(Rc::new(Foreign(1)) as BoxedValue)),
+            6 => Rc::new(Some(Rc::new(Foreign(1)) as BoxedValue)),
+            // Nullables, which it opens too, and the marks that say something to it.
+            7 => Rc::new(Some(2.5)),
+            8 => Rc::new(None::<f64>),
+            9 => FerroProperty::unset_value(),
+            _ => crate::data::BindingOperations::do_nothing(),
         };
         Some(value)
     }
@@ -355,14 +360,90 @@ fn converted(kind: usize, always: bool) -> (u32, String) {
 
 #[test]
 fn a_value_between_two_properties_of_one_type_is_not_converted() {
-    // A number, a nullable one, a member, a text, a brush and a value of the program.
-    for kind in [0, 1, 2, 4, 6, 7] {
+    // A number, a nullable one, a member, a text, a brush, a value of the program, and one that is plain between two properties that take any value.
+    for kind in [0, 1, 2, 4, 6, 7, 8] {
         let ((as_it_is, has), (always, would_have)) = (converted(kind, false), converted(kind, true));
         assert_eq!((as_it_is, &has), (0, &would_have), "kind {kind}");
         assert!(always >= 2, "kind {kind}: when it starts, and when the parent changes ({always})");
     }
-    // A property that takes any value opens what it is given, and two types are converted.
-    assert!(converted(8, false).0 >= 2 && converted(16, false).0 >= 2);
+    // Two types are converted.
+    assert!(converted(16, false).0 >= 2);
+}
+
+#[test]
+fn a_value_of_any_type_is_opened_where_it_is_not_plain() {
+    let any = |value: BoxedValue| Some(value);
+    let values = [
+        ("Null", None, false),
+        ("Number", any(Rc::new(1)), false),
+        ("Foreign", any(Rc::new(Foreign(1))), false),
+        // A nullable, a value of any type in another one, and a mark.
+        ("Nullable", any(Rc::new(Some(2.5))), true),
+        ("Nested", any(Rc::new(Rc::new(1) as BoxedValue)), true),
+        ("Unset", any(FerroProperty::unset_value()), true),
+    ];
+    for (name, value, is_opened) in values {
+        let (source, target) = pair(&format!("Box{name}"), StyledPropertyOptions::new(value), StyledPropertyOptions::new(None));
+        let (parent, part) = (Class1::new(), Class1::new());
+        part.set_templated_parent(&parent);
+        CONVERTED.with(|count| count.set(0));
+        let expression = part.bind_binding(target, &TemplateBinding::new(source));
+        assert_eq!(is_opened, CONVERTED.with(Cell::get) > 0, "{name}");
+        // The default value of a property has one box for all objects, and one that goes on as it is stays in it.
+        let held = expression.as_untyped().expect("an expression of values of any type").base().get_value().expect("a value");
+        assert_eq!(!is_opened, Rc::ptr_eq(&held, &parent.values().shared_value(&parent, source)), "{name}");
+    }
+}
+
+struct Nobody;
+
+impl IBindingExpressionSink for Nobody {
+    fn on_changed(&self, _: &Rc<dyn BindingExpressionBase>, _: bool, _: bool) {}
+    fn on_completed(&self, _: &Rc<dyn BindingExpressionBase>) {}
+}
+
+/// An expression that gives its value to no property, as each of the bindings of a multi binding, has not decided anything for the property it is given
+/// to later.
+#[test]
+fn a_value_that_goes_to_no_property_decides_nothing() {
+    let (source, target) = WORLD.with(|world| world.pairs[0]);
+    let (parent, part) = (Class1::new(), Class1::new());
+    part.set_templated_parent(&parent);
+    parent.set_value_untyped(source, &2.0, BindingPriority::LocalValue);
+    let expression = TemplateBindingExpression::new(Some(source), None, None, None, BindingMode::OneWay);
+    let sink: Rc<dyn IBindingExpressionSink> = Rc::new(Nobody);
+    for (target, is_converted, way) in [(None, 1, None), (Some(target), 0, Some(Way::AsItIs))] {
+        CONVERTED.with(|count| count.set(0));
+        expression.base.attach(SinkRef::Other(Rc::downgrade(&sink)), None, &part, target, BindingPriority::LocalValue);
+        UntypedBindingExpression::start(&*expression, true);
+        let given = expression.base.get_value().expect("a value");
+        assert_eq!((*given).downcast_ref::<f64>(), Some(&2.0));
+        assert_eq!((CONVERTED.with(Cell::get), expression.way.get()), (is_converted, way));
+        expression.dispose_expression();
+    }
+}
+
+/// A template binding among the bindings of a multi binding gives what its property has, and says when that changes.
+#[test]
+fn a_multi_binding_takes_what_its_template_bindings_give() {
+    struct Sum;
+    impl IMultiValueConverter for Sum {
+        fn convert(&self, values: &[Option<BoxedValue>], _: ValueType, _: Option<&BoxedValue>, _: &CultureInfo) -> Result<Option<BoxedValue>, BindingError> {
+            let sum: f64 = values.iter().flatten().filter_map(|value| (**value).downcast_ref::<f64>()).sum();
+            Ok(Some(Rc::new(sum)))
+        }
+    }
+    let (source, target) = WORLD.with(|world| world.pairs[0]);
+    let (parent, part) = (Class1::new(), Class1::new());
+    part.set_templated_parent(&parent);
+    parent.set_value_untyped(source, &2.0, BindingPriority::LocalValue);
+    let one = || TemplateBinding::new(source) as Rc<dyn BindingBase>;
+    let both = MultiBinding::new().with_bindings(vec![one(), one()]).with_converter(Rc::new(Sum));
+    let _expression = part.bind_binding(target, &both);
+    let has = || (*part.get_value_untyped(target)).downcast_ref::<f64>().copied();
+    assert_eq!(has(), Some(4.0));
+    parent.set_value_untyped(source, &3.0, BindingPriority::LocalValue);
+    assert_eq!(has(), Some(6.0));
 }
 
 #[test]
