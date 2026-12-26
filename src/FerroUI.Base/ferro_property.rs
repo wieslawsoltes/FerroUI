@@ -97,8 +97,8 @@ struct Parts {
 
 impl Parts {
     #[inline(always)]
-    fn of(value: &dyn AnyValue) -> Self {
-        // SAFETY: the two words of the pointer, in this order (`the_parts_of_a_value_are_its_place_and_its_operations`).
+    const fn of(value: &dyn AnyValue) -> Self {
+        // SAFETY: the two words of the pointer, in this order, which the constant below makes sure of.
         unsafe { std::mem::transmute::<*const dyn AnyValue, Parts>(value) }
     }
 
@@ -110,6 +110,14 @@ impl Parts {
         unsafe { &*std::mem::transmute::<Parts, *const dyn AnyValue>(self) }
     }
 }
+
+/// The language does not say which of the two words of such a pointer comes first. With a compiler that has them the other way round this does not
+/// build: a value is read here from the word that is its place, and the compiler reads no value from a table of operations.
+const _: () = {
+    const KNOWN: u64 = 0x0123_4567_89ab_cdef;
+    // SAFETY: the place of a value that is there for the whole program.
+    assert!(unsafe { *Parts::of(&KNOWN).place.cast::<u64>() } == KNOWN);
+};
 
 /// Whether `other` holds a value of the type of the value at `place` that equals it: the type check of [`AnyValue::any_value_eq`], out of
 /// line, so that each of its copies is this call (#566). Values with one table of operations do not come here
