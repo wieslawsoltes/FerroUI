@@ -161,7 +161,8 @@ impl PixelPlace {
         // Before the bit is there nobody looks for it, and who gives the pixels back after that waits for the lock.
         let mut gone = locked(&GONE);
         while seen & THREAD != 0 {
-            match self.holder.compare_exchange(seen, seen | IS_GONE, Ordering::Relaxed, Ordering::Relaxed) {
+            // Where the pixels were given back meanwhile, the caller frees them with all that the last holder wrote.
+            match self.holder.compare_exchange(seen, seen | IS_GONE, Ordering::Relaxed, Ordering::Acquire) {
                 Ok(_) => return gone.push((self, keep())),
                 Err(now) => seen = now,
             }
