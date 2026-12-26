@@ -24,7 +24,8 @@ def reached(name: str, **sources: str) -> dict:
     """What a leaf reaches that it may not, in a library with these sources."""
     all_of = {file: dotnet_leaves.functions(source + " fn leaf() {}", file) for file, source in sources.items()}
     function = next(one for of_file in all_of.values() for one in of_file if one.name == name)
-    return dotnet_leaves.reached(function, all_of, {file: {} for file in sources} | {"first": {"other": "second"}})
+    taken = {file: {} for file in sources} | {"first": {"other": "second", "Held": "second"}}
+    return dotnet_leaves.reached(function, all_of, taken, dotnet_leaves.with_objects(sources, all_of, taken))
 
 
 class Leaves(unittest.TestCase):
@@ -35,7 +36,7 @@ class Leaves(unittest.TestCase):
 
     def test_what_may_do_more(self):
         for body in ("self.compute()", "self.layout(1.0)", "self.items.borrow().len()", "let x = self.x.get(); x", "self.x.set(1)", "other.x.get()", "Self::max(self.x.get(), 0.0)",
-                     "match self.x.get() { _ => 1 }", "self.get_value(Other::width_property())", "crate::refuse!(State)"):
+                     "match self.x.get() { _ => 1 }", "self.get_value(Other::width_property())", "crate::refuse!(State)", "self.variant == self.other", "self.key.get() != self.other"):
             self.assertFalse(reads_only(asked=body), body)
 
     def test_another_member_counts_by_what_it_does(self):
@@ -75,6 +76,31 @@ class Leaves(unittest.TestCase):
         self.assertEqual(reached("asked", first=leaf % "object.items().count()"), {".items": "asked"})
         self.assertEqual(reached("asked", first=leaf % "(0..Row::rows(object)).len() as i32"), {"Row::rows": "asked"})
         self.assertEqual(reached("asked", first=leaf % "object.items()", second="impl Item { fn items(&self) -> i32 { changes::take() } }"), {"changes::take": "asked > items"})
+
+    def test_a_name_that_is_passed_on_is_followed(self):
+        leaf = "pub extern fn asked(object: &Item) -> i32 { let _leaf = leaf(); %s }"
+        for passes in ("object.get().map_or(0, other)", "object.iter().map(other).last()", "third(object, other)"):
+            self.assertEqual(reached("asked", first=(leaf % passes) + " fn third(object: &Item) -> i32 { 0 }", second="fn other(object: &Item) -> i32 { callbacks().map_or(0, |calls| 1) }"),
+                             {"callbacks": "asked > other"}, passes)
+        # What a function has itself is no function.
+        for passes in ("let other = 1; third(object, other)", "object.iter().map(|other| third(object, other)).last()"):
+            self.assertEqual(reached("asked", first=(leaf % passes) + " fn third(object: &Item, at: i32) -> i32 { at }", second="fn other(object: &Item) -> i32 { changes::take() }"), {}, passes)
+
+    def test_what_dotnet_may_have_to_compare(self):
+        leaf = "pub extern fn asked(object: &Item) -> i32 { let _leaf = leaf(); %s }"
+        what = "what may be compared by .NET: "
+        for compares in ("a == b", "*a != *b", "ALL.with(|all| all.borrow().contains(a))", "a.eq(b)", "ALL.with(|all| all.borrow().iter().position(|one| one == a))"):
+            source = (leaf % "find(object.get(), object.get())") + f" static ALL: RefCell<Vec<ThemeVariant>> = RefCell::new(vec![]); fn find(a: &ThemeVariant, b: &ThemeVariant) -> i32 {{ {compares} }}"
+            self.assertEqual(reached("asked", first=source), {what + compares: "asked > find"}, compares)
+        # By what a type has in it, a static and what a function returns, also those of another source.
+        second = "pub struct Held { key: Option<ResourceKey> } pub(crate) fn other(at: i32) -> Option<Held> { None }"
+        for have in ("let a: Option<&Held> = None; a == object.get()", "other(1) == object.get()"):
+            self.assertEqual(list(reached("asked", first=leaf % have, second=second)), [f"{what}let _leaf = leaf(); {have}"], have)
+        # A type that has .NET compare it, and numbers.
+        of_net = "struct Key { hash: i32 } impl PartialEq for Key { fn eq(&self, other: &Self) -> bool { for_call(CALLS.get()).is_some() } } fn find(a: &Key, b: &Key) -> bool { a == b }"
+        self.assertEqual(reached("asked", first=(leaf % "i32::from(find(object.get(), object.get()))") + of_net), {what + "a == b": "asked > find"})
+        for compares in ("object.count.get() == 1", "let a: Option<&ThemeVariant> = object.get(); i32::from(a.is_some())", "object.get().map_or(0, |a: &ThemeVariant| i32::from(a.count <= 1 && a.count >= 0))"):
+            self.assertEqual(reached("asked", first=leaf % compares), {}, compares)
 
     def test_a_table_is_asked_for_a_call_only(self):
         self.assertEqual(dotnet_leaves.unread({"first": dotnet_leaves.functions("fn a() { for_call(CALLS.get()); }", "first")}), [])

@@ -189,15 +189,16 @@ internal static partial class Program
         Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
         Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
         Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
-        Run("156. What a Class Gives over the Value of an Application", static () =>
+        Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say() == GivenNone.Expected, $"The buttons say {GivenNone.Say()}"));
+        Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
+        Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));
+        Run("161. What .NET Computes in Place of a Call Is What the Library Gives", TestComputed);
+        Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
+        Run("166. What a Class Gives over the Value of an Application", static () =>
         {
             Assert(GivenOver.ByItem() == GivenOver.ExpectedByItem, $"The item says {GivenOver.ByItem()}");
             Assert(GivenOver.ByButton() == GivenOver.ExpectedByButton, $"The button says {GivenOver.ByButton()}");
         });
-        Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say() == GivenNone.Expected, $"The buttons say {GivenNone.Say()}"));
-        Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
-        Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));
-        Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -549,6 +550,33 @@ internal static partial class Program
                 Assert(below.Background is ISolidColorBrush { Color: var color } && color == expected.Color, $"An element in a scope with {name}, which inherits from {variant.InheritVariant}: {below.Background}");
             }
         }
+
+        // So are those with an object as their key, a value of an enumeration for one, which is another object each time: FerroUI has .NET compare them, and not while .NET waits for a leaf.
+        var scopes = new[] { ThemeVariant.Light, ThemeVariant.Light, ThemeVariant.Dark, ThemeVariant.Dark, ThemeVariant.Light }
+            .Select(static parent => new ThemeVariantScope { RequestedThemeVariant = new ThemeVariant(DayOfWeek.Friday, parent), Child = new Border { [!Border.BackgroundProperty] = new DynamicResourceExtension("AccentBrush") } }).ToArray();
+        var both = new StackPanel();
+        both.Children.AddRange(scopes);
+        root.Child = both;
+        foreach (var scope in scopes)
+        {
+            var (below, parent) = ((Border)scope.Child!, scope.RequestedThemeVariant!.InheritVariant);
+            var expected = parent == ThemeVariant.Light ? Brushes.DodgerBlue : Brushes.DeepSkyBlue;
+            Assert(below.ActualThemeVariant is { Key: DayOfWeek.Friday } actual && actual.InheritVariant == parent, $"The variant below {scope.RequestedThemeVariant}, which inherits from {parent}: {below.ActualThemeVariant}");
+            Assert(below.TryFindResource("AccentBrush", below.ActualThemeVariant, out var found) && ReferenceEquals(found, expected), $"What an element finds with an object as the key of its variant, which inherits from {parent}: {found}");
+            Assert(below.Background is ISolidColorBrush { Color: var color } && color == expected.Color, $"The background with an object as the key of the variant, which inherits from {parent}: {below.Background}");
+        }
+        // One FerroUI has not met yet is compared too, while an application makes another variant to say whether they are equal.
+        scopes[0].RequestedThemeVariant = new ThemeVariant(new Named("Rose"), ThemeVariant.Light);
+        scopes[1].RequestedThemeVariant = new ThemeVariant(new Named("Rose"), ThemeVariant.Dark);
+        Assert(scopes.Take(2).Select(static scope => scope.Child!.ActualThemeVariant.InheritVariant).SequenceEqual([ThemeVariant.Light, ThemeVariant.Dark]), "Two variants with equal keys of a class of an application");
+    }
+
+    /// <summary>A key of an application, which asks for a variant to say whether it is equal to another one.</summary>
+    private sealed class Named(string name)
+    {
+        private readonly string _name = name;
+        public override int GetHashCode() => 7;
+        public override bool Equals(object? other) => new Border { RequestedThemeVariant = new ThemeVariant(_name, ThemeVariant.Dark) }.ActualThemeVariant.Key.Equals((other as Named)?._name);
     }
 
     private static void TestControlsAndLayout()

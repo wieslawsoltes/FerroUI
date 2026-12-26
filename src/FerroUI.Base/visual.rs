@@ -360,6 +360,15 @@ ferro_class! {
     }
 }
 
+/// The places of the visuals (the lower halves of the numbers) in the order of their Z index, those of one Z index as they are given. Each is asked for its
+/// Z index once.
+pub(crate) fn places_by_z_index(visuals: &[Ref<Visual>]) -> Vec<u64> {
+    let key = |(place, visual): (usize, &Ref<Visual>)| (u64::from(visual.z_index() as u32 ^ (1 << 31)) << 32) | place as u64;
+    let mut keys: Vec<u64> = visuals.iter().enumerate().map(key).collect();
+    keys.sort_unstable();
+    keys
+}
+
 crate::ferro_thread_local! {
     static ROOTED_VISUAL_CHILDREN_COUNT: Cell<i32> = const { Cell::new(0) };
 }
@@ -865,14 +874,8 @@ impl VisualImpl for Visual {
             visual_children = Rc::new(nearest);
         }
 
-        let mut sorted_children: Option<Vec<(Ref<Visual>, usize)>> = None;
-        if !flattened && this.has_non_uniform_z_index_children() && visual_children.len() > 1 {
-            let mut sorted: Vec<(Ref<Visual>, usize)> =
-                visual_children.iter().cloned().enumerate().map(|(index, visual)| (visual, index)).collect();
-            // The indices keep the order of elements with the same Z index.
-            sorted.sort_by(|lhs, rhs| lhs.0.z_index().cmp(&rhs.0.z_index()).then(lhs.1.cmp(&rhs.1)));
-            sorted_children = Some(sorted);
-        }
+        let is_sorted = !flattened && this.has_non_uniform_z_index_children() && visual_children.len() > 1;
+        let sorted_children = is_sorted.then(|| places_by_z_index(&visual_children));
 
         let mut child_visual = this.child_composition_visual();
 
@@ -896,7 +899,7 @@ impl VisualImpl for Visual {
         let child_count = visual_children.len();
         let child_at = |c: usize| -> &Ref<Visual> {
             match &sorted_children {
-                Some(sorted) => &sorted[c].0,
+                Some(sorted) => &visual_children[sorted[c] as u32 as usize],
                 None => &visual_children[c],
             }
         };

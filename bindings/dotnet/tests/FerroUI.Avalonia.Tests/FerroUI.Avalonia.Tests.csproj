@@ -25,6 +25,10 @@
     <ProjectReference Include="../../src/FerroUI.Avalonia.Themes.Extras/FerroUI.Avalonia.Themes.Extras.csproj" />
     <ProjectReference Include="../../src/FerroUI.Avalonia.Crates/FerroUI.Avalonia.Crates.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The functions of the library whose bodies .NET has. -->
+    <EmbeddedResource Include="../../native/src/computed.txt" LogicalName="computed.txt" />
+  </ItemGroup>
   <!-- What the package does with the documents of an application (`Documents`). -->
   <PropertyGroup>
     <FerroUIAvaloniaEnabled>true</FerroUIAvaloniaEnabled>
