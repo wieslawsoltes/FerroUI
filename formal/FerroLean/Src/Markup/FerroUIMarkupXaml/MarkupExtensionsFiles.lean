@@ -37,11 +37,29 @@ theorem markup_extensions_compiled_bindings_task_stream_plug_type_contract (s : 
     s.clearLocal.clearLocal = s.clearLocal :=
   ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
 
-/-- `src/Markup/FerroUI.Markup.Xaml/markup_extensions/dynamic_resource_extension.rs` (L148-L163): dynamic_resource_extension.rs (`usize=0`): clamping indices/values within extracted constant ceiling [0, 1] is bounded & idempotent. -/
-theorem markup_extensions_dynamic_resource_extension_usize_const_bound (x : Nat) :
-    (0 ≤ FerroLean.Core.Models.FileInvariants.clampNat 0 1 x ∧ FerroLean.Core.Models.FileInvariants.clampNat 0 1 x ≤ 1) ∧
-    FerroLean.Core.Models.FileInvariants.clampNat 0 1 (FerroLean.Core.Models.FileInvariants.clampNat 0 1 x) = FerroLean.Core.Models.FileInvariants.clampNat 0 1 x :=
-  ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+/-- `XamlIlContext::for_stack`: the value that is given for a `stack`, and what is kept after it. `kept` is the last value with the stack it was
+computed at, `computed` what the place gives now. -/
+def forStack {Stack Value : Type} [DecidableEq Stack] (kept : Option (Stack × Value)) (stack : Stack) (computed : Value) :
+    Value × Option (Stack × Value) :=
+  match kept with
+  | some (last, value) => if last = stack then (value, some (last, value)) else (computed, some (stack, computed))
+  | none => (computed, some (stack, computed))
+
+/-- `src/Markup/FerroUI.Markup.Xaml/markup_extensions/dynamic_resource_extension.rs` (L174-L184): dynamic_resource_extension.rs (`VariantPlace`, `find_anchor`): what a context keeps of a place (`XamlIlContext::for_stack`) is given again at the same stack, whatever would be computed now, and at another stack it is computed. -/
+theorem markup_extensions_dynamic_resource_extension_kept_for_stack {Stack Value : Type} [DecidableEq Stack]
+    (kept : Option (Stack × Value)) (stack other : Stack) (first second : Value) (h : other ≠ stack) :
+    forStack (forStack kept stack first).2 stack second = forStack kept stack first ∧
+    (forStack (forStack kept stack first).2 other second).1 = second := by
+  have h' : stack ≠ other := fun same => h same.symm
+  cases kept with
+  | none => simp [forStack, h']
+  | some pair =>
+    cases pair with
+    | mk last value =>
+      by_cases same : last = stack
+      · subst same
+        simp [forStack, h']
+      · simp [forStack, same, h']
 
 /-- `src/Markup/FerroUI.Markup.Xaml/markup_extensions/mod.rs` (L2-L22): mod.rs: 16 exported module/API symbol(s) have pairwise-distinct registry IDs and safe slice-range indexing. -/
 theorem markup_extensions_mod_module_exports_contract (off len total subOff subLen : Nat)

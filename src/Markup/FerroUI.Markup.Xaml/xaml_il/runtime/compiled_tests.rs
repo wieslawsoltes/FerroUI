@@ -789,11 +789,12 @@ mod static_resources {
         create_context, deferred_content, deferred_context, invoked, property_value, provide_value_invoked, service_provider,
         static_resource_value, string_object, to_value, DocumentInfo,
     };
+    use super::super::xaml_il_runtime_helpers::DeferredParentServiceProvider;
     use super::super::DeferredContentBuilder;
     use super::NAMESPACES;
     use crate::markup_extensions::StaticResourceExtension;
     use crate::test_support::boxed;
-    use crate::xaml_il::runtime::XamlIlContext;
+    use crate::xaml_il::runtime::{IFerroXamlIlParentStackProvider, XamlIlContext};
     use crate::XamlLoadError;
 
     type Look = fn(&Rc<XamlIlContext>, &'static FerroProperty, &str) -> Result<MarkupValue, XamlLoadError>;
@@ -815,6 +816,16 @@ mod static_resources {
     impl IServiceProvider for Services {
         fn get_service(&self, service_type: TypeId) -> Option<Rc<dyn Any>> {
             self.0.get_service(service_type)
+        }
+    }
+
+    /// The parents of a context, without its other services.
+    struct Parents(Rc<XamlIlContext>);
+
+    impl IServiceProvider for Parents {
+        fn get_service(&self, service_type: TypeId) -> Option<Rc<dyn Any>> {
+            let is_asked = service_type == TypeId::of::<Rc<dyn IFerroXamlIlParentStackProvider>>();
+            is_asked.then(|| self.0.get_service(service_type)).flatten()
         }
     }
 
@@ -883,7 +894,7 @@ mod static_resources {
         let background = Border::background_property().as_property();
         let radius = Border::corner_radius_property().as_property();
         type Place = fn(&Rc<XamlIlContext>, Look, &'static FerroProperty, &'static FerroProperty) -> String;
-        let places: [(&str, &str, Place); 9] = [
+        let places: [(&str, &str, Place); 11] = [
             ("the resource of the theme", "a brush of", |context, look, background, _| {
                 context.push_element(Border::new().upcast());
                 said(look(context, background, "accent"))
@@ -935,6 +946,24 @@ mod static_resources {
                 inner.push_element(Border::new().upcast());
                 said(look(&inner, background, "accent"))
             }),
+            ("in a document that another service provider loads", "a brush of", |context, look, background, _| {
+                let around = Border::new();
+                around.resources().add("themed", Some(boxed(Colors::RED)));
+                context.push_element(around.upcast());
+                let inner = create_context(Some(Rc::new(Services(context.clone()))), None, NAMESPACES);
+                inner.push_parent(to_value(ResourceDictionary::new()));
+                inner.push_element(SolidColorBrush::new().upcast());
+                format!("{}, {}", said(look(&inner, background, "accent")), said(look(&inner, background, "themed")))
+            }),
+            ("where an inner service provider has the parents", "a brush of", |context, look, background, _| {
+                let around = Border::new();
+                around.resources().add("accent", Some(boxed(Colors::RED)));
+                let other = create_context(None, None, NAMESPACES);
+                other.push_element(around.upcast());
+                context.push_element(Border::new().upcast());
+                context.set_inner_service_provider(Some(Rc::new(Parents(other))));
+                said(look(context, background, "accent"))
+            }),
         ];
         for (name, begins, place) in places {
             let answers = [direct as Look, statements as Look, services as Look].map(|look| {
@@ -945,6 +974,56 @@ mod static_resources {
             assert!(answers[0].contains(begins), "{name}: {}", answers[0]);
             assert_eq!((&answers[0], &answers[1]), (&answers[2], &answers[2]), "{name}");
         }
+    }
+
+    /// An element can get a dictionary after it was pushed, and after a place below it asked for a resource: an entry of the stack
+    /// keeps what the object is, not whether it has resources.
+    #[test]
+    fn a_static_resource_is_found_in_an_element_that_gets_its_dictionary_late() {
+        for look in [direct as Look, statements as Look, services as Look] {
+            let found = in_template(&theme(), &ResourceDictionary::new(), move |context| {
+                let background = Border::background_property().as_property();
+                let outer = Border::new();
+                context.push_element(outer.clone().upcast());
+                context.push_element(Border::new().upcast());
+                let before = said(look(context, background, "accent"));
+                outer.resources().add("accent", Some(boxed(Colors::RED)));
+                format!("{before}, then {}", said(look(context, background, "accent")))
+            });
+            assert_eq!(found, format!("a brush of {}, then a brush of {}", Colors::BLUE, Colors::RED));
+        }
+    }
+
+    /// A context and the content that is built answer for themselves: with themselves, and with no handle in a box of its own.
+    /// Who forwards the question to one is not taken for it.
+    #[test]
+    fn a_context_and_the_content_that_is_built_give_themselves() {
+        struct Forwards(Rc<dyn IServiceProvider>);
+
+        impl IServiceProvider for Forwards {
+            fn get_service(&self, service_type: TypeId) -> Option<Rc<dyn Any>> {
+                self.0.get_service(service_type)
+            }
+        }
+
+        fn gives_itself<T: 'static>(provider: &Rc<dyn IServiceProvider>, of: fn(&Rc<dyn IServiceProvider>) -> Option<Rc<T>>) {
+            let forwards: Rc<dyn IServiceProvider> = Rc::new(Forwards(provider.clone()));
+            for asked in [provider, &forwards] {
+                let answer = asked.get_service(TypeId::of::<T>()).expect("an answer");
+                assert!(answer.is::<T>() && std::ptr::addr_eq(Rc::as_ptr(&answer), Rc::as_ptr(provider)));
+            }
+            assert!(of(provider).is_some_and(|found| std::ptr::addr_eq(Rc::as_ptr(&found), Rc::as_ptr(provider))));
+            assert!(of(&forwards).is_none());
+        }
+
+        let context = create_context(None, None, NAMESPACES);
+        gives_itself(&service_provider(&context), XamlIlContext::of);
+        let builder = DeferredContentBuilder::try_new(|services| {
+            gives_itself(services, DeferredParentServiceProvider::of);
+            Ok(None)
+        });
+        let content = deferred_content(ValueType::object(), &context, builder, 1, 1).expect("the content is declared");
+        content.try_build_with(None).expect("the content is built");
     }
 
     /// An element of a template is put into a box for who asks the services of the place for its parents. The look-up does not.
@@ -962,6 +1041,26 @@ mod static_resources {
             })
         };
         assert_eq!([direct as Look, statements as Look, services as Look].map(boxes), ["0", "0", "3"]);
+    }
+
+    /// The same in a document that another service provider loads, as an application loads its themes and windows: only the
+    /// parents of that provider are asked for.
+    #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+    #[test]
+    fn a_static_resource_of_a_document_puts_no_parent_into_a_box() {
+        let boxes = |look: Look| {
+            in_template(&theme(), &ResourceDictionary::new(), move |outer| {
+                outer.push_element(Border::new().upcast());
+                let context = create_context(Some(Rc::new(Services(outer.clone()))), None, NAMESPACES);
+                let background = Border::background_property().as_property();
+                for _ in 0..3 {
+                    context.push_element(Border::new().upcast());
+                    assert!(said(look(&context, background, "accent")).starts_with("a brush of"));
+                }
+                format!("{} {}", context.parents_in_boxes(), outer.parents_in_boxes())
+            })
+        };
+        assert_eq!([direct as Look, statements as Look, services as Look].map(boxes), ["0 1", "0 1", "3 1"]);
     }
 }
 

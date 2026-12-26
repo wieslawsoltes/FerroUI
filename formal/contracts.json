@@ -45108,10 +45108,10 @@
       "pattern": "pub\\ struct\\ TaskStreamPlugin<T>\\ \\{"
     },
     {
-      "id": "src.ferro_ui_markup_xaml.markup_extensions_dynamic_resource_extension_usize_const_bound",
+      "id": "src.ferro_ui_markup_xaml.markup_extensions_dynamic_resource_extension_kept_for_stack",
       "file": "src/Markup/FerroUI.Markup.Xaml/markup_extensions/dynamic_resource_extension.rs",
-      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensionsFiles.markup_extensions_dynamic_resource_extension_usize_const_bound",
-      "pattern": "const\\ VARIANT:\\ usize\\ =\\ 0;"
+      "law": "FerroLean.Src.Markup.FerroUIMarkupXaml.MarkupExtensionsFiles.markup_extensions_dynamic_resource_extension_kept_for_stack",
+      "pattern": "context\\.for_stack\\(Look::Variants,"
     },
     {
       "id": "src.ferro_ui_markup_xaml.markup_extensions_mod_module_exports_contract",

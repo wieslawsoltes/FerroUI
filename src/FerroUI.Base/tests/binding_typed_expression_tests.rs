@@ -1218,10 +1218,18 @@ fn the_texts_of_a_broken_path_are_written_when_the_error_is_read() {
     use crate::data::core::{BindingExpressionOptions, UntypedBindingExpression};
     use crate::data::{BindingChainError, BindingErrorType};
 
-    /// A node that can read numbers only, and counts how often its text is asked for.
+    /// A node that can read numbers only, or nothing, and counts how often its text is asked for.
     struct Number {
         state: NodeState,
+        name: &'static str,
+        reads: bool,
         texts: Cell<usize>,
+    }
+
+    impl Number {
+        fn new(name: &'static str, reads: bool) -> Rc<Self> {
+            Rc::new(Self { state: NodeState::new(), name, reads, texts: Cell::new(0) })
+        }
     }
 
     impl ExpressionNode for Number {
@@ -1231,14 +1239,14 @@ fn the_texts_of_a_broken_path_are_written_when_the_error_is_read() {
 
         fn build_string(&self, builder: &mut String) {
             self.texts.set(self.texts.get() + 1);
-            builder.push_str("Number");
+            builder.push_str(self.name);
         }
 
         fn on_source_changed(&self, source: Option<&BoxedValue>, _data_validation_error: Option<&BindingError>) {
             if !self.state.validate_non_null_source(source) {
                 return;
             }
-            match source.filter(|source| source.is::<i32>()) {
+            match source.filter(|source| self.reads && source.is::<i32>()) {
                 Some(source) => self.state.set_value(Some(source.clone()), None),
                 None => self.state.set_error("It is no number."),
             }
@@ -1274,7 +1282,7 @@ fn the_texts_of_a_broken_path_are_written_when_the_error_is_read() {
         }
     }
 
-    let node = Rc::new(Number { state: NodeState::new(), texts: Cell::new(0) });
+    let node = Number::new("Number", true);
     let options = BindingExpressionOptions { mode: BindingMode::OneWay, ..BindingExpressionOptions::default() };
     let expression = BindingExpression::new(Some(boxed(s("a"))), vec![node.clone() as Rc<dyn ExpressionNode>], options);
     let base = expression.base();
@@ -1308,7 +1316,7 @@ fn the_texts_of_a_broken_path_are_written_when_the_error_is_read() {
 
     // A log that wants the errors gets the texts at once, the same ones.
     let target = TextBlock::new();
-    let node = Rc::new(Number { state: NodeState::new(), texts: Cell::new(0) });
+    let node = Number::new("Number", true);
     let options = BindingExpressionOptions { mode: BindingMode::OneWay, ..BindingExpressionOptions::default() };
     let expression = BindingExpression::new(Some(boxed(s("a"))), vec![node as Rc<dyn ExpressionNode>], options);
     let log = Rc::new(Log(RefCell::new(Vec::new())));
@@ -1317,6 +1325,20 @@ fn the_texts_of_a_broken_path_are_written_when_the_error_is_read() {
     Logger::set_thread_sink(before);
     assert_eq!(log.0.take(), ["Text | Number | Number | It is no number."]);
     assert!(expression.base().error().is_some_and(|error| error.exception.to_string().contains("at 'Number'")));
+
+    // A path that breaks in the middle: the place is the node that could not read, and the texts are those of the last error,
+    // whether somebody read the one before it or not.
+    let [first, second, third] = [Number::new("First", true), Number::new("Second", false), Number::new("Third", true)];
+    let nodes = vec![first.clone() as Rc<dyn ExpressionNode>, second.clone(), third.clone()];
+    let options = BindingExpressionOptions { mode: BindingMode::OneWay, ..BindingExpressionOptions::default() };
+    let expression = BindingExpression::new(Some(boxed(1)), nodes, options);
+    BindingExpressionBase::start(&*expression, true);
+    let text = || expression.base().error().expect("an error").exception.to_string();
+    assert_eq!([first.texts.get(), second.texts.get(), third.texts.get()], [0, 0, 0]);
+    assert_eq!(text(), "An error occurred binding to 'FirstSecondThird' at 'Second': 'It is no number.'");
+    second.state.set_error("It went away.");
+    first.state.set_error("It is gone.");
+    assert_eq!(text(), "An error occurred binding to 'FirstSecondThird' at 'First': 'It is gone.'");
 }
 
 /// A template binding in a template, bound to a control that has its templated parent and

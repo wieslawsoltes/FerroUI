@@ -1,3 +1,4 @@
+use super::expression_nodes::ExpressionNode;
 use super::{ExpressionError, IBindingExpressionSink, SinkRef, ValueType, ValueTypes};
 use crate::data::converters::IValueConverter;
 use crate::data::core::plugins::property_value_type;
@@ -25,12 +26,12 @@ pub enum Publish {
 /// An error, as the state of an expression holds it.
 pub(crate) enum HeldError {
     Made(ExpressionError),
-    /// The value of the node with this index of a binding path could not be read; -1 is the source of the path.
+    /// The value of this node of a binding path could not be read; without a node it is the source of the path.
     ///
     /// A template that is built before its elements have a parent breaks the path of most of its bindings, and nobody asks
     /// for the error of one that is repaired a moment later. So the state keeps what happened, and
     /// [`error`](UntypedBindingExpressionBase::error) writes the texts of it.
-    OfNode { message: Cow<'static, str>, node_index: isize },
+    OfNode { message: Cow<'static, str>, node: Option<Rc<dyn ExpressionNode>> },
 }
 
 impl HeldError {
@@ -39,6 +40,17 @@ impl HeldError {
             HeldError::Made(error) => error.error_type,
             HeldError::OfNode { .. } => BindingErrorType::Error,
         }
+    }
+
+    /// Where an error of `node` is in the description of the path. The text of a node does not change, so it is the same
+    /// whether it is read with the error or later.
+    pub(crate) fn point(node: Option<&Rc<dyn ExpressionNode>>) -> String {
+        let mut point = String::new();
+        match node {
+            Some(node) => node.build_string(&mut point),
+            None => point.push_str("(source)"),
+        }
+        point
     }
 }
 
@@ -195,21 +207,25 @@ impl UntypedBindingExpressionBase {
     /// The error the expression has now, if any.
     #[doc(hidden)]
     pub fn error(&self) -> Option<ExpressionError> {
-        let held = self.read_rare(|rare| match rare?.error.as_ref()? {
-            HeldError::Made(error) => Some(Ok(error.clone())),
-            HeldError::OfNode { message, node_index } => Some(Err((message.clone(), *node_index))),
-        })?;
-        let (message, node_index) = match held {
-            Ok(error) => return Some(error),
-            Err(of_node) => of_node,
-        };
-        let this = self.this.upgrade()?;
-        let expression = this.as_untyped()?;
-        let error = BindingChainError::with_expression(message, expression.description(), expression.error_point(node_index));
-        let error = ExpressionError::new(BindingError::new(error), BindingErrorType::Error);
-        // Errors compare by identity: whoever asks again gets this one.
-        drop(self.write_rare(|rare| rare.error.replace(HeldError::Made(error.clone()))));
-        Some(error)
+        if self.read_rare(|rare| matches!(rare, Some(RareState { error: Some(HeldError::OfNode { .. }), .. }))) {
+            self.write_error_texts();
+        }
+        self.read_rare(|rare| match rare?.error.as_ref()? {
+            HeldError::Made(error) => Some(error.clone()),
+            HeldError::OfNode { .. } => None,
+        })
+    }
+
+    /// Writes the texts of the error of a node. Errors compare by identity: whoever asks again gets the one that is made here.
+    #[cold]
+    fn write_error_texts(&self) {
+        let this = self.this.upgrade();
+        let Some(expression) = this.as_ref().and_then(|this| this.as_untyped()) else { return };
+        let description = expression.description();
+        let Some(HeldError::OfNode { message, node }) = self.write_rare(|rare| rare.error.take()) else { return };
+        let error = BindingChainError::with_expression(message, description, HeldError::point(node.as_ref()));
+        let error = HeldError::Made(ExpressionError::new(BindingError::new(error), BindingErrorType::Error));
+        self.write_rare(|rare| rare.error = Some(error));
     }
 
     /// Whether the binding expression is currently running.
@@ -537,13 +553,6 @@ pub trait UntypedBindingExpression: 'static {
     /// true if the value could be written.
     fn write_value_to_source(&self, _value: Option<BoxedValue>) -> bool {
         false
-    }
-
-    /// The place of an error in the description: the node with this index, or the source for -1. The text of a node does
-    /// not change, so it is the same whether it is read with the error or later.
-    #[doc(hidden)]
-    fn error_point(&self, _node_index: isize) -> String {
-        String::new()
     }
 
     /// The target to log errors against, if an error should be logged given
