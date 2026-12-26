@@ -240,8 +240,5 @@
   ],
   "Each reading of `Changed` gives another observable here. Who listens to one of them hears the same (own test 139).": [
     "DirectPropertyTests.AddOwnered_Properties_Should_Share_Observables"
-  ],
-  "Open: the content of a brush that draws an element or a drawing (`ISceneBrush.CreateContent`) is not given to .NET.": [
-    "RelativeTransformBrushTests.Scene_Brush_Content_Carries_Relative_Transform"
   ]
 }

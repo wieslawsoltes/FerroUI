@@ -92,10 +92,7 @@ namespace Avalonia
             return Unsafe.As<AvaloniaObject>(FerroObjects.Take(child, null, way, isVisual, (int)room));
         }
 
-        internal IEnumerable<Visual> EachVisual()
-        {
-            for (uint i = 0, version = 0, made = 0; Child(true, i, ref version, ref made) is { } one; i++) yield return Unsafe.As<Visual>(one);
-        }
+        internal IEnumerable<Visual> EachVisual() { for (uint i = 0, version = 0, made = 0; Child(true, i, ref version, ref made) is { } one; i++) yield return Unsafe.As<Visual>(one); }
 
         /// <summary>The elements below one, each before those below it, whose children are asked for when the walk goes on after it. An application has classes of its own with a parent and children, which are no elements.</summary>
         internal static IEnumerable<T> Down<T>(T from, bool isVisual, bool andSelf) where T : class

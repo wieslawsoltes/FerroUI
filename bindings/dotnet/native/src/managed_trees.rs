@@ -2,7 +2,7 @@
 //! the elements ([`ferro_avalonia_tree_places`]), and keeps a list of the children only where somebody asked for one. What happens in a
 //! tree .NET hears where its class overrides the member for that, or somebody listens (`HOOK_TREES`).
 
-use crate::managed::{callbacks, class_of, know_due, leaf, managed_of, number_of, original_table, peer_data, status_of, Made};
+use crate::managed::{callbacks, class_of, know_due, leaf, managed_of, number_of, original_table, peer_data, status_of, Addresses, Made};
 use crate::managed_calls::{HOOK_PLACES, HOOK_ROOT};
 use crate::records::{record_of, Record};
 use ferroui_base::collections::{FerroList, ListView, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
@@ -377,25 +377,26 @@ pub unsafe extern "C" fn ferro_avalonia_take(object: *const FerroObject, way: *c
         }
         return 1;
     }
-    let mut places = [object; AT_ONCE];
     let (room, mut count) = (room.clamp(1, AT_ONCE as i32) as usize, 1);
-    if room > 1 && steps > 0 {
-        // Few are passed that have one, so that no call goes through a tree for the last ones.
-        // SAFETY: the caller's; what is on the way is in a list.
-        let others = Down::after(first, unsafe { std::slice::from_raw_parts(way, steps as usize) }, is_visual).take(4 * room).filter(|place| record_of(unsafe { &**place }).is_none_or(|record| record.data.get().is_null()));
-        for place in others.take(room - 1) {
-            // An element may be in two lists of the logical tree.
-            if is_visual || !places[..count].contains(&place) {
-                places[count] = place;
-                count += 1;
-            }
-        }
-    }
     // SAFETY: the caller's; the objects are those of the trees, nothing here changes one, and as many are written as this says, each with its record, which lives
     // as long as the process.
     let new = unsafe {
-        let count = know_due(&places[..count], hooks, made);
-        std::slice::from_raw_parts(made, count)
+        let put = |at, object| made.add(at).write(Made { object, record: std::ptr::null(), handle: 0 });
+        put(0, object);
+        if room > 1 && steps > 0 {
+            // Few are passed that have one, so that no call goes through a tree for the last ones.
+            let others = Down::after(first, std::slice::from_raw_parts(way, steps as usize), is_visual).take(4 * room).filter(|place| record_of(&**place).is_none_or(|record| record.data.get().is_null()));
+            for place in others.take(room - 1) {
+                // An element may be in two lists of the logical tree.
+                if is_visual || !std::slice::from_raw_parts(made, count).iter().any(|one| std::ptr::eq(one.object, place)) {
+                    put(count, place);
+                    count += 1;
+                }
+            }
+        }
+        let new = std::slice::from_raw_parts_mut(made, count);
+        let count = know_due(new, hooks);
+        &new[..count]
     };
     let mut known = (std::ptr::null(), 0);
     for (at, one) in new.iter().enumerate() {
@@ -536,9 +537,19 @@ fn change<T: ObjectType + Upcast<FerroObject>>(list: &FerroList<Ref<T>>, at: i32
         if is_there {
             list.remove_range(at, gone.len());
         } else {
-            for child in gone {
-                let found = list.snapshot().iter().position(|there| std::ptr::eq(place(there), *child));
-                found.into_iter().for_each(|at| list.remove_at(at));
+            // They are found by one look over the list. Those beside each other go at once, the last ones first, as from a list of the original.
+            let many: Addresses<()> = if gone.len() > 8 { gone.iter().map(|child| (child.addr(), ())).collect() } else { Addresses::default() };
+            let goes = |child: &Ref<T>| if many.is_empty() { gone.contains(&place(child)) } else { many.contains_key(&place(child).addr()) };
+            let last_of = |end: usize| {
+                let there = list.snapshot();
+                let there = &there[..end.min(there.len())];
+                let last = there.iter().rposition(goes)?;
+                Some((there[..last].iter().rposition(|child| !goes(child)).map_or(0, |stays| stays + 1), last))
+            };
+            let mut end = list.count();
+            while let Some((first, last)) = last_of(end) {
+                list.remove_range(first, last - first + 1);
+                end = first;
             }
         }
     }

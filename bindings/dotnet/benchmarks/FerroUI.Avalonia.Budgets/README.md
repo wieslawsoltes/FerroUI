@@ -13,8 +13,8 @@ One program, and a few questions. `run.sh` builds it and gives it the library of
 | `run.sh <library> start` | How long does the first window take, beside the official packages? Each turn is a process of its own; nothing is drawn. | Never. |
 | `run.sh <library> starts <library>...` | How long does the first window take with this library and with others, drawn, with the font of the system and with Inter? The name of a library is that of its folder. | Never. |
 | `run.sh <library> parts [--drawn]` | Where does the time of the first window go: for each step its time, the methods .NET compiles in it with their time, and what it allocates and the pages of memory it touches, beside the same step of a second window? | Never. |
-| `dotnet Ours/bin/Release/net11.0/Ours.dll compiled <folder>` | Which methods does .NET compile until the first window was shown? A file for each assembly, which `crossgen2 --partial --mibc` takes: machine code for these methods and no others. | Never. |
-| `dotnet Ours/bin/Release/net11.0/Ours.dll types` | Which types does .NET load until the first window was shown, and how long does that take? | Never. |
+| `dotnet run -c Release --project Hears compiled <folder>` | Which methods does .NET compile until the first window was shown? A file for each assembly, which `crossgen2 --partial --mibc` takes: machine code for these methods and no others. | Never. |
+| `dotnet run -c Release --project Hears types` | Which types does .NET load until the first window was shown, and how long does that take? | Never. |
 
 - `--only <text>` takes the operations or histories with the text in their names; an operation is the one of just that name where the text ends with `$`. `budgets --detail` names the functions that were called.
 - The counts are exact and the same in every run: `tools/counting` builds a library that has the same functions as that of FerroUI, adds one to a counter and jumps on.
@@ -23,6 +23,7 @@ One program, and a few questions. `run.sh` builds it and gives it the library of
 - An operation is declared once, in `Operations.cs`, `Styles.cs`, `Walks.cs`, `Uses.cs` or `Media.cs`, for the counts and for the times.
 - `compare` times both in turns, three times each, and compares the fastest rounds: `2.1x faster` is less than half the time. The cases that are slower are listed again at the end.
   `Official/` is the same program with the packages of nuget.org (`-p:OfficialVersion`); it needs no library of FerroUI.
+- `start` times `Ours/` and `Official/`: the same files and the same constants, with the packages of the same names of each. `Hears/` asks what that start has .NET do.
 - What a case has to do before each round, as making the controls that are attached, is neither counted nor timed (`Case.Before`).
 - Beside the times are the instructions the thread of the interface ran for each thing, where the system counts them (macOS on Apple silicon): the fewest of
   a round, and those of all rounds together, which have the collections and what is given back after them. A time has a noise of some percent, and the count has

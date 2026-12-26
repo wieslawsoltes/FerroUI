@@ -719,9 +719,9 @@ public unsafe partial struct PeerCalls
 public unsafe partial struct BindingCalls
 {
     /// <summary>Has the property with a number in .NET of an object, by its data, follow a binding: the
-    /// values go to the source with the number, but for the one there is at once. Nothing is written for an
-    /// object .NET does not know.</summary>
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, long, Followed*, void> Follow;
+    /// values go to the source with the number in the answer, but for the one there is at once. Nothing is
+    /// written for an object .NET does not know.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, int, Followed*, void> Follow;
     /// <summary>Binds the property with a number in .NET of an element FerroUI made to a binding, which the
     /// object with this data holds: that keeps the expression, whose form is written.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, void*, void*, int, FerroObjectForm*, void> Bind;
@@ -733,8 +733,8 @@ public unsafe partial struct BindingCalls
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, ValueForm*, int, byte> Convert;
 }
 
-/// <summary>What .NET has for a binding it was asked for: the form of the expression, which the object
-/// keeps, and the value the expression has already, with the state as
+/// <summary>What .NET answers when it is asked for the values of a source: the form of the expression, which
+/// the object keeps, where it was asked for a binding, and the value there is already, with the state as
 /// <c>crate::store::ferro_avalonia_store_next</c> takes both. There is room for a value of every kind at
 /// <c>value</c>.</summary>
 public unsafe partial struct Followed
@@ -742,6 +742,11 @@ public unsafe partial struct Followed
     public FerroObjectForm Expression;
     public void* Value;
     public int State;
+    /// <summary>The number of the source.</summary>
+    public long Number;
+    /// <summary>The answer .NET owes besides, which it was asked for before this one: .NET has them in a
+    /// row.</summary>
+    public Followed* Above;
 }
 
 /// <summary>What a property follows without .NET: a property of the control its template is for, or, with no
@@ -867,9 +872,9 @@ public unsafe partial struct KeptCalls
     /// <summary>Has .NET make its object for the element at an address, which FerroUI made.</summary>
     public delegate* unmanaged[Cdecl]<void*, void> Known;
     /// <summary>Has what a source of values was opened with (<c>crate::store::ferro_avalonia_store_open</c>)
-    /// give them from now on, the one there is at once, where the second argument says so. Without that it
-    /// stops until then, as a stronger value hides them.</summary>
-    public delegate* unmanaged[Cdecl]<FerroObjectForm*, byte, void> Go;
+    /// give them from now on, the one there is as the answer. Without room for that it stops until then, as
+    /// a stronger value hides them.</summary>
+    public delegate* unmanaged[Cdecl]<FerroObjectForm*, Followed*, void> Go;
     /// <summary>Whether two objects are equal; for a property .NET keeps, by its number, whether an object
     /// has a value equal to the second.</summary>
     public delegate* unmanaged[Cdecl]<FerroObjectForm*, FerroObjectForm*, void*, int, byte> Equal;
@@ -1140,9 +1145,8 @@ public unsafe partial struct JobPlaces
     /// joins, with bit 29 where they have their place in the queue, bit 31 where nothing else of this
     /// priority is before it, and bit 30 after one was taken.</summary>
     public uint* Turns;
-    /// <summary>Not 0 while a turn runs that another one of the same item may follow without a return to
-    /// FerroUI: 1 as long as the clock shows the same time, for a timer may be due after that, and 2 where
-    /// none runs.</summary>
+    /// <summary>Not 0 while a turn runs that another one may follow without a return to FerroUI: 1 as long
+    /// as no timer is due, and 2 where none runs.</summary>
     public uint* GoesOn;
     public int First;
     /// <summary>The highest priority.</summary>
@@ -1155,6 +1159,13 @@ public unsafe partial struct JobPlaces
     /// <summary>A bit for each priority with turns that have no place in the queue yet, the lowest for
     /// <c>first</c>: <c>waiting</c> has them when FerroUI has looked.</summary>
     public uint* Arrived;
+    /// <summary>What the clock of .NET shows when a timer is due, 0 for each turn FerroUI calls for: .NET
+    /// asks once (<c>ferro_avalonia_jobs_until</c>), where another turn follows. The thread of the
+    /// dispatcher only.</summary>
+    public long* Until;
+    /// <summary>The lowest priority, from <c>first</c> on, a turn may have that follows without a
+    /// return.</summary>
+    public uint* Lowest;
 }
 
 /// <summary>A timer that runs on the UI thread.</summary>
@@ -1310,6 +1321,39 @@ public unsafe partial struct FerroReleased
     public ulong Handle;
     public nint Peer;
     public FerroRecord* Record;
+}
+
+/// <summary>Where the pixels of a bitmap are, and who has them, for the binding. The memory of a place stays
+/// as long as the program runs and has one bitmap after the other: who still knows it when its bitmap has
+/// gone finds another number in <c>bitmap</c>, and nothing it reads or writes there is somebody
+/// else's.</summary>
+public unsafe partial struct PixelPlace
+{
+    /// <summary>The number of the thread that has the pixels, 0 where none has. Bit 31 says that another one
+    /// sleeps until they are free, and bit 30 that something goes when they are given back, as the bitmap
+    /// where it was released in between: who gives them back tells FerroUI then.</summary>
+    public uint Holder;
+    /// <summary>How often that thread has locked them beside the first time. It alone reads and writes
+    /// this.</summary>
+    public uint Depth;
+    /// <summary>Another number each time the binding gives them back. Who has them reads and writes
+    /// it.</summary>
+    public uint Version;
+    /// <summary>The bytes from one row to the next.</summary>
+    public int RowBytes;
+    /// <summary>The handle the binding has for the bitmap, and one of none while the place belongs to
+    /// nobody.</summary>
+    public ulong Bitmap;
+    /// <summary>The first pixel.</summary>
+    public nint Address;
+    public int Width;
+    public int Height;
+    public double DpiX;
+    public double DpiY;
+    /// <summary>The number of the pixel format in the C ABI.</summary>
+    public int Format;
+    /// <summary>The number of the alpha format in the C ABI.</summary>
+    public int AlphaFormat;
 }
 
 /// <summary>Where an element has what is above it, what is below it, and what holds for it and those above
@@ -4413,11 +4457,17 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_direct_changed")]
     public static partial int DirectChanged(void* @object, int number);
 
+    /// <summary>Gives a property one value of .NET at a priority other than that of local values.
+    /// <c>number</c> gets that of the value until <c>ferro_avalonia_store_end</c> takes it back, 0 for a
+    /// failure. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>. UI thread only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_set")]
+    public static partial int StoreSet(void* @object, void* property, uint kind, int priority, void* value, ulong* told, long* number);
+
     /// <summary>Opens a source of values of a property at a priority other than that of local values: an
-    /// observable, a binding or one value of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a
-    /// failure. <c>from</c> is what .NET has the values from, which is asked for them when the store wants
-    /// them, and told when it does not any more (<c>KeptCalls::go</c>): below 0 where it does not want them
-    /// yet. No object for a single value. UI thread only.</summary>
+    /// observable or a binding of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a failure.
+    /// <c>from</c> is what .NET has the values from, which is asked for them when the store wants them, and
+    /// told when it does not any more (<c>KeptCalls::go</c>): below 0 where it does not want them yet. No
+    /// object for one that gives them without being asked. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_open")]
     public static partial long StoreOpen(void* @object, void* property, uint kind, int priority, FerroObjectForm* from);
 
@@ -4656,6 +4706,18 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_wake")]
     public static partial int JobsWake(void* jobs);
 
+    /// <summary>The milliseconds until a timer is due in the dispatcher: 0 where one is, and many where none
+    /// runs. The thread of the dispatcher only.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_until")]
+    public static partial long JobsUntil(void* jobs);
+
+    /// <summary>The turn .NET goes on with has another priority than the last one: what its job starts in
+    /// FerroUI goes on with this one. When FerroUI has the thread again it goes on as before. The thread of
+    /// a dispatcher, in a turn.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_priority")]
+    [SuppressGCTransition]
+    public static partial void JobsPriority(int priority);
+
     /// <summary>Whether the platform of the dispatcher can run a loop inside its own. Any thread.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_jobs_has_loops")]
     [return: MarshalAs(UnmanagedType.U1)]
@@ -4717,6 +4779,11 @@ public static unsafe partial class FerroImports
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_linked")]
     [return: MarshalAs(UnmanagedType.U1)]
     public static partial bool Linked(uint version, long numbers, ulong functions);
+
+    /// <summary>The version of this library, for a program that was generated for another one, with its
+    /// number.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_build")]
+    public static partial byte* Build(ulong* number);
 
     /// <summary>The table, or NULL for code generated for another one.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bound")]
@@ -4952,6 +5019,32 @@ public static unsafe partial class FerroImports
     /// only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_shown")]
     public static partial ulong BitmapShown(ulong bitmap);
+
+    /// <summary>Locks a bitmap for this thread, which gives the pixels back at the place <c>out</c> gets
+    /// (<c>shared.rs</c>). Where the pixels stay at one place as long as the bitmap lives, the place has its
+    /// handle, and .NET takes them there itself the next time. Waits while another thread has them. Any
+    /// thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_lock")]
+    public static partial int BitmapLock(ulong @this, PixelPlace** @out);
+
+    /// <summary>Sleeps until no other thread has the pixels, and has them then for this one, whose number is
+    /// <c>thread</c>. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pixels_wait")]
+    public static partial void PixelsWait(PixelPlace* place, uint thread);
+
+    /// <summary>Gives the pixels back where another thread waits for them, or something goes with them. The
+    /// thread that has them.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_pixels_give")]
+    public static partial void PixelsGive(PixelPlace* place);
+
+    /// <summary>The number this thread has the pixels of a bitmap with: the same each time, and that of no
+    /// other thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_thread_number")]
+    public static partial uint ThreadNumber();
+
+    /// <summary>What shows the bitmap draws it again: its pixels are other ones. Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_bitmap_changed")]
+    public static partial void BitmapChanged(ulong @this);
 
     /// <summary>Sets what .NET does with the clipboards of a window. Once, before the first such
     /// window.</summary>

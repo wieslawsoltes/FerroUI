@@ -3,6 +3,11 @@
 pub mod surfaces;
 
 mod alpha_format;
+#[cfg(feature = "language-binding")]
+mod held_pixels;
+#[cfg(not(feature = "language-binding"))]
+#[path = "not_held_pixels.rs"]
+mod held_pixels;
 mod i_bitmap_decoder;
 mod i_bitmap_impl;
 mod i_credential_impl;
@@ -20,6 +25,7 @@ mod i_partial_presentation_feature;
 mod i_render_target;
 mod i_scoped_resource;
 mod i_surface_orientation;
+mod lent_pixels;
 mod ltrb_rect;
 mod managed_dispatcher_impl;
 mod pixel_format;
@@ -43,6 +49,11 @@ pub use i_bitmap_decoder::{
 pub(crate) use i_bitmap_decoder::{current_async_bitmap_decoder, current_backend_bitmap_decoder, load_to_size};
 #[cfg(test)]
 pub(crate) use i_bitmap_decoder::set_test_backend_bitmap_decoder;
+#[doc(hidden)]
+#[cfg(feature = "language-binding")]
+pub use held_pixels::{thread_number, PixelPlace};
+#[doc(hidden)]
+pub use held_pixels::{Held, HeldPixels};
 pub use i_bitmap_impl::{
     IBitmapImpl, IReadableBitmapImpl, IRenderTargetBitmapImpl, IWriteableBitmapImpl,
     SharedBitmapImpl,
@@ -59,6 +70,7 @@ pub use i_external_objects_render_interface_context_feature::{
 };
 pub use i_glyph_run_impl::IGlyphRunImpl;
 pub use i_locked_framebuffer::ILockedFramebuffer;
+pub use lent_pixels::LentPixels;
 pub use i_optional_feature_provider::IOptionalFeatureProvider;
 pub use i_platform_behavior_inhibition::IPlatformBehaviorInhibition;
 pub use i_platform_gpu::{
@@ -119,6 +131,9 @@ pub use i_stream_geometry_context_impl::IStreamGeometryContextImpl;
 pub use i_stream_geometry_impl::IStreamGeometryImpl;
 pub use i_transformed_geometry_impl::ITransformedGeometryImpl;
 pub use path_geometry_context::PathGeometryContext;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use render_interface_access::has_render_interface;
 pub use render_interface_access::render_interface;
 
 // --- input contracts ---

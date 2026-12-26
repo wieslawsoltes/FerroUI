@@ -1,7 +1,7 @@
 //! What elements share: rules, the sets of rules that elements match, the states of a set, and the edges between states.
 
 use super::compile::{ClassTest, When};
-use super::names::{self, Mask};
+use super::names::Mask;
 use crate::controls::Classes;
 use crate::data::BindingPriority;
 use crate::property_store::{FramePriority, FrameType, IValueEntry, TemplateShape};
@@ -130,7 +130,7 @@ pub(crate) struct By {
 pub(crate) struct AskedClasses {
     /// Their bits, all bits when some have none.
     pub bits: Mask,
-    /// The [marks](names::text_mark) of their texts.
+    /// The [marks](super::names::text_mark) of their texts.
     pub marks: u64,
 }
 
@@ -147,7 +147,7 @@ pub(crate) struct StyleSet {
     /// The classes of the element that turn a rule on or off, and those of the templated parent.
     pub own: Mask,
     pub parent: Mask,
-    /// The [marks](names::text_mark) of all classes of the element that turn a rule on or off.
+    /// The [marks](super::names::text_mark) of all classes of the element that turn a rule on or off.
     marks: u64,
     /// The classes the rules test that have no bit, by number; those of the templated parent have [`OF_PARENT`].
     high: Box<[u32]>,
@@ -367,7 +367,7 @@ impl StyleSet {
             if let Some(when) = &rule.when {
                 when.tests(&mut |is_parent, test| {
                     *(if is_parent { &mut parent } else { &mut own }) |= test.mask;
-                    marks |= if is_parent { 0 } else { names::marks_of(&test.classes) };
+                    marks |= if is_parent { 0 } else { test.marks };
                     high.extend(test.high.iter().map(|class| if is_parent { class | OF_PARENT } else { *class }));
                 });
                 if when.is_open() {
@@ -552,19 +552,26 @@ impl StyleSet {
         }
     }
 
-    /// What the classes of the element, those of its templated parent and its activators are to the rules. `None` where a list has a class twice.
+    /// What the classes of the element and its activators are to the rules. `None` where the list has a class twice.
     #[inline]
-    pub fn by(&self, own: Option<&Classes>, parent: Option<&Classes>, open: u64) -> Option<By> {
-        let mut high = 0;
-        let own = self.asked_of(own, &mut high, 0)? & self.own;
-        let parent = self.asked_of(parent, &mut high, OF_PARENT)? & self.parent;
-        Some(By { own, parent, high, open })
+    pub fn by(&self, own: Option<&Classes>, open: u64) -> Option<By> {
+        let mut by = By { own: 0, parent: 0, high: 0, open };
+        if let Some(own) = own {
+            by.own = self.asked_of(own, &mut by.high, 0)? & self.own;
+        }
+        Some(by)
+    }
+
+    /// Adds what the classes of the templated parent are to the rules. `None` where the list has a class twice.
+    #[inline]
+    pub fn add_parent(&self, by: &mut By, parent: &Classes) -> Option<()> {
+        by.parent = self.asked_of(parent, &mut by.high, OF_PARENT)? & self.parent;
+        Some(())
     }
 
     /// The classes of a list that have a bit; those without one that the rules ask for are added to `high`. `None` where the list has a class twice.
     #[inline]
-    fn asked_of(&self, classes: Option<&Classes>, high: &mut u64, of: u32) -> Option<Mask> {
-        let Some(classes) = classes else { return Some(0) };
+    fn asked_of(&self, classes: &Classes, high: &mut u64, of: u32) -> Option<Mask> {
         let (mask, is_twice) = classes.mask_for(if of == OF_PARENT { u64::MAX } else { self.marks });
         if is_twice {
             return None;

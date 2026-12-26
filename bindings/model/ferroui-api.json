@@ -71692,7 +71692,7 @@
    "doc": "Whether the user can zoom the content of a scroll viewer (WinUI `Microsoft.UI.Xaml.Controls.ZoomMode`; not upstream, see docs/porting/winui-composition.md, phase 7)."
   }
  ],
- "model_fingerprint": -2759629990543207022,
+ "model_fingerprint": 894153245536587212,
  "generated_areas": [
   {
    "name": "base",
@@ -72379,6 +72379,8 @@
     "ferro_text_line_get_character_hit_from_distance_by_value",
     "ferro_text_line_get_distance_from_character_hit",
     "ferro_text_line_get_distance_from_character_hit_by_value",
+    "ferro_text_line_hit_test_point",
+    "ferro_text_line_hit_test_point_by_value",
     "ferro_text_line_get_next_caret_character_hit",
     "ferro_text_line_get_next_caret_character_hit_by_value",
     "ferro_text_line_get_previous_caret_character_hit",
@@ -72633,6 +72635,7 @@
     "ferro_i_render_target_prepare_frame_ahead",
     "ferro_i_render_target_clips_regions_per_draw",
     "ferro_i_render_target_draws_rects_freely",
+    "ferro_i_render_target_is_prewarm_put_off",
     "ferro_i_render_target_dispose",
     "ferro_i_surface_orientation_orientation",
     "ferro_i_share_impl_is_supported",

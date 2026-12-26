@@ -46,10 +46,10 @@ pub use theme_resource_key::{check_theme_keys, ThemeKeyEntry, ThemeKeyReport};
 pub use theme_resource_key::ThemeResourceKey;
 pub use resource_node_extensions::{get_floating_resource_observable, ResourceConverter};
 #[doc(hidden)]
-pub use shared_lookups::convert_for_target;
+pub use shared_lookups::{convert_for_target, resource_answers_version};
 #[cfg(feature = "language-binding")]
 #[doc(hidden)]
-pub use shared_lookups::{element_answers_changed, element_answers_version, resource_answers_changed, resource_answers_version};
+pub use shared_lookups::{element_answers_changed, element_answers_version, resource_answers_changed};
 pub use resource_provider::{ResourceProvider, ResourceProviderImpl, ResourceProviderImplExt, ResourceProviderVTable};
 pub use resources_changed_event_args::ResourcesChangedEventArgs;
 

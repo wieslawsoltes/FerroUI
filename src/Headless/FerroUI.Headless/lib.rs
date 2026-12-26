@@ -17,6 +17,7 @@
 //! [`FerroHeadlessPlatformExtensions::use_headless`] on its builder.
 
 mod ferro_headless_platform;
+mod headless_bitmap_memory;
 mod headless_clock;
 mod ferro_test_application_attribute;
 mod headless_platform_render_interface;

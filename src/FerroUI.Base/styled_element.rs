@@ -78,6 +78,9 @@ pub struct StyledElement {
     templated_parent_theme_applied: Cell<bool>,
     implicit_theme_known: Cell<bool>,
     is_initialized: Cell<bool>,
+    /// The element has the class [`EMPTY`], but no list of classes. With a binding it is in the word of the place.
+    #[cfg(not(feature = "language-binding"))]
+    is_empty_unlisted: Cell<bool>,
     /// The collections of logical children the element is in. Avoids a costly quadratic
     /// `contains` check when attaching to the logical tree and when a child is added.
     logical_collections: LogicalCollections,
@@ -137,6 +140,10 @@ struct RareState {
     styles: OnceCell<Ref<Styles>>,
     answers: shared_lookups::AnswersOfHost,
 }
+
+/// The class of an element without content or items. A control is empty when it is made, and most have their content before a style asks for a class, which is
+/// when a list of them is made: until then it is only noted (docs/porting/desktop-performance.md, section 9.r8-trees-1).
+const EMPTY: &str = ":empty";
 
 impl StyledElement {
     #[doc(hidden)]
@@ -517,6 +524,8 @@ impl StyledElement {
         data_context_updating: Cell::new(0),
         implicit_theme_known: Cell::new(false),
         is_initialized: Cell::new(false),
+        #[cfg(not(feature = "language-binding"))]
+        is_empty_unlisted: Cell::new(false),
         logical_collections: LogicalCollections(Cell::new(0)),
         #[cfg(not(feature = "language-binding"))]
         hears_resources: Cell::new(false),
@@ -722,15 +731,42 @@ impl StyledElement {
         self.classes_ref().clone()
     }
 
-    /// The classes, if the element ever had one.
+    /// The classes, if the element ever had one. One that is noted to be empty has none here: who asks for its classes, as rules do that name one, makes the list.
     #[inline]
     pub(crate) fn classes_if_created(&self) -> Option<&Classes> {
         self.classes.get()
     }
 
+    /// Whether the element has a class that a list would have: it is noted to be empty.
+    pub(crate) fn has_unlisted_class(&self) -> bool {
+        #[cfg(feature = "language-binding")]
+        return self.place.is_empty_unlisted();
+        #[cfg(not(feature = "language-binding"))]
+        self.is_empty_unlisted.get()
+    }
+
     #[inline]
-    fn classes_ref(&self) -> &Classes {
-        self.classes.get_or_init(Classes::new)
+    fn note_empty(&self, is_empty: bool) {
+        #[cfg(feature = "language-binding")]
+        self.place.set_empty_unlisted(is_empty);
+        #[cfg(not(feature = "language-binding"))]
+        self.is_empty_unlisted.set(is_empty);
+    }
+
+    /// Makes the list of the classes, with the one that was noted.
+    #[inline(never)]
+    fn list_classes(&self) -> &Classes {
+        let classes = self.classes.get_or_init(Classes::new);
+        if self.has_unlisted_class() {
+            self.note_empty(false);
+            self.set_pseudo_class(EMPTY, true);
+        }
+        classes
+    }
+
+    #[inline]
+    pub(crate) fn classes_ref(&self) -> &Classes {
+        self.classes.get().unwrap_or_else(|| self.list_classes())
     }
 
     /// The pseudoclasses of the element, settable by the control itself.
@@ -742,11 +778,19 @@ impl StyledElement {
     /// makes nothing: an element without classes holds none to remove. An addition (FerroUI
     /// deviation, desktop-performance.md section 9.21): every input element removed its focus,
     /// pointer-over and disabled pseudoclasses when constructed, which made its collection of
-    /// classes (three allocations) whether it would ever have a class or not.
+    /// classes (three allocations) whether it would ever have a class or not. An element that is
+    /// empty, as each control with content is when it is made, needs none for that either.
+    #[inline(never)]
     pub fn set_pseudo_class(&self, name: &str, value: bool) {
-        if value || self.classes.get().is_some() {
-            self.pseudo_classes().set(name, value);
+        if self.classes.get().is_none() {
+            if name == EMPTY {
+                return self.note_empty(value);
+            }
+            if !value {
+                return;
+            }
         }
+        self.pseudo_classes().set(name, value);
     }
 
     /// The control's data context.

@@ -96,6 +96,31 @@ fn first_glyph_of_cluster(glyph_infos: &[GlyphInfo], mut index: usize, is_left_t
     index
 }
 
+/// The glyph under a distance and where it begins, both counted from the leading edge of a run without a negative advance. The
+/// advances are added up in fours, so that an addition waits for a quarter of those before it: a sum that differs in the last bits
+/// from that of one after the other. `None` where the distance is no further than `slack` from an edge of the glyph, and among the
+/// last glyphs, which make no four.
+#[inline]
+fn glyph_apart_from_edges(fours: impl Iterator<Item = [f64; 4]>, distance: f64, slack: f64) -> Option<(usize, f64)> {
+    let mut begin = 0.0;
+    let mut index = 0;
+    for [first, second, third, fourth] in fours {
+        let two = first + second;
+        let end = begin + (two + (third + fourth));
+        if end <= distance {
+            begin = end;
+            index += 4;
+            continue;
+        }
+        // The edges are in their order, so the glyph is known from how many are before the distance, without a branch.
+        let edges = [begin, begin + first, begin + two, begin + (two + third), end];
+        let before = usize::from(edges[1] <= distance) + usize::from(edges[2] <= distance) + usize::from(edges[3] <= distance);
+        let is_apart = distance - edges[before] > slack && edges[before + 1] - distance > slack;
+        return is_apart.then_some((index + before, edges[before]));
+    }
+    None
+}
+
 /// `list.BinarySearch(value, comparer)` for a cluster: `Ok(index)` of a glyph
 /// with that cluster or `Err(insertion index)`.
 fn binary_search_cluster(glyph_infos: &[GlyphInfo], cluster: i32, ascending: bool) -> Result<usize, usize> {
@@ -104,6 +129,12 @@ fn binary_search_cluster(glyph_infos: &[GlyphInfo], cluster: i32, ascending: boo
     } else {
         glyph_infos.binary_search_by(|probe| cluster.cmp(&probe.glyph_cluster))
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// How many distances were found by adding up the advances one after the other.
+    pub(crate) static WALKED: Cell<usize> = const { Cell::new(0) };
 }
 
 /// Represents a sequence of glyphs from a single face of a single font at a
@@ -545,7 +576,7 @@ impl GlyphRun {
             );
         }
 
-        let bounds_width = self.bounds().width;
+        let bounds_width = metrics.width_including_trailing_whitespace;
 
         // After
         if distance >= bounds_width {
@@ -565,9 +596,49 @@ impl GlyphRun {
             );
         }
 
-        // Within: the walk ends at the glyph under the distance.
+        // Within
         let list = self.glyph_infos.borrow();
+        let is_never_narrower =
+            matches!(&*list, GlyphInfoList::ShapedBuffer(shaped_buffer) if !shaped_buffer.has_negative_advance());
         let glyph_infos = list.borrow();
+        let hit_of = |glyph_index| {
+            let first_of_cluster = first_glyph_of_cluster(&glyph_infos, glyph_index, is_left_to_right);
+            self.character_hit_of_glyph(&glyph_infos, &metrics, first_of_cluster)
+        };
+
+        // The glyph is mostly known without the sum to the last bit: where the distance is further from its edges and from the middle
+        // of its character than two ways to add up the advances of the run can be from each other.
+        if is_never_narrower {
+            let count = glyph_infos.len();
+            let slack = (count + 4) as f64 * f64::EPSILON * bounds_width;
+            let (from_leading, found) = if is_left_to_right {
+                let advances = |four: &[GlyphInfo]| [four[0].glyph_advance, four[1].glyph_advance, four[2].glyph_advance, four[3].glyph_advance];
+                let fours = glyph_infos.chunks_exact(4).map(advances);
+                (distance, glyph_apart_from_edges(fours, distance, slack))
+            } else {
+                let from_leading = bounds_width - distance;
+                let advances = |four: &[GlyphInfo]| [four[3].glyph_advance, four[2].glyph_advance, four[1].glyph_advance, four[0].glyph_advance];
+                let fours = glyph_infos.rchunks_exact(4).map(advances);
+                let found = glyph_apart_from_edges(fours, from_leading, slack);
+                (from_leading, found.map(|(index, begin)| (count - 1 - index, begin)))
+            };
+            if let Some((glyph_index, begin)) = found {
+                let (character_hit, width) = hit_of(glyph_index);
+                let behind_middle = from_leading - begin - width / 2.0;
+                // The offset in the glyph is compared below after it is rounded to three digits.
+                if behind_middle.abs() > slack + 0.001 {
+                    let is_trailing = behind_middle > 0.0;
+                    return (
+                        if is_trailing { character_hit } else { CharacterHit::new(character_hit.first_character_index()) },
+                        true,
+                    );
+                }
+            }
+        }
+
+        // The walk from the leading edge ends at the glyph under the distance.
+        #[cfg(test)]
+        WALKED.with(|walked| walked.set(walked.get() + 1));
         let mut glyph_index = 0;
         let mut current_x = if is_left_to_right { 0.0 } else { bounds_width };
 
@@ -595,8 +666,7 @@ impl GlyphRun {
         let (character_hit, width) = if glyph_infos.is_empty() {
             self.find_nearest_character_hit(0)
         } else {
-            let first_of_cluster = first_glyph_of_cluster(&glyph_infos, glyph_index, is_left_to_right);
-            self.character_hit_of_glyph(&glyph_infos, &metrics, first_of_cluster)
+            hit_of(glyph_index)
         };
 
         let delta = width / 2.0;

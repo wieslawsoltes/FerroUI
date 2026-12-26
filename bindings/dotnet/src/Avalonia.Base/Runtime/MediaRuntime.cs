@@ -47,11 +47,7 @@ namespace Avalonia.Media
 
         /// <summary>A brush for a drawing call: its color where that is all of it. One of the property system is followed, because its color may change later.</summary>
         internal static FerroPaint Paint(IBrush? brush, List<object?>? kept = null)
-        {
-            if (brush is null) return default;
-            if (brush is not ISolidColorBrush solid || brush is SolidColorBrush) return new FerroPaint { Object = Named(brush, kept), IsSet = 1 };
-            return new FerroPaint { Argb = Argb(solid), IsSet = 1 };
-        }
+            => brush switch { null => default, ISolidColorBrush solid and not SolidColorBrush => new() { Argb = Argb(solid), IsSet = 1 }, _ => new() { Object = Named(brush, kept), IsSet = 1 } };
 
         /// <summary>The color of a brush that is no object.</summary>
         internal static uint Argb(ISolidColorBrush solid)

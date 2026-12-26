@@ -10,7 +10,7 @@ public static unsafe partial class FerroBound
     {
         FerroNative.EnsureLoaded();
         var table = FerroImports.Bound(fingerprint);
-        return table != null ? table : throw new InvalidOperationException("The library of FerroUI is not the one FerroUI.DotNet was generated for.");
+        return table != null ? table : throw new InvalidOperationException(FerroNative.OtherThan(fingerprint));
     }
 
     /// <summary>A text as FerroUI reads it: in the room given, or in one of its own when it is longer.</summary>

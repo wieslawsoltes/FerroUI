@@ -54,21 +54,16 @@ pub(crate) struct ValueForm<S: 'static> {
     value_type: fn() -> (TypeId, &'static str),
     /// The members of the value type, when it is an enumeration ([`StyledValue::MEMBERS`]).
     members: fn() -> Option<&'static EnumMembers>,
-    /// How a value is kept as one of another type; `None` for a type that is its own storage type,
-    /// and for an enumeration with a table of its members, which is all there is to know of it.
-    conversion: Option<Conversion<S>>,
+    // The way between the value type and a storage type `S` that is another type. There is none for a type that is its own storage type,
+    // and for an enumeration with a table of its members, which is all there is to know of it.
+    /// A value of the value type as the store keeps it; `None` for a value of another type.
+    store: Option<fn(&dyn Any) -> Option<S>>,
+    /// A stored value in a box of a value of the value type.
+    boxed: Option<fn(S) -> BoxedValue>,
+    /// Lends a stored value as a value of the value type.
+    lend: Option<fn(&S, &mut dyn FnMut(&dyn AnyValue))>,
     /// The parts of a binding value of the value type.
     binding_parts: for<'a> fn(&'a dyn Any) -> Option<BindingParts<'a>>,
-}
-
-/// The way between a value type and its storage type `S`.
-struct Conversion<S: 'static> {
-    /// A value of the value type as the store keeps it; `None` for a value of another type.
-    store: fn(&dyn Any) -> Option<S>,
-    /// A stored value in a box of a value of the value type.
-    boxed: fn(S) -> BoxedValue,
-    /// Lends a stored value as a value of the value type.
-    lend: fn(&S, &mut dyn FnMut(&dyn AnyValue)),
 }
 
 /// The parts of a `BindingValue` of any value type, lent.
@@ -82,21 +77,16 @@ pub(crate) struct BindingParts<'a> {
 struct FormOf<T>(PhantomData<T>);
 
 impl<T: StyledValue> FormOf<T> {
+    /// A storage type that is not shared has one value type, itself.
+    const IS_KEPT_AS_ANOTHER: bool = T::Storage::SHARED_STORAGE && !T::HAS_MEMBERS;
     const FORM: ValueForm<T::Storage> = ValueForm {
         value_type: || (TypeId::of::<T>(), crate::type_names::stored_name::<T>()),
         members: T::members,
-        // A storage type that is not shared has one value type, itself.
-        conversion: if T::Storage::SHARED_STORAGE && !T::HAS_MEMBERS {
-            Some(Conversion {
-                store: |value| value.downcast_ref::<T>().map(|value| value.clone().into_storage()),
-                // SAFETY: the store of a property of `T` has only what `T::into_storage` made.
-                boxed: |value| Rc::new(unsafe { T::from_storage_trusted(value) }),
-                // SAFETY: as above.
-                lend: |value, f| unsafe { T::with_storage_trusted(value, |value| f(value)) },
-            })
-        } else {
-            None
-        },
+        store: if Self::IS_KEPT_AS_ANOTHER { Some(|value| value.downcast_ref::<T>().map(|value| value.clone().into_storage())) } else { None },
+        // SAFETY: the store of a property of `T` has only what `T::into_storage` made.
+        boxed: if Self::IS_KEPT_AS_ANOTHER { Some(|value| Rc::new(unsafe { T::from_storage_trusted(value) })) } else { None },
+        // SAFETY: as above.
+        lend: if Self::IS_KEPT_AS_ANOTHER { Some(|value, f| unsafe { T::with_storage_trusted(value, |value| f(value)) }) } else { None },
         binding_parts: |value| {
             let value = value.downcast_ref::<BindingValue<T>>()?;
             Some(BindingParts {
@@ -245,8 +235,8 @@ impl<S: StyledValue> StoredProperty<S> {
         // Decided when the function is compiled: a type that is its own storage type, and the
         // members of an enumeration, which are read as numbers with one check of their type.
         if S::SHARED_STORAGE {
-            if let Some(conversion) = &self.form.conversion {
-                return (conversion.store)(value);
+            if let Some(store) = self.form.store {
+                return store(value);
             }
             if TypeId::of::<S>() == TypeId::of::<EnumValue>() {
                 if value.type_id() != self.base.property_type() {
@@ -275,16 +265,44 @@ impl<S: StyledValue> StoredProperty<S> {
         }
     }
 
+    /// The value of the property on an object without a slot for it, in a box: its effective value, else what
+    /// [`boxed_from_elsewhere`](Self::boxed_from_elsewhere) finds.
+    #[inline(never)]
+    fn boxed_effective(&'static self, o: &FerroObject) -> BoxedValue {
+        match o.values().read_effective::<S>(self.base.id()) {
+            Some(stored) => self.boxed_of(stored),
+            None => self.boxed_from_elsewhere(o),
+        }
+    }
+
+    /// The value of the property on an object that has neither a slot nor an effective value for it, in a box: the one it is in already where a template or a
+    /// style gives it, one of its own for that of the parent, and for the default value the one that there is for all objects of the class.
+    #[inline(never)]
+    fn boxed_from_elsewhere(&'static self, o: &FerroObject) -> BoxedValue {
+        if self.base.inherits() {
+            if let Some(stored) = o.values().inherited_value::<S>(&self.base) {
+                return self.boxed_of(stored);
+            }
+        } else if let Some(boxed) = o.values().given_box(&self.base) {
+            return boxed;
+        }
+        crate::property_store::shared_boxes::default_value(&self.base, o.get_type())
+    }
+
     /// `stored` in a box of its own, as a value of the value type.
     fn boxed_of(&self, stored: S) -> BoxedValue {
         if S::SHARED_STORAGE {
-            if let Some(conversion) = &self.form.conversion {
-                return (conversion.boxed)(stored);
+            if let Some(boxed) = self.form.boxed {
+                return boxed(stored);
             }
             if let (Some(members), Some(number)) = (self.base.members(), number_of(&stored)) {
                 let index = members.index_of(number).expect("a stored number of an enumeration is one of a member");
                 return box_enum_member(members, index).expect("the index of a member");
             }
+        }
+        // Decided when the function is compiled.
+        if let Some(value) = (&stored as &dyn Any).downcast_ref::<bool>() {
+            return crate::property_store::shared_boxes::truth(*value);
         }
         Rc::new(stored)
     }
@@ -292,8 +310,8 @@ impl<S: StyledValue> StoredProperty<S> {
     /// Lends `stored` as a value of the value type.
     fn lend(&self, stored: &S, f: &mut dyn FnMut(&dyn AnyValue)) {
         if S::SHARED_STORAGE {
-            if let Some(conversion) = &self.form.conversion {
-                return (conversion.lend)(stored, f);
+            if let Some(lend) = self.form.lend {
+                return lend(stored, f);
             }
             if let (Some(members), Some(number)) = (self.base.members(), number_of(stored)) {
                 return lend_enum_member(members, number, f);
@@ -589,7 +607,8 @@ pub(crate) trait StyledCodec {
     fn enum_storage(&'static self, value: &dyn Any) -> Option<EnumValue>;
     /// The current value from `value`, a value of the value type; whether it was one.
     fn set_current_value(&'static self, o: &FerroObject, value: &dyn Any) -> bool;
-    /// The value of the property on `o` in a box of its own.
+    /// The value of the property on `o` in a box, which nobody changes: that of a template or a style is the one it is given in, and a default value has one
+    /// for all objects of a class.
     fn get_value_boxed(&'static self, o: &FerroObject) -> BoxedValue;
     /// The value of the property, lent to `f` without a box.
     fn with_value(&'static self, o: &FerroObject, f: &mut dyn FnMut(&dyn AnyValue));
@@ -672,7 +691,11 @@ impl<S: StyledValue> StyledCodec for StoredProperty<S> {
     }
 
     fn get_value_boxed(&'static self, o: &FerroObject) -> BoxedValue {
-        self.boxed_of(o.values().get_stored_value(o, self))
+        // One place in each function, and the next one is its last call: none saves registers for the others.
+        match o.values().read_slot::<S>(self.base.id()) {
+            Some(stored) => self.boxed_of(stored),
+            None => self.boxed_effective(o),
+        }
     }
 
     fn with_value(&'static self, o: &FerroObject, f: &mut dyn FnMut(&dyn AnyValue)) {

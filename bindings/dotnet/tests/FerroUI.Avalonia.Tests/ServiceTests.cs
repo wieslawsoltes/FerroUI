@@ -293,6 +293,26 @@ internal static partial class Program
         Assert(seen.All(static list => list.SequenceEqual(Enumerable.Range(0, 5000))), $"All jobs of all threads run, in their order: {string.Join(" ", seen.Select(static list => list.Count))}");
     }
 
+    /// <summary>Another job may follow at once, also where it has another priority: it finds what it would find after a look at the queue of FerroUI, and nothing
+    /// that waits is later for it. What is expected is what the official packages do.</summary>
+    private static void TestWhatAJobFinds()
+    {
+        // What the official packages answer.
+        string[] expected =
+        [
+            "a:one bde-DE:two cfr-FR fr-FR",
+            "heard first heard second after",
+            "heard last thrown last normal default",
+            "beside job0:flows then0:flows job1:flows then1:flows job2:flows then2:flows below yielded:flows told:flows",
+            "outer waits inner ends back next",
+            "first second moved third Aborted",
+            "2 ticks between the jobs",
+        ];
+        var parts = JobTrace.Parts().ToList();
+        Assert(parts.Count == expected.Length, $"Every part of the jobs ran: {parts.Count}");
+        foreach (var (part, wanted) in parts.Zip(expected)) Assert(part == wanted, $"The jobs saw: {part}, not {wanted}");
+    }
+
     private static void TestNotifications()
     {
         var window = new Window { Width = 400, Height = 300, Content = new Border { Background = Brushes.White } };

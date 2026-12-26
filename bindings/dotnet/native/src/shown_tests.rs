@@ -491,7 +491,7 @@ fn value_of_color(color: u32) -> Value {
 
 /// .NET hears a change, step by step as `StyledProperty.ValueChanged` in `AvaloniaPropertyRuntime.cs`, and `Shown` and `ValueChanged` of `AvaloniaObjectRuntime.cs`. What these do besides
 /// has no place here:
-/// - the priority of a change, and who of .NET hears it (`IsForHearers`, `IsHeard`, `TellHearers`): here one hears all of them;
+/// - the priority of a change, and who of .NET hears it (`IsForHearers`, `IsHeard`, `TellHearers`): here one hears all of them, but those of an object nobody of .NET hears;
 /// - what is only for an animated value (`IsInFerro`), for an element (`ElementValueChanged`) and for the parts of a collection (`GivesParts`): these are brushes, which nothing animates;
 /// - that .NET's objects may be equal without being one, that values may be no objects, and the default of a class: a brush of a table of its own has no equal, and none is the default.
 unsafe extern "C" fn hear_and_send_on(data: *mut c_void, _: i32, _: i32, flags: i32, values: *const c_void) {
@@ -540,7 +540,8 @@ unsafe extern "C" fn hear_and_send_on(data: *mut c_void, _: i32, _: i32, flags: 
         follow_one(&object, new);
         now = shows_now(&object);
     }
-    if old != now {
+    // One whose class does not hear the property was told so that the other one follows (`is_followed` in `store.rs`): in .NET nobody hears that.
+    if old != now && !crate::store::hearing(&object, object_beside(drawn().as_property()).unwrap().as_property()).2 {
         told_of(at, old, now, shows_now(&object));
     }
 }
@@ -1063,7 +1064,7 @@ fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
     };
     LISTED.set(0);
     // All trees are gone through: the numbers of those that differ say more than the first one does.
-    let differ: Vec<_> = (1..=1000).map(|seed| (seed, run(seed, false), run(seed, true))).filter(|(_, is, expected)| is != expected).collect();
+    let differ: Vec<_> = crate::tests::programs(1000).map(|seed| (seed, run(seed as u32, false), run(seed as u32, true))).filter(|(_, is, expected)| is != expected).collect();
     let numbers: Vec<_> = differ.iter().map(|(seed, ..)| seed).collect();
     if let Some((seed, is, expected)) = differ.first() {
         assert_eq!(is, expected, "{seed} of {numbers:?}");
@@ -1078,9 +1079,10 @@ fn notes_are_those_of_a_list(net: &'static StyledProperty<ManagedObject>, own: &
     let mut elements: Vec<Element> = (0..12).map(|_| make(class("Border", 0))).collect();
     // What was made last is last: the element, by its address and its number for .NET, the address of the one it waits for, the states under way, and what was shown.
     let mut list: Vec<(usize, usize, usize, usize, Value)> = Vec::new();
-    let (mut seed, mut going, mut taken) = (0x9E37_79B9_u32, 0, 0);
+    let steps = crate::tests::programs(6000);
+    let (mut seed, mut going, mut taken) = (0x9E37_79B9_u32.wrapping_mul(*steps.start() as u32) | 1, 0, 0);
     looked();
-    for step in 0..6000 {
+    for step in steps {
         let mut any = |most: usize| {
             seed ^= seed << 13;
             seed ^= seed >> 17;

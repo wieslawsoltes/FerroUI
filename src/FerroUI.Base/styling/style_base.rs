@@ -293,6 +293,12 @@ impl StyleBase {
         self.has_rules.set(true);
     }
 
+    /// Whether the style may have more than was made of it.
+    #[inline]
+    pub(super) fn has_source(&self) -> bool {
+        self.source.is_some()
+    }
+
     #[inline]
     pub(crate) fn load_setters(&self) {
         if self.source.is_some() {

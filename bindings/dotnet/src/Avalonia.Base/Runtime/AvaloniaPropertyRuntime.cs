@@ -108,7 +108,7 @@ namespace Avalonia
             return true;
         }
 
-        internal virtual void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => throw new InvalidOperationException($"{this} has no values in a store.");
+        internal virtual void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, Followed* answer) => throw new InvalidOperationException($"{this} has no values in a store.");
 
         /// <summary>Writes a value for FerroUI, which is to have it apart from an object, and gives its kind. <paramref name="holder"/> keeps what is an object.</summary>
         internal virtual uint WriteGiven(AvaloniaObject holder, object? value, void* room)
@@ -121,10 +121,7 @@ namespace Avalonia
         internal void* Watched => IsDirect && !IsThere && (OfNumber(Id)._isWatched = true) ? FerroImports.DirectProperty(Name, Id) : Slot.Address;
         private bool _isWatched;
 
-        internal void TellSelectors(nint target)
-        {
-            if (target != 0 && OfNumber(Id)._isWatched) FerroNative.Check(FerroImports.DirectChanged((void*)target, Id));
-        }
+        internal void TellSelectors(nint target) { if (target != 0 && OfNumber(Id)._isWatched) FerroNative.Check(FerroImports.DirectChanged((void*)target, Id)); }
 
         // ---- What this package declares ----------------------------------------------------------------------------------
 
@@ -413,18 +410,14 @@ namespace Avalonia
         internal override void RouteSetDirectValueUnchecked(AvaloniaObject target, PropertyStore.IValueEntry entry)
             => target.SetValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
 
-        /// <summary>Has the property follow a binding at a priority. Where FerroUI asked for it, it has the <paramref name="number"/> for the values, and gets with the
+        /// <summary>Has the property follow a binding at a priority. Where FerroUI asked for it, it has a number for the values, and gets with the
         /// answer the form of the expression, which the object keeps as long as the store has the source, and the value there is at once.</summary>
-        internal override void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer)
+        internal override void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, Followed* answer)
         {
-            var source = new AvaloniaObject.ValueSource<TValue>(target, this, priority, expression, number) { Answer = answer };
+            var source = new AvaloniaObject.ValueSource<TValue>(target, this, priority, expression, answer != null ? answer->Number : 0);
             if (answer != null) answer->Expression = source.Expression;
-            try
-            {
-                expression.Attach(source, null, target, this, priority);
-                if (source.IsWanted) expression.Start(produceValue: true);
-            }
-            finally { source.Answer = null; }
+            expression.Attach(source, null, target, this, priority);
+            if (source.IsWanted) expression.Start(produceValue: true);
         }
 
         internal override uint WriteGiven(AvaloniaObject holder, object? value, void* room)

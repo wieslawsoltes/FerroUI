@@ -22,7 +22,9 @@ pub struct ImageBrush {
 ferro_class!(ImageBrush: TileBrush);
 crate::ferro_class_info!(ImageBrush { new: ImageBrush::new });
 
-impl FerroObjectImpl for ImageBrush {
+crate::ferro_overrides! { impl FerroObjectImpl for ImageBrush {
+    binding_reactions: |property| (property.name() == "Source").into();
+
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         if change.property() == Self::source_property().as_property() {
             if let Some(previous) = this.source_subscription.borrow_mut().take() {
@@ -43,7 +45,7 @@ impl FerroObjectImpl for ImageBrush {
         }
         Self::parent_on_property_changed(this, change);
     }
-}
+} }
 
 impl BrushImpl for ImageBrush {
     fn factory(_this: &Self) -> Option<ServerBrushFactory> {

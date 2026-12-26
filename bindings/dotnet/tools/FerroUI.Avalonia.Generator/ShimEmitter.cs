@@ -578,14 +578,6 @@ internal sealed partial class ShimEmitter
         if (_table.Told.TryGetValue(t.FullName ?? "", out var told))
             sb.AppendLine($"{mIndent}static {Esc(bareName)}() {{ {string.Concat(told.Split('|').Select(one => Told(t, one.Split(' '))))}}}");
         EmitCombined(sb, t, mIndent);
-        if (t.FullName == "Avalonia.Media.Colors")
-        {
-            sb.AppendLine($"{mIndent}/// <summary>The colors by their names.</summary>");
-            sb.AppendLine($"{mIndent}internal static readonly global::System.Collections.Generic.Dictionary<string, {FormatType(t).Replace("Colors", "Color")}> Named = new(global::System.StringComparer.OrdinalIgnoreCase)");
-            sb.AppendLine($"{mIndent}{{");
-            foreach (var pair in _facts.Values.Where(pair => pair.Key.StartsWith(t.FullName + ".", StringComparison.Ordinal))) sb.AppendLine($"{mIndent}    [\"{pair.Key[(t.FullName!.Length + 1)..]}\"] = {pair.Value},");
-            sb.AppendLine($"{mIndent}}};");
-        }
 
         // 3. Constructors
         var ctors = t.GetConstructors(declaredFlags)
@@ -1051,7 +1043,8 @@ internal sealed partial class ShimEmitter
     private bool SetsMore(Type owner, string body)
         => owner.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Any(p => !_facts.Values.ContainsKey($"{owner.FullName}.{p.Name}") && body.Contains($"this.{Esc(p.Name)} = ", StringComparison.Ordinal));
 
-    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { SetMethod: not null } made && !IsByHand(owner, made) ? $" if (!global::Avalonia.FerroObjects.IsTaking) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
+    /// <summary>The parts an object has from the start. One FerroUI made has its own already; what the constructor of such an object makes is one of the program.</summary>
+    private string FirstParts(Type owner) => _table.Parts.TryGetValue(owner.FullName ?? "", out var parts) && owner.GetProperty(parts) is { SetMethod: not null } made && !IsByHand(owner, made) ? $" if (!_isOfFerro) {parts} = new{(made.PropertyType.IsInterface ? " " + PartsType(made.PropertyType) : "")}();" : "";
 
     /// <summary>The class of the parts of an object: a property that says only that it is a list has points.</summary>
     private string PartsType(Type property) => property.IsInterface ? "global::Avalonia.Points" : FormatType(property);
@@ -1406,11 +1399,11 @@ internal sealed partial class ShimEmitter
             return;
         }
 
-        // A class of many objects, as the brushes of the known colors, makes the ones that are asked for.
-        if (isStatic && !sVis && known?.StartsWith("new ", StringComparison.Ordinal) == true && !p.PropertyType.IsValueType
+        // A class of many values, as the known colors and their brushes, makes the ones that are asked for: the first one waits for no other.
+        if (isStatic && !sVis && known != null && (p.PropertyType.IsValueType || known.StartsWith("new ", StringComparison.Ordinal))
             && owner.GetProperties(BindingFlags.Public | BindingFlags.Static).Count(one => _facts.Values.ContainsKey($"{owner.FullName}.{one.Name}")) > 16)
         {
-            sb.AppendLine($"{indent}{header} => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, {known}, null) ?? field;");
+            sb.AppendLine(p.PropertyType.IsValueType ? $"{indent}{header} => {known};" : $"{indent}{header} => field ?? global::System.Threading.Interlocked.CompareExchange(ref field, {known}, null) ?? field;");
             return;
         }
 

@@ -120,6 +120,7 @@ namespace Avalonia.Data.Core.Plugins
                     WeakEvents.ThreadSafePropertyChanged.Unsubscribe(inpc, this);
             }
 
+            internal override bool Reads(object source) => GetReferenceTarget() == source;
             private object? GetReferenceTarget()
             {
                 _reference.TryGetTarget(out var target);

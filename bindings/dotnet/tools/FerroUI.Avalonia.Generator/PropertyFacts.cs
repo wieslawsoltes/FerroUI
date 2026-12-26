@@ -541,7 +541,7 @@ internal sealed class PropertyFacts
             case "Avalonia.Controls.GridLength": return $"new {TypeName(type)}({Number(Of("Value"))}, global::Avalonia.Controls.GridUnitType.{Get(value, "GridUnitType")})";
             case "Avalonia.Media.HsvColor": return New("A", "H", "S", "V");
             case "Avalonia.Media.HslColor": return New("A", "H", "S", "L");
-            case "Avalonia.Media.Color": return $"global::Avalonia.Media.Color.FromUInt32(0x{type.GetMethod("ToUInt32")!.Invoke(value, null):X8}u)";
+            case "Avalonia.Media.Color": return $"{TypeName(type)}.FromArgb({string.Join(", ", new[] { "A", "R", "G", "B" }.Select(part => $"0x{Get(value, part):X2}"))})";
             case "Avalonia.Animation.IterationCount": return $"new {TypeName(type)}({Get(value, "Value")}ul, global::Avalonia.Animation.IterationType.{Get(value, "RepeatType")})";
             case "Avalonia.Media.FontFamily": return Get(value, "Name")?.ToString() == "$Default" ? "global::Avalonia.Media.FontFamily.Default" : null;
             case "Avalonia.Media.Immutable.ImmutableSolidColorBrush":

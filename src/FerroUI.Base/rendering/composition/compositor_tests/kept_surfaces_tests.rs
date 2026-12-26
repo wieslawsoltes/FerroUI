@@ -3,7 +3,7 @@
 
 use super::moved_pixels_tests::{own_drawing, taken};
 use super::*;
-use crate::media::{immutable::ImmutableSolidColorBrush, Color};
+use crate::media::{immutable::ImmutableSolidColorBrush, Color, ImmutableBlurEffect};
 use crate::platform::surfaces::IPlatformRenderSurface;
 use crate::platform::{
     IDrawingContextLayerImpl, IOptionalFeatureProvider, IPlatformGraphicsContext, IPlatformRenderInterfaceContext,
@@ -307,6 +307,64 @@ fn a_card_with_many_tiles_is_drawn_whole_three_times_at_most() {
     assert_eq!((400, 800), (first, drawn), "drawn, drawn again, and drawn into its surface");
 }
 
+/// Section 9.r8-frame-11: what comes into sight of something that moves is drawn into its surface then, and once. So no frame draws more
+/// than a part of a card that slides in, from whichever side it comes.
+#[test]
+fn a_card_that_slides_into_sight_is_drawn_part_by_part() {
+    for (from, step) in [((0.0, -80.0), (0.0, 2.5)), ((0.0, 1000.0), (0.0, -2.5)), ((-600.0, 0.0), (18.75, 0.0)), ((1000.0, 0.0), (-18.75, 0.0))] {
+        let s = CompositorCanvas::with_size_and_setup(Size::new(1000.0, 1000.0), has_surfaces);
+        let card = card_of(400, (600.0, 80.0));
+        s.canvas.add(&card);
+        let log = s.render_interface.log();
+        let mut frame = |at: u32| {
+            card.set_bounds(Rect::new(from.0 + f64::from(at) * step.0, from.1 + f64::from(at) * step.1, 600.0, 80.0));
+            log.clear();
+            s.run_jobs();
+            log.count("DrawRectangle Red")
+        };
+        let drawn: Vec<usize> = (0..=32).map(&mut frame).collect();
+        let (all, most) = (drawn.iter().sum::<usize>(), drawn.iter().max());
+        assert!(all <= 800 && most <= Some(&130), "from {from:?}: {all} in all, in each frame {drawn:?}");
+        // All of it is in the surface then.
+        assert_eq!(0, (24..40).map(&mut frame).sum::<usize>(), "from {from:?}");
+    }
+}
+
+/// As above: what is never seen of something that is kept is never drawn.
+#[test]
+fn what_is_not_seen_of_a_card_is_not_drawn_into_its_surface() {
+    let glass = Glass::new();
+    // Three of its ten rows are above the window.
+    glass.panel.set_bounds(Rect::new(0.0, -24.0, 600.0, 100.0));
+    glass.panel.add(&card_of(400, (600.0, 80.0)));
+    glass.s.render_interface.log().clear();
+    let first = glass.tiles_drawn();
+    let drawn: usize = (0..20).map(|_| glass.frame(600.0)).sum();
+    // The surface has the seven that are seen and the one above them, which is in the same block of 16 pixels.
+    assert_eq!((280, 280 + 320), (first, drawn), "drawn, drawn again, and drawn into its surface");
+}
+
+/// As above: an effect shows what is beside a part of the card in it, and what is outside of a part is not drawn. So such a card is drawn
+/// into its surface at once.
+#[test]
+fn a_card_with_an_effect_is_drawn_into_its_surface_at_once() {
+    let glass = Glass::new();
+    // Three of its ten rows are above the window.
+    glass.panel.set_bounds(Rect::new(0.0, -24.0, 600.0, 100.0));
+    let card = card_of(400, (600.0, 80.0));
+    let glow = layer(Rect::new(0.0, 0.0, 300.0, 80.0));
+    glow.add(&TestBorder::filled(10.0, 20.0, 40.0, 40.0));
+    glow.set_effect(Some(Rc::new(ImmutableBlurEffect::new(6.0))));
+    card.add(&glow);
+    glass.panel.add(&card);
+    glass.s.render_interface.log().clear();
+    glass.tiles_drawn();
+    let drawn: Vec<usize> = (0..4).map(|_| glass.frame(600.0)).collect();
+    assert_eq!(vec![281, 401, 0, 0], drawn, "drawn again, and all of it drawn into its surface");
+    glass.panel.set_bounds(Rect::new(0.0, 0.0, 600.0, 100.0));
+    assert_eq!(0, glass.tiles_drawn(), "what comes into sight is there");
+}
+
 /// A surface that is dropped before it was drawn from was made for nothing. A visual to which that happens is not kept so soon again.
 #[test]
 fn a_card_that_changes_whenever_it_has_a_surface_is_kept_less_and_less_often() {
@@ -383,6 +441,82 @@ fn what_is_kept_is_drawn_on_the_pixels_of_the_window_where_it_rests() {
     assert_eq!(1, log.count("DrawBitmap 1 0, 0, 178, 84 0, 0, 178, 84"), "{:?}", log.entries());
     glass.tiles_drawn();
     assert!(log.entries().is_empty(), "and is drawn no more: {:?}", log.entries());
+}
+
+/// Section 9.r8-frame-11: a large card that comes to rest between the pixels is drawn in the window, in one frame. Its surface stays for when
+/// it goes on, and it gets another one if it is drawn there again.
+#[test]
+fn a_large_card_that_rests_between_the_pixels_is_drawn_once_and_keeps_its_surface() {
+    let glass = Glass::new();
+    glass.panel.add(&card_of(1200, (600.0, 90.0)));
+    let place = |x: f64| glass.panel.set_bounds(Rect::new(x, 0.0, 600.0, 100.0));
+    for _ in 0..5 {
+        glass.frame(600.0);
+    }
+    assert_eq!(0, glass.frame(600.0), "the panel is kept");
+    let log = glass.s.render_interface.log();
+    let from_surfaces = || log.entries().iter().filter(|entry| entry.starts_with("DrawBitmap")).count();
+    for x in [0.5, 1.75, 7.25] {
+        place(x);
+        assert_eq!((0, 1), (glass.tiles_drawn(), from_surfaces()), "it moves to {x}");
+        std::thread::sleep(KEPT_MOVES_FOR);
+        assert_eq!(0, glass.tiles_drawn(), "it rests at {x}");
+        assert_eq!((1200, 0, 0), (glass.tiles_drawn(), from_surfaces(), log.count("Surface")), "it is exact at {x}, in the frame after that");
+        glass.tiles_drawn();
+        assert!(log.entries().is_empty(), "and is drawn no more: {:?}", log.entries());
+    }
+    // Something moves over it: drawn, drawn again, and drawn into a surface.
+    let drawn: usize = (0..6).map(|_| glass.frame(600.0)).sum();
+    assert_eq!((2400, 0), (drawn, glass.frame(600.0)), "it is kept as it is there");
+    place(8.25);
+    assert_eq!(0, glass.tiles_drawn(), "and goes on");
+}
+
+/// As above: something small changes over such a card in each frame. The second frame that needs something of the card again draws the part it
+/// needs into a surface of that place, and no frame after that draws anything of the card.
+#[test]
+fn a_small_change_over_a_large_card_that_rests_between_the_pixels_does_not_draw_it_in_each_frame() {
+    let glass = Glass::new();
+    glass.panel.add(&card_of(1200, (600.0, 90.0)));
+    for _ in 0..5 {
+        glass.frame(600.0);
+    }
+    glass.panel.set_bounds(Rect::new(0.5, 0.0, 600.0, 100.0));
+    // Out of the way of the card.
+    glass.pane.set_bounds(Rect::new(700.0, 0.0, 10.0, 10.0));
+    glass.tiles_drawn();
+    std::thread::sleep(KEPT_MOVES_FOR);
+    glass.tiles_drawn();
+    assert_eq!(1200, glass.tiles_drawn(), "it is drawn exactly");
+
+    let log = glass.s.render_interface.log();
+    let over = |at: usize| {
+        glass.pane.set_bounds(Rect::new(310.0, 30.0 + (at % 2) as f64, 6.0, 6.0));
+        (glass.tiles_drawn(), log.count("Surface"))
+    };
+    let (comes, second) = (over(0), over(1));
+    assert!(comes.0 > 0 && comes.0 <= 12 && comes.1 == 0, "{comes:?}: what is under it is drawn");
+    assert!(second.0 > 0 && second.0 <= 100 && second.1 == 1, "{second:?}: a part of the card is drawn into a surface");
+    for at in 2..8 {
+        assert_eq!((0, 0), over(at), "{at}");
+    }
+}
+
+/// As above: where something moves over the card while it comes to rest, each frame needs the card there. So it is drawn into a surface of
+/// that place at once, and not in the window first.
+#[test]
+fn a_large_card_that_comes_to_rest_under_something_that_moves_is_drawn_once() {
+    let glass = Glass::new();
+    glass.panel.add(&card_of(1200, (600.0, 90.0)));
+    for _ in 0..5 {
+        glass.frame(600.0);
+    }
+    glass.panel.set_bounds(Rect::new(0.5, 0.0, 600.0, 100.0));
+    let moving: usize = (0..4).map(|_| glass.frame(600.0)).sum();
+    assert_eq!(0, moving, "its surface shows it between the pixels");
+    std::thread::sleep(KEPT_MOVES_FOR);
+    let drawn: Vec<usize> = (0..6).map(|_| glass.frame(600.0)).collect();
+    assert_eq!(1200, drawn.iter().sum::<usize>(), "drawn once: {drawn:?}");
 }
 
 /// As above: a row or a card that moves by whole pixels of the window, whatever the scale is and wherever between them it was when its

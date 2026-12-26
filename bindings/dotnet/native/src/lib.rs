@@ -295,6 +295,36 @@ mod tests {
         assert!(type_name::<Unknown>().starts_with("TypeId("));
     }
 
+    /// The variable with the number of the part of [`programs`] a process has, and how many parts there are.
+    const PART: &str = "FERROUI_TEST_PART";
+
+    /// The numbers of the random programs a test goes through: the first `count`, or one part of twenty times as many.
+    pub(crate) fn programs(count: u64) -> std::ops::RangeInclusive<u64> {
+        let part = std::env::var(PART).ok().and_then(|part| part.split_once('/').and_then(|(part, parts)| Some((part.parse::<u64>().ok()?, parts.parse::<u64>().ok()?))));
+        part.map_or(1..=count, |(part, parts)| part * count * 20 / parts + 1..=(part + 1) * count * 20 / parts)
+    }
+
+    /// Twenty times as many random programs as [`on_the_ui_thread`] has: a fault that comes once in thousands of them stands behind others that are repaired by then. A process has one
+    /// UI thread, so each core has a process with a part of them. To be run by its name.
+    #[test]
+    #[ignore = "it takes all cores"]
+    fn twenty_times_as_many_random_programs() {
+        let parts = std::thread::available_parallelism().map_or(4, usize::from).min(20);
+        let program = std::env::current_exe().unwrap();
+        let start = |part: usize| {
+            let mut command = std::process::Command::new(&program);
+            command.args(["--exact", "tests::on_the_ui_thread"]).env(PART, format!("{part}/{parts}")).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().unwrap()
+        };
+        let started: Vec<_> = (0..parts).map(start).collect();
+        let failed = started.into_iter().enumerate().filter_map(|(part, started)| {
+            let output = started.wait_with_output().unwrap();
+            let is_run = String::from_utf8_lossy(&output.stdout).contains("1 passed");
+            (!output.status.success() || !is_run).then(|| format!("part {part} of {parts}:\n{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr)))
+        });
+        let failed: Vec<_> = failed.collect();
+        assert!(failed.is_empty(), "{}", failed.join("\n"));
+    }
+
     /// What needs the UI thread, which is the first one that asks: one test for all of it.
     #[test]
     fn on_the_ui_thread() {
@@ -319,6 +349,7 @@ mod tests {
         store::tests::an_answer_is_what_a_callback_tells();
         store::tests::a_first_child_is_told_with_the_answer();
         store::tests::a_member_of_an_enumeration_is_its_number();
+        store::tests::a_source_answers_when_it_is_asked();
         store::tests::what_a_theme_gives_is_read_where_net_gives_nothing();
         store::tests::what_a_theme_changes_is_told_once();
         store::tests::what_nobody_hears_is_taken_away_from_both();
@@ -357,6 +388,8 @@ mod tests {
         managed_jobs::tests::a_tick_that_waits_is_none_after_the_end_of_its_timer();
         managed_jobs::tests::a_platform_of_dotnet_is_asked_and_calls();
         managed_jobs::tests::who_runs_the_jobs_has_the_turns_until_it_is_back();
+        managed_jobs::tests::a_row_asks_once_when_a_timer_is_due_and_a_single_job_does_not();
+        managed_jobs::tests::a_row_has_the_turns_of_two_priorities_that_post_each_other();
         managed_jobs::tests::a_platform_of_dotnet_calls_for_the_jobs_of_ferroui_too();
         members_layout::tests::a_layout_manager_is_heard_until_its_subscription_ends();
         #[cfg(feature = "dialogs")]
@@ -411,6 +444,7 @@ mod tests {
             assert_eq!(unsafe { managed::ferro_avalonia_managed_callbacks(&managed_calls::ManagedCallbacks::none()) }, ferroui_capi::FERRO_OK);
             making_times::times_of_an_element();
             managed_trees::tests::times_of_a_way_down();
+            store::tests::times_of_a_value_over_a_source();
         }
     }
 
@@ -494,6 +528,70 @@ mod tests {
         assert_eq!(unsafe { members_bitmaps::ferro_avalonia_bitmap_pixel_size(frame, &mut size) }, ferroui_capi::FERRO_OK);
         assert_eq!((size.width, size.height), (6, 3));
         assert_eq!(ferroui_capi_base::ferro_opaque_release(frame), ferroui_capi::FERRO_OK);
+    }
+
+    /// .NET locks a bitmap by itself once it has the place of its pixels, for one thread at a time. Those of a bitmap that is released stay until who has them
+    /// gives them back.
+    #[cfg(all(feature = "headless", feature = "skia"))]
+    fn pixels_belong_to_one_thread_at_a_time() {
+        use ferroui_base::media::imaging::WriteableBitmap;
+        use ferroui_base::platform::{thread_number, PixelFormats, PixelPlace};
+        use members_bitmaps::{ferro_avalonia_bitmap_lock, issue_writeable};
+        use shared::pixels::{give, take};
+        let of = |format| issue_writeable(WriteableBitmap::new(ferroui_base::PixelSize::new(6, 3), ferroui_base::Vector::new(96.0, 96.0), Some(format), None));
+        let lock = |bitmap| {
+            let mut place: *const PixelPlace = std::ptr::null();
+            // SAFETY: the pointer lives through the call.
+            assert_eq!(unsafe { ferro_avalonia_bitmap_lock(bitmap, &mut place) }, ferroui_capi::FERRO_OK);
+            place.cast_mut()
+        };
+        let (bitmap, own) = (of(PixelFormats::BGRA8888), thread_number());
+        let place = lock(bitmap);
+        // SAFETY: a place is never freed, and this thread has the pixels.
+        unsafe {
+            assert_eq!(((*place).width.get(), (*place).height.get(), (*place).row_bytes.get()), (6, 3, 24));
+            // Once more by the same thread, without a call.
+            assert!(take(place, bitmap, own) && give(place, own));
+            ((*place).address.get() as *mut u32).write(0xff00_ff00);
+        }
+        let there = place as usize;
+        let other = std::thread::spawn(move || {
+            let (place, thread) = (there as *mut PixelPlace, thread_number());
+            // SAFETY: as above; the pixels are read once this thread has them.
+            unsafe {
+                assert!(!give(place, thread), "they are another thread's");
+                assert!(take(place, bitmap, thread));
+                let seen = ((*place).address.get() as *const u32).read();
+                assert!(give(place, thread));
+                seen
+            }
+        });
+        // SAFETY: as above.
+        unsafe {
+            while (*place).holder.load(std::sync::atomic::Ordering::Acquire) >> 31 == 0 {
+                std::thread::yield_now();
+            }
+            ((*place).address.get() as *mut u32).write(0xff00_00ff);
+            assert!(give(place, own));
+        }
+        assert_eq!(other.join().unwrap(), 0xff00_00ff);
+
+        // SAFETY: as above: the pixels stay while this thread has them.
+        unsafe {
+            assert!(take(place, bitmap, own));
+            assert_eq!(ferroui_capi_base::ferro_opaque_release(bitmap), ferroui_capi::FERRO_OK);
+            assert!(!take(place, bitmap, own), "the bitmap has gone");
+            ((*place).address.get() as *mut u32).write(1);
+            assert!(give(place, own) && !give(place, own));
+        }
+
+        // Pixels that are converted when they are given back have another place each time, and any thread gives them back.
+        let converted = of(PixelFormats::BGR555);
+        let (first, second) = (lock(converted), lock(converted));
+        assert_ne!(first, second);
+        // SAFETY: as above.
+        assert!(unsafe { give(first, own + 1) && give(second, own) });
+        assert_eq!(ferroui_capi_base::ferro_opaque_release(converted), ferroui_capi::FERRO_OK);
     }
 
     /// The object that shows a bitmap is the same each time, and goes with the bitmap.
@@ -637,6 +735,7 @@ mod tests {
         bitmaps_are_encoded_and_decoded(bitmap);
         what_shows_a_bitmap_goes_with_it(bitmap);
         a_frame_is_a_bitmap_of_net();
+        pixels_belong_to_one_thread_at_a_time();
 
         // v4: batch_release frees multiple handles + cleans transform cache in 1 call
         let to_free = [b2, b1, panel];
@@ -739,6 +838,11 @@ mod tests {
     fn the_functions_are_given_to_code_that_was_generated_with_them() {
         assert!(!bound::ferro_avalonia_bound(bound::FINGERPRINT).is_null());
         assert!(bound::ferro_avalonia_bound(bound::FINGERPRINT ^ 1).is_null());
+        // Another value of a constant of the shared memory is another library.
+        assert_ne!(bound::number_of("0x1fff_ffff"), bound::number_of("0x3fff_ffff"));
+        let mut number = 0;
+        let version = unsafe { std::ffi::CStr::from_ptr(bound::ferro_avalonia_build(&mut number)) };
+        assert_eq!((version, number), (managed_calls::VERSION, bound::FINGERPRINT));
     }
 
     #[test]

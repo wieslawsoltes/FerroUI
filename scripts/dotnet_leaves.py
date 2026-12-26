@@ -82,6 +82,9 @@ LOOKED_AT = frozenset("""
 # has: the object the value is, its numbers, the address of its text or one more handle. And what puts a number or several over those of a style: it has nothing to
 # do with a value of another form.
 LOOKED_AT |= {"managed_registry::with", "managed_resources::write", "slots::over_as"}
+# The priority the jobs of a thread go on with: on the thread of the dispatcher, in a turn, it is a field, and one of the schedules the dispatcher keeps takes the
+# place of another one it keeps.
+LOOKED_AT |= {"Dispatcher::set_current_priority", "DispatcherPriority::try_from"}
 
 
 COMMENT = re.compile(r"""//[^\n]*|/\*.*?\*/|b?r(#*)".*?"\1|b?"(?:\\.|[^"\\])*"|b?'(?:\\[^']+|[^\\'])'""", re.S)

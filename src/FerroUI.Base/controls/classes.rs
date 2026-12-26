@@ -70,7 +70,10 @@ const KEPT_LENGTH: usize = 32;
 
 /// The text of a class that comes.
 fn text_of(name: &str) -> String {
-    let mut text = TEXTS.with(|texts| texts.borrow_mut().pop()).unwrap_or_default();
+    let Some(mut text) = TEXTS.with(|texts| texts.borrow_mut().pop()) else {
+        // One that is made is made in its length: an empty text that a name is added to grows, which is twice the work and a larger block.
+        return name.to_string();
+    };
     text.push_str(name);
     text
 }

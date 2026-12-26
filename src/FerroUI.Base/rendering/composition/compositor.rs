@@ -1376,7 +1376,7 @@ impl Compositor {
                 "the visual belongs to another compositor",
             )));
         }
-        if visual.root().is_none() {
+        if !visual.visual_props().has_root() {
             return ServerJobTask::from_exception(Arc::new(CompositionVisualSnapshotError(
                 "the visual is not attached to a composition target",
             )));

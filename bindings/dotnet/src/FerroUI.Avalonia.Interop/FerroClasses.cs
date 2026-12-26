@@ -62,10 +62,7 @@ public static unsafe class FerroClasses
 
     /// <summary>Has the objects of a class be styled as another one. A class of an application is styled as itself until then, as one of this
     /// package is styled as the class of FerroUI of its name.</summary>
-    public static void SetStyleKey(Type type, Type key)
-    {
-        if (Of(type) is not 0 and var one && Of(key) is not 0 and var other) FerroImports.ClassStyleKey((void*)one, (void*)other);
-    }
+    public static void SetStyleKey(Type type, Type key) { if (Of(type) is not 0 and var one && Of(key) is not 0 and var other) FerroImports.ClassStyleKey((void*)one, (void*)other); }
 
     /// <summary>A class with objects of FerroUI. One of which many are made has some ready: one call makes them, in the order they are asked for,
     /// and all that needs a lock is done for them at once.</summary>
@@ -115,20 +112,22 @@ public static unsafe class FerroClasses
         }
     }
 
-    private static readonly ConcurrentDictionary<Type, Kind> s_made = new();
-    private static readonly ConcurrentQueue<Action> s_declared = new();
+    // Of the same type as the first two, which the runtime makes once. The queue is made for the first class that is used on another thread.
+    private static readonly ConcurrentDictionary<Type, object> s_made = new();
+    private static Queue<Action>? s_declared;
 
     /// <summary>Tells FerroUI what a class declares when it is first used, which may be on any thread: before the next class has an object.</summary>
     public static void Declare(Action declaration)
     {
         if (FerroNative.IsUiThread) declaration();
-        else s_declared.Enqueue(declaration);
+        else lock (s_types) (s_declared ??= new()).Enqueue(declaration);
     }
 
+    private static Action? NextDeclared() { if (s_declared is not { } declared) return null; lock (s_types) return declared.TryDequeue(out var next) ? next : null; }
     private static int s_number;
 
     /// <summary>The objects that are made and not asked for yet.</summary>
-    public static int Ready => s_made.Values.Sum(static kind => kind.Ready);
+    public static int Ready => s_made.Values.Sum(static kind => ((Kind)kind).Ready);
 
     /// <summary>The kind for the first object of a class. The compiler ahead of time kept the class for the entry that is read here.</summary>
     private static Kind MadeOf(Type type, object first)
@@ -142,7 +141,7 @@ public static unsafe class FerroClasses
     /// happens to them.</summary>
     private static Kind MadeAs(Type type)
     {
-        while (s_declared.TryDequeue(out var declaration)) declaration();
+        while (NextDeclared() is { } declaration) declaration();
         nint known = Of(type);
         if (IsOwn?.Invoke(type) == true) known = Derive(type, known);
         else FerroImports.ClassStyleKey((void*)known, (void*)known);
@@ -158,7 +157,7 @@ public static unsafe class FerroClasses
         var type = one.GetType();
         ref var recent = ref s_recent[(int)(type.TypeHandle.Value >> 6) & 63];
         var kind = recent;
-        return kind?.Of == type ? kind : recent = s_made.GetOrAdd(type, MadeOf, one);
+        return kind?.Of == type ? kind : recent = (Kind)s_made.GetOrAdd(type, MadeOf, one);
     }
 
     /// <summary>The object of FerroUI for one of .NET, of the type there is for each class of .NET: its record has the weak handle FerroUI knows that by. The first one

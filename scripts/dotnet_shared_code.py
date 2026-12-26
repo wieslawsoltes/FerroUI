@@ -189,6 +189,13 @@ class Text:
                 return self.words[at - 1] not in (";", "}", "{")
             at += 1
 
+    def asked(self) -> tuple:
+        self.take("if")
+        asked, yes, no = self.value(plain=True), self.block(), None
+        if self.has("else"):
+            no = [self.asked()] if self.next() == "if" else self.block()
+        return "if", asked, yes, no
+
     def block(self) -> list:
         self.take("{")
         steps = []
@@ -212,11 +219,7 @@ class Text:
                 self.take()
                 steps.append(("while", self.value(plain=True), self.block()))
             elif word == "if" and not self.is_choice():
-                self.take()
-                asked, yes, no = self.value(plain=True), self.block(), None
-                if self.has("else"):
-                    no = self.block()
-                steps.append(("if", asked, yes, no))
+                steps.append(self.asked())
             else:
                 value = self.value()
                 if self.next() in ("=", "+=", "-="):
@@ -541,6 +544,8 @@ class Writer:
                 self.addresses[called] = (field, self.bridge.imported(address[1]) + "*")
                 return (field if self.held else f"Once.{field}"), WHOLE
             return f"FerroImports.{called}({self.given(values, True)})", WHOLE
+        if name == "ticks":
+            return "Environment.TickCount64", WHOLE
         if name == "check":
             return f"FerroNative.Check({self.given(values)})", WHOLE
         if name in ("null", "null_mut"):
@@ -571,9 +576,9 @@ class Writer:
             return f"Volatile.Write(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
         if name == "fetch_or":
             return f"Interlocked.Or(ref {self.said(value)[0]}, {self.said(values[0])[0]})", WHOLE
-        if name == "is_ok" and value[0] == "method" and value[2] == "compare_exchange":
+        if name in ("is_ok", "is_err") and value[0] == "method" and value[2] == "compare_exchange":
             _, there, _, _, (seen, other, *_) = value
-            return f"Interlocked.CompareExchange(ref {self.said(there)[0]}, {self.said(other)[0]}, {self.said(seen)[0]}) == {self.within(seen, EQUAL + 1)}", EQUAL
+            return f"Interlocked.CompareExchange(ref {self.said(there)[0]}, {self.said(other)[0]}, {self.said(seen)[0]}) {'==' if name == 'is_ok' else '!='} {self.within(seen, EQUAL + 1)}", EQUAL
         if name == "set":
             return f"{self.said(value)[0]} = {self.said(values[0])[0]}", 0
         if name == "write":
