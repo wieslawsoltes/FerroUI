@@ -5,6 +5,7 @@ use super::custom_effect_validation::{draw_registered, image, registered};
 use super::*;
 use crate::graphite::pipeline_gate::{effect_waits, Gate};
 use crate::graphite::GraphiteGrContext;
+use ferroui_base::platform::MemoryTrimLevel;
 use ferroui_base::Matrix;
 use ferroui_skia_core::{ISkiaApiLease, ISkiaApiLeaseFeature};
 use std::sync::mpsc;
@@ -128,10 +129,10 @@ fn the_effects_of_the_backend_and_of_the_library_are_known_to_the_context() {
     assert_eq!(18, target.gr_context.known_effects(), "and the seven of the compositor");
 }
 
-/// What is drawn ahead at the start is added on the surface that is made with the context. After the start it is gone,
-/// and the new effects of a frame share one.
+/// New effects are added on the surface that is made with the context, whenever they come. A trim of the memory lets go
+/// of it, and the effects that are new after that share another one.
 #[test]
-fn the_effects_of_the_start_come_on_the_surface_of_the_context() {
+fn new_effects_come_on_the_surface_of_the_context() {
     let Some(window) = Window::new() else { return };
     let stand_in = image(|x, y| [(x * 4) as u8, 128, (y * 4) as u8, 255]);
     let stand_in = stand_in.bitmap().expect("the image of the stand-in");
@@ -143,8 +144,10 @@ fn the_effects_of_the_start_come_on_the_surface_of_the_context() {
     let known = || (window.gr_context.known_effects(), window.gr_context.surfaces_for_effects());
     assert_eq!((11, 0), known());
 
-    // The third effect that comes in a frame, and the first one of the next.
-    for (frame, expected) in [(14, 1), (17, 2)].into_iter().enumerate() {
+    for (frame, expected) in [(14, 0), (17, 1), (20, 1)].into_iter().enumerate() {
+        if frame == 1 {
+            window.gr_context.trim_memory(MemoryTrimLevel::Idle);
+        }
         for _ in 0..8 {
             window.gr_context.flush();
         }
@@ -155,8 +158,59 @@ fn the_effects_of_the_start_come_on_the_surface_of_the_context() {
     }
 }
 
-/// Effects that come first in the 200th frame, long after the surface of the start is gone, and while a pipeline
-/// compiles: they wait for it, are added on a new surface, and draw what they draw in a first frame.
+/// What new effects are drawn on is there as long as the context, one for all its frames, and goes when the memory is
+/// trimmed or the context ends, whichever way that is. It goes as if nothing had been drawn there: Skia would make a pass
+/// of the draws of a surface that ends, with buffers for their uniforms.
+#[test]
+fn what_new_effects_are_drawn_on_goes_with_a_trim_or_the_context_and_makes_nothing() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    type End = fn(Rc<GraphiteGrContext>) -> Option<Rc<GraphiteGrContext>>;
+    let living = GraphiteGrContext::living_surfaces_for_effects;
+    let made = |effects: u8, end: End| {
+        let gr_context = super::super::SkiaMetalGpu::new(device.clone(), None, None).gr_context();
+        for level in 1..=effects {
+            gr_context.effect_comes(&filter(level));
+            (0..20).for_each(|_| gr_context.flush());
+            assert_eq!(1, living());
+        }
+        assert_eq!(usize::from(effects), gr_context.known_effects());
+        let mut rest = None;
+        let work = device_work::count(&device, || rest = end(gr_context));
+        assert_eq!(0, living());
+        drop(rest);
+        (work.textures, work.buffers)
+    };
+    let trimmed: [(&str, End); 3] = [
+        ("trimmed at rest", |gr_context| {
+            gr_context.trim_memory(MemoryTrimLevel::Idle);
+            Some(gr_context)
+        }),
+        ("trimmed in the background", |gr_context| {
+            gr_context.trim_memory(MemoryTrimLevel::Background);
+            Some(gr_context)
+        }),
+        ("trimmed as far as it goes", |gr_context| {
+            gr_context.trim_memory(MemoryTrimLevel::Critical);
+            Some(gr_context)
+        }),
+    ];
+    let ended: [(&str, End); 2] = [
+        ("disposed of", |gr_context| {
+            gr_context.dispose();
+            Some(gr_context)
+        }),
+        ("dropped", |_| None),
+    ];
+    for (name, end) in trimmed.into_iter().chain(ended) {
+        assert_eq!(made(0, end), made(3, end), "{name}");
+    }
+}
+
+/// Effects that come first in the 200th frame, and while a pipeline compiles: they wait for it, and draw what they draw
+/// in a first frame.
 #[test]
 fn an_effect_that_comes_first_in_frame_200_draws_what_it_draws_in_the_first() {
     let Some(device) = TestMetalDevice::try_new() else {
@@ -174,7 +228,6 @@ fn an_effect_that_comes_first_in_frame_200_draws_what_it_draws_in_the_first() {
     };
     let [first, late] = [(); 2].map(|()| GraphiteTarget::with_side(&device, 256, 2.0));
     effects(&first);
-    assert_eq!(0, first.gr_context.surfaces_for_effects(), "the surface of the start");
 
     for _ in 1..200 {
         late.draw(|context| context.clear(Colors::WHITE));
@@ -196,7 +249,7 @@ fn an_effect_that_comes_first_in_frame_200_draws_what_it_draws_in_the_first() {
             assert!(has_ended.load(std::sync::atomic::Ordering::SeqCst), "an effect came while a pipeline compiled");
         },
     );
-    assert_eq!((11, 1), (late.gr_context.known_effects(), late.gr_context.surfaces_for_effects()));
+    assert_eq!((11, 0), (late.gr_context.known_effects(), late.gr_context.surfaces_for_effects()));
 
     let [first, late] = [&first, &late].map(GraphiteTarget::snapshot);
     let [first, late] = [&first, &late].map(|drawn| drawn.as_any().downcast_ref::<ImmutableBitmap>().unwrap());

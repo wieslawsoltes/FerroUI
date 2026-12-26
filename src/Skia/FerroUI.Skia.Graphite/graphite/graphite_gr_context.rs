@@ -540,9 +540,11 @@ pub struct GraphiteGrContext {
     images: super::image_provider::Images,
 }
 
-#[cfg(ferro_memory_diagnostics)]
 impl Drop for GraphiteGrContext {
     fn drop(&mut self) {
+        // A prewarm may hold the list of the effects longer than the context is there.
+        self.effects.rest();
+        #[cfg(ferro_memory_diagnostics)]
         ferroui_skia_core::memory_counters::remove_graphite(self.frame_context_id);
     }
 }
@@ -869,6 +871,12 @@ impl GraphiteGrContext {
         self.effects.unseen_made()
     }
 
+    /// How many surfaces for new effects the contexts of this thread have.
+    #[cfg(all(test, target_os = "macos", feature = "metal"))]
+    pub(crate) fn living_surfaces_for_effects() -> usize {
+        EffectEntries::unseen_living()
+    }
+
     /// The gate of the context.
     #[cfg(all(test, target_os = "macos", feature = "metal"))]
     pub(crate) fn gate(&self) -> &'static Gate {
@@ -999,7 +1007,6 @@ impl GraphiteGrContext {
         #[cfg(ferro_memory_diagnostics)]
         Self::report_memory(self.frame_context_id, state);
         self.flushes.set(self.flushes.get().wrapping_add(1));
-        self.effects.flushed(state.flushes);
         if !retiring.is_empty() {
             let mut in_flight = self.retired_in_flight.borrow_mut();
             in_flight.extend(retiring);
@@ -1666,6 +1673,7 @@ impl ISkiaGrContext for GraphiteGrContext {
 
     fn trim_memory(&self, level: ferroui_base::platform::MemoryTrimLevel) {
         use ferroui_base::platform::MemoryTrimLevel;
+        self.effects.rest();
         let mut state = self.state.borrow_mut();
         let Some(state) = state.as_mut() else { return };
         match level {

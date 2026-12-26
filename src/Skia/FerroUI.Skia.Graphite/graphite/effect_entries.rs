@@ -5,8 +5,8 @@
 //! threads of the bands. So a frame that is about to draw an effect that is new to the context tells it
 //! ([`EffectEntries::comes`]), and the effect is drawn here first, alone, on a recorder that is never snapped: its
 //! code is added, and nothing is compiled or drawn. That recorder and its surface are made with the context
-//! ([`Unseen`]) and go when the first frames have drawn what is drawn ahead, so a new effect of the start costs a
-//! draw and not a texture. A later one makes them again, for the frame it comes in.
+//! ([`Unseen`]) and stay with it, so a new effect costs a draw and not a texture, and no frame lets go of them. A trim
+//! of the memory does; the next new effect then makes them again.
 
 use super::SharedContext;
 use ferroui_skia_core::gpu::Undisturbed;
@@ -25,26 +25,34 @@ use std::sync::{Arc, Weak};
 /// A program is made anew when the memory of the process is trimmed, so the list is begun again at this many.
 const MOST_KNOWN: usize = 512;
 
-/// The effects of the library and of the compositor are drawn ahead in the first frames, which flush at most this
-/// often.
-const FLUSHES_OF_THE_START: u64 = 8;
-
 /// The effects a context has the code of. A context and its prewarms have one list.
 pub(super) struct EffectEntries {
     context: Weak<SharedContext>,
     known: RefCell<Vec<RuntimeEffect>>,
-    /// What new effects are drawn on: that of the context at the start, and one that lasts until the next flush
-    /// later.
+    /// What new effects are drawn on.
     unseen: RefCell<Option<Unseen>>,
     #[cfg(all(test, target_os = "macos", feature = "metal"))]
     unseen_made: Cell<usize>,
 }
 
-/// A surface nobody sees, on a recorder that is never snapped.
+/// A surface nobody sees, on a recorder that is never snapped. Both go while the context is there.
 pub(super) struct Unseen {
-    surface: Surface,
-    // After the surface that lives on it.
+    // Before the surface: one that goes while it has a recorder makes a pass of what was drawn on it, with buffers for
+    // the uniforms. Nobody needs those draws.
     _recorder: graphite::Recorder,
+    surface: Surface,
+}
+
+#[cfg(all(test, target_os = "macos", feature = "metal"))]
+ferroui_base::ferro_thread_local! {
+    static LIVING: Cell<usize> = const { Cell::new(0) };
+}
+
+#[cfg(all(test, target_os = "macos", feature = "metal"))]
+impl Drop for Unseen {
+    fn drop(&mut self) {
+        LIVING.set(LIVING.get() - 1);
+    }
 }
 
 /// The address of the program, which is that of the program alone as long as somebody holds it.
@@ -70,15 +78,7 @@ impl EffectEntries {
         self.known.borrow().len()
     }
 
-    /// The context flushes for the `flush`th time.
-    #[inline]
-    pub(super) fn flushed(&self, flush: u64) {
-        if flush >= FLUSHES_OF_THE_START && self.unseen.borrow().is_some() {
-            self.rest();
-        }
-    }
-
-    /// Lets go of what new effects are drawn on, before the context ends at the latest.
+    /// Lets go of what new effects are drawn on: when the memory is trimmed, and before the context ends.
     #[cold]
     pub(super) fn rest(&self) {
         let unseen = self.unseen.borrow_mut().take();
@@ -89,6 +89,12 @@ impl EffectEntries {
     #[cfg(all(test, target_os = "macos", feature = "metal"))]
     pub(super) fn unseen_made(&self) -> usize {
         self.unseen_made.get()
+    }
+
+    /// How many surfaces for new effects the contexts of this thread have.
+    #[cfg(all(test, target_os = "macos", feature = "metal"))]
+    pub(super) fn unseen_living() -> usize {
+        LIVING.get()
     }
 
     /// A draw with `effect` comes next: adds its code where the context does not have it.
@@ -138,9 +144,11 @@ impl EffectEntries {
 
 impl Unseen {
     pub(super) fn on(mut recorder: graphite::Recorder) -> Option<Self> {
-        let info = ImageInfo::new_n32_premul((4, 4), None);
+        let info = ImageInfo::new_n32_premul((1, 1), None);
         let surface = graphite::surfaces::render_target(&mut recorder, &info, Mipmapped::No, None, None)?;
-        Some(Self { surface, _recorder: recorder })
+        #[cfg(all(test, target_os = "macos", feature = "metal"))]
+        LIVING.set(LIVING.get() + 1);
+        Some(Self { _recorder: recorder, surface })
     }
 
     /// Draws `effect` once, with children that draw nothing of note.

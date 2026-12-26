@@ -192,7 +192,7 @@ impl Drop for Holds {
     }
 }
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     static HOLDS: Holds = const { Holds(RefCell::new(Vec::new())) };
 }
 
