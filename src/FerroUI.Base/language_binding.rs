@@ -18,6 +18,7 @@ use crate::styling::engine::Change;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
 use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
 use ferroui_system::task::{self, FirstPoll, JoinHandle};
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::future::Future;
 use std::rc::{Rc, Weak};
@@ -1088,6 +1089,8 @@ crate::ferro_thread_local! {
     static MOVES: Cell<Option<Moved>> = const { Cell::new(None) };
     /// Who is asked for the culture ([`ask_before_formatting`]).
     static FORMATS: Cell<Option<fn()>> = const { Cell::new(None) };
+    /// Who is asked before a change goes down ([`take_inherited`]).
+    static TAKES: Cell<Option<TakesInherited>> = const { Cell::new(None) };
     /// Who waits for the end of a change of state ([`wait_for_state`]).
     static WAITS: Cell<Option<fn(usize)>> = const { Cell::new(None) };
 }
@@ -1121,6 +1124,64 @@ pub(crate) fn culture_is_used() {
     if let Some(ask) = FORMATS.get() {
         ask();
     }
+}
+
+/// The change of a value that others inherit, on its way down to them.
+pub struct InheritedChange<'a> {
+    holder: &'a FerroObject,
+    property: &'static FerroProperty,
+    old_value: &'a dyn Any,
+    new_value: &'a dyn Any,
+}
+
+impl<'a> InheritedChange<'a> {
+    pub fn new(holder: &'a FerroObject, property: &'static FerroProperty, old_value: &'a dyn Any, new_value: &'a dyn Any) -> Self {
+        Self { holder, property, old_value, new_value }
+    }
+
+    /// The object that has the value.
+    pub fn holder(&self) -> &FerroObject {
+        self.holder
+    }
+
+    pub fn property(&self) -> &'static FerroProperty {
+        self.property
+    }
+
+    /// The value before, as one of its type.
+    pub fn old_value<T: 'static>(&self) -> Option<&T> {
+        self.old_value.downcast_ref()
+    }
+
+    pub fn new_value<T: 'static>(&self) -> Option<&T> {
+        self.new_value.downcast_ref()
+    }
+
+    /// Tells an object that it inherits the new value, if somebody hears that there, as the engine does on its own way down.
+    pub fn tell(&self, object: &FerroObject) {
+        if self.property.notifying().is_some() || object.hears_inherited(self.property) {
+            object.raise_inherited_property_changed(self.property, self.old_value, self.new_value, BindingPriority::Inherited);
+        }
+    }
+
+    /// The changes that are told until this is dropped come from the holder ([`told_from`]).
+    #[must_use]
+    pub fn below(&self) -> impl Drop {
+        Below::of(self.holder)
+    }
+}
+
+type TakesInherited = fn(&InheritedChange<'_>) -> bool;
+
+/// Has a binding asked first when the change of a value that others inherit is about to go down from its object, or nobody: where the answer is yes, the binding tells those
+/// below itself. Gives what was asked before.
+pub fn take_inherited(takes: Option<TakesInherited>) -> Option<TakesInherited> {
+    TAKES.replace(takes)
+}
+
+#[inline]
+pub(crate) fn takes_inherited(holder: &FerroObject, property: &'static FerroProperty, old_value: &dyn Any, new_value: &dyn Any) -> bool {
+    TAKES.get().is_some_and(|takes| takes(&InheritedChange::new(holder, property, old_value, new_value)))
 }
 
 type Moved = (*const FerroObject, *const Option<Ref<FerroObject>>);

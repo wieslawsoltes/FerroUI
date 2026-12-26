@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::heirs::Heirs;
-use crate::managed::tests::{class, make, Element};
+use crate::managed::tests::{class, make, of_ferro, Element};
 use crate::managed_calls::ManagedCallbacks;
 use crate::managed_object::{ferro_avalonia_freed, ferro_avalonia_freed_count, Form, PLACE_BITS};
 use crate::records::record_of;
@@ -12,13 +12,14 @@ use crate::store::{EQUAL, FERRO_AVALONIA_TOLD, TOLD_NUMBERS, WEAKER};
 use ferroui_base::animation::{Animatable, IClock, ITransition, PlayState, SignedDuration, Transitions};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::media::IBrush;
-use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver};
+use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, Subscription};
 use ferroui_base::styling::{Selectors, Setter, Style};
-use ferroui_base::{FerroObjectExtensions, StyledElement};
+use ferroui_base::{FerroObjectExtensions, StyledElement, Upcast};
 use ferroui_base::Visual;
 use ferroui_capi::FerroStatus;
 use ferroui_controls::documents::TextElement;
 use ferroui_controls::{Border, Control};
+use std::any::Any;
 use std::ffi::c_void;
 use std::ptr::null_mut;
 use std::rc::Rc;
@@ -229,6 +230,7 @@ pub(crate) fn net_hears_what_a_property_shows() {
     both_have_what_a_write_leaves(&calls);
     two_properties_are_heard_as_one(&calls);
     an_equal_data_context_is_no_update(&calls);
+    the_way_down_keeps_its_order();
     // SAFETY: the functions live as long as the process.
     assert_eq!(unsafe { crate::managed::ferro_avalonia_managed_callbacks(&calls) }, FERRO_OK);
     notes_are_those_of_a_list(net, own.as_property(), &form_of);
@@ -627,8 +629,10 @@ fn give_in(way: Way, object: &FerroObject, value: Value, is_current: bool) -> bo
     })
 }
 
+/// The way of the write is that of `AvaloniaObject.WriteInFerro`, which asks whether FerroUI hears .NET's property (`IsWatched`).
 fn give_one(object: &FerroObject, value: Value, is_current: bool) {
-    give_in(Way::Both, object, value, is_current);
+    let is_watched = record_of(object).is_some_and(|record| record.is_watched(object_beside(drawn().as_property()).unwrap().as_property().id()));
+    give_in(if is_watched { Way::Alone } else { Way::Both }, object, value, is_current);
 }
 
 /// Takes the value of an object away (`ValueStore.ClearValue`).
@@ -1129,6 +1133,64 @@ fn both_have_what_a_write_leaves(calls: &ManagedCallbacks) {
     assert!(count == 32 * 144 && waited.get() > 300, "{count}, {} of them waited", waited.get());
 }
 
+/// Who listens in FerroUI, until it is dropped, and the parts .NET does not know.
+struct Listening(#[allow(dead_code)] Vec<Subscription>, #[allow(dead_code)] Rc<Vec<Ref<FerroObject>>>);
+
+/// Has some of the elements, and of three parts below them .NET does not know, listen in FerroUI. What they hear is noted with what .NET hears: a listener to .NET's property as 100
+/// and the number of the object, one to FerroUI's as 200, a handler of the class as 300, and a property that is bound to the value as 400. Where they write, one of four listeners to
+/// FerroUI's property gives its object or another one a value, once.
+fn listen(elements: &[Element], writes: bool, any: &mut dyn FnMut(usize) -> usize) -> Listening {
+    let own = TextElement::foreground_property();
+    let net = object_beside(own.as_property()).unwrap();
+    let note = |who: usize, change: &FerroPropertyChangedEventArgs<'_>| {
+        let number = |value: &dyn Any| match value.downcast_ref::<ManagedObject>() {
+            Some(object) => object.form().serial as Value,
+            None => value.downcast_ref::<Option<Rc<dyn IBrush>>>().unwrap().as_ref().map_or(0, |brush| value_of_color(brush.as_solid_color_brush().unwrap().color().to_uint32())),
+        };
+        let (old, new) = (change.old_value().map_or(0, number), number(change.new_value()));
+        TOLD_OF.with(|told| told.borrow_mut().push((who, [old, new, new])));
+    };
+    let mut all: Vec<Ref<FerroObject>> = elements.iter().map(|one| one.object.clone()).collect();
+    for _ in 0..3 {
+        let part = of_ferro("Border");
+        part.set_inheritance_parent(all[any(all.len())].clone());
+        all.push(part);
+    }
+    let all = Rc::new(all);
+    let mut kept: Vec<Subscription> = [(300, own.as_property()), (400, Border::border_brush_property().as_property())]
+        .into_iter()
+        .map(|(who, property)| {
+            let all = all.clone();
+            property.changed().add_class_handler::<Border>(move |border, change| {
+                let object: &FerroObject = border.upcast();
+                if let Some(at) = all.iter().position(|one| std::ptr::eq(&**one, object)) {
+                    note(who + at, change);
+                }
+            })
+        })
+        .collect();
+    for (at, object) in all.iter().enumerate() {
+        let kind = any(8);
+        if kind & 1 != 0 {
+            kept.push(object.property_changed_for(net.as_property().id(), move |change| note(100 + at, change)));
+        }
+        if kind & 2 != 0 {
+            let target = Cell::new((writes && any(4) == 0).then(|| all[if any(2) == 0 { at } else { any(all.len()) }].to_weak()));
+            let brush = crate::backend::cached_solid_brush(color_of(90 + any(9) as Value));
+            kept.push(object.property_changed_for(own.as_property().id(), move |change| {
+                note(200 + at, change);
+                if let Some(target) = target.take().and_then(|target| target.upgrade()) {
+                    target.set_value(own, Some(brush.clone()));
+                }
+            }));
+        }
+        if kind & 4 != 0 {
+            object.bind_to_own(Border::border_brush_property(), own.as_property(), |object| object.get_value(TextElement::foreground_property()));
+        }
+    }
+    Listening(kept, all)
+}
+
 /// .NET hears what a program with one property hears, in the same order, and FerroUI draws with the value .NET shows: also where a handler gives one of those that inherit the value or an object above another
 /// one, takes one away, where a theme gives FerroUI's property a value, and where an object comes elsewhere.
 fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
@@ -1150,7 +1212,7 @@ fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
         clear_one(&ALL.with(|all| all.borrow()[at].1.clone()));
     };
     const COUNT: usize = 10;
-    let run = |seed: u32, is_plain: bool| {
+    let run = |seed: u32, is_plain: bool, listens: Option<bool>| {
         let mut state = seed.wrapping_mul(0x9E37_79B9) | 1;
         let mut any = |most: usize| {
             state ^= state << 13;
@@ -1186,6 +1248,7 @@ fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
             let (at, value) = (any(COUNT), 1 + any(40) as Value);
             if any(3) == 0 { theme(at, Some(1000 + value)) } else { give(is_plain, at, value, false) }
         }
+        let listening = listens.map(|writes| listen(&elements, writes, &mut any));
         TOLD_OF.take();
         let mut shows = Vec::new();
         for _ in 0..6 {
@@ -1200,7 +1263,7 @@ fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
             };
             let (what, at, value) = (any(9), any(5), 1 + any(40) as Value);
             // What a theme gives is another change where a handler writes in the middle of it.
-            if !matches!(what, 4 | 5) {
+            if !matches!(what, 4 | 5) && listens != Some(true) {
                 THEN.with(|then| *then.borrow_mut() = Some(Box::new(act)));
             }
             match what {
@@ -1221,17 +1284,79 @@ fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
         assert!(NOTES.with(|notes| notes.borrow().all.is_empty()), "{seed}");
         let told = TOLD_OF.take();
         ALL.take();
+        drop(listening);
         elements.iter().for_each(Element::release);
         (told, shows)
     };
     LISTED.set(0);
     // All trees are gone through: the numbers of those that differ say more than the first one does.
-    let differ: Vec<_> = crate::tests::programs(1000).map(|seed| (seed, run(seed as u32, false), run(seed as u32, true))).filter(|(_, is, expected)| is != expected).collect();
+    let differ: Vec<_> = crate::tests::programs(1000).map(|seed| (seed, run(seed as u32, false, None), run(seed as u32, true, None))).filter(|(_, is, expected)| is != expected).collect();
     let numbers: Vec<_> = differ.iter().map(|(seed, ..)| seed).collect();
     if let Some((seed, is, expected)) = differ.first() {
         assert_eq!(is, expected, "{seed} of {numbers:?}");
     }
     assert!(LISTED.get() > 5000, "{}", LISTED.get());
+    // With who listens in FerroUI, whose handlers write in every other run instead of those of .NET: each object hears what it hears when the engine goes down with each of
+    // the two changes by itself, and .NET hears all of it in the same order.
+    let run = |seed: u32, is_apart: bool| {
+        crate::heirs::APART.set(is_apart);
+        let (mut told, shows) = run(seed, false, Some(seed % 2 == 0));
+        crate::heirs::APART.set(false);
+        let of_net: Vec<Told> = told.iter().filter(|one| one.0 < 100).copied().collect();
+        told.sort_by_key(|one| one.0 % 100);
+        (of_net, told, shows)
+    };
+    let mut heard = 0;
+    let differ: Vec<_> = (1..=1000).map(|seed| (seed, run(seed, false), run(seed, true))).inspect(|(_, is, _)| heard += is.1.iter().filter(|one| one.0 >= 100).count()).filter(|(_, is, apart)| is != apart).collect();
+    let numbers: Vec<_> = differ.iter().map(|(seed, ..)| seed).collect();
+    if let Some((seed, is, apart)) = differ.first() {
+        assert_eq!(is, apart, "{seed} of {numbers:?}");
+    }
+    assert!(heard > 5000, "{heard}");
+}
+
+/// Who is told what on the way down, in which order: on three levels, with an element in between that has a value of its own, four who listen at each of them, and parts .NET does not
+/// know. The engine goes down with each of the two changes by itself or with both at once: the same is heard, also where who listens writes the property while it is told.
+fn the_way_down_keeps_its_order() {
+    for writes in [false, true] {
+        let go = |is_apart: bool| {
+            crate::heirs::APART.set(is_apart);
+            let elements: Vec<Element> = (0..6).map(|_| make(class("Border", 0))).collect();
+            ALL.with(|all| *all.borrow_mut() = elements.iter().map(|one| (one.data, one.object.clone())).collect());
+            for (below, above) in [(1, 0), (2, 1), (3, 1), (4, 2), (5, 3)] {
+                elements[below].object.set_inheritance_parent(elements[above].object.clone());
+            }
+            give_one(&elements[2].object, 7, false);
+            // All four listen at each of them, and one of them gives each a value of its own where they write; two parts are below the first element, and one below such a part.
+            let listening = listen(&elements, writes, &mut |most| match most {
+                8 => 7,
+                9.. => 1,
+                _ => 0,
+            });
+            TOLD_OF.take();
+            let mut heard = Vec::new();
+            for value in [20, 21, 0, 22] {
+                give_one(&elements[0].object, value, false);
+                heard.push((TOLD_OF.take(), elements.iter().map(|one| [shows_now, draws_now].map(|value| value(&one.object))).collect::<Vec<_>>()));
+            }
+            drop(listening);
+            ALL.take();
+            elements.iter().for_each(Element::release);
+            crate::heirs::APART.set(false);
+            heard
+        };
+        let of_each = |heard: Vec<(Vec<Told>, Vec<[Value; 2]>)>| {
+            heard.into_iter().map(|(mut told, shows)| {
+                let of_net: Vec<Told> = told.iter().filter(|one| one.0 < 100).copied().collect();
+                told.sort_by_key(|one| one.0 % 100);
+                (of_net, told, shows)
+            }).collect::<Vec<_>>()
+        };
+        let (is, apart) = (of_each(go(false)), of_each(go(true)));
+        assert_eq!(is, apart, "with who writes: {writes}");
+        // Without who writes, each of the five below that inherit hears each of the four changes in four ways, and .NET those it knows.
+        assert!(writes || is.iter().all(|(of_net, told, _)| of_net.len() == 4 && told.len() > 4 * 4), "{is:?}");
+    }
 }
 
 /// The notes are those of a list that is looked through for each question, without looking through it. What waits is told in the order it was made in.

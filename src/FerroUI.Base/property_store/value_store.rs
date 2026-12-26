@@ -2714,6 +2714,7 @@ impl ValueStore {
         debug_assert!(property.inherits());
         #[cfg(feature = "language-binding")]
         let _below = crate::language_binding::Below::of(owner);
+        #[cfg(feature = "language-binding")] if crate::language_binding::takes_inherited(owner, property, old_value, new_value) { return; }
         let change = InheritedChange { property, notifying: property.notifying(), old_value, new_value };
         owner.for_each_inheritance_child(|child| change.reaches(child));
     }
