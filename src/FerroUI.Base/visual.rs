@@ -1617,8 +1617,8 @@ impl Visual {
             self.invalidate_visual();
         } else if self.elided_state.get() & (ELIDED_SEEN | ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED)
             != ELIDED_SEEN
-            || self.own_composition_visual().is_some()
-            || self.composition_item().is_some()
+            || self.has_composition_visual()
+            || self.composition_item.is_some()
             || (self.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
         {
             self.invalidate_composition_properties();
@@ -1910,7 +1910,7 @@ impl Visual {
     /// to, read in place: layout asks for every element it rounds.
     #[inline]
     pub(crate) fn layout_scaling_of_presentation_source(&self) -> Option<f64> {
-        self.presentation_source.get().map(|source| source.layout_root_scaling())
+        self.presentation_source.handle().map(|source| source.layout_root_scaling())
     }
 
     /// The root of the visual tree, if the control is attached to one.
@@ -1979,7 +1979,7 @@ impl Visual {
     /// its own (docs/porting/desktop-performance.md, section 9.42).
     #[inline]
     pub fn has_composition_item(&self) -> bool {
-        self.composition_item.get().is_some_and(|item| !item.is_departed())
+        self.composition_item.handle().is_some_and(|item| !item.is_departed())
     }
 
     /// Whether visuals get their composition visuals on demand (the default), or each of them
@@ -3109,7 +3109,7 @@ impl Visual {
     /// one shows it: the visual has no composition visual of its own (section 9.42).
     #[inline]
     pub(crate) fn composition_item(&self) -> Option<Rc<CompositionDrawItem>> {
-        self.composition_item.get()
+        self.composition_item.handle()
     }
 
     pub(crate) fn set_composition_item(&self, item: Option<Rc<CompositionDrawItem>>) {
@@ -3201,7 +3201,7 @@ impl Visual {
         if self.composition_visual_departed.get() {
             return None;
         }
-        self.composition_visual.get()
+        self.composition_visual.handle()
     }
 
     /// Whether the visual left its visual tree and its composition visual is kept for its return
@@ -3324,7 +3324,7 @@ impl Visual {
     /// The composition visual shown as the last child of the composition
     /// visual of this visual (see `ElementComposition`).
     pub fn child_composition_visual(&self) -> Option<Rc<CompositionVisual>> {
-        self.child_composition_visual.get()
+        self.child_composition_visual.handle()
     }
 
     pub fn set_child_composition_visual(&self, value: Option<Rc<CompositionVisual>>) {
