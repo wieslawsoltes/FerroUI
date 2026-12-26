@@ -1243,7 +1243,7 @@ impl ValueStore {
                 // out from, and where a language binding writes it itself. A typed binding gives it without a box.
                 let codec = property.styled_codec_if_any().filter(|_| self.get_rare_effective_value(property).is_none());
                 let mut give = |out: &mut dyn Any| entry_value(&**entry, out).filter(|value| (**value).type_id() == property.property_type());
-                if !codec.is_some_and(|codec| codec.set_local_given(owner, &mut give)) {
+                if !codec.is_some_and(|codec| codec.set_local_given(owner, None, &mut give)) {
                     let effective = self.get_or_add_effective_value(owner, property);
                     effective.takes_local_value();
                     effective.set_local_value_and_raise_entry(owner, &**entry);

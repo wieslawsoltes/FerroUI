@@ -111,6 +111,7 @@ mod menu_action_callback;
 mod metal;
 #[cfg(target_os = "macos")]
 mod native_control_host_impl;
+pub mod overlay_surface_provider;
 
 #[cfg(target_os = "macos")]
 mod native_platform_settings;
@@ -154,6 +155,10 @@ mod window_impl_base;
 
 pub use ferro_native_platform_extensions::{
     FerroNativePlatformOptions, FerroNativeRenderingMode, MacOSPlatformOptions, OsxRenderingMode,
+};
+pub use overlay_surface_provider::{
+    mac_overlay_frame_metrics, MacOverlayFrameMetrics, MacOverlayLayerKind, MacOverlaySurfaceProvider,
+    MacOverlayTile,
 };
 #[cfg(feature = "dawn")]
 pub use dawn::{

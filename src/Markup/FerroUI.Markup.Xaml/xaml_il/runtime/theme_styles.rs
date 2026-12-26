@@ -27,7 +27,7 @@
 
 use std::rc::Rc;
 
-use ferroui_base::data::core::ValueType;
+use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingPriority};
 use ferroui_base::metadata::{MarkupType, MarkupTyped, MarkupValue};
 pub use ferroui_base::styling::{PropertyFn, SelectorStep};
@@ -40,7 +40,7 @@ use ferroui_base::{
 use super::compiled::{
     bind, bind_template_binding, boxed, cast, cast_checked, class_handle, class_markup, clr_property_info, defer, dynamic_resource,
     exact, is_instance, markup_handle, new_setter, new_setter_with_parent, no_setter, provide_value_invoked, setter_value,
-    setter_value_property, string_object, to_object, to_value, unset_value, DeferredBuild,
+    setter_value_target, static_resource, string_object, to_object, to_value, unset_value, DeferredBuild,
 };
 use super::XamlIlContext;
 use crate::markup_extensions::{DynamicResourceExtension, StaticResourceExtension};
@@ -392,18 +392,7 @@ fn theme_setter(context: &Rc<XamlIlContext>, setter: &ThemeSetter) -> Result<Rc<
 /// The value `value` of a setter, made with `context`.
 fn theme_value(context: &Rc<XamlIlContext>, value: &ThemeValue) -> Result<MarkupValue, XamlLoadError> {
     Ok(match *value {
-        ThemeValue::Static { key, line, position } => {
-            let extension = StaticResourceExtension::__markup_new_1(string_object(key));
-            let provided: MarkupValue = provide_value_invoked(
-                context,
-                setter_value_property(),
-                &extension,
-                StaticResourceExtension::__markup_ProvideValue_0,
-                line,
-                position,
-            )?;
-            provided
-        }
+        ThemeValue::Static { key, line, position } => static_resource(context, setter_value_target(), key, line, position)?,
         ThemeValue::Template(template) => theme_template(context, &template)?,
         ThemeValue::Dynamic(key) => to_object(dynamic_resource(context, key)),
         ThemeValue::Computed(value) => value(context)?,
@@ -469,6 +458,19 @@ pub struct ResourceChoice {
     pub position: i32,
 }
 
+/// Whether `value` is of the type the typed setter takes, as nearly every value is: neither the unset marker nor a binding.
+fn is_what_setter_takes(value: &MarkupValue, instance: ValueHandle) -> bool {
+    let Some(value) = value else { return false };
+    match (ValueTypes::as_object(&**value), instance) {
+        (Some(object), ValueHandle::Class(class)) => std::ptr::eq(object.get_type(), class),
+        (None, ValueHandle::Of(of)) => {
+            let taken = of();
+            value.value_type_id() == taken.id() && !taken.is_object()
+        }
+        _ => false,
+    }
+}
+
 /// The untyped part of [`assign_resource_value`]: the checks in the order of generated code,
 /// the unset marker and the binding handled here. `Ok(true)` when the typed setter takes the
 /// value.
@@ -479,6 +481,9 @@ fn untyped_resource_choice(
     value: &MarkupValue,
     choice: &ResourceChoice,
 ) -> Result<bool, XamlLoadError> {
+    if is_what_setter_takes(value, choice.instance) {
+        return Ok(true);
+    }
     if choice.unset && is_instance(value, markup_handle(<UnsetValueType as MarkupTyped>::MARKUP)) {
         unset_value(target, property);
         return Ok(false);
@@ -511,6 +516,7 @@ pub fn assign_resource_value<T: ferroui_base::StyledValue>(
     let typed: T = exact(value, choice.member, choice.index, choice.line, choice.position)?;
     match priority {
         None => target.set_value(property, typed),
+        Some(BindingPriority::Template) => target.set_template_value(property, typed),
         Some(priority) => {
             let _ = target.set_value_with_priority(property, typed, priority);
         }

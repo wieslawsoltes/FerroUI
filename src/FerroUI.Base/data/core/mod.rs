@@ -36,7 +36,7 @@ pub use multi_binding_expression::MultiBindingExpression;
 pub use target_type_converter::TargetTypeConverter;
 pub use typed_binding_expression::{TypedBindingExpression, TypedClrPropertyInfo};
 pub use untyped_observable_binding_expression::UntypedObservableBindingExpression;
-pub(crate) use untyped_binding_expression_base::impl_untyped_binding_expression;
+pub(crate) use untyped_binding_expression_base::{impl_untyped_binding_expression, HeldError};
 pub use untyped_binding_expression_base::{
     ObservableSink, Publish, UntypedBindingExpression, UntypedBindingExpressionBase,
 };

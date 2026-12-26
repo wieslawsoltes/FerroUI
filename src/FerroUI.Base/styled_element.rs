@@ -297,15 +297,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
         }
         Self::parent_on_property_changed(this, change);
 
-        if !change.reaches(HANDLER) {
-            return;
-        }
-
-        if change.is_for(HANDLER, Self::theme_property().as_property()) {
-            this.on_control_theme_changed();
-        } else if change.is_for(HANDLER, ThemeVariant::actual_theme_variant_property().as_property()) {
-            let of_styles = || this.values().style_resources_changed(this, None);
-            tell_with_styles(&this.actual_theme_variant_changed, styles_hear_theme, of_styles, |handler| handler());
+        if change.reaches(HANDLER) {
+            this.styled_property_changed(change);
         }
     }
 } }
@@ -478,6 +471,18 @@ crate::ferro_properties! { impl StyledElement, also [
 impl StyledElement {
     /// Where an element counts the beginnings of its initialization (`StoreLayout`).
     pub(crate) const INIT_COUNT: usize = std::mem::offset_of!(StyledElement, init_count);
+
+    /// What the class does when one of the properties it named has changed ([`on_property_changed`](crate::FerroObjectImpl::on_property_changed)).
+    #[inline(never)]
+    fn styled_property_changed(&self, change: &FerroPropertyChangedEventArgs<'_>) {
+        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::StyledElement;
+        if change.is_for(HANDLER, Self::theme_property().as_property()) {
+            self.on_control_theme_changed();
+        } else if change.is_for(HANDLER, ThemeVariant::actual_theme_variant_property().as_property()) {
+            let of_styles = || self.values().style_resources_changed(self, None);
+            tell_with_styles(&self.actual_theme_variant_changed, styles_hear_theme, of_styles, |handler| handler());
+        }
+    }
 
     fn static_constructor() {
         PropertyChangeHandler::StyledElement.reacts_to(&[

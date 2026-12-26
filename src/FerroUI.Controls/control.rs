@@ -226,14 +226,14 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
     .for_every_property();
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
-        Self::parent_on_property_changed(this, change);
-
         const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Control;
-        if !change.reaches(HANDLER) {
+        // Most changes are for none of the handlers from `StyledElement` to this one.
+        if !change.reaches_up_to(HANDLER) {
             return;
         }
+        Self::parent_on_property_changed(this, change);
 
-        if change.is_for(HANDLER, Visual::bounds_property().as_property()) {
+        if change.reaches(HANDLER) && change.is_for(HANDLER, Visual::bounds_property().as_property()) {
             let (old_value, new_value) = change.get_old_and_new_value::<Rect>();
 
             // Bounds is a rect with a position as well as a height and width.
@@ -242,14 +242,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
             // and raise an event only when that size has changed.
             if new_value.size() != old_value.size() {
                 if this.hears_new_size() {
-                    let size_changed_event_args = SizeChangedEventArgs::new(
-                        Self::size_changed_event(),
-                        this.to_ref(),
-                        Size::new(old_value.width, old_value.height),
-                        Size::new(new_value.width, new_value.height),
-                    );
-
-                    this.on_size_changed(&size_changed_event_args);
+                    this.raise_size_changed(old_value.size(), new_value.size());
                 }
             }
         }
@@ -455,6 +448,13 @@ ferroui_base::ferro_properties! { impl Control {
 impl Control {
     fn static_constructor() {
         PropertyChangeHandler::Control.reacts_to(&[Visual::bounds_property().as_property()]);
+    }
+
+    /// Raises `SizeChanged` where somebody hears it ([`hears_new_size`](Self::hears_new_size)).
+    #[inline(never)]
+    fn raise_size_changed(&self, previous: Size, new: Size) {
+        let size_changed_event_args = SizeChangedEventArgs::new(Self::size_changed_event(), self.to_ref(), previous, new);
+        self.on_size_changed(&size_changed_event_args);
     }
 
     /// Whether anybody is told of a new size of the control: its class, or a listener of the event.

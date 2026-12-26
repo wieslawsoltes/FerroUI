@@ -120,4 +120,17 @@ theorem capi_base_framebuffer_buffer_null_and_handle_fail_closed (handleValid : 
     framebufferBufferStatus true true = 0 := by
   cases handleValid <;> decide
 
+/-- `src/FerroUI.CApi.Base/region.rs`: area-gated PixelRegion C ABI rejects null handle pointers
+    and clamps copied rect counts to `min(available, capacity)`. -/
+def pixelRegionCopyCount (handleValid : Bool) (available cap : Nat) : Nat :=
+  if handleValid then min available cap else 0
+
+theorem capi_base_pixel_region_handle_non_null_contract (available cap : Nat) :
+    pixelRegionCopyCount false available cap = 0 ∧
+    pixelRegionCopyCount true available cap ≤ available ∧
+    pixelRegionCopyCount true available cap ≤ cap := by
+  unfold pixelRegionCopyCount
+  simp only [Bool.false_eq_true, ↓reduceIte, true_and]
+  omega
+
 end FerroLean.Src.FerroUICApiBase.Root

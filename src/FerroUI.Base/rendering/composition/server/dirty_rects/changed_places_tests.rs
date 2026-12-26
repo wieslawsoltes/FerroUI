@@ -1,5 +1,5 @@
 use super::super::test_mocks::{MockDrawingContext, MockRenderInterface};
-use super::super::MultiDirtyRectTracker;
+use super::super::{MultiDirtyRectTracker, RegionDirtyRectTracker};
 use super::*;
 
 const WIDTH: usize = 200;
@@ -102,6 +102,63 @@ fn up_to_as_many_rectangles_as_before_are_those_of_before() {
         most = most.max(rects(&tracker).len());
     }
     assert!(compared > 2000 && most >= 20, "{compared} frames, {most} rectangles");
+}
+
+/// Many small changes in two corners of a large surface are drawn in a few rectangles in those corners, one after the other, and what is between
+/// the corners is not drawn, however many changes there are.
+#[test]
+fn many_changes_in_two_corners_do_not_draw_what_is_between_them() {
+    let surface = LtrbRect::new(0.0, 0.0, 1920.0, 1080.0);
+    for (columns, rows) in [(10, 1), (10, 4), (10, 10)] {
+        let tracker = ChangedPlaces::new(&MockRenderInterface::default());
+        tracker.initialize(surface);
+        tracker.limit_rects(200, 1.0, false);
+        let mut changes = Vec::new();
+        for (left, top) in [(10.0, 10.0), (1400.0, 640.0)] {
+            for place in 0..columns * rows {
+                let (left, top) = (left + (place % columns) as f64 * 48.0, top + (place / columns) as f64 * 40.0);
+                changes.push(LtrbRect::new(left, top, left + 16.0, top + 8.0));
+            }
+        }
+        changes.iter().for_each(|change| tracker.add_rect(*change));
+        tracker.finalize_frame(surface);
+        assert!(rects(&tracker).len() > SEPARATE_RECTS);
+
+        let mut walks = Vec::new();
+        tracker.separate_rects(&mut walks);
+        assert!((2..=SEPARATE_RECTS).contains(&walks.len()), "{} rectangles", walks.len());
+        let holds = |one: &LtrbRect, other: &LtrbRect| {
+            one.left <= other.left && one.top <= other.top && one.right >= other.right && one.bottom >= other.bottom
+        };
+        assert!(changes.iter().all(|change| walks.iter().any(|walk| holds(walk, change))), "{walks:?}");
+        assert!(walks.iter().enumerate().all(|(at, one)| walks[at + 1..].iter().all(|other| !one.intersects(*other))), "{walks:?}");
+        let drawn: f64 = walks.iter().map(|walk| walk.width() * walk.height()).sum();
+        let corners = 2.0 * (columns as f64 * 48.0) * (rows as f64 * 40.0);
+        assert!(drawn <= corners, "{drawn} pixels are drawn, the corners have {corners}: {walks:?}");
+    }
+}
+
+/// More than sixteen rows of a list that change in one frame are one rectangle, as sixteen of them are: for each rectangle more the whole tree
+/// is walked once more, and next to nothing lies between the rows.
+#[test]
+fn many_rows_close_to_each_other_are_drawn_as_one_rectangle() {
+    let surface = LtrbRect::new(0.0, 0.0, 1200.0, 900.0);
+    let row = |at: usize| LtrbRect::new(100.0, 50.0 + at as f64 * 30.0, 400.0, 60.0 + at as f64 * 30.0);
+    let platform = MockRenderInterface::default();
+    let (places, few) = (ChangedPlaces::new(&platform), MultiDirtyRectTracker::new(&platform, 24, 1000.0));
+    let region = RegionDirtyRectTracker::new(&platform);
+    for rows in [SEPARATE_RECTS, SEPARATE_RECTS + 1, 24] {
+        for tracker in [&places as &dyn IDirtyRectTracker, &few, &region] {
+            tracker.initialize(surface);
+            tracker.limit_rects(24, 1000.0, false);
+            (0..rows).for_each(|at| tracker.add_rect(row(at)));
+            tracker.finalize_frame(surface);
+            let mut walks = Vec::new();
+            tracker.separate_rects(&mut walks);
+            let all = row(0).union(row(rows - 1)).inflate(crate::Thickness::uniform(1.0));
+            assert_eq!(walks, [all], "{rows} rows");
+        }
+    }
 }
 
 /// Two changes that do not touch each other are drawn as they were added, on a target that takes any number of rectangles as well; of two that

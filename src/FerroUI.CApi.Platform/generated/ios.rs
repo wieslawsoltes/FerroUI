@@ -10,6 +10,23 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
+    /// The member of `ferroui_ios::IosOverlayLayerKind` with the value `value`.
+    pub fn ios_overlay_layer_kind_from(value: i32) -> Outcome<::ferroui_ios::IosOverlayLayerKind> {
+        match value {
+            0 => Ok(::ferroui_ios::IosOverlayLayerKind::CaMetalLayer),
+            1 => Ok(::ferroui_ios::IosOverlayLayerKind::CaLayer),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_ios::IosOverlayLayerKind`.
+    pub fn ios_overlay_layer_kind_to(value: ::ferroui_ios::IosOverlayLayerKind) -> i32 {
+        match value {
+            ::ferroui_ios::IosOverlayLayerKind::CaMetalLayer => 0,
+            ::ferroui_ios::IosOverlayLayerKind::CaLayer => 1,
+        }
+    }
+
     /// The member of `ferroui_ios::IosRenderingMode` with the value `value`.
     pub fn ios_rendering_mode_from(value: i32) -> Outcome<::ferroui_ios::IosRenderingMode> {
         match value {
@@ -1070,6 +1087,18 @@ pub unsafe extern "C" fn ferro_ios_shown_frame(bounds: ::ferroui_capi_base::Ferr
         shim::ui()?;
         let result = ::ferroui_ios::native_control_host_impl::shown_frame(bounds.into_rust()?);
         out.set(::ferroui_capi_base::FerroBaseRect::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::ios_overlay_view_metrics` (generated; see `include/ferroui_ios.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_ios_overlay_view_metrics(bounds: ::ferroui_capi_base::FerroBasePixelRect, render_scaling: f64, has_hit_test_region: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_ios::ios_overlay_view_metrics(bounds.into_rust()?, render_scaling, has_hit_test_region);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::IosOverlayViewMetrics>(result));
         Ok(())
     })
 }
@@ -2370,6 +2399,143 @@ pub unsafe extern "C" fn ferro_insets_manager_display_edge_to_edge_changed(this:
         ::ferroui_capi_base::opaque::with::<::ferroui_ios::insets_manager::InsetsManager, _>(this, |receiver| {
             let result = ::ferroui_ios::insets_manager::InsetsManager::display_edge_to_edge_changed(receiver, std::rc::Rc::new(handler));
             out.set(::ferroui_capi_base::opaque::insert_rc_dyn::<dyn ::ferroui_system::IDisposable>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::FerroOverlayUIViewSlot::layer_kind` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_overlay_ui_view_slot_layer_kind(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::FerroOverlayUIViewSlot, _>(this, |receiver| {
+            let result = ::ferroui_ios::FerroOverlayUIViewSlot::layer_kind(receiver);
+            out.set(crate::ios::enums::ios_overlay_layer_kind_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::FerroOverlayUIViewSlot::metrics` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_overlay_ui_view_slot_metrics(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::FerroOverlayUIViewSlot, _>(this, |receiver| {
+            let result = ::ferroui_ios::FerroOverlayUIViewSlot::metrics(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_ios::IosOverlayViewMetrics>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::FerroOverlayUIViewSlot::is_visible` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_overlay_ui_view_slot_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::FerroOverlayUIViewSlot, _>(this, |receiver| {
+            let result = ::ferroui_ios::FerroOverlayUIViewSlot::is_visible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::FerroOverlayUIViewSlot::recycle_count` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_overlay_ui_view_slot_recycle_count(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::FerroOverlayUIViewSlot, _>(this, |receiver| {
+            let result = ::ferroui_ios::FerroOverlayUIViewSlot::recycle_count(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::FerroOverlayUIViewSlot::point_inside_local_points` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_overlay_ui_view_slot_point_inside_local_points(this: FerroHandle, local_x_pts: f64, local_y_pts: f64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::FerroOverlayUIViewSlot, _>(this, |receiver| {
+            let result = ::ferroui_ios::FerroOverlayUIViewSlot::point_inside_local_points(receiver, local_x_pts, local_y_pts);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::FerroOverlayUIViewSlot::contains_window_pixel` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ferro_overlay_ui_view_slot_contains_window_pixel(this: FerroHandle, pt: ::ferroui_capi_base::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::FerroOverlayUIViewSlot, _>(this, |receiver| {
+            let result = ::ferroui_ios::FerroOverlayUIViewSlot::contains_window_pixel(receiver, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::IosOverlaySurfaceProvider::new` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_overlay_surface_provider_new(layer_kind: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_ios::IosOverlaySurfaceProvider::new(crate::ios::enums::ios_overlay_layer_kind_from(layer_kind)?);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_ios::IosOverlaySurfaceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::IosOverlaySurfaceProvider::active_tile_count` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_overlay_surface_provider_active_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::IosOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_ios::IosOverlaySurfaceProvider::active_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::IosOverlaySurfaceProvider::pooled_slot_count` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_overlay_surface_provider_pooled_slot_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::IosOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_ios::IosOverlaySurfaceProvider::pooled_slot_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_ios::IosOverlaySurfaceProvider::hit_test_points` (generated; see `include/ferroui_ios.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_ios_overlay_surface_provider_hit_test_points(this: FerroHandle, x_pts: f64, y_pts: f64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_ios::IosOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_ios::IosOverlaySurfaceProvider::hit_test_points(receiver, x_pts, y_pts);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

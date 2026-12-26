@@ -5,7 +5,7 @@ use super::{IDirtyRectCollector, IDirtyRectTracker};
 use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::{BoxShadows, Color};
 use crate::platform::{IDrawingContextImpl, LtrbRect};
-use crate::{PixelRect, Thickness};
+use crate::{PixelRect, PixelRegion, Thickness};
 use std::cell::Cell;
 
 /// Tracks the dirty area as a single bounding rectangle.
@@ -100,6 +100,15 @@ impl IDirtyRectTracker for SingleDirtyRectTracker {
         rects.clear();
         if let Some(rect) = self.rect.get().filter(|_| !self.is_empty()) {
             rects.push(rect);
+        }
+    }
+
+    fn dirty_pixel_region(&self) -> PixelRegion {
+        let rect = self.extended_rect.get();
+        if rect.is_zero_size() {
+            PixelRegion::new()
+        } else {
+            PixelRegion::from_ltrb(pixel_rect_from_rect_unscaled(rect))
         }
     }
 }

@@ -2,6 +2,7 @@ use super::{
     AutomationPeer, AutomationPeerImpl, ControlAutomationPeer, ControlAutomationPeerImpl, InteropAutomationPeer,
 };
 use crate::NativeControlHost;
+use ferroui_base::rendering::composition::{OverlayAccessibilityNode, OverlayInputRouter};
 use ferroui_base::{ferro_class, instantiate, FerroObjectImpl, FerroObjectImplExt, Ref};
 
 /// An automation peer which represents a [`NativeControlHost`] (internal
@@ -56,5 +57,20 @@ impl NativeControlHostPeer {
 
     fn on_native_control_handle_changed(&self) {
         self.invalidate_children();
+    }
+
+    /// Resolves the Z-ordered accessibility sibling sequence combining this
+    /// hosted native control's active slice entries with `overlay_nodes` (#2500).
+    pub fn resolve_overlay_accessibility_siblings(
+        &self,
+        overlay_nodes: &[OverlayAccessibilityNode],
+    ) -> Vec<OverlayAccessibilityNode> {
+        let hosts = self
+            .owner()
+            .cast::<NativeControlHost>()
+            .and_then(|host| host.overlay_coordinator())
+            .map(|coord| coord.hosts())
+            .unwrap_or_default();
+        OverlayInputRouter::resolve_accessibility_order(&hosts, overlay_nodes)
     }
 }

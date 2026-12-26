@@ -344,19 +344,24 @@ The compiler leaves elements to the first reader when all of this holds:
 - They ask the place they are declared at for nothing but their parents, compiled bindings, `{DynamicResource}` and
   `{StaticResource}` with a text as its key.
 
-Otherwise the elements are added at once. That is the case for an item with an `x:Name`, an event handler, a template or another
-markup extension.
+Otherwise the elements are added at once. That is the case for an item with an `x:Name`, an event handler, a template, a theme
+variant of its own or another markup extension.
 
 What this means for the values of the items:
 
 | Value | When it is decided |
 |---|---|
-| `{StaticResource}` | When the menu is made. The items keep that value even if the resource is replaced or removed before they are read. If one of the resources is missing, the items are made with the menu, so what follows is what always followed: an error with its line and position, or, for a property of a control, a second look when the control is initialised. |
+| `{StaticResource}` | When the menu is made: there is one look-up for each place that names a resource, so a resource with `x:Shared="False"` is made anew for each of them, and the function that makes the items gets the values. A resource that an item around it declares is still nearer. The items keep that value even if the resource is replaced or removed before they are read. If one of the resources is missing, the items are made with the menu, so what follows is what always followed: an error with its line and position, or, for a property of a control, a second look when the control is initialised. |
 | `{DynamicResource}`, bindings | As always: they follow their source from the moment the item exists |
+| The theme variant that a theme dictionary around the menu gives its items | When the menu is made: it is the key that the dictionary has then, even if the key changes before the items are read |
 | `{x:Static}`, constants | When the items are read |
 | An error in an item, such as a value of the wrong type | When the items are read, with the same text. The menu then has no items, and the next reader tries again. |
 
 A document loaded at run time (`RuntimeXamlLoader`) adds the items at once.
+
+What it costs and gives: the first window of a theme no longer makes the items, and the first opening of a menu makes them. It
+needs fewer instructions than before the items waited, but makes 3% to 5% more bytes. The numbers are in
+`docs/porting/desktop-performance.md`, section 9.r8-themes-5.
 
 ## 3. Units and theme trimming
 

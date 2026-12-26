@@ -20,7 +20,7 @@
 //! rectangles there are.
 
 use super::i_dirty_rect_tracker::{
-    pixel_rect_from_rect_unscaled, pixel_rect_to_ltrb_rect_unscaled, separate_dirty_rects, simplify_dirty_rects,
+    pixel_rect_from_rect_unscaled, pixel_rect_to_ltrb_rect_unscaled, separate_rects_of_frame, simplify_dirty_rects,
     VisualizeRandom, SEPARATE_RECTS, UNION_SHARE,
 };
 use super::{IDirtyRectCollector, IDirtyRectTracker};
@@ -511,7 +511,7 @@ impl IDirtyRectTracker for ChangedPlaces {
     fn separate_rects(&self, rects: &mut Vec<LtrbRect>) {
         rects.clear();
         rects.extend_from_slice(&self.rects.borrow());
-        separate_dirty_rects(rects);
+        separate_rects_of_frame(rects);
     }
 
     /// On a target that takes any number of them the rectangles as they are: where two have pixels

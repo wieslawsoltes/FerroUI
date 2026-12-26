@@ -181,39 +181,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for Layoutable {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Layoutable;
-        if !change.reaches(HANDLER) {
-            return;
-        }
-
-        if change.is_for(HANDLER, Visual::is_visible_property().as_property()) {
-            this.set_desired_size(Size::default());
-
-            // All changes to visibility cause the parent element to be notified.
-            if let Some(parent) = this.visual_parent() {
-                if let Some(parent) = parent.downcast_ref::<Layoutable>() {
-                    parent.child_desired_size_changed(this);
-                }
-            }
-
-            if change.get_new_value::<bool>() {
-                // We only invalidate ourselves when visibility is changed to true.
-                this.invalidate_measure();
-
-                // If any descendant had its measure/arrange invalidated while
-                // we were hidden, they will need to be registered with the
-                // layout manager now that they are again effectively visible.
-                if let Some(layout_root) = this.get_layout_root() {
-                    let manager = layout_root.layout_manager();
-                    if let Some(children) = this.visual_children_snapshot() {
-                        for child in children.iter() {
-                            if let Some(child) = child.downcast_ref::<Layoutable>() {
-                                child.ancestor_became_visible(&*manager);
-                            }
-                        }
-                    }
-                }
-            }
+        if change.reaches(PropertyChangeHandler::Layoutable) {
+            this.layout_property_changed(change);
         }
     }
 } }
@@ -648,6 +617,41 @@ impl Layoutable {
     /// none, whatever its base class holds (the fallback of the member in the class declaration).
     pub(crate) fn holds_nothing(&self, _constraint: Size) -> Option<crate::layout::MeasureHold> {
         None
+    }
+
+    /// What the class does when one of the properties it named has changed ([`on_property_changed`](crate::FerroObjectImpl::on_property_changed)).
+    #[inline(never)]
+    fn layout_property_changed(&self, change: &FerroPropertyChangedEventArgs<'_>) {
+        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Layoutable;
+        if change.is_for(HANDLER, Visual::is_visible_property().as_property()) {
+            self.set_desired_size(Size::default());
+
+            // All changes to visibility cause the parent element to be notified.
+            if let Some(parent) = self.visual_parent() {
+                if let Some(parent) = parent.downcast_ref::<Layoutable>() {
+                    parent.child_desired_size_changed(self);
+                }
+            }
+
+            if change.get_new_value::<bool>() {
+                // We only invalidate ourselves when visibility is changed to true.
+                self.invalidate_measure();
+
+                // If any descendant had its measure/arrange invalidated while
+                // we were hidden, they will need to be registered with the
+                // layout manager now that they are again effectively visible.
+                if let Some(layout_root) = self.get_layout_root() {
+                    let manager = layout_root.layout_manager();
+                    if let Some(children) = self.visual_children_snapshot() {
+                        for child in children.iter() {
+                            if let Some(child) = child.downcast_ref::<Layoutable>() {
+                                child.ancestor_became_visible(&*manager);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     fn static_constructor() {
@@ -1294,17 +1298,21 @@ impl Layoutable {
     /// Has the layout manager of the tree the element is in measure or arrange it, and the renderer draw it again.
     fn ask_for_layout(&self, asked: Option<Asked>) {
         let Some(source) = self.presentation_source() else { return };
-        if let Some((manager, renderer)) = source.layout_and_renderer() {
-            // The element is in the tree of this manager.
-            crate::threading::Dispatcher::verify_ui_access();
-            match asked {
-                Some(Asked::Measure) => manager.queue_measure(self),
-                Some(Asked::Arrange) => manager.queue_arrange(self),
-                None => manager.ways_changed(),
-            }
-            renderer.add_dirty_for_layout(self);
-            return;
+        let Some((manager, renderer)) = source.layout_and_renderer() else { return self.ask_layout_root(&*source, asked) };
+        // The element is in the tree of this manager.
+        crate::threading::Dispatcher::verify_ui_access();
+        match asked {
+            Some(Asked::Measure) => manager.queue_measure(self),
+            Some(Asked::Arrange) => manager.queue_arrange(self),
+            None => manager.ways_changed(),
         }
+        renderer.add_dirty_for_layout(self);
+    }
+
+    /// The same of a presentation source that does not lend its layout manager.
+    #[cold]
+    #[inline(never)]
+    fn ask_layout_root(&self, source: &dyn crate::rendering::IPresentationSource, asked: Option<Asked>) {
         match asked {
             Some(Asked::Measure) => source.layout_root().layout_manager().invalidate_measure(self),
             Some(Asked::Arrange) => source.layout_root().layout_manager().invalidate_arrange(self),

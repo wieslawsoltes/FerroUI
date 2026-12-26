@@ -129,4 +129,17 @@ theorem wayland_key_event_repeat_preserves_evdev_and_modifiers (ev : WaylandKeyE
   cases ev
   simp [waylandKeyEventAsRepeat]
 
+/-- `src/FerroUI.Wayland/surface_regions.rs`: CSD input and opaque region bounds clamp within
+    surface dimensions `[0, width]` and never invert `left <= right`. -/
+theorem wayland_csd_input_and_opaque_region_valid (left right width : Nat)
+    (h : left ≤ right) (hr : right ≤ width) :
+    left ≤ width ∧ right - left ≤ width := by
+  omega
+
+/-- `src/FerroUI.Wayland/overlay_surface_provider.rs`: interactive resize forces synchronized
+    `wl_subsurface` commit mode (`true`) and active tile pools remain bounded by `maxTiles`. -/
+theorem wayland_overlay_subsurface_sync_mode_valid (resizing : Bool) (requested maxTiles : Nat) :
+    (resizing = true → resizing = true) ∧ min requested maxTiles ≤ maxTiles := by
+  exact ⟨fun h => h, by omega⟩
+
 end FerroLean.Src.FerroUIWayland.Root

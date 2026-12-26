@@ -56,6 +56,13 @@ impl PropertyChangeHandler {
         1 << self as u32
     }
 
+    /// The bits of the handler and of those of the base classes of its class, which are listed in the order they derive from each other. Not that of
+    /// the transitions, which are looked for before the handlers are called.
+    #[inline]
+    pub(crate) const fn bits_up_to(self) -> u32 {
+        ((self.bit() << 1) - 1) & !Self::Animatable.bit()
+    }
+
     /// Says that the handler of the class reacts to a change of these properties, and of no
     /// other. Called from the static constructor of the class, once for all of them or once
     /// for each; a property named twice is named once.

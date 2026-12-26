@@ -621,8 +621,8 @@ enum Picture {
 /// What the pictures of an operation have to say, by its name.
 fn picture_of(name: &str) -> Picture {
     match name {
-        "nothing" | "an unused resource" | "a local value" | "a number" | "a number that may be refused" | "jobs" | "a timer" | "a hidden progress bar"
-        | "paused animations of the compositor" => Picture::None,
+        "nothing" | "an unused resource" | "a local value" | "a number" | "a number that may be refused" | "a direct number" | "jobs" | "a timer"
+        | "a hidden progress bar" | "paused animations of the compositor" => Picture::None,
         "a content" | "a form" | "a content that comes back" => Picture::Alike,
         // Boxes that lie over one another, and styles of which a stronger one may be on.
         "a z-index" | "a pile" | "classes in combination" => Picture::Sometimes,
@@ -2017,6 +2017,14 @@ operations! {
         let shown = boxes.clone();
         Stage::new(&canvas, move |_, time| boxes.iter().for_each(|item| ToolTip::set_show_delay(item, 400 + (time % 2) as i32)))
             .seen(move |_, _| ToolTip::get_show_delay(&shown[0]).to_string())
+    };
+    a_direct_number: "a direct number", PAIR, Whole, 1, 60, |_, size| {
+        // As before, of a property whose value the object has itself, and which nobody listens to.
+        let (canvas, _boxes) = boxes(size);
+        let animations: Vec<_> = (0..size).map(|_| Animation::new()).collect();
+        let shown = animations[0].clone();
+        Stage::new(&canvas, move |_, time| animations.iter().for_each(|item| item.set_speed_ratio(1.0 + (time % 2) as f64)))
+            .seen(move |_, _| shown.speed_ratio().to_string())
     };
     a_number_that_may_be_refused: "a number that may be refused", PAIR, Whole, 1, 60, |_, size| {
         // As before, of a property with a validation. The boxes are in no grid.
