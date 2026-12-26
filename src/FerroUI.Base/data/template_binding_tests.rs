@@ -3,7 +3,7 @@
 //! their old and new value and priority, in their order, what both have while they are told, what a converter is asked, and after each step the value,
 //! priority and base value of both properties.
 
-use super::ALWAYS_CONVERTS;
+use super::{ALWAYS_CONVERTS, CONVERTED};
 use crate::data::converters::IValueConverter;
 use crate::data::core::ValueType;
 use crate::data::{BindingError, BindingMode, BindingPriority, TemplateBinding};
@@ -329,6 +329,40 @@ fn a_value_goes_through_a_template_binding_in_its_own_box() {
         assert!(held.value_eq(&*given) && (*held).value_type_id() == source.property_type(), "{}", source.name());
         assert!((*part.get_value_untyped(target)).value_eq(&*given), "{}", source.name());
     }
+}
+
+/// How many values are converted while a binding starts, the parent gets a value and the part gives one back, and what the parent has then.
+fn converted(kind: usize, always: bool) -> (u32, String) {
+    let world = WORLD.with(Rc::clone);
+    let before = ALWAYS_CONVERTS.with(|it| it.replace(always));
+    CONVERTED.with(|count| count.set(0));
+    let (source, target) = world.pairs[kind];
+    let (parent, part) = (Class1::new(), Class1::new());
+    part.set_templated_parent(&parent);
+    let expression = part.bind_binding(target, &TemplateBinding::new(source).with_mode(BindingMode::TwoWay));
+    let given = world.value(kind, source, 3);
+    parent.set_value_untyped(source, (*given).as_any(), BindingPriority::LocalValue);
+    if source.property_type() == target.property_type() {
+        assert_eq!(world.shown((*part.get_value_untyped(target)).as_any()), world.shown((*given).as_any()), "{}", source.name());
+    }
+    let back = world.value(kind, target, 1);
+    part.set_current_value_untyped(target, (*back).as_any());
+    let has = world.shown((*parent.get_value_untyped(source)).as_any());
+    expression.dispose();
+    ALWAYS_CONVERTS.with(|it| it.set(before));
+    (CONVERTED.with(Cell::get), has)
+}
+
+#[test]
+fn a_value_between_two_properties_of_one_type_is_not_converted() {
+    // A number, a nullable one, a member, a text, a brush and a value of the program.
+    for kind in [0, 1, 2, 4, 6, 7] {
+        let ((as_it_is, has), (always, would_have)) = (converted(kind, false), converted(kind, true));
+        assert_eq!((as_it_is, &has), (0, &would_have), "kind {kind}");
+        assert!(always >= 2, "kind {kind}: when it starts, and when the parent changes ({always})");
+    }
+    // A property that takes any value opens what it is given, and two types are converted.
+    assert!(converted(8, false).0 >= 2 && converted(16, false).0 >= 2);
 }
 
 #[test]
