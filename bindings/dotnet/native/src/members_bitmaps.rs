@@ -777,10 +777,10 @@ mod tests {
     use crate::shared::pixels;
     use ferroui_base::media::imaging::PngBitmapEncoderOptions;
     use ferroui_base::media::Colors;
-    use ferroui_base::platform::{thread_number, AlphaFormat, ILockedFramebuffer, IReadableBitmapImpl, PixelFormat, PixelPlace};
+    use ferroui_base::platform::{thread_number, AlphaFormat, ILockedFramebuffer, PixelFormat, PixelPlace};
     use ferroui_base::{PixelSize, Rect, Vector};
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::mpsc;
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::sync::{mpsc, Arc};
     use std::thread;
     use std::time::Duration;
 
@@ -895,6 +895,65 @@ mod tests {
             }
         }
         assert!(count > 0, "a renderer is in the library");
+    }
+
+    /// One thread locks a bitmap while another one releases it: who has the pixels has them until it gives them back, and in every case they go. The bitmaps have
+    /// one place, one after the other, as those of a program.
+    #[test]
+    fn pixels_do_not_go_while_a_thread_has_them() {
+        within(Duration::from_secs(120), takes_while_it_is_released);
+    }
+
+    fn takes_while_it_is_released() {
+        const ROUNDS: u64 = 200_000;
+        /// The pixels of a bitmap, which say that they have gone.
+        struct Counted(Arc<AtomicU64>);
+        impl Drop for Counted {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        let until = |what: &AtomicU64, round: u64| {
+            let mut looks = 0;
+            while what.load(Ordering::Acquire) < round {
+                looks += 1;
+                if looks < 1000 { std::hint::spin_loop() } else { thread::yield_now() }
+            }
+        };
+        let place: &'static PixelPlace = Box::leak(Box::new(PixelPlace::of_none()));
+        let (gone, begun, ended) = (Arc::new(AtomicU64::new(0)), AtomicU64::new(0), AtomicU64::new(0));
+        let (kept, lost) = thread::scope(|scope| {
+            let locks = scope.spawn(|| {
+                let (me, mut kept, mut lost) = (thread_number(), 0, 0);
+                for round in 1..=ROUNDS {
+                    until(&begun, round);
+                    // SAFETY: the place is never freed, and this is what .NET calls.
+                    if unsafe { pixels::take(place, round, me) } {
+                        // The pixels of this round are the next to go.
+                        let is_there = (0..8).all(|_| gone.load(Ordering::SeqCst) < round);
+                        // SAFETY: as above.
+                        let is_given = unsafe { pixels::give(place, me) };
+                        kept += 1;
+                        lost += u32::from(!is_there || !is_given);
+                    }
+                    ended.store(round, Ordering::Release);
+                }
+                (kept, lost)
+            });
+            for round in 1..=ROUNDS {
+                let pixels = Counted(gone.clone());
+                place.bitmap.store(round, Ordering::Release);
+                begun.store(round, Ordering::Release);
+                // Not always at the same step of the other one.
+                (0..round % 32).for_each(|_| std::hint::spin_loop());
+                place.release(move || Box::new(pixels));
+                until(&ended, round);
+                assert_eq!((gone.load(Ordering::SeqCst), place.holder.load(Ordering::SeqCst)), (round, 0), "the pixels of a bitmap that was released go");
+            }
+            locks.join().expect("the thread that locks")
+        });
+        assert_eq!(lost, 0, "of {kept} times a thread had pixels they went {lost} times before it gave them back");
+        assert!(kept > 0, "it had the pixels of a bitmap in time");
     }
 
     /// Who writes the pixels of a bitmap needs the length of a row for it, and may ask the framebuffer that lends them. ProGPU, which is made elsewhere, is not

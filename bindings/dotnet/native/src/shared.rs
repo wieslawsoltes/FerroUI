@@ -469,11 +469,12 @@ pub mod pixels {
         }
         if (*place).holder.load(Ordering::Relaxed) & 0x3fff_ffff == thread {
             (*place).depth.set((*place).depth.get() + 1);
-        } else if (*place).holder.compare_exchange(0, thread, Ordering::Acquire, Ordering::Relaxed).is_err() {
+        } else if (*place).holder.compare_exchange(0, thread, Ordering::SeqCst, Ordering::Relaxed).is_err() {
             ferro_avalonia_pixels_wait(place, thread);
         }
-        // The bitmap may have gone before this thread had them.
-        if (*place).bitmap.load(Ordering::Acquire) == bitmap {
+        // The bitmap may have gone before this thread had them. Who releases it writes that first and looks for a holder then, so one of the two sees the other
+        // (`PixelPlace::release`): both steps here are in the one order of all `SeqCst` ones for it.
+        if (*place).bitmap.load(Ordering::SeqCst) == bitmap {
             return true;
         }
         give(place, thread);

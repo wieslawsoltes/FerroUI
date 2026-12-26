@@ -7,7 +7,7 @@
 use std::any::Any;
 use std::cell::Cell;
 use std::marker::PhantomData;
-use std::sync::atomic::{fence, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 
 /// The bits of [`PixelPlace::holder`] with the number of a thread.
@@ -104,7 +104,7 @@ impl PixelPlace {
     pub fn take(&self, thread: u32) {
         if self.holder.load(Ordering::Relaxed) & THREAD == thread {
             self.depth.set(self.depth.get() + 1);
-        } else if self.holder.compare_exchange(0, thread, Ordering::Acquire, Ordering::Relaxed).is_err() {
+        } else if self.holder.compare_exchange(0, thread, Ordering::SeqCst, Ordering::Relaxed).is_err() {
             self.wait(thread);
         }
     }
@@ -116,7 +116,7 @@ impl PixelPlace {
         loop {
             let seen = self.holder.load(Ordering::Relaxed);
             if seen == 0 {
-                if self.holder.compare_exchange(0, thread, Ordering::Acquire, Ordering::Relaxed).is_ok() {
+                if self.holder.compare_exchange(0, thread, Ordering::SeqCst, Ordering::Relaxed).is_ok() {
                     return;
                 }
             } else if seen & IS_AWAITED != 0 || self.holder.compare_exchange(seen, seen | IS_AWAITED, Ordering::Relaxed, Ordering::Relaxed).is_ok() {
@@ -151,10 +151,10 @@ impl PixelPlace {
 
     /// The binding releases the bitmap. While a thread has its pixels `keep` stays, which has the bitmap.
     pub fn release(&'static self, keep: impl FnOnce() -> Box<dyn Any + Send>) {
-        // Who takes the pixels now looks for the bitmap after it has them: it is seen here, or finds none.
+        // Who takes the pixels now looks for the bitmap after it has them: it is seen here, or finds none. For that the write of each side comes before its read
+        // in the one order of all `SeqCst` steps: with `Acquire` the other side could read the number of the bitmap before it is seen here that it has them.
         self.bitmap.store(u64::MAX, Ordering::SeqCst);
-        fence(Ordering::SeqCst);
-        let mut seen = self.holder.load(Ordering::Relaxed);
+        let mut seen = self.holder.load(Ordering::SeqCst);
         if seen & THREAD == 0 {
             return;
         }
