@@ -11840,3 +11840,18 @@ Who hears an event, in which order and in which pass is as before, also where a 
 Not counted yet.
 
 Tests: `an_event_asks_its_args_for_their_state_whatever_the_depth_is`, `the_handlers_of_random_routes_run_in_their_order`, `a_pass_nobody_listens_to_visits_no_element`.
+
+### 9.r8-themes-6 A method of a class is called by markup without a handle for each argument
+
+An event that markup connects to a method reads the arguments of the event as the types the method declares. The readers of arguments are shared by all methods, and each took
+the argument with its box before it looked at the type, and the instance too. Nearly every argument is of the declared type already. It is looked at where it is now, and only the value of the declared type is copied. The conversion of other types,
+the untyped form of a control for an untyped parameter and the errors are as before. Instructions of one, `dist`, macOS arm64, the least of three runs:
+
+| Case | Main cfcb914247 | Before | Now | Against main | Against before |
+|---|---:|---:|---:|---:|---:|
+| `CompiledHandlers.invoke` | 1,479 | 1,603 | 1,249 | 1.18x | 1.28x |
+| the same in ns | 66.0 | 69.2 | 51.0 | 1.29x | 1.36x |
+| `CompiledHandlers.raise_repeatedly` | 223,963 | 232,859 | 210,203 | 1.07x | 1.11x |
+| an argument that is a number, as it is | 143 | 191 | 138 | 1.04x | 1.38x |
+
+The blocks are the same (one for an event, 256 for the repeated ones). Hello world does not have this code and keeps its size and the room it has left. A program with handlers and all themes gets 272 bytes of code more.
