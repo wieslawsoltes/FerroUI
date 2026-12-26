@@ -7479,6 +7479,10 @@ FerroStatus ferro_i_render_target_clips_regions_per_draw(FerroHandle this, bool*
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_draws_rects_freely(FerroHandle this, bool* out);
 
+// Calls `ferroui_base::platform::IRenderTarget::is_prewarm_put_off`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_render_target_is_prewarm_put_off(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::platform::IRenderTarget::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_render_target_dispose(FerroHandle this);

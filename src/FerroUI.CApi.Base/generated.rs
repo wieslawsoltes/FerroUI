@@ -22636,6 +22636,21 @@ pub unsafe extern "C" fn ferro_i_render_target_draws_rects_freely(this: FerroHan
     })
 }
 
+/// Calls `ferroui_base::platform::IRenderTarget::is_prewarm_put_off` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_render_target_is_prewarm_put_off(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::platform::IRenderTarget, _>(this, |receiver| {
+            let result = ::ferroui_base::platform::IRenderTarget::is_prewarm_put_off(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::platform::IRenderTarget::dispose` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_render_target_dispose(this: FerroHandle) -> FerroStatus {

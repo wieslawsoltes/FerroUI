@@ -12880,3 +12880,4 @@
 12879	method ferroui_base::styling::StyleTable::style
 12880	method ferroui_base::styling::StyleTable::add_setter
 12881	trait_method ferroui_base::media::text_formatting::TextLine::hit_test_point
+12882	trait_method ferroui_base::platform::IRenderTarget::is_prewarm_put_off
