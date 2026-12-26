@@ -20,7 +20,8 @@ internal static class GivenNone
     private const string Shown = "shown: of the theme, of the theme (); current none: none, none (of the theme to none); cleared: of the theme, of the theme (none to of the theme); none: none, none (of the theme to none); cleared: of the theme, of the theme (none to of the theme); current red: red, red (of the theme to red); current none: none, none (red to none); cleared: of the theme, of the theme (none to of the theme)";
     private const string Followed = "followed: of the theme, of the theme (); current none: none, none (of the theme to none); cleared: of the theme, of the theme (none to of the theme); none: none, none (of the theme to none); cleared: of the theme, of the theme (none to of the theme); current red: red, red (of the theme to red); current none: none, none (red to none); cleared: of the theme, of the theme (none to of the theme)";
 
-    /// <summary>Both parts, or only the one with the template of the theme.</summary>
+    /// <summary>Both parts, or only the one with the template of the theme. The test is not complete without the other one: the part of a template of the application does not show what
+    /// the theme gives its control yet.</summary>
     public static string Say(bool isWhole = true)
     {
         List<string> said = [];
