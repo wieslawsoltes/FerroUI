@@ -50,6 +50,7 @@ pub trait IReadableBitmapImpl: IBitmapImpl {
 
     /// Who has the pixels, where they stay at one place as long as the bitmap lives ([`pixels_stay!`](crate::pixels_stay)): a language binding asks once for
     /// the place, and locks them itself from then on. `None` where each lock has to ask.
+    #[doc(hidden)]
     #[cfg(feature = "language-binding")]
     fn held_pixels(&self) -> Option<&super::HeldPixels> {
         None

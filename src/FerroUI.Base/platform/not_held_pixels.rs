@@ -4,9 +4,11 @@ use std::sync::Arc;
 
 /// Who has the pixels of a bitmap: nobody asks in a program that is all Rust.
 #[derive(Default)]
+#[doc(hidden)]
 pub struct HeldPixels(());
 
 /// The pixels of a bitmap in the hands of this thread.
+#[doc(hidden)]
 pub struct Held(());
 
 impl HeldPixels {

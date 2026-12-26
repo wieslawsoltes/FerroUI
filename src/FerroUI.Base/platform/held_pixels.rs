@@ -20,6 +20,7 @@ const IS_AWAITED: u32 = 1 << 31;
 /// Where the pixels of a bitmap are, and who has them, for the binding. The memory of a place stays as long as the program runs and has one bitmap after
 /// the other: who still knows it when its bitmap has gone finds another number in `bitmap`, and nothing it reads or writes there is somebody else's.
 #[repr(C)]
+#[doc(hidden)]
 pub struct PixelPlace {
     /// The number of the thread that has the pixels, 0 where none has. Bit 31 says that another one sleeps until they are free, and bit 30 that something
     /// goes when they are given back, as the bitmap where it was released in between: who gives them back tells FerroUI then.
@@ -62,6 +63,7 @@ fn locked<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// A number for this thread that no other one has, from 1 on.
 #[inline]
+#[doc(hidden)]
 pub fn thread_number() -> u32 {
     crate::ferro_thread_local! {
         static NUMBER: Cell<u32> = const { Cell::new(0) };
@@ -172,6 +174,7 @@ impl PixelPlace {
 
 /// Who has the pixels of a bitmap: a part of each bitmap whose pixels stay at one place as long as it lives.
 #[derive(Default)]
+#[doc(hidden)]
 pub struct HeldPixels {
     place: OnceLock<&'static PixelPlace>,
     /// The version the bitmap was drawn or read with.
@@ -231,6 +234,7 @@ impl Drop for Unused {
 }
 
 /// The pixels of a bitmap in the hands of this thread, which alone gives them back.
+#[doc(hidden)]
 pub struct Held(&'static PixelPlace, PhantomData<*const ()>);
 
 impl Drop for Held {
