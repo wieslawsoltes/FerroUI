@@ -12454,6 +12454,17 @@ The bytes of a subject with its counts, main / before / now: 64 / 32 / 48 withou
 
 `a_list_is_made_for_the_second_observer_and_not_for_the_first`, `a_change_of_the_observers_counts_from_the_next_value_on`, `the_only_observer_may_leave_while_it_is_told` and `the_end_is_told_to_every_observer_once` compare what the observers hear, and in which order.
 
+### 9.r8-motion-21 A value is asked for its type once
+
+A binding of a path finds a member of its source by name: in a model that is registered, in an object of the class hierarchy, or by the metadata of the type. `markup_types_of` asked the value for its object first and then for its type; `ValueTypes::as_object` asked for the type twice, once in the
+comparison with the handle of the root class. A boxed value answers in two calls through its table, for the value it stands for and for the type of that one, and since the function that was in the table for both is gone (docs/binary-size.md, section 4.40) each question is three to six instructions longer than in main. The type is
+asked once now, and handed to a function that takes it. The reference to the root handle still comes from the checked conversion.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: `method_accessor_match` 476 / 517, `inpc_accessor_match` 485 / 526, `match_accessor_new` 1,219 / 1,294, `match_accessor_old` 2,237 / 2,353, `method_accessor_start` 4,860 / 5,034, `inpc_accessor_start` 3,018 / 3,117. It compiles with its tests; its own count and its tests have not run yet.
+
+`the_object_of_a_value_is_found_through_whatever_stands_for_it` reads the object and the types of handles of the root class, of a class and of an interface, of references to an element that is there or gone, of handles that may be missing, of a member of an enumeration, a structure, a model, a number and a text, each by itself
+and through a value that stands for it, and compares it with the object by reference. `a_value_is_asked_for_its_type_once` counts the questions. The framework gate has `ValueObjects`: the object of a value of five kinds, and whether it is the same one as another.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

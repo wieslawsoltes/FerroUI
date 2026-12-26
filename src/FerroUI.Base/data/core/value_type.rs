@@ -1613,10 +1613,16 @@ impl ValueTypes {
     /// is viewed as the element it refers to while that is alive: a value that is one (a `DataContext`
     /// that is an ancestor of its element) is the element to a binding.
     pub fn as_object(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-        if let Some(o) = value.downcast_ref::<Ref<FerroObject>>() {
-            return Some(o.clone());
+        Self::object_of_type(value, value_type_id(value))
+    }
+
+    /// [`as_object`](Self::as_object) for whoever has asked `value` for its type already: `id` is that type. To ask takes two calls through the
+    /// table of the value, and a value may stand for another one.
+    pub(crate) fn object_of_type(value: &dyn AnyValue, id: TypeId) -> Option<Ref<FerroObject>> {
+        debug_assert_eq!(id, value_type_id(value), "the type is that of the value");
+        if id == TypeId::of::<Ref<FerroObject>>() {
+            return value.downcast_ref::<Ref<FerroObject>>().cloned();
         }
-        let id = value_type_id(&*value);
         // A type is in one of the three tables: the first that has it answers, and the
         // tables after it are not asked.
         let (f, interface) = with_registry(|r| {
@@ -3052,6 +3058,114 @@ mod tests {
     }
 
     ferro_markup_enum!(TableMode { Low, High }, { namespace: "Tests.Display" });
+
+    /// A value that stands for another one, as a member of an enumeration and a resource of another language do, and counts how often it is asked
+    /// for it.
+    struct StandsFor(BoxedValue, std::cell::Cell<u32>);
+
+    impl AnyValue for StandsFor {
+        fn any_value_held(&self) -> Option<&dyn std::any::Any> {
+            self.1.set(self.1.get() + 1);
+            Some(self.0.as_any())
+        }
+
+        fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
+            self.0.value_eq(other)
+        }
+
+        fn any_value_type_name(&self) -> &'static str {
+            "stands for"
+        }
+    }
+
+    trait IHasObject {
+        fn object(&self) -> Option<Ref<FerroObject>>;
+    }
+
+    impl PartialEq for dyn IHasObject {
+        fn eq(&self, other: &Self) -> bool {
+            std::ptr::addr_eq(self as *const Self, other as *const Self)
+        }
+    }
+
+    struct HasObject(Option<Ref<FerroObject>>);
+
+    impl IHasObject for HasObject {
+        fn object(&self) -> Option<Ref<FerroObject>> {
+            self.0.clone()
+        }
+    }
+
+    /// Whatever the type of a value is, and whether the value is there itself or another one stands for it: the object is the same one, and so are
+    /// the types whose members it has.
+    #[test]
+    fn the_object_of_a_value_is_found_through_whatever_stands_for_it() {
+        register_named();
+        ValueTypes::register_object::<StyledElement>();
+        ValueTypes::register_element_ref::<StyledElement>();
+        ValueTypes::register_interface_object::<Rc<dyn IHasObject>>(|handle| handle.object());
+        ValueTypes::register_nullable_enum::<NamedMode>();
+        let element = StyledElement::new();
+        let object = FerroObject::to_ref(&element);
+        let gone = crate::ElementRef::of(&StyledElement::new());
+        let member = <NamedMode as MarkupTyped>::MARKUP.enum_from_value(1).expect("the member");
+        assert_eq!(member.downcast_ref::<NamedMode>(), Some(&NamedMode::Second));
+        let nullable_member =
+            ValueTypes::try_convert(Some(&member), ValueType::of::<Option<NamedMode>>()).flatten().expect("the nullable member");
+        let with_object = |value: BoxedValue| (value, true);
+        let without = |value: BoxedValue| (value, false);
+        let values = [
+            with_object(Rc::new(object.clone())),
+            with_object(Rc::new(element.clone())),
+            with_object(Rc::new(crate::ElementRef::of(&element))),
+            with_object(Rc::new(Rc::new(HasObject(Some(object.clone()))) as Rc<dyn IHasObject>)),
+            // The nullable form of a handle is in no table: it is unwrapped before.
+            without(Rc::new(Some(element.clone()))),
+            without(Rc::new(None::<Ref<StyledElement>>)),
+            without(Rc::new(gone)),
+            without(Rc::new(Rc::new(HasObject(None)) as Rc<dyn IHasObject>)),
+            without(member),
+            without(nullable_member),
+            without(Rc::new(NamedSize(3))),
+            without(Rc::new(Rc::new(NamedVm))),
+            without(Rc::new(5i32)),
+            without(Rc::new("text".to_string())),
+        ];
+        for (value, is_object) in values {
+            let type_ = ValueType::of_value(&*value);
+            assert_eq!(ValueTypes::as_object(&*value), is_object.then(|| object.clone()), "{type_}");
+            let stands: BoxedValue = Rc::new(StandsFor(value.clone(), std::cell::Cell::new(0)));
+            assert_eq!(ValueType::of_value(&*stands), type_);
+            assert_eq!(ValueTypes::as_object(&*stands), ValueTypes::as_object(&*value), "{type_}");
+            // One that stands for one that stands for it.
+            let twice: BoxedValue = Rc::new(StandsFor(stands.clone(), std::cell::Cell::new(0)));
+            assert_eq!(ValueTypes::as_object(&*twice), ValueTypes::as_object(&*value), "{type_}");
+            let types = |value: &BoxedValue| {
+                crate::metadata::markup_types_of(&**value).into_iter().map(std::ptr::from_ref).collect::<Vec<_>>()
+            };
+            assert_eq!(types(&stands), types(&value), "{type_}");
+            assert_eq!(types(&value).is_empty(), !is_object && crate::metadata::MarkupType::find_by_handle(value.value_type_id()).is_none(), "{type_}");
+            // The same object is one whatever holds it; any other value is itself alone.
+            assert_eq!(ValueTypes::reference_equals(&value, &(Rc::new(object.clone()) as BoxedValue)), is_object, "{type_}");
+            assert_eq!(ValueTypes::reference_equals(&stands, &(Rc::new(object.clone()) as BoxedValue)), is_object, "{type_}");
+        }
+    }
+
+    /// To ask a value for its type may be a call into another language, and is two calls through its table: once is enough for its object, and once
+    /// for its object and the types of its members.
+    #[test]
+    fn a_value_is_asked_for_its_type_once() {
+        register_named();
+        // The function that is given the type asks again to compare, where such checks are on.
+        let compared = u32::from(cfg!(debug_assertions));
+        for value in [Rc::new(NamedSize(3)) as BoxedValue, Rc::new(5i32), Rc::new(Rc::new(NamedVm))] {
+            let stands = StandsFor(value, std::cell::Cell::new(0));
+            assert_eq!(ValueTypes::as_object(&stands), None);
+            assert_eq!(stands.1.replace(0), 1 + compared, "for its object");
+            crate::metadata::markup_types_of(&stands);
+            assert_eq!(stands.1.replace(0), 1 + compared, "for the types of its members");
+        }
+    }
 
     /// The nullable form of an enumeration registered with its tables: a member wraps into a box
     /// of a static value of the nullable form, a null is one too, and a nullable member (whichever

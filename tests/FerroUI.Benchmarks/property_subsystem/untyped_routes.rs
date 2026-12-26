@@ -30,16 +30,21 @@
 //! property system and the class handlers, but for `get_untyped_inherited`, where each is the child of
 //! another one; those of `get_untyped_style`, `style_setter` and `theme_switch` are the children of a
 //! panel that is shown. Each invocation visits every border once.
+//!
+//! `ValueObjects` has what the same routes ask a boxed value first: the object it is (`object_of`), and whether it is the same one
+//! as another (`same_object`, with the handle of the class of the object).
 
 use crate::harness::Registry;
 use crate::trees::fixture::Fixture;
 use ferroui_base::controls::ResourceDictionary;
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingBase, BindingPriority};
 use ferroui_base::layout::{HorizontalAlignment, Layoutable};
 use ferroui_base::media::{FlowDirection, Geometry, IBrush, RectangleGeometry};
+use ferroui_base::metadata::MarkupTyped;
 use ferroui_base::reactive::{IObservable, IObserver, LightweightSubject};
 use ferroui_base::styling::{Selectors, Setter, Style, ThemeVariant};
-use ferroui_base::{BoxedValue, FerroProperty, Rect, Ref, Thickness, Visual};
+use ferroui_base::{BoxedValue, ElementRef, FerroObject, FerroProperty, Rect, Ref, Thickness, Visual};
 use ferroui_controls::automation::AutomationProperties;
 use ferroui_controls::documents::TextElement;
 use ferroui_controls::{Border, Control, StackPanel, ThemeVariantScope};
@@ -313,7 +318,58 @@ impl UntypedRoutes {
     }
 }
 
+/// A boxed value whose object is asked for, and one that holds the object it is about.
+struct ValueObjects {
+    value: BoxedValue,
+    other: BoxedValue,
+}
+
+impl ValueObjects {
+    const KINDS: [&'static str; 5] = ["Object", "Class", "ElementReference", "Number", "Member"];
+
+    fn new(kind: &str) -> Self {
+        ValueTypes::register_object::<Border>();
+        ValueTypes::register_element_ref::<Border>();
+        let border = Border::new();
+        let value: BoxedValue = match kind {
+            "Object" => Rc::new(FerroObject::to_ref(&border)),
+            "Class" => Rc::new(border.clone()),
+            "ElementReference" => Rc::new(ElementRef::of(&border)),
+            "Number" => Rc::new(0.25),
+            // A box that stands for the member in the table of the enumeration.
+            _ => match HorizontalAlignment::MARKUP.enum_from_value(1) {
+                Some(member) => member,
+                None => panic!("Invalid benchmark state: the enumeration has no such member"),
+            },
+        };
+        let other: BoxedValue = Rc::new(border);
+        let is_object = !matches!(kind, "Number" | "Member");
+        if ValueTypes::as_object(&*value).is_some() != is_object || ValueTypes::reference_equals(&value, &other) != is_object {
+            panic!("Invalid benchmark state: the object of {kind}");
+        }
+        Self { value, other }
+    }
+
+    fn object_of(&mut self) {
+        for _ in 0..OBJECTS {
+            std::hint::black_box(ValueTypes::as_object(&*self.value));
+        }
+    }
+
+    fn same_object(&mut self) {
+        for _ in 0..OBJECTS {
+            std::hint::black_box(ValueTypes::reference_equals(&self.value, &self.other));
+        }
+    }
+}
+
 pub fn register(registry: &mut Registry) {
+    let mut class = registry.class("property_subsystem", "ValueObjects").min_iteration_time(200);
+    for kind in ValueObjects::KINDS {
+        for (name, body) in [("object_of", ValueObjects::object_of as fn(&mut ValueObjects)), ("same_object", ValueObjects::same_object)] {
+            class.benchmark(name, format!("Kind={kind}"), move || ValueObjects::new(kind), body).operations_per_invoke(OBJECTS as u32);
+        }
+    }
     type Setup = fn(Kind) -> UntypedRoutes;
     type Body = fn(&mut UntypedRoutes);
     const PATHS: [(&str, Setup, Body); 7] = [
@@ -349,5 +405,6 @@ mod tests {
     #[test]
     fn smoke() {
         crate::harness::smoke_class(super::register, "UntypedRoutes");
+        crate::harness::smoke_class(super::register, "ValueObjects");
     }
 }
