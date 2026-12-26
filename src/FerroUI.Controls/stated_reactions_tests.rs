@@ -139,7 +139,7 @@ fn inherited_properties() -> [&'static FerroProperty; 5] {
     ]
 }
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     static HEARD: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 

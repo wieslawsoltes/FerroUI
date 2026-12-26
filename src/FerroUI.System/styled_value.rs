@@ -725,8 +725,8 @@ impl Drop for StoredShared {
 /// The head is that of a [`StoredShared`] that nobody uses after it.
 #[inline(never)]
 unsafe fn free(head: NonNull<SharedHead>) {
-    struct Memory(NonNull<SharedHead>, Layout);
-    impl Drop for Memory {
+    struct Freed(NonNull<SharedHead>, Layout);
+    impl Drop for Freed {
         fn drop(&mut self) {
             // SAFETY: the memory was made with this layout, by a box or by `UnboxedShared::into_shared`.
             unsafe { std::alloc::dealloc(self.0.as_ptr().cast(), self.1) };
@@ -735,7 +735,7 @@ unsafe fn free(head: NonNull<SharedHead>) {
     // SAFETY: the caller's.
     let form = unsafe { head.as_ref() }.form;
     // The memory is freed as well if the drop of the value panics.
-    let _memory = Memory(head, form.layout);
+    let _freed = Freed(head, form.layout);
     // SAFETY: the caller's.
     unsafe { (form.drop_value)(head) };
 }

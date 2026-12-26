@@ -899,7 +899,7 @@ pub(crate) fn subscriber_count<T>(signal: &Signal<T>) -> usize {
 }
 
 #[cfg(test)]
-thread_local! {
+ferroui_base::ferro_thread_local! {
     /// How often a node was looked for to be changed.
     pub(crate) static NODES_LOOKED_FOR: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
