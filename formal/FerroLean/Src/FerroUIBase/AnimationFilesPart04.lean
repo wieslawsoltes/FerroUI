@@ -94,14 +94,6 @@ theorem animation_playback_behavior_playback_behavior_discriminants_valid (raw :
     FerroLean.Core.Models.FileInvariants.clampNat 0 2 (FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw) = FerroLean.Core.Models.FileInvariants.clampNat 0 2 raw :=
   ⟨by decide, FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
-/-- `src/FerroUI.Base/animation/spring.rs` (L6-L31): spring.rs (`Spring` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem animation_spring_spring_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [992700649] = true ∧
-    ([992700649] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/FerroUI.Base/animation/transition.rs` (L3-L23): transition.rs: resource lifecycle closes fail-closed, strictly advances generation, and keeps repeated close closed. -/
 theorem animation_transition_lifecycle_close_fail_closed (s : FerroLean.Core.Models.FileInvariants.LifecycleState) :
     (FerroLean.Core.Models.FileInvariants.closeLifecycle s).isOpen = false ∧

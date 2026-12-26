@@ -87,7 +87,7 @@ fn no_shadow_below_an_elevation_of_two_or_in_high_contrast() {
 
 #[test]
 fn the_theme_of_a_variant() {
-    assert_eq!(ThemeShadowTheme::Light, ThemeShadowTheme::of_variant(None));
+    assert_eq!(ThemeShadowTheme::Light, ThemeShadowTheme::of_variant(None::<&ThemeVariant>));
     assert_eq!(ThemeShadowTheme::Light, ThemeShadowTheme::of_variant(Some(&ThemeVariant::light())));
     assert_eq!(ThemeShadowTheme::Dark, ThemeShadowTheme::of_variant(Some(&ThemeVariant::dark())));
     // A variant of an application that inherits the dark one is dark; the

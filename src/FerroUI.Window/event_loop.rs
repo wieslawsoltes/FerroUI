@@ -17,8 +17,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+struct ProxyQueueState<T> {
+    queue: VecDeque<T>,
+    raw_user_events: VecDeque<(WindowId, u64, u64)>,
+    wake_pending: bool,
+}
+
 struct ProxyChannel<T> {
-    queue: Mutex<VecDeque<T>>,
+    state: Mutex<ProxyQueueState<T>>,
     wake_condvar: Condvar,
     closed: AtomicBool,
     signal: Mutex<Option<Arc<dyn IDispatcherSignal>>>,
@@ -27,10 +33,21 @@ struct ProxyChannel<T> {
 impl<T> ProxyChannel<T> {
     fn new(signal: Option<Arc<dyn IDispatcherSignal>>) -> Self {
         Self {
-            queue: Mutex::new(VecDeque::new()),
+            state: Mutex::new(ProxyQueueState {
+                queue: VecDeque::new(),
+                raw_user_events: VecDeque::new(),
+                wake_pending: false,
+            }),
             wake_condvar: Condvar::new(),
             closed: AtomicBool::new(false),
             signal: Mutex::new(signal),
+        }
+    }
+
+    fn signal_platform(&self) {
+        self.wake_condvar.notify_all();
+        if let Some(sig) = self.signal.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
+            sig.signal();
         }
     }
 
@@ -39,34 +56,59 @@ impl<T> ProxyChannel<T> {
             return Err(WindowError::EventLoopClosed);
         }
         {
-            let mut q = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-            q.push_back(event);
+            let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            st.queue.push_back(event);
+            st.wake_pending = true;
         }
-        self.wake_condvar.notify_all();
-        if let Some(sig) = self.signal.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
-            sig.signal();
+        self.signal_platform();
+        Ok(())
+    }
+
+    fn push_raw_user_event(&self, window_id: WindowId, tag: u64, payload: u64) -> Result<()> {
+        if self.closed.load(Ordering::Acquire) {
+            return Err(WindowError::EventLoopClosed);
         }
+        {
+            let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            st.raw_user_events.push_back((window_id, tag, payload));
+            st.wake_pending = true;
+        }
+        self.signal_platform();
         Ok(())
     }
 
     fn wake(&self) {
-        self.wake_condvar.notify_all();
-        if let Some(sig) = self.signal.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
-            sig.signal();
+        {
+            let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            st.wake_pending = true;
         }
+        self.signal_platform();
     }
 
-    fn drain(&self, out: &mut Vec<T>) {
-        let mut q = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        out.extend(q.drain(..));
+    fn drain(&self, out_typed: &mut Vec<T>, out_raw: &mut Vec<(WindowId, u64, u64)>) {
+        let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        out_typed.extend(st.queue.drain(..));
+        out_raw.extend(st.raw_user_events.drain(..));
+        st.wake_pending = false;
     }
 
     fn wait_timeout(&self, timeout: Duration) {
-        let q = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        if !q.is_empty() || self.closed.load(Ordering::Acquire) {
+        let mut st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        if !st.queue.is_empty()
+            || !st.raw_user_events.is_empty()
+            || st.wake_pending
+            || self.closed.load(Ordering::Acquire)
+        {
+            st.wake_pending = false;
             return;
         }
-        let _ = self.wake_condvar.wait_timeout(q, timeout);
+        let (mut st, _) = self.wake_condvar.wait_timeout(st, timeout).unwrap_or_else(PoisonError::into_inner);
+        st.wake_pending = false;
+    }
+
+    fn has_pending(&self) -> bool {
+        let st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        !st.queue.is_empty() || !st.raw_user_events.is_empty() || st.wake_pending
     }
 
     fn close(&self) {
@@ -87,13 +129,13 @@ impl<T: 'static> Clone for EventLoopProxy<T> {
     }
 }
 
-// SAFETY: `ProxyChannel<T>` synchronizes all access to `T` via `Mutex<VecDeque<T>>`.
+// SAFETY: `ProxyChannel<T>` synchronizes all access to `T` via `Mutex<ProxyQueueState<T>>`.
 // Thus `EventLoopProxy<T>` is `Send + Sync` whenever `T: Send`.
 unsafe impl<T: Send + 'static> Send for EventLoopProxy<T> {}
 unsafe impl<T: Send + 'static> Sync for EventLoopProxy<T> {}
 
 impl<T: 'static> EventLoopProxy<T> {
-    /// Sends a custom user event to the event loop and wakes it immediately.
+    /// Sends a typed custom user event to the event loop and wakes it immediately.
     pub fn send_event(&self, event: T) -> Result<()> {
         self.channel.push(event)
     }
@@ -101,6 +143,23 @@ impl<T: 'static> EventLoopProxy<T> {
     /// Wakes the event loop without enqueueing a user event.
     pub fn wake(&self) {
         self.channel.wake();
+    }
+
+    /// Alias for [`wake`](Self::wake), waking the event loop from any thread.
+    pub fn wake_up(&self) {
+        self.channel.wake();
+    }
+
+    /// Posts a host-agnostic `(tag, payload)` user event (delivered as [`WindowEvent::UserEvent`])
+    /// and wakes the event loop immediately from any thread.
+    pub fn post_user_event(&self, tag: u64, payload: u64) -> Result<()> {
+        self.channel.push_raw_user_event(WindowId::NONE, tag, payload)
+    }
+
+    /// Posts a host-agnostic `(tag, payload)` user event targeted at `window_id`
+    /// (delivered as [`WindowEvent::UserEvent`]) and wakes the event loop immediately.
+    pub fn post_window_user_event(&self, window_id: WindowId, tag: u64, payload: u64) -> Result<()> {
+        self.channel.push_raw_user_event(window_id, tag, payload)
     }
 }
 
@@ -202,6 +261,22 @@ impl<T: 'static> ActiveEventLoop<T> {
     pub fn create_cursor(&self, kind: StandardCursorType) -> Option<Cursor> {
         let factory = self.backend.cursor_factory()?;
         Some(Cursor::from_standard(&*factory, kind))
+    }
+
+    /// Creates a custom OS cursor from straight RGBA8888 pixel data when supported by the backend.
+    pub fn create_cursor_from_rgba(
+        &self,
+        rgba: &[u8],
+        width: u32,
+        height: u32,
+        hotspot_x: i32,
+        hotspot_y: i32,
+    ) -> Result<Cursor> {
+        let factory = self
+            .backend
+            .cursor_factory()
+            .ok_or(WindowError::Unsupported("cursor factory is unavailable for the active backend"))?;
+        Cursor::from_rgba_with_factory(&*factory, rgba, width, height, hotspot_x, hotspot_y)
     }
 
     /// Queries the current OS color theme variant (Light / Dark).
@@ -398,9 +473,13 @@ impl<T: 'static> EventLoop<T> {
         if !self.active.exiting() {
             self.pump_platform_once(timeout);
             let mut user_events = Vec::new();
-            self.active.proxy_channel.drain(&mut user_events);
+            let mut raw_user_events = Vec::new();
+            self.active.proxy_channel.drain(&mut user_events, &mut raw_user_events);
             for ev in user_events {
                 out.push(Event::UserEvent(ev));
+            }
+            for (window_id, tag, payload) in raw_user_events {
+                out.push(Event::WindowEvent { window_id, event: WindowEvent::UserEvent(tag, payload) });
             }
             while let Some((window_id, event)) = self.active.window_events.borrow_mut().pop_front() {
                 out.push(Event::WindowEvent { window_id, event });
@@ -420,12 +499,19 @@ impl<T: 'static> EventLoop<T> {
 
     fn drain_to_handler<H: WindowAppHandler<T>>(&mut self, app: &mut H) {
         let mut user_events = Vec::new();
-        self.active.proxy_channel.drain(&mut user_events);
+        let mut raw_user_events = Vec::new();
+        self.active.proxy_channel.drain(&mut user_events, &mut raw_user_events);
         for ev in user_events {
             if self.active.exiting() {
                 return;
             }
             app.user_event(&self.active, ev);
+        }
+        for (window_id, tag, payload) in raw_user_events {
+            if self.active.exiting() {
+                return;
+            }
+            app.window_event(&self.active, window_id, WindowEvent::UserEvent(tag, payload));
         }
 
         loop {
@@ -444,10 +530,17 @@ impl<T: 'static> EventLoop<T> {
         // Drive any queued FerroUI UI-thread dispatcher jobs first.
         Dispatcher::ui_thread().run_jobs(None);
 
+        let has_ready_events =
+            !self.active.window_events.borrow().is_empty() || self.active.proxy_channel.has_pending();
+
         // If the backend provides a host-pumped dispatcher, pump native OS events directly.
         let disp = Dispatcher::ui_thread().platform_impl();
         let pumped = if let Some(host_pumped) = disp.as_host_pumped() {
-            let ms = timeout.map(|d| d.as_millis().min(i64::MAX as u128) as i64).unwrap_or(16);
+            let ms = if has_ready_events {
+                0
+            } else {
+                timeout.map(|d| d.as_millis().min(i64::MAX as u128) as i64).unwrap_or(16)
+            };
             host_pumped.pump(ms);
             Dispatcher::ui_thread().run_jobs(None);
             true
@@ -456,7 +549,8 @@ impl<T: 'static> EventLoop<T> {
         };
 
         // If no native host-pumped wait ran and the queue is still empty, wait up to `timeout`
-        // on the proxy condvar so cross-thread `EventLoopProxy::send_event` wakes immediately.
+        // on the proxy condvar so cross-thread `EventLoopProxy::send_event` / `post_user_event`
+        // / `wake_up` wakes immediately.
         if !pumped && self.active.window_events.borrow().is_empty() {
             if let Some(duration) = timeout {
                 if !duration.is_zero() {

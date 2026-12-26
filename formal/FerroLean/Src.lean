@@ -16,6 +16,7 @@ import FerroLean.Src.FerroUICApiControls
 import FerroLean.Src.FerroUICApiControlsExtra
 import FerroLean.Src.FerroUICApiFrameworks
 import FerroLean.Src.FerroUICApiPlatform
+import FerroLean.Src.FerroUICompositor
 import FerroLean.Src.FerroUIControls
 import FerroLean.Src.FerroUIControlsCharts
 import FerroLean.Src.FerroUIControlsColorPicker
@@ -64,6 +65,7 @@ import FerroLean.Src.FerroUIFontsWebCore
 import FerroLean.Src.FerroUIFreeDesktop
 import FerroLean.Src.FerroUIGeometry
 import FerroLean.Src.FerroUIGraphicsContracts
+import FerroLean.Src.FerroUIHostCApi
 import FerroLean.Src.FerroUIHotPatch
 import FerroLean.Src.FerroUIHotReload
 import FerroLean.Src.FerroUIIdentMacros

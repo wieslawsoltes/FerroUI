@@ -1,6 +1,7 @@
-use crate::animation::easings::IEasing;
+use crate::animation::easings::{Easing, IEasing, SharedEasing, SharedSplineEasing};
 use crate::animation::KeySpline;
 use crate::Ref;
+use ferroui_compositor::easings::SplineEasingParseHooks;
 
 /// Eases a value using a user-defined cubic bezier curve. Good for custom
 /// easing functions that are not possible with the built-in ones.
@@ -75,7 +76,7 @@ impl Default for SplineEasing {
 }
 
 impl IEasing for SplineEasing {
-    fn to_shared(&self) -> std::sync::Arc<crate::animation::easings::SharedEasing> {
+    fn to_shared(&self) -> std::sync::Arc<SharedEasing> {
         let spline = &self.internal_key_spline;
         std::sync::Arc::new(SharedSplineEasing::new(
             spline.control_point_x1(),
@@ -90,32 +91,22 @@ impl IEasing for SplineEasing {
     }
 }
 
-/// A spline easing with the control points it had when it was shared.
-///
-/// A key spline is an object of the UI thread, so the render thread
-/// evaluates the same curve with a solver of its own
-/// ([`KeySplineSolver`](crate::animation::KeySplineSolver)).
-struct SharedSplineEasing {
-    control_points: [f64; 4],
-    solver: std::sync::Mutex<crate::animation::KeySplineSolver>,
-}
-
-impl SharedSplineEasing {
-    fn new(x1: f64, y1: f64, x2: f64, y2: f64) -> Self {
-        Self {
-            control_points: [x1, y1, x2, y2],
-            solver: std::sync::Mutex::new(crate::animation::KeySplineSolver::new(x1, y1, x2, y2)),
-        }
+impl From<SplineEasing> for Easing {
+    #[inline]
+    fn from(easing: SplineEasing) -> Self {
+        Easing::new(easing)
     }
 }
 
-impl IEasing for SharedSplineEasing {
-    fn to_shared(&self) -> std::sync::Arc<crate::animation::easings::SharedEasing> {
-        let [x1, y1, x2, y2] = self.control_points;
-        std::sync::Arc::new(SharedSplineEasing::new(x1, y1, x2, y2))
-    }
-
-    fn ease(&self, progress: f64) -> f64 {
-        self.solver.lock().unwrap().get_spline_progress(progress)
-    }
+fn default_spline_easing() -> Easing {
+    Easing::new(SplineEasing::new())
 }
+
+fn parse_spline_easing_points(e: &str) -> Result<Easing, crate::utilities::FormatError> {
+    KeySpline::parse(e).map(|ks| Easing::new(SplineEasing::with_key_spline(ks)))
+}
+
+pub(crate) static SPLINE_EASING_PARSE_HOOKS: SplineEasingParseHooks = SplineEasingParseHooks {
+    create_default: default_spline_easing,
+    parse_points: parse_spline_easing_points,
+};

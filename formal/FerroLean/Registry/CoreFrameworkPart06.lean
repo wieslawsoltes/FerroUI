@@ -49,8 +49,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUI.Facade.ferroui_facade_media3d_weak_backend_propagation" "Core/Facade" "src/FerroUI/lib.rs" "L139-L143" "FerroUI facade media3d keeps 3D opt-in and weakly propagates media3d to enabled Skia, Vello, and Desktop backends.",
   LawEntry.mk "FerroLean.Src.FerroUIGeometry.AabbAndPixelSnapping.ieee754_nan_counterexample_and_aabb_fallback" "Compositor" "src/FerroUI.Geometry/ltrb_rect.rs" "L102-L134" "IEEE-754 NaN partial-order counterexample and NaN-propagating transform_to_aabb full-surface fallback.",
   LawEntry.mk "FerroLean.Src.FerroUIGeometry.AabbAndPixelSnapping.outward_pixel_snap_encloses_all_intervals" "Compositor" "src/FerroUI.Geometry/ltrb_rect.rs" "L254-L264" "Outward floor/ceil pixel snapping encloses negative and positive rects, fixing truncation-toward-zero shrinkage.",
-  LawEntry.mk "FerroLean.Src.FerroUIBase.PixelRegionAndOverlaySlicing.opaque_occlusion_inscribed_rect_and_subtraction_sound" "coreFramework" "src/FerroUI.Base/rendering/composition/server/opaque_occlusion.rs" "L1-L180" "Conservative inward corner-radius inset stays inside visual bounds and opaque subtraction preserves all uncovered dirty pixels.",
-  LawEntry.mk "FerroLean.Src.FerroUIPhysics.VrooomComputeAdapter.physics_compute_adapter_ranking_and_limit_clamp" "coreFramework" "src/FerroUI.Physics/src/gpu/mod.rs" "L70-L140" "Physics wgpu compute adapter selection ranks hardware GPUs ahead of Google VROOOM and Lavapipe and clamps limits to adapter bounds."
+  LawEntry.mk "FerroLean.Src.FerroUIPhysics.VrooomComputeAdapter.physics_compute_adapter_ranking_and_limit_clamp" "coreFramework" "src/FerroUI.Physics/src/gpu/mod.rs" "L70-L140" "Physics wgpu compute adapter selection ranks hardware GPUs ahead of Google VROOOM and Lavapipe and clamps limits to adapter bounds.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.ModuleFiles.rendering_composition_ui_bridge_module_contract" "coreFramework" "src/FerroUI.Base/rendering/composition/ui_bridge.rs" "L1-L80" "ui_bridge.rs: slice containment invariant for exported module contracts."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart06

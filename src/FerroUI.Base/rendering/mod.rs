@@ -21,7 +21,6 @@ mod i_presentation_source;
 mod i_renderer;
 mod immediate_renderer;
 mod managed_hit_tester;
-mod native_render_scope;
 mod scene_invalidated_event_args;
 mod z_index_comparer;
 
@@ -35,9 +34,6 @@ pub use scene_invalidated_event_args::SceneInvalidatedEventArgs;
 pub use z_index_comparer::ZIndexComparer;
 
 // ---- render loop / render timers / context manager ----
-mod layout_pass_timing;
-mod platform_render_interface_context_manager;
-mod renderer_debug_overlays;
 mod renderer_diagnostics;
 
 pub use ferroui_graphics_contracts::platform::{
@@ -51,8 +47,7 @@ pub use ferroui_platform_core::rendering::{
 };
 #[cfg(not(target_family = "wasm"))]
 pub use ferroui_platform_core::rendering::{SleepLoopRenderTimer, ThreadProxyRenderTimer};
-pub use ferroui_rendering_contracts::rendering::FirstFramePipelines;
-pub use layout_pass_timing::LayoutPassTiming;
-pub use platform_render_interface_context_manager::PlatformRenderInterfaceContextManager;
-pub use renderer_debug_overlays::RendererDebugOverlays;
+pub use ferroui_rendering_contracts::rendering::{
+    FirstFramePipelines, LayoutPassTiming, PlatformRenderInterfaceContextManager, RendererDebugOverlays,
+};
 pub use renderer_diagnostics::RendererDiagnostics;

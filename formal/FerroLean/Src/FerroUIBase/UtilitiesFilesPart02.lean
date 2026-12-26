@@ -72,14 +72,6 @@ theorem utilities_span_string_tokenizer_buffer_capacity_and_subslice_safe (cur r
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   ⟨FerroLean.Core.Models.FileInvariants.grow_cap_bounds hreq, FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2⟩
 
-/-- `src/FerroUI.Base/utilities/spring_solver.rs` (L33-L58): spring_solver.rs (`SpringSolver` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
-theorem utilities_spring_solver_spring_solver_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
-    FerroLean.Core.Models.FileInvariants.allDistinctNat [891673496] = true ∧
-    ([891673496] : List Nat).length = 1 ∧
-    (s.setLocal v).effective = v ∧ (s.setLocal v).clearLocal.effective = s.defaultVal ∧
-    s.clearLocal.clearLocal = s.clearLocal :=
-  ⟨by decide, rfl, FerroLean.Core.Models.FileInvariants.prop_slot_laws s v⟩
-
 /-- `src/FerroUI.Base/utilities/value_single_or_list.rs` (L5-L30): value_single_or_list.rs (`ValueSingleOrList` + 0 more): 1 distinct declared types satisfy PropSlot state-update & reset laws. -/
 theorem utilities_value_single_or_list_value_single_or_list_type_contract (s : FerroLean.Core.Models.FileInvariants.PropSlot Nat) (v : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [590829096] = true ∧

@@ -36,7 +36,7 @@ version allows it, or a compare-and-swap loop written out.
 
 | Location | Lint | Why it is performance-sensitive | What a fix needs |
 |---|---|---|---|
-| `src/FerroUI.Base/rendering/composition/server/server_composition_target.rs:146` | `dead_code` (method `is_disposed`) | The composition target, on the render path of every frame. | Remove the method, then a gate run of `gauntlet` and `wall`. |
+| `src/FerroUI.Compositor/server/server_composition_target.rs:287` | `dead_code` (method `is_disposed`) | The composition target, on the render path of every frame. | Remove the method, then a gate run of `gauntlet` and `wall`. |
 | `src/FerroUI.Base/visual.rs:2690` | `dead_code` (associated function `rooted_visual_children_count`) | `Visual`, the base of every element of the tree, on the attach and detach path of the tree. | Remove the function, then a gate run of `trees` and `layout_subsystem`. |
 
 All of the entries above are reported by the Linux and the browser (wasm32) builds alike.

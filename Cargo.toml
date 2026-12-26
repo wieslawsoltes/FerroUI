@@ -91,8 +91,10 @@ members = [
     "src/FerroUI.Rendering.Contracts",
     "src/FerroUI.Accessibility.Contracts",
     "src/FerroUI.Windowing.Contracts",
+    "src/FerroUI.Compositor",
     "src/FerroUI.Render",
     "src/FerroUI.Window",
+    "src/FerroUI.Host.CApi",
     "src/ProTranslate/FerroUI.ProTranslate.Core",
     "src/ProTranslate/FerroUI.ProTranslate.Formats",
     "src/ProTranslate/FerroUI.ProTranslate.Build",
@@ -471,6 +473,7 @@ ferroui-graphics-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI
 ferroui-rendering-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Rendering.Contracts" }
 ferroui-accessibility-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Accessibility.Contracts" }
 ferroui-windowing-contracts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Windowing.Contracts" }
+ferroui-compositor = { version = "=0.7.0-preview.1", path = "src/FerroUI.Compositor" }
 ferroui-window = { version = "=0.7.0-preview.1", path = "src/FerroUI.Window", default-features = false }
 ferroui-render = { version = "=0.7.0-preview.1", path = "src/FerroUI.Render", default-features = false }
 ferroui-controls = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls" }
@@ -952,6 +955,9 @@ opt-level = "s"
 opt-level = "s"
 
 [profile.browser.package.ferroui-rendering-contracts]
+opt-level = "s"
+
+[profile.browser.package.ferroui-compositor]
 opt-level = "s"
 
 [profile.browser.package.ferroui-browser]

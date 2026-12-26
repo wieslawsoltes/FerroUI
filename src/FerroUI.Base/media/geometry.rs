@@ -388,6 +388,64 @@ impl ICompositorSerializable for RefAdapter<Geometry> {
     }
 }
 
+impl ICompositionRenderResource for RefAdapter<Geometry> {
+    #[inline]
+    fn add_ref_on_compositor(&self, c: &Rc<Compositor>) {
+        self.0.add_ref_on_compositor(c);
+    }
+
+    #[inline]
+    fn release_on_compositor(&self, c: &Rc<Compositor>) {
+        self.0.release_on_compositor(c);
+    }
+
+    #[inline]
+    fn get_for_compositor(&self, c: &Compositor) -> ServerObjectId {
+        self.0.get_for_compositor(c)
+    }
+
+    #[inline]
+    fn resource_identity(&self) -> usize {
+        (&*self.0) as *const Geometry as usize
+    }
+}
+
+impl crate::rendering::composition::drawing::IRenderDataGeometry for RefAdapter<Geometry> {
+    #[inline]
+    fn geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        self.0.platform_impl()
+    }
+}
+
+impl crate::platform::IHitTestGeometry for Geometry {
+    #[inline]
+    fn hit_test_geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        self.platform_impl()
+    }
+
+    #[inline]
+    fn hit_test_geometry_bounds(&self) -> Rect {
+        self.bounds()
+    }
+}
+
+impl crate::platform::IHitTestGeometry for Ref<Geometry> {
+    #[inline]
+    fn hit_test_geometry_impl(&self) -> Option<Arc<dyn IGeometryImpl>> {
+        self.platform_impl()
+    }
+
+    #[inline]
+    fn hit_test_geometry_bounds(&self) -> Rect {
+        self.bounds()
+    }
+
+    #[inline]
+    fn as_any_geometry(&self) -> Option<&dyn std::any::Any> {
+        Some(self)
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;

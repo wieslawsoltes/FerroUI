@@ -22,6 +22,8 @@ pub enum RenderError {
     FontLoadFailed(String),
     /// No text shaper is configured on the [`Renderer`](crate::Renderer) (enable `harfbuzz`, `quartz`, or `direct2d`).
     TextShapingUnavailable,
+    /// Caller supplied an invalid rendering parameter (e.g. zero bitmap dimensions or undersized pixel buffer).
+    InvalidArgument(String),
     /// Underlying I/O error (e.g. saving a PNG file).
     Io(std::io::Error),
 }
@@ -41,6 +43,7 @@ impl fmt::Display for RenderError {
                 f,
                 "text shaping unavailable: enable the `harfbuzz` feature (or use a backend with a native text shaper)"
             ),
+            Self::InvalidArgument(msg) => write!(f, "invalid render argument: {msg}"),
             Self::Io(err) => write!(f, "I/O error: {err}"),
         }
     }

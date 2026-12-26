@@ -6,7 +6,9 @@ use ferroui_windowing_contracts::input::{
     PlatformRawInputEvent, PlatformRawInputEventKind, RawDragEventType, RawInputModifiers, RawKeyEventType,
     RawPointerEventType, RawPointerPoint, WindowId,
 };
-use ferroui_windowing_contracts::platform::{PlatformThemeVariant, WindowCloseReason, WindowResizeReason};
+use ferroui_windowing_contracts::platform::{
+    PlatformThemeVariant, WindowCloseReason, WindowResizeReason, WindowState,
+};
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -204,8 +206,28 @@ pub enum WindowEvent {
     ThemeChanged(PlatformThemeVariant),
     /// Window became occluded (`true`) or visible again (`false`).
     Occluded(bool),
+    /// Window minimized/maximized/fullscreen/normal state changed.
+    WindowStateChanged(WindowState),
+    /// Pointer entered the window client area.
+    PointerEntered {
+        position: Point,
+        pointer_id: i64,
+        device_id: InputDeviceId,
+        device_kind: InputDeviceKind,
+        timestamp: u64,
+    },
+    /// Pointer left the window client area.
+    PointerLeft {
+        position: Point,
+        pointer_id: i64,
+        device_id: InputDeviceId,
+        device_kind: InputDeviceKind,
+        timestamp: u64,
+    },
     /// Input Method Editor composition event.
     Ime(ImeEvent),
+    /// Host-posted custom numeric user event `(tag, payload)` via [`EventLoopProxy::post_user_event`](crate::EventLoopProxy::post_user_event).
+    UserEvent(u64, u64),
 }
 
 /// Controls how [`EventLoop::run_app`](crate::EventLoop::run_app) waits between iterations.

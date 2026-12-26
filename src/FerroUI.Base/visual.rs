@@ -4,8 +4,9 @@ use crate::media::{
     DrawingContext, FlowDirection, Geometry, IBrush, IEffect, ITransform, RenderOptions, TextOptions, Transform,
 };
 use crate::rendering::composition::{
-    CompositionDrawItem, CompositionDrawListVisual, CompositionEntry, CompositionVisual, Compositor, ItemClip,
-    KeptCompositionVisuals, NotedChanges, ReplacedItems, ScopedItem,
+    owner_slot_for_visual, visual_from_owner_raw, CompositionDrawItem, CompositionDrawItemVisualExt,
+    CompositionDrawListVisual, CompositionEntry, CompositionVisual, Compositor, ItemClip, KeptCompositionVisuals,
+    NotedChanges, OpaqueOwnerSlot, ReplacedItems, ScopedItem,
 };
 use crate::reactive::{Disposable, IDisposable, Subscription};
 use crate::rendering::{IPresentationSource, IRenderer};
@@ -2497,7 +2498,9 @@ impl Visual {
         });
         // A child that is listed by itself costs about what two in the whole list do: the ones around it are looked at for its place.
         match list {
-            Some(list) if (list.noted_children() + 1) * 2 <= self.visual_children_count() => list.note_child(child, near),
+            Some(list) if (list.noted_children() + 1) * 2 <= self.visual_children_count() => {
+                list.note_child_owner(owner_slot_for_visual(child), near)
+            }
             _ => self.forget_composition_children(),
         }
     }
@@ -2607,7 +2610,7 @@ impl Visual {
     /// Where the `noted` children are among `children`, in their order. A child is looked for from the one before it on, and around the place it was
     /// noted with, as others came or left before it since. Together that is as many looks as there are children, and those that are not found by then
     /// are found by one more walk over all of them.
-    fn places_of_noted(&self, children: &[Ref<Visual>], noted: &[(WeakRef<Visual>, Option<usize>)]) -> Option<Vec<usize>> {
+    fn places_of_noted(&self, children: &[Ref<Visual>], noted: &[(OpaqueOwnerSlot, Option<usize>)]) -> Option<Vec<usize>> {
         let mut places = Vec::with_capacity(noted.len());
         // The ones that are not found, by their addresses.
         let mut missing: Vec<usize> = Vec::new();
@@ -2616,7 +2619,9 @@ impl Visual {
         for (child, near) in noted {
             // One that left again is not among them, and its items are noted.
             let is_here = |child: &Ref<Visual>| child.visual_parent().is_some_and(|parent| std::ptr::eq(&*parent, self));
-            let Some(child) = child.upgrade().filter(is_here) else { continue };
+            let Some(child) = child.opaque_raw().and_then(visual_from_owner_raw).filter(is_here) else {
+                continue;
+            };
             let from = |look: usize| match (*near, look % 3) {
                 (None, _) => next + look,
                 (Some(_), 0) => next + look / 3,
@@ -2809,7 +2814,7 @@ impl Visual {
         }
         let item = item.unwrap_or_else(|| {
             let offset = self.composition_item_offset(true);
-            let item = CompositionDrawItem::new(self, None, offset, self.composition_item_clip());
+            let item = CompositionDrawItem::new_for_visual(self, None, offset, self.composition_item_clip());
             item.set_visible(self.is_effectively_visible());
             self.set_composition_item(Some(item.clone()));
             out.insert(at, CompositionEntry::Item(self.to_ref(), item.clone()));

@@ -18,6 +18,14 @@ impl FontSimulations {
     }
 }
 
+impl crate::rendering::RendererDebugOverlays {
+    #[doc(hidden)]
+    #[allow(clippy::all)]
+    pub fn __markup_flags(value: i64) -> Self {
+        Self::from_bits_retain(value as i32)
+    }
+}
+
 impl FontWeight {
     #[doc(hidden)]
     pub fn __markup_parse(text: String) -> Result<Self, <Self as std::str::FromStr>::Err> {

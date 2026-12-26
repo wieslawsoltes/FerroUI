@@ -38,11 +38,15 @@ pub mod math_utilities;
 pub mod number_format;
 mod number_format_info;
 mod number_styles;
+mod option_cell;
 mod read_only_memory;
 mod ref_countable;
 mod release_excess;
 mod resting;
+mod scroll_physics;
 pub mod span;
+pub mod spring_solver;
+mod stored_call;
 mod synchronous_completion_async_result;
 #[cfg(any(test, feature = "testing"))]
 mod test_culture_data_provider;
@@ -88,6 +92,7 @@ pub use math_utilities::MathUtilities;
 pub use number_format::NumberParseError;
 pub use number_format_info::NumberFormatInfo;
 pub use number_styles::NumberStyles;
+pub use option_cell::{OptionCell, WeakOptionCellValue};
 pub use read_only_memory::ReadOnlyMemory;
 pub use ref_countable::{RefCountable, RefCounted, WeakRefCounted};
 pub use release_excess::{clear_items, ReleaseExcess, RETAINED_BUFFER_BYTES};
@@ -95,6 +100,9 @@ pub use resting::{
     register_resting_buffers, release_free_pages, release_resting_buffers, rest_after_burst, ReleaseAtRest,
     RESTING_BUFFER_BYTES,
 };
+pub use scroll_physics::{rubber_band_distance, rubber_band_pull};
+pub use spring_solver::SpringSolver;
+pub use stored_call::{Call1, Call2};
 pub use synchronous_completion_async_result::{
     SynchronousCompletionAsyncResult, SynchronousCompletionAsyncResultSource,
 };

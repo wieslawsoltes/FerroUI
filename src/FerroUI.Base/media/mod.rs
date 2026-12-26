@@ -41,7 +41,6 @@ mod color_tests;
 mod drawing_context;
 #[cfg(test)]
 mod drawing_context_tests;
-mod immediate_drawing_context;
 mod platform_drawing_context;
 mod media_context;
 mod media_context_clock;
@@ -49,7 +48,9 @@ mod media_context_clock;
 mod media_context_tests;
 
 pub use drawing_context::{DrawingContext, IDrawingContextCore, PushedScope, PushedState};
-pub use immediate_drawing_context::{ImmediateDrawingContext, ImmediatePushedState};
+pub use ferroui_rendering_contracts::media::{
+    BackdropEffectBoundsSource, BackdropEffectCache, ImmediateDrawingContext, ImmediatePushedState,
+};
 pub use platform_drawing_context::PlatformDrawingContext;
 pub use media_context::MediaContext;
 pub use media_context_clock::MediaContextClock;
@@ -61,7 +62,6 @@ pub mod imaging;
 pub mod transformation;
 
 mod arc_segment;
-mod backdrop_effect_cache;
 mod bezier_segment;
 mod brush;
 mod conic_gradient_brush;
@@ -98,7 +98,7 @@ mod polyline_geometry;
 mod quadratic_bezier_segment;
 mod radial_gradient_brush;
 mod rectangle_geometry;
-mod ref_adapter;
+pub(crate) mod ref_adapter;
 mod render_options;
 mod rotate_transform;
 mod scale_transform;
@@ -113,7 +113,6 @@ mod transform_group;
 mod translate_transform;
 
 pub use arc_segment::ArcSegment;
-pub use backdrop_effect_cache::{BackdropEffectBoundsSource, BackdropEffectCache};
 pub use bezier_segment::BezierSegment;
 pub use brush::{Brush, BrushImpl, BrushImplExt, BrushVTable, ServerBrushFactory};
 pub use conic_gradient_brush::ConicGradientBrush;
@@ -125,6 +124,7 @@ pub use geometry_group::GeometryGroup;
 pub use gradient_brush::{GradientBrush, GradientBrushImpl, GradientBrushImplExt, GradientBrushVTable};
 pub use gradient_stop::GradientStop;
 pub use gradient_stops::GradientStops;
+pub(crate) use i_brush::MUTABLE_RESOURCE_HOOKS;
 pub use i_brush::{BrushCompositionExt, CompositionResourceExt, IBrush, MediaObjectExt};
 pub use i_dash_style::IDashStyle;
 pub use i_gradient_stop::{GradientStopCompositionExt, IGradientStop};
@@ -189,7 +189,6 @@ mod i_scene_brush;
 mod i_tile_brush;
 mod image_brush;
 mod image_drawing;
-mod material_policy;
 mod tile_brush;
 mod visual_brush;
 mod xaml_composition_brush_base;
@@ -228,10 +227,9 @@ pub use i_scene_brush::{ISceneBrush, ISceneBrushContent, ImmutableSceneBrush, Sc
 pub use i_tile_brush::ITileBrush;
 pub use image_brush::ImageBrush;
 pub use image_drawing::ImageDrawing;
-pub use material_policy::{MaterialPolicy, NOISE_ASSET_PNG};
+pub use ferroui_compositor::{MaterialPolicy, NOISE_ASSET_PNG};
 pub use tile_brush::TileBrush;
 pub use visual_brush::VisualBrush;
-pub(crate) use xaml_composition_brush_base::XamlBrushChanges;
 pub use xaml_composition_brush_base::{
     XamlCompositionBrushBase, XamlCompositionBrushBaseImpl, XamlCompositionBrushBaseImplExt,
     XamlCompositionBrushBaseVTable,

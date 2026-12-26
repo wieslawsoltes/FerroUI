@@ -229,4 +229,41 @@ theorem utilities_release_excess_module_contract (off len total subOff subLen : 
     (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
     FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
   FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
+/-- `src/FerroUI.Platform.Core/animation/key_spline_solver.rs`: key_spline_solver.rs: slice containment invariant for exported module contracts. -/
+theorem animation_key_spline_solver_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
+/-- `src/FerroUI.Platform.Core/animation/mod.rs`: mod.rs: slice containment invariant for exported module contracts. -/
+theorem animation_mod_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
+/-- `src/FerroUI.Platform.Core/utilities/option_cell.rs`: option_cell.rs: slice containment invariant for exported module contracts. -/
+theorem utilities_option_cell_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
+/-- `src/FerroUI.Platform.Core/utilities/scroll_physics.rs`: scroll_physics.rs: slice containment invariant for exported module contracts. -/
+theorem utilities_scroll_physics_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
+/-- `src/FerroUI.Platform.Core/utilities/spring_solver.rs`: spring_solver.rs: slice containment invariant for exported module contracts. -/
+theorem utilities_spring_solver_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
+/-- `src/FerroUI.Platform.Core/utilities/stored_call.rs`: stored_call.rs: slice containment invariant for exported module contracts. -/
+theorem utilities_stored_call_module_contract (off len total subOff subLen : Nat)
+    (h1 : FerroLean.Core.Models.FileInvariants.sliceSafe off len total) (h2 : subOff + subLen ≤ len) :
+    FerroLean.Core.Models.FileInvariants.sliceSafe (off + subOff) subLen total :=
+  FerroLean.Core.Models.FileInvariants.subslice_safe h1 h2
+
 end FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart03

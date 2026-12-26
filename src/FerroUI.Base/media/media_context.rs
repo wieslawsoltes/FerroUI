@@ -103,6 +103,7 @@ impl MediaContext {
     /// It is registered in the service locator and created on first use, so
     /// a locator scope (a unit test) gets a fresh one.
     pub fn instance() -> Rc<MediaContext> {
+        crate::ensure_platform_core_hooks();
         if let Some(context) = FerroLocator::current().get_service::<MediaContext>() {
             return context;
         }
@@ -584,5 +585,12 @@ impl ICompositorScheduler for MediaContext {
         }
 
         self.schedule_render(false);
+    }
+
+    fn request_animation_frame(&self, action: Box<dyn FnOnce(std::time::Duration)>) {
+        MediaContext::request_animation_frame(self, move |now| {
+            let secs = now.total_seconds().max(0.0);
+            action(std::time::Duration::from_secs_f64(secs));
+        });
     }
 }

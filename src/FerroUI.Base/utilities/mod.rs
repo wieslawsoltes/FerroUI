@@ -20,23 +20,18 @@ pub use weak_events::WeakEvents;
 mod weak_hash_list;
 pub use weak_hash_list::WeakHashList;
 
-pub use ferroui_platform_core::utilities::math_utilities;
 pub use ferroui_geometry::utilities as span_string_tokenizer;
 pub use ferroui_geometry::{FormatError, SpanStringTokenizer};
 pub use ferroui_geometry::SpanStringTokenizer as StringTokenizer;
 pub use ferroui_markup_syntax::{character_reader, identifier_parser, keyword_parser, span_helpers, style_class_parser};
 pub use character_reader::CharacterReader;
-pub mod spring_solver;
-
-pub use ferroui_platform_core::utilities::MathUtilities;
-pub use spring_solver::SpringSolver;
-
-
+pub use ferroui_platform_core::utilities::{math_utilities, spring_solver, MathUtilities, SpringSolver};
 
 mod absent_cell;
 mod option_cell;
 pub use absent_cell::{Absent, AbsentCell};
-pub use option_cell::OptionCell;
+pub(crate) use option_cell::OptionCellWeakExt;
+pub use option_cell::{OptionCell, WeakOptionCellValue};
 
 pub use ferroui_platform_core::utilities::{
     clear_items, current_locale, current_ui_locale, locale, number_format, parent_locale, register_resting_buffers,

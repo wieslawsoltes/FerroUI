@@ -115,10 +115,11 @@ pub(crate) fn ensure_platform_core_hooks() {
         ferroui_rendering_contracts::rendering::scene3d::register_scene3d_brush_content_recorder(
             rendering::scene3d::record_brush_content,
         );
-        ferroui_rendering_contracts::rendering::composition::effects::register_custom_effect_graph_painter(
-            rendering::composition::effects::push_custom_effect_graph_impl,
-            rendering::composition::effects::pop_custom_effect_graph_impl,
-        );
+        ferroui_compositor::ensure_compositor_hooks();
+        ferroui_compositor::register_opaque_owner_hooks(&rendering::composition::OPAQUE_OWNER_HOOKS);
+        ferroui_compositor::register_mutable_resource_hooks(&media::MUTABLE_RESOURCE_HOOKS);
+        ferroui_compositor::register_default_compositor_scheduler(|| media::MediaContext::instance().scheduler());
+        ferroui_compositor::easings::register_spline_easing_parse_hooks(&animation::easings::SPLINE_EASING_PARSE_HOOKS);
         ferroui_rendering_contracts::markup_shims::register_markup_parsers(
             media::Brush::parse,
             |s| {

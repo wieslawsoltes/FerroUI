@@ -1,0 +1,767 @@
+//! End-to-end integration tests for `ferroui-host-capi` exercising the C ABI directly.
+
+use ferroui_host_capi::abi::*;
+use ferroui_host_capi::*;
+use ferroui_rendering_contracts::{UiQuad, UI_QUAD_HAS_FILL};
+use std::mem::size_of;
+use std::ptr;
+use std::sync::Mutex;
+
+static HOST_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+fn lock_test() -> std::sync::MutexGuard<'static, ()> {
+    HOST_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Minimal test-side `'FHS1'` command ring builder mirroring `FerroSceneWriter.cs`.
+struct TestSceneRing {
+    buf: Vec<u8>,
+    op_count: u32,
+}
+
+#[allow(dead_code)]
+impl TestSceneRing {
+    fn new() -> Self {
+        let mut buf = Vec::with_capacity(1024);
+        buf.extend_from_slice(&[0u8; 16]);
+        Self { buf, op_count: 0 }
+    }
+
+    fn begin_cmd(&mut self, op: u8, payload_bytes: usize) -> usize {
+        let padded_payload = (payload_bytes + 3) & !3;
+        let total = 4 + padded_payload;
+        let words = total / 4;
+        if words <= u16::MAX as usize {
+            let hdr = (op as u32) | ((words as u32) << 16);
+            self.buf.extend_from_slice(&hdr.to_le_bytes());
+        } else {
+            let ext_total = (8 + padded_payload) as u32;
+            let hdr = op as u32;
+            self.buf.extend_from_slice(&hdr.to_le_bytes());
+            self.buf.extend_from_slice(&ext_total.to_le_bytes());
+        }
+        self.op_count += 1;
+        padded_payload - payload_bytes
+    }
+
+    fn push_u32(&mut self, v: u32) {
+        self.buf.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn push_i32(&mut self, v: i32) {
+        self.buf.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn push_u64(&mut self, v: u64) {
+        self.buf.extend_from_slice(&v.to_le_bytes());
+    }
+
+    fn push_f32(&mut self, v: f32) {
+        self.buf.extend_from_slice(&v.to_bits().to_le_bytes());
+    }
+
+    fn push_f64(&mut self, v: f64) {
+        self.buf.extend_from_slice(&v.to_bits().to_le_bytes());
+    }
+
+    fn push_pad(&mut self, pad: usize) {
+        for _ in 0..pad {
+            self.buf.push(0);
+        }
+    }
+
+    fn create_visual(&mut self, id: u32, kind: u32) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_CREATE, 8);
+        self.push_u32(id);
+        self.push_u32(kind);
+        self
+    }
+
+    fn set_root(&mut self, id: u32) -> &mut Self {
+        self.begin_cmd(OP_TARGET_SET_ROOT, 4);
+        self.push_u32(id);
+        self
+    }
+
+    fn add_child(&mut self, parent: u32, child: u32, z: i32) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_ADD_CHILD, 12);
+        self.push_u32(parent);
+        self.push_u32(child);
+        self.push_i32(z);
+        self
+    }
+
+    fn set_bounds(&mut self, id: u32, x: f32, y: f32, w: f32, h: f32) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_SET_BOUNDS, 20);
+        self.push_u32(id);
+        self.push_f32(x);
+        self.push_f32(y);
+        self.push_f32(w);
+        self.push_f32(h);
+        self
+    }
+
+    fn set_transform(
+        &mut self,
+        id: u32,
+        m11: f32,
+        m12: f32,
+        m21: f32,
+        m22: f32,
+        m31: f32,
+        m32: f32,
+    ) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_SET_TRANSFORM, 28);
+        self.push_u32(id);
+        self.push_f32(m11);
+        self.push_f32(m12);
+        self.push_f32(m21);
+        self.push_f32(m22);
+        self.push_f32(m31);
+        self.push_f32(m32);
+        self
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn set_clip_rect(
+        &mut self,
+        id: u32,
+        has_clip: bool,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        rx: f32,
+        ry: f32,
+    ) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_SET_CLIP_RECT, 32);
+        self.push_u32(id);
+        self.push_u32(u32::from(has_clip));
+        self.push_f32(x);
+        self.push_f32(y);
+        self.push_f32(w);
+        self.push_f32(h);
+        self.push_f32(rx);
+        self.push_f32(ry);
+        self
+    }
+
+    fn set_solid_color(&mut self, id: u32, rgba8: u32) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_SET_SOLID_COLOR, 8);
+        self.push_u32(id);
+        self.push_u32(rgba8);
+        self
+    }
+
+    fn set_tag(&mut self, id: u32, tag: u64) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_SET_TAG, 12);
+        self.push_u32(id);
+        self.push_u64(tag);
+        self
+    }
+
+    fn set_hit_test_visible(&mut self, id: u32, visible: bool) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_SET_HIT_TEST_VISIBLE, 8);
+        self.push_u32(id);
+        self.push_u32(u32::from(visible));
+        self
+    }
+
+    fn set_clear_color(&mut self, rgba8: u32) -> &mut Self {
+        self.begin_cmd(OP_TARGET_SET_CLEAR_COLOR, 4);
+        self.push_u32(rgba8);
+        self
+    }
+
+    fn begin_draw_list(&mut self, id: u32) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_BEGIN_DRAW_LIST, 4);
+        self.push_u32(id);
+        self
+    }
+
+    fn end_draw_list(&mut self) -> &mut Self {
+        self.begin_cmd(OP_VISUAL_END_DRAW_LIST, 0);
+        self
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        rx: f32,
+        ry: f32,
+        fill_rgba8: u32,
+        stroke_rgba8: u32,
+        stroke_w: f32,
+    ) -> &mut Self {
+        self.begin_cmd(OP_DRAW_RECT, 36);
+        self.push_f32(x);
+        self.push_f32(y);
+        self.push_f32(w);
+        self.push_f32(h);
+        self.push_f32(rx);
+        self.push_f32(ry);
+        self.push_u32(fill_rgba8);
+        self.push_u32(stroke_rgba8);
+        self.push_f32(stroke_w);
+        self
+    }
+
+    fn draw_geometry(
+        &mut self,
+        geom: FerroHostHandle,
+        fill_rgba8: u32,
+        stroke_rgba8: u32,
+        stroke_w: f32,
+    ) -> &mut Self {
+        self.begin_cmd(OP_DRAW_GEOMETRY, 20);
+        self.push_u64(geom);
+        self.push_u32(fill_rgba8);
+        self.push_u32(stroke_rgba8);
+        self.push_f32(stroke_w);
+        self
+    }
+
+    fn draw_ui_quads(&mut self, quads: &[UiQuad]) -> &mut Self {
+        let raw = UiQuad::slice_as_bytes(quads);
+        let pad = self.begin_cmd(OP_DRAW_UI_QUADS, 4 + raw.len());
+        self.push_u32(quads.len() as u32);
+        self.buf.extend_from_slice(raw);
+        self.push_pad(pad);
+        self
+    }
+
+    fn commit_and_render(&mut self, timestamp_sec: f64) -> &mut Self {
+        self.begin_cmd(OP_COMMIT_AND_RENDER, 8);
+        self.push_f64(timestamp_sec);
+        self
+    }
+
+    fn finish(&mut self) -> &[u8] {
+        let total = self.buf.len() as u32;
+        self.buf[0..4].copy_from_slice(&FERRO_HOST_SCENE_RING_MAGIC.to_le_bytes());
+        self.buf[4..8].copy_from_slice(&FERRO_HOST_SCENE_RING_VERSION.to_le_bytes());
+        self.buf[8..12].copy_from_slice(&self.op_count.to_le_bytes());
+        self.buf[12..16].copy_from_slice(&total.to_le_bytes());
+        &self.buf
+    }
+}
+
+fn pixel_at(rgba: &[u8], stride: u32, x: u32, y: u32) -> [u8; 4] {
+    let idx = (y * stride + x * 4) as usize;
+    [rgba[idx], rgba[idx + 1], rgba[idx + 2], rgba[idx + 3]]
+}
+
+#[test]
+fn api_table_versioning_and_capabilities() {
+    let _guard = lock_test();
+
+    // Wrong ABI version must return NULL and record a diagnostic error.
+    let bad = ferro_host_get_api(999);
+    assert!(bad.is_null());
+    let mut err_buf = [0u8; 256];
+    let err_len = unsafe { ferro_host_last_error_utf8(err_buf.as_mut_ptr(), err_buf.len() as u32) };
+    assert!(err_len > 0);
+    let err_str = std::str::from_utf8(&err_buf[..err_len as usize]).unwrap();
+    assert!(err_str.contains("ABI"));
+
+    // Current ABI version returns valid static table.
+    let api_ptr = ferro_host_get_api(FERRO_HOST_ABI_VERSION);
+    assert!(!api_ptr.is_null());
+    let api = unsafe { &*api_ptr };
+    assert_eq!(api.abi_version, FERRO_HOST_ABI_VERSION);
+    assert_eq!(api.struct_size as usize, size_of::<FerroHostApi>());
+
+    let caps = (api.capabilities)();
+    assert_ne!(caps & FERRO_HOST_CAP_COMPOSITOR_RETAINED, 0);
+    #[cfg(feature = "headless")]
+    assert_ne!(caps & FERRO_HOST_CAP_WIN_HEADLESS, 0);
+    #[cfg(feature = "vello-cpu")]
+    assert_ne!(caps & FERRO_HOST_CAP_REN_VELLO_CPU, 0);
+}
+
+#[cfg(feature = "headless")]
+#[test]
+fn headless_event_loop_window_fhe1_ring_and_clipboard() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+
+    let mut loop_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.event_loop_create)(FERRO_HOST_WIN_HEADLESS, &mut loop_h) },
+        FERRO_HOST_OK
+    );
+    assert_ne!(loop_h, FERRO_HOST_HANDLE_NULL);
+
+    let title = b"Host C ABI Test";
+    let desc = FerroHostWindowDesc {
+        struct_size: size_of::<FerroHostWindowDesc>() as u32,
+        title_utf8: title.as_ptr(),
+        title_len: title.len() as u32,
+        width: 320.0,
+        height: 240.0,
+        ..Default::default()
+    };
+    let mut win_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.window_create)(loop_h, &desc, &mut win_h) },
+        FERRO_HOST_OK
+    );
+    assert_ne!(win_h, FERRO_HOST_HANDLE_NULL);
+
+    // Metrics & raw handles.
+    let mut metrics = FerroHostWindowMetrics::default();
+    assert_eq!(unsafe { (api.window_get_metrics)(win_h, &mut metrics) }, FERRO_HOST_OK);
+    assert_eq!(metrics.logical_width, 320.0);
+    assert_eq!(metrics.logical_height, 240.0);
+
+    let mut raw = FerroHostRawHandles::default();
+    assert_eq!(unsafe { (api.window_get_raw_handles)(win_h, &mut raw) }, FERRO_HOST_OK);
+    assert_eq!(raw.window_kind, FERRO_HOST_RAW_WIN_NONE);
+
+    // Window mutators & screens & clipboard.
+    assert_eq!(unsafe { (api.window_set_title_utf8)(win_h, b"Updated".as_ptr(), 7) }, FERRO_HOST_OK);
+    assert_eq!((api.window_set_size)(win_h, 400.0, 300.0), FERRO_HOST_OK);
+    assert_eq!((api.window_set_state)(win_h, FERRO_HOST_WINDOW_STATE_MAXIMIZED), FERRO_HOST_OK);
+    assert_eq!((api.window_set_decorations)(win_h, FERRO_HOST_DECORATIONS_NONE), FERRO_HOST_OK);
+    assert_eq!((api.window_set_topmost)(win_h, 1), FERRO_HOST_OK);
+    assert_eq!((api.window_set_enabled)(win_h, 1), FERRO_HOST_OK);
+    assert_eq!((api.window_set_ime_rect)(win_h, 10.0, 20.0, 2.0, 18.0), FERRO_HOST_OK);
+    assert_eq!((api.window_request_redraw)(win_h), FERRO_HOST_OK);
+
+    let mut screen_count = 0u32;
+    assert_eq!(
+        unsafe { (api.screens_enumerate)(loop_h, ptr::null_mut(), 0, &mut screen_count) },
+        FERRO_HOST_OK
+    );
+
+    let clip_msg = b"ferro-host-clipboard-42";
+    assert_eq!(
+        unsafe { (api.clipboard_set_text_utf8)(loop_h, clip_msg.as_ptr(), clip_msg.len() as u32) },
+        FERRO_HOST_OK
+    );
+    let mut clip_buf = [0u8; 64];
+    let mut clip_len = 0u32;
+    assert_eq!(
+        unsafe {
+            (api.clipboard_get_text_utf8)(
+                loop_h,
+                clip_buf.as_mut_ptr(),
+                clip_buf.len() as u32,
+                &mut clip_len,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(&clip_buf[..clip_len as usize], clip_msg);
+
+    // Post user event from a background thread and wake loop.
+    let post_fn = api.event_loop_post_user_event;
+    let wake_fn = api.event_loop_wake;
+    let bg = std::thread::spawn(move || {
+        assert_eq!(post_fn(loop_h, 0xCAFE, 0x1234_5678), FERRO_HOST_OK);
+        assert_eq!(wake_fn(loop_h), FERRO_HOST_OK);
+    });
+    bg.join().unwrap();
+
+    // Pump 'FHE1' event ring and verify records.
+    let mut ring_buf = vec![0u8; 4096];
+    let mut written = 0u32;
+    assert_eq!(
+        unsafe {
+            (api.event_loop_pump)(
+                loop_h,
+                0,
+                ring_buf.as_mut_ptr(),
+                ring_buf.len() as u32,
+                &mut written,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert!(written as usize >= size_of::<FerroHostEventRingHeader>());
+
+    let hdr = unsafe { ptr::read_unaligned(ring_buf.as_ptr() as *const FerroHostEventRingHeader) };
+    assert_eq!(hdr.magic, FERRO_HOST_EVENT_RING_MAGIC);
+    assert_eq!(hdr.version, FERRO_HOST_EVENT_RING_VERSION);
+    assert_eq!(hdr.total_bytes, written);
+    assert!(hdr.event_count >= 2);
+
+    let mut saw_user = false;
+    let mut saw_redraw = false;
+    let mut saw_state = false;
+    for i in 0..hdr.event_count as usize {
+        let off = size_of::<FerroHostEventRingHeader>() + i * size_of::<FerroHostEventRecord>();
+        let rec = unsafe {
+            ptr::read_unaligned(ring_buf.as_ptr().add(off) as *const FerroHostEventRecord)
+        };
+        if rec.kind == FERRO_HOST_EVT_USER_EVENT && rec.u64_0 == 0xCAFE && rec.u64_1 == 0x1234_5678 {
+            saw_user = true;
+        }
+        if rec.kind == FERRO_HOST_EVT_REDRAW_REQUESTED && rec.window == win_h {
+            saw_redraw = true;
+        }
+        if rec.kind == FERRO_HOST_EVT_WINDOW_STATE_CHANGED
+            && rec.window == win_h
+            && rec.flags == FERRO_HOST_WINDOW_STATE_MAXIMIZED
+        {
+            saw_state = true;
+        }
+    }
+    assert!(saw_user, "expected FHE1 user event from background thread");
+    assert!(saw_redraw, "expected FHE1 redraw requested event");
+    assert!(saw_state, "expected FHE1 window state changed event");
+
+    (api.release_any)(win_h);
+    (api.release_any)(loop_h);
+}
+
+#[cfg(feature = "vello-cpu")]
+#[test]
+fn retained_compositor_pixels_clip_transform_dirty_rects_hit_test_and_animations() {
+    let _guard = lock_test();
+    let api = unsafe { &*ferro_host_get_api(FERRO_HOST_ABI_VERSION) };
+
+    let mut ren_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.renderer_create)(FERRO_HOST_REN_VELLO_CPU, ptr::null(), &mut ren_h) },
+        FERRO_HOST_OK
+    );
+    let mut active_backend = 0u32;
+    assert_eq!(
+        unsafe { (api.renderer_get_backend)(ren_h, &mut active_backend) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(active_backend, FERRO_HOST_REN_VELLO_CPU);
+
+    let mut comp_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.compositor_create)(ren_h, ptr::null(), &mut comp_h) },
+        FERRO_HOST_OK
+    );
+
+    let mut target_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe { (api.target_create_offscreen)(comp_h, 256, 128, 1.0, &mut target_h) },
+        FERRO_HOST_OK
+    );
+
+    // Create a triangular vector geometry via C ABI and verify bounds & hit-test.
+    let verbs = [
+        FERRO_HOST_VERB_MOVE_TO,
+        FERRO_HOST_VERB_LINE_TO,
+        FERRO_HOST_VERB_LINE_TO,
+        FERRO_HOST_VERB_CLOSE,
+    ];
+    let coords = [160.0f32, 20.0, 220.0, 20.0, 190.0, 80.0];
+    let mut geom_h = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe {
+            (api.geometry_create_path)(
+                ren_h,
+                verbs.as_ptr(),
+                verbs.len() as u32,
+                coords.as_ptr(),
+                coords.len() as u32,
+                FERRO_HOST_FILL_NON_ZERO,
+                &mut geom_h,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    let mut g_bounds = FerroHostRectF::default();
+    assert_eq!(unsafe { (api.geometry_get_bounds)(geom_h, &mut g_bounds) }, FERRO_HOST_OK);
+    assert!((g_bounds.x - 160.0).abs() < 1.0 && (g_bounds.width - 60.0).abs() < 1.0);
+    let mut hit_in = 0u32;
+    let mut hit_out = 1u32;
+    assert_eq!(unsafe { (api.geometry_hit_test)(geom_h, 190.0, 40.0, 0.0, &mut hit_in) }, FERRO_HOST_OK);
+    assert_eq!(unsafe { (api.geometry_hit_test)(geom_h, 10.0, 10.0, 0.0, &mut hit_out) }, FERRO_HOST_OK);
+    assert_eq!(hit_in, 1);
+    assert_eq!(hit_out, 0);
+
+    // Verify text measurement works even without HarfBuzz enabled.
+    let text = b"Hello FerroUI";
+    let mut tm = FerroHostTextMetrics::default();
+    assert_eq!(
+        unsafe {
+            (api.text_measure_utf8)(
+                ren_h,
+                ptr::null(),
+                0,
+                16.0,
+                400,
+                0,
+                text.as_ptr(),
+                text.len() as u32,
+                0.0,
+                &mut tm,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert!(tm.width > 10.0);
+    assert!(tm.line_height >= 14.0);
+    assert_eq!(tm.line_count, 1);
+
+    // Build retained scene via single 'FHS1' command ring:
+    //   1 (Root Container 256x128)
+    //     ├── 2 (Clipped container at 10,10 size 60x60, clip 0,0,40,40)
+    //     │     └── 3 (Solid RED 60x60 — clipped to [10..50, 10..50]!)
+    //     ├── 4 (DrawList visual at 0,0 size 256x128: draws BLUE triangle geometry + YELLOW UiQuad)
+    //     └── 5 (Movable Solid GREEN visual at 80,20 size 30x30, tag=0xABCD, z=10)
+    //     └── 6 (Occluded Solid WHITE visual directly behind visual 5 at 85,25 size 20x20, z=5)
+    let mut quad = UiQuad::default();
+    quad.bounds = [10.0, 90.0, 30.0, 20.0];
+    quad.fill_rgba = [1.0, 1.0, 0.0, 1.0];
+    quad.transform = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    quad.opacity = 1.0;
+    quad.flags = UI_QUAD_HAS_FILL;
+
+    let mut ring = TestSceneRing::new();
+    ring.set_clear_color(pack_rgba8(10, 20, 30, 255))
+        .create_visual(1, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(1, 0.0, 0.0, 256.0, 128.0)
+        .set_tag(1, 0x1111)
+        .set_root(1)
+        .create_visual(2, FERRO_HOST_VISUAL_CONTAINER)
+        .set_bounds(2, 10.0, 10.0, 60.0, 60.0)
+        .set_clip_rect(2, true, 0.0, 0.0, 40.0, 40.0, 0.0, 0.0)
+        .add_child(1, 2, 1)
+        .create_visual(3, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(3, 0.0, 0.0, 60.0, 60.0)
+        .set_solid_color(3, pack_rgba8(240, 20, 20, 255))
+        .set_tag(3, 0x3333)
+        .add_child(2, 3, 1)
+        .create_visual(4, FERRO_HOST_VISUAL_DRAW_LIST)
+        .set_bounds(4, 0.0, 0.0, 256.0, 128.0)
+        .set_hit_test_visible(4, false)
+        .begin_draw_list(4)
+        .draw_geometry(geom_h, pack_rgba8(20, 60, 240, 255), 0, 0.0)
+        .draw_ui_quads(&[quad])
+        .end_draw_list()
+        .add_child(1, 4, 2)
+        .create_visual(6, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(6, 85.0, 25.0, 20.0, 20.0)
+        .set_solid_color(6, pack_rgba8(255, 255, 255, 255))
+        .set_tag(6, 0x6666)
+        .add_child(1, 6, 5)
+        .create_visual(5, FERRO_HOST_VISUAL_SOLID_COLOR)
+        .set_bounds(5, 80.0, 20.0, 30.0, 30.0)
+        .set_solid_color(5, pack_rgba8(20, 230, 40, 255))
+        .set_tag(5, 0xABCD)
+        .add_child(1, 5, 10);
+
+    let ring_bytes = ring.finish();
+    assert_eq!(
+        unsafe {
+            (api.compositor_submit_ring)(
+                comp_h,
+                target_h,
+                ring_bytes.as_ptr(),
+                ring_bytes.len() as u32,
+            )
+        },
+        FERRO_HOST_OK
+    );
+
+    // Frame 1: initial full render.
+    let mut stats1 = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 0.0, &mut stats1) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(stats1.full_redraw, 1);
+    assert_eq!(stats1.dirty_rect_count, 1);
+    assert!(stats1.visuals_rendered >= 4);
+    assert!(stats1.visuals_culled >= 1, "visual 6 should be occluded by opaque visual 5");
+
+    // Read pixels & verify rendered RGBA colors.
+    let mut pixels = vec![0u8; 256 * 128 * 4];
+    let (mut w, mut h, mut stride) = (0u32, 0u32, 0u32);
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(
+                target_h,
+                pixels.as_mut_ptr(),
+                pixels.len() as u32,
+                &mut w,
+                &mut h,
+                &mut stride,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!((w, h, stride), (256, 128, 256 * 4));
+
+    // Clear color at (2, 2).
+    assert_eq!(pixel_at(&pixels, stride, 2, 2), [10, 20, 30, 255]);
+    // Inside clipped red visual at (25, 25).
+    assert!(pixel_at(&pixels, stride, 25, 25)[0] > 220);
+    // Outside parent clip (55, 55) must remain clear color, NOT red!
+    assert_eq!(pixel_at(&pixels, stride, 55, 55), [10, 20, 30, 255]);
+    // Inside green visual 5 at (95, 35).
+    assert!(pixel_at(&pixels, stride, 95, 35)[1] > 210);
+    // Inside blue geometry triangle at (190, 40).
+    assert!(pixel_at(&pixels, stride, 190, 40)[2] > 210);
+    // Inside yellow UiQuad at (20, 100).
+    let qpx = pixel_at(&pixels, stride, 20, 100);
+    assert!(qpx[0] > 220 && qpx[1] > 220 && qpx[2] < 30);
+
+    // Encode PNG and verify valid PNG signature + round-trip bitmap_decode.
+    let mut png_len = 0u32;
+    assert_eq!(
+        unsafe { (api.target_encode_png)(target_h, ptr::null_mut(), 0, &mut png_len) },
+        FERRO_HOST_ERR_BUFFER_TOO_SMALL
+    );
+    assert!(png_len > 64);
+    let mut png_buf = vec![0u8; png_len as usize];
+    assert_eq!(
+        unsafe { (api.target_encode_png)(target_h, png_buf.as_mut_ptr(), png_len, &mut png_len) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(&png_buf[..8], b"\x89PNG\r\n\x1a\n");
+
+    let mut decoded_bmp = FERRO_HOST_HANDLE_NULL;
+    assert_eq!(
+        unsafe {
+            (api.bitmap_decode)(ren_h, png_buf.as_ptr(), png_len, &mut decoded_bmp)
+        },
+        FERRO_HOST_OK
+    );
+    let (mut bw, mut bh) = (0u32, 0u32);
+    assert_eq!(unsafe { (api.bitmap_get_size)(decoded_bmp, &mut bw, &mut bh) }, FERRO_HOST_OK);
+    assert_eq!((bw, bh), (256, 128));
+
+    // Frame 2: zero changes -> retained target skips redraw completely!
+    let mut stats2 = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 0.016, &mut stats2) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(stats2.dirty_rect_count, 0);
+    assert_eq!(stats2.visuals_rendered, 0);
+
+    // Hit-testing: front-to-back order, tags, local coordinates, and parent clip pruning.
+    let mut hits = [FerroHostHitResult::default(); 8];
+    let mut hit_count = 0u32;
+    // Point (90, 28) hits visual 5 (z=10, local=(10, 8)) first, then 6 (z=5), then root 1 (visual 4 is hit_test_visible=false).
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_point)(
+                target_h,
+                90.0,
+                28.0,
+                hits.as_mut_ptr(),
+                hits.len() as u32,
+                &mut hit_count,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert_eq!(hit_count, 3);
+    assert_eq!(hits[0].visual_id, 5);
+    assert_eq!(hits[0].user_tag, 0xABCD);
+    assert!((hits[0].local_x - 10.0).abs() < 1e-3);
+    assert!((hits[0].local_y - 8.0).abs() < 1e-3);
+    assert_eq!(hits[1].visual_id, 6);
+    assert_eq!(hits[2].visual_id, 1);
+
+    // Point (55, 55) is outside visual 2's clip (40x40), so visual 3 must NOT be hit.
+    assert_eq!(
+        unsafe {
+            (api.target_hit_test_point)(
+                target_h,
+                55.0,
+                55.0,
+                hits.as_mut_ptr(),
+                hits.len() as u32,
+                &mut hit_count,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert!(!hits[..hit_count as usize].iter().any(|h| h.visual_id == 3));
+
+    // Declarative scalar animation on visual 5 X: 80 -> 180 over 1.0s linear.
+    assert_eq!(
+        (api.animation_start_scalar)(
+            comp_h,
+            target_h,
+            5,
+            FERRO_HOST_ANIM_PROP_X,
+            80.0,
+            180.0,
+            1.0,
+            FERRO_HOST_EASING_LINEAR,
+        ),
+        FERRO_HOST_OK
+    );
+    let mut anim_stats = FerroHostFrameStats::default();
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 1.0, &mut anim_stats) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(anim_stats.active_animations, 1);
+
+    // Halfway (t=1.5 -> elapsed 0.5s -> x=130): incremental dirty-rect update!
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 1.5, &mut anim_stats) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(anim_stats.full_redraw, 0);
+    assert!(anim_stats.dirty_rect_count >= 1);
+    assert_eq!(anim_stats.active_animations, 1);
+
+    // Completed (t=2.0 -> elapsed 1.0s -> x=180).
+    assert_eq!(
+        unsafe { (api.compositor_render_frame)(comp_h, target_h, 2.0, &mut anim_stats) },
+        FERRO_HOST_OK
+    );
+    assert_eq!(anim_stats.active_animations, 0);
+
+    // Verify visual 5 moved to x=180..210 in rendered pixels!
+    assert_eq!(
+        unsafe {
+            (api.target_read_pixels_rgba)(
+                target_h,
+                pixels.as_mut_ptr(),
+                pixels.len() as u32,
+                &mut w,
+                &mut h,
+                &mut stride,
+            )
+        },
+        FERRO_HOST_OK
+    );
+    assert!(pixel_at(&pixels, stride, 195, 35)[1] > 210);
+
+    // Test lock-free cross-thread `ferro_host_release_any` (simulating a .NET GC finalizer thread).
+    let release_fn = api.release_any;
+    let bg_release = std::thread::spawn(move || {
+        release_fn(decoded_bmp);
+        release_fn(geom_h);
+    });
+    bg_release.join().unwrap();
+
+    // Next UI-thread API call drains the lock-free Treiber stack, invalidating released handles.
+    let mut dummy_w = 0u32;
+    let mut dummy_h = 0u32;
+    assert_eq!(
+        unsafe { (api.bitmap_get_size)(decoded_bmp, &mut dummy_w, &mut dummy_h) },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+    assert_eq!(
+        unsafe { (api.geometry_get_bounds)(geom_h, &mut g_bounds) },
+        FERRO_HOST_ERR_INVALID_HANDLE
+    );
+
+    // Clean up remaining handles.
+    (api.release_any)(target_h);
+    (api.release_any)(comp_h);
+    (api.release_any)(ren_h);
+}

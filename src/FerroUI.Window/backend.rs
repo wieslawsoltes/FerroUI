@@ -311,7 +311,9 @@ impl ActiveBackend {
         {
             let mut opts = ferroui_headless::FerroHeadlessPlatformOptions::default();
             opts.use_headless_drawing = !options.headless_draw_bitmap;
-            let headless = ferroui_headless::HeadlessPlatform::new(opts);
+            let headless = ferroui_headless::HeadlessPlatform::initialize_standalone(
+                &ferroui_headless::SharedHeadlessOptions::new(opts),
+            );
             let platform: Rc<dyn IWindowingPlatform> = headless.clone();
             Ok(Self { kind: BackendKind::Headless, platform, _keepalive: Some(headless) })
         }

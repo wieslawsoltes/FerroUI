@@ -11,8 +11,8 @@ use crate::media::{
     IRadialGradientBrush, ISceneBrush, ISolidColorBrush, ITileBrush, ITransform, ImageBrush, LinearGradientBrush,
     RadialGradientBrush, SolidColorBrush, TileBrush, VisualBrush,
 };
+pub use ferroui_compositor::BrushCompositionExt;
 use crate::rendering::composition::drawing::ICompositionRenderResource;
-use crate::rendering::composition::CompositionBrush;
 use crate::{FerroObject, ObjectType, Ref, RelativePoint, RelativeScalar, Upcast};
 use std::any::Any;
 use std::rc::Rc;
@@ -27,12 +27,6 @@ pub trait MediaObjectExt {
 pub trait CompositionResourceExt {
     /// The composition render resource behind the object, when it has server-side counterparts.
     fn as_composition_render_resource(&self) -> Option<&dyn ICompositionRenderResource>;
-}
-
-/// Extension trait providing [`CompositionBrush`] downcasts on [`IBrush`].
-pub trait BrushCompositionExt {
-    /// The brush as a [`CompositionBrush`], when it is one.
-    fn as_composition_brush(&self) -> Option<&CompositionBrush>;
 }
 
 impl MediaObjectExt for dyn IBrush {
@@ -54,11 +48,24 @@ impl CompositionResourceExt for dyn IBrush {
     }
 }
 
-impl BrushCompositionExt for dyn IBrush {
-    fn as_composition_brush(&self) -> Option<&CompositionBrush> {
-        self.as_any().downcast_ref::<CompositionBrush>()
-    }
+fn resolve_brush_resource(brush: &dyn IBrush) -> Option<&dyn ICompositionRenderResource> {
+    brush.as_composition_render_resource()
 }
+
+fn resolve_pen_resource(pen: &dyn crate::media::IPen) -> Option<&dyn ICompositionRenderResource> {
+    pen.as_composition_render_resource()
+}
+
+fn resolve_transform_resource(transform: &dyn ITransform) -> Option<&dyn ICompositionRenderResource> {
+    transform.as_composition_render_resource()
+}
+
+pub(crate) static MUTABLE_RESOURCE_HOOKS: ferroui_compositor::MutableResourceHooks =
+    ferroui_compositor::MutableResourceHooks {
+        brush_render_resource: resolve_brush_resource,
+        pen_render_resource: resolve_pen_resource,
+        transform_render_resource: resolve_transform_resource,
+    };
 
 impl<T: ObjectType + Upcast<Brush>> RefAdapter<T> {
     #[inline]

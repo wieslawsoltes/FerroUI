@@ -1,5 +1,5 @@
 use super::drawing_context::IDrawingContextCore;
-use super::immediate_drawing_context::ImmediateDrawingContext;
+use super::ImmediateDrawingContext;
 use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::imaging::BitmapBlendingMode;
 use crate::media::{

@@ -2,9 +2,10 @@ use super::drawing::{RecordedDrawing, RenderDataDrawingContext};
 use super::hit_testing::{GeometryCompositionHitTester, ICompositionHitTester, PointCompositionHitTester};
 use super::server::RenderSurfaces;
 use super::{
-    release_kept_composition_visuals, CompositionDrawItem, CompositionDrawListVisual, CompositionTarget,
-    CompositionEntry, CompositionHitTarget, CompositionTransparencyLevel, CompositionVisual, Compositor, HitFilters,
-    KeptComposition, KeptCompositionVisual, KeptCompositionVisuals,
+    release_kept_composition_visuals, CompositionDrawItem, CompositionDrawItemVisualExt, CompositionDrawListVisual,
+    CompositionEntry, CompositionHitTarget, CompositionHitTargetVisualExt, CompositionTarget,
+    CompositionTransparencyLevel, CompositionVisual, Compositor, HitFilters, KeptComposition, KeptCompositionVisual,
+    KeptCompositionVisuals,
 };
 use crate::media::{DrawingContext, Geometry, GeometryHitTestResult, IntersectionResult, MediaContext};
 use crate::reactive::{Disposable, IDisposable, Subscription};
@@ -826,7 +827,7 @@ impl CompositingRenderer {
                 Some(item)
             }
             (RecordedDrawing::New(Some(data)), None) => {
-                let item = CompositionDrawItem::new(visual, Some(data), offset, clip);
+                let item = CompositionDrawItem::new_for_visual(visual, Some(data), offset, clip);
                 visual.set_composition_item(Some(item.clone()));
                 Some(item)
             }
@@ -1696,7 +1697,7 @@ impl IHitTester for CompositingRenderer {
         root: &Visual,
         filter: Option<&dyn Fn(&Visual) -> bool>,
     ) -> Vec<GeometryHitTestResult> {
-        self.hit_test_all::<GeometryCompositionHitTester>(&geometry.to_ref(), root, filter)
+        self.hit_test_all::<GeometryCompositionHitTester>(&geometry.platform_impl(), root, filter)
             .into_iter()
             .map(|(visual, intersection)| GeometryHitTestResult::new(visual, intersection))
             .collect()
@@ -1712,7 +1713,7 @@ impl IHitTester for CompositingRenderer {
         root: &Visual,
         filter: Option<&dyn Fn(&Visual) -> bool>,
     ) -> Option<GeometryHitTestResult> {
-        self.hit_test_first_core::<GeometryCompositionHitTester>(&geometry.to_ref(), root, filter)
+        self.hit_test_first_core::<GeometryCompositionHitTester>(&geometry.platform_impl(), root, filter)
             .map(|(visual, intersection)| GeometryHitTestResult::new(visual, intersection))
     }
 }

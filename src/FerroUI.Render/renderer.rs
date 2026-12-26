@@ -1,15 +1,20 @@
 //! Multi-backend standalone [`Renderer`] orchestrating 2D drawing, font lookup,
 //! text shaping, offscreen targets, and native surfaces with zero UI framework deps.
 
+use crate::bitmap::Bitmap;
 use crate::error::{RenderError, Result};
+use crate::geom::Geometry;
 use crate::paint::PathBuilder;
 use crate::target::{OffscreenTarget, Surface};
-use ferroui_geometry::{PixelSize, Point, Vector};
+use crate::text::ShapedRun;
+use ferroui_geometry::{PixelSize, Point, Rect, Vector};
 use ferroui_graphics_contracts::platform::surfaces::IPlatformRenderSurface;
 use ferroui_graphics_contracts::platform::IPlatformGraphics;
 use ferroui_platform_core::utilities::ReadOnlyMemory;
 use ferroui_rendering_contracts::media::text_formatting::TextShaperOptions;
-use ferroui_rendering_contracts::media::{FontSimulations, FontStretch, FontStyle, FontWeight, GlyphTypeface};
+use ferroui_rendering_contracts::media::{
+    FontSimulations, FontStretch, FontStyle, FontWeight, GeometryCombineMode, GlyphTypeface,
+};
 use ferroui_rendering_contracts::{
     IFontManagerImpl, IGeometryImpl, IGlyphRunImpl, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
     ITextShaperImpl,
@@ -33,6 +38,10 @@ pub enum RenderBackendKind {
     Quartz,
     /// Windows Direct2D / DirectWrite renderer (`ferroui-direct2d`).
     Direct2D,
+    /// ProGPU / ProGPU.Rust hardware-accelerated renderer supplied via [`Renderer::from_parts`].
+    ProGpu,
+    /// Software/no-op headless renderer supplied via [`Renderer::from_parts`].
+    Headless,
     /// Caller-provided custom [`IPlatformRenderInterface`].
     Custom,
 }
@@ -193,6 +202,17 @@ impl Renderer {
         )
     }
 
+    /// Returns a cloned [`Renderer`] with a custom [`ITextShaperImpl`].
+    pub fn with_text_shaper(&self, text_shaper: Option<Rc<dyn ITextShaperImpl>>) -> Self {
+        Self::from_parts(
+            self.inner.kind,
+            self.inner.render_interface.clone(),
+            self.inner.font_manager.clone(),
+            text_shaper,
+            self.inner.platform_graphics.clone(),
+        )
+    }
+
     /// Identifies the active rendering backend.
     pub fn backend_kind(&self) -> RenderBackendKind {
         self.inner.kind
@@ -231,11 +251,65 @@ impl Renderer {
         self.create_surface(&surfaces, window.physical_size(), window.scale_factor())
     }
 
+    /// Creates a presentable [`Surface`] directly for a standalone [`ferroui_window::Popup`].
+    #[cfg(feature = "window")]
+    pub fn create_popup_surface(&self, popup: &ferroui_window::Popup) -> Surface {
+        let surfaces = popup.render_surfaces();
+        self.create_surface(&surfaces, popup.physical_size(), popup.scale_factor())
+    }
+
     /// Builds an immutable vector geometry using [`PathBuilder`].
     pub fn build_path(&self, build: impl FnOnce(&mut PathBuilder)) -> Arc<dyn IGeometryImpl> {
         let mut builder = PathBuilder::new(self.inner.render_interface.create_stream_geometry_builder(None));
         build(&mut builder);
         builder.finish()
+    }
+
+    /// Creates a rectangle [`Geometry`].
+    pub fn create_geometry_rect(&self, rect: Rect) -> Geometry {
+        Geometry::rect(self, rect)
+    }
+
+    /// Creates an ellipse [`Geometry`] inscribed in `bounds`.
+    pub fn create_geometry_ellipse(&self, bounds: Rect) -> Geometry {
+        Geometry::ellipse(self, bounds)
+    }
+
+    /// Creates a line-segment [`Geometry`] from `p1` to `p2`.
+    pub fn create_geometry_line(&self, p1: Point, p2: Point) -> Geometry {
+        Geometry::line(self, p1, p2)
+    }
+
+    /// Builds a custom path [`Geometry`] via [`PathBuilder`].
+    pub fn create_geometry_path(&self, build: impl FnOnce(&mut PathBuilder)) -> Geometry {
+        Geometry::path(self, build)
+    }
+
+    /// Combines two [`Geometry`] instances via [`GeometryCombineMode`].
+    pub fn combine_geometries(&self, a: &Geometry, b: &Geometry, mode: GeometryCombineMode) -> Geometry {
+        Geometry::combine(self, a, b, mode)
+    }
+
+    /// Creates a [`Bitmap`] from straight RGBA8888 pixel data.
+    pub fn create_bitmap_from_rgba(&self, width: u32, height: u32, stride: usize, rgba: &[u8]) -> Result<Bitmap> {
+        Bitmap::from_rgba(self, width, height, stride, rgba)
+    }
+
+    /// Decodes an encoded image (PNG/JPEG/WebP/etc.) into a [`Bitmap`].
+    pub fn decode_bitmap(&self, bytes: &[u8]) -> Result<Bitmap> {
+        Bitmap::decode(self, bytes)
+    }
+
+    /// Resolves font, shapes `text`, and returns typographic metrics + [`IGlyphRunImpl`] via [`ShapedRun`].
+    pub fn measure_and_shape(
+        &self,
+        family: Option<&str>,
+        size: f64,
+        weight: FontWeight,
+        style: FontStyle,
+        text: &str,
+    ) -> Result<ShapedRun> {
+        ShapedRun::measure_and_shape(self, family, size, weight, style, text)
     }
 
     /// Loads an OpenType/TrueType [`GlyphTypeface`] directly from in-memory font bytes.
@@ -353,9 +427,15 @@ impl Renderer {
         created
     }
 
-    /// Escape hatch exposing the underlying [`IPlatformRenderInterface`].
+    /// Escape hatch exposing the underlying [`IPlatformRenderInterface`] by reference.
     pub fn render_interface(&self) -> &Rc<dyn IPlatformRenderInterface> {
         &self.inner.render_interface
+    }
+
+    /// Escape hatch returning an owned handle to the underlying [`IPlatformRenderInterface`]
+    /// for wiring directly into `ferroui-compositor` and `ferroui-host-capi`.
+    pub fn platform_render_interface(&self) -> Rc<dyn IPlatformRenderInterface> {
+        Rc::clone(&self.inner.render_interface)
     }
 
     /// Escape hatch exposing the underlying [`IFontManagerImpl`].
@@ -371,6 +451,11 @@ impl Renderer {
     /// Escape hatch exposing the attached [`IPlatformGraphics`], if any.
     pub fn platform_graphics(&self) -> Option<&Arc<dyn IPlatformGraphics>> {
         self.inner.platform_graphics.as_ref()
+    }
+
+    /// Escape hatch returning a cloned `Option<Arc<dyn IPlatformGraphics>>` for compositor/host wiring.
+    pub fn platform_graphics_arc(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.inner.platform_graphics.clone()
     }
 }
 

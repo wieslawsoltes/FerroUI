@@ -284,7 +284,7 @@
     {
       "path": "src/FerroUI.Base",
       "domain": "coreFramework",
-      "fileCount": 1335,
+      "fileCount": 1000,
       "primaryLaw": "FerroLean.Src.FerroUIBase.PropertyStorePart01.init_well_formed"
     },
     {
@@ -340,6 +340,12 @@
       "domain": "dataReactiveDi",
       "fileCount": 196,
       "primaryLaw": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
+      "path": "src/FerroUI.Compositor",
+      "domain": "graphicsAndGpu",
+      "fileCount": 333,
+      "primaryLaw": "FerroLean.Src.FerroUICompositor.Root.compositor_facade_exports_contract"
     },
     {
       "path": "src/FerroUI.Controls",
@@ -630,6 +636,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIGraphicsContracts.Root.graphics_contracts_exports_contract"
     },
     {
+      "path": "src/FerroUI.Host.CApi",
+      "domain": "platformOs",
+      "fileCount": 9,
+      "primaryLaw": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_exports_contract"
+    },
+    {
       "path": "src/FerroUI.HotPatch",
       "domain": "markupAndReload",
       "fileCount": 6,
@@ -896,7 +908,7 @@
     {
       "path": "src/FerroUI.Platform.Core",
       "domain": "platformOs",
-      "fileCount": 127,
+      "fileCount": 135,
       "primaryLaw": "FerroLean.Src.FerroUIPlatformCore.Root.platform_core_exports_contract"
     },
     {
@@ -956,13 +968,13 @@
     {
       "path": "src/FerroUI.Render",
       "domain": "graphicsAndGpu",
-      "fileCount": 7,
+      "fileCount": 11,
       "primaryLaw": "FerroLean.Src.FerroUIRender.Root.render_facade_exports_contract"
     },
     {
       "path": "src/FerroUI.Rendering.Contracts",
       "domain": "graphicsAndGpu",
-      "fileCount": 363,
+      "fileCount": 375,
       "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract"
     },
     {
@@ -1070,7 +1082,7 @@
     {
       "path": "src/FerroUI.Window",
       "domain": "platformOs",
-      "fileCount": 7,
+      "fileCount": 10,
       "primaryLaw": "FerroLean.Src.FerroUIWindow.Root.window_facade_exports_contract"
     },
     {
@@ -1338,7 +1350,7 @@
       "primaryLaw": "FerroLean.Src.Tools.CargoFerro.Root.cargo_ferro_coherence_single_root_invariant"
     }
   ],
-  "totalUnits": 202,
-  "unitCount": 207,
-  "totalSourceFiles": 12958
+  "totalUnits": 209,
+  "unitCount": 209,
+  "totalSourceFiles": 13013
 }

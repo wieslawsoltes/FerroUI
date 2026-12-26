@@ -12,8 +12,10 @@ pub mod immutable;
 pub mod text_formatting;
 
 mod acrylic_background_source;
+mod acrylic_effect;
 mod alignment_x;
 mod alignment_y;
+mod backdrop_effect_cache;
 mod background_sizing;
 mod baseline_alignment;
 mod baseline_pixel_alignment;
@@ -27,6 +29,7 @@ mod color_matrix;
 #[doc(hidden)]
 pub mod composite_font_family_key;
 mod convolve_matrix;
+mod drop_shadow_recipe;
 mod edge_mode;
 mod fill_rule;
 mod flow_direction;
@@ -91,6 +94,7 @@ mod i_solid_color_brush;
 mod i_text_shaper_typeface;
 mod i_tile_brush;
 mod i_transform;
+mod immediate_drawing_context;
 mod immutable_experimental_acrylic_material;
 mod intersection_result;
 mod known_color_brushes;
@@ -131,8 +135,13 @@ mod typeface;
 mod unicode_range;
 
 pub use acrylic_background_source::AcrylicBackgroundSource;
+pub use acrylic_effect::{
+    luminosity_color, tint_opacity_modifier, AcrylicBrushBackgroundSource, ACRYLIC_BLUR_AMOUNT,
+    ACRYLIC_FALLBACK_CROSS_FADE, ACRYLIC_NOISE_OPACITY,
+};
 pub use alignment_x::AlignmentX;
 pub use alignment_y::AlignmentY;
+pub use backdrop_effect_cache::{BackdropEffectBoundsSource, BackdropEffectCache};
 pub use background_sizing::BackgroundSizing;
 pub use baseline_alignment::BaselineAlignment;
 pub use baseline_pixel_alignment::BaselinePixelAlignment;
@@ -144,6 +153,7 @@ pub use brushes::Brushes;
 pub use character_hit::CharacterHit;
 pub use color_matrix::{ColorMatrix, ColorMatrixAlphaMode, LUMINANCE_WEIGHTS};
 pub use convolve_matrix::ConvolveMatrix;
+pub use drop_shadow_recipe::{DropShadowRecipe, IThemeShadowElement, IThemeShadowVariant, ThemeShadowTheme};
 pub use edge_mode::EdgeMode;
 pub use effects::{
     CustomEffect, CustomEffectRegistrationError, CustomEffectRegistry, EffectExtensions, EffectImage, EffectParameterValue,
@@ -209,6 +219,9 @@ pub use i_solid_color_brush::{IImmutableSolidColorBrush, ISolidColorBrush};
 pub use i_text_shaper_typeface::ITextShaperTypeface;
 pub use i_tile_brush::ITileBrush;
 pub use i_transform::ITransform;
+#[doc(hidden)]
+pub use immediate_drawing_context::DrawingContextImplRef;
+pub use immediate_drawing_context::{ImmediateDrawingContext, ImmediatePushedState};
 pub use immutable_experimental_acrylic_material::ImmutableExperimentalAcrylicMaterial;
 pub use intersection_result::IntersectionResult;
 pub use known_colors::{KnownColor, KnownColors};

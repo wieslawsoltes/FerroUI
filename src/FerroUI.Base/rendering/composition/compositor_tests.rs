@@ -9,9 +9,11 @@
 //! instead of being produced by layout.
 
 use super::hit_testing::{CompositionHitTestAabbTree, PointCompositionHitTester};
-use super::item_scopes::{ScopedItem, NO_SCOPE};
 use super::server::{ServerCompositionTarget, ServerCompositionVisual};
-use super::{CompositingRenderer, Compositor, ElementComposition, ICompositionTargetDebugEvents};
+use super::{
+    CompositingRenderer, CompositionDrawItemVisualExt, Compositor, ElementComposition, ICompositionTargetDebugEvents,
+    ScopedItem, NO_SCOPE,
+};
 use crate::layout::ILayoutRoot;
 use crate::media::{
     Brushes, Colors, DrawingBrush, DrawingContext, Geometry, GeometryDrawing, IBrush, MediaContext, RectangleGeometry,
@@ -942,7 +944,7 @@ fn hit_test_uses_the_child_index_for_many_children() {
     // The canvas draws nothing, and has a composition visual for its many children (section 9.129).
     let canvas_visual = own_visual(&borders[0]).parent().expect("the composition visual of the canvas");
     assert!(Rc::ptr_eq(&canvas_visual, &own_visual(&s.canvas)));
-    let tree = canvas_visual.hit_test_children.borrow();
+    let tree = canvas_visual.hit_test_children().borrow();
     let tree = tree.as_ref().expect("the children are indexed");
     tree.validate();
     assert_eq!(4, tree.bucket_count());
@@ -4707,7 +4709,7 @@ fn items_among_many_child_visuals_are_hit_in_the_order_of_the_visuals() {
     assert_eq!(visuals(&[&first, &between, &top]), item_elements(&s.root));
     assert_eq!(41, root_visual.children().count());
     s.assert_hit_test(10.0, 10.0, None, &[&top, &over, &between, &layers[0], &first]);
-    assert!(root_visual.hit_test_children.borrow().is_some(), "the children are indexed");
+    assert!(root_visual.hit_test_children().borrow().is_some(), "the children are indexed");
     s.assert_hit_test_first(10.0, 10.0, None, Some(&top));
     s.assert_hit_test(10.0, 110.0, None, &[&layers[20]]);
     s.assert_hit_test_first(10.0, 110.0, None, Some(&layers[20]));
@@ -5507,7 +5509,7 @@ fn composition_work_of_a_row_of_items_taken_out_of_the_tree_and_put_back() {
 /// What the composition visual of `holder` shows, on both threads, is what is under it now: as many items and child visuals as a walk of the
 /// tree finds, in its order, with the clips around them.
 fn assert_shows_what_is_below(s: &CompositorCanvas, holder: &Visual) {
-    use super::item_scopes::ScopedItem;
+    use super::ScopedItem;
     use super::CompositionEntry;
 
     let shown = own_visual(holder);
@@ -6557,7 +6559,7 @@ fn hit_test_frames(count: usize, frames: usize, changes: usize, hears: bool) -> 
     // The holder draws nothing and has no composition visual: the children are children of the
     // composition visual of the root (section 9.41).
     let holder = own_visual(&children[0]).parent().expect("the composition visual of the root");
-    let walks = holder.hit_test_children.borrow().as_ref().expect("the children are indexed").bucket_walks;
+    let walks = holder.hit_test_children().borrow().as_ref().expect("the children are indexed").bucket_walks;
     super::hit_testing::HEARS_WRITTEN.set(true);
     (found, walks)
 }
@@ -6591,7 +6593,7 @@ fn a_child_that_changes_among_many_does_not_have_the_index_read_the_other_childr
     }
     s.run_jobs();
     let holder = own_visual(&children[0]).parent().expect("the composition visual of the root");
-    let walks = || holder.hit_test_children.borrow().as_ref().map_or(0, |tree| tree.bucket_walks);
+    let walks = || holder.hit_test_children().borrow().as_ref().map_or(0, |tree| tree.bucket_walks);
 
     // The first frame wrote every child, more than a pass is listed with: every bucket is read
     // once, by the hit tests that come to it.
@@ -6888,7 +6890,7 @@ fn reentrant_hit_test_first_on_indexed_container_does_not_panic() {
 
     // Ensure the container exceeds `HIT_TEST_AABB_TREE_THRESHOLD` so the AABB tree is used.
     let holder = own_visual(&borders[0]).parent().expect("the composition visual of the root");
-    assert!(holder.children().count() >= super::container_visual::HIT_TEST_AABB_TREE_THRESHOLD);
+    assert!(holder.children().count() >= super::HIT_TEST_AABB_TREE_THRESHOLD);
 
     // Over the pass-through child: the overlay delegates to a re-entrant `hit_test_first`,
     // declines the hit, and the outer `hit_test_first` resolves to `borders[0]`.

@@ -1,3 +1,4 @@
+import FerroLean.Src.FerroUIPlatformCore.AnimationMath
 import FerroLean.Src.FerroUIPlatformCore.DispatcherPriorityAtomicity
 import FerroLean.Src.FerroUIPlatformCore.MadeAhead
 import FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart01

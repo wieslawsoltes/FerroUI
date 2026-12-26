@@ -468,15 +468,24 @@
       "reason": "Printing stack: forward optional printing Cargo feature and conditional printing re-export in facade crate without altering existing facade semantics."
     },
     {
-      "unit": "src/FerroUI.Base",
+      "unit": "src/FerroUI.Compositor",
       "files": [
-        "src/FerroUI.Base/rendering/composition/compositor.rs",
-        "src/FerroUI.Base/rendering/platform_render_interface_context_manager.rs"
+        "src/FerroUI.Compositor/compositor.rs"
       ],
       "laws": [
-        "FerroLean.Interconnected.LayoutHitTestInputRouting.event_route_tunnel_bubble_symmetry_and_handled_sticky"
+        "FerroLean.Src.FerroUICompositor.RenderingHostFrames.compositor_host_clock_locator_precedence"
       ],
-      "reason": "Printing stack: expose platform_graphics accessor on Compositor and PlatformRenderInterfaceContextManager for vector printing surface creation without altering rendering invariants."
+      "reason": "Printing stack (migrated to standalone ferroui-compositor): expose platform_graphics accessor on Compositor without altering rendering invariants."
+    },
+    {
+      "unit": "src/FerroUI.Rendering.Contracts",
+      "files": [
+        "src/FerroUI.Rendering.Contracts/rendering/platform_render_interface_context_manager.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract"
+      ],
+      "reason": "Printing stack (migrated to ferroui-rendering-contracts): expose platform_graphics accessor on PlatformRenderInterfaceContextManager without altering rendering invariants."
     },
     {
       "unit": "src/FerroUI.CApi.Base",
@@ -3995,6 +4004,140 @@
         "FerroLean.Src.FerroUICApiPlatform.IncludePart01.capi_platform_header_headless_contract"
       ],
       "reason": "Epic #1775 standalone crate decoupling: regenerated C ABI platform bindings and added backward-compatible headless HeadlessWindowExtensions shims in lib.rs delegating to ferroui-platform-integration without altering pay-for-use feature isolation or audited ABI invariants."
+    },
+    {
+      "unit": "src/FerroUI.Base",
+      "files": [
+        "src/FerroUI.Base/Cargo.toml",
+        "src/FerroUI.Base/animation/easings/mod.rs",
+        "src/FerroUI.Base/animation/easings/spline_easing.rs",
+        "src/FerroUI.Base/animation/key_spline.rs",
+        "src/FerroUI.Base/animation/mod.rs",
+        "src/FerroUI.Base/input/scroll_physics.rs",
+        "src/FerroUI.Base/lib.rs",
+        "src/FerroUI.Base/markup_types/animation.rs",
+        "src/FerroUI.Base/markup_types/enums.rs",
+        "src/FerroUI.Base/markup_types/values.rs",
+        "src/FerroUI.Base/media/acrylic_brush.rs",
+        "src/FerroUI.Base/media/geometry.rs",
+        "src/FerroUI.Base/media/i_brush.rs",
+        "src/FerroUI.Base/media/i_gradient_stop.rs",
+        "src/FerroUI.Base/media/media_context.rs",
+        "src/FerroUI.Base/media/mod.rs",
+        "src/FerroUI.Base/media/platform_drawing_context.rs",
+        "src/FerroUI.Base/media/theme_shadow.rs",
+        "src/FerroUI.Base/media/xaml_composition_brush_base.rs",
+        "src/FerroUI.Base/platform/mod.rs",
+        "src/FerroUI.Base/property_store/value_store.rs",
+        "src/FerroUI.Base/rendering/composition/compositing_renderer.rs",
+        "src/FerroUI.Base/rendering/composition/interactions/mod.rs",
+        "src/FerroUI.Base/rendering/composition/interactions/visual_interaction_source.rs",
+        "src/FerroUI.Base/rendering/composition/mod.rs",
+        "src/FerroUI.Base/rendering/composition/simulation_lease.rs",
+        "src/FerroUI.Base/rendering/composition/system_backdrops.rs",
+        "src/FerroUI.Base/rendering/composition/ui_bridge.rs",
+        "src/FerroUI.Base/rendering/mod.rs",
+        "src/FerroUI.Base/rendering/scene_graph/color_draw_operation.rs",
+        "src/FerroUI.Base/rendering/scene_graph/mod.rs",
+        "src/FerroUI.Base/rendering/scene_graph/scene_graph_test_support.rs",
+        "src/FerroUI.Base/stored_call.rs",
+        "src/FerroUI.Base/utilities/mod.rs",
+        "src/FerroUI.Base/utilities/option_cell.rs",
+        "src/FerroUI.Base/visual.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIBase.ModuleFiles.rendering_composition_ui_bridge_module_contract"
+      ],
+      "reason": "Decoupled standalone Layer 2 ferroui-compositor and Layer 0-1 helpers out of FerroUI.Base, replacing moved items with thin re-exports and ui_bridge.rs without altering audited UI invariants."
+    },
+    {
+      "unit": "src/FerroUI.Platform.Core",
+      "files": [
+        "src/FerroUI.Platform.Core/animation/easing_utils.rs",
+        "src/FerroUI.Platform.Core/animation/key_spline_solver.rs",
+        "src/FerroUI.Platform.Core/animation/mod.rs",
+        "src/FerroUI.Platform.Core/animation/playback_direction.rs",
+        "src/FerroUI.Platform.Core/lib.rs",
+        "src/FerroUI.Platform.Core/utilities/mod.rs",
+        "src/FerroUI.Platform.Core/utilities/option_cell.rs",
+        "src/FerroUI.Platform.Core/utilities/scroll_physics.rs",
+        "src/FerroUI.Platform.Core/utilities/spring_solver.rs",
+        "src/FerroUI.Platform.Core/utilities/stored_call.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIPlatformCore.Root.platform_core_exports_contract",
+        "FerroLean.Src.FerroUIPlatformCore.AnimationMath.directed_progress_bounded"
+      ],
+      "reason": "Extracted pure Layer 0 animation math and utility primitives (easing_utils, key_spline_solver, playback_direction, option_cell, scroll_physics, spring_solver, stored_call) into ferroui-platform-core for standalone compositor sharing."
+    },
+    {
+      "unit": "src/FerroUI.Rendering.Contracts",
+      "files": [
+        "src/FerroUI.Rendering.Contracts/lib.rs",
+        "src/FerroUI.Rendering.Contracts/markup_shims.rs",
+        "src/FerroUI.Rendering.Contracts/media/acrylic_effect.rs",
+        "src/FerroUI.Rendering.Contracts/media/backdrop_effect_cache.rs",
+        "src/FerroUI.Rendering.Contracts/media/drop_shadow_recipe.rs",
+        "src/FerroUI.Rendering.Contracts/media/immediate_drawing_context.rs",
+        "src/FerroUI.Rendering.Contracts/media/mod.rs",
+        "src/FerroUI.Rendering.Contracts/platform/i_geometry_impl.rs",
+        "src/FerroUI.Rendering.Contracts/platform/mod.rs",
+        "src/FerroUI.Rendering.Contracts/rendering/layout_pass_timing.rs",
+        "src/FerroUI.Rendering.Contracts/rendering/mod.rs",
+        "src/FerroUI.Rendering.Contracts/rendering/native_render_scope.rs",
+        "src/FerroUI.Rendering.Contracts/rendering/platform_render_interface_context_manager.rs",
+        "src/FerroUI.Rendering.Contracts/rendering/renderer_debug_overlays.rs",
+        "src/FerroUI.Rendering.Contracts/rendering/scene_graph/color_draw_operation.rs",
+        "src/FerroUI.Rendering.Contracts/rendering/scene_graph/custom_draw_operation.rs",
+        "src/FerroUI.Rendering.Contracts/rendering/scene_graph/line_bounds_helper.rs",
+        "src/FerroUI.Rendering.Contracts/rendering/scene_graph/mod.rs",
+        "src/FerroUI.Rendering.Contracts/styled_value.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIRenderingContracts.Root.rendering_contracts_exports_contract",
+        "FerroLean.Src.FerroUIRenderingContracts.BackdropEffectCache.backdrop_effect_cache_contract"
+      ],
+      "reason": "Extracted Layer 1 drawing context, backdrop effect cache, acrylic/shadow contracts, and scene graph contracts into ferroui-rendering-contracts for standalone ferroui-compositor decoupling."
+    },
+    {
+      "unit": "src/FerroUI.Window",
+      "files": [
+        "src/FerroUI.Window/backend.rs",
+        "src/FerroUI.Window/error.rs",
+        "src/FerroUI.Window/event.rs",
+        "src/FerroUI.Window/event_loop.rs",
+        "src/FerroUI.Window/extras.rs",
+        "src/FerroUI.Window/lib.rs",
+        "src/FerroUI.Window/popup.rs",
+        "src/FerroUI.Window/raw_handles.rs",
+        "src/FerroUI.Window/window.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIWindow.Root.window_facade_exports_contract",
+        "FerroLean.Src.FerroUIWindow.ModuleFiles.popup_module_contract",
+        "FerroLean.Src.FerroUIWindow.ModuleFiles.raw_handles_module_contract"
+      ],
+      "reason": "Extended standalone ADR-1 Layer 3 ferroui-window facade with native Popup support, platform-neutral raw handle extraction, and Host C ABI integration helpers."
+    },
+    {
+      "unit": "src/FerroUI.Render",
+      "files": [
+        "src/FerroUI.Render/bitmap.rs",
+        "src/FerroUI.Render/canvas.rs",
+        "src/FerroUI.Render/error.rs",
+        "src/FerroUI.Render/geom.rs",
+        "src/FerroUI.Render/lib.rs",
+        "src/FerroUI.Render/paint.rs",
+        "src/FerroUI.Render/renderer.rs",
+        "src/FerroUI.Render/text.rs"
+      ],
+      "laws": [
+        "FerroLean.Src.FerroUIRender.Root.render_facade_exports_contract",
+        "FerroLean.Src.FerroUIRender.ModuleFiles.bitmap_module_contract",
+        "FerroLean.Src.FerroUIRender.ModuleFiles.geom_module_contract",
+        "FerroLean.Src.FerroUIRender.ModuleFiles.text_module_contract"
+      ],
+      "reason": "Extended standalone ADR-1 Layer 3 ferroui-render facade with standalone Bitmap, Geometry, and TextLayoutMetrics/ShapedRun APIs while preserving zero UI crate dependencies."
     }
   ]
 }

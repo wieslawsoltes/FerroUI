@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "unitCount": 48,
   "implementationCount": 19,
-  "totalSourceFiles": 834,
+  "totalSourceFiles": 833,
   "units": [
     {
       "path": "src/Android/FerroUI.Android/platform/input/text",
@@ -31,7 +31,7 @@
     {
       "path": "src/FerroUI.Base/media/text_types",
       "implementation": "coreFormatting",
-      "fileCount": 24,
+      "fileCount": 23,
       "primaryLaw": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart01.media_character_hit_module_contract"
     },
     {

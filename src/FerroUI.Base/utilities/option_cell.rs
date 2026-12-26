@@ -1,122 +1,29 @@
+pub use ferroui_platform_core::utilities::{OptionCell, WeakOptionCellValue};
+
 use crate::type_system::{ObjectType, Ref, WeakRef};
-use std::cell::Cell;
-use std::fmt;
 
-/// A field that holds an optional handle (an `Rc`, an `Arc`, or a value made
-/// of them) and is read by cloning it.
-///
-/// It is what `RefCell<Option<T>>` is used for when every read clones the value
-/// and every write replaces it, without the borrow flag: the cell is as large
-/// as `Option<T>`, eight bytes less than the `RefCell`, which is what an object
-/// with several such fields (a composition visual has eight) is smaller by for
-/// each of them.
-///
-/// A read takes the value out, clones it and puts it back, so the clone of `T`
-/// must not read the cell it is in. A clone that increments reference counts
-/// does not. A write puts the new value in before the old one is dropped, so
-/// what the old value does when it is dropped can read the cell and sees the
-/// new value.
-pub struct OptionCell<T> {
-    value: Cell<Option<T>>,
-}
+impl<T: ObjectType> WeakOptionCellValue for WeakRef<T> {
+    type Strong = Ref<T>;
 
-impl<T> OptionCell<T> {
-    /// A cell that holds nothing.
     #[inline]
-    pub const fn new() -> Self {
-        Self { value: Cell::new(None) }
-    }
-
-    /// Replaces the value. The old value is dropped after the cell holds the
-    /// new one.
-    #[inline]
-    pub fn set(&self, value: Option<T>) {
-        drop(self.value.replace(value));
-    }
-
-    /// Replaces the value and returns the one the cell held.
-    #[inline]
-    pub fn replace(&self, value: Option<T>) -> Option<T> {
-        self.value.replace(value)
-    }
-
-    /// Takes the value out: the cell holds nothing afterwards.
-    #[inline]
-    pub fn take(&self) -> Option<T> {
-        self.value.take()
-    }
-
-    /// Calls `read` with the value, without cloning it. `read` must not read the cell.
-    #[inline]
-    pub fn with<R>(&self, read: impl FnOnce(Option<&T>) -> R) -> R {
-        let value = self.value.take();
-        let result = read(value.as_ref());
-        self.value.set(value);
-        result
-    }
-
-    /// The value where it is, without taking it out.
-    ///
-    /// # Safety
-    /// Nothing writes the cell while the reference is used.
-    #[inline(always)]
-    pub(crate) unsafe fn peek(&self) -> Option<&T> {
-        // SAFETY: the cell is not `Sync`, and the caller keeps writes away.
-        unsafe { (*self.value.as_ptr()).as_ref() }
-    }
-
-    /// Whether the cell holds a value, without cloning it.
-    #[inline]
-    pub fn is_some(&self) -> bool {
-        // SAFETY: the cell is not `Sync`, and nothing runs between taking the pointer and the end
-        // of the read, so nothing writes to the cell while the value is looked at.
-        unsafe { (*self.value.as_ptr()).is_some() }
+    fn upgrade_in_place(&self) -> Option<Ref<T>> {
+        self.upgrade()
     }
 }
 
-impl<T: ObjectType> OptionCell<WeakRef<T>> {
-    /// The object the handle of the cell points to, if the cell holds one and the object is
-    /// alive: what `with` and an upgrade give, without taking the handle out and putting it back.
-    /// The parents of an element are read this way in every walk up a tree.
-    #[inline]
-    pub fn upgrade(&self) -> Option<Ref<T>> {
-        // SAFETY: as in `is_some`. The upgrade of a weak handle reads and writes the counts of
-        // the allocation it points to and runs no code of the object, so it cannot reach the
-        // cell while the handle is looked at.
-        unsafe { (*self.value.as_ptr()).as_ref() }.and_then(WeakRef::upgrade)
-    }
-
+/// Extension trait adding zero-refcount `with_live` access to [`OptionCell<WeakRef<T>>`].
+pub(crate) trait OptionCellWeakExt<T: ObjectType> {
     /// Borrows the live object referenced by the cell without incrementing its strong count.
     ///
     /// # Safety
     /// `f` must be a leaf operation that neither writes this cell nor drops the referenced object.
+    unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R>;
+}
+
+impl<T: ObjectType> OptionCellWeakExt<T> for OptionCell<WeakRef<T>> {
     #[inline(always)]
-    pub(crate) unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
-        unsafe { (*self.value.as_ptr()).as_ref() }.and_then(|weak| unsafe { weak.with_live(f) })
-    }
-}
-
-impl<T: Clone> OptionCell<T> {
-    /// A clone of the value.
-    #[inline]
-    pub fn get(&self) -> Option<T> {
-        let value = self.value.take();
-        let result = value.clone();
-        self.value.set(value);
-        result
-    }
-}
-
-impl<T> Default for OptionCell<T> {
-    #[inline]
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl<T: Clone + fmt::Debug> fmt::Debug for OptionCell<T> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.get().fmt(f)
+    unsafe fn with_live<R>(&self, f: impl FnOnce(&T) -> R) -> Option<R> {
+        unsafe { self.peek() }.and_then(|weak| unsafe { weak.with_live(f) })
     }
 }
 

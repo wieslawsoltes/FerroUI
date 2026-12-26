@@ -241,10 +241,10 @@
     },
     {
       "id": "src.ferro_ui_base.exponential_ease_in_out_endpoint_guards",
-      "file": "src/FerroUI.Base/animation/easings/exponential_ease_in_out.rs",
+      "file": "src/FerroUI.Compositor/easings/exponential_ease_in_out.rs",
       "pattern": "if p <= 0\\.0 \\{\\s*return 0\\.0;\\s*\\}\\s*if p >= 1\\.0 \\{\\s*return 1\\.0;\\s*\\}",
       "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.Animation.exponential_ease_in_out_unguarded_endpoints_violated"
+      "law": "FerroLean.Src.FerroUICompositor.Easings.exponential_ease_in_out_unguarded_endpoints_violated"
     },
     {
       "id": "src.ferro_ui_base.gradient_brush_animator_empty_stops_guard",
@@ -18269,110 +18269,110 @@
     },
     {
       "id": "src.ferro_ui_base.animation_easings_back_ease_in_back_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/back_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_back_ease_in_back_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/back_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_back_ease_in_module_contract",
       "pattern": "pub\\ struct\\ BackEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_back_ease_in_out_back_ease_in_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/back_ease_in_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_back_ease_in_out_back_ease_in_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/back_ease_in_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_back_ease_in_out_module_contract",
       "pattern": "pub\\ struct\\ BackEaseInOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_back_ease_out_back_ease_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/back_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_back_ease_out_back_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/back_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_back_ease_out_module_contract",
       "pattern": "pub\\ struct\\ BackEaseOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_bounce_ease_in_bounce_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/bounce_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_bounce_ease_in_bounce_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/bounce_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_bounce_ease_in_module_contract",
       "pattern": "pub\\ struct\\ BounceEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_bounce_ease_in_out_bounce_ease_in_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/bounce_ease_in_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_bounce_ease_in_out_bounce_ease_in_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/bounce_ease_in_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_bounce_ease_in_out_module_contract",
       "pattern": "pub\\ struct\\ BounceEaseInOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_bounce_ease_out_bounce_ease_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/bounce_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_bounce_ease_out_bounce_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/bounce_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_bounce_ease_out_module_contract",
       "pattern": "pub\\ struct\\ BounceEaseOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_circular_ease_in_circular_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/circular_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_circular_ease_in_circular_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/circular_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_circular_ease_in_module_contract",
       "pattern": "pub\\ struct\\ CircularEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_circular_ease_in_out_circular_ease_in_out_type_contrac",
-      "file": "src/FerroUI.Base/animation/easings/circular_ease_in_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_circular_ease_in_out_circular_ease_in_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/circular_ease_in_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_circular_ease_in_out_module_contract",
       "pattern": "pub\\ struct\\ CircularEaseInOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_circular_ease_out_circular_ease_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/circular_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_circular_ease_out_circular_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/circular_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_circular_ease_out_module_contract",
       "pattern": "pub\\ struct\\ CircularEaseOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_cubic_ease_in_cubic_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/cubic_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_cubic_ease_in_cubic_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/cubic_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_cubic_ease_in_module_contract",
       "pattern": "pub\\ struct\\ CubicEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_cubic_ease_in_out_cubic_ease_in_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/cubic_ease_in_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_cubic_ease_in_out_cubic_ease_in_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/cubic_ease_in_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_cubic_ease_in_out_module_contract",
       "pattern": "pub\\ struct\\ CubicEaseInOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_cubic_ease_out_cubic_ease_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/cubic_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_cubic_ease_out_cubic_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/cubic_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_cubic_ease_out_module_contract",
       "pattern": "pub\\ struct\\ CubicEaseOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_easing_easing_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/easing.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_easings_easing_easing_type_contract",
+      "file": "src/FerroUI.Compositor/easings/easing.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_easing_module_contract",
       "pattern": "pub\\ struct\\ Easing\\(Rc<dyn\\ IEasing>\\);"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_elastic_ease_in_elastic_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/elastic_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_elastic_ease_in_elastic_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/elastic_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_elastic_ease_in_module_contract",
       "pattern": "pub\\ struct\\ ElasticEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_elastic_ease_in_out_elastic_ease_in_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/elastic_ease_in_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_elastic_ease_in_out_elastic_ease_in_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/elastic_ease_in_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_elastic_ease_in_out_module_contract",
       "pattern": "pub\\ struct\\ ElasticEaseInOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_elastic_ease_out_elastic_ease_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/elastic_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_elastic_ease_out_elastic_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/elastic_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_elastic_ease_out_module_contract",
       "pattern": "pub\\ struct\\ ElasticEaseOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_exponential_ease_in_exponential_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/exponential_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_exponential_ease_in_exponential_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/exponential_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_exponential_ease_in_module_contract",
       "pattern": "pub\\ struct\\ ExponentialEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_exponential_ease_out_exponential_ease_out_type_contrac",
-      "file": "src/FerroUI.Base/animation/easings/exponential_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_exponential_ease_out_exponential_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/exponential_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_exponential_ease_out_module_contract",
       "pattern": "pub\\ struct\\ ExponentialEaseOut;"
     },
     {
@@ -18383,80 +18383,80 @@
     },
     {
       "id": "src.ferro_ui_base.animation_easings_linear_easing_linear_easing_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/linear_easing.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_linear_easing_linear_easing_type_contract",
+      "file": "src/FerroUI.Compositor/easings/linear_easing.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_linear_easing_module_contract",
       "pattern": "pub\\ struct\\ LinearEasing;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_mod_module_exports_contract",
       "file": "src/FerroUI.Base/animation/easings/mod.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_mod_module_exports_contract",
-      "pattern": "mod\\ easing;"
+      "pattern": "pub use spline_easing::SplineEasing;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_quadratic_ease_in_quadratic_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/quadratic_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_quadratic_ease_in_quadratic_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/quadratic_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_quadratic_ease_in_module_contract",
       "pattern": "pub\\ struct\\ QuadraticEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_quadratic_ease_out_quadratic_ease_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/quadratic_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_quadratic_ease_out_quadratic_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/quadratic_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_quadratic_ease_out_module_contract",
       "pattern": "pub\\ struct\\ QuadraticEaseOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_quartic_ease_in_quartic_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/quartic_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_quartic_ease_in_quartic_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/quartic_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_quartic_ease_in_module_contract",
       "pattern": "pub\\ struct\\ QuarticEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_quartic_ease_in_out_quartic_ease_in_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/quartic_ease_in_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_quartic_ease_in_out_quartic_ease_in_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/quartic_ease_in_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_quartic_ease_in_out_module_contract",
       "pattern": "pub\\ struct\\ QuarticEaseInOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_quartic_ease_out_quartic_ease_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/quartic_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_quartic_ease_out_quartic_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/quartic_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_quartic_ease_out_module_contract",
       "pattern": "pub\\ struct\\ QuarticEaseOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_quintic_ease_in_quintic_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/quintic_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_quintic_ease_in_quintic_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/quintic_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_quintic_ease_in_module_contract",
       "pattern": "pub\\ struct\\ QuinticEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_quintic_ease_in_out_quintic_ease_in_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/quintic_ease_in_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_quintic_ease_in_out_quintic_ease_in_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/quintic_ease_in_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.easings_quintic_ease_in_out_module_contract",
       "pattern": "pub\\ struct\\ QuinticEaseInOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_quintic_ease_out_quintic_ease_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/quintic_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_quintic_ease_out_quintic_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/quintic_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.easings_quintic_ease_out_module_contract",
       "pattern": "pub\\ struct\\ QuinticEaseOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_sine_ease_in_sine_ease_in_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/sine_ease_in.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_sine_ease_in_sine_ease_in_type_contract",
+      "file": "src/FerroUI.Compositor/easings/sine_ease_in.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.easings_sine_ease_in_module_contract",
       "pattern": "pub\\ struct\\ SineEaseIn;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_sine_ease_in_out_sine_ease_in_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/sine_ease_in_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_sine_ease_in_out_sine_ease_in_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/sine_ease_in_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.easings_sine_ease_in_out_module_contract",
       "pattern": "pub\\ struct\\ SineEaseInOut;"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_sine_ease_out_sine_ease_out_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/sine_ease_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_sine_ease_out_sine_ease_out_type_contract",
+      "file": "src/FerroUI.Compositor/easings/sine_ease_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.easings_sine_ease_out_module_contract",
       "pattern": "pub\\ struct\\ SineEaseOut;"
     },
     {
@@ -18467,8 +18467,8 @@
     },
     {
       "id": "src.ferro_ui_base.animation_easings_spring_easing_spring_easing_type_contract",
-      "file": "src/FerroUI.Base/animation/easings/spring_easing.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart03.animation_easings_spring_easing_spring_easing_type_contract",
+      "file": "src/FerroUI.Compositor/easings/spring_easing.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.easings_spring_easing_module_contract",
       "pattern": "pub\\ struct\\ SpringEasing\\ \\{"
     },
     {
@@ -18587,8 +18587,8 @@
     },
     {
       "id": "src.ferro_ui_base.animation_spring_spring_type_contract",
-      "file": "src/FerroUI.Base/animation/spring.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart04.animation_spring_spring_type_contract",
+      "file": "src/FerroUI.Compositor/easings/spring.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.easings_spring_module_contract",
       "pattern": "pub\\ struct\\ Spring\\ \\{"
     },
     {
@@ -18737,15 +18737,15 @@
     },
     {
       "id": "src.ferro_ui_base.animation_utils_easing_utils_easing_utils_type_contract",
-      "file": "src/FerroUI.Base/animation/utils/easing_utils.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_utils_easing_utils_easing_utils_type_contract",
-      "pattern": "pub\\(crate\\)\\ struct\\ EasingUtils;"
+      "file": "src/FerroUI.Platform.Core/animation/easing_utils.rs",
+      "law": "FerroLean.Src.FerroUIPlatformCore.AnimationMath.bounce_ease_exact_c0_continuity_and_endpoints",
+      "pattern": "pub struct EasingUtils;"
     },
     {
       "id": "src.ferro_ui_base.animation_utils_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/animation/utils/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart05.animation_utils_mod_module_exports_contract",
-      "pattern": "mod\\ bounce_ease_utils;"
+      "file": "src/FerroUI.Platform.Core/animation/mod.rs",
+      "law": "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart03.animation_mod_module_contract",
+      "pattern": "mod easing_utils;"
     },
     {
       "id": "src.ferro_ui_base.collections_ferro_dictionary_buffer_capacity_and_subslice_safe",
@@ -20683,7 +20683,7 @@
       "id": "src.ferro_ui_base.media_acrylic_brush_acrylic_brush_background_source_discriminants_valid",
       "file": "src/FerroUI.Base/media/acrylic_brush.rs",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart01.media_acrylic_brush_acrylic_brush_background_source_discriminants_valid",
-      "pattern": "pub\\ enum\\ AcrylicBrushBackgroundSource\\ \\{"
+      "pattern": "AcrylicBrushBackgroundSource"
     },
     {
       "id": "src.ferro_ui_base.media_alignment_x_alignment_x_discriminants_valid",
@@ -21713,8 +21713,8 @@
     },
     {
       "id": "src.ferro_ui_base.media_immediate_drawing_context_pushed_state_type_discriminants_valid",
-      "file": "src/FerroUI.Base/media/immediate_drawing_context.rs",
-      "law": "FerroLean.Src.FerroUIBase.MediaFilesPart05.media_immediate_drawing_context_pushed_state_type_discriminants_valid",
+      "file": "src/FerroUI.Rendering.Contracts/media/immediate_drawing_context.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.media_immediate_drawing_context_module_contract",
       "pattern": "enum\\ PushedStateType\\ \\{"
     },
     {
@@ -22783,7 +22783,7 @@
       "id": "src.ferro_ui_base.media_xaml_composition_brush_base_property_slot_precedence",
       "file": "src/FerroUI.Base/media/xaml_composition_brush_base.rs",
       "law": "FerroLean.Src.FerroUIBase.MediaFilesPart12.media_xaml_composition_brush_base_property_slot_precedence",
-      "pattern": "pub\\(crate\\)\\ struct\\ XamlBrushChanges\\ \\{"
+      "pattern": "struct XamlBrushState \\{"
     },
     {
       "id": "src.ferro_ui_base.media_xaml_light_lifecycle_close_fail_closed",
@@ -23671,338 +23671,338 @@
     {
       "id": "src.ferro_ui_base.rendering_composition_alpha_mask_bounded_clamp_order_safe",
       "file": "src/FerroUI.Base/rendering/composition/alpha_mask.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_alpha_mask_bounded_clamp_order_safe",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_composition_alpha_mask_bounded_clamp_order_safe",
       "pattern": "\\(\\(width\\ \\*\\ adjusted\\)\\ as\\ i32\\)\\.clamp\\(1,\\ ALPHA_MASK_MAX_SIZE\\ as\\ i32\\),"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_animation_controlle_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/animation_controller.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_animation_controlle_type_contract",
+      "file": "src/FerroUI.Compositor/animations/animation_controller.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_animation_controller_module_contract",
       "pattern": "pub\\ enum\\ AnimationControllerProgressBehavior\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_animation_instance_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/animation_instance_base.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_animation_instance_type_contract",
+      "file": "src/FerroUI.Compositor/animations/animation_instance_base.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_animation_instance_base_module_contract",
       "pattern": "pub\\ struct\\ AnimationInstanceBase\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_composition_animati_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/composition_animation.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_composition_animati_type_contract",
+      "file": "src/FerroUI.Compositor/animations/composition_animation.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_composition_animation_module_contract",
       "pattern": "pub\\(crate\\)\\ fn\\ new\\(compositor:\\ \\&Rc<Compositor>\\)\\ \\->\\ Self\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_composition_animati_type_contract_2",
-      "file": "src/FerroUI.Base/rendering/composition/animations/composition_animation_group.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_composition_animati_type_contract_2",
+      "file": "src/FerroUI.Compositor/animations/composition_animation_group.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_composition_animation_group_module_contract",
       "pattern": "pub\\ struct\\ CompositionAnimationGroup\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_composition_easing_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/composition_easing_function.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_composition_easing_type_contract",
+      "file": "src/FerroUI.Compositor/animations/composition_easing_function.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_composition_easing_function_module_contract",
       "pattern": "pub\\ enum\\ CompositionEasingFunctionMode\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_expression_animatio_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/expression_animation.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_expression_animatio_type_contract",
+      "file": "src/FerroUI.Compositor/animations/expression_animation.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_expression_animation_module_contract",
       "pattern": "pub\\ struct\\ ExpressionAnimation\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_expression_animatio_type_contract_2",
-      "file": "src/FerroUI.Base/rendering/composition/animations/expression_animation_instance.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_expression_animatio_type_contract_2",
+      "file": "src/FerroUI.Compositor/animations/expression_animation_instance.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_expression_animation_instance_module_contract",
       "pattern": "pub\\ struct\\ ExpressionAnimationInstance\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_i_animation_instanc_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/i_animation_instance.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_i_animation_instanc_type_contract",
+      "file": "src/FerroUI.Compositor/animations/i_animation_instance.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_i_animation_instance_module_contract",
       "pattern": "fn\\ target_object\\(\\&self\\)\\ \\->\\ ServerObjectId;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_i_composition_anima_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/i_composition_animation_base.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_i_composition_anima_type_contract",
+      "file": "src/FerroUI.Compositor/animations/i_composition_animation_base.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_i_composition_animation_base_module_contract",
       "pattern": "pub\\ trait\\ ICompositionAnimationBase:\\ 'static\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_implicit_animation_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/implicit_animation_collection.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_implicit_animation_type_contract",
+      "file": "src/FerroUI.Compositor/animations/implicit_animation_collection.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_implicit_animation_collection_module_contract",
       "pattern": "for\\ \\(offset,\\ item\\)\\ in\\ inner\\.iter\\(\\)\\.enumerate\\(\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_interpolators_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/animations/interpolators.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_interpolators_discriminants_valid",
+      "file": "src/FerroUI.Compositor/animations/interpolators.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_interpolators_module_contract",
       "pattern": "pub\\ enum\\ CompositionColorSpace\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_key_frame_animation_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/key_frame_animation.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_key_frame_animation_type_contract",
+      "file": "src/FerroUI.Compositor/animations/key_frame_animation.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_key_frame_animation_module_contract",
       "pattern": "pub\\ enum\\ AnimationDelayBehavior\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_key_frame_animation_type_contract_2",
-      "file": "src/FerroUI.Base/rendering/composition/animations/key_frame_animation_instance.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_key_frame_animation_type_contract_2",
+      "file": "src/FerroUI.Compositor/animations/key_frame_animation_instance.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_key_frame_animation_instance_module_contract",
       "pattern": "pub\\ struct\\ KeyFrameAnimationInstance<T:\\ ExpressionVariantValue>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_key_frames_key_frames_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/key_frames.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_key_frames_key_frames_type_contract",
+      "file": "src/FerroUI.Compositor/animations/key_frames.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_key_frames_module_contract",
       "pattern": "pub\\ struct\\ KeyFrames<T>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/animations/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_mod_module_exports_contract",
+      "file": "src/FerroUI.Compositor/animations/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_mod_module_contract",
       "pattern": "mod\\ animation_controller;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_natural_motion_animation_f32_const_boun",
-      "file": "src/FerroUI.Base/rendering/composition/animations/natural_motion_animation.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_natural_motion_animation_f32_const_bound",
+      "file": "src/FerroUI.Compositor/animations/natural_motion_animation.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_natural_motion_animation_module_contract",
       "pattern": "pub\\ const\\ DEFAULT_SPRING_DAMPING_RATIO:\\ f32\\ =\\ 1\\.0;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_natural_motion_anim_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/animations/natural_motion_animation_instance.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_natural_motion_anim_discriminants_valid",
+      "file": "src/FerroUI.Compositor/animations/natural_motion_animation_instance.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_natural_motion_animation_instance_module_contract",
       "pattern": "fn\\ ticks\\(d:\\ Duration\\)\\ \\->\\ i64\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_property_set_snapsh_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/animations/property_set_snapshot.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_property_set_snapsh_discriminants_valid",
+      "file": "src/FerroUI.Compositor/animations/property_set_snapshot.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_property_set_snapshot_module_contract",
       "pattern": "pub\\ enum\\ PropertySetSnapshotObject\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_animations_subchannel_animatio_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/animations/subchannel_animation_instance.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_animations_subchannel_animatio_discriminants_valid",
+      "file": "src/FerroUI.Compositor/animations/subchannel_animation_instance.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.animations_subchannel_animation_instance_module_contract",
       "pattern": "pub\\(crate\\)\\ fn\\ parse_subchannel\\(property_name:\\ \\&str\\)\\ \\->\\ Option<\\(\\&str,\\ Vec<usize>\\)>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_composition_brush_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/composition_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_brushes_composition_brush_discriminants_valid",
+      "file": "src/FerroUI.Compositor/brushes/composition_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_composition_brush_module_contract",
       "pattern": "pub\\(crate\\)\\ enum\\ CompositionBrushKind\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_composition_effect_brush_color_premul8_bou",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/composition_effect_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_brushes_composition_effect_brush_color_premul8_bounds",
+      "file": "src/FerroUI.Compositor/brushes/composition_effect_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_composition_effect_brush_module_contract",
       "pattern": "EffectPropertyValue::Color\\(value\\)\\ =>\\ properties\\.insert_color\\(key,\\ value\\),"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_composition_gradient_w_buffer_capacity_and",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/composition_gradient_winui.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_brushes_composition_gradient_w_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/brushes/composition_gradient_winui.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_composition_gradient_winui_module_contract",
       "pattern": "fn\\ unit_of\\(mode:\\ CompositionMappingMode\\)\\ \\->\\ RelativeUnit\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_composition_nine_grid_buffer_capacity_and",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/composition_nine_grid_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_brushes_composition_nine_grid_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/brushes/composition_nine_grid_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_composition_nine_grid_brush_module_contract",
       "pattern": "fn\\ deref\\(\\&self\\)\\ \\->\\ \\&Rc<CompositionBrush>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_brushes_mod_module_exports_contract",
+      "file": "src/FerroUI.Compositor/brushes/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_mod_module_contract",
       "pattern": "mod\\ composition_brush;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_server_composition_bru_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/server_composition_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_brushes_server_composition_bru_discriminants_valid",
+      "file": "src/FerroUI.Compositor/brushes/server_composition_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_server_composition_brush_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_server_composition_eff_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/server_composition_effect_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart01.rendering_composition_brushes_server_composition_eff_discriminants_valid",
+      "file": "src/FerroUI.Compositor/brushes/server_composition_effect_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_server_composition_effect_brush_module_contract",
       "pattern": "enum\\ LayerPhase\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_server_composition_nin_lifecycle_close_fai",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/server_composition_nine_grid_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_brushes_server_composition_nin_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/brushes/server_composition_nine_grid_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_server_composition_nine_grid_brush_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_server_composition_sur_lifecycle_close_fai",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/server_composition_surface_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_brushes_server_composition_sur_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/brushes/server_composition_surface_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_server_composition_surface_brush_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_server_simple_content_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/server_simple_content_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_brushes_server_simple_content_type_contract",
+      "file": "src/FerroUI.Compositor/brushes/server_simple_content_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_server_simple_content_brush_module_contract",
       "pattern": "if\\ content\\.render_data\\.is_disposed\\(\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_server_simple_image_br_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/server_simple_image_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_brushes_server_simple_image_br_type_contract",
+      "file": "src/FerroUI.Compositor/brushes/server_simple_image_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_server_simple_image_brush_module_contract",
       "pattern": "struct\\ ServerImageBrushSource\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_brushes_server_xaml_compositio_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/brushes/server_xaml_composition_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_brushes_server_xaml_compositio_type_contract",
+      "file": "src/FerroUI.Compositor/brushes/server_xaml_composition_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.brushes_server_xaml_composition_brush_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_compositing_renderer_visual_set_discriminants_vali",
       "file": "src/FerroUI.Base/rendering/composition/compositing_renderer.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_compositing_renderer_visual_set_discriminants_valid",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_composition_compositing_renderer_visual_set_discriminants_valid",
       "pattern": "enum\\ VisualSet\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_batch_bounded_clamp_order_safe",
-      "file": "src/FerroUI.Base/rendering/composition/composition_batch.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_batch_bounded_clamp_order_safe",
+      "file": "src/FerroUI.Compositor/composition_batch.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.composition_batch_module_contract",
       "pattern": "state\\.infinite\\ =\\ state\\.infinite\\.saturating_sub\\(1\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_cache_mode_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/composition_cache_mode.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_cache_mode_type_contract",
+      "file": "src/FerroUI.Compositor/composition_cache_mode.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.composition_cache_mode_module_contract",
       "pattern": "pub\\ struct\\ CompositionBitmapCache\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_clip_composition_clip_kind_discriminan",
-      "file": "src/FerroUI.Base/rendering/composition/composition_clip.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_clip_composition_clip_kind_discriminants_valid",
+      "file": "src/FerroUI.Compositor/composition_clip.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.composition_clip_module_contract",
       "pattern": "pub\\(crate\\)\\ enum\\ CompositionClipKind\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_custom_visual_custom_visual_data_type",
-      "file": "src/FerroUI.Base/rendering/composition/composition_custom_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_custom_visual_custom_visual_data_type_contract",
+      "file": "src/FerroUI.Compositor/composition_custom_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.composition_custom_visual_module_contract",
       "pattern": "pub\\(crate\\)\\ struct\\ CustomVisualData\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_custom_visual_hand_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/composition_custom_visual_handler.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_custom_visual_hand_type_contract",
+      "file": "src/FerroUI.Compositor/composition_custom_visual_handler.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart01.composition_custom_visual_handler_module_contract",
       "pattern": "impl\\ Drop\\ for\\ Reset<'_>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_draw_item_bitflags_pairwise_disjoint",
-      "file": "src/FerroUI.Base/rendering/composition/composition_draw_item.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_draw_item_bitflags_pairwise_disjoint",
+      "file": "src/FerroUI.Compositor/composition_draw_item.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_draw_item_module_contract",
       "pattern": "const\\ FRESH:\\ u8\\ =\\ 0x40;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_draw_list_visual_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/composition_draw_list_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_draw_list_visual_type_contract",
+      "file": "src/FerroUI.Compositor/composition_draw_list_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_draw_list_visual_module_contract",
       "pattern": "pub\\ trait\\ ICompositionDrawListVisualExtension:\\ 'static\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_drawing_surface_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/composition_drawing_surface.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_drawing_surface_type_contract",
+      "file": "src/FerroUI.Compositor/composition_drawing_surface.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_drawing_surface_module_contract",
       "pattern": "pub\\ struct\\ CompositionDrawingSurface\\(Rc<CompositionSurface>\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_experimental_acryl_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/composition_experimental_acrylic_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_experimental_acryl_type_contract",
+      "file": "src/FerroUI.Compositor/composition_experimental_acrylic_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_experimental_acrylic_visual_module_contract",
       "pattern": "pub\\ struct\\ CompositionExperimentalAcrylicVisual\\(CompositionDrawListVisual\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_geometry_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/composition_geometry.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_geometry_discriminants_valid",
+      "file": "src/FerroUI.Compositor/composition_geometry.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_geometry_module_contract",
       "pattern": "pub\\(crate\\)\\ enum\\ CompositionGeometryKind\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_gradient_stop_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/composition_gradient_stop.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_gradient_stop_discriminants_valid",
+      "file": "src/FerroUI.Compositor/composition_gradient_stop.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_gradient_stop_module_contract",
       "pattern": "fn\\ create\\(compositor:\\ \\&Rc<Compositor>\\)\\ \\->\\ Rc<CompositionGradientStop>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_interop_import_handle_discriminants_va",
-      "file": "src/FerroUI.Base/rendering/composition/composition_interop.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_interop_import_handle_discriminants_valid",
+      "file": "src/FerroUI.Compositor/composition_interop.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_interop_module_contract",
       "pattern": "enum\\ ImportHandle\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_light_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/composition_light.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_light_discriminants_valid",
+      "file": "src/FerroUI.Compositor/composition_light.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_light_module_contract",
       "pattern": "pub\\(crate\\)\\ enum\\ CompositionLightKind\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_object_lifecycle_close_fail_closed",
-      "file": "src/FerroUI.Base/rendering/composition/composition_object.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_object_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/composition_object.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_object_module_contract",
       "pattern": "is_disposed:\\ Cell<bool>,"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_object_impls_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/composition_object_impls.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_object_impls_module_exports_contract",
+      "file": "src/FerroUI.Compositor/composition_object_impls.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_object_impls_module_contract",
       "pattern": "fn\\ register_for_serialization\\(\\&self\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_options_composition_options_type_contr",
-      "file": "src/FerroUI.Base/rendering/composition/composition_options.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_options_composition_options_type_contract",
+      "file": "src/FerroUI.Compositor/composition_options.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_options_module_contract",
       "pattern": "pub\\ struct\\ CompositionOptions\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_property_set_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/composition_property_set.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_property_set_type_contract",
+      "file": "src/FerroUI.Compositor/composition_property_set.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_property_set_module_contract",
       "pattern": "pub\\ enum\\ CompositionGetValueStatus\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_shape_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/composition_shape.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_shape_discriminants_valid",
+      "file": "src/FerroUI.Compositor/composition_shape.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_shape_module_contract",
       "pattern": "pub\\ enum\\ CompositionStrokeCap\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_shape_factories_module_exports_contrac",
-      "file": "src/FerroUI.Base/rendering/composition/composition_shape_factories.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_shape_factories_module_exports_contract",
+      "file": "src/FerroUI.Compositor/composition_shape_factories.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_shape_factories_module_contract",
       "pattern": "pub\\ fn\\ create_shape_visual\\(\\&self\\)\\ \\->\\ ShapeVisual\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_solid_color_visual_color_premul8_bound",
-      "file": "src/FerroUI.Base/rendering/composition/composition_solid_color_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_solid_color_visual_color_premul8_bounds",
+      "file": "src/FerroUI.Compositor/composition_solid_color_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_solid_color_visual_module_contract",
       "pattern": "impl\\ CompositionSolidColorVisualHooks\\ for\\ CompositionVisual\\ \\{\\}"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_surface_lifecycle_close_fail_closed",
-      "file": "src/FerroUI.Base/rendering/composition/composition_surface.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart02.rendering_composition_composition_surface_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/composition_surface.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_surface_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_surface_visual_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/composition_surface_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_composition_surface_visual_type_contract",
+      "file": "src/FerroUI.Compositor/composition_surface_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_surface_visual_module_contract",
       "pattern": "pub\\ struct\\ CompositionSurfaceVisual\\(Rc<CompositionVisual>\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_target_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/composition_target.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_composition_target_type_contract",
-      "pattern": "pub\\(crate\\)\\ enum\\ CompositionHitTarget\\ \\{"
+      "file": "src/FerroUI.Compositor/composition_target.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_target_module_contract",
+      "pattern": "pub enum CompositionHitTarget \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_transparency_level_discriminants_valid",
@@ -24012,201 +24012,201 @@
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_view_box_lifecycle_close_fail_closed",
-      "file": "src/FerroUI.Base/rendering/composition/composition_view_box.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_composition_view_box_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/composition_view_box.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_view_box_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_visual_surface_lifecycle_close_fail_cl",
-      "file": "src/FerroUI.Base/rendering/composition/composition_visual_surface.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_composition_visual_surface_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/composition_visual_surface.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_visual_surface_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_visual_winui_buffer_capacity_and_subsl",
-      "file": "src/FerroUI.Base/rendering/composition/composition_visual_winui.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_composition_visual_winui_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/composition_visual_winui.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_visual_winui_module_contract",
       "pattern": "pub\\ fn\\ rotation_angle_in_degrees\\(\\&self\\)\\ \\->\\ f32\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_winui_enums_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/composition_winui_enums.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_composition_winui_enums_discriminants_valid",
+      "file": "src/FerroUI.Compositor/composition_winui_enums.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_winui_enums_module_contract",
       "pattern": "pub\\ enum\\ CompositionBorderMode\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_winui_factories_color_premul8_bounds",
-      "file": "src/FerroUI.Base/rendering/composition/composition_winui_factories.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_composition_winui_factories_color_premul8_bounds",
+      "file": "src/FerroUI.Compositor/composition_winui_factories.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_winui_factories_module_contract",
       "pattern": "impl\\ Compositor\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_composition_winui_layer_factor_buffer_capacity_and",
-      "file": "src/FerroUI.Base/rendering/composition/composition_winui_layer_factories.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_composition_winui_layer_factor_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/composition_winui_layer_factories.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.composition_winui_layer_factories_module_contract",
       "pattern": "pub\\ fn\\ create_layer_visual\\(\\&self\\)\\ \\->\\ LayerVisual\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_compositor_bounded_clamp_order_safe",
-      "file": "src/FerroUI.Base/rendering/composition/compositor.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_compositor_bounded_clamp_order_safe",
+      "file": "src/FerroUI.Compositor/compositor.rs",
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.compositor_host_clock_locator_precedence",
       "pattern": "match\\ index\\[obj\\.index\\(\\)\\]\\.checked_sub\\(1\\)\\.and_then\\(\\|position\\|\\ list\\.get_mut\\(position\\ as\\ usize\\)\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_compositor_factories_buffer_capacity_and_subslice",
-      "file": "src/FerroUI.Base/rendering/composition/compositor_factories.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_compositor_factories_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/compositor_factories.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.compositor_factories_module_contract",
       "pattern": "pub\\ fn\\ create_gradient_stop_with\\(\\&self,\\ offset:\\ f64,\\ color:\\ Color\\)\\ \\->\\ Rc<CompositionGradientStop>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_container_visual_buffer_capacity_and_subslice_safe",
-      "file": "src/FerroUI.Base/rendering/composition/container_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_container_visual_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/container_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.container_visual_module_contract",
       "pattern": "let\\ mut\\ candidates:\\ Vec<\\(Rc<CompositionVisual>,\\ i32\\)>\\ =\\ Vec::with_capacity\\(ORDER_BUCKET_SIZE\\ as\\ usize\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_composition_painted_br_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/composition_painted_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_composition_painted_br_type_contract",
-      "pattern": "pub\\(crate\\)\\ enum\\ PaintedShape<'a>\\ \\{"
+      "file": "src/FerroUI.Compositor/drawing/composition_painted_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_composition_painted_brush_module_contract",
+      "pattern": "pub enum PaintedShape<'a> \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_composition_render_dat_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/composition_render_data.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_composition_render_dat_type_contract",
+      "file": "src/FerroUI.Compositor/drawing/composition_render_data.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_composition_render_data_module_contract",
       "pattern": "pub\\ struct\\ CompositionRenderData\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_composition_render_dat_type_contract_2",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/composition_render_data_scene_brush_content.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_composition_render_dat_type_contract_2",
+      "file": "src/FerroUI.Compositor/drawing/composition_render_data_scene_brush_content.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_composition_render_data_scene_brush_content_module_contract",
       "pattern": "pub\\ struct\\ CompositionRenderDataSceneBrushContentProperties\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_compositor_resource_he_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/compositor_resource_helpers.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_compositor_resource_he_type_contract",
+      "file": "src/FerroUI.Compositor/drawing/compositor_resource_helpers.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_compositor_resource_helpers_module_contract",
       "pattern": "pub\\ struct\\ CompositorRefCountableResource\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_i_composition_render_r_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/i_composition_render_resource.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_i_composition_render_r_type_contract",
+      "file": "src/FerroUI.Compositor/drawing/i_composition_render_resource.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_i_composition_render_resource_module_contract",
       "pattern": "pub\\ trait\\ ICompositionRenderResource\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_i_render_data_geometry_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/i_render_data_geometry.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_i_render_data_geometry_type_contract",
+      "file": "src/FerroUI.Compositor/drawing/i_render_data_geometry.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_i_render_data_geometry_module_contract",
       "pattern": "pub\\ trait\\ IRenderDataGeometry:\\ 'static\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_i_render_data_visitor_rect_extents_nonneg",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/i_render_data_visitor.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_i_render_data_visitor_rect_extents_nonneg",
+      "file": "src/FerroUI.Compositor/drawing/i_render_data_visitor.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_i_render_data_visitor_module_contract",
       "pattern": "pub\\ trait\\ IRenderDataVisitor\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_immediate_render_data_invariants",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/immediate_render_data_scene_brush_content.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_immediate_render_data_invariants",
+      "file": "src/FerroUI.Compositor/drawing/immediate_render_data_scene_brush_content.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_immediate_render_data_scene_brush_content_module_contract",
       "pattern": "pub\\ struct\\ ImmediateRenderDataSceneBrushContent\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_mod_module_exports_contract",
+      "file": "src/FerroUI.Compositor/drawing/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_mod_module_contract",
       "pattern": "mod\\ composition_painted_brush;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_drawing_co_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_drawing_context.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_render_data_drawing_co_discriminants_valid",
+      "file": "src/FerroUI.Compositor/drawing/render_data_drawing_context.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_render_data_drawing_context_module_contract",
       "pattern": "pub\\(crate\\)\\ enum\\ RecordedResource\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_opcode_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_opcode.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_render_data_opcode_discriminants_valid",
+      "file": "src/FerroUI.Compositor/drawing/render_data_opcode.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart02.drawing_render_data_opcode_module_contract",
       "pattern": "pub\\ enum\\ RenderDataOpcode\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_payloads_rect_extents_nonneg",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_payloads.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_render_data_payloads_rect_extents_nonneg",
+      "file": "src/FerroUI.Compositor/drawing/render_data_payloads.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_render_data_payloads_module_contract",
       "pattern": "pub\\ trait\\ IRenderDataPayload:\\ BatchValue\\ \\+\\ Copy\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_reader_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_reader.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_render_data_reader_discriminants_valid",
+      "file": "src/FerroUI.Compositor/drawing/render_data_reader.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_render_data_reader_module_contract",
       "pattern": "pub\\ fn\\ new\\(buffer:\\ \\&'a\\ \\[u8\\]\\)\\ \\->\\ Self\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_resources_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_resources.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_render_data_resources_discriminants_valid",
+      "file": "src/FerroUI.Compositor/drawing/render_data_resources.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_render_data_resources_module_contract",
       "pattern": "pub\\ enum\\ RenderDataResource\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.bitmap_resource_dedup_counter_ptr",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_resources.rs",
+      "file": "src/FerroUI.Compositor/drawing/render_data_resources.rs",
       "law": "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart02.threading_dispatcher_priority_queue_module_contract",
       "pattern": "v\\.counter_ptr\\(\\)",
       "note": "RenderDataResource::Bitmap keys on RefCounted::counter_ptr() so identical bitmaps deduplicate within RenderDataStream and preserve RecordedDrawing::Same."
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_stream_buffer_capacity_and_sub",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_stream.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_render_data_stream_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/drawing/render_data_stream.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_render_data_stream_module_contract",
       "pattern": "stream\\.writer\\.reserve_exact_in_arena\\(opcodes\\.len\\(\\)\\)\\.copy_from_slice\\(opcodes\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_stream_bounds_rect_extents_non",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_stream_bounds.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart03.rendering_composition_drawing_render_data_stream_bounds_rect_extents_nonneg",
+      "file": "src/FerroUI.Compositor/drawing/render_data_stream_bounds.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_render_data_stream_bounds_module_contract",
       "pattern": "pub\\ struct\\ BoundsScope\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_stream_rep_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_stream_replay.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_drawing_render_data_stream_rep_discriminants_valid",
+      "file": "src/FerroUI.Compositor/drawing/render_data_stream_replay.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_render_data_stream_replay_module_contract",
       "pattern": "enum\\ ReplayScopeKind\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_render_data_writer_buffer_capacity_and_sub",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/render_data_writer.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_drawing_render_data_writer_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/drawing/render_data_writer.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_render_data_writer_module_contract",
       "pattern": "let\\ buffer\\ =\\ self\\.ensure_mutable_heap\\(\\);\\s*buffer\\.resize\\(start\\ \\+\\ size,\\ 0\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_server_composition_ren_lifecycle_close_fai",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/server_composition_render_data.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_drawing_server_composition_ren_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/drawing/server_composition_render_data.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_server_composition_render_data_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_server_composition_sim_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/server_composition_simple_pen.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_drawing_server_composition_sim_type_contract",
+      "file": "src/FerroUI.Compositor/drawing/server_composition_simple_pen.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_server_composition_simple_pen_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drawing_server_resource_helper_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/drawing/server_resource_helper_extensions.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_drawing_server_resource_helper_type_contract",
-      "pattern": "struct\\ ClientGeometry\\(Ref<Geometry>\\);"
+      "file": "src/FerroUI.Compositor/drawing/server_resource_helper_extensions.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drawing_server_resource_helper_extensions_module_contract",
+      "pattern": "pub\\(crate\\) fn brush_render_resource\\("
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_drop_shadow_lifecycle_close_fail_closed",
-      "file": "src/FerroUI.Base/rendering/composition/drop_shadow.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_drop_shadow_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/drop_shadow.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart03.drop_shadow_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_effects_custom_effect_painting_color_premul8_bound",
-      "file": "src/FerroUI.Base/rendering/composition/effects/custom_effect_painting.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_effects_custom_effect_painting_color_premul8_bounds",
+      "file": "src/FerroUI.Compositor/effects/custom_effect_painting.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.effects_custom_effect_painting_module_contract",
       "pattern": "struct\\ CustomEffectGraphHost<'a>\\ \\{"
     },
     {
@@ -24223,86 +24223,86 @@
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_effects_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/effects/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_effects_mod_module_exports_contract",
+      "file": "src/FerroUI.Compositor/effects/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.effects_mod_module_contract",
       "pattern": "mod\\ composition_effect_factory;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_element_composition_preview_lifecycle_close_fail_c",
       "file": "src/FerroUI.Base/rendering/composition/element_composition_preview.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_element_composition_preview_lifecycle_close_fail_closed",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_composition_element_composition_preview_lifecycle_close_fail_closed",
       "pattern": "static\\ IMPLICIT:\\ RefCell<Vec<Rc<ImplicitEntry>>>\\ =\\ const\\ \\{\\ RefCell::new\\(Vec::new\\(\\)\\)\\ \\};"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_enums_composition_blend_mode_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/enums.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_enums_composition_blend_mode_discriminants_valid",
+      "file": "src/FerroUI.Compositor/enums.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.enums_module_contract",
       "pattern": "pub\\ enum\\ CompositionBlendMode\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_built_in_expression_ffi_clamp_bounds_a",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/built_in_expression_ffi.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_built_in_expression_ffi_clamp_bounds_and_mono",
+      "file": "src/FerroUI.Compositor/expressions/built_in_expression_ffi.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_built_in_expression_ffi_module_contract",
       "pattern": "let\\ t\\ =\\ MathUtilities::clamp\\(\\(x\\ \\-\\ edge0\\)\\ /\\ \\(edge1\\ \\-\\ edge0\\),\\ 0\\.0,\\ 1\\.0\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_delegate_expressio_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/delegate_expression_ffi.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_delegate_expressio_type_contract",
+      "file": "src/FerroUI.Compositor/expressions/delegate_expression_ffi.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_delegate_expression_ffi_module_contract",
       "pattern": "struct\\ FfiRecord\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_expression_expression_discriminants_va",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/expression.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_expression_expression_discriminants_valid",
+      "file": "src/FerroUI.Compositor/expressions/expression.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_expression_module_contract",
       "pattern": "pub\\ enum\\ Expression\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_expression_evaluat_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/expression_evaluation_context.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_expression_evaluat_type_contract",
+      "file": "src/FerroUI.Compositor/expressions/expression_evaluation_context.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_expression_evaluation_context_module_contract",
       "pattern": "pub\\ struct\\ ExpressionEvaluationContext<'a>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_expression_parse_e_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/expression_parse_exception.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_expression_parse_e_type_contract",
+      "file": "src/FerroUI.Compositor/expressions/expression_parse_exception.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_expression_parse_exception_module_contract",
       "pattern": "pub\\ struct\\ ExpressionParseError\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_expression_parser_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/expression_parser.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_expression_parser_type_contract",
+      "file": "src/FerroUI.Compositor/expressions/expression_parser.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_expression_parser_module_contract",
       "pattern": "pub\\ struct\\ ExpressionParser;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_expression_tracked_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/expression_tracked_values.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_expression_tracked_type_contract",
+      "file": "src/FerroUI.Compositor/expressions/expression_tracked_values.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_expression_tracked_values_module_contract",
       "pattern": "pub\\ fn\\ iter\\(\\&self\\)\\ \\->\\ std::slice::Iter<'_,\\ ExpressionObjectKey>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_expression_variant_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/expression_variant.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_expression_variant_discriminants_valid",
+      "file": "src/FerroUI.Compositor/expressions/expression_variant.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_expression_variant_module_contract",
       "pattern": "pub\\ enum\\ VariantType\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_mod_module_exports_contract",
+      "file": "src/FerroUI.Compositor/expressions/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_mod_module_contract",
       "pattern": "mod\\ built_in_expression_ffi;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_expressions_token_parser_buffer_capacity_and_subsl",
-      "file": "src/FerroUI.Base/rendering/composition/expressions/token_parser.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_expressions_token_parser_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/expressions/token_parser.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.expressions_token_parser_module_contract",
       "pattern": "pub\\ struct\\ TokenParser<'a>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_frame_observation_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/frame_observation.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart04.rendering_composition_frame_observation_discriminants_valid",
+      "file": "src/FerroUI.Compositor/frame_observation.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.frame_observation_module_contract",
       "pattern": "pub\\ enum\\ CompositionFrameStatus\\ \\{"
     },
     {
@@ -24331,602 +24331,602 @@
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_hit_testing_composition_hit_te_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/hit_testing/composition_hit_test_aabb_tree.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_hit_testing_composition_hit_te_discriminants_valid",
+      "file": "src/FerroUI.Compositor/hit_testing/composition_hit_test_aabb_tree.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.hit_testing_composition_hit_test_aabb_tree_module_contract",
       "pattern": "enum\\ BoundsState\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_hit_testing_geometry_compositi_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/hit_testing/geometry_composition_hit_tester.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_hit_testing_geometry_compositi_type_contract",
+      "file": "src/FerroUI.Compositor/hit_testing/geometry_composition_hit_tester.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.hit_testing_geometry_composition_hit_tester_module_contract",
       "pattern": "pub\\ struct\\ GeometryCompositionHitTester;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_hit_testing_i_composition_hit_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/hit_testing/i_composition_hit_tester.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_hit_testing_i_composition_hit_type_contract",
+      "file": "src/FerroUI.Compositor/hit_testing/i_composition_hit_tester.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.hit_testing_i_composition_hit_tester_module_contract",
       "pattern": "pub\\ trait\\ ICompositionHitTester\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_hit_testing_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/hit_testing/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_hit_testing_mod_module_exports_contract",
+      "file": "src/FerroUI.Compositor/hit_testing/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.hit_testing_mod_module_contract",
       "pattern": "mod\\ composition_hit_test_aabb_tree;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_hit_testing_point_composition_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/hit_testing/point_composition_hit_tester.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_hit_testing_point_composition_type_contract",
+      "file": "src/FerroUI.Compositor/hit_testing/point_composition_hit_tester.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.hit_testing_point_composition_hit_tester_module_contract",
       "pattern": "pub\\ struct\\ PointCompositionHitTester;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_i_composition_object_host_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/i_composition_object_host.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_i_composition_object_host_type_contract",
+      "file": "src/FerroUI.Compositor/i_composition_object_host.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.i_composition_object_host_module_contract",
       "pattern": "pub\\ trait\\ ICompositionObject:\\ 'static\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_i_composition_surface_icomposition_surface_type_co",
-      "file": "src/FerroUI.Base/rendering/composition/i_composition_surface.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_i_composition_surface_icomposition_surface_type_contract",
+      "file": "src/FerroUI.Compositor/i_composition_surface.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.i_composition_surface_module_contract",
       "pattern": "pub\\ trait\\ ICompositionSurface:\\ ICompositionObject\\ \\{\\}"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_i_composition_target_debug_eve_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/i_composition_target_debug_events.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_i_composition_target_debug_eve_type_contract",
+      "file": "src/FerroUI.Compositor/i_composition_target_debug_events.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.i_composition_target_debug_events_module_contract",
       "pattern": "pub\\ trait\\ ICompositionTargetDebugEvents:\\ Send\\ \\+\\ Sync\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_i_compositor_serializable_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/i_compositor_serializable.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_i_compositor_serializable_type_contract",
+      "file": "src/FerroUI.Compositor/i_compositor_serializable.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.i_compositor_serializable_module_contract",
       "pattern": "pub\\ trait\\ ICompositorSerializable\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_interactions_interaction_track_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/interactions/interaction_tracker.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_interactions_interaction_track_type_contract",
+      "file": "src/FerroUI.Compositor/interactions/interaction_tracker.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.interactions_interaction_tracker_module_contract",
       "pattern": "pub\\ enum\\ InteractionTrackerState\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_interactions_interaction_track_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/interactions/interaction_tracker_inertia_modifier.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_interactions_interaction_track_discriminants_valid",
+      "file": "src/FerroUI.Compositor/interactions/interaction_tracker_inertia_modifier.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.interactions_interaction_tracker_inertia_modifier_module_contract",
       "pattern": "pub\\ enum\\ InteractionTrackerInertiaModifier\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_interactions_mod_module_exports_contract",
       "file": "src/FerroUI.Base/rendering/composition/interactions/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_interactions_mod_module_exports_contract",
-      "pattern": "mod\\ interaction_tracker;"
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_composition_interactions_mod_module_exports_contract",
+      "pattern": "mod visual_interaction_source;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_interactions_visual_interactio_discriminants_valid",
       "file": "src/FerroUI.Base/rendering/composition/interactions/visual_interaction_source.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_interactions_visual_interactio_discriminants_valid",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_composition_interactions_visual_interactio_discriminants_valid",
       "pattern": "pub\\ enum\\ InteractionSourceMode\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_kept_composition_visuals_type_contract",
       "file": "src/FerroUI.Base/rendering/composition/kept_composition_visuals.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_kept_composition_visuals_type_contract",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_composition_kept_composition_visuals_type_contract",
       "pattern": "pub\\(crate\\)\\ enum\\ KeptComposition\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_layer_visual_layer_visual_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/layer_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_layer_visual_layer_visual_type_contract",
+      "file": "src/FerroUI.Compositor/layer_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.layer_visual_module_contract",
       "pattern": "pub\\ struct\\ LayerVisual\\(Rc<CompositionVisual>\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_loaded_image_surface_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/loaded_image_surface.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_loaded_image_surface_type_contract",
+      "file": "src/FerroUI.Compositor/loaded_image_surface.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart04.loaded_image_surface_module_contract",
       "pattern": "pub\\ enum\\ LoadedImageSourceLoadStatus\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_matrix_utils_lifecycle_close_fail_closed",
-      "file": "src/FerroUI.Base/rendering/composition/matrix_utils.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_matrix_utils_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/matrix_utils.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.matrix_utils_module_contract",
       "pattern": "pub\\ struct\\ MatrixUtils;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_redirect_visual_redirect_visual_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/redirect_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_redirect_visual_redirect_visual_type_contract",
+      "file": "src/FerroUI.Compositor/redirect_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.redirect_visual_module_contract",
       "pattern": "pub\\ struct\\ RedirectVisual\\(Rc<CompositionVisual>\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_render_interface_feature_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/render_interface_feature.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_render_interface_feature_type_contract",
+      "file": "src/FerroUI.Compositor/render_interface_feature.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.render_interface_feature_module_contract",
       "pattern": "pub\\ struct\\ RenderInterfaceFeature\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_composition_property_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/composition_property.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_server_composition_property_type_contract",
+      "file": "src/FerroUI.Compositor/server/composition_property.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_composition_property_module_contract",
       "pattern": "pub\\ struct\\ CompositionProperty\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_composition_target_over_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/composition_target_overlays.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_server_composition_target_over_type_contract",
+      "file": "src/FerroUI.Compositor/server/composition_target_overlays.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_composition_target_overlays_module_contract",
       "pattern": "Self::now\\(target\\)\\.saturating_sub\\(self\\.update_started\\.get\\(\\)\\)\\.as_secs_f64\\(\\)\\ \\*\\ 1000\\.0"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_compositor_lock_lifecycle_close_fail_closed",
-      "file": "src/FerroUI.Base/rendering/composition/server/compositor_lock.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_server_compositor_lock_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/server/compositor_lock.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_compositor_lock_module_contract",
       "pattern": "impl\\ Drop\\ for\\ CompositorLockGuard<'_>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_compositor_pools_buffer_capacity_and_subsli",
-      "file": "src/FerroUI.Base/rendering/composition/server/compositor_pools.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_server_compositor_pools_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/server/compositor_pools.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_compositor_pools_module_contract",
       "pattern": "if\\ stack\\.capacity\\(\\)\\ >\\ Self::MAX_RETAINED_CAPACITY\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_diagnostic_text_renderer_bounded_clamp_orde",
-      "file": "src/FerroUI.Base/rendering/composition/server/diagnostic_text_renderer.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_server_diagnostic_text_renderer_bounded_clamp_order_safe",
+      "file": "src/FerroUI.Compositor/server/diagnostic_text_renderer.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_diagnostic_text_renderer_module_contract",
       "pattern": "let\\ mut\\ remaining\\ =\\ \\(value\\ as\\ i64\\)\\.clamp\\(0,\\ divisor\\ \\*\\ 10\\ \\-\\ 1\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_dirty_rects_debug_event_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/debug_events_dirty_rect_collector_proxy.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_server_dirty_rects_debug_event_type_contract",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/debug_events_dirty_rect_collector_proxy.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_dirty_rects_debug_events_dirty_rect_collector_proxy_module_contract",
       "pattern": "pub\\ struct\\ DebugEventsDirtyRectCollectorProxy\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_dirty_rects_i_dirty_rec_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/i_dirty_rect_tracker.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart05.rendering_composition_server_dirty_rects_i_dirty_rec_type_contract",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/i_dirty_rect_tracker.rs",
+      "law": "FerroLean.Src.FerroUICompositor.CompositorDamageAndCulling.damage_collapse_over_approximates_all_rects",
       "pattern": "pub\\ trait\\ IDirtyRectTracker:\\ IDirtyRectCollector\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_dirty_rects_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_dirty_rects_mod_module_exports_contract",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_dirty_rects_mod_module_contract",
       "pattern": "mod\\ debug_events_dirty_rect_collector_proxy;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_dirty_rects_multi_dirty_buffer_capacity_and",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/multi_dirty_rect_tracker.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_dirty_rects_multi_dirty_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/multi_dirty_rect_tracker.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_dirty_rects_multi_dirty_rect_tracker_module_contract",
       "pattern": "pub\\ struct\\ MultiDirtyRectTracker\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_dirty_rects_multi_dirty_buffer_capacity_and_2",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/multi_dirty_rect_tracker_c_dirty_region.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_dirty_rects_multi_dirty_buffer_capacity_and_subslice_safe_2",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/multi_dirty_rect_tracker_c_dirty_region.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_dirty_rects_multi_dirty_rect_tracker_c_dirty_region_module_contract",
       "pattern": "return\\ std::slice::from_ref\\(\\&self\\.surface_bounds\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_dirty_rects_region_dirt_buffer_capacity_and",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/region_dirty_rect_tracker.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_dirty_rects_region_dirt_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/region_dirty_rect_tracker.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_dirty_rects_region_dirty_rect_tracker_module_contract",
       "pattern": "pub\\ struct\\ RegionDirtyRectTracker\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_dirty_rects_single_dirt_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/single_dirty_rect_tracker.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_dirty_rects_single_dirt_discriminants_valid",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/single_dirty_rect_tracker.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_dirty_rects_single_dirty_rect_tracker_module_contract",
       "pattern": "pub\\ struct\\ SingleDirtyRectTracker\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_drawing_context_proxy_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/server/drawing_context_proxy.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_drawing_context_proxy_discriminants_valid",
+      "file": "src/FerroUI.Compositor/server/drawing_context_proxy.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_drawing_context_proxy_module_contract",
       "pattern": "enum\\ PendingCommandType\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_fps_counter_bounded_clamp_order_safe",
-      "file": "src/FerroUI.Base/rendering/composition/server/fps_counter.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_fps_counter_bounded_clamp_order_safe",
+      "file": "src/FerroUI.Compositor/server/fps_counter.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_fps_counter_module_contract",
       "pattern": "let\\ now\\ =\\ now\\.saturating_sub\\(self\\.start\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_frame_time_graph_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/frame_time_graph.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_frame_time_graph_type_contract",
+      "file": "src/FerroUI.Compositor/server/frame_time_graph.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_frame_time_graph_module_contract",
       "pattern": "pub\\ enum\\ GraphRenderInterface\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_i_server_clock_item_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/i_server_clock_item.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_i_server_clock_item_type_contract",
+      "file": "src/FerroUI.Compositor/server/i_server_clock_item.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_i_server_clock_item_module_contract",
       "pattern": "pub\\ trait\\ IServerClockItem\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_mod_module_exports_contract",
+      "file": "src/FerroUI.Compositor/server/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_mod_module_contract",
       "pattern": "pub\\ mod\\ dirty_rects;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_readback_indices_lifecycle_close_fail_close",
-      "file": "src/FerroUI.Base/rendering/composition/server/readback_indices.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_readback_indices_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/server/readback_indices.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_readback_indices_module_contract",
       "pattern": "impl\\ Drop\\ for\\ ReadbackWriteScope<'_>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_render_scope_rect_extents_nonneg",
-      "file": "src/FerroUI.Base/rendering/composition/server/render_scope.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_render_scope_rect_extents_nonneg",
+      "file": "src/FerroUI.Compositor/server/render_scope.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_render_scope_module_contract",
       "pattern": "pub\\ const\\ MAX_BACKDROP_DEPTH:\\ usize\\ =\\ 2;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_bitm_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_bitmap_cache.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_bitm_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_bitmap_cache.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_bitmap_cache_module_contract",
       "pattern": "pub\\ struct\\ ServerCompositionBitmapCache\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_cach_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_cache_mode.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_cach_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_cache_mode.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_cache_mode_module_contract",
       "pattern": "pub\\ use\\ super::server_composition_bitmap_cache::ServerCompositionBitmapCache\\ as\\ ServerCompositionCacheMode;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_clip_lifecycle_close_fai",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_clip.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_clip_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/server/server_composition_clip.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_clip_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_cont_module_exports_cont",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_container_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_cont_module_exports_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_container_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_container_visual_module_contract",
       "pattern": "pub\\ use\\ super::server_composition_visual::ServerCompositionContainerVisual;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_draw_list_visual_u8_cons",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_draw_list_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_draw_list_visual_u8_const_bound",
+      "file": "src/FerroUI.Compositor/server/server_composition_draw_list_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_draw_list_visual_module_contract",
       "pattern": "pub\\(crate\\)\\ const\\ DRAW_LIST_NEW:\\ u8\\ =\\ 1;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_draw_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_drawing_surface.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_draw_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_drawing_surface.rs",
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.server_drawing_surface_bitmap_snapshot_and_context_guard",
       "pattern": "pub\\ struct\\ DrawingSurfaceUpdateError\\(\\&'static\\ str\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_expe_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_experimental_acrylic_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_expe_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_experimental_acrylic_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_experimental_acrylic_visual_module_contract",
       "pattern": "pub\\ struct\\ ServerCompositionExperimentalAcrylicVisual\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_geometry_clamp_bounds_an",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_geometry.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_geometry_clamp_bounds_and_mono",
+      "file": "src/FerroUI.Compositor/server/server_composition_geometry.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_geometry_module_contract",
       "pattern": "let\\ mut\\ start\\ =\\ widen\\(trim_start\\)\\.clamp\\(0\\.0,\\ 1\\.0\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_grad_lifecycle_close_fai",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_gradient_stop.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_grad_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/server/server_composition_gradient_stop.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_gradient_stop_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_prop_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_property_set.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_prop_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_property_set.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_property_set_module_contract",
       "pattern": "pub\\(crate\\)\\ struct\\ PropertySetChanges\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_shap_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_shape.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_shap_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_shape.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_shape_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_simp_lifecycle_close_fai",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_simple_brush.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_simp_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/server/server_composition_simple_brush.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_simple_brush_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_simp_lifecycle_close_fai_2",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_simple_geometry.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_simp_lifecycle_close_fail_closed_2",
+      "file": "src/FerroUI.Compositor/server/server_composition_simple_geometry.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_simple_geometry_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_simp_lifecycle_close_fai_3",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_simple_transform.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_simp_lifecycle_close_fail_closed_3",
+      "file": "src/FerroUI.Compositor/server/server_composition_simple_transform.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_simple_transform_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_soli_lifecycle_close_fai",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_solid_color_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart06.rendering_composition_server_server_composition_soli_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/server/server_composition_solid_color_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart05.server_server_composition_solid_color_visual_module_contract",
       "pattern": "pub\\ struct\\ ServerCompositionSolidColorVisual\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_surface_rect_extents_non",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_surface.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_surface_rect_extents_nonneg",
+      "file": "src/FerroUI.Compositor/server/server_composition_surface.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_surface_module_contract",
       "pattern": "pub\\ struct\\ ServerCompositionSurfaceChanged\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_surf_bounded_clamp_order",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_surface_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_surf_bounded_clamp_order_safe",
+      "file": "src/FerroUI.Compositor/server/server_composition_surface_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_surface_visual_module_contract",
       "pattern": "pub\\ struct\\ ServerCompositionSurfaceVisual\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_target_clamp_bounds_and",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_target_clamp_bounds_and_mono",
+      "file": "src/FerroUI.Compositor/server/server_composition_target.rs",
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.full_frame_target_bypasses_layer_and_forces_full_redraw",
       "pattern": "let\\ side\\ =\\ \\(EFFECT_PREWARM_SIZE\\ \\*\\ scaling\\)\\.ceil\\(\\)\\.clamp\\(1\\.0,\\ 4096\\.0\\)\\ as\\ i32;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_view_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_view_box.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_view_discriminants_valid",
+      "file": "src/FerroUI.Compositor/server/server_composition_view_box.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_view_box_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/act.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_discriminants_valid",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/act.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_act_module_contract",
       "pattern": "pub\\(super\\)\\ enum\\ ActSubscriber\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_buffer_capacity_and",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/adorners.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/adorners.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_adorners_module_contract",
       "pattern": "self\\.offset\\(\\)\\ \\+\\ self\\.translation\\(\\),"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_module_exports_cont",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/composition_clip.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_module_exports_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/composition_clip.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_composition_clip_module_contract",
       "pattern": "pub\\ fn\\ composition_clip\\(\\&self\\)\\ \\->\\ Option<Rc<dyn\\ IServerObject>>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_module_exports_cont_2",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/computed_properties.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_module_exports_contract_2",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/computed_properties.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_computed_properties_module_contract",
       "pattern": "pub\\ fn\\ own_transform\\(\\&self\\)\\ \\->\\ Option<Matrix>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_buffer_capacity_and_2",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/dirty_inputs.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_buffer_capacity_and_subslice_safe_2",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/dirty_inputs.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_dirty_inputs_module_contract",
       "pattern": "pub\\(super\\)\\ fn\\ on_fields_deserialized_core\\(\\&self,\\ changed:\\ F\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_buffer_capacity_and_3",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_buffer_capacity_and_subslice_safe_3",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_mod_module_contract",
       "pattern": "fn\\ deserialize_changes_core\\("
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_buffer_capacity_and_4",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/readback.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_buffer_capacity_and_subslice_safe_4",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/readback.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_readback_module_contract",
       "pattern": "const\\ FLAG_TRANSFORMED_SUBTREE_BOUNDS:\\ u64\\ =\\ 1\\ <<\\ 1;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_buffer_capacity_and_5",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/render.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_buffer_capacity_and_subslice_safe_5",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/render.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_render_module_contract",
       "pattern": "fn\\ new\\("
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_buffer_capacity_and_6",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/server_composition_visual_cache.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_buffer_capacity_and_subslice_safe_6",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/server_composition_visual_cache.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_server_composition_visual_cache_module_contract",
       "pattern": "pub\\ fn\\ new\\("
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/update.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/update.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_update_module_contract",
       "pattern": "fn\\ new\\(\\\n\\ \\ \\ \\ \\ \\ \\ \\ pools:\\ \\&CompositorPools,\\\n\\ \\ \\ \\ \\ \\ \\ \\ dirty_rects:\\ Rc<dyn\\ IDirtyRectCollector>,\\\n\\ \\ \\ \\ \\ \\ \\ \\ transform:\\ Matrix,"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_type_contract_2",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/walker.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_type_contract_2",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/walker.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_walker_module_contract",
       "pattern": "pub\\(super\\)\\ trait\\ IServerTreeVisitor\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_type_contract_3",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/winui_members.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_type_contract_3",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/winui_members.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_winui_members_module_contract",
       "pattern": "pub\\ fn\\ rotation_axis\\(\\&self\\)\\ \\->\\ Vector3D\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_lifecycle_close_fai",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual_collection.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual_collection.rs",
+      "law": "FerroLean.Src.FerroUICompositor.CompositorDamageAndCulling.chunk64_culling_covers_every_item_including_partial_tail",
       "pattern": "let\\ chunks\\ =\\ children\\.len\\(\\)\\.div_ceil\\(CHUNK_SIZE\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_composition_visu_discriminants_valid_2",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual_surface.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_composition_visu_discriminants_valid_2",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual_surface.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_composition_visual_surface_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_compositor_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_compositor.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_compositor_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_compositor.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_compositor_module_contract",
       "pattern": "pub\\(crate\\)\\ enum\\ ReadbackQueueEntry\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_compositor_anima_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_compositor_animations.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_compositor_anima_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_compositor_animations.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_compositor_animations_module_contract",
       "pattern": "struct\\ AnimationTimeScale\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_custom_compositi_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_custom_composition_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_custom_compositi_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_custom_composition_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_custom_composition_visual_module_contract",
       "pattern": "struct\\ CustomVisualClock\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_draw_items_stride_align_idempotent",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_draw_items.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_draw_items_stride_align_idempotent",
+      "file": "src/FerroUI.Compositor/server/server_draw_items.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_draw_items_module_contract",
       "pattern": "ranges\\.resize\\(items\\.len\\(\\)\\.div_ceil\\(RANGE\\),\\ ItemRange::CHANGED\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_drop_shadow_clamp_bounds_and_mono",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_drop_shadow.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_drop_shadow_clamp_bounds_and_mono",
+      "file": "src/FerroUI.Compositor/server/server_drop_shadow.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_drop_shadow_module_contract",
       "pattern": "let\\ opacity\\ =\\ self\\.props\\.opacity\\(\\)\\.clamp\\(0\\.0,\\ 1\\.0\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_layer_visual_layer_mode_discriminant",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_layer_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_layer_visual_layer_mode_discriminants_valid",
+      "file": "src/FerroUI.Compositor/server/server_layer_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_layer_visual_module_contract",
       "pattern": "enum\\ LayerMode\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_list_server_list_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_list.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_list_server_list_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_list.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_list_module_contract",
       "pattern": "pub\\ struct\\ ServerList\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_loaded_image_sur_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_loaded_image_surface.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_loaded_image_sur_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_loaded_image_surface.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_loaded_image_surface_module_contract",
       "pattern": "pub\\ struct\\ ServerLoadedImageSurface\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_object_bounded_clamp_order_safe",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_object.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_object_bounded_clamp_order_safe",
+      "file": "src/FerroUI.Compositor/server/server_object.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_object_module_contract",
       "pattern": "self\\.activation_count\\.set\\(self\\.activation_count\\.get\\(\\)\\.saturating_sub\\(1\\)\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_object_animation_buffer_capacity_and",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_object_animations.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart07.rendering_composition_server_server_object_animation_buffer_capacity_and_subslice_safe",
+      "file": "src/FerroUI.Compositor/server/server_object_animations.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_object_animations_module_contract",
       "pattern": "fn\\ new\\(\\)\\ \\->\\ Self\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_property_host_color_premul8_bounds",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_property_host.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_server_server_property_host_color_premul8_bounds",
+      "file": "src/FerroUI.Compositor/server/server_property_host.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_property_host_module_contract",
       "pattern": "crate::media::Color,"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_redirect_visual_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_redirect_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_server_server_redirect_visual_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_redirect_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_redirect_visual_module_contract",
       "pattern": "pub\\ struct\\ ServerRedirectVisual\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_render_resource_lifecycle_close_fail",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_render_resource.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_server_server_render_resource_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/server/server_render_resource.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_render_resource_module_contract",
       "pattern": "pub\\ fn\\ is_disposed\\(\\&self\\)\\ \\->\\ bool\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_shape_visual_rect_extents_nonneg",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_shape_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_server_server_shape_visual_rect_extents_nonneg",
+      "file": "src/FerroUI.Compositor/server/server_shape_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_shape_visual_module_contract",
       "pattern": "pub\\ struct\\ ServerShapeVisual\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_size_dependant_v_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_size_dependant_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_server_server_size_dependant_v_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_size_dependant_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_size_dependant_visual_module_contract",
       "pattern": "pub\\ struct\\ ServerSizeDependantVisual;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_sprite_visual_rect_extents_nonneg",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_sprite_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_server_server_sprite_visual_rect_extents_nonneg",
+      "file": "src/FerroUI.Compositor/server/server_sprite_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_sprite_visual_module_contract",
       "pattern": "pub\\ struct\\ ServerSpriteVisual\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_server_visual_render_co_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_visual_render_context.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_server_server_visual_render_co_type_contract",
+      "file": "src/FerroUI.Compositor/server/server_visual_render_context.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_server_visual_render_context_module_contract",
       "pattern": "pub\\ struct\\ ServerVisualRenderContext<'a>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_server_unchanged_drawings_bounded_clamp_order_safe",
-      "file": "src/FerroUI.Base/rendering/composition/server/unchanged_drawings.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_server_unchanged_drawings_bounded_clamp_order_safe",
+      "file": "src/FerroUI.Compositor/server/unchanged_drawings.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.server_unchanged_drawings_module_contract",
       "pattern": "if\\ counts\\.frame\\.saturating_sub\\(changed\\)\\ >=\\ state\\.settled_frames\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_shape_visual_shape_visual_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/shape_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_shape_visual_shape_visual_type_contract",
+      "file": "src/FerroUI.Compositor/shape_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.shape_visual_module_contract",
       "pattern": "pub\\ struct\\ ShapeVisual\\(Rc<CompositionVisual>\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_sprite_visual_sprite_visual_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/sprite_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_sprite_visual_sprite_visual_type_contract",
+      "file": "src/FerroUI.Compositor/sprite_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.sprite_visual_module_contract",
       "pattern": "pub\\ struct\\ SpriteVisual\\(Rc<CompositionVisual>\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_testing_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/testing.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_testing_module_exports_contract",
+      "file": "src/FerroUI.Compositor/testing.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart06.testing_module_contract",
       "pattern": "pub\\ fn\\ create_draw_list_visual\\(compositor:\\ \\&Rc<Compositor>\\)\\ \\->\\ CompositionDrawListVisual\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_theme_shadow_visual_color_premul8_bounds",
-      "file": "src/FerroUI.Base/rendering/composition/theme_shadow_visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_theme_shadow_visual_color_premul8_bounds",
+      "file": "src/FerroUI.Compositor/theme_shadow_visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart07.theme_shadow_visual_module_contract",
       "pattern": "let\\ opacity\\ =\\ compositor\\.create_expression_animation_with\\(\"caster\\.Opacity\"\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_transport_batch_batch_completion_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/transport/batch.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_transport_batch_batch_completion_type_contract",
+      "file": "src/FerroUI.Compositor/transport/batch.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart07.transport_batch_module_contract",
       "pattern": "pub\\ struct\\ BatchCompletion\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_transport_batch_stream_batch_marker_discriminants",
-      "file": "src/FerroUI.Base/rendering/composition/transport/batch_stream.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_transport_batch_stream_batch_marker_discriminants_valid",
+      "file": "src/FerroUI.Compositor/transport/batch_stream.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart07.transport_batch_stream_module_contract",
       "pattern": "pub\\ enum\\ BatchMarker\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_transport_batch_stream_array_p_lifecycle_close_fai",
-      "file": "src/FerroUI.Base/rendering/composition/transport/batch_stream_array_pool.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_transport_batch_stream_array_p_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Compositor/transport/batch_stream_array_pool.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart07.transport_batch_stream_array_pool_module_contract",
       "pattern": "fn\\ drop\\(\\&mut\\ self\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_transport_mod_module_exports_contract",
-      "file": "src/FerroUI.Base/rendering/composition/transport/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_transport_mod_module_exports_contract",
+      "file": "src/FerroUI.Compositor/transport/mod.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart07.transport_mod_module_contract",
       "pattern": "mod\\ batch;"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_transport_server_list_proxy_he_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/transport/server_list_proxy_helper.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_transport_server_list_proxy_he_discriminants_valid",
+      "file": "src/FerroUI.Compositor/transport/server_list_proxy_helper.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart07.transport_server_list_proxy_helper_module_contract",
       "pattern": "for\\ \\(offset,\\ item\\)\\ in\\ self\\.list\\.borrow\\(\\)\\.iter\\(\\)\\.enumerate\\(\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_visual_composition_visual_kind_discriminants_valid",
-      "file": "src/FerroUI.Base/rendering/composition/visual.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_visual_composition_visual_kind_discriminants_valid",
+      "file": "src/FerroUI.Compositor/visual.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart07.visual_module_contract",
       "pattern": "pub\\(crate\\)\\ enum\\ CompositionVisualKind\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_composition_visual_collection_type_contract",
-      "file": "src/FerroUI.Base/rendering/composition/visual_collection.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_composition_visual_collection_type_contract",
+      "file": "src/FerroUI.Compositor/visual_collection.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ModuleFilesPart07.visual_collection_module_contract",
       "pattern": "pub\\ struct\\ CompositionVisualCollection\\ \\{"
     },
     {
@@ -24944,13 +24944,13 @@
     {
       "id": "src.ferro_ui_base.rendering_i_hit_tester_ihit_tester_type_contract",
       "file": "src/FerroUI.Base/rendering/i_hit_tester.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_i_hit_tester_ihit_tester_type_contract",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_i_hit_tester_ihit_tester_type_contract",
       "pattern": "pub\\ trait\\ IHitTester\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_i_presentation_source_rect_extents_nonneg",
       "file": "src/FerroUI.Base/rendering/i_presentation_source.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_i_presentation_source_rect_extents_nonneg",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_i_presentation_source_rect_extents_nonneg",
       "pattern": "pub\\ trait\\ IPresentationSource\\ \\{"
     },
     {
@@ -24974,31 +24974,31 @@
     {
       "id": "src.ferro_ui_base.rendering_i_renderer_lifecycle_close_fail_closed",
       "file": "src/FerroUI.Base/rendering/i_renderer.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart08.rendering_i_renderer_lifecycle_close_fail_closed",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_i_renderer_lifecycle_close_fail_closed",
       "pattern": "pub\\ trait\\ IRenderer\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_immediate_renderer_buffer_capacity_and_subslice_safe",
       "file": "src/FerroUI.Base/rendering/immediate_renderer.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_immediate_renderer_buffer_capacity_and_subslice_safe",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_immediate_renderer_buffer_capacity_and_subslice_safe",
       "pattern": "let\\ offset\\ =\\ Matrix::create_translation\\(origin\\.x,\\ origin\\.y\\);"
     },
     {
       "id": "src.ferro_ui_base.rendering_layout_pass_timing_layout_pass_timing_type_contract",
-      "file": "src/FerroUI.Base/rendering/layout_pass_timing.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_layout_pass_timing_layout_pass_timing_type_contract",
+      "file": "src/FerroUI.Rendering.Contracts/rendering/layout_pass_timing.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.rendering_layout_pass_timing_module_contract",
       "pattern": "pub\\ struct\\ LayoutPassTiming\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_mod_module_exports_contract",
       "file": "src/FerroUI.Base/rendering/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_mod_module_exports_contract",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_mod_module_exports_contract",
       "pattern": "pub\\ mod\\ composition;"
     },
     {
       "id": "src.ferro_ui_base.rendering_native_render_scope_lifecycle_close_fail_closed",
-      "file": "src/FerroUI.Base/rendering/native_render_scope.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_native_render_scope_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Rendering.Contracts/rendering/native_render_scope.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.rendering_native_render_scope_module_contract",
       "pattern": "impl\\ Drop\\ for\\ Pool\\ \\{"
     },
     {
@@ -25009,8 +25009,8 @@
     },
     {
       "id": "src.ferro_ui_base.rendering_platform_render_interface_context_manager_lifecycle_close_fail",
-      "file": "src/FerroUI.Base/rendering/platform_render_interface_context_manager.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_platform_render_interface_context_manager_lifecycle_close_fail_closed",
+      "file": "src/FerroUI.Rendering.Contracts/rendering/platform_render_interface_context_manager.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.rendering_platform_render_interface_context_manager_module_contract",
       "pattern": "pub\\ struct\\ PlatformRenderInterfaceContextManager\\ \\{"
     },
     {
@@ -25021,62 +25021,62 @@
     },
     {
       "id": "src.ferro_ui_base.rendering_renderer_debug_overlays_bitflags_pairwise_disjoint",
-      "file": "src/FerroUI.Base/rendering/renderer_debug_overlays.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_renderer_debug_overlays_bitflags_pairwise_disjoint",
+      "file": "src/FerroUI.Rendering.Contracts/rendering/renderer_debug_overlays.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.rendering_renderer_debug_overlays_module_contract",
       "pattern": "const\\ FPS\\ =\\ 1\\ <<\\ 0;"
     },
     {
       "id": "src.ferro_ui_base.rendering_renderer_diagnostics_renderer_diagnostics_type_contract",
       "file": "src/FerroUI.Base/rendering/renderer_diagnostics.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_renderer_diagnostics_renderer_diagnostics_type_contract",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_renderer_diagnostics_renderer_diagnostics_type_contract",
       "pattern": "pub\\ struct\\ RendererDiagnostics\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_scene3d_brush_content_shared_resource_discriminants_valid",
       "file": "src/FerroUI.Base/rendering/scene3d/brush_content.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_scene3d_brush_content_shared_resource_discriminants_valid",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_scene3d_brush_content_shared_resource_discriminants_valid",
       "pattern": "enum\\ SharedResource\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_scene3d_video_frame_usize_const_bound",
       "file": "src/FerroUI.Base/rendering/scene3d/video_frame.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_scene3d_video_frame_usize_const_bound",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_scene3d_video_frame_usize_const_bound",
       "pattern": "const\\ MAX_VISITED:\\ usize\\ =\\ 256;"
     },
     {
       "id": "src.ferro_ui_base.rendering_scene_graph_color_draw_operation_color_premul8_bounds",
       "file": "src/FerroUI.Base/rendering/scene_graph/color_draw_operation.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_scene_graph_color_draw_operation_color_premul8_bounds",
-      "pattern": "pub\\(crate\\)\\ struct\\ ColorDrawOperation\\ \\{"
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_scene_graph_color_draw_operation_color_premul8_bounds",
+      "pattern": "pub\\(crate\\) use ferroui_rendering_contracts::rendering::scene_graph::ColorDrawOperation;"
     },
     {
       "id": "src.ferro_ui_base.rendering_scene_graph_custom_draw_operation_rect_extents_nonneg",
-      "file": "src/FerroUI.Base/rendering/scene_graph/custom_draw_operation.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_scene_graph_custom_draw_operation_rect_extents_nonneg",
+      "file": "src/FerroUI.Rendering.Contracts/rendering/scene_graph/custom_draw_operation.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.rendering_scene_graph_custom_draw_operation_module_contract",
       "pattern": "pub\\ trait\\ ICustomDrawOperation:\\ Send\\ \\+\\ Sync\\ \\+\\ 'static\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_scene_graph_line_bounds_helper_rect_extents_nonneg",
-      "file": "src/FerroUI.Base/rendering/scene_graph/line_bounds_helper.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_scene_graph_line_bounds_helper_rect_extents_nonneg",
-      "pattern": "pub\\(crate\\)\\ struct\\ LineBoundsHelper;"
+      "file": "src/FerroUI.Rendering.Contracts/rendering/scene_graph/line_bounds_helper.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.rendering_scene_graph_line_bounds_helper_module_contract",
+      "pattern": "pub struct LineBoundsHelper;"
     },
     {
       "id": "src.ferro_ui_base.rendering_scene_graph_mod_module_exports_contract",
       "file": "src/FerroUI.Base/rendering/scene_graph/mod.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_scene_graph_mod_module_exports_contract",
-      "pattern": "mod\\ custom_draw_operation;"
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_scene_graph_mod_module_exports_contract",
+      "pattern": "pub use ferroui_rendering_contracts::rendering::scene_graph::ICustomDrawOperation;"
     },
     {
       "id": "src.ferro_ui_base.rendering_scene_graph_scene_graph_test_support_rect_extents_nonneg",
       "file": "src/FerroUI.Base/rendering/scene_graph/scene_graph_test_support.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_scene_graph_scene_graph_test_support_rect_extents_nonneg",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_scene_graph_scene_graph_test_support_rect_extents_nonneg",
       "pattern": "pub\\(crate\\)\\ fn\\ black\\(\\)\\ \\->\\ Rc<dyn\\ IBrush>\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.rendering_scene_invalidated_event_args_rect_extents_nonneg",
       "file": "src/FerroUI.Base/rendering/scene_invalidated_event_args.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_scene_invalidated_event_args_rect_extents_nonneg",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_scene_invalidated_event_args_rect_extents_nonneg",
       "pattern": "pub\\ struct\\ SceneInvalidatedEventArgs\\ \\{"
     },
     {
@@ -25118,7 +25118,7 @@
     {
       "id": "src.ferro_ui_base.rendering_z_index_comparer_zindex_comparer_type_contract",
       "file": "src/FerroUI.Base/rendering/z_index_comparer.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingFilesPart09.rendering_z_index_comparer_zindex_comparer_type_contract",
+      "law": "FerroLean.Src.FerroUIBase.RenderingFiles.rendering_z_index_comparer_zindex_comparer_type_contract",
       "pattern": "pub\\ struct\\ ZIndexComparer;"
     },
     {
@@ -25857,7 +25857,7 @@
       "id": "src.ferro_ui_base.utilities_option_cell_lifecycle_close_fail_closed",
       "file": "src/FerroUI.Base/utilities/option_cell.rs",
       "law": "FerroLean.Src.FerroUIBase.UtilitiesFilesPart02.utilities_option_cell_lifecycle_close_fail_closed",
-      "pattern": "pub\\ struct\\ OptionCell<T>\\ \\{"
+      "pattern": "pub use ferroui_platform_core::utilities::\\{OptionCell, WeakOptionCellValue\\};"
     },
     {
       "id": "src.ferro_ui_base.utilities_pooled_inline_list_item_state_discriminants_valid",
@@ -25921,8 +25921,8 @@
     },
     {
       "id": "src.ferro_ui_base.utilities_spring_solver_spring_solver_type_contract",
-      "file": "src/FerroUI.Base/utilities/spring_solver.rs",
-      "law": "FerroLean.Src.FerroUIBase.UtilitiesFilesPart02.utilities_spring_solver_spring_solver_type_contract",
+      "file": "src/FerroUI.Platform.Core/utilities/spring_solver.rs",
+      "law": "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart03.utilities_spring_solver_module_contract",
       "pattern": "pub\\ struct\\ SpringSolver\\ \\{"
     },
     {
@@ -53092,8 +53092,8 @@
     },
     {
       "id": "src.ferro_ui_base.quad_in_out_symmetric",
-      "file": "src/FerroUI.Base/animation/easings/quadratic_ease_in_out.rs",
-      "law": "FerroLean.Src.FerroUIBase.Animation.quad_in_out_symmetric",
+      "file": "src/FerroUI.Compositor/easings/quadratic_ease_in_out.rs",
+      "law": "FerroLean.Src.FerroUICompositor.Easings.quad_in_out_symmetric",
       "pattern": "pub\\ struct\\ QuadraticEaseInOut;"
     },
     {
@@ -53104,15 +53104,15 @@
     },
     {
       "id": "src.ferro_ui_base.directed_progress_bounded",
-      "file": "src/FerroUI.Base/animation/playback_direction.rs",
-      "law": "FerroLean.Src.FerroUIBase.Animation.directed_progress_bounded",
+      "file": "src/FerroUI.Platform.Core/animation/playback_direction.rs",
+      "law": "FerroLean.Src.FerroUIPlatformCore.AnimationMath.directed_progress_bounded",
       "pattern": "pub\\ enum\\ PlaybackDirection\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.bounce_ease_exact_c0_continuity_and_endpoints",
-      "file": "src/FerroUI.Base/animation/utils/bounce_ease_utils.rs",
-      "law": "FerroLean.Src.FerroUIBase.Animation.bounce_ease_exact_c0_continuity_and_endpoints",
-      "pattern": "pub\\(crate\\)\\ fn\\ bounce\\(progress:\\ f64\\)\\ \\->\\ f64\\ \\{"
+      "file": "src/FerroUI.Platform.Core/animation/easing_utils.rs",
+      "law": "FerroLean.Src.FerroUIPlatformCore.AnimationMath.bounce_ease_exact_c0_continuity_and_endpoints",
+      "pattern": "pub fn bounce\\(progress: f64\\) -> f64 \\{"
     },
     {
       "id": "src.ferro_ui_base.shared_answers_kept_only_undisturbed",
@@ -53995,7 +53995,7 @@
     },
     {
       "id": "src.ferro_ui_base.dirty_region_fallback_is_empty_bug_and_fix",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/multi_dirty_rect_tracker_c_dirty_region.rs",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/multi_dirty_rect_tracker_c_dirty_region.rs",
       "pattern": "if\\s+self\\.max_surface_fallback\\s*\\{\\s*return\\s+self\\.surface_bounds\\.is_empty\\(\\);",
       "dotall": true,
       "law": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.dirty_region_fallback_is_empty_bug_and_fix",
@@ -54003,7 +54003,7 @@
     },
     {
       "id": "src.ferro_ui_base.request_full_redraw_guarantees_draw_on_retained_target",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
+      "file": "src/FerroUI.Compositor/server/server_composition_target.rs",
       "pattern": "pub fn request_full_redraw\\(&self\\)\\s*\\{\\s*self\\.redraw_requested\\.set\\(true\\);\\s*self\\.full_redraw_requested\\.set\\(true\\);",
       "dotall": true,
       "law": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.request_full_redraw_guarantees_draw_on_retained_target",
@@ -54011,15 +54011,15 @@
     },
     {
       "id": "src.ferro_ui_base.visual_cache_rounding_bug_witness_and_fix",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/server_composition_visual_cache.rs",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/server_composition_visual_cache.rs",
       "pattern": "!Self::is_close_real\\(f_width,\\s*u_width as f64\\).*!Self::is_close_real\\(f_height,\\s*u_height as f64\\).*Vector::new\\(self\\.scale_x\\.get\\(\\),\\s*self\\.scale_y\\.get\\(\\)\\)",
       "dotall": true,
-      "law": "FerroLean.Performance.LayoutManagerAndRoundingPerf.visual_cache_rounding_bug_witness_and_fix",
+      "law": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.visual_cache_rounding_bug_witness_and_fix",
       "description": "ServerCompositionVisualCache compares f_width/f_height against u_width/u_height and passes (scale_x, scale_y)."
     },
     {
       "id": "src.ferro_ui_base.request_full_redraw_guarantees_draw_on_retained_target_2",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/dirty_inputs.rs",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/dirty_inputs.rs",
       "pattern": "const COMPOSITION_FIELDS_MASK:[^;]*F::TEXT_OPTIONS",
       "dotall": true,
       "law": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.request_full_redraw_guarantees_draw_on_retained_target",
@@ -54184,9 +54184,9 @@
     },
     {
       "id": "src.ferro_ui_base.compositor_host_clock_locator_precedence",
-      "file": "src/FerroUI.Base/rendering/composition/compositor.rs",
+      "file": "src/FerroUI.Compositor/compositor.rs",
       "pattern": "render_loop\\.compositor_clock\\(\\)",
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.compositor_host_clock_locator_precedence",
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.compositor_host_clock_locator_precedence",
       "description": "Compositor reads optional host SharedCompositorClock via IRenderLoop::compositor_clock without a base feature flag."
     },
     {
@@ -54437,10 +54437,10 @@
     },
     {
       "id": "src.ferro_ui_base.frame_capture_disposed_and_missing_target_fail_closed",
-      "file": "src/FerroUI.Base/rendering/composition/frame_capture.rs",
+      "file": "src/FerroUI.Compositor/frame_capture.rs",
       "pattern": "if self\\.is_disposed\\(\\) \\{\\s*return ServerJobTask::from_exception\\(Arc::new\\(FrameCaptureError::not_ready",
       "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.frame_capture_disposed_and_missing_target_fail_closed"
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.frame_capture_disposed_and_missing_target_fail_closed"
     },
     {
       "id": "src.ferro_ui_c_api.capi_animation_values_seconds_range",
@@ -54666,37 +54666,37 @@
     },
     {
       "id": "src.ferro_ui_base.frame_capture_disposed_and_missing_target_fail_closed_2",
-      "file": "src/FerroUI.Base/rendering/composition/frame_capture.rs",
+      "file": "src/FerroUI.Compositor/frame_capture.rs",
       "pattern": "pub const fn not_ready\\(message: &'static str\\) -> Self \\{\\s*Self \\{ kind: FrameCaptureErrorKind::NotReady, message \\}",
       "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.frame_capture_disposed_and_missing_target_fail_closed"
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.frame_capture_disposed_and_missing_target_fail_closed"
     },
     {
       "id": "src.ferro_ui_base.frame_capture_disposed_and_missing_target_fail_closed_3",
-      "file": "src/FerroUI.Base/rendering/composition/frame_capture.rs",
+      "file": "src/FerroUI.Compositor/frame_capture.rs",
       "pattern": "pub const fn not_supported\\(message: &'static str\\) -> Self \\{\\s*Self \\{ kind: FrameCaptureErrorKind::NotSupported, message \\}",
       "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.frame_capture_disposed_and_missing_target_fail_closed"
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.frame_capture_disposed_and_missing_target_fail_closed"
     },
     {
       "id": "src.ferro_ui_base.frame_compare_bounds_empty_iff_zero_diffs",
-      "file": "src/FerroUI.Base/rendering/composition/frame_capture.rs",
+      "file": "src/FerroUI.Compositor/frame_capture.rs",
       "pattern": "pub fn compare_framebuffers\\([\\s\\S]*?let diff_bounds = if differing_pixels == 0",
       "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
     },
     {
       "id": "src.ferro_ui_base.i_drawing_context_layer_compare_on_gpu",
       "file": "src/FerroUI.Rendering.Contracts/platform/i_drawing_context_impl.rs",
       "pattern": "fn compare_frame_matches_on_gpu\\(",
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
     },
     {
       "id": "src.ferro_ui_base.server_composition_target_compare_frame",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
+      "file": "src/FerroUI.Compositor/server/server_composition_target.rs",
       "pattern": "pub\\(crate\\) fn compare_frame\\([\\s\\S]*?compare_frame_matches_on_gpu",
       "dotall": true,
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.base_compare_frame_bounds_and_fast_path_sound"
     },
     {
       "id": "src.ferro_ui_skia.moved_pixels_clip",
@@ -54859,7 +54859,7 @@
       "id": "src.ferro_ui_base.directed_progress_bounded_2",
       "file": "src/FerroUI.Base/Cargo.toml",
       "pattern": "\\[target\\.'cfg\\(not\\(target_os = \"emscripten\"\\)\\)'\\.dependencies\\][\\s\\S]*?bitflags = \\{ workspace = true, features = \\[\"std\"\\] \\}[\\s\\S]*?percent-encoding = \"2\"",
-      "law": "FerroLean.Src.FerroUIBase.Animation.directed_progress_bounded"
+      "law": "FerroLean.Src.FerroUIPlatformCore.AnimationMath.directed_progress_bounded"
     },
     {
       "id": "src.ferro_ui_build_scan.integer_range_widening_nested_and_nonempty_2",
@@ -55076,14 +55076,14 @@
     },
     {
       "id": "src.ferro_ui_base.dirty_rect_tracker_outward_floor",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/i_dirty_rect_tracker.rs",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/i_dirty_rect_tracker.rs",
       "law": "FerroLean.Src.FerroUIGeometry.ModuleFiles.ltrb_rect_module_contract",
       "pattern": "fn pixel_rect_from_rect_unscaled\\(rect: LtrbRect\\)[\\s\\S]*?rect\\.left\\.floor\\(\\) as i32",
       "dotall": true
     },
     {
       "id": "src.ferro_ui_base.visual_update_nan_dirty_region_fallback",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/update.rs",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/update.rs",
       "law": "FerroLean.Src.FerroUIGeometry.ModuleFiles.ltrb_rect_module_contract",
       "pattern": "!transformed_raw\\.is_well_ordered\\(\\)[\\s\\S]*?self\\.add_rect\\(transformed_raw\\);[\\s\\S]*?return;",
       "dotall": true
@@ -55157,7 +55157,7 @@
     },
     {
       "id": "src.ferro_ui_base.full_redraw_restored_on_not_ready_or_corrupted",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
+      "file": "src/FerroUI.Compositor/server/server_composition_target.rs",
       "pattern": "if full_redraw_consumed_ahead && \\(!drawn_ahead \\|\\| matches!\\(error, RenderTargetError::Corrupted\\(_\\)\\)\\)",
       "law": "FerroLean.Performance.RenderingDirtyRectsAndCullingPerf.request_full_redraw_guarantees_draw_on_retained_target"
     },
@@ -63755,8 +63755,8 @@
     },
     {
       "id": "up122.backdrop_effect_cache_contract",
-      "file": "src/FerroUI.Base/media/backdrop_effect_cache.rs",
-      "law": "FerroLean.Src.FerroUIBase.Upstream122.backdrop_effect_cache_contract",
+      "file": "src/FerroUI.Rendering.Contracts/media/backdrop_effect_cache.rs",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.BackdropEffectCache.backdrop_effect_cache_contract",
       "pattern": "pub\\ enum\\ BackdropEffectBoundsSource\\ \\{"
     },
     {
@@ -63767,8 +63767,8 @@
     },
     {
       "id": "up122.partial_presentation_dirty_rect_history_contract",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/partial_presentation_dirty_rect_history.rs",
-      "law": "FerroLean.Src.FerroUIBase.Upstream122.partial_presentation_dirty_rect_history_contract",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/partial_presentation_dirty_rect_history.rs",
+      "law": "FerroLean.Src.FerroUICompositor.DirtyRectHistory.partial_presentation_dirty_rect_history_contract",
       "pattern": "const\\ MAX_HISTORY:\\ usize\\ =\\ 16;"
     },
     {
@@ -64019,14 +64019,14 @@
     },
     {
       "id": "src.ferro_ui_base.item_scopes_ended_clips",
-      "file": "src/FerroUI.Base/rendering/composition/item_scopes.rs",
-      "law": "FerroLean.Src.FerroUIBase.ItemScopes.the_walk_finds_the_nearest_clip_above",
+      "file": "src/FerroUI.Compositor/item_scopes.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ItemScopes.the_walk_finds_the_nearest_clip_above",
       "pattern": "if\\ index\\ \\<\\=\\ scope\\ as\\ usize\\ \\+\\ clips\\.below\\(\\)\\ as\\ usize\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.server_draw_items_placed",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_draw_items.rs",
-      "law": "FerroLean.Src.FerroUIBase.ItemScopes.the_scopes_of_a_list_are_those_of_its_tree",
+      "file": "src/FerroUI.Compositor/server/server_draw_items.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ItemScopes.the_scopes_of_a_list_are_those_of_its_tree",
       "pattern": "place_scopes\\(\\&items\\,\\ range\\.start\\,\\ range\\.end\\,\\ \\|index\\,\\ item\\,\\ scope\\|\\ \\{"
     },
     {
@@ -64067,8 +64067,8 @@
     },
     {
       "id": "src.ferro_ui_base.observed_mask_is_the_mask",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/opacity_mask.rs",
-      "law": "FerroLean.Src.FerroUIBase.ObservedMask.it_observes_its_mask",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/opacity_mask.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ObservedMask.it_observes_its_mask",
       "pattern": "if observe \\{\\s*resource\\.add_observer\\(&observer\\);\\s*\\} else \\{\\s*resource\\.remove_observer\\(&observer\\);"
     },
     {
@@ -64394,8 +64394,8 @@
     },
     {
       "id": "base.simulation.composition_simulation_contract",
-      "file": "src/FerroUI.Base/rendering/composition/simulation.rs",
-      "law": "FerroLean.Src.FerroUIBase.CompositionSimulation.simulation_mode_and_handle_detach_fail_closed",
+      "file": "src/FerroUI.Compositor/simulation.rs",
+      "law": "FerroLean.Src.FerroUICompositor.CompositionSimulation.simulation_mode_and_handle_detach_fail_closed",
       "pattern": "pub trait ICompositionSimulation"
     },
     {
@@ -64448,8 +64448,8 @@
     },
     {
       "id": "base.composition_target.full_frame_direct_bypass",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_target.rs",
-      "law": "FerroLean.Src.FerroUIBase.RenderingHostFrames.full_frame_target_bypasses_layer_and_forces_full_redraw",
+      "file": "src/FerroUI.Compositor/server/server_composition_target.rs",
+      "law": "FerroLean.Src.FerroUICompositor.RenderingHostFrames.full_frame_target_bypasses_layer_and_forces_full_redraw",
       "pattern": "render_target\\.prefers_full_frame_rendering\\(\\)"
     },
     {
@@ -64586,38 +64586,38 @@
     },
     {
       "id": "src.ferro_ui_base.item_blocks_forget_ends_at_the_first_unknown",
-      "file": "src/FerroUI.Base/rendering/composition/item_blocks.rs",
-      "law": "FerroLean.Src.FerroUIBase.ItemBlocks.forget_is_right",
+      "file": "src/FerroUI.Compositor/item_blocks.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ItemBlocks.forget_is_right",
       "pattern": "Some\\(block\\)\\ if\\ !matches!\\(block,\\ BlockBounds::Unknown\\)\\ =>\\ \\*block\\ =\\ BlockBounds::Unknown,"
     },
     {
       "id": "src.ferro_ui_base.item_blocks_goes_by_a_missed_block",
-      "file": "src/FerroUI.Base/rendering/composition/item_blocks.rs",
-      "law": "FerroLean.Src.FerroUIBase.ItemBlocks.goes_by_nothing_that_is_met",
+      "file": "src/FerroUI.Compositor/item_blocks.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ItemBlocks.goes_by_nothing_that_is_met",
       "pattern": "if\\ !self\\.bounds\\(level,\\ block,\\ count,\\ of_item\\)\\.is_some_and\\(meets\\)\\ \\{\\s*return\\ block\\ \\*\\ items;"
     },
     {
       "id": "src.ferro_ui_base.item_runs_stay_in_the_run_there_is",
-      "file": "src/FerroUI.Base/rendering/composition/item_runs.rs",
-      "law": "FerroLean.Src.FerroUIBase.ItemRuns.the_runs_are_the_list_after_every_change",
+      "file": "src/FerroUI.Compositor/item_runs.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ItemRuns.the_runs_are_the_list_after_every_change",
       "pattern": "push\\(runs,\\ before\\[index\\]\\.part\\(from,\\ count\\)\\);"
     },
     {
       "id": "src.ferro_ui_base.item_runs_written_range",
-      "file": "src/FerroUI.Base/rendering/composition/item_runs.rs",
-      "law": "FerroLean.Src.FerroUIBase.ItemRuns.the_server_has_the_list",
+      "file": "src/FerroUI.Compositor/item_runs.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ItemRuns.the_server_has_the_list",
       "pattern": "writer\\.write\\(first\\);\\s*writer\\.write\\(self\\.sent\\ \\-\\ first\\ \\-\\ last\\);"
     },
     {
       "id": "src.ferro_ui_base.child_order_number_now",
-      "file": "src/FerroUI.Base/rendering/composition/server/child_order.rs",
-      "law": "FerroLean.Src.FerroUIBase.ChildOrder.the_child_at_its_number_is_the_same_one",
+      "file": "src/FerroUI.Compositor/server/child_order.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ChildOrder.the_child_at_its_number_is_the_same_one",
       "pattern": "return\\ \\(before\\ \\-\\ self\\.last\\.0\\ <\\ self\\.count_last\\)\\.then\\(\\|\\|\\ self\\.last\\.1\\ \\+\\ before\\ \\-\\ self\\.last\\.0\\);"
     },
     {
       "id": "src.ferro_ui_base.child_order_find_moved_rows",
-      "file": "src/FerroUI.Base/rendering/composition/server/child_order.rs",
-      "law": "FerroLean.Src.FerroUIBase.FewestMoved.no_choice_moves_fewer",
+      "file": "src/FerroUI.Compositor/server/child_order.rs",
+      "law": "FerroLean.Src.FerroUICompositor.FewestMoved.no_choice_moves_fewer",
       "pattern": "let\\ at\\ =\\ rows\\.partition_point\\(\\|\\(last,\\ \\.\\.\\)\\|\\ \\*last\\ <\\ start\\);"
     },
     {
@@ -64646,62 +64646,62 @@
     },
     {
       "id": "src.ferro_ui_base.changed_places_few",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
-      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.the_union_keeps_every_pixel",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ChangedPlaces.the_union_keeps_every_pixel",
       "pattern": "\\*near\\ =\\ near\\.union\\(place\\);"
     },
     {
       "id": "src.ferro_ui_base.changed_places_join_few",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
-      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.joined_places_cover_what_they_covered",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ChangedPlaces.joined_places_cover_what_they_covered",
       "pattern": "places\\[one\\]\\ =\\ places\\[one\\]\\.union\\(places\\.remove\\(other\\)\\);"
     },
     {
       "id": "src.ferro_ui_base.changed_places_collect",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
-      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.places_that_cover_the_change_give_the_new_picture",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ChangedPlaces.places_that_cover_the_change_give_the_new_picture",
       "pattern": "Some\\(last\\)\\ if\\ last\\.between\\(place\\)\\ <=\\ SLIVER\\ =>\\ \\*last\\ =\\ last\\.union\\(place\\),"
     },
     {
       "id": "src.ferro_ui_base.changed_places_order",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/changed_places.rs",
-      "law": "FerroLean.Src.FerroUIBase.ChangedPlaces.the_order_of_the_places_changes_nothing",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/changed_places.rs",
+      "law": "FerroLean.Src.FerroUICompositor.ChangedPlaces.the_order_of_the_places_changes_nothing",
       "pattern": "places\\[ordered\\.\\.=at\\]\\.rotate_right\\(1\\);"
     },
     {
       "id": "src.ferro_ui_base.walked_places_cut",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/places.rs",
-      "law": "FerroLean.Src.FerroUIBase.WalkedPlaces.what_is_left_of_a_rectangle",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/places.rs",
+      "law": "FerroLean.Src.FerroUICompositor.WalkedPlaces.what_is_left_of_a_rectangle",
       "pattern": "left\\.push\\(LtrbRect\\ \\{\\ top,\\ bottom,\\ right:\\ other\\.left,\\ \\.\\.rect\\ \\}\\);"
     },
     {
       "id": "src.ferro_ui_base.walked_places_separate",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/places.rs",
-      "law": "FerroLean.Src.FerroUIBase.WalkedPlaces.no_two_pieces_have_a_pixel_in_common",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/places.rs",
+      "law": "FerroLean.Src.FerroUICompositor.WalkedPlaces.no_two_pieces_have_a_pixel_in_common",
       "pattern": "pieces\\.iter\\(\\)\\.for_each\\(\\|piece\\|\\ cut\\(\\*piece,\\ apart\\[at\\],\\ \\&mut\\ left\\)\\);"
     },
     {
       "id": "src.ferro_ui_base.walked_places_draw",
-      "file": "src/FerroUI.Base/rendering/composition/server/dirty_rects/places.rs",
-      "law": "FerroLean.Src.FerroUIBase.WalkedPlaces.a_walk_for_all_of_them_draws_each_pixel_as_a_whole_frame_does",
+      "file": "src/FerroUI.Compositor/server/dirty_rects/places.rs",
+      "law": "FerroLean.Src.FerroUICompositor.WalkedPlaces.a_walk_for_all_of_them_draws_each_pixel_as_a_whole_frame_does",
       "pattern": "if\\ self\\.clipped\\(canvas,\\ place,\\ \\&mut\\ draw\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.moved_pixels_drawn_again",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/moves.rs",
-      "law": "FerroLean.Src.FerroUIBase.MovedPixels.a_moved_picture_is_one_drawn_whole",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/moves.rs",
+      "law": "FerroLean.Src.FerroUICompositor.MovedPixels.a_moved_picture_is_one_drawn_whole",
       "pattern": "look\\.add\\(moved_by\\(rect,\\ self\\.by\\)\\);"
     },
     {
       "id": "src.ferro_ui_base.moved_pixels_one_color",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/moves.rs",
-      "law": "FerroLean.Src.FerroUIBase.MovedPixels.one_color_is_uneven_only_where_it_ends",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/moves.rs",
+      "law": "FerroLean.Src.FerroUICompositor.MovedPixels.one_color_is_uneven_only_where_it_ends",
       "pattern": "for\\ part\\ in\\ without\\(rect,\\ moved\\)\\.into_iter\\(\\)\\.chain\\(without\\(moved,\\ rect\\)\\)\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.moved_pixels_both_places",
-      "file": "src/FerroUI.Base/rendering/composition/server/server_composition_visual/moves.rs",
-      "law": "FerroLean.Src.FerroUIBase.MovedPixels.a_drawing_is_uneven_only_in_both_places",
+      "file": "src/FerroUI.Compositor/server/server_composition_visual/moves.rs",
+      "law": "FerroLean.Src.FerroUICompositor.MovedPixels.a_drawing_is_uneven_only_in_both_places",
       "pattern": "self\\.add\\(rect\\.union\\(moved\\)\\);"
     },
     {
@@ -65299,6 +65299,127 @@
       "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
       "pattern": "FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_POLICY_PREFER_VROOOM[\\s\\S]*?ferro_vulkan_align_to_16k_page[\\s\\S]*?ferro_vulkan_options_software_driver_policy",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_compositor.lib_exports_contract",
+      "file": "src/FerroUI.Compositor/lib.rs",
+      "pattern": "pub fn ensure_compositor_hooks\\(\\)",
+      "law": "FerroLean.Src.FerroUICompositor.Root.compositor_facade_exports_contract",
+      "description": "Standalone Layer 2 ferroui-compositor exports compositor hook registration."
+    },
+    {
+      "id": "src.ferro_ui_host_capi.lib_abi_table_contract",
+      "file": "src/FerroUI.Host.CApi/src/lib.rs",
+      "pattern": "static HOST_API_TABLE: FerroHostApi",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_exports_contract",
+      "description": "Standalone Layer 3 ferroui-host-capi exposes versioned HOST_API_TABLE."
+    },
+    {
+      "id": "src.ferro_ui_host_capi.abi_version_and_status_contract",
+      "file": "src/FerroUI.Host.CApi/src/abi.rs",
+      "pattern": "pub const FERRO_HOST_ABI_VERSION:\\s*u32\\s*=\\s*(\\d+);",
+      "expected": "1",
+      "law": "FerroLean.Src.FerroUIHostCApi.Root.host_capi_abi_status_and_window_caps_disjoint",
+      "description": "Host C ABI Rust version constant matches header ABI version 1."
+    },
+    {
+      "id": "src.ferro_ui_host_capi.header_abi_version_contract",
+      "file": "src/FerroUI.Host.CApi/include/ferroui_host.h",
+      "pattern": "#define\\s+FERRO_HOST_ABI_VERSION\\s+(\\d+)u",
+      "expected": "1",
+      "law": "FerroLean.Src.FerroUIHostCApi.ModuleFiles.include_ferroui_host_module_contract",
+      "description": "Host C99 header FERRO_HOST_ABI_VERSION equals 1."
+    },
+    {
+      "id": "src.ferro_ui_host_capi.ring_submit_scene_contract",
+      "file": "src/FerroUI.Host.CApi/src/ring.rs",
+      "pattern": "pub fn submit_scene_ring\\(",
+      "law": "FerroLean.Src.FerroUIHostCApi.ModuleFiles.ring_module_contract",
+      "description": "Zero-copy FHS1 scene ring decoder entrypoint."
+    },
+    {
+      "id": "src.ferro_ui_base.rendering_composition_ui_bridge_contract",
+      "file": "src/FerroUI.Base/rendering/composition/ui_bridge.rs",
+      "pattern": "struct OpaqueOwnerSlab \\{",
+      "law": "FerroLean.Src.FerroUIBase.ModuleFiles.rendering_composition_ui_bridge_module_contract",
+      "description": "FerroUI.Base UI bridge thread-local OpaqueOwnerSlab for Layer 2 compositor decoupling."
+    },
+    {
+      "id": "src.ferro_ui_window.popup_struct_contract",
+      "file": "src/FerroUI.Window/popup.rs",
+      "pattern": "pub struct Popup \\{",
+      "law": "FerroLean.Src.FerroUIWindow.ModuleFiles.popup_module_contract",
+      "description": "Standalone ferroui-window native Popup wrapper."
+    },
+    {
+      "id": "src.ferro_ui_window.raw_handles_kind_contract",
+      "file": "src/FerroUI.Window/raw_handles.rs",
+      "pattern": "pub enum RawWindowKind \\{",
+      "law": "FerroLean.Src.FerroUIWindow.ModuleFiles.raw_handles_module_contract",
+      "description": "Standalone ferroui-window platform-neutral RawWindowKind discriminator."
+    },
+    {
+      "id": "src.ferro_ui_render.bitmap_struct_contract",
+      "file": "src/FerroUI.Render/bitmap.rs",
+      "pattern": "pub struct Bitmap \\{",
+      "law": "FerroLean.Src.FerroUIRender.ModuleFiles.bitmap_module_contract",
+      "description": "Standalone ferroui-render Bitmap wrapper."
+    },
+    {
+      "id": "src.ferro_ui_render.geom_struct_contract",
+      "file": "src/FerroUI.Render/geom.rs",
+      "pattern": "pub struct Geometry \\{",
+      "law": "FerroLean.Src.FerroUIRender.ModuleFiles.geom_module_contract",
+      "description": "Standalone ferroui-render immutable 2D Geometry wrapper."
+    },
+    {
+      "id": "src.ferro_ui_render.text_metrics_contract",
+      "file": "src/FerroUI.Render/text.rs",
+      "pattern": "pub struct TextLayoutMetrics \\{",
+      "law": "FerroLean.Src.FerroUIRender.ModuleFiles.text_module_contract",
+      "description": "Standalone ferroui-render TextLayoutMetrics struct."
+    },
+    {
+      "id": "src.ferro_ui_platform_core.animation_key_spline_solver_contract",
+      "file": "src/FerroUI.Platform.Core/animation/key_spline_solver.rs",
+      "pattern": "pub struct KeySplineSolver \\{",
+      "law": "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart03.animation_key_spline_solver_module_contract",
+      "description": "Layer 0 KeySplineSolver shared by ferroui-compositor and ferroui-base."
+    },
+    {
+      "id": "src.ferro_ui_platform_core.utilities_option_cell_contract",
+      "file": "src/FerroUI.Platform.Core/utilities/option_cell.rs",
+      "pattern": "pub trait WeakOptionCellValue \\{",
+      "law": "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart03.utilities_option_cell_module_contract",
+      "description": "Layer 0 WeakOptionCellValue trait for OptionCell."
+    },
+    {
+      "id": "src.ferro_ui_platform_core.utilities_scroll_physics_contract",
+      "file": "src/FerroUI.Platform.Core/utilities/scroll_physics.rs",
+      "pattern": "pub fn rubber_band_distance\\(",
+      "law": "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart03.utilities_scroll_physics_module_contract",
+      "description": "Layer 0 rubber_band_distance scroll physics math."
+    },
+    {
+      "id": "src.ferro_ui_platform_core.utilities_stored_call_contract",
+      "file": "src/FerroUI.Platform.Core/utilities/stored_call.rs",
+      "pattern": "pub trait Call1<A, R> \\{",
+      "law": "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart03.utilities_stored_call_module_contract",
+      "description": "Layer 0 Call1 single-method closure trait."
+    },
+    {
+      "id": "src.ferro_ui_rendering_contracts.media_acrylic_effect_contract",
+      "file": "src/FerroUI.Rendering.Contracts/media/acrylic_effect.rs",
+      "pattern": "pub enum AcrylicBrushBackgroundSource \\{",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.media_acrylic_effect_module_contract",
+      "description": "Layer 1 AcrylicBrushBackgroundSource contract."
+    },
+    {
+      "id": "src.ferro_ui_rendering_contracts.media_drop_shadow_recipe_contract",
+      "file": "src/FerroUI.Rendering.Contracts/media/drop_shadow_recipe.rs",
+      "pattern": "pub trait IThemeShadowVariant \\{",
+      "law": "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart09.media_drop_shadow_recipe_module_contract",
+      "description": "Layer 1 IThemeShadowVariant drop shadow recipe contract."
     }
   ]
 }

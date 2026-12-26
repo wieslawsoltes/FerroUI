@@ -81,6 +81,7 @@ pub use system_navigation_manager_impl::{
 
 pub use ferroui_rendering_contracts::platform::IGeometryContext;
 pub use ferroui_rendering_contracts::platform::IGeometryImpl;
+pub use ferroui_rendering_contracts::platform::IHitTestGeometry;
 pub use ferroui_rendering_contracts::platform::IStreamGeometryBuilder;
 #[allow(deprecated)]
 pub use ferroui_rendering_contracts::platform::IStreamGeometryContextImpl;

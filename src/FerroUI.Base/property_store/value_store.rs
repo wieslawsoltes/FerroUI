@@ -1858,6 +1858,7 @@ impl ValueStore {
         }
         let id = prop.id();
         if fits_inline_payload::<S>() && !std::mem::needs_drop::<S>() {
+            use crate::utilities::OptionCellWeakExt;
             // SAFETY: leaf POD read; runs zero user code that could drop `ancestor`.
             let fast = unsafe {
                 self.inheritance_ancestor.with_live(|ancestor| {

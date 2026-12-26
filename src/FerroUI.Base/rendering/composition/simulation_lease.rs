@@ -1,22 +1,161 @@
-//! Per-property ownership for simulations that temporarily drive a visual.
+//! UI-layer simulation targets, per-property ownership leases, and the built-in
+//! [`HarmonicWaveSimulation`] bridging `ferroui-compositor`'s simulation engine
+//! with FerroUI UI-tree [`Visual`]s.
 
-use super::{CompositionVisual, SimulationEffectUpdate, SimulationTarget, SimulationVisualPatch};
-use crate::{Visual, WeakRef};
+use super::{
+    CompositionSimulationContext, CompositionVisual, ElementComposition, HarmonicEffectDriver, ICompositionSimulation,
+    ISimulationLease, ISimulationTarget, ISimulationVisual, SimulationEffectUpdate, SimulationMode,
+    SimulationStepResult, SimulationVisualPatch,
+};
+use crate::{Ref, Vector, Visual, WeakRef};
 use std::rc::{Rc, Weak};
-use std::sync::Arc;
 
-const EFFECT: u8 = 1 << 6;
-const ALL: u8 = (1 << 7) - 1;
+// ---------------------------------------------------------------------------
+// ISimulationVisual bridge for UI-tree Visuals
+// ---------------------------------------------------------------------------
 
-/// Allocated only while a composition visual has simulated properties. A shared
-/// baseline survives handoffs between simulations; only the last writer owns a
-/// field. Ordinary composition visuals carry no per-property ownership arrays.
-#[derive(Default)]
-pub(super) struct SimulationPropertyState {
-    baseline: SimulationVisualPatch,
-    last: SimulationVisualPatch,
-    owners: [usize; 7],
+impl ISimulationVisual for Visual {
+    #[inline]
+    fn simulation_composition_visual(&self) -> Option<Rc<CompositionVisual>> {
+        ElementComposition::get_element_visual(self)
+    }
+
+    #[inline]
+    fn simulation_styled_effect(&self) -> Option<Rc<dyn crate::media::effects::IEffect>> {
+        self.effect()
+    }
+
+    #[inline]
+    fn update_simulation_restore_patch(&self, restore: &mut SimulationVisualPatch) {
+        Visual::update_simulation_restore_patch(self, restore);
+    }
 }
+
+impl ISimulationVisual for Ref<Visual> {
+    #[inline]
+    fn simulation_composition_visual(&self) -> Option<Rc<CompositionVisual>> {
+        ElementComposition::get_element_visual(self)
+    }
+
+    #[inline]
+    fn simulation_styled_effect(&self) -> Option<Rc<dyn crate::media::effects::IEffect>> {
+        self.effect()
+    }
+
+    #[inline]
+    fn update_simulation_restore_patch(&self, restore: &mut SimulationVisualPatch) {
+        Visual::update_simulation_restore_patch(self, restore);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// SimulationTarget (pure CompositionVisual or UI-tree Visual)
+// ---------------------------------------------------------------------------
+
+/// Target visual driven by an [`ICompositionSimulation`].
+///
+/// Supports both pure [`CompositionVisual`] nodes (`SpriteVisual`, `ShapeVisual`,
+/// `CompositionContainerVisual`, etc.) and any UI-tree [`Visual`] (`Border`,
+/// `Button`, `StackPanel`, custom controls).
+#[derive(Clone)]
+pub enum SimulationTarget {
+    /// A direct composition-layer visual.
+    Composition(Rc<CompositionVisual>),
+    /// A FerroUI UI-tree visual whose backing [`CompositionVisual`] is resolved
+    /// lazily via [`ElementComposition::get_element_visual`].
+    Visual(Ref<Visual>),
+}
+
+impl SimulationTarget {
+    /// Creates a target wrapping a pure [`CompositionVisual`].
+    #[inline]
+    pub fn composition(visual: Rc<CompositionVisual>) -> Self {
+        Self::Composition(visual)
+    }
+
+    /// Creates a target wrapping a UI-tree [`Visual`].
+    #[inline]
+    pub fn visual(visual: Ref<Visual>) -> Self {
+        Self::Visual(visual)
+    }
+
+    /// Resolves the backing [`CompositionVisual`], if currently attached.
+    #[inline]
+    pub fn composition_visual(&self) -> Option<Rc<CompositionVisual>> {
+        match self {
+            Self::Composition(cv) => Some(cv.clone()),
+            Self::Visual(v) => ElementComposition::get_element_visual(v),
+        }
+    }
+
+    /// Returns the visual's current size in DIPs, if available.
+    pub fn size(&self) -> Option<Vector> {
+        match self {
+            Self::Composition(cv) => Some(cv.size()),
+            Self::Visual(v) => {
+                let bounds = v.bounds();
+                if bounds.width > 0.0 || bounds.height > 0.0 {
+                    Some(Vector::new(bounds.width, bounds.height))
+                } else {
+                    ElementComposition::get_element_visual(v).map(|cv| cv.size())
+                }
+            }
+        }
+    }
+
+    /// Applies `patch` to this target, returning `true` when the visual is
+    /// attached and updated.
+    pub fn apply(&self, patch: &SimulationVisualPatch) -> bool {
+        match self {
+            Self::Composition(cv) => {
+                patch.apply_to_composition_visual(cv);
+                true
+            }
+            Self::Visual(v) => patch.apply_to_visual(v),
+        }
+    }
+
+    /// Releases properties written by the unleased UI patch API, restoring handoff
+    /// and current styled/facade values only when not subsequently replaced.
+    /// Independent [`SimulationVisualLease`] ownership is left intact. Pure
+    /// composition targets retain their explicit identity-reset semantics.
+    /// `clear_effect` also releases the unleased effect override on a UI target.
+    pub fn reset_to_identity(&self, clear_effect: bool) {
+        if let Self::Visual(visual) = self {
+            if let Some(comp) = ElementComposition::get_element_visual(visual) {
+                let mask = if clear_effect {
+                    CompositionVisual::SIMULATION_ALL
+                } else {
+                    CompositionVisual::SIMULATION_ALL & !CompositionVisual::SIMULATION_EFFECT
+                };
+                comp.restore_simulation_properties_with(0, mask, |restore| {
+                    visual.update_simulation_restore_patch(restore);
+                });
+            }
+            return;
+        }
+        let mut patch = SimulationVisualPatch::new()
+            .with_translation(0.0, 0.0, 0.0)
+            .with_rotation_angle(0.0)
+            .with_scale(1.0, 1.0, 1.0)
+            .with_opacity(1.0);
+        if clear_effect {
+            patch = patch.without_effect();
+        }
+        let _ = self.apply(&patch);
+    }
+}
+
+impl ISimulationTarget for SimulationTarget {
+    #[inline]
+    fn apply_simulation_patch(&self, patch: &SimulationVisualPatch) -> bool {
+        self.apply(patch)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// SimulationVisualLease
+// ---------------------------------------------------------------------------
 
 struct LeasedTarget {
     composition: Weak<CompositionVisual>,
@@ -26,7 +165,7 @@ struct LeasedTarget {
 /// A reversible, per-property simulation override of a composition or UI visual.
 ///
 /// Keep one lease for each simulated target and use [`Self::apply`] (or
-/// [`super::CompositionSimulationContext::apply_leased`]) to write sparse patches.
+/// [`CompositionSimulationContext::apply_leased`]) to write sparse patches.
 /// [`Self::release`] and `Drop` restore the handoff values of only the properties
 /// this lease still owns. UI targets restore the current layout, styled effect,
 /// opacity and explicitly assigned composition facades. A later direct write
@@ -100,7 +239,7 @@ impl SimulationVisualLease {
 
         let mut applied = patch.clone();
         if matches!(applied.effect, SimulationEffectUpdate::Clear) {
-            self.release_fields(EFFECT);
+            self.release_fields(CompositionVisual::SIMULATION_EFFECT);
             applied.effect = SimulationEffectUpdate::Keep;
         }
         let effect = applied.prepare_effect_update(&composition);
@@ -117,7 +256,7 @@ impl SimulationVisualLease {
     /// Releases owned fields without retaining the UI tree or resetting values
     /// another simulation or the application has since replaced. Idempotent.
     pub fn release(&mut self) {
-        self.release_fields(ALL);
+        self.release_fields(CompositionVisual::SIMULATION_ALL);
         self.target = None;
     }
 
@@ -133,7 +272,18 @@ impl SimulationVisualLease {
                 .own_composition_visual()
                 .is_some_and(|current| Rc::ptr_eq(&current, &composition))
         });
-        composition.restore_simulation_properties(self.owner_id(), mask, visual.as_deref());
+        composition.restore_simulation_properties_with(self.owner_id(), mask, |restore| {
+            if let Some(visual) = visual.as_deref() {
+                visual.update_simulation_restore_patch(restore);
+            }
+        });
+    }
+}
+
+impl ISimulationLease<SimulationTarget> for SimulationVisualLease {
+    #[inline]
+    fn apply_leased_patch(&mut self, target: &SimulationTarget, patch: &SimulationVisualPatch) -> bool {
+        self.apply(target, patch)
     }
 }
 
@@ -143,209 +293,135 @@ impl Drop for SimulationVisualLease {
     }
 }
 
-impl CompositionVisual {
-    pub(super) const SIMULATION_EFFECT: u8 = EFFECT;
-    pub(super) const SIMULATION_ALL: u8 = ALL;
+// ---------------------------------------------------------------------------
+// Built-in non-physics reference mode: HarmonicWaveSimulation
+// ---------------------------------------------------------------------------
 
-    /// Keep the shared handoff baseline alive while effect snapshot/equality
-    /// callbacks run. A nested lease can take over even without changing the
-    /// value; only fields still owned and untouched after those callbacks restore.
-    pub(super) fn restore_simulation_properties(&self, owner: usize, mask: u8, visual: Option<&Visual>) {
-        if self.is_disposed() {
-            // Release captured effects even when an inspector retains the backing.
-            self.take_simulation_properties(owner, mask);
-            return;
-        }
-        let mut restore = self.collect_simulation_properties(owner, mask, false);
-        if let Some(visual) = visual {
-            visual.update_simulation_restore_patch(&mut restore);
-        }
-        let effect = restore.prepare_effect_update(self);
-        let released = self.take_simulation_properties(owner, mask);
-        if self.is_disposed() {
-            return;
-        }
-        macro_rules! retain_released {
-            ($($field:ident),* $(,)?) => {$(
-                if released.$field.is_none() {
-                    restore.$field = None;
-                }
-            )*};
-        }
-        retain_released!(offset, translation, rotation_angle, scale, center_point, opacity);
-        let effect = if matches!(released.effect, SimulationEffectUpdate::Keep) {
-            SimulationEffectUpdate::Keep
-        } else {
-            effect
-        };
-        restore.apply_prepared_to_composition_visual(self, &effect);
-    }
+/// Built-in, zero-physics [`ICompositionSimulation`] (`SimulationMode::Harmonic`)
+/// that drives a set of [`SimulationTarget`]s with smooth phase-staggered harmonic
+/// waves directly on the [`super::Compositor`].
+///
+/// Serves both as a ready-to-use UI choreography mode and as a reference proving
+/// that the composition simulation contract is completely decoupled from physics.
+pub struct HarmonicWaveSimulation {
+    name: String,
+    targets: Vec<SimulationTarget>,
+    leases: Vec<SimulationVisualLease>,
+    amplitude_y: f64,
+    amplitude_x: f64,
+    tilt_radians: f32,
+    pulse_scale: f64,
+    frequency_hz: f64,
+    phase_step: f64,
+    time: f64,
+    effect_driver: Option<HarmonicEffectDriver>,
+}
 
-    /// Normal UI synchronization and compatibility `Clear` both follow the
-    /// styled effect when unowned. A callback can claim it or replace its value;
-    /// either change takes precedence over this unowned synchronization.
-    pub(crate) fn restore_unowned_simulation_effect(&self, styled: Option<Rc<dyn crate::media::effects::IEffect>>) {
-        use crate::media::effects::EffectExtensions;
-
-        let current = self.effect();
-        // Keep the existing no-snapshot path when the styled effect already
-        // matches. Both equality and snapshot creation can invoke user code.
-        if EffectExtensions::effect_equals(current.as_deref(), styled.as_deref()) {
-            return;
-        }
-        let unchanged = || match (&current, self.effect()) {
-            (Some(before), Some(after)) => Arc::ptr_eq(before, &after),
-            (None, None) => true,
-            _ => false,
-        };
-        if !unchanged() || self.has_simulation_effect_override() || self.is_disposed() {
-            return;
-        }
-        let effect = styled.as_ref().map(EffectExtensions::to_immutable);
-        if unchanged() && !self.has_simulation_effect_override() && !self.is_disposed() {
-            self.set_effect(effect);
+impl HarmonicWaveSimulation {
+    /// Creates a harmonic wave simulation targeting `targets`.
+    pub fn new(name: impl Into<String>, targets: Vec<SimulationTarget>) -> Self {
+        let leases = targets.iter().map(|_| SimulationVisualLease::new()).collect();
+        Self {
+            name: name.into(),
+            targets,
+            leases,
+            amplitude_y: 26.0,
+            amplitude_x: 10.0,
+            tilt_radians: 0.08,
+            pulse_scale: 0.045,
+            frequency_hz: 0.55,
+            phase_step: 0.85,
+            time: 0.0,
+            effect_driver: None,
         }
     }
 
-    pub(super) fn claim_simulation_properties(&self, patch: &SimulationVisualPatch, owner: usize) {
-        let mut requested = 0;
-        macro_rules! request {
-            ($field:ident, $flag:ident) => {
-                if patch.$field.is_some() {
-                    requested |= Self::$flag;
-                }
-            };
-        }
-        request!(offset, SIMULATION_OFFSET);
-        request!(translation, SIMULATION_TRANSLATION);
-        request!(rotation_angle, SIMULATION_ROTATION);
-        request!(scale, SIMULATION_SCALE);
-        request!(center_point, SIMULATION_CENTER);
-        request!(opacity, SIMULATION_OPACITY);
-        if matches!(patch.effect, SimulationEffectUpdate::Set(_)) {
-            requested |= EFFECT;
-        }
-        if requested == 0 {
-            return;
-        }
-
-        // Getters and Rc/Arc clones do not invoke application callbacks. Effect
-        // equality/snapshot callbacks have already finished before this claim.
-        let mut state = self.simulation_property_baselines.take().unwrap_or_default();
-        macro_rules! claim {
-            ($field:ident, $flag:ident, $index:expr) => {
-                if requested & Self::$flag != 0 {
-                    if state.baseline.$field.is_none() {
-                        state.baseline.$field = Some(self.$field());
-                    }
-                    state.owners[$index] = owner;
-                }
-            };
-        }
-        claim!(offset, SIMULATION_OFFSET, 0);
-        claim!(translation, SIMULATION_TRANSLATION, 1);
-        claim!(rotation_angle, SIMULATION_ROTATION, 2);
-        claim!(scale, SIMULATION_SCALE, 3);
-        claim!(center_point, SIMULATION_CENTER, 4);
-        claim!(opacity, SIMULATION_OPACITY, 5);
-        if requested & EFFECT != 0 {
-            if matches!(state.baseline.effect, SimulationEffectUpdate::Keep) {
-                state.baseline.effect = snapshot_effect(self);
-            }
-            state.owners[6] = owner;
-            self.set_simulation_effect_override(true);
-        }
-        self.simulation_property_baselines.set(Some(state));
-        self.simulation_property_overrides
-            .set(self.simulation_property_overrides.get() | (requested & !EFFECT));
+    /// Configures X/Y wave amplitudes in DIPs.
+    pub fn with_amplitudes(mut self, amplitude_x: f64, amplitude_y: f64) -> Self {
+        self.amplitude_x = amplitude_x;
+        self.amplitude_y = amplitude_y;
+        self
     }
 
-    pub(super) fn record_simulation_properties(&self, patch: &SimulationVisualPatch, owner: usize) {
-        let Some(mut state) = self.simulation_property_baselines.take() else {
-            return;
-        };
-        macro_rules! record {
-            ($field:ident, $index:expr) => {
-                if patch.$field.is_some() && state.owners[$index] == owner {
-                    state.last.$field = Some(self.$field());
-                }
-            };
-        }
-        record!(offset, 0);
-        record!(translation, 1);
-        record!(rotation_angle, 2);
-        record!(scale, 3);
-        record!(center_point, 4);
-        record!(opacity, 5);
-        if matches!(patch.effect, SimulationEffectUpdate::Set(_)) && state.owners[6] == owner {
-            state.last.effect = snapshot_effect(self);
-        }
-        self.simulation_property_baselines.set(Some(state));
+    /// Configures rotation tilt amplitude in radians and breathing scale factor.
+    pub fn with_tilt_and_pulse(mut self, tilt_radians: f32, pulse_scale: f64) -> Self {
+        self.tilt_radians = tilt_radians;
+        self.pulse_scale = pulse_scale;
+        self
     }
 
-    /// Removes only matching ownership tokens. Compare against the actual values
-    /// written (including epsilon-suppressed writes), not the requested values.
-    pub(super) fn take_simulation_properties(&self, owner: usize, mask: u8) -> SimulationVisualPatch {
-        self.collect_simulation_properties(owner, mask, true)
+    /// Configures wave frequency (Hz) and per-visual phase offset (radians).
+    pub fn with_frequency(mut self, frequency_hz: f64, phase_step: f64) -> Self {
+        self.frequency_hz = frequency_hz;
+        self.phase_step = phase_step;
+        self
     }
 
-    fn collect_simulation_properties(&self, owner: usize, mask: u8, take: bool) -> SimulationVisualPatch {
-        let mut restore = SimulationVisualPatch::new();
-        let Some(mut state) = self.simulation_property_baselines.take() else {
-            return restore;
-        };
-        let mut released = 0;
-        macro_rules! release {
-            ($field:ident, $flag:ident, $index:expr) => {
-                if mask & Self::$flag != 0 && state.owners[$index] == owner && state.baseline.$field.is_some() {
-                    if state.last.$field == Some(self.$field()) {
-                        restore.$field = state.baseline.$field;
-                    }
-                    if take {
-                        state.baseline.$field = None;
-                        state.last.$field = None;
-                        released |= Self::$flag;
-                    }
-                }
-            };
-        }
-        release!(offset, SIMULATION_OFFSET, 0);
-        release!(translation, SIMULATION_TRANSLATION, 1);
-        release!(rotation_angle, SIMULATION_ROTATION, 2);
-        release!(scale, SIMULATION_SCALE, 3);
-        release!(center_point, SIMULATION_CENTER, 4);
-        release!(opacity, SIMULATION_OPACITY, 5);
-        if mask & EFFECT != 0
-            && state.owners[6] == owner
-            && !matches!(state.baseline.effect, SimulationEffectUpdate::Keep)
-        {
-            let unchanged = match (&state.last.effect, self.effect()) {
-                (SimulationEffectUpdate::Clear, None) => true,
-                (SimulationEffectUpdate::Set(last), Some(current)) => Arc::ptr_eq(last, &current),
-                _ => false,
-            };
-            if unchanged {
-                restore.effect = state.baseline.effect.clone();
-            }
-            if take {
-                state.baseline.effect = SimulationEffectUpdate::Keep;
-                state.last.effect = SimulationEffectUpdate::Keep;
-                self.set_simulation_effect_override(false);
-            }
-        }
-        let remaining = self.simulation_property_overrides.get() & !released;
-        self.simulation_property_overrides.set(remaining);
-        if remaining != 0 || !matches!(state.baseline.effect, SimulationEffectUpdate::Keep) {
-            self.simulation_property_baselines.set(Some(state));
-        }
-        restore
+    /// Attaches an optional per-visual effect/shader generator receiving
+    /// `(visual_index, phase_radians, normalized_velocity_y, energy_0_to_1)`.
+    pub fn with_effect_driver(
+        mut self,
+        driver: impl Fn(usize, f32, f32, f32) -> SimulationEffectUpdate + 'static,
+    ) -> Self {
+        self.effect_driver = Some(Box::new(driver));
+        self
     }
 }
 
-fn snapshot_effect(visual: &CompositionVisual) -> SimulationEffectUpdate {
-    visual
-        .effect()
-        .map_or(SimulationEffectUpdate::Clear, SimulationEffectUpdate::Set)
+impl ICompositionSimulation for HarmonicWaveSimulation {
+    fn mode(&self) -> SimulationMode {
+        SimulationMode::Harmonic
+    }
+
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn on_detached(&mut self) {
+        for lease in &mut self.leases {
+            lease.release();
+        }
+    }
+
+    fn step(&mut self, ctx: &mut CompositionSimulationContext<'_>) -> SimulationStepResult {
+        if self.targets.is_empty() {
+            return SimulationStepResult::Idle;
+        }
+        self.time += ctx.frame().dt;
+        let omega = std::f64::consts::TAU * self.frequency_hz;
+
+        for (idx, (target, lease)) in self.targets.iter().zip(&mut self.leases).enumerate() {
+            let phase = self.time * omega + idx as f64 * self.phase_step;
+            let s = phase.sin();
+            let c = phase.cos();
+
+            let tx = c * self.amplitude_x;
+            let ty = s * self.amplitude_y;
+            let rot = (c as f32) * self.tilt_radians;
+            let scale = 1.0 + s * self.pulse_scale;
+
+            let mut patch = SimulationVisualPatch::new()
+                .with_translation_2d(tx, ty)
+                .with_rotation_angle(rot)
+                .with_scale_2d(scale, scale);
+
+            if let Some(size) = target.size() {
+                if size.x > 0.0 && size.y > 0.0 {
+                    patch = patch.with_center_point(size.x * 0.5, size.y * 0.5, 0.0);
+                }
+            }
+
+            if let Some(driver) = &self.effect_driver {
+                let vel_norm = c as f32;
+                let energy = ((s * 0.5 + 0.5) as f32).clamp(0.0, 1.0);
+                patch.effect = driver(idx, phase as f32, vel_norm, energy);
+            }
+
+            ctx.apply_leased(lease, target, &patch);
+        }
+
+        SimulationStepResult::Active
+    }
 }
 
 #[cfg(test)]
@@ -354,10 +430,12 @@ mod tests {
     use crate::media::effects::{
         BlurEffect, IBlurEffect, IEffect, IImmutableEffect, IMutableEffect, ImmutableBlurEffect,
     };
+    use crate::numerics::Vector3;
     use crate::rendering::composition::test_compositor::TestCompositor;
     use crate::{Rect, Vector3D};
     use std::any::Any;
     use std::cell::RefCell;
+    use std::sync::Arc;
 
     fn blur(radius: f64) -> Arc<dyn IImmutableEffect> {
         Arc::new(ImmutableBlurEffect::new(radius))
@@ -672,7 +750,7 @@ mod tests {
         assert_eq!(comp.translation(), Vector3D::new(20.0, 30.0, 0.0));
         second.release();
         assert_eq!(comp.translation(), Vector3D::new(7.0, 8.0, 0.0));
-        assert!(!comp.simulation_property_baselines.is_some());
+        assert!(!comp.has_simulation_property_baselines());
     }
 
     #[test]
@@ -727,7 +805,7 @@ mod tests {
         assert_eq!(comp.translation(), Vector3D::new(90.0, 91.0, 0.0));
         assert_eq!(comp.opacity(), 0.2);
         assert_eq!(comp.scale(), Vector3D::new(3.0, 4.0, 1.0));
-        assert!(!comp.simulation_property_baselines.is_some());
+        assert!(!comp.has_simulation_property_baselines());
     }
 
     #[test]
@@ -842,6 +920,131 @@ mod tests {
         comp.dispose();
         lease.release();
         assert_eq!(Arc::strong_count(&baseline), 1);
-        assert!(!comp.simulation_property_baselines.is_some());
+        assert!(!comp.has_simulation_property_baselines());
+    }
+
+    #[test]
+    fn simulation_owned_properties_survive_repaint_and_restore_current_facades() {
+        let services = TestCompositor::new();
+        let visual = Visual::new();
+        visual.set_bounds(Rect::new(10.0, 20.0, 100.0, 50.0));
+        visual.set_opacity(0.7);
+        visual.set_translation(Vector3D::new(1.0, 2.0, 0.0));
+        visual.set_rotation(30.0);
+        visual.set_scale(Vector3::new(1.1, 1.2, 1.0));
+        visual.set_center_point(Vector3::new(3.0, 4.0, 0.0));
+        let comp = visual.attach_to_compositor(&services.compositor);
+        visual.synchronize_composition_properties();
+        let patch = SimulationVisualPatch::new()
+            .with_offset(50.0, 60.0, 0.0)
+            .with_translation(11.0, 12.0, 0.0)
+            .with_rotation_angle(1.2)
+            .with_scale(1.8, 1.9, 1.0)
+            .with_center_point(7.0, 8.0, 0.0)
+            .with_opacity(0.3);
+        assert!(patch.apply_to_visual(&visual));
+
+        // Hover/focus invalidation and concurrent layout/style changes must not clobber
+        // an active simulation's claimed fields, but their new base values remain stored.
+        visual.set_bounds(Rect::new(70.0, 80.0, 120.0, 60.0));
+        visual.set_opacity(0.9);
+        visual.set_translation(Vector3D::new(21.0, 22.0, 0.0));
+        visual.set_rotation(60.0);
+        visual.set_scale(Vector3::new(2.0, 3.0, 1.0));
+        visual.set_center_point(Vector3::new(13.0, 14.0, 0.0));
+        visual.synchronize_composition_properties();
+        assert_eq!(comp.offset(), Vector3D::new(50.0, 60.0, 0.0));
+        assert_eq!(comp.translation(), Vector3D::new(11.0, 12.0, 0.0));
+        assert_eq!(comp.rotation_angle(), 1.2);
+        assert_eq!(comp.scale(), Vector3D::new(1.8, 1.9, 1.0));
+        assert_eq!(comp.center_point(), Vector3D::new(7.0, 8.0, 0.0));
+        assert_eq!(comp.opacity(), 0.3);
+        assert_eq!(comp.size(), crate::Vector::new(120.0, 60.0));
+
+        SimulationTarget::visual(visual.clone()).reset_to_identity(false);
+        assert_eq!(comp.offset(), Vector3D::new(70.0, 80.0, 0.0));
+        assert_eq!(comp.translation(), Vector3D::new(21.0, 22.0, 0.0));
+        assert!((comp.rotation_angle() - 60_f32.to_radians()).abs() < 1e-6);
+        assert_eq!(comp.scale(), Vector3D::new(2.0, 3.0, 1.0));
+        assert_eq!(comp.center_point(), Vector3D::new(13.0, 14.0, 0.0));
+        assert_eq!(comp.opacity(), 0.9);
+        assert_eq!(comp.simulation_property_overrides(), 0);
+    }
+
+    #[test]
+    fn scrolling_leaves_an_offset_of_a_simulation_alone() {
+        let services = TestCompositor::new();
+        let visual = Visual::new();
+        visual.set_bounds(Rect::new(0.0, 0.0, 100.0, 500.0));
+        let comp = visual.attach_to_compositor(&services.compositor);
+        visual.synchronize_composition_properties();
+        let patch = SimulationVisualPatch::new().with_offset(5.0, 6.0, 0.0);
+        assert!(patch.apply_to_visual(&visual));
+
+        assert!(visual.apply_scroll_offset_fast_path(Rect::new(0.0, -40.0, 100.0, 500.0)));
+        assert_eq!(comp.offset(), Vector3D::new(5.0, 6.0, 0.0));
+
+        SimulationTarget::visual(visual.clone()).reset_to_identity(false);
+        assert_eq!(comp.offset(), Vector3D::new(0.0, -40.0, 0.0));
+        assert!(visual.apply_scroll_offset_fast_path(Rect::new(0.0, -80.0, 100.0, 500.0)));
+        assert_eq!(comp.offset(), Vector3D::new(0.0, -80.0, 0.0));
+    }
+
+    #[test]
+    fn partial_simulation_leaves_other_properties_live_and_restores_handoff_values() {
+        let services = TestCompositor::new();
+        let visual = Visual::new();
+        visual.set_bounds(Rect::new(10.0, 20.0, 100.0, 50.0));
+        let comp = visual.attach_to_compositor(&services.compositor);
+        visual.synchronize_composition_properties();
+        // These properties have never been claimed by a UI facade.
+        comp.set_translation(Vector3D::new(3.0, 4.0, 0.0));
+        comp.set_scale(Vector3D::new(2.0, 2.0, 1.0));
+        SimulationVisualPatch::new()
+            .with_translation_2d(40.0, 50.0)
+            .apply_to_visual(&visual);
+        visual.set_bounds(Rect::new(30.0, 40.0, 100.0, 50.0));
+        visual.set_opacity(0.6);
+        visual.synchronize_composition_properties();
+        assert_eq!(comp.offset(), Vector3D::new(30.0, 40.0, 0.0));
+        assert_eq!(comp.opacity(), 0.6);
+        assert_eq!(comp.scale(), Vector3D::new(2.0, 2.0, 1.0));
+        assert!(comp.has_simulation_override(CompositionVisual::SIMULATION_TRANSLATION));
+        assert!(!comp.has_simulation_override(CompositionVisual::SIMULATION_OPACITY));
+
+        // Claiming another field later captures its value at that time, not the start of
+        // the unrelated translation simulation. Repeated updates do not overwrite it.
+        comp.set_scale(Vector3D::new(4.0, 4.0, 1.0));
+        SimulationVisualPatch::new()
+            .with_scale_2d(1.2, 1.2)
+            .apply_to_visual(&visual);
+        SimulationVisualPatch::new()
+            .with_scale_2d(1.5, 1.5)
+            .apply_to_visual(&visual);
+        SimulationTarget::visual(visual.clone()).reset_to_identity(false);
+        assert_eq!(comp.translation(), Vector3D::new(3.0, 4.0, 0.0));
+        assert_eq!(comp.scale(), Vector3D::new(4.0, 4.0, 1.0));
+        assert_eq!(comp.opacity(), 0.6);
+        assert!(!comp.has_simulation_property_baselines());
+        // A second reset has no owned properties to clear.
+        SimulationTarget::visual(visual).reset_to_identity(false);
+        assert_eq!(comp.scale(), Vector3D::new(4.0, 4.0, 1.0));
+    }
+
+    #[test]
+    fn pure_composition_target_keeps_existing_identity_reset_semantics() {
+        let services = TestCompositor::new();
+        let comp = services.compositor.create_container_visual();
+        SimulationVisualPatch::new()
+            .with_translation_2d(30.0, 40.0)
+            .with_scale_2d(1.3, 1.4)
+            .with_opacity(0.5)
+            .apply_to_composition_visual(&comp);
+        assert_eq!(comp.simulation_property_overrides(), 0);
+        assert!(!comp.has_simulation_property_baselines());
+        SimulationTarget::composition(comp.clone()).reset_to_identity(false);
+        assert_eq!(comp.translation(), Vector3D::default());
+        assert_eq!(comp.scale(), Vector3D::new(1.0, 1.0, 1.0));
+        assert_eq!(comp.opacity(), 1.0);
     }
 }

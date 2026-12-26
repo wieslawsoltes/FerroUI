@@ -74,5 +74,14 @@ __styled_enum!(FontVariants { Normal, Superscript, Subscript, Ordinal, Inferior,
 __styled_enum!(TabAlignment { Left, Center, Right, Decimal, Bar });
 __styled_enum!(TabLeader { Spaces, Dots, Dashes, Lines, ThickLines, Equals });
 
-use crate::media::TextLineBounds;
+use crate::media::{
+    AcrylicBrushBackgroundSource, BackdropEffectBoundsSource, BackdropEffectCache, TextLineBounds,
+};
+use crate::rendering::RendererDebugOverlays;
+
+styled_value!(flags RendererDebugOverlays);
+
+__styled_enum!(AcrylicBrushBackgroundSource { HostBackdrop, Backdrop });
+__styled_enum!(BackdropEffectBoundsSource { Layout, Subtree });
+__styled_enum!(BackdropEffectCache { Default, Retained, Volatile });
 __styled_enum!(TextLineBounds { Full, TrimToCapHeight, TrimToBaseline, Tight });

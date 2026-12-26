@@ -23,6 +23,7 @@ pub mod disposable;
 pub use disposable::*;
 pub use ferroui_system::{IDisposable, Subscription};
 
+pub mod animation;
 mod any_value;
 pub mod diagnostics;
 #[doc(hidden)]
@@ -38,6 +39,7 @@ pub mod threading;
 pub mod type_names;
 pub mod utilities;
 
+pub use animation::{BounceEaseUtils, EasingUtils, KeySplineSolver, PlaybackDirection};
 pub use any_value::{value_equals, AnyValue, BoxedValue, PropertyValue};
 pub use ferro_locator::{
     FerroLocator, FrequentService, IFerroDependencyResolver, LocatorExtensions, RegistrationHelper, ServiceHandle,
@@ -72,6 +74,7 @@ pub use threading::{
 pub use ferro_locator::set_stand_ins;
 
 mod styled_value_impls {
+    use crate::animation::PlaybackDirection;
     use crate::platform::FormFactorType;
     use crate::utilities::{
         CalendarWeekRule, CultureInfo, DateTime, DateTimeKind, DateTimeOffset, DayOfWeek, Decimal, NumberStyles,
@@ -94,4 +97,5 @@ mod styled_value_impls {
     ferroui_system::__styled_enum!(CalendarWeekRule { FirstDay, FirstFullWeek, FirstFourDayWeek });
     ferroui_system::__styled_enum!(UriKind { RelativeOrAbsolute, Absolute, Relative });
     ferroui_system::__styled_enum!(FormFactorType { Unknown, Desktop, Mobile, TV });
+    ferroui_system::__styled_enum!(PlaybackDirection { Normal, Reverse, Alternate, AlternateReverse });
 }
