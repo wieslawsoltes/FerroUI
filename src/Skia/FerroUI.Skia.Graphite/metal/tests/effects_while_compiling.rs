@@ -12,7 +12,7 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 /// A colour filter that adds `level` to the red.
-fn filter(level: u8) -> skia_safe::RuntimeEffect {
+fn filter(level: impl std::fmt::Display) -> skia_safe::RuntimeEffect {
     let program = format!("half4 main(half4 color) {{ return color + half4({level}.0 / 255.0, 0, 0, 0); }}");
     skia_safe::RuntimeEffect::make_for_color_filter(program, None).expect("a colour filter")
 }
@@ -159,8 +159,8 @@ fn new_effects_come_on_the_surface_of_the_context() {
 }
 
 /// What new effects are drawn on is there as long as the context, one for all its frames, and goes when the memory is
-/// trimmed or the context ends, whichever way that is. It goes as if nothing had been drawn there: Skia would make a pass
-/// of the draws of a surface that ends, with buffers for their uniforms.
+/// trimmed or the context ends, whichever way that is. It goes as if nothing had been drawn there: Skia would make a
+/// pass of the draws of a surface that ends, with buffers for their uniforms.
 #[test]
 fn what_new_effects_are_drawn_on_goes_with_a_trim_or_the_context_and_makes_nothing() {
     let Some(device) = TestMetalDevice::try_new() else {
@@ -207,6 +207,32 @@ fn what_new_effects_are_drawn_on_goes_with_a_trim_or_the_context_and_makes_nothi
     for (name, end) in trimmed.into_iter().chain(ended) {
         assert_eq!(made(0, end), made(3, end), "{name}");
     }
+}
+
+/// More different effects than the list of a context has room for, again and again: each round draws them again, and
+/// what they are drawn on is made anew each time the list is full. Its recorder is never snapped and keeps its draws,
+/// so one that stayed would grow for as long as the program draws them.
+#[test]
+fn effects_that_come_again_and_again_do_not_add_up_on_one_surface() {
+    let Some(device) = TestMetalDevice::try_new() else {
+        eprintln!("skipped: no Metal device available");
+        return;
+    };
+    let gr_context = super::super::SkiaMetalGpu::new(device.clone(), None, None).gr_context();
+    let state = || {
+        (
+            gr_context.known_effects(),
+            gr_context.surfaces_for_effects(),
+            GraphiteGrContext::living_surfaces_for_effects(),
+        )
+    };
+    let effects: Vec<_> = (0..513).map(filter).collect();
+    // The last one finds the list full. It is drawn on the surface of the context, which goes with the list.
+    effects.iter().for_each(|effect| gr_context.effect_comes(effect));
+    assert_eq!((1, 0, 0), state());
+    // The second round makes a surface. The last effect but one finds the list full, and the last one makes another.
+    effects.iter().for_each(|effect| gr_context.effect_comes(effect));
+    assert_eq!((2, 2, 1), state());
 }
 
 /// Effects that come first in the 200th frame, and while a pipeline compiles: they wait for it, and draw what they draw
