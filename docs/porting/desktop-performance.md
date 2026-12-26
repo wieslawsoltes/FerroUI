@@ -11827,3 +11827,12 @@ the untyped form of a control for an untyped parameter and the errors are as bef
 | an argument that is a number, as it is | 143 | 191 | 138 | 1.04x | 1.38x |
 
 The blocks are the same (one for an event, 256 for the repeated ones). Hello world does not have this code and keeps its size and the room it has left. A program with handlers and all themes gets 272 bytes of code more.
+
+### 9.r8-themes-7 Resources that name each other, and what an application keeps
+
+**Resources that name each other are an error.** A dictionary kept the key of the last resource it began to build, so that a resource that is defined again from the one above it finds that one. Two resources that name each other overwrote that
+key and built each other until the stack was full, and a resource that had found another one first was built once more when it then named itself. All resources that are being built are known now, each with its dictionary, whichever dictionary they
+are in. The entries lie on the stack of their builds, so the list has no block, and a look-up of a built resource does not read it. A dictionary is 32 bytes smaller by the key it kept. What a program sees: the error "Static resource '...' not
+found." with its line and position, where it ended with a full stack before (`DEVIATIONS.md`).
+Counted (M3, as it ships, the least of three to six runs in turns, before and after): 1,000 resources built 1,114,199 and 1,104,572 instructions, 1,000 built ones looked up 225,916 and 225,922, the first window of Fluent, Simple and WinUI
+inside the scatter of the runs, with the same blocks.
