@@ -760,8 +760,8 @@ impl ServerCompositor {
         let write = self.readback.write_revision();
         // The readbacks are listed as they are written (not from upstream), so that an index of
         // the children of a visual reads the children this pass wrote and no others
-        // (desktop-performance.md, section 9.49).
-        let mut written = scope.written(entries.len());
+        // (desktop-performance.md, section 9.49). There are no more readbacks than objects.
+        let mut written = scope.written_for_readers(entries.len(), self.objects.borrow().len());
         for entry in entries.drain(..) {
             let key = match entry {
                 ReadbackQueueEntry::Visual(visual) => {

@@ -81,6 +81,7 @@ pub use frame_time_graph::FrameTimeGraph;
 pub use i_server_clock_item::IServerClockItem;
 pub use opaque_occlusion::{inscribed_opaque_pixel_rect, is_axis_aligned_transform};
 pub use readback_indices::{ReadbackIndices, ReadbackWriteScope, WrittenList};
+pub(crate) use readback_indices::ReadbackReader;
 pub use render_scope::{brush_light_ids, draw_backdrop, painting_visual, perspective_bounds_hint, MAX_BACKDROP_DEPTH};
 pub(crate) use render_scope::{
     is_self_or_ancestor, note_shows_what_is_behind, shown_from_behind, take_backdrop_regions, with_brush_light_ids,
