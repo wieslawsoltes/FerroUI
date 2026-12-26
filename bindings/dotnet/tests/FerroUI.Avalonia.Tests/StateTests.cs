@@ -91,15 +91,6 @@ internal static partial class Program
         }
     }
 
-    /// <summary>The methods .NET compiles until the assemblies a program refers to have said what FerroUI has to know of them, at every start: all that are compiled so far. The assemblies
-    /// begin when a method that names them is compiled, not when it runs, so that a difference of two numbers would miss them.</summary>
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static long CompiledBeforeAProgram()
-    {
-        RuntimeHelpers.RunModuleConstructor(typeof(Control).Module.ModuleHandle);
-        return System.Runtime.JitInfo.GetCompiledMethodCount();
-    }
-
     /// <summary>A measure and an arrangement that would do nothing do nothing, whatever was written just before is taken in first, and what is no size and no place is
     /// refused.</summary>
     private static void TestAMeasureThatHolds()

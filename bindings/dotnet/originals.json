@@ -1113,7 +1113,7 @@
         "public static object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)": "public static unsafe object Load(IServiceProvider? sp, Uri uri, Uri? baseUri = null)",
         "if (runtimeLoader != null)": "if (runtimeLoader != null || OwnMarkup.LoadsMarkup && assetLocator.Exists(uri, baseUri))",
         "return runtimeLoader.Load(document, configuration);": "return runtimeLoader != null ? runtimeLoader.Load(document, configuration) : OwnMarkup.LoadsMarkup ? AvaloniaRuntimeXamlLoader.Load(document, configuration) : null!;",
-        "            var compiledLoader = assetLocator": "            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
+        "            var compiledLoader = assetLocator": "            Controls.InputArgumentsOfControls.Give();\n            ulong known;\n            FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);\n            if (FerroObjects.Take<object>(known) is { } own)\n                return own;\n            var compiledLoader = assetLocator"
       }
     },
     "Markup/Avalonia.Markup.Xaml/Converters/AvaloniaPropertyTypeConverter.cs": {

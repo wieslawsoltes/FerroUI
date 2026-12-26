@@ -17,7 +17,7 @@ namespace Avalonia.Interactivity
         private FerroRoutedEvent* Find()
         {
             _arguments = OwnAssemblies.Contains(OwnerType) ? InputArguments.Of(EventArgsType, Name) : null;
-            FerroNative.EnsureUiInitialized();
+            ElementReceivers.Start(); FerroNative.EnsureUiInitialized();
             _event = FerroImports.EventOf(Encoding.UTF8.GetBytes(_arguments != null ? OwnerType.Name : ""), Encoding.UTF8.GetBytes(Name), (int)RoutingStrategies);
             _event->Object = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(this));
             return _event;

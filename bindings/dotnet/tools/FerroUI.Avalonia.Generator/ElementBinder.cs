@@ -144,11 +144,11 @@ internal static partial class ElementBinder
         string name = assembly.GetName().Name!.Replace('.', '_') + "_Classes";
         // The runtime of the first assembly asks for its own itself (`FerroObjects`): nothing is done for them before the program begins.
         bool isFirst = own.Length == 0 && offer == null && assembly.GetName().Name == "Avalonia.Base";
+        // Those of the controls come with the rest the first assembly needs of that one (`InputArgumentsOfControls`), before it needs them.
         string add = isFirst ? "" : $$"""
-            [global::System.Runtime.CompilerServices.ModuleInitializer]
-                    internal static void Add()
+            {{(assembly.GetName().Name == "Avalonia.Controls" ? "" : "[global::System.Runtime.CompilerServices.ModuleInitializer]\n        ")}}internal static void Add()
                     {
-                        {{(own.Length == 0 ? "" : $"global::Avalonia.OwnAssemblies.Linked([{string.Join(", ", own.Select(static t => $"\"{t.FullName}\""))}]);")}}
+                        {{(own.Length == 0 ? "" : $"global::FerroUI.Avalonia.Interop.OwnAssemblies.Linked([{string.Join(", ", own.Select(static t => $"\"{t.FullName}\""))}]);")}}
                         {{offer ?? "if (!global::FerroUI.Avalonia.Interop.FerroNative.IsLinked)"}} global::Avalonia.FerroObjects.Add(&Of, typeof({{name}}));
                     }
             """;
@@ -183,7 +183,7 @@ internal static partial class ElementBinder
             """;
     }
 
-    private static bool IsObject(Type type)
+    internal static bool IsObject(Type type)
     {
         for (var above = type.BaseType; above != null; above = above.BaseType) if (above.FullName is "Avalonia.AvaloniaObject") return true;
         return false;

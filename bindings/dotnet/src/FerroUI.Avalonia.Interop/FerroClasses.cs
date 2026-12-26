@@ -1,5 +1,23 @@
 namespace FerroUI.Avalonia.Interop;
 
+/// <summary>The assemblies of this package: what they declare is a member of FerroUI.</summary>
+public static class OwnAssemblies
+{
+    private static readonly ConcurrentDictionary<Type, Type?> s_known = new();
+    private static readonly HashSet<string> s_linked = new(StringComparer.Ordinal);
+
+    /// <summary>Takes the names of the classes of an assembly that are the source of Avalonia: they do in .NET what they do, as those of an application.</summary>
+    public static void Linked(string[] types)
+    {
+        s_linked.UnionWith(types);
+        s_known.Clear();
+    }
+
+    public static bool Contains(Type type) => s_known.GetOrAdd(type, static type => !s_linked.Contains(type.FullName ?? "") && type.Assembly.GetName().Name
+        is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Dialogs" or "Avalonia.Markup" or "Avalonia.Markup.Xaml"
+        or "Avalonia.Themes.Fluent" or "Avalonia.Themes.Simple" or "Avalonia.Desktop" or "Avalonia.Headless" or "Avalonia.OpenGL" ? type : null) is not null;
+}
+
 /// <summary>The types FerroUI knows the classes of .NET by: those of its own classes, and one for each class of .NET that derives from
 /// them. Selectors, themes and properties go by them.</summary>
 public static unsafe class FerroClasses
@@ -7,9 +25,6 @@ public static unsafe class FerroClasses
     // Of these the runtime has the code; for others every start would compile it.
     private static readonly ConcurrentDictionary<Type, object> s_types = new(), s_handles = new();
     private static readonly ConcurrentDictionary<long, Type> s_classes = new();
-
-    /// <summary>Whether a class is one of this package.</summary>
-    public static Func<Type, bool>? IsOwn { get; set; }
 
     /// <summary>The type of a class. A class of this package is the one of its name.</summary>
     public static nint Of(Type type)
@@ -22,7 +37,7 @@ public static unsafe class FerroClasses
     }
 
     /// <summary>The type of a class FerroUI has just this one for; 0 for an interface, and for a class of this package it has no counterpart of.</summary>
-    public static nint Exactly(Type type) => type.IsInterface || IsOwn?.Invoke(type) == true && !FerroIds.TryGetType(type.Name, out _) ? 0 : Of(type);
+    public static nint Exactly(Type type) => type.IsInterface || OwnAssemblies.Contains(type) && !FerroIds.TryGetType(type.Name, out _) ? 0 : Of(type);
 
     /// <summary>The class a type stands for, when .NET has used it.</summary>
     public static Type? ClassOf(nint type) => s_classes.TryGetValue(type, out var known) ? known : null;
@@ -35,7 +50,7 @@ public static unsafe class FerroClasses
 
     private static nint Find(Type type)
     {
-        bool isOwn = IsOwn?.Invoke(type) == true;
+        bool isOwn = OwnAssemblies.Contains(type);
         if (isOwn && FerroIds.TryGetType(type.Name, out long id) && id != 0)
         {
             nint found = (nint)FerroImports.Type(id);
@@ -112,7 +127,7 @@ public static unsafe class FerroClasses
         }
     }
 
-    // Of the same type as the first two, which the runtime makes once. The queue is made for the first class that is used on another thread.
+    // Of the same type as the first two, which the runtime makes once. The queue is made for the first class that is used on another thread. `NextDeclared` looks for it without the lock: whoever has an object of a class that another thread declared has heard of that through something that synchronises, and sees the queue too.
     private static readonly ConcurrentDictionary<Type, object> s_made = new();
     private static Queue<Action>? s_declared;
 
@@ -143,7 +158,7 @@ public static unsafe class FerroClasses
     {
         while (NextDeclared() is { } declaration) declaration();
         nint known = Of(type);
-        if (IsOwn?.Invoke(type) == true) known = Derive(type, known);
+        if (OwnAssemblies.Contains(type)) known = Derive(type, known);
         else FerroImports.ClassStyleKey((void*)known, (void*)known);
         // Two threads that meet here leave a number unused.
         return new Kind(type, known, Interlocked.Increment(ref s_number));

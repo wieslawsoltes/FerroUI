@@ -262,7 +262,7 @@ def csharp(table: dict, calls: list) -> str:
             "        var calls = new FerroManagedCallbacks", "        {"]
     out += [f"            {pascal(call.name)} = &On{pascal(call.name)}," for call in calls if call.to]
     out += ["        };", "        Elements(&calls);", "        FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));", "    }", "",
-            "    /// <summary>Adds what is called of an element: the assembly that has their class sets it when it is loaded.</summary>",
+            "    /// <summary>Adds what is called of an element: the assembly that has their class sets it before its first object. FerroUI gets none until then.</summary>",
             "    public static delegate*<FerroManagedCallbacks*, void> Elements;", "", "    public static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;", ""]
     for call in calls:
         if call.to:
@@ -311,11 +311,10 @@ def csharp_calls(calls: list) -> str:
     out[-1] = "    }"
     received = [call for call in calls if not call.to]
     out += ["", "    /// <summary>The functions FerroUI calls for an object of .NET: the data is the weak handle it got with the object.</summary>",
-            "    internal static unsafe class ElementReceivers", "    {", "#pragma warning disable CA2255 // FerroUI gets them before the first object",
-            "        /// <summary>FerroUI is asked for the type of a class before that class has an object, where a property gets its place in a static constructor: it has to be known by then whether the class is one of this package. The dispatcher hears of FerroUI before an application calls anything.</summary>",
-            "        [ModuleInitializer]", "        internal static void Give()", "        {", "            FerroClasses.IsOwn = OwnAssemblies.Contains;", "            Elements = &Fill;",
-            "            FerroNative.WhenStarted(Threading.Dispatcher.UseFerro);", "        }",
-            "#pragma warning restore CA2255", "",
+            "    internal static unsafe class ElementReceivers", "    {",
+            "        /// <summary>Before the first object of .NET, and before anything else here that has FerroUI begin: FerroUI gets the functions with its thread, of which the dispatcher hears then.</summary>",
+            "        static ElementReceivers()", "        {", "            Elements = &Fill;", "            FerroNative.WhenStarted(Threading.Dispatcher.UseFerro);", "        }", "",
+            "        /// <summary>FerroUI has the functions of the class from now on.</summary>", "        internal static void Start() { }", "",
             "        private static void Fill(FerroManagedCallbacks* calls)", "        {",
             *(f"            calls->{pascal(call.name)} = &On{pascal(call.name)};" for call in received), "        }", "",
             "        private static AvaloniaObject? Of(void* data) => Unsafe.As<AvaloniaObject?>(ObjectOf(data));", ""]
@@ -1585,8 +1584,10 @@ def csharp_arguments(table: dict, package: str) -> str:
                 "        internal static delegate*<Type, string?, InputArguments?> Above;", "        internal static Type? In;",
                 "        private static InputArguments? Others(Type type, string? name) => Above == null ? null : Above(type, name);", ""]
     else:
-        out += [f"namespace {package}", "{", "    internal static unsafe class InputArgumentsOfControls", "    {", "        [ModuleInitializer]", "        internal static void Register()", "        {",
-                "            ValueKind<GridLength>.Given = ValueKind<GridLength>.Length;", "            InputArguments.Above = &Of;", "            InputArguments.In = typeof(InputArgumentsOfControls);", "        }", "",
+        out += [f"namespace {package}", "{", "    internal static unsafe class InputArgumentsOfControls", "    {", "        /// <summary>The assembly below gets what it needs of this one: before the first object of a class of this assembly, before an event with arguments of this assembly is there, and",
+                "        /// before markup or a theme gives an object. All of these call `Give`.</summary>",
+                "        static InputArgumentsOfControls()", "        {", "            InputArguments.Above = &Of;", "            InputArguments.In = typeof(InputArgumentsOfControls);",
+                "            global::FerroUI.Avalonia.Generated.Avalonia_Controls_Classes.Add();", "        }", "", "        internal static void Give() { }", "",
                 "        // `FerroCoercers`, for the types of this assembly.", *coercer_classes(coercers, True), ""]
     out += ["        /// <summary>What there is to know of a class of arguments: a program compiles the methods of those it uses.</summary>",
             f"        {'internal' if is_base else 'private'} static InputArguments? Of(Type type, string? name = null)", "        {",
@@ -1925,8 +1926,8 @@ def csharp_kinds() -> str:
         "    {",
         f"        internal const uint Object = {numbers['ManagedObject']}, Element = {numbers['Option<Ref<Control>>']}, Number = {numbers['i64']}, Length = {numbers['GridLength']}, Flags = {flags};",
         "",
-        "        /// <summary>The kind of a type another assembly has, which says what it is there.</summary>",
-        "        internal static uint Given;",
+        "        /// <summary>The kind of a type this assembly does not have, once it was asked for.</summary>",
+        "        private static uint Given;",
         "",
         "        /// <summary>An object, unless both sides know a form of the values.</summary>",
         "        internal static uint Of",
@@ -1934,8 +1935,9 @@ def csharp_kinds() -> str:
         "            [MethodImpl(MethodImplOptions.AggressiveInlining)]",
         "            get => !typeof(TValue).IsValueType ? Object",
         *(f"                : typeof(TValue) == typeof({name}) ? {number}u" for number, name in known),
-        "                : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? Number : Given == 0 ? Object : Given;",
+        "                : typeof(TValue).IsEnum || typeof(TValue) == typeof(long) ? Number : Given != 0 ? Given : Ask();",
         "        }",
+        "        private static uint Ask() => Given = typeof(TValue).FullName == \"Avalonia.Controls.GridLength\" && OwnAssemblies.Contains(typeof(TValue)) ? Length : Object;",
         "",
         "        /// <summary>Has a program the library is linked into know what is done with the values of the type: before a property with them is registered.</summary>",
         "        internal static void Enter()", "        {", "            if (!FerroNative.IsLinked) return;",
@@ -2188,14 +2190,14 @@ def csharp_path_nodes(table: dict) -> str:
 
 def csharp_themes(themes: dict, kinds: set) -> str:
     """The themes that are one of FerroUI and nothing more (`themes` of the table): whether it has other members, what it is, and the classes
-    only it has. The first use of one (`kinds` has their names) has FerroUI know it."""
+    only it has. The first use of one (`kinds` has their names) has FerroUI know it, and the classes of the controls, as a theme has flyouts."""
     out = ["// <auto-generated>scripts/generate_dotnet_bridge.py, from bindings/dotnet/bridge.json</auto-generated>", "#nullable enable",
            "using System;", "using FerroUI.Avalonia.Interop;"]
     for name, (is_part, text, *parts) in themes.items():
         space, _, name = name.rpartition(".")
         out += ["", f"namespace {space}", "{", f"    /// <summary>{text}</summary>",
                 f"    public {'partial class ' + name if is_part else f'sealed class {name} : global::Avalonia.Styling.Styles'}", "    {",
-                *([f"        static {name}() => _ = FerroThemes.{kind};", ""] if (kind := name.removesuffix("Theme")) in kinds else []),
+                *([f"        static {name}()", "        {", f"            _ = FerroThemes.{kind};", "            global::Avalonia.Controls.InputArgumentsOfControls.Give();", "        }", ""] if (kind := name.removesuffix("Theme")) in kinds else []),
                 f"        public {name}(IServiceProvider? sp = null) {{ }}", "    }",
                 *(line for part in parts for line in ("", f"    public partial class {part}", "    {", f"        static {part}() => _ = FerroThemes.{kind};", "    }")), "}"]
     return "\n".join(out + [""])
@@ -2836,7 +2838,7 @@ def wrapped(table: list, static: str = "static ", owner: dict = {}, model: dict 
             body = f"long number = {value}; if (number < 0) FerroNative.Check((int)number); return number;"
         nothing = {"void": "", "string": " string.Empty", "ulong[]": " []"}.get("string" if is_text else kind, " default")
         before = [f"if ({' || '.join(missing)}) return{nothing if not other else f' {other}'};"] if missing else []
-        before += (["FerroNative.EnsureUiInitialized();"] if "start" in how else []) + (["FerroChanges.TakeIfPending();"] if "reads" in how else [])
+        before += (["global::Avalonia.ElementReceivers.Start();"] if "start" in how and "package" in owner else []) + (["FerroNative.EnsureUiInitialized();"] if "start" in how else []) + (["FerroChanges.TakeIfPending();"] if "reads" in how else [])
         before += [f"var made = new ulong[{fills}.Length];"] if fills else [f"var kept = GCHandle.Alloc({kept});"] if kept else []
         before += [step for step in how if step.endswith(";")]
         if "value" in how:

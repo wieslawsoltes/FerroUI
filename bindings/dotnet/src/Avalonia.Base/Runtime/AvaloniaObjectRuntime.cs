@@ -21,6 +21,7 @@ namespace Avalonia
         /// <summary>Of an element, since the last collection: its parent was asked for, and the parts it keeps were looked at.</summary>
         private protected bool _isAsked, _isSifted;
         [ThreadStatic] private static int t_initCount;
+        static AvaloniaObject() => ElementReceivers.Start();
 
         public AvaloniaObject()
         {
