@@ -102,7 +102,7 @@ impl BoxedBindingEntry {
         if value.has_value() && Rc::ptr_eq(value.value(), input) {
             value = BindingValue::new(self.snapshot(input));
         }
-        let value = if value.has_value() && !self.property.is_valid_value(value.value().as_any()) {
+        let value = if value.has_value() && !self.property.accepts(value.value()) {
             BindingValue::binding_error(invalid_value_error(self.property))
         } else {
             value

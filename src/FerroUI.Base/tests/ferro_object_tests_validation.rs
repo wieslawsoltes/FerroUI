@@ -168,3 +168,19 @@ fn each_value_is_validated_once_and_one_that_is_refused_changes_nothing() {
     source.on_next(150);
     assert_eq!((asked(), state(&target), told.get()), (vec![150], (11, true), 3));
 }
+
+/// Not a port: the same for a source of boxed values, whatever its priority. A refused value gives the default one.
+#[test]
+fn each_boxed_value_of_a_binding_is_validated_once() {
+    let property = Class3::counted_property();
+    for priority in [BindingPriority::LocalValue, BindingPriority::Style] {
+        let target = Class3::new();
+        let source: Subject<BoxedValue> = Subject::new();
+        target.bind_property_untyped(property, source.observable(), priority);
+        ASKED.with(|asked| asked.take());
+        for (value, expected) in [(7, 7), (150, 11), (8, 8)] {
+            source.on_next(boxed(value));
+            assert_eq!((ASKED.with(|asked| asked.take()), target.get_value(property)), (vec![value], expected), "{priority:?}");
+        }
+    }
+}

@@ -11437,6 +11437,80 @@ That is read from the generated code, not counted by itself.
 
 The engine of the original gains from all of this too, because the themes, the bindings and the markup are the same for both. The second window, which has its theme already, is the least that the first can reach.
 
+### 9.r8-motion-14 Each thread numbers its own properties
+
+A property has a number, and an object keeps the numbers of the values in its eight slots in 16 bits each. A property belongs to the thread that registers it, but one counter numbered those of the whole process. Each thread that uses controls registers
+several hundred of its own, so a process in which a few hundred threads had done so had no numbers left below 65,535: on every later thread no value had a slot, and each went into an effective value with a block of its own. Such a process is a test program
+with a thread for each test, or a benchmark that starts a thread for each operation. What a thread keeps for each property is a list by the number too, so it grew with what other threads had registered.
+
+Each thread counts from the start now. All crates together declare about 3,700 properties, and registration asserts, in a build with debug assertions, that a thread stays below 65,535. The binding of .NET keeps the numbers once for a program, which the comment at the counter
+says is sound as long as the library has one UI thread.
+
+What was measured or tested before on a late thread ran without slots. That is so for most tests of `ferroui-base`, and for the operations that a benchmark process counts after `first_animation_of_type`, which starts a thread each time: they are counted again with a process
+for each class.
+
+Test: `a_new_thread_has_slots_however_many_properties_the_others_have` lets one thread pass the limit and asks the store of the next one for the slot.
+
+### 9.r8-motion-6 Values of any type in a box: a comparison and a binding
+
+Markup, resources, styles from markup, bindings of boxed values and a language binding hand values of any type to a property in a box.
+
+**A binding of boxed values** (`UntypedRoutes.bind_untyped`) needed 51 to 64 instructions more between the source and the store than before the storage
+types were shared (docs/binary-size.md, section 4.40), for each of the five kinds of value. A faster store hid it for four of them; only the brush was
+slower than main, by 3.4 %. Three causes:
+
+- The local value went to the store through a closure that another function called back, also where the box was there already. The box is an
+  argument now; the closure is for a source that writes the value itself.
+- The type of the value was asked three times, each time with a call for what the box stands for and one for the type: when the value was
+  resolved, when it was validated, and when it was stored. The type of the box itself is asked once, which is that of the property for nearly every
+  value. What comes out of the resolution is of the value type, so the validation is asked only where the property has one.
+- A value that stands for another (an object of .NET, a member of an enumeration made from its number) was asked for the other one again for the
+  copy. It is asked once.
+
+The same function resolves the values of a binding with another priority and of a direct property.
+
+**A comparison** (`BoxedCompare`) looked at the tables of operations of both values in a function that every type reached through a copy of its own.
+The comparison is made where both tables are known, the caller; two values with one table are of one type, and the comparison of that type is in the
+table itself. Values with different tables are asked for their types, and a value that stands for another is asked for that one last. Before, it
+was asked first, which was one call more than main for two values of different types. A type has 16 bytes of code less and a table of 8 bytes more.
+
+| Instructions, `dist`, Apple M3 Pro | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| Two equal numbers in boxes are compared | 75 | 48 | 27 | 2.78x |
+| Two equal values that may be null | 80 | 62 | 41 | 1.95x |
+| Values of two types | 70 | 76 | 69 | 1.01x |
+| A local binding of boxed values: a number | 716 | 688 | 524 | 1.37x |
+| an enumeration | 703 | 687 | 535 | 1.31x |
+| a handle | 2,993 | 1,581 | 1,396 | 2.14x |
+| a brush | 3,015 | 1,256 | 1,086 | 2.78x |
+| a structure | 779 | 742 | 625 | 1.25x |
+
+A small program that is the same for all states, a thousand elements in each case, three times in turns, the least of the three. "This" is a state with the four commits of sections 9.r8-motion-4 and 5, the
+two of this section, that of section 9.r8-motion-8 and six more that are not in here, counted together. Of the difference of a binding, 90 instructions are not of this section: so much less a change of a number takes by itself (467 before, 377 in that state).
+
+The number of instructions decides. `cargo test -p ferroui-base` has the tests: a value that stands
+for another is asked once, each value is validated once, and a comparison that does not know the table finds the type.
+
+### 9.r8-motion-8 A direct value has a raise of its own
+
+A direct number that is set still took four instructions more than on main (section 9.r8-motion-4). All four belong to one question that main does not ask: whether a
+selector asks for the property. Such a change is counted while it is told, so a value kept a register and a second question for the end of the telling, for every change of
+every property.
+
+The question is asked once now, and what is told while the count is held is told by a function of its own (`FerroObject::tell_tested_change`). A direct value is always the
+one that holds and always a local one, so its setters no longer say so each time: `raise_direct_value_changed` is one function for all of them.
+
+| Instructions, `dist`, Apple M3 Pro | Main | Section 5 | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| A direct number that is set | 74 | 78 | 73 | 1.01x |
+| A change of a number (`Opacity`) | 559 | 381 | 377 | 1.48x |
+| A change of a number that may be refused (`MinWidth`) | 518 | 355 | 351 | 1.48x |
+| A change of a flag | 340 | 212 | 209 | 1.63x |
+| A change of an object | 589 | 382 | 380 | 1.55x |
+
+The same program as in section 9.r8-motion-4. "This" is a state with this commit, the three before it (section 9.r8-motion-6 and the cases of the gate) and six more that are not in here, counted
+together. In it a direct number of an object by itself is no longer above main.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

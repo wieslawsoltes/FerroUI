@@ -261,6 +261,20 @@ impl<S: StyledValue> StoredProperty<S> {
         value.downcast_ref::<S>().cloned()
     }
 
+    /// The value of the value type that `value` holds, as the store keeps it.
+    #[inline]
+    fn stored_of_box(&self, value: BoxedValue) -> Option<S> {
+        // Decided when the function is compiled: a value that is kept as it is moves out of a box nobody else holds, and only a member
+        // of an enumeration may be elsewhere than in its box.
+        if !S::SHARED_STORAGE {
+            take_boxed_value::<S>(value)
+        } else if TypeId::of::<S>() == TypeId::of::<EnumValue>() {
+            self.stored_of(value.as_any())
+        } else {
+            self.stored_of(&*value)
+        }
+    }
+
     /// `stored` in a box of its own, as a value of the value type.
     fn boxed_of(&self, stored: S) -> BoxedValue {
         if S::SHARED_STORAGE {
@@ -491,9 +505,8 @@ fn routes_already_set() -> ! {
 /// own, which then holds exactly the property's value type. Compiled once; the
 /// typed operations are the routes of the property.
 pub(crate) fn resolve_boxed_binding_value(property: &FerroProperty, value: &BoxedValue) -> BindingValue<BoxedValue> {
-    let any = value.as_any();
-    if any.type_id() == property.property_type() {
-        BindingValue::new(own_box(property, value, any))
+    if let Some(value) = own_box(property, value) {
+        BindingValue::new(value)
     } else if let Some(value) = property.routes().route_unpack_binding_value(value.as_any()) {
         value
     } else {
@@ -580,9 +593,9 @@ pub(crate) trait StyledCodec {
     fn get_value_boxed(&'static self, o: &FerroObject) -> BoxedValue;
     /// The value of the property, lent to `f` without a box.
     fn with_value(&'static self, o: &FerroObject, f: &mut dyn FnMut(&dyn AnyValue));
-    /// The local value from what `give` writes into an `Option` of the storage type, or else gives in a box of a value of
-    /// the value type (the value of a binding); whether it gave one.
-    fn set_local_given(&'static self, o: &FerroObject, give: &mut dyn FnMut(&mut dyn Any) -> Option<BoxedValue>) -> bool;
+    /// The local value from `value`, a box that holds a value of the value type, or, without one, from what `give` writes into an
+    /// `Option` of the storage type or else gives in such a box (the value of a binding); whether there was one.
+    fn set_local_given(&'static self, o: &FerroObject, value: Option<BoxedValue>, give: &mut dyn FnMut(&mut dyn Any) -> Option<BoxedValue>) -> bool;
     /// A new effective value of the property on `o`.
     fn create_effective_value(&'static self, o: &FerroObject) -> Rc<dyn EffectiveValueDyn>;
     /// Coerces the default value of the property on `o`.
@@ -618,8 +631,7 @@ pub(crate) trait StyledCodec {
 impl dyn StyledCodec {
     /// The local value from a box of a value of the value type.
     pub(crate) fn set_local_boxed(&'static self, o: &FerroObject, value: BoxedValue) {
-        let mut value = Some(value);
-        self.set_local_given(o, &mut |_| value.take());
+        self.set_local_given(o, Some(value), &mut |_| None);
     }
 }
 
@@ -667,13 +679,20 @@ impl<S: StyledValue> StyledCodec for StoredProperty<S> {
         self.lend(&o.values().get_stored_value(o, self), f)
     }
 
-    fn set_local_given(&'static self, o: &FerroObject, give: &mut dyn FnMut(&mut dyn Any) -> Option<BoxedValue>) -> bool {
-        let mut given: Option<S> = None;
-        if let Some(value) = give(&mut given) {
-            // Decided when the function is compiled: a value that is kept as it is moves out of a box
-            // nobody else holds.
-            given = if S::SHARED_STORAGE { self.stored_of(value.as_any()) } else { take_boxed_value::<S>(value) };
-        }
+    fn set_local_given(&'static self, o: &FerroObject, value: Option<BoxedValue>, give: &mut dyn FnMut(&mut dyn Any) -> Option<BoxedValue>) -> bool {
+        let given = 'given: {
+            let value = match value {
+                Some(value) => value,
+                None => {
+                    let mut written: Option<S> = None;
+                    match give(&mut written) {
+                        Some(value) => value,
+                        None => break 'given written,
+                    }
+                }
+            };
+            self.stored_of_box(value)
+        };
         let Some(value) = given else { return false };
         o.values().set_local_stored_value(o, self, value, false);
         true

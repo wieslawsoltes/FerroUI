@@ -12,7 +12,11 @@
 //!
 //! - `set_untyped`: `set_value_untyped` with a boxed value of the property's type, one of two in
 //!   turn;
-//! - `get_untyped`: `get_value_untyped`, the value in a box of its own;
+//! - `get_untyped`: `get_value_untyped` of a local value;
+//! - `get_untyped_default`, `get_untyped_style`, `get_untyped_template`: the same read where nothing
+//!   gives the property a value, where a style does, and where a template does, with its priority;
+//! - `get_untyped_inherited`: the same read of a value that the parent has, for the kinds with a
+//!   property that inherits (the size of the font, the flow direction, the foreground);
 //! - `bind_untyped`: a local binding of boxed values (`bind_property_untyped`) told the other
 //!   value;
 //! - `style_setter`: a style of the root whose setter holds a boxed value, as markup builds one,
@@ -21,19 +25,21 @@
 //!   differs between the light and the dark dictionary of the root; the variant of the scope of
 //!   the borders changed.
 //!
-//! The borders of `set_untyped`, `get_untyped` and `bind_untyped` are in no tree, so the cost is
-//! the property system and the class handlers; those of `style_setter` and `theme_switch` are the
-//! children of a panel that is shown. Each invocation visits every border once.
+//! The borders of `set_untyped`, `bind_untyped` and the reads are in no tree, so the cost is the
+//! property system and the class handlers, but for `get_untyped_inherited`, where each is the child of
+//! another one; those of `get_untyped_style`, `style_setter` and `theme_switch` are the children of a
+//! panel that is shown. Each invocation visits every border once.
 
 use crate::harness::Registry;
 use crate::trees::fixture::Fixture;
 use ferroui_base::controls::ResourceDictionary;
 use ferroui_base::data::{BindingBase, BindingPriority};
 use ferroui_base::layout::{HorizontalAlignment, Layoutable};
-use ferroui_base::media::{Geometry, IBrush, RectangleGeometry};
+use ferroui_base::media::{FlowDirection, Geometry, IBrush, RectangleGeometry};
 use ferroui_base::reactive::{IObservable, IObserver, LightweightSubject};
 use ferroui_base::styling::{Selectors, Setter, Style, ThemeVariant};
 use ferroui_base::{BoxedValue, FerroProperty, Rect, Ref, Thickness, Visual};
+use ferroui_controls::documents::TextElement;
 use ferroui_controls::{Border, Control, StackPanel, ThemeVariantScope};
 use ferroui_markup_xaml::markup_extensions::DynamicResourceExtension;
 use std::rc::Rc;
@@ -103,6 +109,8 @@ pub struct UntypedRoutes {
     values: [BoxedValue; 2],
     /// The sources of the local bindings of `bind_untyped`, one a border.
     sources: Vec<Rc<LightweightSubject<BoxedValue>>>,
+    /// The parents of the borders of `get_untyped_inherited`.
+    parents: Vec<Ref<Border>>,
     /// The scope of the borders of `theme_switch`.
     scope: Option<Ref<ThemeVariantScope>>,
     /// Which of the two values (or states) the next invocation gives.
@@ -119,7 +127,55 @@ impl UntypedRoutes {
         for border in &borders {
             let _ = border.set_value_untyped(property, values[0].as_any(), BindingPriority::LocalValue);
         }
-        Self { fixture, borders, property, values, sources: Vec::new(), scope: None, flip: false }
+        Self { fixture, borders, property, values, sources: Vec::new(), parents: Vec::new(), scope: None, flip: false }
+    }
+
+    /// Borders in no tree, none of which has a value of the property.
+    fn unset(kind: Kind) -> Self {
+        let mut this = Self::loose(kind);
+        this.borders = (0..OBJECTS).map(|_| Border::new()).collect();
+        this
+    }
+
+    /// Borders in no tree, each with the value that a template gives with its priority.
+    fn of_template(kind: Kind) -> Self {
+        let this = Self::unset(kind);
+        for border in &this.borders {
+            let _ = border.set_value_untyped(this.property, this.values[1].as_any(), BindingPriority::Template);
+        }
+        this.expect_value(&this.values[1]);
+        this
+    }
+
+    /// The borders of `style_setter`, matched by the style.
+    fn of_style(kind: Kind) -> Self {
+        let mut this = Self::styled(kind);
+        this.style_setter();
+        this.expect_value(&this.values[1]);
+        this
+    }
+
+    /// Borders with no value of their own, each the child of one that has it.
+    fn of_parent(kind: Kind) -> Self {
+        let mut this = Self::unset(kind);
+        let (property, values): (_, [BoxedValue; 2]) = match kind {
+            Kind::Number => (TextElement::font_size_property().as_property(), [Rc::new(20.0), Rc::new(30.0)]),
+            Kind::Enumeration => (
+                Visual::flow_direction_property().as_property(),
+                [Rc::new(FlowDirection::LeftToRight), Rc::new(FlowDirection::RightToLeft)],
+            ),
+            Kind::Brush => (TextElement::foreground_property().as_property(), kind.values(&this.fixture)),
+            Kind::Handle | Kind::Structure => unreachable!("no property of this kind inherits"),
+        };
+        (this.property, this.values) = (property, values);
+        for border in &this.borders {
+            let parent = Border::new();
+            let _ = parent.set_value_untyped(this.property, this.values[1].as_any(), BindingPriority::LocalValue);
+            parent.set_child(border);
+            this.parents.push(parent);
+        }
+        this.expect_value(&this.values[1]);
+        this
     }
 
     /// Borders in no tree, the property of each bound to a source of boxed values that has given
@@ -140,7 +196,7 @@ impl UntypedRoutes {
     /// Borders shown in a panel, with a style of the root that sets the property to the second
     /// value on a border of the class.
     fn styled(kind: Kind) -> Self {
-        let mut this = Self::loose(kind);
+        let this = Self::loose(kind);
         for border in &this.borders {
             border.clear_value_untyped(this.property);
         }
@@ -199,6 +255,13 @@ impl UntypedRoutes {
         }
     }
 
+    fn expect_value(&self, value: &BoxedValue) {
+        let found = self.borders.iter().filter(|border| border.get_value_untyped(self.property).value_eq(&**value)).count();
+        if found != OBJECTS {
+            panic!("Invalid benchmark state: {found} borders have the value, {OBJECTS} are expected");
+        }
+    }
+
     /// The other of the two values.
     fn next(&mut self) -> &BoxedValue {
         self.flip = !self.flip;
@@ -246,9 +309,12 @@ impl UntypedRoutes {
 pub fn register(registry: &mut Registry) {
     type Setup = fn(Kind) -> UntypedRoutes;
     type Body = fn(&mut UntypedRoutes);
-    const PATHS: [(&str, Setup, Body); 4] = [
+    const PATHS: [(&str, Setup, Body); 7] = [
         ("set_untyped", UntypedRoutes::loose, UntypedRoutes::set_untyped),
         ("get_untyped", UntypedRoutes::loose, UntypedRoutes::get_untyped),
+        ("get_untyped_default", UntypedRoutes::unset, UntypedRoutes::get_untyped),
+        ("get_untyped_style", UntypedRoutes::of_style, UntypedRoutes::get_untyped),
+        ("get_untyped_template", UntypedRoutes::of_template, UntypedRoutes::get_untyped),
         ("bind_untyped", UntypedRoutes::bound, UntypedRoutes::bind_untyped),
         ("style_setter", UntypedRoutes::styled, UntypedRoutes::style_setter),
     ];
@@ -258,6 +324,12 @@ pub fn register(registry: &mut Registry) {
             let parameters = format!("Kind={}, Objects={OBJECTS}", kind.name());
             class.benchmark(name, parameters, move || setup(kind), body).operations_per_invoke(OBJECTS as u32);
         }
+    }
+    for kind in [Kind::Number, Kind::Enumeration, Kind::Brush] {
+        let parameters = format!("Kind={}, Objects={OBJECTS}", kind.name());
+        class
+            .benchmark("get_untyped_inherited", parameters, move || UntypedRoutes::of_parent(kind), UntypedRoutes::get_untyped)
+            .operations_per_invoke(OBJECTS as u32);
     }
     let parameters = format!("Kind=Brush, Objects={OBJECTS}");
     class

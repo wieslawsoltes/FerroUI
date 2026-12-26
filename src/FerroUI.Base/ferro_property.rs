@@ -20,7 +20,6 @@ use std::fmt;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
 use std::marker::PhantomData;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 /// The bounds every property value type must satisfy.
 pub trait PropertyValue: Clone + PartialEq + 'static {}
@@ -54,6 +53,15 @@ pub trait AnyValue: Any {
     #[doc(hidden)]
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool;
 
+    /// [`any_value_eq`](Self::any_value_eq) with a value of the type of `self`, which is what most values are compared with.
+    ///
+    /// # Safety
+    /// `other` is of the type that implements this.
+    #[doc(hidden)]
+    unsafe fn any_value_eq_same(&self, other: &dyn AnyValue) -> bool {
+        self.any_value_eq(other)
+    }
+
     /// The Rust type name of the contained value, empty with the feature
     /// `original-names`. Use `type_name` on `dyn AnyValue` instead.
     #[doc(hidden)]
@@ -62,8 +70,15 @@ pub trait AnyValue: Any {
 
 impl<T: PartialEq + 'static> AnyValue for T {
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        // SAFETY: `same_value` compares values of the type of `self`.
-        unsafe { equals_of_one_type(self, other, same_value::<T>) }
+        // SAFETY: the operations are those of `self`, and the implementation is this one.
+        unsafe { equals_of_one_type(std::ptr::from_ref(self).cast(), other, Parts::of(self).operations) }
+    }
+
+    /// All that is left of the comparison for each type. Types that compare in the same way (the handles of every class compare their
+    /// addresses) have one body, because it names no type.
+    unsafe fn any_value_eq_same(&self, other: &dyn AnyValue) -> bool {
+        // SAFETY: the caller's.
+        value_equals(self, unsafe { &*std::ptr::from_ref(other).cast::<T>() })
     }
 
     fn any_value_type_name(&self) -> &'static str {
@@ -71,45 +86,55 @@ impl<T: PartialEq + 'static> AnyValue for T {
     }
 }
 
-/// The comparison of two values of the type `T`: all that is left of
-/// [`AnyValue::any_value_eq`] for each type. Types that compare in the same way (the handles of
-/// every class compare their addresses) have one body, because it names no type.
-///
-/// # Safety
-/// `value` and `other` point to values of `T` that live for the call.
-unsafe fn same_value<T: PartialEq + 'static>(value: *const (), other: *const ()) -> bool {
-    // SAFETY: the caller's.
-    unsafe { value_equals(&*value.cast::<T>(), &*other.cast::<T>()) }
+/// An untyped value in its two parts, as a pointer to one has them: where it is, and its table of operations. Two values with one table are of
+/// one type; one type may have its table more than once.
+#[derive(Clone, Copy)]
+#[repr(C)]
+struct Parts {
+    place: *const (),
+    operations: *const (),
 }
 
-/// Whether `other` has a value of the type of `value` that equals it: the type check of
-/// [`AnyValue::any_value_eq`], out of line, so that each of its copies is this call (#566).
+impl Parts {
+    #[inline(always)]
+    fn of(value: &dyn AnyValue) -> Self {
+        // SAFETY: the two words of the pointer, in this order (`the_parts_of_a_value_are_its_place_and_its_operations`).
+        unsafe { std::mem::transmute::<*const dyn AnyValue, Parts>(value) }
+    }
+
+    /// # Safety
+    /// The operations are those of the value at `place`, which lives for `'a`.
+    #[inline(always)]
+    unsafe fn whole<'a>(self) -> &'a dyn AnyValue {
+        // SAFETY: the caller's, and as in `of`.
+        unsafe { &*std::mem::transmute::<Parts, *const dyn AnyValue>(self) }
+    }
+}
+
+/// Whether `other` holds a value of the type of the value at `place` that equals it: the type check of [`AnyValue::any_value_eq`], out of
+/// line, so that each of its copies is this call (#566). Values with one table of operations do not come here
+/// ([`value_eq`](dyn AnyValue::value_eq)): `other` is of another type, or of the same one with a table that is there more than once, or
+/// stands for a value elsewhere (`EnumMemberValue`), which is asked last.
 ///
 /// # Safety
-/// `same` compares values of the type of `value`, and the implementation of [`AnyValue`] of
-/// `value` is the one of every `PartialEq` type, which is the value itself.
+/// The operations are those of the value at `place`, by the implementation for every `PartialEq` type, which is the value itself.
 #[inline(never)]
-unsafe fn equals_of_one_type(
-    value: &dyn AnyValue,
-    other: &dyn AnyValue,
-    same: unsafe fn(*const (), *const ()) -> bool,
-) -> bool {
-    let (data, table): (*const (), _) = ((value as *const dyn AnyValue).cast(), value as *const dyn AnyValue);
-    let other_data: *const () = (other as *const dyn AnyValue).cast();
-    // The table of the operations of `value` with the address of `other`: the same pointer as
-    // `other` when both have one table, and so one type.
-    let as_other = table.wrapping_byte_offset((other_data as isize).wrapping_sub(data as isize));
-    #[allow(ambiguous_wide_pointer_comparisons)]
-    if std::ptr::eq(as_other, other) {
-        // SAFETY: a value of the type of `value`; the caller's.
-        return unsafe { same(data, other_data) };
+unsafe fn equals_of_one_type(place: *const (), other: &dyn AnyValue, operations: *const ()) -> bool {
+    // SAFETY: the caller's.
+    let value = unsafe { Parts { place, operations }.whole() };
+    let (own, others): (&dyn Any, &dyn Any) = (value, other);
+    let id = own.type_id();
+    if others.type_id() == id {
+        // SAFETY: of the type of `value`.
+        return unsafe { value.any_value_eq_same(other) };
     }
-    // Tables of one type may be there more than once, and a value may be held elsewhere
-    // (`EnumMemberValue`).
-    let value: &dyn Any = value;
-    let other = other.as_any();
-    // SAFETY: as above, after the check of the type.
-    value.type_id() == other.type_id() && unsafe { same(data, (other as *const dyn Any).cast()) }
+    match other.any_value_held() {
+        // SAFETY: what is held lives as long as `other`, and is of the type of `value`, whose operations these are.
+        Some(held) if held.type_id() == id => unsafe {
+            value.any_value_eq_same(Parts { place: std::ptr::from_ref(held).cast(), operations }.whole())
+        },
+        _ => false,
+    }
 }
 
 /// Deviation (DEVIATIONS.md, Property system): the comparer of the reference
@@ -213,13 +238,18 @@ impl dyn AnyValue {
     /// and the values are equal.
     #[inline]
     pub fn value_eq(&self, other: &dyn AnyValue) -> bool {
-        self.any_value_eq(other)
+        if Parts::of(self).operations == Parts::of(other).operations {
+            // SAFETY: one table of operations, and so one type.
+            unsafe { self.any_value_eq_same(other) }
+        } else {
+            self.any_value_eq(other)
+        }
     }
 }
 
 impl PartialEq for dyn AnyValue {
     fn eq(&self, other: &Self) -> bool {
-        self.any_value_eq(other)
+        self.value_eq(other)
     }
 }
 
@@ -355,25 +385,25 @@ impl BoxedPayloadSlot {
     }
 }
 
-/// `value`, a value of the value type of `property` (`any` is its [`as_any`](dyn AnyValue::as_any)),
-/// in a box that holds the value itself: the box as it is, or, for a value the box holds elsewhere
-/// (the static member of an enumeration made from its numeric value, `EnumMemberValue`), a copy in
-/// a box of the value type. What hands a box on to [`take_boxed_value`] calls it, compiled once: a
-/// box that holds its value itself is the box of the value's type. A styled property of an
-/// enumeration reads the member wherever it is.
+/// `value` in a box that holds the value itself, if it is a value of the value type of `property`: the box as it is, or, for a value the
+/// box holds elsewhere (the static member of an enumeration made from its numeric value, `EnumMemberValue`), a copy in a box of the value
+/// type. What hands a box on to [`take_boxed_value`] calls it, compiled once. The type of the box itself is asked first, which is that of
+/// the property for nearly every value: one call through its table.
 #[inline]
-pub(crate) fn own_box(property: &FerroProperty, value: &BoxedValue, any: &dyn Any) -> BoxedValue {
-    if std::ptr::addr_eq(any, Rc::as_ptr(value)) || (property.members.is_some() && !property.is_direct) {
-        value.clone()
-    } else {
-        copy_held_value(property, value)
-    }
+pub(crate) fn own_box(property: &FerroProperty, value: &BoxedValue) -> Option<BoxedValue> {
+    let own: &dyn Any = &**value;
+    if own.type_id() == property.property_type { Some(value.clone()) } else { copy_held_value(property, value) }
 }
 
-#[cold]
+// A styled property of an enumeration reads the member wherever it is.
 #[inline(never)]
-fn copy_held_value(property: &FerroProperty, value: &BoxedValue) -> BoxedValue {
-    property.routes().route_box_value(value.as_any()).unwrap_or_else(|| value.clone())
+fn copy_held_value(property: &FerroProperty, value: &BoxedValue) -> Option<BoxedValue> {
+    // Asked of the value and not of its handle, which is a value as well and stands for none.
+    let held = (**value).any_value_held().filter(|held| (**held).type_id() == property.property_type)?;
+    if property.members.is_some() && !property.is_direct {
+        return Some(value.clone());
+    }
+    Some(property.routes().route_box_value(held).unwrap_or_else(|| value.clone()))
 }
 
 /// The value of `value` if it holds exactly a `T`: moved out of the box when
@@ -1195,7 +1225,30 @@ impl PropertyChangedObservable {
     }
 }
 
-static NEXT_ID: AtomicU32 = AtomicU32::new(0);
+crate::ferro_thread_local! {
+    static NEXT_ID: Cell<u32> = const { Cell::new(0) };
+}
+
+/// The number of a new property. A property cannot leave the thread it is registered on, so each thread numbers its own from the start: the store of an
+/// object has 16 bits for the number of a property with a slot, and one counter for a process ran out of them where many threads had registered theirs.
+/// All crates of the framework together declare about 3,700.
+///
+/// The binding of .NET keeps these numbers once for a program (`PropertyPlace` in `bindings/dotnet/native/src/slots.rs`), not for each thread. That is
+/// sound because a process has one UI thread for the library, which is set once (`UI_THREAD` in `src/FerroUI.CApi/thread.rs`), and every other thread is
+/// refused. If the library ever gets a second UI thread, those places must not be shared between the two: two properties could have one number, and a slot
+/// would be read as a value of another type. With one counter for the process the number of another thread matched no property, and nothing was read.
+fn next_id() -> u32 {
+    let id = NEXT_ID.get();
+    debug_assert!(id < u32::from(u16::MAX), "a thread has more properties than the slots of an object tell apart");
+    NEXT_ID.set(id + 1);
+    id
+}
+
+/// As if the thread had registered `count` properties more.
+#[cfg(test)]
+pub(crate) fn skip_ids(count: u32) {
+    NEXT_ID.set(NEXT_ID.get() + count);
+}
 
 /// The state of a property that the properties added to other owners share with it.
 struct SharedState {
@@ -1283,7 +1336,7 @@ impl FerroProperty {
             property_type,
             property_type_name,
             owner_type,
-            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            id: next_id(),
             inherits: init.inherits,
             inherited_value_changed: Cell::new(None),
             shared: Rc::new(SharedState { holders: Cell::new(0), change_handlers: Cell::new(0) }),
@@ -1663,6 +1716,13 @@ impl FerroProperty {
         self.styled_codec().is_valid_value(value)
     }
 
+    /// Whether the validation of the property accepts `value`, a value of its value type: for one whose type is known already
+    /// ([`is_valid_value`](Self::is_valid_value) checks it too).
+    #[inline]
+    pub(crate) fn accepts(&self, value: &BoxedValue) -> bool {
+        !self.validates || self.styled_codec().is_valid_value(value.as_any())
+    }
+
     /// The property as a styled (or attached) property with value type `T`:
     /// the typed view needed to read, set and bind it without boxing.
     /// `None` for direct properties and when `T` is not the property's value
@@ -1984,8 +2044,25 @@ mod boxed_equality_tests {
         Rc::new(value)
     }
 
+    /// Whether two values are equal, by each way to ask: the last one does not look at the tables of operations, as for a type whose table is
+    /// there more than once.
     fn equal(a: &BoxedValue, b: &BoxedValue) -> bool {
-        a.value_eq(&**b)
+        let equal = a.value_eq(&**b);
+        assert_eq!(equal, **a == **b);
+        assert_eq!(equal, (**a).any_value_eq(&**b));
+        equal
+    }
+
+    #[test]
+    fn the_parts_of_a_value_are_its_place_and_its_operations() {
+        let (a, b, c) = (1i32, 2i32, 3u32);
+        let of = |value: &dyn AnyValue| Parts::of(value);
+        assert_eq!(of(&a).place, std::ptr::from_ref(&a).cast());
+        assert_eq!(of(&c).place, std::ptr::from_ref(&c).cast());
+        assert_ne!(of(&a).operations, of(&c).operations);
+        // SAFETY: the operations of one number for another one.
+        let whole = unsafe { Parts { place: of(&b).place, ..of(&a) }.whole() };
+        assert_eq!(whole.downcast_ref::<i32>(), Some(&2));
     }
 
     #[test]
@@ -2019,6 +2096,35 @@ mod boxed_equality_tests {
         assert!(equal(&boxed(None::<f64>), &boxed(None::<f64>)));
         assert!(!equal(&boxed(Some(f64::NAN)), &boxed(None::<f64>)));
         assert!(!equal(&boxed(Some(1.0f64)), &boxed(Some(2.0f64))));
+    }
+
+    /// Only a number by itself and a nullable one are looked at; what a structure has in it is compared as the structure says.
+    #[test]
+    fn a_structure_with_a_value_that_is_not_a_number_equals_none() {
+        #[derive(PartialEq)]
+        struct Both(f64, f32);
+        assert!(!equal(&boxed(Both(f64::NAN, 1.0)), &boxed(Both(f64::NAN, 1.0))));
+        assert!(!equal(&boxed(Both(1.0, f32::NAN)), &boxed(Both(1.0, f32::NAN))));
+        assert!(equal(&boxed(Both(1.0, -0.0)), &boxed(Both(1.0, 0.0))));
+        assert!(!equal(&boxed((f64::NAN, 1i32)), &boxed((f64::NAN, 1i32))));
+        assert!(equal(&boxed(Some(f32::NAN)), &boxed(Some(f32::NAN))));
+        assert!(!equal(&boxed(Some(Some(f64::NAN))), &boxed(Some(Some(f64::NAN)))));
+    }
+
+    /// The value on the left is asked, whose comparison need not be that of the other one.
+    #[test]
+    fn a_comparison_that_is_not_symmetric_is_that_of_the_value_on_the_left() {
+        struct AtMost(i32);
+        impl PartialEq for AtMost {
+            fn eq(&self, other: &Self) -> bool {
+                self.0 <= other.0
+            }
+        }
+        let (one, two) = (boxed(AtMost(1)), boxed(AtMost(2)));
+        assert!(equal(&one, &two) && !equal(&two, &one) && equal(&one, &one));
+        // Also where the other one is held elsewhere.
+        let probe = |of: &BoxedValue| -> BoxedValue { Rc::new(Probe(of.clone())) };
+        assert!(equal(&one, &probe(&two)) && !equal(&two, &probe(&one)));
     }
 
     #[test]
@@ -2068,6 +2174,25 @@ mod boxed_equality_tests {
         assert!(!probe.value_eq(&*boxed(5i32)));
         // The other way round the typed comparison reads the value the probe holds.
         assert!(held.value_eq(&*probe));
+    }
+
+    #[test]
+    fn values_that_stand_for_others_are_compared_from_both_sides() {
+        let held = boxed(5i32);
+        let (probe, other): (BoxedValue, BoxedValue) = (Rc::new(Probe(held.clone())), Rc::new(Probe(boxed(5i32))));
+        // A number on the left reads what the other one stands for, if that is of its type.
+        assert!(equal(&held, &probe) && equal(&held, &other) && equal(&boxed(5i32), &probe));
+        assert!(!equal(&boxed(6i32), &probe) && !equal(&boxed(5i64), &probe) && !equal(&boxed(Some(5i32)), &probe));
+        // One that stands for another on the left decides by itself, also against one with the same table of operations.
+        assert!(equal(&probe, &held) && !equal(&probe, &boxed(5i32)) && !equal(&other, &held));
+        assert!(equal(&probe, &probe) && !equal(&probe, &other));
+        // An enumeration's member that was made from its number.
+        let members = <crate::layout::HorizontalAlignment as StyledValue>::members().expect("an enumeration");
+        let member = box_enum_member(members, 1).expect("a member");
+        let same = boxed(*member.downcast_ref::<crate::layout::HorizontalAlignment>().expect("a value of the enumeration"));
+        let next = box_enum_member(members, 2).expect("a member");
+        assert!(equal(&member, &same) && equal(&same, &member) && equal(&member, &member));
+        assert!(!equal(&next, &same) && !equal(&same, &next) && !equal(&member, &next) && !equal(&member, &boxed(1i32)));
     }
 
     #[test]
