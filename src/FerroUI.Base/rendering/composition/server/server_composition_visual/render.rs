@@ -399,11 +399,11 @@ impl<'a> RenderContext<'a> {
     fn is_drawn_whole(&self, visual: &ServerCompositionVisual) -> bool {
         visual.opacity() != 1.0
             || visual.content.own_drawing() == OwnDrawing::Unknown
-            || visual.effect().is_some()
-            || visual.backdrop_effect().is_some()
-            || visual.opacity_mask_brush().is_some()
-            || visual.adorned_visual().is_some()
-            || visual.cache().is_some()
+            || visual.has_effect()
+            || visual.has_backdrop_effect()
+            || visual.has_opacity_mask()
+            || visual.has_adorned_visual()
+            || visual.has_cache()
             || visual.is_kept_surface_tracked()
                 && !visual.is_kept_surface_dirty()
                 && !visual.is_kept_surface_divided()
@@ -673,14 +673,14 @@ impl IServerTreeVisitor for RenderContext<'_> {
             }
 
             // Push adorner clip
-            if visual.adorned_visual().is_some() {
+            if visual.has_adorned_visual() {
                 self.adorner_helper_render_pre_graph_push_adorner_clip(visual);
             }
 
             // Before the visual's own content and children. Not reached for the root of a
             // bitmap cache render: its backdrop effect belongs to the outer layer, and the
             // outer render walk drew it.
-            if visual.backdrop_effect().is_some() {
+            if visual.has_backdrop_effect() {
                 self.draw_backdrop_effect(visual);
             }
 
@@ -711,8 +711,8 @@ impl IServerTreeVisitor for RenderContext<'_> {
 
         if self.stop_at.is_none() && self.kept_target.is_some() {
             let parent_clean = self.kept_stack.last().is_some_and(|f| f.clean_ancestor);
-            let self_ineligible = visual.backdrop_effect().is_some()
-                || visual.adorned_visual().is_some()
+            let self_ineligible = visual.has_backdrop_effect()
+                || visual.has_adorned_visual()
                 || visual.content.has_update_pass_content_bounds();
             let self_clean_eligible = !Rc::ptr_eq(visual, &self.root_visual)
                 && !self_ineligible
@@ -774,7 +774,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
         self.render_children
     }
 
-    fn post_subgraph(&mut self, visual: &Rc<ServerCompositionVisual>) {
+    fn post_subgraph(&mut self, visual: &Rc<ServerCompositionVisual>, _container: Option<&Rc<ServerCompositionVisual>>) {
         if self.full_skip {
             self.full_skip = false;
             return;
@@ -811,7 +811,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 }
             }
 
-            if visual.opacity_mask_brush().is_some() && visual.sub_tree_bounds.get().is_some() {
+            if visual.has_opacity_mask() && visual.sub_tree_bounds.get().is_some() {
                 self.canvas.pop_opacity_mask();
             }
 
@@ -866,7 +866,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
 
         // If we are rendering to bitmap cache, PreSubgraph skipped those for the root visual
         if !bitmap_cache_root {
-            if visual.adorned_visual().is_some() {
+            if visual.has_adorned_visual() {
                 self.adorner_helper_render_post_graph_push_adorner_clip(visual);
             }
 
@@ -874,7 +874,7 @@ impl IServerTreeVisitor for RenderContext<'_> {
                 shape.pop(self.canvas);
             }
 
-            if visual.clip().is_some() {
+            if visual.has_clip() {
                 self.canvas.pop_geometry_clip();
             }
 

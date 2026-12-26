@@ -528,7 +528,7 @@ fn clip_in_surface(visual: &ServerCompositionVisual, bounds: LtrbRect, scale: f6
 fn drawings_below(visual: &ServerCompositionVisual, most: u32) -> Option<u32> {
     /// Whether all of it can be kept, as far as it was looked at.
     fn count(visual: &ServerCompositionVisual, applications: bool, left: &mut u32) -> bool {
-        if visual.backdrop_effect().is_some() || visual.adorned_visual().is_some() || visual.content.has_update_pass_content_bounds() {
+        if visual.has_backdrop_effect() || visual.has_adorned_visual() || visual.content.has_update_pass_content_bounds() {
             return false;
         }
         let content = visual.content.as_any();
@@ -547,7 +547,7 @@ fn drawings_below(visual: &ServerCompositionVisual, most: u32) -> Option<u32> {
         let Some(children) = visual.children() else { return true };
         let children = children.list();
         let mut drawn = children.iter().filter(|child| child.visible() && child.transformed_sub_tree_bounds.get().is_some());
-        drawn.all(|child| *left == 0 || child.cache().is_none() && count(child, applications, left))
+        drawn.all(|child| *left == 0 || !child.has_cache() && count(child, applications, left))
     }
     let mut left = most;
     count(visual, may_applications_draw(), &mut left).then_some(most - left)
@@ -877,11 +877,11 @@ impl KeptSurfacePool {
 
     /// Whether `visual` itself satisfies the static preconditions for an automatic kept surface.
     pub(crate) fn visual_eligible(visual: &ServerCompositionVisual, scale: f64, max_size: PixelSize) -> bool {
-        if visual.cache().is_some()
-            || visual.effect().is_some()
-            || visual.opacity_mask_brush().is_some()
-            || visual.backdrop_effect().is_some()
-            || visual.adorned_visual().is_some()
+        if visual.has_cache()
+            || visual.has_effect()
+            || visual.has_opacity_mask()
+            || visual.has_backdrop_effect()
+            || visual.has_adorned_visual()
             || visual.content.has_update_pass_content_bounds()
         {
             return false;

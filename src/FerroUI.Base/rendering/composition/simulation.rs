@@ -311,7 +311,7 @@ impl SimulationVisualPatch {
         match effect {
             SimulationEffectUpdate::Keep => {}
             SimulationEffectUpdate::Clear => {
-                if target.effect().is_some() {
+                if target.visual_props().has_effect() {
                     target.set_effect(None);
                 }
             }

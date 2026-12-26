@@ -13,7 +13,7 @@ const OP_STOP: i32 = 2;
 
 impl ServerCompositionVisual {
     pub(super) fn adorner_helper_attached_to_root(&self) {
-        if self.adorned_visual().is_some() {
+        if self.has_adorned_visual() {
             self.adorner_helper_enqueue_for_adorner_update();
         }
     }
@@ -51,7 +51,7 @@ impl ServerCompositionVisual {
     pub fn update_adorner(&self) {
         self.att_helper.enqueued_for_adorner_update.set(false);
         let adorned = self.adorned_visual();
-        if let (Some(adorned), true) = (&adorned, self.parent().is_some()) {
+        if let (Some(adorned), true) = (&adorned, self.has_parent()) {
             // We ignore Visual's RenderTransform completely since it's set by AdornerLayer and can be out of sync
             // with compositor-driver animations
             let own_transform = MatrixUtils::compute_transform(
@@ -74,7 +74,7 @@ impl ServerCompositionVisual {
                 // Don't render, something is broken
                 None => self.set_own_transform(Some(Matrix::new_3x3(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0))),
             }
-        } else if self.parent_for_transform().is_some() {
+        } else if self.has_parent_for_transform() {
             // The WinUI `ParentForTransform` (not from upstream).
             self.update_parent_for_transform();
         } else {

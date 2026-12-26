@@ -77,31 +77,8 @@ impl ServerCompositionVisual {
         dirty_for_render: bool,
         additional_dirty_region: bool,
     ) {
-        if let Some(root) = self.root() {
-            root.request_update();
-        }
-
-        let mut parent = self.parent();
-        // The table of the parent's children says which of them the update pass comes to (not
-        // from upstream; section 9.48): this one, and every visual above that gets a flag here.
-        if let Some(p) = &parent {
-            p.child_is_dirty(self);
-        }
-        let set_is_dirty_for_render_in_subgraph = additional_dirty_region || dirty_for_render;
-        while let Some(p) = parent {
-            if !((needs_bounding_box_update && !p.needs_bounding_box_update.get())
-                || (set_is_dirty_for_render_in_subgraph && !p.is_dirty_for_render_in_subgraph.get()))
-            {
-                break;
-            }
-            p.needs_bounding_box_update.set(p.needs_bounding_box_update.get() | needs_bounding_box_update);
-            p.is_dirty_for_render_in_subgraph
-                .set(p.is_dirty_for_render_in_subgraph.get() | set_is_dirty_for_render_in_subgraph);
-            parent = p.parent();
-            if let Some(above) = &parent {
-                above.child_is_dirty(&p);
-            }
-        }
+        self.with_root(|root| root.request_update());
+        self.tell_parent(needs_bounding_box_update, additional_dirty_region || dirty_for_render);
 
         self.needs_bounding_box_update.set(self.needs_bounding_box_update.get() | needs_bounding_box_update);
         self.is_dirty_for_render.set(self.is_dirty_for_render.get() | dirty_for_render);
@@ -115,10 +92,28 @@ impl ServerCompositionVisual {
         }
     }
 
+    /// Tells the parent that something below it changed, and the ones above it as far as that is new to them.
+    fn tell_parent(&self, needs_bounding_box_update: bool, is_dirty_for_render_in_subgraph: bool) {
+        self.with_parent(|parent| {
+            // The table of the parent's children says which of them the update pass comes to (not
+            // from upstream; section 9.48): this one, and every visual above that gets a flag here.
+            parent.child_is_dirty(self);
+            let is_new = (needs_bounding_box_update && !parent.needs_bounding_box_update.get())
+                || (is_dirty_for_render_in_subgraph && !parent.is_dirty_for_render_in_subgraph.get());
+            if is_new {
+                parent.needs_bounding_box_update.set(parent.needs_bounding_box_update.get() | needs_bounding_box_update);
+                parent
+                    .is_dirty_for_render_in_subgraph
+                    .set(parent.is_dirty_for_render_in_subgraph.get() | is_dirty_for_render_in_subgraph);
+                parent.tell_parent(needs_bounding_box_update, is_dirty_for_render_in_subgraph);
+            }
+        });
+    }
+
     /// What the visual shows itself changed, and where it was is not known any more: the layer that a bitmap cache keeps of it is drawn
     /// again. The update pass adds a root that is dirty for render to the region around its cache alone.
     fn invalidate_own_layer(&self) {
-        if let Some(cache) = &*self.cache.borrow() {
+        if let Some(cache) = self.cache() {
             cache.invalidate_properties();
         }
     }
@@ -155,10 +150,7 @@ impl ServerCompositionVisual {
         }
 
         if self.clip_size_dirty.get() {
-            let mut clip: Option<LtrbRect> = None;
-            if let Some(geometry) = self.clip() {
-                clip = Some(LtrbRect::from_rect(geometry.bounds()));
-            }
+            let mut clip = self.props.base().with_clip(|clip| clip.map(|clip| LtrbRect::from_rect(clip.bounds())));
             if self.clip_to_bounds() {
                 let size = self.size();
                 let bounds = LtrbRect::new(0.0, 0.0, size.x, size.y);
@@ -193,7 +185,7 @@ impl ServerCompositionVisual {
             let before = self.own_transform.get();
             let is_same = self.transform_dirty_by_size.replace(false) && before == transform;
             self.set_own_transform(transform);
-            if self.parent_for_transform().is_some() {
+            if self.has_parent_for_transform() {
                 self.adorner_helper_enqueue_for_adorner_update();
             }
 

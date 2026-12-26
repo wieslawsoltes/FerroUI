@@ -892,10 +892,10 @@ fn is_plain(visual: &ServerCompositionVisual, world: Matrix) -> bool {
             || content.is::<ServerCompositionContainerVisual>()
             || content.is::<ServerCompositionSolidColorVisual>())
         && has_no_layer(visual)
-        && visual.clip().is_none()
-        && visual.composition_clip().is_none()
-        && visual.adorned_visual().is_none()
-        && visual.parent_for_transform().is_none()
+        && !visual.has_clip()
+        && !visual.has_composition_clip()
+        && !visual.has_adorned_visual()
+        && !visual.has_parent_for_transform()
 }
 
 /// Whether nothing is made of all that `visual` and what is below it draw together, but for an
@@ -903,9 +903,9 @@ fn is_plain(visual: &ServerCompositionVisual, world: Matrix) -> bool {
 fn has_no_layer(visual: &ServerCompositionVisual) -> bool {
     !visual.content.has_effect(visual)
         && visual.content.sub_tree_bounds_padding(visual).is_none()
-        && visual.opacity_mask_brush().is_none()
-        && visual.backdrop_effect().is_none()
-        && visual.cache().is_none()
+        && !visual.has_opacity_mask()
+        && !visual.has_backdrop_effect()
+        && !visual.has_cache()
 }
 
 /// How many drawings of `visual` and what is below it are in `kept`, counted up to `most`.
@@ -1031,8 +1031,8 @@ impl ServerCompositionVisual {
             return false;
         }
         has_no_layer(self)
-            && self.adorned_visual().is_none()
-            && self.parent_for_transform().is_none()
+            && !self.has_adorned_visual()
+            && !self.has_parent_for_transform()
             && !self.content.has_update_pass_content_bounds()
             && self.root().is_some_and(|root| {
                 root.can_move_pixels() && root.moves().note(self, before, area, self.has_moved_only())
