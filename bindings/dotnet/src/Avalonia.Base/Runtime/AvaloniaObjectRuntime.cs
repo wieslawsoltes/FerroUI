@@ -365,7 +365,7 @@ namespace Avalonia
         internal void Shown<T>(StyledProperty<T> property, BindingPriority priority, int flags, ulong* values)
         {
             if ((flags & (4 | 256)) == 0 && property.NeedsSync) SyncPropertyToFerro(property, default(T)!, FromTold(property, values + 4));
-            if (!IsHeard(property)) return;
+            if (!IsHeard(property) && !((FerroRecord*)_record)->IsHeard(property.Slot.Id)) return;
             var change = new ShownChange<T>(this, property, priority, flags, values);
             // What FerroUI showed and an object of .NET may be equal for .NET, as an item and the data context of its container: that is no change.
             if ((flags & (128 | 256)) is 128 or 256 && values[(flags & 128) != 0 ? 4 : 0] != 0 && EqualityComparer<T>.Default.Equals(change.OldValue.Value, change.NewValue.Value)) return;

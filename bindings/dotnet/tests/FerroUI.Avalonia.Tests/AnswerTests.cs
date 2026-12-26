@@ -7,6 +7,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -18,6 +19,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 
 namespace FerroUI.Avalonia.Tests;
 
@@ -69,6 +71,24 @@ internal static partial class Program
         var glyphs = new GlyphRun(look, 20, "Hi".AsMemory(), "Hi".Select(letter => look.CharacterToGlyphMap[letter]).ToArray(), new Point(1, 2));
         var drawing = new GlyphRunDrawing { GlyphRun = glyphs, Foreground = Brushes.Black };
         Assert(drawing.GetBounds().Width > 10 && OfFerro(drawing, GlyphRunDrawing.GlyphRunProperty) is GlyphRun { FontRenderingEmSize: 20 }, $"FerroUI has the glyphs of a drawing: {drawing.GetBounds()}");
+    }
+
+    /// <summary>An element of a template that hears only the event has its first data context told too, which FerroUI gives what shows the template.</summary>
+    private static void TestDataOfATemplate()
+    {
+        List<object?> heard = [];
+        var made = new Border();
+        made.DataContextChanged += (_, _) => heard.Add(made.DataContext);
+        var control = new ContentControl { ContentTemplate = new FuncDataTemplate<object>((_, _) => made, true) };
+        var window = new Window { Content = control };
+        window.Show();
+        foreach (string? one in new[] { "1", "2", null })
+        {
+            control.Content = one;
+            Dispatcher.UIThread.RunJobs();
+        }
+        window.Close();
+        Assert(heard is ["1", "2", null], $"The element of the template hears {string.Join(", ", heard.Select(static one => one ?? "none"))}");
     }
 
     /// <summary>An element that gives itself the brush it has from above already keeps it when another one comes from above, and FerroUI draws with it: as a current value, and as its own one

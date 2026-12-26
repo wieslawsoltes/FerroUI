@@ -212,7 +212,11 @@ internal static partial class Program
             Assert(GivenUnheard.SayCases() == GivenUnheard.ExpectedCases, $"The elements say {GivenUnheard.SayCases()}");
         });
         Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
-        Run("165. The Data Context Reaches What FerroUI Shows", static () => Assert(GivenData.Say() == GivenData.Expected, $"The elements say {GivenData.Say()}"));
+        Run("165. The Data Context Reaches What FerroUI Shows", static () =>
+        {
+            Assert(GivenData.Say() == GivenData.Expected, $"The elements say {GivenData.Say()}");
+            TestDataOfATemplate();
+        });
         Run("166. What a Class Gives over the Value of an Application", static () =>
         {
             Assert(GivenOver.ByItem() == GivenOver.ExpectedByItem, $"The item says {GivenOver.ByItem()}");

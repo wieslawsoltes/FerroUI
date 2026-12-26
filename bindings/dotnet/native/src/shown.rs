@@ -677,7 +677,7 @@ impl Sides {
             let old = change.old_value().and_then(|old| old.downcast_ref::<ManagedObject>()).cloned().unwrap_or_default();
             // It had none itself where it had the one from above, or none at all.
             let is_from_above = |at: &FerroObject| old.form().number == 0
-                || change.property().inherits() && at.inheritance_parent().is_some_and(|parent| parent.with_value(net, |known| *known == old));
+                || change.property().inherits() && at.inheritance_parent().is_some_and(|parent| parent.with_value(net, |known| known.form() == old.form()));
             match origin.as_deref().filter(|at| is_from_above(at)) {
                 Some(at) if shows(at, own) => Shown::OfFerro(at.get_value_untyped(own)),
                 Some(at) => shown_above(at, net, own),
