@@ -51,6 +51,18 @@ const RANGE: usize = 64;
 /// 60,000 items is 15 questions where nothing changed and nothing is drawn, not 900.
 const BLOCK: usize = 64;
 
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many ranges of items the render walk looked through for what is to be drawn.
+    static RANGES_DRAWN: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many ranges of items the render walk looked through since the last call.
+#[cfg(test)]
+pub(crate) fn take_item_ranges_drawn() -> usize {
+    RANGES_DRAWN.with(|ranges| ranges.replace(0))
+}
+
 /// What is kept of a range of [`RANGE`] items, and of a block of [`BLOCK`] ranges.
 #[derive(Clone, Copy)]
 struct ItemRange {
@@ -895,9 +907,14 @@ impl ServerDrawItems {
 
     /// The items painted just before the child visual `child`: after the child before it.
     pub(super) fn range_before_child(&self, child: usize) -> Range<usize> {
+        self.range_before_children(child..child + 1)
+    }
+
+    /// The items painted before the child visuals `children`, at least one, that follow each other: after the child before them.
+    pub(super) fn range_before_children(&self, children: Range<usize>) -> Range<usize> {
         let count = self.count();
-        let end = self.position(child, count);
-        let start = if child == 0 { 0 } else { self.position(child - 1, count).min(end) };
+        let end = self.position(children.end - 1, count);
+        let start = if children.start == 0 { 0 } else { self.position(children.start - 1, count).min(end) };
         start..end
     }
 
@@ -922,6 +939,8 @@ impl ServerDrawItems {
         places: Option<InPlaces<'_>>,
         mut batch_accumulator: Option<&mut super::PrimitiveBatchAccumulator>,
     ) -> (bool, u32, u32) {
+        #[cfg(test)]
+        RANGES_DRAWN.with(|ranges| ranges.set(ranges.get() + 1));
         let items = self.items.borrow();
         let meets = |bounds: LtrbRect| {
             if near.is_some_and(|near| !near.intersects(bounds)) {

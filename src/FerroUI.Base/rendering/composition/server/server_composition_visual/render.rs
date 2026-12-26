@@ -627,12 +627,10 @@ impl IServerTreeVisitor for RenderContext<'_> {
         };
         if next > from {
             self.visited_visuals += (next - from) as i32;
-            if container.has_draw_items() {
-                // The drawing items before a child that is left are drawn as before a child
-                // that is visited.
-                for index in from..next {
-                    self.before_child(container, index);
-                }
+            // The drawing items before the children that are left: nothing is drawn between them, so they are one range, however many
+            // children there are (section 9.r8-frame-18).
+            if let Some(items) = container.content.draw_items().filter(|_| container.has_draw_items()) {
+                self.render_draw_items(container, items, items.range_before_children(from..next));
             }
         }
         next
