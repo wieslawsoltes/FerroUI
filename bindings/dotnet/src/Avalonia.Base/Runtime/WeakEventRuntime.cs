@@ -32,8 +32,8 @@ public partial class WeakEvent<TSender, TEventArgs>
         /// <summary>The places nobody has. With the first of them somebody is looked for.</summary>
         private Place? _free;
         private Action? _unsubscribe;
-        /// <summary>How many hear it, below 0 when it is over. Who is gone and did not leave counts until the event is raised.</summary>
-        private int _heard;
+        /// <summary>How many hear it, below 0 when it is over. Who is gone and did not leave counts until the event is raised. It is written after the places are.</summary>
+        private volatile int _heard;
 
         internal bool Add(IWeakEventSubscriber<TEventArgs> subscriber)
         {
@@ -78,7 +78,7 @@ public partial class WeakEvent<TSender, TEventArgs>
 
         private void OnEvent(object? sender, TEventArgs e)
         {
-            IWeakEventSubscriber<TEventArgs>? first;
+            if (_heard == 1 && _first.TryGetTarget(out var first)) { first.OnEvent(target, of, e); return; }
             var (others, count) = (Array.Empty<IWeakEventSubscriber<TEventArgs>>(), 0);
             // Who comes while the event is raised hears the next one, and who leaves still this one.
             lock (_first)

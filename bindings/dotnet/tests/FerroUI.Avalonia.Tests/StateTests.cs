@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Threading;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Controls;
@@ -1429,6 +1430,24 @@ internal static partial class Program
         GC.WaitForPendingFinalizers();
         bell.Ring();
         Assert(!bell.IsHeard, "Those that are gone hear nothing");
+
+        // One leaves on another thread while the event is raised: the one that stays is told each time.
+        var (told, isOver, ringing, leaves) = (0, false, (Bell?)null, new Listener(static _ => { }));
+        var stays = new Listener(_ => told++);
+        var other = new Thread(() => { while (!Volatile.Read(ref isOver)) if (Interlocked.Exchange(ref ringing, null) is { } left) Bell.Event.Unsubscribe(left, leaves); });
+        other.Start();
+        for (int round = 1; round <= 50_000; round++)
+        {
+            var next = new Bell();
+            Bell.Event.Subscribe(next, leaves);
+            Bell.Event.Subscribe(next, stays);
+            Volatile.Write(ref ringing, next);
+            next.Ring();
+            if (told != round) break;
+        }
+        Volatile.Write(ref isOver, true);
+        other.Join();
+        Assert(told == 50_000, $"Who stays is told while another one leaves: {told} times");
 
         foreach (var one in all) Bell.Event.Subscribe(bell, one);
         ComeAndGo();
