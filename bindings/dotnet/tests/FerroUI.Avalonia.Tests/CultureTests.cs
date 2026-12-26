@@ -19,9 +19,15 @@ internal static partial class Program
         var peer = ControlAutomationPeer.CreatePeerForElement(new Calendar { SelectedDate = day }) as CalendarAutomationPeer;
         var own = (CultureInfo)CultureInfo.GetCultureInfo("en-GB").Clone();
         (own.DateTimeFormat.ShortDatePattern, own.DateTimeFormat.DateSeparator, own.NumberFormat.NumberDecimalSeparator) = ("yyyy/dd/MM", "_", ";");
+        // A box without conventions of its own follows the culture, and has the text of its number from when it is in a window.
+        var box = new NumericUpDown { FormatString = "0.0", NumberFormat = null };
+        var window = new Window { Content = box };
+        window.Show();
         void Check(CultureInfo culture, string when)
         {
-            string number = new NumericUpDown { Value = 1.5m, FormatString = "0.0" }.Text ?? "";
+            box.Value = null;
+            box.Value = 1.5m;
+            string number = box.Text ?? "";
             Assert(peer?.Value == day.ToString(culture) && number == 1.5m.ToString("0.0", culture), $"{when}, {culture.Name}: {peer?.Value} and {number}, not {day.ToString(culture)} and {1.5m.ToString("0.0", culture)}");
         }
         try
@@ -32,7 +38,8 @@ internal static partial class Program
                 Check(culture, "In the middle of a job");
             }
             // What is read has it too.
-            Assert(new NumericUpDown { Text = "2,5" }.Value == 2.5m, "A number is read as the culture has it");
+            box.Text = "2,5";
+            Assert(box.Value == 2.5m, $"A number is read as the culture has it: {box.Value}");
 
             // It tells FerroUI of its culture with this, and has the conventions asked for.
             string there = "";
@@ -46,7 +53,11 @@ internal static partial class Program
             Assert(there.EndsWith("2026_07_05", StringComparison.Ordinal), $"The other thread has its own: {there}");
             Check(CultureInfo.CurrentCulture, "After another thread has set its own");
         }
-        finally { CultureInfo.CurrentCulture = before; }
+        finally
+        {
+            window.Close();
+            CultureInfo.CurrentCulture = before;
+        }
         Check(before, "At the end");
     }
 }
