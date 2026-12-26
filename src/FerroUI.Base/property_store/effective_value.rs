@@ -333,6 +333,12 @@ pub(super) fn entry_value(entry: &dyn IValueEntry, out: &mut dyn Any) -> Option<
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How often this thread told of a change with something before or after it.
+    pub(crate) static TOLD_WITH_WHAT_FOLLOWS: Cell<u32> = const { Cell::new(0) };
+}
+
 /// Tells of the change of a value of a storage type that is the value type itself, for every type and both places of a value: a slot of the store
 /// and an effective value. The priority is read when the change is told, and `get_current` calls what it is given with the value as it is then.
 #[inline(never)]
@@ -344,6 +350,25 @@ pub(super) fn notify_changed(
     new: &dyn Any,
     get_current: &mut dyn FnMut(&mut dyn FnMut(&dyn Any)),
 ) {
+    // Nearly every property: nothing is to be done before or after the change is told.
+    if property.notifying().is_none() && !property.inherits() {
+        return owner.raise_property_changed_values(property, Some(old), new, priority.get(), true);
+    }
+    notify_changed_with_what_follows(owner, property, priority, old, new, get_current);
+}
+
+/// [`notify_changed`] for a property that announces its changes, or whose value others inherit.
+#[inline(never)]
+fn notify_changed_with_what_follows(
+    owner: &FerroObject,
+    property: &'static FerroProperty,
+    priority: &Cell<BindingPriority>,
+    old: &dyn Any,
+    new: &dyn Any,
+    get_current: &mut dyn FnMut(&mut dyn FnMut(&dyn Any)),
+) {
+    #[cfg(test)]
+    TOLD_WITH_WHAT_FOLLOWS.set(TOLD_WITH_WHAT_FOLLOWS.get() + 1);
     let notifying = property.notifying();
     if let Some(notifying) = notifying {
         notifying(owner, true);

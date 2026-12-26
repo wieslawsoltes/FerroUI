@@ -992,6 +992,33 @@ fn who_listens_in_the_binding_finds_done_what_the_handlers_do() {
     drop((handler, listener));
 }
 
+/// The change is told at once, and the binding is asked for it and hears it where the value is an effective one as it does in a slot.
+#[test]
+fn the_binding_hears_a_change_wherever_the_value_is() {
+    crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
+    // The class is one of the binding, as every one that hears something in it is: then nothing but the answer decides who is told.
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |class| std::ptr::eq(class, Listened::TYPE), hears: |_, _| { ASKED.set(ASKED.get() + 1); true }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    let property = Layoutable::min_width_property();
+    for is_effective in [false, true] {
+        let element = instantiate(Listened { base: Layoutable::construct() });
+        element.set_min_width(1.0);
+        if is_effective {
+            // A local value over one of a style is an effective value.
+            element.set_value_with_priority(property, 100.0, BindingPriority::Style);
+        }
+        let object: &FerroObject = (**element).upcast();
+        assert_eq!(object.values().get_effective_value(property.as_property()).is_some(), is_effective);
+        LAYERS_TOLD.with(RefCell::take);
+        ASKED.set(0);
+        let before = crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get();
+        element.set_min_width(2.0);
+        assert_eq!(crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get(), before);
+        assert_ne!(ASKED.get(), 0, "the binding is asked whether it hears it");
+        let told: Vec<_> = LAYERS_TOLD.with(RefCell::take).iter().map(|told| format!("{} {}", told.0, told.2)).collect();
+        assert_eq!(told, ["class 2.0", "binding 2.0"], "effective {is_effective}");
+    }
+}
+
 /// A change that a handler passes on to another object is told to all classes of that one.
 #[test]
 fn a_change_that_is_passed_on_goes_to_every_class() {

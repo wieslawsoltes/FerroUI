@@ -11820,6 +11820,33 @@ the slots it looks for the effective value itself now, and only a property witho
 
 The numbers are those of the next section: the two changes were counted together.
 
+### 9.r8-motion-15 A change that nothing follows is told at once
+
+A change of a styled value is told by one function for all types and both places of a value. It asked whether the property announces its changes, told the change, asked whether others inherit the value, and asked the first question again. For that it kept six registers over the call, and
+the function that tells a change could not take its place. Nearly every property does neither: the two questions come first now, and the function that tells the change is the last thing that is done. A property that announces its changes, or whose value is inherited, goes the way it went.
+
+Nobody hears less by it. The classes of the object, the handlers of the property, its effect on the layout and the picture, a transition, the binding of another language and those who listen to the object are all told by the function that both ways call.
+
+The program of the framework gate with the profile for shipping, on an Apple M3, a process for each class, the least of three runs in turns, main as in the sections before. Instructions of the cases with this change and the one of
+section 9.r8-motion-12, which were counted together; "before" has the reads of section 9.r8-motion-7:
+
+| | main | before | now | main / now |
+|---|---:|---:|---:|---:|
+| `set_coerced_int_property_local_value` | 39,493 | 47,234 | 40,672 | 0.97x |
+| `set_local_values_with_style_values` | 267,863 | 310,571 | 253,924 | 1.05x |
+| `fire_local_value_bindings_with_style_values` | 436,406 | 481,662 | 421,671 | 1.03x |
+| `property_changed_subscription` | 525,821 | 534,356 | 506,022 | 1.04x |
+| `bind_int_property_multiple_priorities` | 278,265 | 294,646 | 288,069 | 0.97x |
+| `set_int_property_local_value` | 26,408 | 22,295 | 19,597 | 1.35x |
+| `set_values` | 267,863 | 207,361 | 181,860 | 1.47x |
+| `fire_local_value_bindings` | 445,328 | 371,079 | 342,634 | 1.30x |
+
+A write into a box is 27 instructions less for each kind of value that is no member of an enumeration, which has a function of its own (`set_untyped`: a number 362 to 335, a brush 570 to 543, a structure 430 to 403; main has 497, 754 and 518). A coerced number is 12 instructions above main
+for a read and a write.
+
+`only_a_property_that_announces_or_is_inherited_does_more_than_tell` counts the ways, for a slot and an effective value. `a_change_told_at_once_reaches_all_who_hear_it` compares what a class, a handler, the layout, a listener and those who come while the change is told hear in both ways;
+`a_transition_hears_a_change_wherever_the_value_is`, `a_visual_is_drawn_again_wherever_the_value_is` and `the_binding_hears_a_change_wherever_the_value_is` do the same for the other three.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
