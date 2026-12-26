@@ -495,6 +495,9 @@ unsafe fn register_as<T: Shared + StyledValue>(name: &str, owner: Option<&'stati
     if flags & DATA_CONTEXT != 0 {
         let known = known.clone();
         options = options.notifying(move |object, started| {
+            if started && ferroui_base::language_binding::has_inheritance_children(object) {
+                crate::heirs::settle();
+            }
             if let Some(&property) = known.get().filter(|property| started || !crate::heirs::ends_later(object, property)) {
                 ferroui_base::language_binding::notify_data_context(object, property, started);
             }

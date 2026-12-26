@@ -12,6 +12,7 @@ use crate::managed_calls::HOOK_DATA_CONTEXT;
 use crate::managed_events::MEMBER_VISUAL_HAS_DATA_FROM_ABOVE;
 use crate::managed_input::asked_member;
 use crate::managed_object::{Form, ManagedObject};
+use crate::managed_styles::are_equal;
 use crate::records::{record_of, Record};
 use crate::shown::{self, giver, shown, tell_from_to, Shown};
 use crate::store::{deliver, hearing, number_of, waits, FERRO_AVALONIA_TOLD};
@@ -92,9 +93,29 @@ struct Reached {
     updates: Vec<(usize, Ref<FerroObject>)>,
     /// Another one has a value of its own, which a handler may take away.
     is_cut: bool,
+    /// The update of one begins only when its turn comes: each is told by itself.
+    is_apart: bool,
+}
+
+/// Those below the object of a write are told of its data context, from the list of them. Who hears that an update begins or ends is in the list, and the updates of the others end
+/// when all have been told, unless somebody needs to know meanwhile whose is over ([`settle`]).
+struct Telling {
+    from: *const FerroObject,
+    net: &'static StyledProperty<ManagedObject>,
+    reached: *const Reached,
+    /// How many had been told before those .NET tells now, and these.
+    before: Cell<usize>,
+    heirs: Cell<*const Heirs>,
+    /// The one whose update ends now.
+    ending: Cell<*const FerroObject>,
+    /// The update of each is over where it is in a program that tells each by itself.
+    is_settled: Cell<bool>,
+    above: *const Telling,
 }
 
 ferroui_base::ferro_thread_local! {
+    /// The innermost of those who tell, which lies in the frame of [`listed`].
+    static TELLING: Cell<*const Telling> = const { Cell::new(std::ptr::null()) };
     /// The innermost write, which lies in the frame of [`listed`].
     static WRITE: Cell<*const Write> = const { Cell::new(std::ptr::null()) };
     static QUIET: Cell<Quiet> = const { Cell::new(LOUD) };
@@ -162,6 +183,43 @@ pub(crate) fn told_after(from: &FerroObject, net: &'static FerroProperty, own: O
     status
 }
 
+impl Telling {
+    fn settle(&self) {
+        if self.is_settled.replace(true) {
+            return;
+        }
+        // SAFETY: both live as long as this, and .NET tells those of the list while it is there.
+        let (reached, heirs) = unsafe { (&*self.reached, self.heirs.get().as_ref()) };
+        let told = &reached.objects[..self.before.get() + heirs.map_or(0, |heirs| heirs.told as usize)];
+        let Some(last) = told.last() else { return };
+        let last = if self.ending.get().is_null() { &raw const **last } else { self.ending.get() };
+        // It is told now, or its update ends: that and those of the ones above it are not over.
+        // SAFETY: the list holds it.
+        let above = std::iter::successors(Some(unsafe { &*last }.to_ref()), |one| one.inheritance_parent()).take_while(|one| !std::ptr::eq(&**one, self.from));
+        let above: Vec<Ref<FerroObject>> = above.collect();
+        told.iter().filter(|one| !above.iter().any(|above| std::ptr::eq(&**above, &***one))).for_each(|one| end_update(one, self.net));
+        // The rest is told one by one.
+        inherited_version().fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+impl Drop for Telling {
+    fn drop(&mut self) {
+        TELLING.set(self.above);
+    }
+}
+
+/// The data context of an object with others below it is about to be another one, maybe in a handler of those who hear of the last one: the updates that are over there are ended.
+#[inline]
+pub(crate) fn settle() {
+    let mut at = TELLING.get();
+    // SAFETY: one who tells lies in its frame until that is left.
+    while let Some(telling) = unsafe { at.as_ref() }.filter(|telling| !telling.is_settled.get()) {
+        telling.settle();
+        at = telling.above;
+    }
+}
+
 fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: &'static FerroProperty, told: *mut u64, run: &mut dyn FnMut() -> FerroStatus) -> FerroStatus {
     let before = shown(from, net, own);
     let write = Write {
@@ -191,6 +249,17 @@ fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: 
     if !reached.objects.is_empty() || reached.is_cut || !reached.updates.is_empty() || !write.begun.borrow().is_empty() || write.ends.get() {
         let _loud = Until::new(LOUD);
         let asked = versions();
+        let telling = Telling {
+            from,
+            net,
+            reached: &raw const reached,
+            before: Cell::new(0),
+            heirs: Cell::new(std::ptr::null()),
+            ending: Cell::new(std::ptr::null()),
+            is_settled: Cell::new(!walk.is_data),
+            above: TELLING.get(),
+        };
+        TELLING.set(&raw const telling);
         // Its own change comes first. Those below hear what a handler makes of it, but not that it takes the value away.
         let given = write.given.take().unwrap_or_else(|| shown(from, net, own));
         deliver(from, net.as_property(), told);
@@ -199,9 +268,10 @@ fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: 
         }
         drop(is_innermost);
         walk.now = Some(if from.is_set(net.as_property()) || from.is_set(own) { shown(from, net, own) } else { given });
-        walk.tell(&reached, asked);
+        walk.tell(&reached, asked, &telling);
         // Of those as well that were not come to, as a handler may have moved them.
         reached.updates.iter().for_each(|(_, object)| end_update(object, net));
+        reached.objects.iter().filter(|_| walk.is_data).for_each(|object| end_update(object, net));
         write.begun.take().iter().for_each(|object| end_update(object, net));
         if write.ends.get() {
             end_update(from, net);
@@ -215,6 +285,10 @@ fn listed(from: &FerroObject, net: &'static StyledProperty<ManagedObject>, own: 
 fn takes(change: &InheritedChange<'_>) -> bool {
     // SAFETY: as in `write_of`.
     let Some(write) = unsafe { WRITE.get().as_ref() }.filter(|write| std::ptr::eq(write.from, change.holder())) else { return false };
+    // Before the versions are read, which this changes.
+    if is_data_context(write.net.as_property()) {
+        settle();
+    }
     let id = change.property().id();
     if id == write.net.as_property().id() {
         let (Some(old), Some(new)) = (change.old_value::<ManagedObject>(), change.new_value::<ManagedObject>()) else { return false };
@@ -235,8 +309,13 @@ fn takes(change: &InheritedChange<'_>) -> bool {
 /// The way down from the object of a write: tells who listens in FerroUI to one of the two properties, and says whom .NET has to tell. It may have been gone before, when
 /// `gone` was reached.
 fn way_down(write: &Write, own: Option<&InheritedChange<'_>>, gone: Option<Reached>) -> Reached {
+    let is_data = is_data_context(write.net.as_property());
+    if is_data {
+        settle();
+    }
     let (mut reached, updates) = match gone {
         Some(mut gone) => {
+            gone.objects.iter().filter(|object| is_data && !has_updates(object)).for_each(|object| end_update(object, write.net));
             let updates = std::mem::take(&mut gone.updates);
             gone.clear();
             (gone, updates)
@@ -247,7 +326,7 @@ fn way_down(write: &Write, own: Option<&InheritedChange<'_>>, gone: Option<Reach
     // SAFETY: .NET holds the object through the write.
     let from = unsafe { &*write.from };
     let net = changed.as_ref().map(|(old, new)| InheritedChange::new(from, write.net.as_property(), old, new));
-    let down = Down { net: write.net, own: write.own, changes: [net.as_ref(), own], is_data: is_data_context(write.net.as_property()), has_begun: !write.begun.borrow().is_empty() };
+    let down = Down { net: write.net, own: write.own, changes: [net.as_ref(), own], is_data, has_begun: !write.begun.borrow().is_empty() };
     let _below = net.as_ref().or(own).map(InheritedChange::below);
     down.gather(from, Reaches { net: true, own: true }, &mut reached);
     // The update of one that is elsewhere now ends too.
@@ -270,7 +349,7 @@ impl Reached {
         self.objects.clear();
         self.records.clear();
         self.updates.clear();
-        self.is_cut = false;
+        (self.is_cut, self.is_apart) = (false, false);
     }
 }
 
@@ -394,13 +473,23 @@ impl Down<'_> {
                 return true;
             }
             // An update that has begun for the first of the two is the one for both. Who has one of the two from somebody else shows that, and is in no update.
-            let update = changes[0].or(changes[1]).filter(|_| self.is_data && is_listed);
-            if let Some(change) = update {
+            let is_in_data = self.is_data && is_listed;
+            let update_of_own = changes[1].filter(|_| is_in_data && changes[0].is_none());
+            if let Some(change) = update_of_own {
                 notify_data_context(child, change.property(), true);
+            }
+            // The update of all below began with that of the object. Where it did not, or was ended by a handler, it begins when the turn of each comes. FerroUI hears of it now.
+            let has_updates = is_in_data && has_updates(child);
+            if has_updates && changes[0].is_some() && !self.is_updating(child) {
+                match waits_for_end(child) {
+                    true => notify_data_context(child, self.net.as_property(), true),
+                    false => reached.is_apart = true,
+                }
             }
             for change in changes.into_iter().flatten() {
                 change.tell(child);
             }
+            let count = reached.objects.len();
             if is_listed {
                 let (_, _, is_unheard) = hearing(child, self.net.as_property());
                 if let Some(record) = record_of(child).filter(|_| !is_unheard) {
@@ -408,15 +497,24 @@ impl Down<'_> {
                     reached.records.push(record);
                 }
             }
+            let is_told = reached.objects.len() != count;
             self.gather(child, here, reached);
-            let is_begun = is_listed && self.is_data && (update.is_some() || self.has_begun);
-            if is_begun && has_updates(child) && child.downcast_ref::<StyledElement>().is_some_and(|child| is_updating_data_context(child, self.net.as_property())) {
-                reached.updates.push((reached.objects.len(), child.clone()));
-            } else if let Some(change) = update {
+            if let Some(change) = update_of_own {
                 notify_data_context(child, change.property(), false);
+            }
+            // That of one that is told, and hears nothing of its update, ends when all have been told.
+            if is_in_data && (has_updates || !is_told) && (changes[0].is_some() || self.has_begun) && self.is_updating(child) {
+                match has_updates {
+                    true => reached.updates.push((reached.objects.len(), child.clone())),
+                    false => end_update(child, self.net),
+                }
             }
             true
         });
+    }
+
+    fn is_updating(&self, object: &FerroObject) -> bool {
+        object.downcast_ref::<StyledElement>().is_some_and(|object| is_updating_data_context(object, self.net.as_property()))
     }
 }
 
@@ -438,11 +536,16 @@ impl Walk<'_> {
         object.is_set(self.net.as_property()) || object.is_set(self.own)
     }
 
-    fn tell(&self, reached: &Reached, asked: (u64, u64)) {
+    fn tell(&self, reached: &Reached, asked: (u64, u64), telling: &Telling) {
         let Some(now) = self.now.as_ref().filter(|now| !self.before.is_same(now)) else { return };
-        let given = managed_of(self.from).filter(|_| !shown::has_notes() && versions() == asked).zip(self.before.object().zip(now.object()));
+        // An equal one is no change, and no update begins.
+        if reached.is_apart && self.before.object().zip(now.object()).is_some_and(|(before, now)| are_equal(before, now)) {
+            return;
+        }
+        let given = managed_of(self.from).filter(|_| !shown::has_notes() && versions() == asked && !reached.is_apart).zip(self.before.object().zip(now.object()));
         // One by one where the value is one of FerroUI, or where a handler of the object itself may have changed what those below show: they are looked for again.
         let Some(((data, calls), (before, new))) = given else {
+            telling.is_settled.set(true);
             all_inheritance_children(self.from, |child| self.reaches(child, now));
             return;
         };
@@ -460,16 +563,26 @@ impl Walk<'_> {
                 told: 0,
             };
             if end > told {
+                let heirs = &raw mut heirs;
+                telling.heirs.set(heirs);
                 // SAFETY: .NET gave the function and the data; what is in the list lives through the call.
-                unsafe { (calls.value_inherited)(data, number_of(self.net.as_property()), (&raw mut heirs).cast()) };
-                told += heirs.told as usize;
+                unsafe { (calls.value_inherited)(data, number_of(self.net.as_property()), heirs.cast()) };
+                telling.heirs.set(std::ptr::null());
+                // SAFETY: it is there still.
+                told += unsafe { (*heirs).told } as usize;
+                telling.before.set(told);
             }
             if told == end {
                 while let Some((_, object)) = updates.next_if(|(at, _)| *at == end) {
+                    telling.ending.set(&raw const **object);
                     end_update(object, self.net);
+                    telling.ending.set(std::ptr::null());
                 }
             }
             let (values, places) = versions();
+            if (values, places) != asked {
+                telling.settle();
+            }
             if places != asked.1 {
                 return self.tell_rest(&reached.objects[told..], now);
             }
@@ -484,6 +597,7 @@ impl Walk<'_> {
     fn tell_rest(&self, objects: &[Ref<FerroObject>], now: &Shown) {
         for object in objects {
             if giver(object, self.net.as_property(), self.own).is_some_and(|(holder, _)| std::ptr::eq(&*holder, self.from)) {
+                self.begins(object);
                 self.tells(object, now);
             }
         }
@@ -509,6 +623,7 @@ impl Walk<'_> {
     /// Tells an object and those below it, unless it has a value of its own. The way goes on in any case.
     fn reaches(&self, object: &FerroObject, now: &Shown) -> bool {
         if !self.ends_at(object) {
+            self.begins(object);
             self.tells(object, now);
             all_inheritance_children(object, |child| self.reaches(child, now));
             self.ends(object);
@@ -516,8 +631,15 @@ impl Walk<'_> {
         true
     }
 
+    /// The turn of an object has come: its update begins, unless it is in one.
+    fn begins(&self, object: &FerroObject) {
+        if self.is_data {
+            notify_data_context(object, self.net.as_property(), true);
+        }
+    }
+
     fn ends(&self, object: &FerroObject) {
-        if self.is_data && has_updates(object) {
+        if self.is_data {
             end_update(object, self.net);
         }
     }
@@ -534,7 +656,12 @@ impl Walk<'_> {
 
 /// Whether a class does something when the update of the data context of its object begins or ends: one of .NET, and those of FerroUI with a selection or a range.
 fn has_updates(object: &FerroObject) -> bool {
-    record_of(object).is_some_and(|record| record.hooks() & HOOK_DATA_CONTEXT != 0) || object.downcast_ref::<SelectingItemsControl>().is_some() || object.downcast_ref::<RangeBase>().is_some()
+    record_of(object).is_some_and(|record| record.hooks() & HOOK_DATA_CONTEXT != 0) || waits_for_end(object)
+}
+
+/// Whether a control of FerroUI waits for the end of the update with what a binding gives it.
+fn waits_for_end(object: &FerroObject) -> bool {
+    object.downcast_ref::<SelectingItemsControl>().is_some() || object.downcast_ref::<RangeBase>().is_some()
 }
 
 fn is_data_context(net: &FerroProperty) -> bool {
