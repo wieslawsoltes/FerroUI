@@ -1747,7 +1747,7 @@ pub(crate) mod tests {
         ferroui_base::ferro_thread_local! { static WAS_FREE: Cell<Option<bool>> = const { Cell::new(None) }; }
         ferroui_base::ferro_thread_local! { static GIVES_ANOTHER: Cell<bool> = const { Cell::new(false) }; }
         unsafe extern "C" fn known(_: *const FerroObject) {}
-        unsafe extern "C" fn go(_: *const Form, _: bool) {}
+        unsafe extern "C" fn go(_: *const Form, _: *mut crate::managed_binding::Followed) {}
         unsafe extern "C" fn equal(_: *const Form, _: *const Form, _: ObjectData, _: i32) -> bool {
             WAS_FREE.set(Some(KEYS.with(|keys| keys.try_borrow_mut().is_ok())));
             if GIVES_ANOTHER.get() {
