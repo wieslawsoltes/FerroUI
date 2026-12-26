@@ -12443,6 +12443,17 @@ Counted on the M1 in `dist-unwind`, two runs in turns, 251 cases on each side, i
 
 A repair is therefore counted in both builds. A number that is lower in the shipped build alone says that the compiler took the work away there, not that nobody asks for it.
 
+### 9.r8-motion-17 A subject with one observer has no list
+
+`LightweightSubject` kept its observers in a list that is allocated for the first one and given up with the last one, so that a transition or a binding that comes and goes paid for 80 bytes each time. Nearly every subject has one observer at a time: the source of a binding, the progress of a
+transition. That one is kept in the subject itself. When a second one comes, both go into the list, in the order of their coming, and stay there until the last one has left.
+
+A first form of this change was counted in the build that aborts on a panic: `TransitionBenchmark.new_transition` 2,306 with 10 frames and 11,847 with 100, main 2,506 and 12,407. This form compiles with its tests; its own count and its tests have not run yet. `EventRaise` and `SubjectTell` are the cases for it.
+
+The bytes of a subject with its counts, main / before / now: 64 / 32 / 48 without observers, 160 / 112 / 48 with one, 160 / 112 / 128 with two (calculated from the sizes of the types).
+
+`a_list_is_made_for_the_second_observer_and_not_for_the_first`, `a_change_of_the_observers_counts_from_the_next_value_on`, `the_only_observer_may_leave_while_it_is_told` and `the_end_is_told_to_every_observer_once` compare what the observers hear, and in which order.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
