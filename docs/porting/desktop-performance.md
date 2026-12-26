@@ -12404,6 +12404,18 @@ numbers, structures and members of enumerations, and an object of .NET is a coun
 than there are slots, with the slot before, between and behind others and without one, and compare every change that is told. `a_write_stands_over_a_comparison_that_changes_the_object_each_time` has code that does the same at every comparison. `a_value_put_over_the_default_goes_into_no_slot_that_is_taken` has the write of a binding.
 `a_value_is_not_written_into_the_slot_of_another_property` has the two shortest ways to another slot. `the_types_whose_comparison_runs_no_code_of_a_program_say_so` holds who pays. `property_subsystem::LocalWrites` counts a write by the kind of the value, another one and an equal one.
 
+### 9.r8-motion-26 A write parts at the comparison of the two values
+
+What sections 9.r8-motion-18 and 9.r8-motion-23 cost, and what of it was not theirs. The questions they ask are for types whose clone or comparison may be code of a program. A number, a structure of FerroUI, a text and a family of fonts state that they have none, and still a write of one had 2 to 6 instructions more and a read of a text 14.
+Both came from the form of the code, not from a question:
+
+- A write gave back the value before and an `Option` of the clone for who is told. Two ways end in one result there, so the answer of the comparison is kept as a flag over the write and asked again behind it. The write tells the change in the branch that found it now.
+- A read decided first whether to copy and then whether to hold, and both ways ended at one clone. The place of a text was then asked twice whether a text is there. A value that needs neither is cloned at the first line now, and nothing meets behind it.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions for a write of another value and of an equal one, main / the third round / the fourth round: number 229; 117 / 146; 69 / 148; 75, structure 234; 132 / 153; 88 / 156; 90, text 1,177; 623 / 1,061; 570 / 1,065; 573, family of fonts 321; 139 / 218; 83 / 218; 85. `get_local_values` 118,563 / 70,962 / 72,362, `get_default_values` 34,960 / 25,760 / 26,060. It compiles with its tests; its own count and its tests have not run yet.
+
+The types that state nothing keep the price of the repair: a brush, a counted value and a type of a program ask the generation of the store once, or lend their slot.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

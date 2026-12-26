@@ -362,11 +362,16 @@ const fn is_cloned_in_place<S: StyledValue>() -> bool {
 /// A value is at `place`: until code of a program runs, and for as long as what `hold` gives is there.
 #[inline(always)]
 pub(super) unsafe fn clone_in_place<S: StyledValue, H>(place: *const S, hold: impl FnOnce() -> H) -> S {
+    // It is decided at once, so that a value that needs nothing is cloned to where the caller wants it.
+    if S::CLONE_RUNS_NO_PROGRAM_CODE.is_stated() {
+        // SAFETY: the caller's.
+        return unsafe { (*place).clone() };
+    }
     if !std::mem::needs_drop::<S>() {
         // SAFETY: the caller's, and the bytes are those of a value.
         return unsafe { place.cast::<MaybeUninit<S>>().read().assume_init_ref().clone() };
     }
-    let _held = (!S::CLONE_RUNS_NO_PROGRAM_CODE.is_stated()).then(hold);
+    let _held = hold();
     // SAFETY: the caller's.
     unsafe { (*place).clone() }
 }
@@ -1675,19 +1680,9 @@ impl ValueStore {
         // 1. Fast path: already stored in an inline slot.
         let known = if (self.bloom_mask.get() & bit) != 0 {
             if let Some(idx) = self.find_inline_index(id) {
-                match self.change_slot::<S>(idx, value) {
-                    Ok((previous, told)) => {
-                        if let Some(told) = told {
-                            notify_inline_value_changed::<S>(owner, prop, &previous, &told, BindingPriority::LocalValue);
-                        }
-                        drop(previous);
-                        return;
-                    }
-                    Err(back) => {
-                        value = back;
-                        self.get_or_promote_effective_value(owner, prop)
-                    }
-                }
+                let Some(back) = self.change_slot::<S>(owner, prop, idx, value) else { return };
+                value = back;
+                self.get_or_promote_effective_value(owner, prop)
             } else {
                 self.get_rare_effective_value(prop)
             }
@@ -1734,35 +1729,63 @@ impl ValueStore {
         cast_effective_value::<S>(&*effective).take_local_value_and_raise(owner, value);
     }
 
-    /// Gives the slot at `idx` another value: the one it had, and a clone of the new one for who is told, if it is another.
+    /// Gives the slot at `idx` another value, and tells it if it is another.
     ///
     /// A clone and a comparison may be code of a program, which can write and clear any property of the object: then the slots move, and what was in
     /// them is released. So the value that is there is held apart from its slot while it is compared ([`is_equal_apart`]), and nothing is written if the
-    /// store has changed then: `Err` gives the value back, which is written over what that code wrote, and told last. Only a value that a program clones and that has something to release is not held apart: its slot is lent for as long as that code runs,
-    /// which cannot write the property itself.
+    /// store has changed then: that gives the value back, which is written over what that code wrote, and told last. Only a value that a program clones and
+    /// that has something to release is not held apart: its slot is lent for as long as that code runs, which cannot write the property itself.
+    ///
+    /// Each way parts at the comparison and not later: an equal value is put in the place of the other one, and that is all.
     #[inline(always)]
-    fn change_slot<S: StyledValue>(&self, idx: usize, value: S) -> Result<(S, Option<S>), S> {
+    fn change_slot<S: StyledValue>(&self, owner: &FerroObject, prop: &'static FerroProperty, idx: usize, value: S) -> Option<S> {
         // SAFETY: slot at `idx` holds an initialized `S`.
         let payload = unsafe { *(&*self.inline_payloads.get()).get_unchecked(idx) };
         if S::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison() {
             // SAFETY: as above.
-            let is_other = !unsafe { soa_value_equals::<S>(payload, &value) };
-            let told = is_other.then(|| value.clone());
-            return Ok((self.replace_in_slot(idx, value), told));
+            if unsafe { soa_value_equals::<S>(payload, &value) } {
+                drop(self.replace_in_slot(idx, value));
+            } else {
+                self.replace_and_tell(owner, prop, idx, value.clone(), value);
+            }
+            return None;
         }
         if !is_cloned_in_place::<S>() {
             let lent = self.lend_slot(idx);
             // SAFETY: as above, and it stays there as long as the slot is lent.
-            let is_other = !unsafe { soa_value_equals::<S>(payload, &value) };
-            let told = is_other.then(|| value.clone());
-            return Ok((self.replace_in_slot(lent.end(), value), told));
+            if unsafe { soa_value_equals::<S>(payload, &value) } {
+                drop(self.replace_in_slot(lent.end(), value));
+            } else {
+                let told = value.clone();
+                self.replace_and_tell(owner, prop, lent.end(), told, value);
+            }
+            return None;
         }
         let generation = self.value_generation();
         let place = if fits_inline_payload::<S>() { std::ptr::from_ref(&payload).cast() } else { soa_arena_ptr::<S>(payload) };
         // SAFETY: as above.
-        let is_other = !unsafe { is_equal_apart(place, &value) };
-        let told = is_other.then(|| value.clone());
-        if self.value_generation() == generation { Ok((self.replace_in_slot(idx, value), told)) } else { Err(value) }
+        if unsafe { is_equal_apart(place, &value) } {
+            if self.value_generation() != generation {
+                return Some(value);
+            }
+            drop(self.replace_in_slot(idx, value));
+        } else {
+            let told = value.clone();
+            if self.value_generation() != generation {
+                return Some(value);
+            }
+            self.replace_and_tell(owner, prop, idx, told, value);
+        }
+        None
+    }
+
+    /// Puts another value into the slot at `idx` and tells it: `told` is a clone of it, which stays while a handler writes the property again.
+    #[inline(always)]
+    fn replace_and_tell<S: StyledValue>(&self, owner: &FerroObject, prop: &'static FerroProperty, idx: usize, told: S, value: S) {
+        let previous = self.replace_in_slot(idx, value);
+        notify_inline_value_changed::<S>(owner, prop, &previous, &told, BindingPriority::LocalValue);
+        drop(told);
+        drop(previous);
     }
 
     /// Puts a value into the slot at `idx` and gives the one that was there.
