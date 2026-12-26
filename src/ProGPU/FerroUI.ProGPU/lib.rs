@@ -2,6 +2,7 @@
 //! library on the native engine of ProGPU, its WGSL shaders and its text stack, on a WebGPU device.
 
 mod aat_morx;
+pub mod ahb_external_objects;
 mod app;
 mod bitmap;
 #[cfg(any(target_os = "emscripten", test))]

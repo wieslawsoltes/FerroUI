@@ -21,4 +21,9 @@
 20	method ferroui_media_android::AndroidHardwareBufferSource::pending
 21	method ferroui_media_android::AndroidHardwareBufferSource::close
 22	method ferroui_media_android::AndroidHardwareBufferSource::acquire_latest
-23	struct ferroui_media_android::AndroidHardwareBufferImporter
+23	const ferroui_media_android::ANDROID_HARDWARE_BUFFER_HANDLE_TYPE
+24	const ferroui_media_android::ANDROID_SYNC_FD_HANDLE_TYPE
+25	struct ferroui_media_android::AndroidHardwareBufferFrameDescriptor
+26	method ferroui_media_android::AndroidHardwareBufferFrameDescriptor::image_handle_type
+27	method ferroui_media_android::AndroidHardwareBufferFrameDescriptor::semaphore_handle_type
+28	method ferroui_media_android::AndroidHardwareBufferFrameDescriptor::is_valid_zero_copy

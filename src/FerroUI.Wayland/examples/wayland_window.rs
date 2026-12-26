@@ -85,7 +85,7 @@ mod app {
     use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
     use ferroui_base::{ferro_class, ferro_impl_classes, instantiate, FerroLocator, FerroObjectImpl, LocatorExtensions, Ref, Thickness};
     use ferroui_controls::{AppBuilder, Application, ApplicationImpl, ApplicationImplExt, Border, Control, NewApplication, Window};
-    use ferroui_wayland::{FerroWaylandPlatformExtensions, WaylandPlatformOptions};
+    use ferroui_wayland::{FerroWaylandPlatformExtensions, WaylandPlatformOptions, WaylandRenderingMode};
     use std::cell::{Cell, RefCell};
     use std::process::ExitCode;
     use std::rc::Rc;
@@ -323,6 +323,9 @@ mod app {
         let mut options = WaylandPlatformOptions::new();
         options.app_id = Some(APP_ID.to_string());
         match mode().as_str() {
+            "vulkan" => {
+                options.rendering_mode = vec![WaylandRenderingMode::Vulkan];
+            }
             "egl" => {}
             // The swapchain the backend allocates with GBM and hands over as dma-bufs.
             "dmabuf" => options.use_dmabuf_swapchain = Some(true),
@@ -1593,6 +1596,7 @@ mod app {
                 let uses_contexts =
                     client.invoke_oob(|worker| worker.state.worker.platform_graphics().uses_contexts()).recv_timeout(STEP_TIMEOUT);
                 match (mode.as_str(), uses_contexts) {
+                    ("vulkan", Ok(_)) => vulkan_checks(report, client),
                     ("dmabuf", Ok(_)) => dmabuf_checks(report, client),
                     ("egl", Ok(uses_contexts)) => report.check(
                         "platform graphics",
@@ -1608,6 +1612,26 @@ mod app {
                 }
             }
             client
+        }
+
+        /// What the worker renders with when native Wayland Vulkan WSI (`--mode=vulkan`) is asked for.
+        fn vulkan_checks(report: &Report, client: &WaylandWorkerClient) {
+            use ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanPlatformGraphics;
+            let answer = client
+                .invoke_oob(|worker| {
+                    let is_vulkan = WaylandVulkanPlatformGraphics::is_current(worker.state.worker.platform_graphics());
+                    let uses_contexts = worker.state.worker.platform_graphics().uses_contexts();
+                    (is_vulkan, uses_contexts)
+                })
+                .recv_timeout(STEP_TIMEOUT);
+            match answer {
+                Ok((is_vulkan, uses_contexts)) => report.check(
+                    "platform graphics (vulkan)",
+                    is_vulkan && uses_contexts,
+                    format!("WaylandVulkanPlatformGraphics active={is_vulkan}, uses_contexts={uses_contexts}"),
+                ),
+                Err(_) => report.check("worker", false, "the worker did not answer".to_string()),
+            }
         }
 
         /// What the worker renders with when the dmabuf swapchain is asked for.

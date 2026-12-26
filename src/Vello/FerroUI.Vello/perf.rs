@@ -160,6 +160,68 @@ pub struct Summary {
     totals: [PhaseTotal; PHASES.len()],
 }
 
+/// Snapshot of active Google VROOOM Perfetto / histogram / stage-kill profiling hooks
+/// paired with `FERROUI_VELLO_PERF=1` (#2488).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct VrooomPerfTelemetry {
+    pub trace_file: Option<String>,
+    pub trace_level: Option<String>,
+    pub hist: Option<String>,
+    pub kill_stage: Option<String>,
+    pub stats: bool,
+    pub profile: bool,
+}
+
+impl VrooomPerfTelemetry {
+    /// Captures active `VROOOM_*` profiling environment variables.
+    pub fn from_env() -> Self {
+        let non_empty = |key: &str| std::env::var(key).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+        let is_on = |key: &str| non_empty(key).is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+        Self {
+            trace_file: non_empty("VROOOM_TRACE_FILE"),
+            trace_level: non_empty("VROOOM_TRACE_LEVEL"),
+            hist: non_empty("VROOOM_HIST"),
+            kill_stage: non_empty("VROOOM_KILL"),
+            stats: is_on("VROOOM_STATS"),
+            profile: is_on("VROOOM_PROFILE"),
+        }
+    }
+
+    /// Returns `true` if any VROOOM Perfetto, histogram, stats, profile, or kill-stage hook is active.
+    pub fn is_active(&self) -> bool {
+        self.trace_file.is_some()
+            || self.hist.is_some()
+            || self.kill_stage.is_some()
+            || self.stats
+            || self.profile
+    }
+
+    /// Formats a deterministic one-line VROOOM telemetry annotation for `Summary::report()`.
+    pub fn format_line(&self) -> Option<String> {
+        if !self.is_active() {
+            return None;
+        }
+        let mut parts = Vec::new();
+        if let Some(file) = &self.trace_file {
+            let level = self.trace_level.as_deref().unwrap_or("default");
+            parts.push(format!("trace={file} (level={level})"));
+        }
+        if let Some(hist) = &self.hist {
+            parts.push(format!("hist={hist}"));
+        }
+        if let Some(kill) = &self.kill_stage {
+            parts.push(format!("kill={kill}"));
+        }
+        if self.stats {
+            parts.push("stats=1".to_string());
+        }
+        if self.profile {
+            parts.push("profile=1".to_string());
+        }
+        Some(format!("  VROOOM telemetry: {}\n", parts.join(", ")))
+    }
+}
+
 impl Summary {
     /// The total of a phase.
     pub fn phase(&self, phase: Phase) -> PhaseTotal {
@@ -196,6 +258,9 @@ impl Summary {
                 phase_total.count as f64 / frames,
                 phase_total.bytes as f64 / frames,
             ));
+        }
+        if let Some(vrooom_line) = VrooomPerfTelemetry::from_env().format_line() {
+            text.push_str(&vrooom_line);
         }
         text
     }

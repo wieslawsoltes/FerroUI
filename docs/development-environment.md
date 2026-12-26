@@ -128,14 +128,12 @@ WSLg gives it a display (`DISPLAY=:0`, `WAYLAND_DISPLAY`).
   ```sh
   export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/dzn_icd.x86_64.json
   export VK_DRIVER_FILES=$VK_ICD_FILENAMES
-  export WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER=1
   ```
 
   Dozen says it is not a conformant implementation and lacks two capabilities of the full WebGPU
   feature set (a full range of 32-bit indices, view formats of surfaces), so `wgpu` leaves it out by
-  default. With `WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER` set, the Vello backend lets `wgpu` take
-  it and does not ask for that feature set (`gpu/vello_wgpu_device.rs`, `instance_flags`); without
-  the variable nothing changes.
+  default. The Vello backend lets `wgpu` take it and does not ask for that feature set outside of
+  Apple's systems (`gpu/vello_wgpu_device.rs`), so no variable is needed.
 
 - **Check.** `vulkaninfo --summary` shows `Microsoft Direct3D12 (<the GPU>)` with the driver
   `Dozen`, and the GPU tests of the Vello backend run on it, both GPU modes against their CPU

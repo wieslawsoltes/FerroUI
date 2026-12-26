@@ -10,6 +10,48 @@ use std::ffi::c_char;
 pub mod enums {
     use ferroui_capi::shim::{self, Outcome};
 
+    /// The member of `ferroui_render3d::Scene3DExecutionTier` with the value `value`.
+    pub fn scene3_d_execution_tier_from(value: i32) -> Outcome<::ferroui_render3d::Scene3DExecutionTier> {
+        match value {
+            0 => Ok(::ferroui_render3d::Scene3DExecutionTier::Tier1HardwareGpu),
+            1 => Ok(::ferroui_render3d::Scene3DExecutionTier::Tier2SoftwareGpu),
+            2 => Ok(::ferroui_render3d::Scene3DExecutionTier::Tier3CpuReference),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_render3d::Scene3DExecutionTier`.
+    pub fn scene3_d_execution_tier_to(value: ::ferroui_render3d::Scene3DExecutionTier) -> i32 {
+        match value {
+            ::ferroui_render3d::Scene3DExecutionTier::Tier1HardwareGpu => 0,
+            ::ferroui_render3d::Scene3DExecutionTier::Tier2SoftwareGpu => 1,
+            ::ferroui_render3d::Scene3DExecutionTier::Tier3CpuReference => 2,
+        }
+    }
+
+    /// The member of `ferroui_render3d::Scene3DSoftwareGpuDriver` with the value `value`.
+    pub fn scene3_d_software_gpu_driver_from(value: i32) -> Outcome<::ferroui_render3d::Scene3DSoftwareGpuDriver> {
+        match value {
+            0 => Ok(::ferroui_render3d::Scene3DSoftwareGpuDriver::GoogleVrooom),
+            1 => Ok(::ferroui_render3d::Scene3DSoftwareGpuDriver::MesaLavapipe),
+            2 => Ok(::ferroui_render3d::Scene3DSoftwareGpuDriver::SwiftShader),
+            3 => Ok(::ferroui_render3d::Scene3DSoftwareGpuDriver::MicrosoftWarp),
+            4 => Ok(::ferroui_render3d::Scene3DSoftwareGpuDriver::OtherSoftwareGpu),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_render3d::Scene3DSoftwareGpuDriver`.
+    pub fn scene3_d_software_gpu_driver_to(value: ::ferroui_render3d::Scene3DSoftwareGpuDriver) -> i32 {
+        match value {
+            ::ferroui_render3d::Scene3DSoftwareGpuDriver::GoogleVrooom => 0,
+            ::ferroui_render3d::Scene3DSoftwareGpuDriver::MesaLavapipe => 1,
+            ::ferroui_render3d::Scene3DSoftwareGpuDriver::SwiftShader => 2,
+            ::ferroui_render3d::Scene3DSoftwareGpuDriver::MicrosoftWarp => 3,
+            ::ferroui_render3d::Scene3DSoftwareGpuDriver::OtherSoftwareGpu => 4,
+        }
+    }
+
     /// The member of `ferroui_render3d::brush::BrushShader` with the value `value`.
     pub fn brush_shader_from(value: i32) -> Outcome<::ferroui_render3d::brush::BrushShader> {
         match value {
@@ -211,6 +253,36 @@ impl FerroRender3dLightUniforms {
     pub fn from_rust(value: &::ferroui_render3d::uniforms::LightUniforms) -> Self {
         Self { metadata: value.metadata, color: value.color, position_range: value.position_range, direction_inner_cos: value.direction_inner_cos, attenuation_outer_cos: value.attenuation_outer_cos }
     }
+}
+
+/// Calls `ferroui_render3d::classify_scene3d_adapter` (generated; see `include/ferroui_render3d.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_render3d_classify_scene3d_adapter(is_cpu_device: bool, adapter_name: *const c_char, adapter_name_length: i64, driver_name: *const c_char, driver_name_length: i64, out: *mut i32, out_: *mut i32, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let out_ = unsafe { shim::out(out_) }?;
+        let present = unsafe { shim::out(present) }?;
+        shim::ui()?;
+        let adapter_name = unsafe { shim::text(adapter_name, adapter_name_length) }?;
+        let driver_name = unsafe { shim::text(driver_name, driver_name_length) }?;
+        let result = ::ferroui_render3d::classify_scene3d_adapter(is_cpu_device, adapter_name, driver_name);
+        let tuple_result = result;
+        { let result = tuple_result.0; out.set(crate::render3d::enums::scene3_d_execution_tier_to(result)); }
+        { let result = tuple_result.1; match result { Some(result) => { present.set(true); out_.set(crate::render3d::enums::scene3_d_software_gpu_driver_to(result)); } None => present.set(false), } }
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_render3d::counts_as_cpu_fallback` (generated; see `include/ferroui_render3d.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_render3d_counts_as_cpu_fallback(tier: i32, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_render3d::counts_as_cpu_fallback(crate::render3d::enums::scene3_d_execution_tier_from(tier)?);
+        out.set(result);
+        Ok(())
+    })
 }
 
 /// Calls `ferroui_render3d::scenes_drawn_on_cpu` (generated; see `include/ferroui_render3d.h`). UI thread only.

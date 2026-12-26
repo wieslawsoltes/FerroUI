@@ -13,6 +13,28 @@ pub mod enums {
 
 }
 
+/// Calls `ferroui_media_android::ANDROID_HARDWARE_BUFFER_HANDLE_TYPE` (generated; see `include/ferroui_media_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media_android_android_hardware_buffer_handle_type(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_media_android::ANDROID_HARDWARE_BUFFER_HANDLE_TYPE;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_android::ANDROID_SYNC_FD_HANDLE_TYPE` (generated; see `include/ferroui_media_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_media_android_android_sync_fd_handle_type(buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        let result = ::ferroui_media_android::ANDROID_SYNC_FD_HANDLE_TYPE;
+        buffer.set(result)?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_media_android::native_error` (generated; see `include/ferroui_media_android.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_media_android_native_error(message: *const c_char, message_length: i64, out: *mut FerroHandle) -> FerroStatus {
@@ -34,6 +56,48 @@ pub unsafe extern "C" fn ferro_media_android_live_surface_sources(out: *mut u32)
         shim::ui()?;
         let result = ::ferroui_media_android::live_surface_sources();
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_android::AndroidHardwareBufferFrameDescriptor::image_handle_type` (generated; see `include/ferroui_media_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_frame_descriptor_image_handle_type(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_android::AndroidHardwareBufferFrameDescriptor, _>(this, |receiver| {
+            let result = ::ferroui_media_android::AndroidHardwareBufferFrameDescriptor::image_handle_type(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_android::AndroidHardwareBufferFrameDescriptor::semaphore_handle_type` (generated; see `include/ferroui_media_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_frame_descriptor_semaphore_handle_type(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_android::AndroidHardwareBufferFrameDescriptor, _>(this, |receiver| {
+            let result = ::ferroui_media_android::AndroidHardwareBufferFrameDescriptor::semaphore_handle_type(receiver);
+            buffer.set(result)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_media_android::AndroidHardwareBufferFrameDescriptor::is_valid_zero_copy` (generated; see `include/ferroui_media_android.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_android_hardware_buffer_frame_descriptor_is_valid_zero_copy(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_media_android::AndroidHardwareBufferFrameDescriptor, _>(this, |receiver| {
+            let result = ::ferroui_media_android::AndroidHardwareBufferFrameDescriptor::is_valid_zero_copy(receiver);
+            out.set(result);
+            Ok(())
+        })?;
         Ok(())
     })
 }

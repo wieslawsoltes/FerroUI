@@ -169,8 +169,7 @@
 168	method ferroui_vello::VelloActiveTileMask::active_tile_ratio
 169	method ferroui_vello::VelloActiveTileMask::is_tile_active
 170	method ferroui_vello::VelloActiveTileMask::words
-171	method ferroui_vello::scene::VelloRenderingModeUnavailable::to_string
-172	method ferroui_vello::VelloPath::id
-173	static_method ferroui_vello::VelloPlatform::create_standalone
-174	method ferroui_vello::VelloFontFace::font_simulations
-175	static_method ferroui_vello::VelloTypeface::from_bytes
+171	struct ferroui_vello::perf::VrooomPerfTelemetry
+172	constructor ferroui_vello::perf::VrooomPerfTelemetry::from_env
+173	method ferroui_vello::perf::VrooomPerfTelemetry::is_active
+174	method ferroui_vello::perf::VrooomPerfTelemetry::format_line
