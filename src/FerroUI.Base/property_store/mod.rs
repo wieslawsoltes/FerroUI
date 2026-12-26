@@ -14,6 +14,7 @@ mod given_values_tests;
 mod hot_value;
 mod immediate_value_frame;
 mod local_value_binding_observer;
+mod placed;
 mod resource_entry;
 mod setter_binding_entry;
 pub(crate) mod shared_boxes;

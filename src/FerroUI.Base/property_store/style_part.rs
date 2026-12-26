@@ -19,6 +19,7 @@ use crate::styling::activators::IStyleActivatorSink;
 use crate::styling::engine::{self, is_on, set_on, Activated, ActivatedRules, By, Edge, EntryKind, On, ParentClasses, Place, StateRef, StyleSet, StyleState, Winner};
 use crate::styling::{PropertySetterTemplateInstance, SetterValue, StyleBase};
 use crate::StyledElement;
+use smallvec::SmallVec;
 use std::rc::Rc;
 
 /// The element is going from one state to another: `Going` has what is told already.
@@ -2125,7 +2126,7 @@ impl ValueStore {
     /// change is told just now: it has its value from the strongest that gives one, also where that is a frame, and a weaker one has no turn any more.
     fn wait_for_look(&self, owner: &FerroObject, state: &StateRef, place: Place, tells: u32) {
         let Some(rare) = self.rare.get() else { return };
-        let values: Vec<(u32, EffectiveValueRef)> = rare.effective_values.borrow().clone();
+        let values: Vec<(u32, EffectiveValueRef)> = rare.effective_values.borrow().to_vec();
         for (id, value) in values.iter().filter(|(id, _)| *id != tells) {
             let at = state.on_for(*id).map(|(rule, entry)| (rule, entry, Place::of(state, rule, entry))).find(|(rule, entry, at)| {
                 // One that the look came to and that has no value did not give it.

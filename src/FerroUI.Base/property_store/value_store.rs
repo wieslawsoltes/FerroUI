@@ -6,6 +6,7 @@ use super::compact_store::{
 };
 use super::effective_value::{cast_effective_value, entry_value};
 use super::few::Few;
+use super::placed::Placed;
 use super::{
     entry_ptr_eq, frame_ptr_eq, AnimValue, BindingSource, BoxedBindingEntry, BoxedLocalValueBindingObserver, BoxedSource,
     DirectBindingObserver, DirectBoxedBindingObserver, EffectiveValue, EffectiveValueDyn, FramePriority, FrameType,
@@ -26,7 +27,6 @@ use crate::{
     StyledPropertyMetadata, StyledValue, WeakRef,
 };
 use std::any::Any;
-use smallvec::SmallVec;
 use ferroui_system::cell::RefCell;
 use std::cell::{Cell, OnceCell, UnsafeCell};
 use std::rc::{Rc, Weak};
@@ -139,9 +139,9 @@ impl LocalBinding {
     }
 }
 
-/// Local value bindings, allocated on first use: one for each property, in the order in which they came. Most objects that have one have only this.
+/// Local value bindings: one for each property, in the order in which they came. Most objects that have one have only this.
 #[derive(Default)]
-struct LocalBindings(RefCell<SmallVec<[LocalBinding; 1]>>);
+struct LocalBindings(RefCell<Few<LocalBinding, 2>>);
 
 impl LocalBindings {
     /// What `read` makes of the binding of a property.
@@ -172,6 +172,14 @@ struct InheritedLookups {
     found: RefCell<Vec<(u32, Option<EffectiveValueRef>)>>,
 }
 
+/// What fewer objects have than the [rare part](ValueStoreRareExt) that keeps it, in one block that is allocated on first use.
+#[derive(Default)]
+struct Seldom {
+    local_bindings: LocalBindings,
+    /// For a holder of inherited values, what it inherits itself.
+    inherited_lookups: OnceCell<Box<InheritedLookups>>,
+}
+
 /// Rare overflow storage for [`ValueStore`] (`CompactValueStore`), allocated strictly on demand
 /// when an object has > 8 properties, style/animation frames, coercion/bindings, or instance data. What only some of those
 /// objects have is in a block of its own.
@@ -180,14 +188,12 @@ struct ValueStoreRareExt {
     /// Value frames ordered from lowest to highest precedence.
     frames: RefCell<Few<Rc<dyn ValueFrame>, 4>>,
     /// Overflow / multi-priority / coerced effective values sorted by property ID.
-    effective_values: RefCell<Vec<(u32, EffectiveValueRef)>>,
-    /// Local value bindings, allocated lazily on first binding.
-    local_bindings: OnceCell<Box<LocalBindings>>,
+    effective_values: RefCell<Placed<(u32, EffectiveValueRef)>>,
+    /// Local value bindings, and what is rarer.
+    seldom: OnceCell<Box<Seldom>>,
     /// Object-owned data slots (`FerroObject::instance_data` / C ABI wrappers), kept directly on
     /// `ValueStoreRareExt` so wrapper lookups (`ferro_wrapper_get`) take a single indirection.
     instance_data: OptionCell<Box<crate::ferro_object::InstanceDataMap>>,
-    /// For a holder of inherited values, what it inherits itself.
-    inherited_lookups: OnceCell<Box<InheritedLookups>>,
     /// What the objects below inherit, for a holder of inherited values that some came below or left.
     #[cfg(feature = "language-binding")]
     below: OptionCell<Rc<inherited_record::InheritedRecord>>,
@@ -237,7 +243,7 @@ const FRAME_GEN_SHIFT: u32 = 32;
 
 // One element in two has this part (docs/porting/desktop-performance.md, section 9.119).
 #[cfg(target_pointer_width = "64")]
-const _: () = assert!(std::mem::size_of::<ValueStoreRareExt>() <= 176);
+const _: () = assert!(std::mem::size_of::<ValueStoreRareExt>() <= 176 && std::mem::size_of::<Seldom>() <= 48);
 
 /// Stores the styled property values of a [`FerroObject`] and resolves the
 /// effective value of each property from the values supplied at different
@@ -840,12 +846,16 @@ impl ValueStore {
     }
 
     fn local_bindings_opt(&self) -> Option<&LocalBindings> {
-        self.rare.get().and_then(|rare| rare.local_bindings.get().map(|b| &**b))
+        self.rare.get().and_then(|rare| rare.seldom.get().map(|seldom| &seldom.local_bindings))
     }
 
     /// The local value bindings, made when the first one is set.
     fn local_bindings(&self) -> &LocalBindings {
-        self.rare().local_bindings.get_or_init(Default::default)
+        &self.seldom().local_bindings
+    }
+
+    fn seldom(&self) -> &Seldom {
+        self.rare().seldom.get_or_init(Default::default)
     }
 
     /// The object-owned data slots of the owner, when the rare part of the store exists.
@@ -2119,7 +2129,7 @@ impl ValueStore {
     #[inline(never)]
     fn inherited_by_holder(&self, owner: &Ref<FerroObject>, property: &'static FerroProperty) -> Option<EffectiveValueRef> {
         let mut holder = self.holder_above(owner);
-        let known = holder.as_ref().map(|_| self.rare().inherited_lookups.get_or_init(Box::default))?;
+        let known = holder.as_ref().map(|_| self.seldom().inherited_lookups.get_or_init(Box::default))?;
         let generation = inheritance_generation::current();
         if known.generation.get() == generation {
             if let Some((_, found)) = known.found.borrow().iter().find(|(id, _)| *id == property.id()) {
@@ -2449,7 +2459,7 @@ impl ValueStore {
         });
         if !is_self {
             self.inheritance_ancestor.set(ancestor.map(Ref::downgrade));
-            if let Some(known) = self.rare.get().and_then(|rare| rare.inherited_lookups.get()) {
+            if let Some(known) = self.rare.get().and_then(|rare| rare.seldom.get()?.inherited_lookups.get()) {
                 drop(known.found.take());
             }
             if self.inherited_value_count() > 0 {
@@ -2791,15 +2801,12 @@ impl ValueStore {
         let rare = self.rare();
         {
             let mut values = rare.effective_values.borrow_mut();
-            if values.capacity() == 0 {
-                // Most have one or two; for more of them from a style there is room already (`reserve_effective_values`).
-                values.reserve_exact(2);
-            }
             // Those of a style mostly come in the order of the properties.
             let is_last = values.last().is_none_or(|(id, _)| *id < property.id());
             let index = if is_last { values.len() } else { values.partition_point(|(id, _)| *id < property.id()) };
             debug_assert!(values.get(index).is_none_or(|(id, _)| *id != property.id()));
-            values.insert(index, (property.id(), value));
+            // SAFETY: the rare part, which has the list, stays where it was made until it is dropped there (`SideCell`).
+            unsafe { values.insert(index, (property.id(), value)) };
         }
         self.set_flag(FLAG_HAS_RARE_VALUES, true);
         self.bloom_mask.set(self.bloom_mask.get() | bloom_bit(property.id()));
@@ -2816,9 +2823,7 @@ impl ValueStore {
         let count = count();
         if count > 0 {
             let mut values = self.rare().effective_values.borrow_mut();
-            if values.capacity() == 0 {
-                values.reserve_exact(count);
-            }
+            values.reserve(count);
         }
     }
 
@@ -2856,11 +2861,7 @@ impl ValueStore {
         let id = property.id();
         let removed = {
             let mut values = rare.effective_values.borrow_mut();
-            let removed = if values.len() == 1 && values[0].0 == id {
-                values.pop()
-            } else {
-                Self::find(&values, id).map(|index| values.remove(index))
-            };
+            let removed = Self::find(&values, id).map(|index| values.remove(index));
             if removed.is_some() {
                 let is_empty = values.is_empty();
                 self.set_flag(FLAG_HAS_RARE_VALUES, !is_empty);
@@ -3409,7 +3410,10 @@ impl ValueStore {
         self.record_local_write_of(id);
         let local = self.local_bindings();
         let before = local.take(id, |_| true);
-        local.0.borrow_mut().push(binding);
+        let mut bindings = local.0.borrow_mut();
+        let last = bindings.len();
+        bindings.insert(last, binding);
+        drop(bindings);
         drop(before);
     }
 
