@@ -1540,6 +1540,8 @@ They hold for time, instructions, memory, size, start and test results alike, on
 9. **Give a time with the clock of the cores.** The system chooses the clock by the load, so a program with less to do gets a slower one, and can take
    longer for less work. Two times are compared only with the clock of each (cycles for a unit of time) beside them; the work itself is compared by
    instructions and cycles. Nothing in the product raises the clock or the class of its threads to be faster in a measurement.
+10. **Judge a cost that comes in lumps by its mean and its p95 as well.** Work that is put off and done for many at once, as a release of memory or the
+    growth of a list, is not in the least of many runs: that one says what the shortest way costs, not what the work costs.
 
 **Examples.** Each of these numbers was right, was believed, and was not the number of what it was called. A new case is added here.
 
@@ -1558,6 +1560,7 @@ They hold for time, instructions, memory, size, start and test results alike, on
 | A paragraph takes 3.7 ms for a frame where main takes 2.9, with 0.68 times the instructions | An Apple M1 gave the lighter program its small cores (15 % of the instructions ran on the big ones, 91 % of main's). With both on the small cores it is 4.8 to 5.7 ms against 8.6 | 3, 7 |
 | A branch begins its frames later than main at the refreshes of a display (p95 between two of them 23.4 ms against 18.7) | The harness slept until 2 ms before a refresh, and the system ends a plain sleep up to half of its length late when nothing else is awake. The side that is finished sooner sleeps longer, so its next frame began later. With a timer that ends in time on both sides it is 19.3 ms against 18.5 | 1, 3 |
 | The UI thread needs longer than main's at 60 Hz (4.31 ms for a frame against 3.62; p95 between frame starts 19.13 ms against 18.62) | It does 16.8 million instructions and main's 26.1, on big cores with 1.17 GHz and main's with 3.00: 5.0 against 10.9 million cycles. With one more thread that keeps the clock up on both sides it is 2.1 ms against 6.0, and p95 18.2 ms against 29.4, at 2.9 and 2.6 GHz | 9 |
+| To make an element of .NET costs 1.8 times the instructions of the state before (802 to 1,418) | That was the least of many runs. Dead objects had gone back all at once, and go back a few at a time now: the mean fell from 172 to 134 ns, p95 from 312 to 157 ns | 4, 10 |
 
 **The refreshes of the emulated display** (`GATE_PACED=1`, `tests/FerroUI.FrameBenchmarks/tests/counting/pace.rs`). The thread that draws sleeps
 until 2 ms before a refresh with a timer that the system does not put off, and looks at the clock from there on. Until then it was a plain sleep.
