@@ -11101,10 +11101,10 @@ A theme gives every text control a context menu as a resource, so the first text
 The first opening then does what the start did before, and at first it cost 1.04 to 1.08 times as much as before. Four repairs took that back. None of them knows a menu, so templates and resources gain as well:
 
 - **The error of a broken path.** An item is made before it has a parent, so most of its bindings find no source at first. Each wrote the description of its path and of the place in it. The expression keeps the message and the
-  number of the node now, and writes the texts when somebody asks for the error (`UntypedBindingExpressionBase::error`).
+  node now, and writes the texts when somebody asks for the error (`UntypedBindingExpressionBase::error`).
 - **The path of a binding** is built in one block instead of two (`CompiledBindingPathBuilder::build`).
 - **Static resources and what deferred content captures.** The context asked itself for its services, each in a block of its own, and put every parent into a box to see whether it has resources. It asks its parents directly now
-  (`XamlIlContext::resource_place`).
+  (`Surroundings::parents`).
 - **Compiled bindings** of deferred content are described in the binding that the extension would provide, instead of in the extension, through casts, and copied from there. The header of a menu item, a dynamic resource of a property
   of any type, is bound with one call like the others.
 
@@ -11142,7 +11142,41 @@ What the four repairs gave alone, against the state with the menus and without t
 | Simple | 333,993 | 351,744 | 1,418,473 | 1,250,683 |
 | WinUI | 931,146 | 977,986 | 2,945,476 | 2,845,882 |
 
-It is work that moved: the opening makes the items and their bindings, which the window made before, with the same statements. New is one context and one small object for the services for each menu that is filled, and nothing for each item.
-That is read from the generated code, not counted by itself.
+It is work that moved: the opening makes the items and their bindings, which the window made before, with the same statements. The menu of a text box, read from the resources and filled, makes less in total than when it was built at once:
+
+| The menu of a text box alone | Instructions, before | Now: the menu | Now: its items | Bytes, before | Now: the menu | Now: its items | Blocks, before | Now |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Fluent | 351,255 | 25,171 | 303,600 | 37,717 | 2,992 | 34,622 | 451 | 421 |
+| WinUI | 1,071,796 | 111,150 | 799,797 | 113,071 | 17,600 | 89,495 | 1,316 | 1,128 |
+
+The columns of the items are what the first opening makes and the window does not make any more.
 
 The engine of the original gains from all of this too, because the themes, the bindings and the markup are the same for both. The second window, which has its theme already, is the least that the first can reach.
+
+**What hello world has left.** The repairs above first made hello world a page larger. It is 16 bytes smaller now than before them: a static resource has one look-up, what a context keeps for dynamic resources are fields of their types
+instead of values of any type that a closure makes, and a static resource that waits for its element is kept as a key and a type. Bytes, macOS arm64, `dist`, without Skia, stripped:
+
+| | With a theme, before | Now | Without a theme, before | Now |
+|---|---:|---:|---:|---:|
+| The file | 9,128,744 | 9,128,728 | 8,945,736 | 8,945,720 |
+| Code and texts, left in the last page | 9,148 | 8,004 | 5,348 | 3,060 |
+| Constants with pointers, left | 13,112 | 13,240 | 616 | 688 |
+| Data, left | 8,520 | 8,568 | 9,088 | 9,136 |
+| The list of the starts of functions (functions) | 39,567 (26,948) | 39,549 (26,939) | 38,693 (26,234) | 38,682 (26,230) |
+| The places of pointers | 23,662 | 23,661 | 23,151 | 23,150 |
+
+The first three are free until their page of 16,384 bytes is full, and then the file grows by the whole page. The last two are exact, in steps of 8: a function costs one byte, or two from 128 bytes on, and each separate group of pointers in the
+data about two to four. A closure behind `dyn Fn` and a value behind `dyn Any` therefore cost in all of them, and a plain field in none.
+
+A first form of the one look-up had the size and made fewer blocks, and still cost instructions: up to 0.65 % in the second window of WinUI and 0.56 % in the first menu. It asked every parent of the place for its class again, twice for each resource, and took
+a handle of each. An entry of the parent stack keeps what it is now, and the walk says what it looks for, so that it passes over the elements of a template that have no resources. Against the state before the repair of the size, instructions
+(least of six turns, of three for the menus) and blocks:
+
+| | Fluent | Simple | WinUI |
+|---|---:|---:|---:|
+| First window | 11,910,560 to 11,766,559 (1.012x) | 7,830,532 to 7,802,163 (1.004x) | 15,981,721 to 15,805,538 (1.011x) |
+| its blocks | 12,542 to 12,239 | 8,064 to 7,962 | 16,516 to 16,080 |
+| Second window | 6,179,205 to 6,138,871 (1.007x) | 4,788,736 to 4,768,257 (1.004x) | 7,620,210 to 7,602,647 (1.002x) |
+| The first menu | 4,433,413 to 4,417,728 (1.004x) | 3,288,429 to 3,281,000 (1.002x) | 9,967,372 to 9,956,653 (1.001x) |
+
+The signature of a program contains the name of its file. States that are compared are stripped under one name, or names of other lengths make a difference of 8 to 32 bytes.

@@ -42,7 +42,7 @@ use ferroui_controls::templates::{ContentOnDemand, ContentOwner, IContentOnDeman
 
 use super::{
     DeferredContent, DeferredContentBuilder, FerroXamlIlXmlNamespaceInfo, FrameworkContextServices,
-    IFerroXamlIlXmlNamespaceInfoProvider, IStaticServiceProvider, IXamlIlContextServices, XamlIlContext,
+    IFerroXamlIlXmlNamespaceInfoProvider, IStaticServiceProvider, IXamlIlContextServices, Surroundings, XamlIlContext,
     XamlIlContextDefinition, XamlIlRuntimeHelpers, XmlNamespaceTypes, XmlNamespaces,
 };
 use super::xaml_il_runtime_helpers::DeferredParentServiceProvider;
@@ -614,7 +614,7 @@ pub fn static_resource_content(
 /// member at `line`, `position`) and hold the provided value as the value of a node
 /// ([`to_value`]). The caller assigns the value with the setter it chooses.
 ///
-/// The parents are asked directly ([`XamlIlContext::resource_place`]) unless the place has services of its own.
+/// The parents are asked as they are, without a box for each ([`StaticResourceExtension::provide_at`]).
 #[inline(never)]
 pub fn static_resource_value(
     context: &Rc<XamlIlContext>,
@@ -635,20 +635,8 @@ pub(super) fn static_resource(
     line: i32,
     position: i32,
 ) -> Result<MarkupValue, XamlLoadError> {
-    if let Some(place) = context.resource_place() {
-        let provided = StaticResourceExtension::provide_at(context, place, ResourceKey::from(key), Some(property));
-        return Ok(to_value(invoked(provided, line, position)?));
-    }
-    let extension = StaticResourceExtension::__markup_new_1(string_object(key));
-    let provided = provide_value_invoked(
-        context,
-        Some(property.into_value()),
-        &extension,
-        StaticResourceExtension::__markup_ProvideValue_0,
-        line,
-        position,
-    )?;
-    Ok(to_value(provided))
+    let provided = StaticResourceExtension::provide_at(Surroundings::Context(context), ResourceKey::from(key), Some(property));
+    Ok(to_value(invoked(provided, line, position)?))
 }
 
 /// A deferred resource added to a resource dictionary under a text key: the deferred content
@@ -1825,6 +1813,7 @@ pub fn defer(
 /// `resources` are the keys the elements name with `{StaticResource}`, one for each place that names it. They are looked up
 /// here, where the content is declared, and `build` gets the values, whatever became of the resources until then. If there is
 /// none for one of them, the content is built here and now, so that its error is the error of the document that is loaded.
+#[doc(hidden)]
 pub fn content_on_demand<T: IContentOnDemand + ObjectType>(
     context: &Rc<XamlIlContext>,
     owner: &Ref<T>,
@@ -1852,7 +1841,14 @@ fn content_with_resources(
     position: i32,
 ) -> Result<(Rc<DeferredContent>, bool), XamlLoadError> {
     let capture = context.deferred_capture().map_err(|error| at("InvalidOperationException", error.message(), line, position))?;
-    let (found, variant) = capture.find_resources(resources);
+    let nodes = capture.place();
+    let place = Surroundings::Nodes(&nodes);
+    let variant = StaticResourceExtension::dictionary_variant(place);
+    let find = |key: &&'static str| {
+        let value = StaticResourceExtension::find(place, &ResourceKey::from(*key), variant.as_ref())?;
+        Some(HeldResource { key, value, given: Cell::new(false) })
+    };
+    let found: Option<Vec<HeldResource>> = resources.iter().map(find).collect();
     let all = found.is_some();
     let held = HeldResources(found.unwrap_or_default());
     let builder = DeferredContentBuilder::try_new(move |services| {
@@ -1864,24 +1860,20 @@ fn content_with_resources(
 }
 
 /// The function that adds the content of an object, with the static resources the content names.
+#[doc(hidden)]
 pub type ContentBuild = fn(&Rc<dyn IServiceProvider>, &HeldResources) -> Result<MarkupValue, XamlLoadError>;
 
 /// The static resources that the content of an object names, with the values they had where it is declared.
+#[doc(hidden)]
 #[derive(Default)]
 pub struct HeldResources(Vec<HeldResource>);
 
 /// The value for one of the places that name a resource. A resource that is not shared (`x:Shared="False"`) is made anew for
 /// each of them, so each place gets a value of its own.
-pub(super) struct HeldResource {
+struct HeldResource {
     key: &'static str,
     value: ResourceValue,
     given: Cell<bool>,
-}
-
-impl HeldResource {
-    pub fn new(key: &'static str, value: ResourceValue) -> Self {
-        Self { key, value, given: Cell::new(false) }
-    }
 }
 
 impl HeldResources {
@@ -1899,6 +1891,7 @@ impl HeldResources {
 }
 
 /// [`static_resource_value`] in the content of an object ([`content_on_demand`]).
+#[doc(hidden)]
 #[inline(never)]
 pub fn held_resource_value(
     context: &Rc<XamlIlContext>,
@@ -1915,6 +1908,7 @@ pub fn held_resource_value(
 }
 
 /// `{StaticResource}` for the target property `target` in the content of an object ([`content_on_demand`]).
+#[doc(hidden)]
 pub fn held_resource(
     context: &Rc<XamlIlContext>,
     resources: &HeldResources,
@@ -1927,7 +1921,7 @@ pub fn held_resource(
     match key.as_ref().and_then(ResourceKey::as_str).and_then(|key| resources.get(context, key)) {
         Some(value) => {
             let property = TargetProperty::of(target.as_ref());
-            let target_type = StaticResourceExtension::target_type(context.target_object().as_ref(), property.as_ref());
+            let (target_type, _) = StaticResourceExtension::look_at_target(Surroundings::Context(context).target().as_ref(), property.as_ref());
             Ok(ColorToBrushConverter::convert_to(value, target_type))
         }
         None => provide_value_invoked(context, target, extension, StaticResourceExtension::__markup_ProvideValue_0, line, position),
@@ -1935,6 +1929,7 @@ pub fn held_resource(
 }
 
 /// The object whose content is built with `service_provider` ([`content_on_demand`]).
+#[doc(hidden)]
 pub fn content_owner<T: ObjectType>(service_provider: &Rc<dyn IServiceProvider>) -> Ref<T> {
     service_provider
         .get_service_of::<ContentOwner>()
@@ -2075,6 +2070,7 @@ pub fn bind_compiled_binding(
 /// What a `{CompiledBinding}` provides in `context` that generated code described in `binding`: the extension class derives
 /// from the class of the binding and provides a copy of itself with the anchor of the place. Nobody else has this one, so it
 /// is not copied.
+#[doc(hidden)]
 #[inline(never)]
 pub fn provided_binding(context: &Rc<XamlIlContext>, binding: &Rc<CompiledBinding>) -> Rc<CompiledBinding> {
     binding.set_default_anchor(context.default_anchor().map(|anchor| anchor.downgrade()));

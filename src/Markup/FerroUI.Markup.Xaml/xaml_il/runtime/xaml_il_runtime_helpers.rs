@@ -1,19 +1,16 @@
 //! Port of `XamlIl/Runtime/XamlIlRuntimeHelpers.cs`: the helpers compiled
 //! (and interpreted) markup calls at run time.
 
-use super::compiled::HeldResource;
 use super::{
     FerroXamlIlXmlNamespaceInfo, IFerroXamlIlControlTemplateProvider, IFerroXamlIlEagerParentStackProvider,
-    IFerroXamlIlParentStackProvider, IFerroXamlIlXmlNamespaceInfoProvider, XamlIlParentStackProviderWrapper,
+    IFerroXamlIlParentStackProvider, IFerroXamlIlXmlNamespaceInfoProvider, Surroundings, XamlIlParentStackProviderWrapper,
 };
-use crate::object_casts::{as_object, dictionary_variant_of, rc_of};
+use crate::object_casts::{as_object, rc_of, Around, Look, NodeKind};
 use crate::{
     EagerParentStackEnumerator, IRootObjectProvider, IXamlTypeResolver, ServiceProviderExtensions, XamlLoadError,
-    XamlResourceNode,
 };
-use crate::FromXamlObject;
 use ferroui_base::controls::{
-    ChildNameScope, DeferredContentFailed, IDeferredContent, INameScope, NameScope, NameScopeRef, ResourceKey, ResourceValue,
+    ChildNameScope, DeferredContentFailed, IDeferredContent, INameScope, NameScope, NameScopeRef,
 };
 use ferroui_base::data::core::expression_nodes::CastTarget;
 use ferroui_base::data::core::{ValueType, ValueTypes, WeakValue};
@@ -29,7 +26,7 @@ use ferroui_controls::Application;
 use ferroui_base::{FerroObject, Ref};
 use smallvec::SmallVec;
 use std::any::{Any, TypeId};
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
 #[cfg(all(feature = "hot-reload", debug_assertions))]
@@ -146,16 +143,22 @@ pub(crate) struct DeferredCapture {
     parent_resource_nodes: Rc<CapturedResourceNodes>,
 }
 
+/// The error of a provider without a service that deferred content needs (#567).
+#[cold]
+#[inline(never)]
+pub(super) fn service_missing(service: &str) -> XamlLoadError {
+    XamlLoadError::with_message(format!("Service {service} hasn't been registered"))
+}
+
 impl DeferredCapture {
     /// The capture at `provider`: its parent stack, root object and name scope. A provider
     /// without a parent stack or root object service is an error (#567).
     pub(crate) fn capture(provider: &Rc<dyn IServiceProvider>) -> Result<Self, XamlLoadError> {
-        let missing = |service: &str| XamlLoadError::with_message(format!("Service {service} hasn't been registered"));
         let parent_stack = provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>()
-            .ok_or_else(|| missing("IFerroXamlIlParentStackProvider"))?;
+            .ok_or_else(|| service_missing("IFerroXamlIlParentStackProvider"))?;
         let parent_resource_nodes = XamlIlRuntimeHelpers::as_resource_nodes_stack(&parent_stack);
         let root_object = provider.get_service_of::<Rc<dyn IRootObjectProvider>>()
-            .ok_or_else(|| missing("IRootObjectProvider"))?.root_object();
+            .ok_or_else(|| service_missing("IRootObjectProvider"))?.root_object();
         Ok(Self::new(parent_resource_nodes, root_object, provider.get_name_scope()))
     }
 
@@ -186,20 +189,9 @@ impl DeferredCapture {
         DeferredContent::new(self, builder, ValueType::object())
     }
 
-    /// The resource `key` as content declared here gets it with `{StaticResource key}` and nothing around it: from the
-    /// nearest of the captured nodes that has it, for the theme variant of the nearest dictionary among them that has one.
-    pub(crate) fn find_resource(&self, key: &ResourceKey) -> Option<ResourceValue> {
-        let held = self.parent_resource_nodes.hold();
-        find_in(&held, key, variant_of(&held).as_ref())
-    }
-
-    /// [`find_resource`](Self::find_resource) for each of the `keys`, `None` if one of them is not there; and the theme variant
-    /// they are looked up for.
-    pub(super) fn find_resources(&self, keys: &[&'static str]) -> (Option<Vec<HeldResource>>, Option<ThemeVariant>) {
-        let held = self.parent_resource_nodes.hold();
-        let variant = variant_of(&held);
-        let find = |key: &&'static str| Some(HeldResource::new(key, find_in(&held, &ResourceKey::from(*key), variant.as_ref())?));
-        (keys.iter().map(find).collect(), variant)
+    /// The captured nodes that are alive: what is around the place of content that is declared here.
+    pub(super) fn place(&self) -> HeldNodes {
+        self.parent_resource_nodes.hold()
     }
 
     /// Builds content of a compiled resource row with this capture: what
@@ -225,7 +217,7 @@ impl DeferredCapture {
 
 /// The resource nodes above a declaration, held weakly, shared by the
 /// deferred content declared under the same parents.
-pub(super) struct CapturedResourceNodes {
+pub(crate) struct CapturedResourceNodes {
     nodes: Vec<WeakValue>,
     /// The stack of the nodes that are alive, while an instantiation (or
     /// whoever asked one for it) holds it: instantiations that overlap share
@@ -233,24 +225,38 @@ pub(super) struct CapturedResourceNodes {
     alive: RefCell<Weak<Vec<BoxedValue>>>,
 }
 
-/// A node held for the time of an instantiation, as the object or as the value it is.
-type HeldNode = (Option<Ref<FerroObject>>, Option<BoxedValue>);
-
-/// The theme variant of the nearest dictionary among `nodes` that has one.
-fn variant_of(nodes: &[HeldNode]) -> Option<ThemeVariant> {
-    nodes.iter().rev().find_map(|(object, value)| dictionary_variant_of(object.as_ref(), value.as_ref()))
+/// A node held for the time of an instantiation, as the object, with its kind once somebody asked, or as the value it is.
+enum HeldNode {
+    Object(Ref<FerroObject>, Cell<Option<NodeKind>>),
+    Value(BoxedValue),
 }
 
-fn resource_node_of((object, value): &HeldNode) -> Option<XamlResourceNode> {
-    match object {
-        Some(object) => XamlResourceNode::of_object(object),
-        None => XamlResourceNode::from_xaml_object(value.as_ref()?),
+/// The captured nodes that were alive when somebody began to use them, the nearest last. A resource of content that has got
+/// nothing around it yet is looked up here.
+pub(crate) struct HeldNodes(SmallVec<[HeldNode; 4]>);
+
+impl HeldNodes {
+    pub(super) fn len(&self) -> usize {
+        self.0.len()
     }
-}
 
-/// The resource `key` of the nearest of the `nodes` that has it.
-fn find_in(nodes: &[HeldNode], key: &ResourceKey, variant: Option<&ThemeVariant>) -> Option<ResourceValue> {
-    nodes.iter().rev().find_map(|node| resource_node_of(node)?.try_get_resource(key, variant))
+    /// The nearest of the nodes below the index `left` that `look` is for. `left` is its index then.
+    pub(super) fn next(&self, left: &mut usize, look: Look) -> Option<Around> {
+        while *left > 0 {
+            *left -= 1;
+            match &self.0[*left] {
+                HeldNode::Object(object, known) => {
+                    let kind = known.get().unwrap_or_else(|| NodeKind::of(object));
+                    known.set(Some(kind));
+                    if look.takes(kind, Some(object)) {
+                        return Some(Around::Object(object.clone(), Some(kind), None));
+                    }
+                }
+                HeldNode::Value(value) => return Some(Around::of(value.clone())),
+            }
+        }
+        None
+    }
 }
 
 impl CapturedResourceNodes {
@@ -258,19 +264,25 @@ impl CapturedResourceNodes {
         Rc::new(Self { nodes, alive: RefCell::new(Weak::new()) })
     }
 
-    /// Those of the content that is built (`outer`), and below them the `own` parents of its context.
-    pub(super) fn below(outer: Option<&DeferredParentServiceProvider>, own: impl Iterator<Item = WeakValue>) -> Rc<Self> {
-        let outer = outer.map_or(&[][..], |outer| &outer.parent_resource_nodes.nodes);
-        Self::new(outer.iter().cloned().chain(own).collect())
+    /// The resource nodes around `place`.
+    pub(super) fn around(place: Surroundings<'_>) -> Rc<Self> {
+        let mut nodes = Vec::new();
+        for parent in place.parents(Look::Nodes) {
+            if let Some(node) = parent.captured() {
+                nodes.push(node);
+            }
+        }
+        nodes.reverse();
+        Self::new(nodes)
     }
 
     /// The nodes that are alive, held without the boxes of their stack, which few instantiations ask for.
-    fn hold(&self) -> SmallVec<[HeldNode; 4]> {
+    fn hold(&self) -> HeldNodes {
         let hold = |node: &WeakValue| match node {
-            WeakValue::Object(object, _) => object.upgrade().map(|object| (Some(object), None)),
-            node => node.upgrade().map(|value| (None, Some(value))),
+            WeakValue::Object(object, _) => object.upgrade().map(|object| HeldNode::Object(object, Cell::new(None))),
+            node => node.upgrade().map(HeldNode::Value),
         };
-        self.nodes.iter().filter_map(hold).collect()
+        HeldNodes(self.nodes.iter().filter_map(hold).collect())
     }
 
     fn alive(&self) -> Rc<Vec<BoxedValue>> {
@@ -403,7 +415,7 @@ impl DeferredContent {
     }
 
     /// Whether the nodes the content captured are those of `other`, not a copy of them.
-    #[cfg(test)]
+    #[cfg(all(test, not(all(feature = "hot-reload", debug_assertions))))]
     pub(crate) fn shares_its_nodes_with(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.parent_resource_nodes, &other.parent_resource_nodes)
     }
@@ -444,18 +456,16 @@ impl PartialEq for DeferredContent {
 }
 
 /// The service provider of one instantiation of deferred content.
-pub(super) struct DeferredParentServiceProvider {
+pub(crate) struct DeferredParentServiceProvider {
     this: Weak<DeferredParentServiceProvider>,
-    parent_provider: Option<Rc<dyn IServiceProvider>>,
+    pub(super) parent_provider: Option<Rc<dyn IServiceProvider>>,
     parent_resource_nodes: Rc<CapturedResourceNodes>,
     /// The nodes that were alive when the instantiation began stay so while it uses this.
-    held: SmallVec<[HeldNode; 4]>,
-    /// The same as the resource nodes they are, once a resource is looked up in them.
-    resource_nodes: OnceCell<SmallVec<[XamlResourceNode; 2]>>,
+    pub(super) held: HeldNodes,
     /// Their stack, once it is asked for.
     stack: OnceCell<Rc<Vec<BoxedValue>>>,
     /// For content that waited for a reader: the theme variant of the nearest dictionary when it was declared.
-    declared_variant: OnceCell<Option<ThemeVariant>>,
+    pub(super) declared_variant: OnceCell<Option<ThemeVariant>>,
     name_scope: NameScopeRef,
     root_object: Option<BoxedValue>,
     runtime_platform: RefCell<Option<Rc<dyn IRuntimePlatform>>>,
@@ -477,7 +487,6 @@ impl DeferredParentServiceProvider {
             this: this.clone(),
             parent_provider,
             held: parent_resource_nodes.hold(),
-            resource_nodes: OnceCell::new(),
             parent_resource_nodes,
             stack: OnceCell::new(),
             declared_variant: OnceCell::new(),
@@ -498,30 +507,15 @@ impl DeferredParentServiceProvider {
         self.stack.get_or_init(|| self.parent_resource_nodes.alive())
     }
 
-    /// The one `service_provider` is, if the nodes that were captured are all the parents it knows of.
+    /// The one `service_provider` is, if it is one: a provider that forwards to one is not taken for it.
     pub(super) fn of(service_provider: &Rc<dyn IServiceProvider>) -> Option<Rc<Self>> {
-        let this = service_provider.get_service_of::<Rc<Self>>()?;
-        let is_it = std::ptr::addr_eq(Rc::as_ptr(&this), Rc::as_ptr(service_provider));
-        (is_it && IFerroXamlIlEagerParentStackProvider::parent_provider(&*this).is_none()).then_some(this)
+        let this = service_provider.get_service(TypeId::of::<Self>())?.downcast::<Self>().ok()?;
+        std::ptr::addr_eq(Rc::as_ptr(&this), Rc::as_ptr(service_provider)).then_some(this)
     }
 
-    pub(super) fn resource_nodes(&self) -> Rc<CapturedResourceNodes> {
-        self.parent_resource_nodes.clone()
-    }
-
-    /// The resource `key` of the nearest of the captured nodes that has it.
-    pub(super) fn find_resource(&self, key: &ResourceKey, variant: Option<&ThemeVariant>) -> Option<ResourceValue> {
-        let nodes = self.resource_nodes.get_or_init(|| self.held.iter().rev().filter_map(resource_node_of).collect());
-        nodes.iter().find_map(|node| node.try_get_resource(key, variant))
-    }
-
-    /// The theme variant of the nearest dictionary among the captured nodes that has one.
-    pub(super) fn dictionary_variant(&self) -> Option<ThemeVariant> {
-        self.declared_variant().cloned().unwrap_or_else(|| variant_of(&self.held))
-    }
-
-    pub(super) fn declared_variant(&self) -> Option<&Option<ThemeVariant>> {
-        self.declared_variant.get()
+    /// The nodes that were captured, if they are all that is around the content.
+    pub(super) fn all_nodes(&self) -> Option<Rc<CapturedResourceNodes>> {
+        IFerroXamlIlEagerParentStackProvider::parent_provider(self).is_none().then(|| self.parent_resource_nodes.clone())
     }
 
     /// The content that is built with `service_provider` was declared when the nearest dictionary had this `variant`: it gets the
@@ -600,9 +594,9 @@ impl IServiceProvider for DeferredParentServiceProvider {
             let platform = self.runtime_platform.borrow().clone()?;
             return Some(Rc::new(platform));
         }
-        // The provider itself ([`of`](Self::of)).
-        if let Some(this) = service(service_type, || self.this()) {
-            return Some(this);
+        // The provider itself, not a handle in a box ([`of`](Self::of)).
+        if service_type == TypeId::of::<Self>() {
+            return Some(self.this());
         }
         self.parent_provider.as_ref()?.get_service(service_type)
     }
@@ -763,14 +757,14 @@ impl XamlIlRuntimeHelpers {
                 let mut enumerator = EagerParentStackEnumerator::new(Some(eager_provider));
 
                 while let Some(parent) = enumerator.try_get_next() {
-                    if is_resource_node(&parent) {
+                    if Around::of(parent.clone()).kind() != NodeKind::NoNode {
                         buffer.push(parent);
                     }
                 }
             }
             None => {
                 for item in provider.parents() {
-                    if is_resource_node(&item) {
+                    if Around::of(item.clone()).kind() != NodeKind::NoNode {
                         buffer.push(item);
                     }
                 }
@@ -882,10 +876,6 @@ impl XamlIlRuntimeHelpers {
     ) -> Rc<dyn IServiceProvider> {
         RootServiceProvider::new(NameScopeRef::new(NameScope::new()), parent_service_provider)
     }
-}
-
-pub(super) fn is_resource_node(value: &BoxedValue) -> bool {
-    <XamlResourceNode as crate::FromXamlObject>::from_xaml_object(value).is_some()
 }
 
 /// `value is BindingBase`: the binding an untyped value holds, if it holds

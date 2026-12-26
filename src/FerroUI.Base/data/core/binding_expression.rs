@@ -389,10 +389,11 @@ impl BindingExpression {
             return;
         }
 
-        self.log_node_error(node_index, &message);
+        let node = usize::try_from(node_index).ok().map(|index| self.nodes[index].clone());
+        self.log_node_error(node.as_ref(), &message);
 
         // Clear the current value and publish the error. There is no value to convert.
-        let error = HeldError::OfNode { message, node_index };
+        let error = HeldError::OfNode { message, node };
         self.publish_converted(Some(FerroProperty::unset_value()), Some(error), false);
     }
 
@@ -401,14 +402,14 @@ impl BindingExpression {
         self.base.publish_value(Publish::Unchanged, Some(binding_error), false);
     }
 
-    fn log_node_error(&self, node_index: isize, message: &str) {
+    fn log_node_error(&self, node: Option<&Rc<dyn ExpressionNode>>, message: &str) {
         let Some(log) = Logger::try_get(LogEventLevel::Warning, LogArea::BINDING) else { return };
         let Some(target) = self.should_log_error() else { return };
         let property = self.base.target_property().map_or("(unknown)", |p| p.name());
         log.log_with_values(
             Some(&*target as &dyn Any),
             "An error occurred binding {Property} to {Expression} at {ExpressionErrorPoint}: {Message}",
-            &[&property, &self.description(), &self.error_point(node_index), &message],
+            &[&property, &self.description(), &HeldError::point(node), &message],
         );
     }
 
@@ -729,13 +730,6 @@ impl UntypedBindingExpression for BindingExpression {
             leaf.build_string_with_nodes(&mut b, &self.nodes);
         }
         b
-    }
-
-    fn error_point(&self, node_index: isize) -> String {
-        let Ok(index) = usize::try_from(node_index) else { return "(source)".to_string() };
-        let mut result = String::new();
-        self.nodes[index].build_string(&mut result);
-        result
     }
 
     fn update_source_core(&self) {

@@ -1177,9 +1177,9 @@ Statement sequences that recur at thousands of sites are calls of one helper of 
   position)?;`; the assignment that follows (the setter chosen at run time,
   `rt::assign_resource_value`) stays. The pass runs after the shapes of the row tables and of the
   control themes were read, so they read the statements as they were.
-  The function, and the extension where its statements stay, ask the parents of the place directly where a
-  compiled context answers for them itself (`XamlIlContext::resource_place`): no service is asked for and no parent is
-  put into a box. The services of another provider are asked as before.
+  The function and the extension, where its statements stay, share one look-up (`StaticResourceExtension::provide_at`)
+  over what is around the place (`Surroundings::parents`). A compiled context shows its parents as they are: no service is asked
+  for and no parent is put into a box. Another provider is asked for its services.
 - **`{CompiledBinding}` in the body of deferred content** (2026-12-25): an extension that no statement names except to
   set the members it inherits from the binding, and to provide its value once, is described in the binding itself:
   `CompiledBinding::__markup_new_N`, the setters on it, and `rt::provided_binding(&context, &binding)`, which gives the
