@@ -12485,6 +12485,15 @@ Counted before this commit, M3, bytes, main / before: a thread with its first an
 
 `a_property_has_room_for_handlers_from_the_first_one_on` compares what is told and answered before the first handler, with several, and after the last one went.
 
+### 9.r8-motion-28 No list of animators until one is registered
+
+`Animation::can_animate_property` asks first whether an application registered an animator for the type of the property. Section 9.r8-motion-1 put what is registered into an object of its own, so that an animation that has read its key frames sees by the pointer whether that is another one now. The object was made at the first question of a thread and stayed empty in nearly every
+program, and each question went through it.
+
+It is made with the first animator that is registered now. Until then the thread keeps nothing for it, needs no function that runs before the first question, and a question ends at a pointer that is null.
+
+Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: `can_animate_lookup` 57,333 / 60,034. It compiles with its tests; its own count and its tests have not run yet.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
