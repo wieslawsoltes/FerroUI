@@ -11596,6 +11596,26 @@ Tests: `a_handle_is_cloned_where_it_is` and `the_handles_of_an_element_are_read_
 every other type; `an_item_is_asked_whether_it_is_visible_only_for_the_spacing_beside_it` counts the questions of the panel, and `an_item_hidden_while_the_line_above_is_arranged_takes_no_spacing` hides a child from the arrange of
 the line above.
 
+### 9.r9-pixels-2 A code point of the basic plane is looked up in one way
+
+The tables of Unicode are tries: an index that says where the values of 32 code points are, and the values. The original has two values for a lead surrogate (U+D800 to U+DBFF): at its place in the index that of the
+code unit, which only a reader of UTF-16 asks for, and that of the code point in a section after the index. So `UnicodeTrie::get` compared every code point with the ends of this range first, and here nobody
+ever asked for the code units: text is walked by code points. The 32 entries of the code points are at their own place now, laid there by the script that makes the tables and by `UnicodeTrieBuilder::freeze`. The size of
+the tables is the same, and every code point has the value it had.
+
+| Instructions, `dist`, Apple M1, three runs in turns | Main | Before | This | Factor, main / this |
+|---|---:|---:|---:|---:|
+| `UnicodeTrieBenchmark`, one table, code points of the basic plane | 73,760 | 65,568 | 49,181 | 1.50x |
+| The same, code points of the other planes | 111,303 | 103,635 | 79,057 | 1.41x |
+| `get_all_tries_per_codepoint`, basic plane | 155,695 | 167,986 | 147,501 | 1.06x |
+| `get_all_tries_per_codepoint`, other planes | 276,667 | 277,770 | 238,067 | 1.16x |
+| `ShapedBufferOps.shape_and_prime`, 2,048 characters | 1,193,675 | 1,189,275 | 1,138,083 | 1.05x |
+| `ShapedBufferOps.shape_and_prime`, 512 characters | 301,971 | 300,030 | 287,239 | 1.05x |
+
+`get_all_tries_per_codepoint` was the line that cost more than on main: it asks all tables for each code point.
+
+Test: `every_code_point_has_the_value_of_the_original_and_the_bmp_is_looked_up_in_one_way` compares all code points of all tables with the way of the original, and that the entries are where every other one is.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
