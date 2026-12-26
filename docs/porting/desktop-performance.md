@@ -11827,3 +11827,16 @@ What was left of section 9.r8-controls-4 for the character at a point.
 Not counted yet.
 
 Test: `a_distance_finds_the_character_that_one_addition_after_the_other_finds` (random runs in both directions, with their edges and middles, beside the walk that defines the hit; it counts those that are found by that walk).
+
+### 9.r8-controls-13 An event asks its args for their state once
+
+The args of an event have their state (the pass, handled or not, the source) in the base they embed, which `IRoutedEventArgs::as_routed_event_args` gives by a call of a table. Since a pass that nobody listens to is left out (section 9.28)
+and the class of an element is asked last, the state was asked for three times more at each element than before. A raise gets the state once and reads it at each element (`EventRoute::raise_along`); it is the same object for as long as the args live.
+
+The handlers of an element go on the route together. The class handlers of an element run before its first handler, or at its marker: an element with handlers has no marker any more.
+
+Who hears an event, in which order and in which pass is as before, also where a handler handles the event, writes another pass into the args, or adds and removes handlers.
+
+Not counted yet.
+
+Tests: `an_event_asks_its_args_for_their_state_whatever_the_depth_is`, `the_handlers_of_random_routes_run_in_their_order`, `a_pass_nobody_listens_to_visits_no_element`.

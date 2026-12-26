@@ -1,4 +1,4 @@
-use super::{IRoutedEventArgs, Interactive, RoutedEventRegistry};
+use super::{IRoutedEventArgs, Interactive, RoutedEventArgs, RoutedEventRegistry};
 use crate::reactive::{Disposable, Subscription};
 use crate::utilities::HandlerList;
 use crate::{ObjectType, StaticType, TypeInfo};
@@ -39,7 +39,7 @@ struct ClassFilter {
 impl ClassFilter {
     /// The class is asked last: it is a walk over the classes the one of the sender derives from.
     #[inline]
-    fn accepts(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) -> bool {
+    fn accepts(&self, sender: &Interactive, e: &RoutedEventArgs) -> bool {
         (e.route() == RoutingStrategies::DIRECT || e.route().intersects(self.routes))
             && (!e.handled() || self.handled_events_too)
             && self.target_type.is_assignable_from(sender.get_type())
@@ -134,12 +134,12 @@ impl RoutedEventObservable {
     }
 
     #[inline]
-    fn notify(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) {
-        if !self.routes.get().intersects(e.route()) {
+    fn notify(&self, sender: &Interactive, e: &dyn IRoutedEventArgs, state: &RoutedEventArgs) {
+        if !self.routes.get().intersects(state.route()) {
             return;
         }
         for (_, entry) in self.handlers.snapshot().iter() {
-            if entry.filter.as_ref().is_none_or(|filter| filter.accepts(sender, e)) {
+            if entry.filter.as_ref().is_none_or(|filter| filter.accepts(sender, state)) {
                 entry.handler.invoke(sender, e);
             }
         }
@@ -432,9 +432,10 @@ impl<TEventArgs: ?Sized> RoutedEvent<TEventArgs> {
         self.inner.raised.routes.get()
     }
 
+    /// `state`: that of `e` ([`IRoutedEventArgs::as_routed_event_args`]).
     #[inline]
-    pub(crate) fn invoke_raised(&self, sender: &Interactive, e: &dyn IRoutedEventArgs) {
-        self.inner.raised.notify(sender, e)
+    pub(crate) fn invoke_raised(&self, sender: &Interactive, e: &dyn IRoutedEventArgs, state: &RoutedEventArgs) {
+        self.inner.raised.notify(sender, e, state)
     }
 
     #[inline]
