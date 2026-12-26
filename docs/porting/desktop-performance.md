@@ -12473,6 +12473,18 @@ looked at the rare part of the effective value twice, each time with the check w
 
 Counted before this commit, M3, `dist`, the least of three runs, instructions, main / before: the value of a template read into a box, number 527 / 530, handle 555 / 561; an inherited brush 611 / 627; a coerced number `set_coerced_int_property_local_value` 39,493 / 40,574. It compiles; its own count and its tests have not run yet.
 
+### 9.r8-motion-22 A property has room for handlers from the first one on
+
+Every property has an observable of its changes, in a block of its own because the properties that are added to other owners share it. A list of handlers was all it had. Since then the class each handler is for came beside it, in a small vector with room for four, and the routes that are kept for the classes
+of the objects: 152 bytes for each property where it was 32. A thread has every property of the types it uses, and most of them never have a handler.
+
+The handlers, their classes, their routes and, with a language binding, their effects are one block now, which is made with the first handler. A change of a property that never had one looks at one pointer, as before. The order of the handlers, when a route is given up, and what `has_observers` answers are the
+same.
+
+Counted before this commit, M3, bytes, main / before: a thread with its first animation 72,656 / 80,720, ten threads 645,760 / 726,400. That a thread has about 20,000 bytes fewer with it is calculated. It compiles with its tests; its own count and its tests have not run yet.
+
+`a_property_has_room_for_handlers_from_the_first_one_on` compares what is told and answered before the first handler, with several, and after the last one went.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:
