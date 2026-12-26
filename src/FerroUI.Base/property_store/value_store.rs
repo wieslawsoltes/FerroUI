@@ -46,7 +46,7 @@ pub(crate) use style_part::is_one_going;
 #[cfg(any(test, feature = "testing"))]
 pub(crate) use style_part::{frames_and_rules, take_going_counts};
 #[cfg(test)]
-pub(crate) use style_part::{take_activators_asked, take_beginnings, take_endings, take_turns};
+pub(crate) use style_part::{take_activators_asked, take_beginnings, take_endings, take_entries_lent, take_turns};
 #[cfg(feature = "language-binding")]
 pub(crate) use style_part::states_going;
 

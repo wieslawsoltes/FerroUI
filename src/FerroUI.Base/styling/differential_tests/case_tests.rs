@@ -990,6 +990,96 @@ fn values_that_end_with_the_last_rules_are_told_without_a_look() {
     }
 }
 
+/// An element makes an entry of its own for each source of a style when the setter is asked, and the source begins then: what a handler of a value before it
+/// did, or another source, is found as with the engine of the original. Each entry takes one look at those that are there.
+#[test]
+fn the_sources_of_a_style_begin_at_their_places() {
+    let steps: [(&str, fn(&Part)); 5] = [
+        ("nothing", |_| {}),
+        ("the styles go", |of| of.root.styles().clear()),
+        ("a class with a stronger style", |of| of.part.classes().add("one")),
+        ("a local value of the last property", |of| of.part.set_value(other(), 40)),
+        ("the element goes", |of| of.root.logical_children().clear()),
+    ];
+    let mut differ = Vec::new();
+    for (step, take) in steps {
+        // The engine of the original passes over the setter after a source that has ended (DEVIATIONS.md), so that is the last one.
+        for ended in [None, Some((other(), 14))] {
+            let ends = ended.map_or("none", |(property, _)| property.as_property().name());
+            let seen = RefCell::new(Vec::new());
+            in_each_engine(|of| {
+                crate::property_store::take_entries_lent();
+                let all = begin_three_sources(of, take, ended.map(|(_, value)| value));
+                if engine::is_enabled() && step == "nothing" && ended.is_none() {
+                    assert_eq!(crate::property_store::take_entries_lent(), 6, "three sources that began twice");
+                }
+                seen.borrow_mut().push(all);
+            });
+            let seen = seen.into_inner();
+            // A source that has ended begins anew each time it is asked for its value, however often that is.
+            let once = |all: &[Begun]| -> Vec<Begun> {
+                let of_ended = |line: &str| line.split(' ').next() == Some(ends);
+                all.iter()
+                    .map(|(told, begun, values)| {
+                        let first = |at: usize| !of_ended(&begun[at]) || !begun[..at].contains(&begun[at]);
+                        (told.clone(), (0..begun.len()).filter(|at| first(*at)).map(|at| begun[at].clone()).collect(), *values)
+                    })
+                    .collect()
+            };
+            for ours in &seen[1..] {
+                if once(&seen[0]) != once(ours) {
+                    differ.push(format!("{step}, {ends} ends: {:?} originally, {ours:?} here", seen[0]));
+                }
+            }
+        }
+    }
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
+}
+
+/// What an element was told, which sources began and ended, and the values of the three properties with their priorities.
+type Begun = (Vec<String>, Vec<String>, [(i32, data::BindingPriority); 3]);
+
+/// A style with three sources comes to the part, and `take` is done when the first of them has given its value: what is seen then, out of the tree and
+/// back in it. The source that gives `ends` has ended with it.
+fn begin_three_sources(of: &Part, take: fn(&Part), ends: Option<i32>) -> Vec<Begun> {
+    let begun: Rc<RefCell<Vec<String>>> = Rc::default();
+    let source = |property: &'static StyledProperty<i32>, value: i32| {
+        let (log, name) = (begun.clone(), property.as_property().name());
+        let source = Observable::create(move |observer: Rc<dyn IObserver<BoxedValue>>| {
+            log.borrow_mut().push(format!("{name} begins"));
+            observer.on_next(Rc::new(value));
+            if ends == Some(value) {
+                observer.on_completed();
+            }
+            let log = log.clone();
+            Disposable::create(move || log.borrow_mut().push(format!("{name} ends")))
+        });
+        Setter::new_binding(property.as_property(), source)
+    };
+    let selector = Selectors::of_type::<Class1>();
+    of.root.styles().add(Style::with_setters(selector, [source(coerced(), 12), source(inherited(), 13), source(other(), 14)]));
+    of.style(Some("one"), &[(inherited(), 23)]);
+    let (weak, met) = (of.part.downgrade(), Cell::new(false));
+    let (root, control, told) = (of.root.clone(), of.control.clone(), of.told.clone());
+    of.part.property_changed(move |change| {
+        if change.property().id() == coerced().as_property().id() && !met.replace(true) {
+            take(&Part { root: root.clone(), control: control.clone(), part: weak.upgrade().unwrap(), told: told.clone() });
+        }
+    })
+    .detach();
+    of.attach();
+    let now = || {
+        let values = [coerced(), inherited(), other()].map(|property| (of.part.get_value(property), of.part.values().get_priority(property.as_property())));
+        (of.told.take(), begun.take(), values)
+    };
+    let mut all = vec![now()];
+    of.part.invalidate_styles(false);
+    all.push(now());
+    of.part.apply_styling();
+    all.push(now());
+    all
+}
+
 /// A local value takes the place of one that was set over the value of an animation, and the animation is asked again by the next look at every property.
 #[test]
 fn an_animation_gives_its_value_again_before_the_rules_that_come_with_the_look() {
