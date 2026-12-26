@@ -307,9 +307,27 @@ fn is_heard(this: &FerroObject, net: &'static FerroProperty, own: &'static Ferro
     number != 0 && !is_unheard && beside.is_some_and(|beside| beside.id() == own.id())
 }
 
+/// Whether a template gave .NET's property none and FerroUI's a value: its binding brings both properties of the control, where a theme gave that of FerroUI alone.
+#[inline]
+fn is_brought(at: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> bool {
+    has_none_of_template(at, net) && shows(at, own) && is_of_template(at, own)
+}
+
+/// Whether .NET's property has the none a template gave it.
+#[inline]
+pub(crate) fn has_none_of_template(at: &FerroObject, net: &'static FerroProperty) -> bool {
+    let is_none = || net.as_styled::<ManagedObject>().is_some_and(|net| at.with_value(net, |object| object.form().number == 0));
+    at.value_priority(net) == BindingPriority::Template && is_none() && !at.value_is_overridden(net)
+}
+
+/// Whether FerroUI's property has a value on an object that a template gave, or somebody who comes before one.
+pub(crate) fn is_of_template(at: &FerroObject, own: &'static FerroProperty) -> bool {
+    at.value_priority(own) <= BindingPriority::Template
+}
+
 /// Who gives what a property of .NET shows on an object: the nearest one with a value for it or for the property of FerroUI beside it, and whether it is that.
 pub(crate) fn giver(this: &FerroObject, net: &'static FerroProperty, own: &'static FerroProperty) -> Option<(Ref<FerroObject>, bool)> {
-    let is_of_own = |at: &FerroObject| if has_own(at, net) { Some(false) } else { shows(at, own).then_some(true) };
+    let is_of_own = |at: &FerroObject| if has_own(at, net) { Some(is_brought(at, net, own)) } else { shows(at, own).then_some(true) };
     if net.inherits() && own.inherits() {
         // An object whose first value is told now is not among the holders yet.
         let given = is_of_own(this).map(|is_own| (this.to_ref(), is_own));
@@ -559,7 +577,9 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
         return;
     }
     let is_hidden = giver(this, net.as_property(), own).is_some_and(|(holder, is_own)| !is_own && at.is_none_or(|at| !is_above(&holder, at)));
-    if is_hidden && !is_alone {
+    // A template took its value away, which was not hidden.
+    let was_brought = || at.is_some_and(|at| has_none_of_template(at, net.as_property()) && !shows(at, own));
+    if is_hidden && !is_alone && !was_brought() {
         let waited = take_note(this, net);
         // None is a value of .NET that no change of .NET's property tells from its default: the next one starts there, unless FerroUI's property shows none too.
         let is_other = || ValueTypes::normalize(this.get_value_untyped(own)).is_some();

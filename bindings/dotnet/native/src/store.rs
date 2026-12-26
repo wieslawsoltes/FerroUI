@@ -363,8 +363,9 @@ fn has_same(this: &FerroObject, own: &'static FerroProperty, change: &FerroPrope
         return this.value_priority(own) != BindingPriority::Unset || object.is_some() || this.get_value_untyped(own).value_eq(&*this.get_value_untyped(change.property()));
     }
     let Some(object) = object else { return false };
-    // Under a value of the object itself that is gone a style has its say again, which gave its own to both: what .NET sent on before goes here, too.
-    if change.priority() > BindingPriority::LocalValue && object.native().is_some() && !this.value_is_overridden(change.property()) {
+    // Under a value of the object itself that is gone a style has its say again, which gave its own to both, or a template: what .NET sent on before goes here, too.
+    let gives_both = object.native().is_some() || object.form().number == 0 && change.priority() == BindingPriority::Template;
+    if change.priority() > BindingPriority::LocalValue && gives_both && !this.value_is_overridden(change.property()) {
         clear(this, own, true);
     }
     is_there(this, own, object, change.priority())
@@ -376,6 +377,8 @@ fn is_there(this: &FerroObject, own: &'static FerroProperty, object: &ManagedObj
         // An equal one it only inherits, or has by default or from a weaker giver, goes when that goes.
         Some(native) => this.value_priority(own) <= priority && this.get_value_untyped(own).value_eq(&*native),
         // None that an object is given is a value as others are: it hides what comes from a theme or from above.
+        // But one a template brings from a control says nothing of what the theme gave that.
+        None if object.form().number == 0 && priority == BindingPriority::Template && shown::is_of_template(this, own) => true,
         None if object.form().number != 0 || priority <= BindingPriority::LocalValue && this.value_priority(own) > priority => false,
         None => ValueTypes::normalize(this.get_value_untyped(own)).is_none(),
     }
@@ -443,7 +446,7 @@ pub(crate) fn is_beside(this: &FerroObject, property: &'static FerroProperty) ->
 }
 
 fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, had: bool, is_new: bool) -> FerroStatus {
-    if !has_own(this, property) {
+    if !has_own(this, property) || shown::has_none_of_template(this, property) {
         return if had { call(|| clear(this, own, true)) } else { FERRO_OK };
     }
     let (has, is_current) = (this.value_priority(property), this.value_is_overridden(property));
