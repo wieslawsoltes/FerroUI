@@ -10,6 +10,9 @@ use crate::utilities::BooleanBoxes;
 use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, PropertyValue, StyledElement, WeakRef};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
+use std::mem::{align_of, size_of, ManuallyDrop, MaybeUninit};
+use std::ops::Deref;
+use std::ptr::NonNull;
 use std::rc::{Rc, Weak};
 
 /// The getter of a typed property description.
@@ -247,7 +250,9 @@ impl<TSource: 'static, TValue: PropertyValue> TypedClrPropertyInfo<TSource, TVal
     /// every kind of getter.
     pub fn try_get_from(&self, target: &Rc<TSource>) -> Result<TValue, BindingError> {
         match &self.getter {
+            Some(TypedGetter::FnPtr(getter)) => Ok(getter(target)),
             Some(TypedGetter::HandleFnPtr(getter)) => getter(target),
+            Some(TypedGetter::Infallible(getter)) => Ok(getter(target)),
             Some(TypedGetter::Handle(getter)) => getter(target),
             _ => self.try_get_typed(target),
         }
@@ -273,10 +278,6 @@ impl<TSource: 'static, TValue: PropertyValue> TypedClrPropertyInfo<TSource, TVal
             Some(TypedSetter::Handle(setter)) => setter(target, value),
             _ => self.set_typed(target, value),
         }
-    }
-
-    pub(crate) fn notifier<'a>(&self, source: &'a TSource) -> Option<&'a dyn INotifyPropertyChanged> {
-        self.inpc.map(|f| f(source))
     }
 }
 
@@ -339,7 +340,7 @@ impl<TSource: 'static, TValue: PropertyValue> IPropertyInfo for TypedClrProperty
     }
 }
 
-/// Target-side state shared by all typed binding expressions.
+/// Target-side state of a typed binding.
 struct BindingTarget {
     property: Cell<Option<&'static FerroProperty>>,
     priority: Cell<BindingPriority>,
@@ -366,6 +367,12 @@ impl BindingTarget {
     #[inline(always)]
     fn owner(&self) -> Option<crate::Ref<FerroObject>> {
         self.owner.borrow().as_ref().and_then(WeakRef::upgrade)
+    }
+
+    /// Whether [`owner`](Self::owner) gives one, for who does not need it.
+    #[inline]
+    fn has_owner(&self) -> bool {
+        self.owner.borrow().as_ref().is_some_and(WeakRef::is_alive)
     }
 
     fn attach(
@@ -414,18 +421,6 @@ impl BindingTarget {
         );
     }
 
-    #[inline(always)]
-    fn publish(&self, sink: SinkRef, this: Rc<dyn BindingExpressionBase>) {
-        struct Restore<'a>(&'a Cell<bool>, bool);
-        impl Drop for Restore<'_> {
-            fn drop(&mut self) {
-                self.0.set(self.1);
-            }
-        }
-        let _restore = Restore(&self.writing_value, self.writing_value.replace(true));
-        sink.on_changed(&this, true, false);
-    }
-
     fn complete(
         &self,
         sink: Option<SinkRef>,
@@ -439,24 +434,7 @@ impl BindingTarget {
             frame.on_entry_disposed(property);
         }
     }
-}
 
-/// The cold operations of a binding (start, stop, disposal, errors) do not depend on the model
-/// or its property's Rust type, and are shared. They call back to the concrete expression only
-/// for what needs the typed source or payload. Producing a value is not among them: that path
-/// runs for every update and stays typed in the expression, from the change notification to
-/// the sink.
-trait BindingHost: BindingExpressionBase {
-    fn controller(&self) -> &BindingController;
-    fn weak_host(&self) -> Weak<dyn BindingHost>;
-    fn expression(&self) -> Option<Rc<dyn BindingExpressionBase>>;
-    fn refresh_source(&self, data_context: Option<BoxedValue>);
-    fn disconnect_source(&self);
-    fn on_source_changed(&self, name: &str);
-    fn write_target_change(&self, change: &crate::FerroPropertyChangedEventArgs<'_>);
-}
-
-impl BindingTarget {
     /// Whether a target change writes the value of the notification rather than rereading the
     /// target. Out of the typed write, which is compiled for every value type.
     #[inline(never)]
@@ -492,7 +470,242 @@ impl BindingTarget {
     }
 }
 
-struct BindingController {
+/// The value a binding read last, of the type its property knows: in place where three words have room for it (a number,
+/// a string, a handle, and each of them where it may be missing), else in a box.
+struct HeldValue {
+    is_some: bool,
+    place: [MaybeUninit<u64>; 3],
+}
+
+impl HeldValue {
+    const NONE: Self = Self { is_some: false, place: [MaybeUninit::uninit(); 3] };
+
+    const fn has_room<TValue>() -> bool {
+        size_of::<TValue>() <= size_of::<[u64; 3]>() && align_of::<TValue>() <= align_of::<u64>()
+    }
+
+    /// Where the value is that `place` holds.
+    ///
+    /// # Safety
+    /// It holds a `TValue`.
+    #[inline]
+    unsafe fn at<TValue>(place: *const MaybeUninit<u64>) -> *mut TValue {
+        // SAFETY: a value that has no room in the place is where the place says.
+        if Self::has_room::<TValue>() { place.cast_mut().cast() } else { unsafe { *place.cast() } }
+    }
+
+    /// # Safety
+    /// Every value that was put in is a `TValue`.
+    #[inline]
+    unsafe fn get<TValue>(&self) -> Option<&TValue> {
+        // SAFETY: the caller's. The value stays until `replace`, which needs `self` alone.
+        self.is_some.then(|| unsafe { &*Self::at(self.place.as_ptr()) })
+    }
+
+    /// Puts `value` in and gives back the one that was there, whose box a value after it takes.
+    ///
+    /// # Safety
+    /// Every value that was put in is a `TValue`.
+    #[inline]
+    unsafe fn replace<TValue>(&mut self, value: Option<TValue>) -> Option<TValue> {
+        let place = self.place.as_mut_ptr();
+        let had = std::mem::replace(&mut self.is_some, value.is_some());
+        // SAFETY: the caller's. `had` says whether there is a value, which is moved out once; `is_some` whether there is
+        // one from here on, which is written.
+        unsafe {
+            match value {
+                Some(value) if had => return Some(Self::at::<TValue>(place).replace(value)),
+                Some(value) if Self::has_room::<TValue>() => place.cast::<TValue>().write(value),
+                Some(value) => place.cast::<*mut TValue>().write(Box::into_raw(Box::new(value))),
+                None if !had => {}
+                None if Self::has_room::<TValue>() => return Some(place.cast::<TValue>().read()),
+                None => return Some(*Box::from_raw(Self::at::<TValue>(place))),
+            }
+        }
+        None
+    }
+}
+
+/// Copies the value held into `out`, an `Option` of its type. Compiled for the value type alone, as those below.
+///
+/// # Safety
+/// `held` holds values of the type `TValue`.
+#[inline(never)]
+unsafe fn give_held<TValue: PropertyValue>(held: &RefCell<HeldValue>, out: &mut dyn Any) -> bool {
+    let Some(out) = out.downcast_mut::<Option<TValue>>() else { return false };
+    // SAFETY: the caller's.
+    let Some(value) = (unsafe { held.borrow().get::<TValue>().cloned() }) else { return false };
+    *out = Some(value);
+    true
+}
+
+/// # Safety
+/// `held` holds values of the type `TValue`.
+#[inline(never)]
+unsafe fn box_held<TValue: PropertyValue>(held: &RefCell<HeldValue>) -> Option<BoxedValue> {
+    // A boolean is boxed as its cached box, so that reading it into an untyped target property does not allocate per
+    // read. SAFETY: the caller's.
+    unsafe { held.borrow().get::<TValue>().map(BooleanBoxes::box_value) }
+}
+
+/// Drops the value held, which nothing is told of before it is gone from there: whether there was one.
+///
+/// # Safety
+/// `held` holds values of the type `TValue`.
+#[inline(never)]
+unsafe fn drop_held<TValue: PropertyValue>(held: &RefCell<HeldValue>) -> bool {
+    // SAFETY: the caller's.
+    let before = unsafe { held.borrow_mut().replace::<TValue>(None) };
+    before.is_some()
+}
+
+/// The value of the target in the type of the source: that of `change`, or without one the value it has.
+#[inline(never)]
+fn target_value<TValue: PropertyValue>(
+    target: &BindingTarget,
+    change: Option<&crate::FerroPropertyChangedEventArgs<'_>>,
+) -> Option<TValue> {
+    let boxed = match change {
+        Some(e) if target.writeback_uses_change_value(e) => {
+            if !target.casts_value.get() {
+                return e.new_value().downcast_ref::<TValue>().cloned();
+            }
+            target.read_cast_change_value(e, ValueType::of::<TValue>())
+        }
+        _ => target.read_target_value(ValueType::of::<TValue>()),
+    };
+    boxed.and_then(|value| value.downcast_ref::<TValue>().cloned())
+}
+
+/// What a typed binding asks its property. The binding is compiled once: it knows neither the type of the source nor that
+/// of the value, keeps both for the property, and gives them to no other one.
+///
+/// # Safety
+/// The functions that take a source or a held value are called with a source that [`source_of`](Self::source_of) of the
+/// same property gave, and with one held value that no other property is given.
+trait TypedProperty {
+    fn name(&self) -> &str;
+    fn source_type_name(&self) -> &'static str;
+    fn value_type(&self) -> ValueType;
+    /// The source `data_context` is or holds a handle of.
+    fn source_of(&self, data_context: &BoxedValue) -> Option<Rc<dyn Any>>;
+    unsafe fn notifier_of<'a>(&self, source: &'a Rc<dyn Any>) -> Option<&'a dyn INotifyPropertyChanged>;
+    /// Reads the property of `source` into `held`: whether there was a value before. One that cannot be read leaves it.
+    unsafe fn read(&self, source: &Rc<dyn Any>, held: &RefCell<HeldValue>) -> Result<bool, BindingError>;
+    /// Writes the value of the target into the property of `source` ([`target_value`]).
+    unsafe fn write(
+        &self,
+        source: &Rc<dyn Any>,
+        target: &BindingTarget,
+        change: Option<&crate::FerroPropertyChangedEventArgs<'_>>,
+    );
+    unsafe fn give(&self, held: &RefCell<HeldValue>, out: &mut dyn Any) -> bool;
+    unsafe fn boxed(&self, held: &RefCell<HeldValue>) -> Option<BoxedValue>;
+    unsafe fn clear(&self, held: &RefCell<HeldValue>) -> bool;
+}
+
+/// A counted handle of a property that points to the property itself. An `Rc` of any property points before it, by a
+/// distance that is worked out from its table at every call, and each value of a binding makes three.
+struct PropertyHandle(NonNull<dyn TypedProperty>);
+
+impl PropertyHandle {
+    fn new(property: Rc<dyn TypedProperty>) -> Self {
+        // SAFETY: the pointer of an `Rc` is not null.
+        Self(unsafe { NonNull::new_unchecked(Rc::into_raw(property).cast_mut()) })
+    }
+}
+
+impl Deref for PropertyHandle {
+    type Target = dyn TypedProperty;
+
+    #[inline]
+    fn deref(&self) -> &Self::Target {
+        // SAFETY: this is a count of the `Rc` that the pointer came from.
+        unsafe { self.0.as_ref() }
+    }
+}
+
+impl Drop for PropertyHandle {
+    fn drop(&mut self) {
+        // SAFETY: the count that `new` took, given back once.
+        drop(unsafe { Rc::from_raw(self.0.as_ptr()) });
+    }
+}
+
+/// The handle `source` is, in its own type, without counting it.
+///
+/// # Safety
+/// `source` was made of an `Rc<TSource>`.
+#[inline]
+unsafe fn as_typed<TSource: 'static>(source: &Rc<dyn Any>) -> ManuallyDrop<Rc<TSource>> {
+    debug_assert!((**source).is::<TSource>());
+    // SAFETY: the caller's; the handle is not dropped, so the count stays that of `source`.
+    ManuallyDrop::new(unsafe { Rc::from_raw(Rc::as_ptr(source).cast()) })
+}
+
+impl<TSource: 'static, TValue: PropertyValue> TypedProperty for TypedClrPropertyInfo<TSource, TValue> {
+    fn name(&self) -> &str {
+        &self.name
+    }
+
+    fn source_type_name(&self) -> &'static str {
+        crate::type_names::type_name::<TSource>()
+    }
+
+    fn value_type(&self) -> ValueType {
+        ValueType::of::<TValue>()
+    }
+
+    fn source_of(&self, data_context: &BoxedValue) -> Option<Rc<dyn Any>> {
+        owner_erased::<TSource>(data_context)
+    }
+
+    unsafe fn notifier_of<'a>(&self, source: &'a Rc<dyn Any>) -> Option<&'a dyn INotifyPropertyChanged> {
+        // SAFETY: the caller's.
+        self.inpc.map(|notifier| notifier(unsafe { &*Rc::as_ptr(source).cast::<TSource>() }))
+    }
+
+    unsafe fn read(&self, source: &Rc<dyn Any>, held: &RefCell<HeldValue>) -> Result<bool, BindingError> {
+        // SAFETY: the caller's.
+        let value = self.try_get_from(unsafe { &as_typed::<TSource>(source) })?;
+        // Neither the getter nor the end of the value before runs while the place is taken: each may read the binding.
+        // SAFETY: the caller's.
+        let before = unsafe { held.borrow_mut().replace(Some(value)) };
+        Ok(before.is_some())
+    }
+
+    unsafe fn write(
+        &self,
+        source: &Rc<dyn Any>,
+        target: &BindingTarget,
+        change: Option<&crate::FerroPropertyChangedEventArgs<'_>>,
+    ) {
+        if let Some(value) = target_value::<TValue>(target, change) {
+            // SAFETY: the caller's.
+            self.set_on(unsafe { &as_typed::<TSource>(source) }, value);
+        }
+    }
+
+    unsafe fn give(&self, held: &RefCell<HeldValue>, out: &mut dyn Any) -> bool {
+        // SAFETY: the caller's, here and below.
+        unsafe { give_held::<TValue>(held, out) }
+    }
+
+    unsafe fn boxed(&self, held: &RefCell<HeldValue>) -> Option<BoxedValue> {
+        unsafe { box_held::<TValue>(held) }
+    }
+
+    unsafe fn clear(&self, held: &RefCell<HeldValue>) -> bool {
+        unsafe { drop_held::<TValue>(held) }
+    }
+}
+
+/// All of a typed binding, for every type of source and of value: what differs by them is the property's
+/// ([`TypedProperty`]). It has a handle of the expression it is in, for who is told of a change.
+struct TypedBindingCore {
+    /// The [`TypedBindingExpression`] that this is all of.
+    this: Weak<dyn BindingExpressionBase>,
+    property: PropertyHandle,
     target: BindingTarget,
     mode: BindingMode,
     default_priority: BindingPriority,
@@ -502,115 +715,110 @@ struct BindingController {
     /// What the binding hears of its target: the data context, and its own property where it writes to the source. The
     /// tokens of the subscriptions, 0 for none.
     heard: Cell<[u64; 2]>,
+    /// The source, of the type of the property, and the token of the subscription to its changes.
+    source: RefCell<Option<Weak<dyn Any>>>,
+    source_token: Cell<Option<u64>>,
+    held: RefCell<HeldValue>,
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     reload_paused: Cell<bool>,
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     reload_pending: Cell<bool>,
 }
 
-impl BindingController {
-    fn new(mode: BindingMode, default_priority: BindingPriority) -> Self {
+impl TypedBindingCore {
+    #[inline(never)]
+    fn new(
+        this: Weak<dyn BindingExpressionBase>,
+        property: Rc<dyn TypedProperty>,
+        mode: BindingMode,
+        default_priority: BindingPriority,
+    ) -> Self {
+        crate::perf_count!(BindingExpressionsCreated);
         Self {
+            this,
+            property: PropertyHandle::new(property),
+            target: BindingTarget::new(default_priority),
             mode,
             default_priority,
-            target: BindingTarget::new(default_priority),
             is_running: Cell::new(false),
             produce_value: Cell::new(true),
+            should_update_one_time_binding_target: Cell::new(mode == BindingMode::OneTime),
+            heard: Cell::new([0; 2]),
+            source: RefCell::new(None),
+            source_token: Cell::new(None),
+            held: RefCell::new(HeldValue::NONE),
             #[cfg(all(debug_assertions, feature = "hot-reload"))]
             reload_paused: Cell::new(false),
             #[cfg(all(debug_assertions, feature = "hot-reload"))]
             reload_pending: Cell::new(false),
-            heard: Cell::new([0; 2]),
-            should_update_one_time_binding_target: Cell::new(mode == BindingMode::OneTime),
         }
     }
 
-    fn start_core(&self, host: &dyn BindingHost) {
+    /// The handle of this for what it listens with, which finds it without the table of the expression.
+    fn to_weak(&self) -> Weak<Self> {
+        // SAFETY: `this` is the expression that this is in, whose layout is that of this and which ends as this does.
+        unsafe { Weak::from_raw(Weak::into_raw(self.this.clone()).cast()) }
+    }
+
+    #[inline]
+    fn source(&self) -> Option<Rc<dyn Any>> {
+        self.source.borrow().as_ref().and_then(Weak::upgrade)
+    }
+
+    /// Drops the value: whether there was one.
+    fn clear(&self) -> bool {
+        // SAFETY: the held value is the one of `property`, which never changes.
+        unsafe { self.property.clear(&self.held) }
+    }
+
+    #[inline]
+    fn start(&self, produce_value: bool) {
+        if !self.is_running.get() {
+            self.start_stopped(produce_value);
+        }
+    }
+
+    /// Starts a stopped expression. Every read of the value checks that it is running, in place.
+    #[inline(never)]
+    fn start_stopped(&self, produce_value: bool) {
+        self.is_running.set(true);
+        self.produce_value.set(produce_value);
+        self.start_hearing();
+        self.produce_value.set(true);
+    }
+
+    fn start_hearing(&self) {
         let (Some(target), Some(property)) = (self.target.owner(), self.target.property.get()) else { return };
-        let weak = host.weak_host();
-        let handler: Rc<dyn Fn(&crate::FerroPropertyChangedEventArgs<'_>)> = Rc::new(move |e| {
-            if let Some(host) = weak.upgrade() {
-                host.controller().on_target_property_changed(&*host, e);
-            }
-        });
         // Those two alone: what listens to every property has each change of the target told and every inherited value
         // that passes by raised on it.
         let data_context = StyledElement::data_context_property().id();
-        let writes = matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource) && property.id() != data_context;
-        let first = target.add_property_changed_handler_for(data_context, handler.clone());
-        self.heard.set([first, 0]);
-        if writes {
-            self.heard.set([first, target.add_property_changed_handler_for(property.id(), handler)]);
-        }
-        let data_context = target.downcast_ref::<StyledElement>().and_then(|e| e.data_context());
-        host.refresh_source(data_context);
-    }
-
-    #[inline(never)]
-    fn subscribe_inpc(host: &dyn BindingHost, inpc: &dyn INotifyPropertyChanged) -> u64 {
-        let weak = host.weak_host();
-        inpc.property_changed().add(Rc::new(move |name: &str| {
-            if let Some(host) = weak.upgrade() {
-                host.on_source_changed(name);
-            }
-        }))
-    }
-
-    #[inline(never)]
-    fn can_write_to_source(&self) -> bool {
-        #[cfg(all(debug_assertions, feature = "hot-reload"))]
-        if self.reload_paused.get() {
-            return false;
-        }
-        self.target.property.get().is_some() && self.target.owner().is_some()
-    }
-
-    #[inline(never)]
-    fn finish_source_write(&self, host: &dyn BindingHost, had_value: bool, has_value: bool) {
-        if self.produce_value.get() && self.mode != BindingMode::OneWayToSource {
-            // An expression which has no value, and had no value before, must
-            // not notify: doing so would push the target property's default
-            // value, overriding values from styles or property inheritance.
-            // Otherwise always notify, even if the value is unchanged, as the
-            // target may hold an uncommitted value.
-            if had_value || has_value {
-                crate::perf_count!(BindingValuesPublished);
-                #[cfg(all(debug_assertions, feature = "hot-reload"))]
-                if self.reload_paused.get() {
-                    self.reload_pending.set(true);
-                    if self.mode == BindingMode::OneTime {
-                        self.should_update_one_time_binding_target.set(false);
-                    }
-                    return;
+        let this = self.to_weak();
+        let first = target.add_property_changed_handler_for(
+            data_context,
+            Rc::new(move |_: &crate::FerroPropertyChangedEventArgs<'_>| {
+                if let Some(this) = this.upgrade() {
+                    this.data_context_changed();
                 }
-                self.publish_value_now(host);
-            }
-            if self.mode == BindingMode::OneTime {
-                self.should_update_one_time_binding_target.set(false);
-            }
+            }),
+        );
+        self.heard.set([first, 0]);
+        if matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource) && property.id() != data_context {
+            let this = self.to_weak();
+            let second = target.add_property_changed_handler_for(
+                property.id(),
+                Rc::new(move |e: &crate::FerroPropertyChangedEventArgs<'_>| {
+                    if let Some(this) = this.upgrade() {
+                        // Don't write back to the source if this change is the binding
+                        // pushing the source value to the target.
+                        if !this.target.writing_value.get() {
+                            this.write_to_source(None, Some(e));
+                        }
+                    }
+                }),
+            );
+            self.heard.set([first, second]);
         }
-    }
-
-    #[inline(never)]
-    fn publish_value_now(&self, host: &dyn BindingHost) {
-        let sink = self.target.sink.borrow().clone();
-        let (Some(sink), Some(this)) = (sink, host.expression()) else { return };
-        self.target.publish(sink, this);
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn log_data_context_mismatch(&self, name: &str, actual: &str, expected: &str) {
-        self.target.log(name, &format!("Could not convert DataContext of type '{actual}' to '{expected}'."));
-    }
-
-    fn stop_core(&self, host: &dyn BindingHost) {
-        self.stop_hearing();
-        if self.target.owner().is_some() {
-            host.refresh_source(None);
-        } else {
-            host.disconnect_source();
-        }
+        self.update_source(target.downcast_ref::<StyledElement>().and_then(|e| e.data_context()));
     }
 
     fn stop_hearing(&self) {
@@ -624,34 +832,19 @@ impl BindingController {
         }
     }
 
-    fn on_target_property_changed(&self, host: &dyn BindingHost, e: &crate::FerroPropertyChangedEventArgs<'_>) {
-        if e.property().id() == StyledElement::data_context_property().id() {
-            self.data_context_changed(host);
-        } else if self.target.property.get().is_some_and(|p| p.id() == e.property().id()) {
-            // Don't write back to the source if this change is the binding
-            // pushing the source value to the target.
-            if !self.target.writing_value.get()
-                && matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource)
-            {
-                host.write_target_change(e);
-            }
+    fn stop(&self) {
+        self.stop_hearing();
+        if self.target.has_owner() {
+            self.update_source(None);
+        } else {
+            self.disconnect_source();
         }
+        // The expression can be started again if the value store takes this entry up later.
+        self.is_running.set(false);
     }
 
     #[inline(never)]
-    fn data_context_changed(&self, host: &dyn BindingHost) {
-        let data_context =
-            self.target.owner().and_then(|t| t.downcast_ref::<StyledElement>().and_then(|e| e.data_context()));
-        host.refresh_source(data_context);
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn log_get_error(&self, name: &str, error: &BindingError) {
-        self.target.log(name, &format!("Error getting '{}': {}", name, error));
-    }
-
-    fn dispose(&self, host: &dyn BindingHost) {
+    fn dispose(&self) {
         if self.target.sink.borrow().is_none() {
             return;
         }
@@ -659,273 +852,22 @@ impl BindingController {
         // a final value to a value store that is about to clear this entry.
         let sink = self.target.sink.borrow_mut().take();
         let frame = self.target.frame.borrow_mut().take();
-        self.stop_core(host);
-        self.is_running.set(false);
-        let this = host.expression();
-        self.target.complete(sink, this, frame);
+        self.stop();
+        self.target.complete(sink, self.this.upgrade(), frame);
     }
 
-    /// Starts a stopped expression. The check that it is running stays in the expression: every
-    /// read of the value makes it.
     #[inline(never)]
-    fn start_stopped(&self, host: &dyn BindingHost, produce_value: bool) {
-        self.is_running.set(true);
-        self.produce_value.set(produce_value);
-        self.start_core(host);
-        self.produce_value.set(true);
-    }
-}
-
-/// Inline 16-byte / boxed type-erased storage for the cached source property value.
-///
-/// Values `<= 16 B` with alignment `<= 8` (`bool`, `i32`, `f64`, `Color`, `Point`, `Size`,
-/// `Rc<T>`, `Option<f64>`, enums) live inline with zero heap allocation; larger values spill
-/// into a `Box<dyn Any>`.
-#[repr(C, align(8))]
-struct InlineValueBuf([std::mem::MaybeUninit<u8>; 16]);
-
-enum ErasedValuePayload {
-    Empty,
-    Inline(InlineValueBuf),
-    Boxed(Box<dyn Any>),
-}
-
-struct ErasedValueSlot {
-    payload: ErasedValuePayload,
-    drop_fn: fn(&mut ErasedValuePayload),
-}
-
-impl ErasedValueSlot {
-    fn empty(drop_fn: fn(&mut ErasedValuePayload)) -> Self {
-        Self { payload: ErasedValuePayload::Empty, drop_fn }
-    }
-
-    #[inline]
-    fn is_some(&self) -> bool {
-        !matches!(self.payload, ErasedValuePayload::Empty)
-    }
-
-    #[inline]
-    fn clear(&mut self) -> bool {
-        let had = self.is_some();
-        (self.drop_fn)(&mut self.payload);
-        had
-    }
-}
-
-impl Drop for ErasedValueSlot {
-    fn drop(&mut self) {
-        (self.drop_fn)(&mut self.payload);
-    }
-}
-
-#[inline]
-const fn value_fits_inline<TValue>() -> bool {
-    std::mem::size_of::<TValue>() <= 16 && std::mem::align_of::<TValue>() <= 8
-}
-
-#[inline(never)]
-fn drop_erased_payload<TValue: PropertyValue>(payload: &mut ErasedValuePayload) {
-    let old = std::mem::replace(payload, ErasedValuePayload::Empty);
-    if let ErasedValuePayload::Inline(mut buf) = old {
-        // SAFETY: `Inline` is only written by `store_erased_value::<TValue>` with valid
-        // initialized `TValue` bytes at an 8-byte aligned buffer (`align_of::<TValue>() <= 8`).
-        unsafe {
-            std::ptr::drop_in_place(buf.0.as_mut_ptr().cast::<TValue>());
-        }
-    }
-}
-
-fn store_erased_value<TValue: PropertyValue>(slot: &mut ErasedValueSlot, value: Option<TValue>) -> bool {
-    let had = slot.clear();
-    if let Some(value) = value {
-        if value_fits_inline::<TValue>() {
-            let mut buf = InlineValueBuf([std::mem::MaybeUninit::uninit(); 16]);
-            // SAFETY: `value_fits_inline::<TValue>()` guarantees `size_of <= 16` and `align_of <= 8`.
-            unsafe {
-                buf.0.as_mut_ptr().cast::<TValue>().write(value);
-            }
-            slot.payload = ErasedValuePayload::Inline(buf);
-        } else {
-            slot.payload = ErasedValuePayload::Boxed(Box::new(value));
-        }
-    }
-    had
-}
-
-#[inline]
-fn read_erased_value<TValue: PropertyValue>(slot: &ErasedValueSlot) -> Option<&TValue> {
-    match &slot.payload {
-        ErasedValuePayload::Empty => None,
-        ErasedValuePayload::Inline(buf) => {
-            // SAFETY: `Inline` holds a valid `TValue` written by `store_erased_value::<TValue>`.
-            Some(unsafe { &*buf.0.as_ptr().cast::<TValue>() })
-        }
-        ErasedValuePayload::Boxed(boxed) => boxed.downcast_ref::<TValue>(),
-    }
-}
-
-#[inline(never)]
-fn slot_try_get_typed<TValue: PropertyValue>(slot: &ErasedValueSlot, target: &BindingTarget, out: &mut dyn Any) -> bool {
-    if target.casts_value.get() {
-        return false;
-    }
-    match (out.downcast_mut::<Option<TValue>>(), read_erased_value::<TValue>(slot)) {
-        (Some(out), Some(value)) => {
-            *out = Some(value.clone());
-            true
-        }
-        _ => false,
-    }
-}
-
-#[inline(never)]
-fn slot_get_boxed<TValue: PropertyValue>(slot: &ErasedValueSlot, target: &BindingTarget) -> Option<BoxedValue> {
-    let value = read_erased_value::<TValue>(slot).map(BooleanBoxes::box_value)?;
-    match target.property.get() {
-        Some(property) if target.casts_value.get() => ValueTypes::try_cast(&value, property_value_type(property)),
-        _ => Some(value),
-    }
-}
-
-#[inline(never)]
-fn try_get_target_value<TValue: PropertyValue>(target_state: &BindingTarget) -> Option<TValue> {
-    target_state
-        .read_target_value(ValueType::of::<TValue>())
-        .and_then(|value| value.downcast_ref::<TValue>().cloned())
-}
-
-#[inline(never)]
-fn extract_target_change<TValue: PropertyValue>(
-    target_state: &BindingTarget,
-    e: &crate::FerroPropertyChangedEventArgs<'_>,
-) -> Option<TValue> {
-    if !target_state.writeback_uses_change_value(e) {
-        try_get_target_value(target_state)
-    } else if target_state.casts_value.get() {
-        target_state
-            .read_cast_change_value(e, ValueType::of::<TValue>())
-            .and_then(|v| v.downcast_ref::<TValue>().cloned())
-    } else {
-        e.new_value().downcast_ref::<TValue>().cloned()
-    }
-}
-
-/// Static table of raw function pointers bridging the single non-generic
-/// [`ErasedTypedBindingCore`] observer state machine to concrete `(TSource, TValue)` accessors.
-struct TypedBindingVTable {
-    property_name: fn(&dyn Any) -> &str,
-    source_type_name: fn() -> &'static str,
-    value_type: fn() -> ValueType,
-    extract_owner: fn(&BoxedValue) -> Option<Rc<dyn Any>>,
-    as_inpc: for<'a> fn(&dyn Any, &'a dyn Any) -> Option<&'a dyn INotifyPropertyChanged>,
-    read_into_slot: fn(&dyn Any, &Rc<dyn Any>, &mut ErasedValueSlot) -> Result<bool, BindingError>,
-    write_target_to_source:
-        fn(&dyn Any, &Rc<dyn Any>, &BindingTarget, Option<&crate::FerroPropertyChangedEventArgs<'_>>),
-    try_get_typed: fn(&ErasedValueSlot, &BindingTarget, &mut dyn Any) -> bool,
-    get_boxed: fn(&ErasedValueSlot, &BindingTarget) -> Option<BoxedValue>,
-    drop_payload: fn(&mut ErasedValuePayload),
-}
-
-fn vtable_for<TSource: 'static, TValue: PropertyValue>() -> &'static TypedBindingVTable {
-    fn property_name<TSource: 'static, TValue: PropertyValue>(info: &dyn Any) -> &str {
-        ferroui_system::expected!(info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>(), "typed property info").name()
-    }
-    fn as_inpc<'a, TSource: 'static, TValue: PropertyValue>(
-        info: &dyn Any,
-        owner: &'a dyn Any,
-    ) -> Option<&'a dyn INotifyPropertyChanged> {
-        let info = info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>()?;
-        let owner = owner.downcast_ref::<TSource>()?;
-        info.notifier(owner)
-    }
-    fn read_into_slot<TSource: 'static, TValue: PropertyValue>(
-        info: &dyn Any,
-        owner: &Rc<dyn Any>,
-        slot: &mut ErasedValueSlot,
-    ) -> Result<bool, BindingError> {
-        let info = ferroui_system::expected!(info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>(), "typed property info");
-        let owner = Rc::downcast::<TSource>(owner.clone()).expect("typed binding owner");
-        let value = info.try_get_from(&owner)?;
-        Ok(store_erased_value(slot, Some(value)))
-    }
-    fn write_target_to_source<TSource: 'static, TValue: PropertyValue>(
-        info: &dyn Any,
-        owner: &Rc<dyn Any>,
-        target: &BindingTarget,
-        change: Option<&crate::FerroPropertyChangedEventArgs<'_>>,
-    ) {
-        let value = match change {
-            Some(e) => extract_target_change::<TValue>(target, e),
-            None => try_get_target_value::<TValue>(target),
-        };
-        if let Some(value) = value {
-            let info = ferroui_system::expected!(info.downcast_ref::<TypedClrPropertyInfo<TSource, TValue>>(), "typed property info");
-            let owner = Rc::downcast::<TSource>(owner.clone()).expect("typed binding owner");
-            info.set_on(&owner, value);
-        }
-    }
-
-    &TypedBindingVTable {
-        property_name: property_name::<TSource, TValue>,
-        source_type_name: crate::type_names::type_name::<TSource>,
-        value_type: ValueType::of::<TValue>,
-        extract_owner: owner_erased::<TSource>,
-        as_inpc: as_inpc::<TSource, TValue>,
-        read_into_slot: read_into_slot::<TSource, TValue>,
-        write_target_to_source: write_target_to_source::<TSource, TValue>,
-        try_get_typed: slot_try_get_typed::<TValue>,
-        get_boxed: slot_get_boxed::<TValue>,
-        drop_payload: drop_erased_payload::<TValue>,
-    }
-}
-
-/// Non-generic observer state machine shared by every [`TypedBindingExpression<TSource, TValue>`].
-///
-/// Compiled once for the entire crate rather than monomorphized per `(TSource, TValue)` pair.
-struct ErasedTypedBindingCore {
-    property_info: Rc<dyn Any>,
-    vtable: &'static TypedBindingVTable,
-    controller: BindingController,
-    source_weak: RefCell<Option<Weak<dyn Any>>>,
-    source_token: Cell<Option<u64>>,
-    source_value: RefCell<ErasedValueSlot>,
-}
-
-impl ErasedTypedBindingCore {
-    #[inline(never)]
-    fn new(
-        property_info: Rc<dyn Any>,
-        vtable: &'static TypedBindingVTable,
-        mode: BindingMode,
-        default_priority: BindingPriority,
-    ) -> Self {
-        crate::perf_count!(BindingExpressionsCreated);
-        Self {
-            property_info,
-            vtable,
-            controller: BindingController::new(mode, default_priority),
-            source_weak: RefCell::new(None),
-            source_token: Cell::new(None),
-            source_value: RefCell::new(ErasedValueSlot::empty(vtable.drop_payload)),
-        }
-    }
-
-    #[inline]
-    fn name(&self) -> &str {
-        (self.vtable.property_name)(&*self.property_info)
-    }
-
-    #[inline]
-    fn source_upgrade(&self) -> Option<Rc<dyn Any>> {
-        self.source_weak.borrow().as_ref().and_then(Weak::upgrade)
+    fn data_context_changed(&self) {
+        let target = self.target.owner();
+        self.update_source(target.and_then(|t| t.downcast_ref::<StyledElement>().and_then(|e| e.data_context())));
     }
 
     #[inline(never)]
     fn disconnect_source(&self) {
         if let Some(token) = self.source_token.take() {
-            if let Some(old) = self.source_upgrade() {
-                if let Some(inpc) = (self.vtable.as_inpc)(&*self.property_info, &*old) {
+            if let Some(old) = self.source() {
+                // SAFETY: `replace_source` keeps what the property gave.
+                if let Some(inpc) = unsafe { self.property.notifier_of(&old) } {
                     inpc.property_changed().remove(token);
                 }
             }
@@ -933,117 +875,167 @@ impl ErasedTypedBindingCore {
     }
 
     #[inline(never)]
-    fn replace_source(&self, host: &dyn BindingHost, data_context: Option<&BoxedValue>) -> Option<Rc<dyn Any>> {
-        let source = data_context.and_then(self.vtable.extract_owner);
+    fn replace_source(&self, data_context: Option<&BoxedValue>) -> Option<Rc<dyn Any>> {
+        let source = data_context.and_then(|data_context| self.property.source_of(data_context));
         if let (Some(d), None) = (data_context, &source) {
-            self.controller
-                .log_data_context_mismatch(self.name(), d.type_name(), (self.vtable.source_type_name)());
+            self.log_data_context_mismatch(d.type_name());
         }
 
         self.disconnect_source();
-        self.source_weak.replace(source.as_ref().map(Rc::downgrade));
-        self.controller.should_update_one_time_binding_target.set(true);
+        self.source.replace(source.as_ref().map(Rc::downgrade));
+        self.should_update_one_time_binding_target.set(true);
 
-        if let Some(source) = &source {
-            if let Some(inpc) = (self.vtable.as_inpc)(&*self.property_info, &**source) {
-                self.source_token.set(Some(BindingController::subscribe_inpc(host, inpc)));
-            }
+        // SAFETY: the property gave the source.
+        if let Some(inpc) = source.as_ref().and_then(|source| unsafe { self.property.notifier_of(source) }) {
+            let this = self.to_weak();
+            self.source_token.set(Some(inpc.property_changed().add(Rc::new(move |name: &str| {
+                if let Some(this) = this.upgrade() {
+                    this.on_source_changed(name);
+                }
+            }))));
         }
 
         source
     }
 
     #[inline(never)]
-    fn update_source(&self, host: &dyn BindingHost, data_context: Option<BoxedValue>) {
-        let source = self.replace_source(host, data_context.as_ref());
-        if self.controller.mode == BindingMode::OneWayToSource {
-            self.write_target_to_source(source.as_ref(), None);
+    fn update_source(&self, data_context: Option<BoxedValue>) {
+        let source = self.replace_source(data_context.as_ref());
+        if self.mode == BindingMode::OneWayToSource {
+            self.write_to_source(source.as_ref(), None);
         } else {
-            self.write_source_value_to_target(host, source.as_ref());
+            self.read_from_source(source.as_ref());
         }
     }
 
+    #[inline]
+    fn on_source_changed(&self, name: &str) {
+        // An empty name means "all properties changed".
+        if name.is_empty() || name == self.property.name() {
+            let source = self.source();
+            if source.is_some() {
+                self.read_from_source(source.as_ref());
+            }
+        }
+    }
+
+    /// Writes the value of `change`, or that of the target, to `source`, or the one the binding has. A target that is gone
+    /// has no value.
     #[inline(never)]
-    fn write_target_to_source(
-        &self,
-        source: Option<&Rc<dyn Any>>,
-        change: Option<&crate::FerroPropertyChangedEventArgs<'_>>,
-    ) {
-        if !self.controller.can_write_to_source() {
+    fn write_to_source(&self, source: Option<&Rc<dyn Any>>, change: Option<&crate::FerroPropertyChangedEventArgs<'_>>) {
+        #[cfg(all(debug_assertions, feature = "hot-reload"))]
+        if self.reload_paused.get() {
             return;
         }
-        let owned;
-        let source = match source {
-            Some(s) => s,
-            None => {
-                owned = self.source_upgrade();
-                match owned.as_ref() {
-                    Some(s) => s,
-                    None => return,
-                }
-            }
-        };
-        (self.vtable.write_target_to_source)(&*self.property_info, source, &self.controller.target, change);
+        let own = if source.is_none() { self.source() } else { None };
+        if let Some(source) = source.or(own.as_ref()) {
+            // SAFETY: `replace_source` keeps what the property gave, and gives it on.
+            unsafe { self.property.write(source, &self.target, change) };
+        }
     }
 
     #[inline(never)]
-    fn write_source_value_to_target(&self, host: &dyn BindingHost, source: Option<&Rc<dyn Any>>) {
-        let controller = &self.controller;
-        if controller.mode == BindingMode::OneTime && !controller.should_update_one_time_binding_target.get() {
+    fn read_from_source(&self, source: Option<&Rc<dyn Any>>) {
+        if self.mode == BindingMode::OneTime && !self.should_update_one_time_binding_target.get() {
             return;
         }
         let (had_value, has_value) = match source {
-            None => (self.source_value.borrow_mut().clear(), false),
-            Some(source) => {
-                let mut slot = self.source_value.borrow_mut();
-                match (self.vtable.read_into_slot)(&*self.property_info, source, &mut slot) {
-                    Ok(had) => (had, true),
-                    Err(error) => {
-                        let had = slot.clear();
-                        drop(slot);
-                        controller.log_get_error(self.name(), &error);
-                        (had, false)
-                    }
+            None => (self.clear(), false),
+            // SAFETY: `replace_source` keeps what the property gave, and the held value is that of the property.
+            Some(source) => match unsafe { self.property.read(source, &self.held) } {
+                Ok(had_value) => (had_value, true),
+                Err(error) => {
+                    // Getter failures must not escape into the source's
+                    // change notification: the error is logged and the value
+                    // cleared, as the untyped binding path does.
+                    self.log_get_error(&error);
+                    (self.clear(), false)
                 }
-            }
+            },
         };
-        controller.finish_source_write(host, had_value, has_value);
-    }
-
-    #[inline(never)]
-    fn on_source_changed(&self, host: &dyn BindingHost, name: &str) {
-        if name.is_empty() || name == self.name() {
-            let source = self.source_upgrade();
-            if source.is_some() {
-                self.write_source_value_to_target(host, source.as_ref());
-            }
+        if !self.produce_value.get() || self.mode == BindingMode::OneWayToSource {
+            return;
+        }
+        // An expression which has no value, and had no value before, must
+        // not notify: doing so would push the target property's default
+        // value, overriding values from styles or property inheritance.
+        // Otherwise always notify, even if the value is unchanged, as the
+        // target may hold an uncommitted value.
+        if had_value || has_value {
+            crate::perf_count!(BindingValuesPublished);
+            self.publish();
+        }
+        if self.mode == BindingMode::OneTime {
+            self.should_update_one_time_binding_target.set(false);
         }
     }
 
+    fn publish(&self) {
+        #[cfg(all(debug_assertions, feature = "hot-reload"))]
+        if self.reload_paused.get() {
+            self.reload_pending.set(true);
+            return;
+        }
+        self.tell_sink();
+    }
+
+    /// Tells the sink that the value changed.
+    #[inline]
+    fn tell_sink(&self) {
+        struct Restore<'a>(&'a Cell<bool>, bool);
+        impl Drop for Restore<'_> {
+            fn drop(&mut self) {
+                self.0.set(self.1);
+            }
+        }
+        let sink = self.target.sink.borrow().as_ref().and_then(SinkRef::upgrade);
+        let (Some(sink), Some(this)) = (sink, self.this.upgrade()) else { return };
+        let writing_value = &self.target.writing_value;
+        let _restore = Restore(writing_value, writing_value.replace(true));
+        sink.on_changed(&this, true, false);
+    }
+
+    #[cold]
     #[inline(never)]
-    fn has_value(&self, host: &dyn BindingHost) -> bool {
-        self.start(host, false);
-        self.source_value.borrow().is_some()
+    fn log_data_context_mismatch(&self, actual: &str) {
+        let expected = self.property.source_type_name();
+        self.target.log(
+            self.property.name(),
+            &format!("Could not convert DataContext of type '{actual}' to '{expected}'."),
+        );
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn log_get_error(&self, error: &BindingError) {
+        let name = self.property.name();
+        self.target.log(name, &format!("Error getting '{name}': {error}"));
     }
 
     #[inline(never)]
-    fn try_get_value(&self, host: &dyn BindingHost, out: &mut dyn Any) -> bool {
-        self.start(host, false);
-        let slot = self.source_value.borrow();
-        (self.vtable.try_get_typed)(&slot, &self.controller.target, out)
+    fn has_value(&self) -> bool {
+        self.start(false);
+        self.held.borrow().is_some
     }
 
     #[inline(never)]
-    fn get_value_boxed(&self, host: &dyn BindingHost) -> Option<BoxedValue> {
-        self.start(host, false);
-        let slot = self.source_value.borrow();
-        (self.vtable.get_boxed)(&slot, &self.controller.target)
+    fn try_get_value(&self, out: &mut dyn Any) -> bool {
+        self.start(false);
+        // A value that has to be cast to the type of the target property is
+        // read through `get_value_boxed`.
+        // SAFETY: the held value is the one of `property`, which never changes; here and below.
+        !self.target.casts_value.get() && unsafe { self.property.give(&self.held, out) }
     }
 
     #[inline(never)]
-    fn unsubscribe(&self, host: &dyn BindingHost) {
-        self.controller.stop_core(host);
-        self.controller.is_running.set(false);
+    fn get_value_boxed(&self) -> Option<BoxedValue> {
+        self.start(false);
+        let value = unsafe { self.property.boxed(&self.held) }?;
+        match self.target.property.get() {
+            // The store requires a value of exactly the target property type.
+            Some(property) if self.target.casts_value.get() => ValueTypes::try_cast(&value, property_value_type(property)),
+            _ => Some(value),
+        }
     }
 
     #[inline(never)]
@@ -1055,20 +1047,13 @@ impl ErasedTypedBindingCore {
         target_property: &'static FerroProperty,
         priority: BindingPriority,
     ) {
-        self.controller.target.attach((self.vtable.value_type)(), sink, frame, target, target_property, priority);
-    }
-
-    #[inline]
-    fn start(&self, host: &dyn BindingHost, produce_value: bool) {
-        if !self.controller.is_running.get() {
-            self.controller.start_stopped(host, produce_value);
-        }
+        self.target.attach(self.property.value_type(), sink, frame, target, target_property, priority);
     }
 
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     #[inline(never)]
-    fn resume_after_reload(&self, host: &dyn BindingHost) {
-        if !self.controller.reload_paused.get() {
+    fn resume_after_reload(&self) {
+        if !self.reload_paused.get() {
             return;
         }
         struct Resume<'a>(&'a Cell<bool>);
@@ -1077,17 +1062,18 @@ impl ErasedTypedBindingCore {
                 self.0.set(false);
             }
         }
-        let _resume = Resume(&self.controller.reload_paused);
-        while self.controller.reload_pending.replace(false) {
-            self.controller.publish_value_now(host);
+        let _resume = Resume(&self.reload_paused);
+        while self.reload_pending.replace(false) {
+            self.tell_sink();
         }
     }
 }
 
-impl Drop for ErasedTypedBindingCore {
+impl Drop for TypedBindingCore {
     fn drop(&mut self) {
         self.disconnect_source();
-        self.controller.stop_hearing();
+        self.stop_hearing();
+        self.clear();
     }
 }
 
@@ -1098,12 +1084,11 @@ impl Drop for ErasedTypedBindingCore {
 /// per update; otherwise the value is cast to the type of the target property
 /// (see [`ValueTypes::is_assignable`]).
 ///
-/// Internally delegates all observer state-machine logic to a single non-generic
-/// [`ErasedTypedBindingCore`] parameterized by raw function pointers to eliminate
-/// per-`(TSource, TValue)` monomorphization bloat.
+/// All that it does is in one type that is compiled once ([`TypedBindingCore`]); a pair of types adds the functions of its
+/// property that know them, and the table of this type.
+#[repr(transparent)]
 pub struct TypedBindingExpression<TSource: PartialEq + 'static, TValue: PropertyValue> {
-    this: Weak<Self>,
-    core: ErasedTypedBindingCore,
+    core: TypedBindingCore,
     _marker: std::marker::PhantomData<fn(TSource) -> TValue>,
 }
 
@@ -1113,71 +1098,39 @@ impl<TSource: PartialEq + 'static, TValue: PropertyValue> TypedBindingExpression
         mode: BindingMode,
         default_priority: BindingPriority,
     ) -> Rc<Self> {
-        let vtable = vtable_for::<TSource, TValue>();
         Rc::new_cyclic(|this: &Weak<Self>| Self {
-            this: this.clone(),
-            core: ErasedTypedBindingCore::new(property_info, vtable, mode, default_priority),
+            core: TypedBindingCore::new(this.clone(), property_info, mode, default_priority),
             _marker: std::marker::PhantomData,
         })
     }
 
     /// A description of the binding expression.
     pub fn description(&self) -> &str {
-        self.core.name()
-    }
-}
-
-impl<TSource: PartialEq + 'static, TValue: PropertyValue> BindingHost for TypedBindingExpression<TSource, TValue> {
-    fn controller(&self) -> &BindingController {
-        &self.core.controller
-    }
-
-    fn weak_host(&self) -> Weak<dyn BindingHost> {
-        self.this.clone()
-    }
-
-    fn expression(&self) -> Option<Rc<dyn BindingExpressionBase>> {
-        self.this.upgrade().map(|this| this as Rc<dyn BindingExpressionBase>)
-    }
-
-    fn refresh_source(&self, data_context: Option<BoxedValue>) {
-        self.core.update_source(self, data_context);
-    }
-
-    fn disconnect_source(&self) {
-        self.core.disconnect_source();
-    }
-
-    fn on_source_changed(&self, name: &str) {
-        self.core.on_source_changed(self, name);
-    }
-
-    fn write_target_change(&self, e: &crate::FerroPropertyChangedEventArgs<'_>) {
-        self.core.write_target_to_source(None, Some(e));
+        self.core.property.name()
     }
 }
 
 impl<TSource: PartialEq + 'static, TValue: PropertyValue> IDisposable for TypedBindingExpression<TSource, TValue> {
     fn dispose(&self) {
-        self.core.controller.dispose(self);
+        self.core.dispose();
     }
 }
 
 impl<TSource: PartialEq + 'static, TValue: PropertyValue> IValueEntry for TypedBindingExpression<TSource, TValue> {
     fn property(&self) -> &'static FerroProperty {
-        self.core.controller.target.property.get().expect("The binding expression is not attached.")
+        self.core.target.property.get().expect("The binding expression is not attached.")
     }
 
     fn has_value(&self) -> bool {
-        self.core.has_value(self)
+        self.core.has_value()
     }
 
     fn try_get_value(&self, out: &mut dyn Any) -> bool {
-        self.core.try_get_value(self, out)
+        self.core.try_get_value(out)
     }
 
     fn get_value_boxed(&self) -> Option<BoxedValue> {
-        self.core.get_value_boxed(self)
+        self.core.get_value_boxed()
     }
 
     fn get_data_validation_state(&self) -> Option<(BindingValueType, Option<BindingError>)> {
@@ -1187,7 +1140,7 @@ impl<TSource: PartialEq + 'static, TValue: PropertyValue> IValueEntry for TypedB
     }
 
     fn unsubscribe(&self) {
-        self.core.unsubscribe(self);
+        self.core.stop();
     }
 
     fn as_binding_expression(self: Rc<Self>) -> Option<Rc<dyn BindingExpressionBase>> {
@@ -1200,15 +1153,15 @@ impl<TSource: PartialEq + 'static, TValue: PropertyValue> BindingExpressionBase
     for TypedBindingExpression<TSource, TValue>
 {
     fn priority(&self) -> BindingPriority {
-        self.core.controller.target.priority.get()
+        self.core.target.priority.get()
     }
 
     fn target_property(&self) -> Option<&'static FerroProperty> {
-        self.core.controller.target.property.get()
+        self.core.target.property.get()
     }
 
     fn default_priority(&self) -> BindingPriority {
-        self.core.controller.default_priority
+        self.core.default_priority
     }
 
     fn is_data_validation_enabled(&self) -> bool {
@@ -1217,17 +1170,17 @@ impl<TSource: PartialEq + 'static, TValue: PropertyValue> BindingExpressionBase
 
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     fn can_pause_for_reload(&self) -> bool {
-        matches!(self.core.controller.mode, BindingMode::OneWay | BindingMode::TwoWay)
+        matches!(self.core.mode, BindingMode::OneWay | BindingMode::TwoWay)
     }
 
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     fn pause_for_reload(&self) -> bool {
-        self.can_pause_for_reload() && !self.core.controller.reload_paused.replace(true)
+        self.can_pause_for_reload() && !self.core.reload_paused.replace(true)
     }
 
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
     fn resume_after_reload(&self) {
-        self.core.resume_after_reload(self);
+        self.core.resume_after_reload();
     }
 
     fn attach(
@@ -1243,10 +1196,84 @@ impl<TSource: PartialEq + 'static, TValue: PropertyValue> BindingExpressionBase
 
     #[inline]
     fn start(&self, produce_value: bool) {
-        self.core.start(self, produce_value);
+        self.core.start(produce_value);
     }
 
     fn as_any(&self) -> &dyn Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Counts how often it is dropped, with as many words beside it as are asked for.
+    struct Counted<const WORDS: usize>(Rc<Cell<u32>>, [u64; WORDS]);
+
+    impl<const WORDS: usize> Drop for Counted<WORDS> {
+        fn drop(&mut self) {
+            self.0.set(self.0.get() + 1);
+        }
+    }
+
+    /// Where the value held is, and whether that is in the place itself.
+    fn place_of<TValue>(held: &HeldValue) -> (*const TValue, bool) {
+        // SAFETY: the tests hold one type.
+        let value = std::ptr::from_ref(unsafe { held.get::<TValue>() }.expect("a value is held"));
+        (value, held.place.as_ptr_range().contains(&value.cast()))
+    }
+
+    fn a_value_goes_in_and_out<const WORDS: usize>(in_place: bool) {
+        let dropped = Rc::new(Cell::new(0));
+        let value = |mark: u64| Counted::<WORDS>(dropped.clone(), [mark; WORDS]);
+        let mut held = HeldValue::NONE;
+        // SAFETY: one type is held.
+        unsafe {
+            assert!(held.get::<Counted<WORDS>>().is_none());
+            assert!(held.replace::<Counted<WORDS>>(None).is_none());
+            assert!(held.replace(Some(value(1))).is_none());
+            let first = place_of::<Counted<WORDS>>(&held);
+            assert_eq!(first.1, in_place);
+            // The value after it takes its place, or its box, and gives it back whole.
+            let before = held.replace(Some(value(2))).expect("the first value");
+            assert_eq!((before.1, dropped.get()), ([1; WORDS], 0));
+            assert_eq!(place_of::<Counted<WORDS>>(&held), first);
+            drop(before);
+            assert_eq!(held.get::<Counted<WORDS>>().map(|value| value.1), Some([2; WORDS]));
+            let last = held.replace::<Counted<WORDS>>(None).expect("the second value");
+            assert_eq!((last.1, dropped.get()), ([2; WORDS], 1));
+            assert!(held.get::<Counted<WORDS>>().is_none() && held.replace::<Counted<WORDS>>(None).is_none());
+            drop(last);
+        }
+        assert_eq!((dropped.get(), Rc::strong_count(&dropped)), (2, 1));
+    }
+
+    #[test]
+    fn a_held_value_is_in_place_or_in_one_box() {
+        a_value_goes_in_and_out::<0>(true);
+        a_value_goes_in_and_out::<2>(true);
+        a_value_goes_in_and_out::<3>(false);
+        a_value_goes_in_and_out::<20>(false);
+    }
+
+    /// The values most bindings hold need no box; one that lies on more than eight bytes has no place here, whatever its
+    /// size is.
+    #[test]
+    fn numbers_strings_and_handles_have_room() {
+        assert!(HeldValue::has_room::<bool>() && HeldValue::has_room::<Option<f64>>());
+        assert!(HeldValue::has_room::<String>() && HeldValue::has_room::<Option<String>>());
+        assert!(HeldValue::has_room::<Option<BoxedValue>>() && HeldValue::has_room::<()>());
+        assert!(!HeldValue::has_room::<[f64; 4]>());
+        #[repr(align(16))]
+        struct Wide(#[allow(dead_code)] u8);
+        assert!(!HeldValue::has_room::<Wide>());
+        let mut held = HeldValue::NONE;
+        // SAFETY: one type is held.
+        unsafe {
+            held.replace(Some(Wide(7)));
+            assert!(held.get::<Wide>().is_some_and(|value| value.0 == 7 && std::ptr::from_ref(value).is_aligned()));
+            held.replace::<Wide>(None);
+        }
     }
 }
