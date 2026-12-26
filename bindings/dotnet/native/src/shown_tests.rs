@@ -1307,7 +1307,7 @@ fn two_properties_are_heard_as_one(calls: &ManagedCallbacks) {
         (of_net, told, shows)
     };
     let mut heard = 0;
-    let differ: Vec<_> = (1..=1000).map(|seed| (seed, run(seed, false), run(seed, true))).inspect(|(_, is, _)| heard += is.1.iter().filter(|one| one.0 >= 100).count()).filter(|(_, is, apart)| is != apart).collect();
+    let differ: Vec<_> = crate::tests::programs(1000).map(|seed| (seed, run(seed as u32, false), run(seed as u32, true))).inspect(|(_, is, _)| heard += is.1.iter().filter(|one| one.0 >= 100).count()).filter(|(_, is, apart)| is != apart).collect();
     let numbers: Vec<_> = differ.iter().map(|(seed, ..)| seed).collect();
     if let Some((seed, is, apart)) = differ.first() {
         assert_eq!(is, apart, "{seed} of {numbers:?}");
