@@ -105,8 +105,11 @@ const moduleScript = ["control-catalog-browser.js", "control_catalog_browser.js"
 const progpu = !vello && !skiaRequested
     && moduleScript !== undefined
     && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript, "utf8"));
+const progpuWebGl2Fallback = progpu && /&backend=webgl2(&|$)/i.test(always);
 const DEFAULT_MODE = progpu ? "WebGPU" : "WebGL2";
-const RENDER_MODES = progpu ? [["WebGPU", "webgpu"]] : [["WebGL2", "webgl2"], ["Software2D", "2d"]];
+const RENDER_MODES = progpu
+    ? [["WebGPU", progpuWebGl2Fallback ? "webgl2" : "webgpu"]]
+    : [["WebGL2", "webgl2"], ["Software2D", "2d"]];
 
 // A site built with threads has the script that isolates its page.
 const threaded = fs.existsSync(path.join(site, "ferroui-threads.js"));
