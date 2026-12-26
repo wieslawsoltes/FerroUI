@@ -617,15 +617,15 @@ pub(crate) struct KnownQuiet {
 }
 
 impl KnownQuiet {
-    /// Which of the changes nobody hears on `object`, whose class is `class`, but for the properties that are heard on the object itself: `None` for
-    /// none of them.
+    /// Which of the changes nobody hears on the element `object`, whose class is `class`, but for the properties that are heard on the element itself:
+    /// `None` for none of them.
     pub fn on(&self, object: &FerroObject, class: &'static TypeInfo, changes: &[Change]) -> Option<(Rc<Quiet>, Marks)> {
         let hooks = HOOKS.with(Cell::get)?;
         let (number, heard) = (hooks.hearer)(object)?;
         let of = (number, HEARING.load(Ordering::Relaxed));
         let known = self.known.borrow().as_ref().filter(|known| known.of == of).cloned();
         let quiet = known.unwrap_or_else(|| self.find(hooks, of, class, changes));
-        (quiet.marks.low != 0).then(|| (quiet, heard.and(watched_by(object))))
+        (quiet.marks.low != 0).then(|| (quiet, heard.and(watched_by_element(object))))
     }
 
     #[cold]
@@ -747,9 +747,16 @@ pub(crate) fn look() {
 /// The properties whose changes the object itself hears at once: those its listeners were added for (all of them with a listener for every property),
 /// those a change of which starts a transition, and all of a brush, a pen or a transform that is used ([`crate::media::used`]).
 pub fn watched_by(object: &FerroObject) -> Marks {
-    if crate::media::used::is_used(object) {
+    // No element is one of the three, and the class says in one look that it is one.
+    if !object.is::<StyledElement>() && crate::media::used::is_used(object) {
         return Marks::ALL;
     }
+    watched_by_element(object)
+}
+
+/// [`watched_by`] for an element, which is no brush, no pen and no transform.
+fn watched_by_element(object: &FerroObject) -> Marks {
+    debug_assert!(object.is::<StyledElement>() || !crate::media::used::is_used(object));
     let listened = watched_when_made(object);
     object.downcast_ref::<crate::animation::Animatable>().map_or(listened, |animatable| listened.and(animatable.transition_marks()))
 }

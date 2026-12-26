@@ -6,8 +6,17 @@ use crate::media::{Brush, Pen, Transform};
 use crate::type_system::InheritedReaction;
 use crate::{FerroObject, FerroProperty};
 
-/// Whether the change handlers of an object of one of these classes do something with a change.
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How often an object was asked whether it is used.
+    pub(crate) static ASKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Whether the change handlers of an object of one of these classes do something with a change. The three are looked for in the bases of its class, one
+/// after the other: who has an element does not ask.
 pub(crate) fn is_used(object: &FerroObject) -> bool {
+    #[cfg(test)]
+    ASKED.set(ASKED.get() + 1);
     if let Some(brush) = object.downcast_ref::<Brush>() {
         return brush.is_used();
     }
