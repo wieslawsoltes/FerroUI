@@ -134,16 +134,11 @@ namespace Avalonia.Threading
         internal bool HasShutdownFinished => _hasShutdownFinished;
         internal FerroJobQueue _queue = null!;
 
-#pragma warning disable CA2255 // the dispatcher has to hear of FerroUI before an application calls anything
-        [ModuleInitializer]
-        internal static void Listen() => FerroNative.WhenStarted(UseFerro);
-#pragma warning restore CA2255
-
         /// <summary>Gives FerroUI, on each thread it gets, what the program has turned out to need (<see cref="Media.Fonts.FontAssets"/>).</summary>
         internal static Action? Given;
 
         /// <summary>FerroUI runs on this thread: the dispatcher of the thread is its, and no other thread is the UI thread.</summary>
-        private static void UseFerro()
+        internal static void UseFerro()
         {
             if (!FerroNative.IsUiThread) return;
             Given?.Invoke();

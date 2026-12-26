@@ -177,12 +177,13 @@ namespace Avalonia
     internal static unsafe class ElementReceivers
     {
 #pragma warning disable CA2255 // FerroUI gets them before the first object
-        /// <summary>FerroUI is asked for the type of a class before that class has an object, where a property gets its place in a static constructor: it has to be known by then whether the class is one of this package.</summary>
+        /// <summary>FerroUI is asked for the type of a class before that class has an object, where a property gets its place in a static constructor: it has to be known by then whether the class is one of this package. The dispatcher hears of FerroUI before an application calls anything.</summary>
         [ModuleInitializer]
         internal static void Give()
         {
             FerroClasses.IsOwn = OwnAssemblies.Contains;
             Elements = &Fill;
+            FerroNative.WhenStarted(Threading.Dispatcher.UseFerro);
         }
 #pragma warning restore CA2255
 

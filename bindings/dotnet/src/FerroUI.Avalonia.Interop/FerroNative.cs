@@ -80,18 +80,16 @@ public static unsafe partial class FerroNative
     [ModuleInitializer]
     internal static void Resolve()
     {
-        if (!FerroAbi.IsLinked) NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, static (name, assembly, search) =>
-        {
-            if (name != LibraryName) return 0;
-            if (s_library == 0 && s_ahead?.IsAlive == true)
-            {
-                Interlocked.Exchange(ref s_meanwhile, null)?.Invoke();
-                s_ahead.Join();
-            }
-            return s_library != 0 ? s_library : s_library = Find(assembly, search);
-        });
+        if (!FerroAbi.IsLinked) NativeLibrary.SetDllImportResolver(typeof(FerroNative).Assembly, Resolved);
     }
 #pragma warning restore CA2255
+
+    private static nint Resolved(string name, Assembly assembly, DllImportSearchPath? search)
+    {
+        if (name != LibraryName) return 0;
+        if (s_library == 0 && s_ahead?.IsAlive == true) { Interlocked.Exchange(ref s_meanwhile, null)?.Invoke(); s_ahead.Join(); }
+        return s_library != 0 ? s_library : s_library = Find(assembly, search);
+    }
 
     private static Thread? s_ahead;
     private static Action? s_meanwhile;
