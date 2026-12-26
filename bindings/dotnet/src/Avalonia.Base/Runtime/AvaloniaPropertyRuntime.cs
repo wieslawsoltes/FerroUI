@@ -373,9 +373,8 @@ namespace Avalonia
 
         internal override void ValueInherited(AvaloniaObject from, Heirs* heirs)
         {
-            var (old, value, version) = (from.FromTold(this, &heirs->Before), from.FromTold(this, &heirs->Now), heirs->Version);
             // Two values are compared once. A default is that of each class.
-            bool areGiven = heirs->Before.Number != 0 && heirs->Now.Number != 0;
+            var (old, value, version, areGiven) = (from.FromTold(this, &heirs->Before), from.FromTold(this, &heirs->Now), heirs->Version, heirs->Before.Number != 0 && heirs->Now.Number != 0);
             if (areGiven && EqualityComparer<TValue>.Default.Equals(old, value)) heirs->Told = heirs->Count;
             while (heirs->Told < heirs->Count && heirs->Version == version)
                 if (FerroElementBridge.ObjectOf(heirs->Records[heirs->Told++]->Data) is AvaloniaObject target)
