@@ -3,6 +3,7 @@
 #pragma warning disable
 using System;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 
 namespace Avalonia.Dialogs
@@ -18,6 +19,12 @@ namespace Avalonia.Dialogs
         {
             Markup.Xaml.OwnMarkup.Load(null, this);
             DataContext = this;
+        }
+
+        private async void Button_OnClick(object sender, RoutedEventArgs e)
+        {
+            var url = new Uri("https://www.avaloniaui.net/");
+            await Launcher.LaunchUriAsync(url);
         }
     }
 }

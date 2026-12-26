@@ -159,6 +159,9 @@ pub struct ManagedCallbacks {
     /// (2), which values begins with; the new one is 32 bytes after it, for a direct property where they say
     /// so (32).
     pub value_changed: unsafe extern "C" fn(*mut c_void, property: i32, priority: i32, flags: i32, values: *const c_void),
+    /// The value of an object went to those below it that inherit it, which hear it now, one after another
+    /// (`Heirs` in `heirs.rs`).
+    pub value_inherited: unsafe extern "C" fn(*mut c_void, property: i32, heirs: *const c_void),
     /// What .NET coerces a value of a property to: whether it replaced the value.
     pub coerce: unsafe extern "C" fn(*mut c_void, property: i32, value: *const c_void) -> bool,
     /// Something happened to a selection (`managed_selection`): the first and the last index of each range
@@ -265,6 +268,7 @@ impl ManagedCallbacks {
         unsafe extern "C" fn tree(_: *mut c_void, _: i32, _: *const c_void, _: *const c_void, _: *const c_void) {}
         unsafe extern "C" fn children_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: i32) {}
         unsafe extern "C" fn value_changed(_: *mut c_void, _: i32, _: i32, _: i32, _: *const c_void) {}
+        unsafe extern "C" fn value_inherited(_: *mut c_void, _: i32, _: *const c_void) {}
         unsafe extern "C" fn coerce(_: *mut c_void, _: i32, _: *const c_void) -> bool {
             false
         }
@@ -326,6 +330,7 @@ impl ManagedCallbacks {
             tree,
             children_changed,
             value_changed,
+            value_inherited,
             coerce,
             selection_changed,
             by_event,
@@ -343,6 +348,6 @@ impl ManagedCallbacks {
 }
 
 /// A number for what both sides know of each other's memory and calls, without `shared.rs`.
-pub const LAYOUT: u64 = 11344841042408763688;
+pub const LAYOUT: u64 = 15344129730983272180;
 /// The version of the packages this is of, for the message where the other side is of another one.
 pub const VERSION: &std::ffi::CStr = c"12.2.1-ferroui.1";

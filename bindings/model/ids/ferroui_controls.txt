@@ -6875,3 +6875,4 @@
 6874	struct ferroui_controls::templates::ContentOwner
 6875	constructor ferroui_controls::templates::ContentOnDemand::new
 6876	method ferroui_controls::templates::ContentOnDemand::is_waiting
+6877	trait_method ferroui_controls::documents::IInlineHost::invalidate_styles

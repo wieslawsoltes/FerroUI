@@ -61586,7 +61586,7 @@
     {
       "id": "base.styles.a_way_is_noted_for_the_classes_asked_for",
       "file": "src/FerroUI.Base/styling/engine/set.rs",
-      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\)[\\s\\S]*?turns\\.push\\(Turn \\{ by, to: to\\.0, edge \\}\\);",
+      "pattern": "!std::ptr::eq\\(self\\.set, to\\.set\\)[\\s\\S]*?push_one\\(&mut turns, Turn \\{ by, to: to\\.0, edge \\}\\);",
       "law": "FerroLean.Src.FerroUIBase.StyleWays.a_known_way_leads_where_the_classes_do"
     },
     {
@@ -64279,7 +64279,7 @@
     {
       "id": "src.ferro_ui_base.style_turns_resource_look_up",
       "file": "src/FerroUI.Base/property_store/resource_entry.rs",
-      "pattern": "if !resources \\{\\s*if self\\.stays_found\\(\\) \\{\\s*return;",
+      "pattern": "if !resources \\{\\s*if self\\.stays_found\\(\\) \\{\\s*return false;",
       "law": "FerroLean.Src.FerroUIBase.StyleTurns.an_entry_looks_up_when_the_expression_does"
     },
     {

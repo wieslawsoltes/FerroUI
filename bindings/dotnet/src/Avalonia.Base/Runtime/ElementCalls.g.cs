@@ -139,6 +139,9 @@ namespace Avalonia
             else FerroNative.Check(status);
         }
 
+        /// <summary>The value of an object went to those below it that inherit it, which hear it now, one after another (<c>Heirs</c> in <c>heirs.rs</c>).</summary>
+        internal void ElementValueInherited(int property, nint heirs) => AvaloniaProperty.OfNumber(property).ValueInherited(this, (Heirs*)heirs);
+
         /// <summary>What .NET coerces a value of a property to: whether it replaced the value.</summary>
         internal bool ElementCoerce(int property, nint value) => AvaloniaProperty.OfNumber(property).Coerce(this, value);
 
@@ -222,6 +225,7 @@ namespace Avalonia
             calls->Tree = &OnTree;
             calls->ChildrenChanged = &OnChildrenChanged;
             calls->ValueChanged = &OnValueChanged;
+            calls->ValueInherited = &OnValueInherited;
             calls->Coerce = &OnCoerce;
             calls->SelectionChanged = &OnSelectionChanged;
             calls->ByEvent = &OnByEvent;
@@ -492,6 +496,13 @@ namespace Avalonia
         private static void OnValueChanged(void* data, int property, int priority, int flags, void* values)
         {
             try { Of(data)?.ElementValueChanged(property, priority, flags, (nint)values); }
+            catch (Exception e) { Failed(e); }
+        }
+
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void OnValueInherited(void* data, int property, void* heirs)
+        {
+            try { Of(data)?.ElementValueInherited(property, (nint)heirs); }
             catch (Exception e) { Failed(e); }
         }
 

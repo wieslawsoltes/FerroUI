@@ -75,6 +75,8 @@ namespace Avalonia
         private protected virtual void ForgetDefault() { }
         /// <summary>FerroUI gave an object another value.</summary>
         internal virtual void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values) { }
+        /// <summary>Those below an object inherit another value it has.</summary>
+        internal unsafe virtual void ValueInherited(AvaloniaObject from, Heirs* heirs) { }
         /// <summary>What .NET makes of a value FerroUI is about to take: whether it is another
         /// one.</summary>
         internal virtual bool Coerce(AvaloniaObject target, nint value) => false;

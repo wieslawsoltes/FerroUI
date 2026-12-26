@@ -506,6 +506,7 @@ unsafe partial class FerroNative
             FerroStatus.Io => new System.IO.IOException(message),
             FerroStatus.AccessDenied => new UnauthorizedAccessException(message),
             FerroStatus.BadHandle => new ObjectDisposedException(null, message),
+            FerroStatus.Error => new Exception(message),
             _ => new FerroInteropException(status, message),
         };
 }
@@ -866,6 +867,16 @@ unsafe partial class FerroCulture
     }
 }
 
+unsafe partial class FerroCulture
+{
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    private static void OnFormats()
+    {
+        try { Send(); }
+        catch (Exception e) { FerroElementBridge.Failed(e); }
+    }
+}
+
 unsafe partial class FerroJobs
 {
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -1133,7 +1144,7 @@ public static class FerroThemes
 unsafe partial class FerroBound
 {
     /// <summary>A number for what both sides know of each other's memory and calls.</summary>
-    public const ulong Layout = 8078606381413334399UL;
+    public const ulong Layout = 16158829464037879106UL;
     /// <summary>The version of the packages this is of, for the message where the other side is of another one.</summary>
     public const string Version = "12.2.1-ferroui.1";
 }

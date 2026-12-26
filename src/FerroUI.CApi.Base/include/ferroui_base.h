@@ -11114,6 +11114,14 @@ FerroStatus ferro_composition_visual_hooks_on_parent_for_transform_changed(Ferro
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_composition_visual_hooks_on_parent_for_transform_changing(FerroHandle this);
 
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_adorned_place_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_on_adorned_place_changed(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_adorned_place_changing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_composition_visual_hooks_on_adorned_place_changing(FerroHandle this);
+
 // Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_root_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_server_composition_visual_hooks_on_root_changed(FerroHandle this);
@@ -11273,6 +11281,14 @@ FerroStatus ferro_server_composition_visual_hooks_on_parent_for_transform_change
 // Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_parent_for_transform_changing`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_server_composition_visual_hooks_on_parent_for_transform_changing(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_adorned_place_changed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_server_composition_visual_hooks_on_adorned_place_changed(FerroHandle this);
+
+// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_adorned_place_changing`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_server_composition_visual_hooks_on_adorned_place_changing(FerroHandle this);
 
 // Calls `ferroui_base::rendering::composition::generated::CompositionVisualSurfaceHooks::initialize_defaults_extra`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -13020,6 +13036,10 @@ FerroStatus ferro_i_renderer_add_dirty(FerroHandle this, FerroHandle visual);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_renderer_add_dirty_for_layout(FerroHandle this, FerroHandle visual);
 
+// Calls `ferroui_base::rendering::IRenderer::waits_for_layout`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_renderer_waits_for_layout(FerroHandle this, bool* out);
+
 // Calls `ferroui_base::rendering::IRenderer::add_dirty_properties`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_renderer_add_dirty_properties(FerroHandle this, FerroHandle visual);
@@ -13067,6 +13087,14 @@ FerroStatus ferro_i_renderer_rejoins_departed_composition_visual(FerroHandle thi
 // Calls `ferroui_base::rendering::IRenderer::composition_visual_materialized`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_renderer_composition_visual_materialized(FerroHandle this, FerroHandle visual);
+
+// Calls `ferroui_base::rendering::IRenderer::adorner_follows`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_renderer_adorner_follows(FerroHandle this, FerroHandle adorner, FerroHandle adorned);
+
+// Calls `ferroui_base::rendering::IRenderer::adorned_by`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_renderer_adorned_by(FerroHandle this, FerroHandle adorner, FerroHandle* out);
 
 // Calls `ferroui_base::rendering::IRenderer::compositor`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -48404,6 +48432,18 @@ FerroStatus ferro_type_identity_registered_type(FerroHandle this, FerroHandle* o
 // Calls `ferroui_base::TypeIdentity::name`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_type_identity_name(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// The handlers of the class do nothing with any inherited value. Any thread.
+//
+// Calls `ferroui_base::InheritedReactions::NONE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_inherited_reactions_none(FerroHandle* out);
+
+// They do nothing with any inherited value but that of the layout rounding. Any thread.
+//
+// Calls `ferroui_base::InheritedReactions::LAYOUT_ROUNDING`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_inherited_reactions_layout_rounding(FerroHandle* out);
 
 // Calls `ferroui_base::TypeInfo::with_identity`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

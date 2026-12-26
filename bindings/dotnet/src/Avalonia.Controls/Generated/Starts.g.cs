@@ -198,6 +198,17 @@ namespace Avalonia.Controls.Documents
     }
 }
 
+namespace Avalonia.Controls.Documents
+{
+    public partial class Underline
+    {
+        static Underline()
+        {
+            global::Avalonia.Controls.Documents.Inline.TextDecorationsProperty.HasIn(typeof(Underline), 0x80000000u, (global::Avalonia.Media.TextDecorationCollection)(global::Avalonia.Media.TextDecorations.Underline));
+        }
+    }
+}
+
 namespace Avalonia.Controls
 {
     public partial class DrawerPage
@@ -338,6 +349,7 @@ namespace Avalonia.Controls
         static PageNavigationHost()
         {
             global::Avalonia.Controls.TopLevel.AutoSafeAreaPaddingProperty.HasIn(typeof(PageNavigationHost), 0x80000000u, (bool)(default(global::System.Boolean)));
+            global::Avalonia.Controls.ContentControl.ContentTemplateProperty.HasIn(typeof(PageNavigationHost), 0x80000000u, (global::Avalonia.Controls.Templates.IDataTemplate)(new global::Avalonia.Controls.DefaultPageDataTemplate()));
         }
     }
 }

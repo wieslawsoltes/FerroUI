@@ -12881,3 +12881,12 @@
 12880	method ferroui_base::styling::StyleTable::add_setter
 12881	trait_method ferroui_base::media::text_formatting::TextLine::hit_test_point
 12882	trait_method ferroui_base::platform::IRenderTarget::is_prewarm_put_off
+12883	trait_method ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_adorned_place_changed
+12884	trait_method ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_adorned_place_changing
+12885	trait_method ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_adorned_place_changed
+12886	trait_method ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_adorned_place_changing
+12887	trait_method ferroui_base::rendering::IRenderer::waits_for_layout
+12888	trait_method ferroui_base::rendering::IRenderer::adorner_follows
+12889	trait_method ferroui_base::rendering::IRenderer::adorned_by
+12890	assoc_const ferroui_base::InheritedReactions::NONE
+12891	assoc_const ferroui_base::InheritedReactions::LAYOUT_ROUNDING

@@ -2,8 +2,8 @@
   "format": 1,
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
-  "total_public_types": 13150,
-  "total_public_functions": 75704,
+  "total_public_types": 13155,
+  "total_public_functions": 75739,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -944,10 +944,10 @@
         "ui-profiling",
         "values-on-any-thread"
       ],
-      "rs_files": 1858,
-      "source_lines": 540980,
-      "public_type_count": 2579,
-      "public_fn_count": 5520,
+      "rs_files": 1864,
+      "source_lines": 546276,
+      "public_type_count": 2580,
+      "public_fn_count": 5536,
       "sample_types": [
         "Absent",
         "AbsentCell",
@@ -962,6 +962,7 @@
         "AcrylicBrush",
         "AcrylicBrushBackgroundSource",
         "Activity",
+        "AdornedPlace",
         "AggregateError",
         "AggregateException",
         "AlignmentX",
@@ -987,8 +988,7 @@
         "AnimationStopBehavior",
         "AnimationTask",
         "Animator",
-        "AnimatorBase",
-        "AnimatorDrivenTransition"
+        "AnimatorBase"
       ],
       "sample_functions": [
         "abbreviated_day_names",
@@ -1353,7 +1353,7 @@
         "values"
       ],
       "rs_files": 55,
-      "source_lines": 30354,
+      "source_lines": 30355,
       "public_type_count": 56,
       "public_fn_count": 961,
       "sample_types": [
@@ -1606,10 +1606,10 @@
         "default",
         "region"
       ],
-      "rs_files": 8,
-      "source_lines": 174918,
+      "rs_files": 9,
+      "source_lines": 175598,
       "public_type_count": 211,
-      "public_fn_count": 12001,
+      "public_fn_count": 12010,
       "sample_types": [
         "FerroBaseAccentColorShades",
         "FerroBaseAndroidScrollPhysics",
@@ -1688,9 +1688,9 @@
       "nuget_package": "FerroUI.DotNet.Crates",
       "features": [],
       "rs_files": 5,
-      "source_lines": 91180,
+      "source_lines": 91194,
       "public_type_count": 23,
-      "public_fn_count": 6762,
+      "public_fn_count": 6763,
       "sample_types": [
         "FerroControlsAcrylicPlatformCompensationLevels",
         "FerroControlsEditorSelection",
@@ -2235,9 +2235,9 @@
         "text-menu"
       ],
       "rs_files": 1251,
-      "source_lines": 451760,
-      "public_type_count": 1154,
-      "public_fn_count": 5000,
+      "source_lines": 452486,
+      "public_type_count": 1157,
+      "public_fn_count": 5004,
       "sample_types": [
         "AccessText",
         "AccessibilityView",
@@ -6232,7 +6232,7 @@
         "source-overlays"
       ],
       "rs_files": 108,
-      "source_lines": 30663,
+      "source_lines": 30664,
       "public_type_count": 157,
       "public_fn_count": 439,
       "sample_types": [
@@ -6324,7 +6324,7 @@
         "testing"
       ],
       "rs_files": 160,
-      "source_lines": 68771,
+      "source_lines": 68793,
       "public_type_count": 323,
       "public_fn_count": 349,
       "sample_types": [
@@ -10421,9 +10421,9 @@
         "url"
       ],
       "rs_files": 44,
-      "source_lines": 9270,
-      "public_type_count": 71,
-      "public_fn_count": 164,
+      "source_lines": 9531,
+      "public_type_count": 72,
+      "public_fn_count": 169,
       "sample_types": [
         "AbortHandle",
         "AccessError",
@@ -10474,6 +10474,7 @@
         "add_collection_changed",
         "as_args",
         "as_ptr",
+        "as_stored",
         "block_on",
         "blocking_recv",
         "borrow",
@@ -10489,8 +10490,7 @@
         "close",
         "contains",
         "contains_key",
-        "count",
-        "count_in_order"
+        "count"
       ]
     },
     {
@@ -11070,7 +11070,7 @@
         "xaml"
       ],
       "rs_files": 56,
-      "source_lines": 29391,
+      "source_lines": 29419,
       "public_type_count": 432,
       "public_fn_count": 504,
       "sample_types": [
@@ -12373,5 +12373,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "ec29755a9d47292d"
+  "catalog_fingerprint": "34e1cad93303be1a"
 }

@@ -2931,6 +2931,10 @@ FerroStatus ferro_i_inline_host_invalidate(FerroHandle this);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_inline_host_invalidate_layout(FerroHandle this);
 
+// Calls `ferroui_controls::documents::IInlineHost::invalidate_styles`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_inline_host_invalidate_styles(FerroHandle this);
+
 // Calls `ferroui_controls::documents::IInlineHost::invalidate_render`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_inline_host_invalidate_render(FerroHandle this);

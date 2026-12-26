@@ -34832,6 +34832,32 @@ pub extern "C" fn ferro_composition_visual_hooks_on_parent_for_transform_changin
     })
 }
 
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_adorned_place_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_on_adorned_place_changed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_adorned_place_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_adorned_place_changing` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_composition_visual_hooks_on_adorned_place_changing(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::CompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::CompositionVisualHooks::on_adorned_place_changing(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_root_changed` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_server_composition_visual_hooks_on_root_changed(this: FerroHandle) -> FerroStatus {
@@ -35346,6 +35372,32 @@ pub extern "C" fn ferro_server_composition_visual_hooks_on_parent_for_transform_
         shim::ui()?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
             ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_parent_for_transform_changing(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_adorned_place_changed` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_hooks_on_adorned_place_changed(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_adorned_place_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_adorned_place_changing` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_server_composition_visual_hooks_on_adorned_place_changing(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks, _>(this, |receiver| {
+            ::ferroui_base::rendering::composition::generated::ServerCompositionVisualHooks::on_adorned_place_changing(receiver);
             Ok(())
         })?;
         Ok(())
@@ -41216,6 +41268,21 @@ pub extern "C" fn ferro_i_renderer_add_dirty_for_layout(this: FerroHandle, visua
     })
 }
 
+/// Calls `ferroui_base::rendering::IRenderer::waits_for_layout` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_renderer_waits_for_layout(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::IRenderer, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::IRenderer::waits_for_layout(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_base::rendering::IRenderer::add_dirty_properties` (generated; see `include/ferroui_base.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_renderer_add_dirty_properties(this: FerroHandle, visual: FerroHandle) -> FerroStatus {
@@ -41385,6 +41452,37 @@ pub extern "C" fn ferro_i_renderer_composition_visual_materialized(this: FerroHa
         let visual = shim::object::<::ferroui_base::Visual>(visual)?;
         crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::IRenderer, _>(this, |receiver| {
             ::ferroui_base::rendering::IRenderer::composition_visual_materialized(receiver, &visual);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::IRenderer::adorner_follows` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_renderer_adorner_follows(this: FerroHandle, adorner: FerroHandle, adorned: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        let adorner = shim::object::<::ferroui_base::Visual>(adorner)?;
+        let adorned = shim::optional_object::<::ferroui_base::Visual>(adorned)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::IRenderer, _>(this, |receiver| {
+            ::ferroui_base::rendering::IRenderer::adorner_follows(receiver, &adorner, adorned.as_deref());
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::rendering::IRenderer::adorned_by` (generated; see `include/ferroui_base.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_i_renderer_adorned_by(this: FerroHandle, adorner: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let adorner = shim::object::<::ferroui_base::Visual>(adorner)?;
+        crate::opaque::with_dyn::<dyn ::ferroui_base::rendering::IRenderer, _>(this, |receiver| {
+            let result = ::ferroui_base::rendering::IRenderer::adorned_by(receiver, &adorner);
+            out.set(shim::optional_handle(result.as_ref())?);
             Ok(())
         })?;
         Ok(())
@@ -149570,6 +149668,28 @@ pub unsafe extern "C" fn ferro_type_identity_name(this: FerroHandle, buffer: *mu
             buffer.set(result)?;
             Ok(())
         })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::InheritedReactions::NONE` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inherited_reactions_none(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::InheritedReactions::NONE;
+        out.set(crate::opaque::insert::<::ferroui_base::InheritedReactions>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_base::InheritedReactions::LAYOUT_ROUNDING` (generated; see `include/ferroui_base.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_inherited_reactions_layout_rounding(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_base::InheritedReactions::LAYOUT_ROUNDING;
+        out.set(crate::opaque::insert::<::ferroui_base::InheritedReactions>(result));
         Ok(())
     })
 }

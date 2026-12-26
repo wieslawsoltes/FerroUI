@@ -25,6 +25,13 @@ public unsafe partial struct FerroRecord
     public readonly bool IsHeard(uint id) => (Heard >> (int)(id & 63) & (ulong)(HeardHigh >> (int)(id >> 6 & 31)) & 1) != 0;
 }
 
+public unsafe partial struct Heirs
+{
+    /// <summary>A number that is another one as soon as one of them may show another value, or be elsewhere
+    /// in the trees: both that are in it only grow.</summary>
+    public readonly ulong Version { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => *Values + *Places; }
+}
+
 public unsafe partial struct FerroObjectForm
 {
     /// <summary>The form of the object at a place of the list of a holder, whose weak handle this
@@ -595,5 +602,116 @@ public static unsafe class FerroSignals
     {
         Volatile.Write(ref *(table->Values + (nint)slot), bits);
         Interlocked.Or(ref *(table->Dirty + (nint)(slot >> 6)), 1UL << (int)(slot & 63));
+    }
+}
+
+/// <summary>The places of the objects that own a handle (<c>managed_owned.rs</c>).</summary>
+public static unsafe class FerroOwners
+{
+    /// <summary>A bit that is in no handle: no table has so many places. With it an object has a handle that
+    /// a record names which is not drawn yet.</summary>
+    public const ulong InRecord = 1UL << 31;
+
+    /// <summary>Another one: nobody has the handle any more but that record, and it is released when that is
+    /// drawn.</summary>
+    public const ulong IsLast = 1UL << 30;
+
+    /// <summary>Apart, so that no call of the others has to look whether this class has started.</summary>
+    private static class Once
+    {
+        public static readonly ulong* OwnerFree = FerroImports.OwnerFree();
+        public static readonly long* PixelsUntold = FerroImports.PixelsUntold();
+    }
+
+    /// <summary>A free place. The thread of the interface has places of its own.</summary>
+    public static OwnerPlace* Take(bool isUiThread)
+    {
+        if (!isUiThread) return FerroImports.OwnerPlace();
+        ulong* free = Once.OwnerFree;
+        ulong first = *free;
+        OwnerPlace* place = first == 0 ? FerroImports.OwnerPlaces() : (OwnerPlace*)(nint)first;
+        Volatile.Write(ref *free, place->Handle);
+        return place;
+    }
+
+    /// <summary>The room of a place: it starts at a multiple of its size.</summary>
+    private static OwnerRoom* RoomOf(OwnerPlace* place) => (OwnerRoom*)(nint)((ulong)place & ~0xfffUL);
+
+    /// <summary>An object has the place from now on, whose weak handle is there and stands for it: the
+    /// address of the place, for <c>give</c>.</summary>
+    public static ulong Hold(OwnerPlace* place, ulong handle)
+    {
+        place->Handle = handle;
+        Volatile.Write(ref place->Turn, place->Turn + 1);
+        Volatile.Write(ref RoomOf(place)->IsNew, 1);
+        Tell();
+        return (ulong)place;
+    }
+
+    /// <summary>The object lets go of its handle, which is released, and its place is free. Only who took
+    /// the place from the object may call this, before the memory of that goes.</summary>
+    public static void Give(ulong address, bool isUiThread)
+    {
+        FerroImports.ReleaseLater(Freed(address, isUiThread), 0);
+        Tell();
+    }
+
+    /// <summary>The handle that was in a place, which is free from now on.</summary>
+    private static ulong Freed(ulong address, bool isUiThread)
+    {
+        OwnerPlace* place = (OwnerPlace*)(nint)address;
+        if (!isUiThread || RoomOf(place)->IsOfUiThread == 0) return FerroImports.OwnerGive(place);
+        ulong handle = place->Handle;
+        Volatile.Write(ref place->Turn, place->Turn + 1);
+        ulong* free = Once.OwnerFree;
+        place->Handle = *free;
+        Volatile.Write(ref *free, address);
+        return handle;
+    }
+
+    /// <summary>Tells the collector of the pixels of the bitmaps that came and went, whose own objects are
+    /// small. It may run now.</summary>
+    public static void Tell()
+    {
+        long* untold = Once.PixelsUntold;
+        if (*untold == 0) return;
+        long bytes = Interlocked.Exchange(ref *untold, 0);
+        if (bytes > 0) GC.AddMemoryPressure(bytes);
+        else if (bytes < 0) GC.RemoveMemoryPressure(-bytes);
+    }
+}
+
+/// <summary>The indexes that are selected, which are in ranges: what <c>IndexRange::get_count</c> and
+/// <c>IndexRange::get_at</c> are in FerroUI.</summary>
+public static unsafe class FerroRanges
+{
+    /// <summary>How many indexes there are.</summary>
+    public static int Count(ReadOnlySpan<IndexRange> ranges)
+    {
+        var count = 0;
+        var at = 0;
+        while (at < ranges.Length)
+        {
+            var range = ranges[at];
+            count = range.End - range.Begin + 1 + count;
+            at += 1;
+        }
+        return count;
+    }
+
+    /// <summary>The index at a place among them, and -1 where there is none.</summary>
+    public static int At(ReadOnlySpan<IndexRange> ranges, int place)
+    {
+        var left = place;
+        var at = 0;
+        while (left >= 0 && at < ranges.Length)
+        {
+            var range = ranges[at];
+            var last = range.End - range.Begin;
+            if (left <= last) return range.Begin + left;
+            left -= last + 1;
+            at += 1;
+        }
+        return -1;
     }
 }

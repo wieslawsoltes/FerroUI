@@ -9648,6 +9648,19 @@ pub extern "C" fn ferro_i_inline_host_invalidate_layout(this: FerroHandle) -> Fe
     })
 }
 
+/// Calls `ferroui_controls::documents::IInlineHost::invalidate_styles` (generated; see `include/ferroui_controls.h`). UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_i_inline_host_invalidate_styles(this: FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        shim::ui()?;
+        ::ferroui_capi_base::opaque::with_dyn::<dyn ::ferroui_controls::documents::IInlineHost, _>(this, |receiver| {
+            ::ferroui_controls::documents::IInlineHost::invalidate_styles(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_controls::documents::IInlineHost::invalidate_render` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_i_inline_host_invalidate_render(this: FerroHandle) -> FerroStatus {

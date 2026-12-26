@@ -228,6 +228,13 @@ namespace Avalonia.Controls
             }
         }
 
+        internal override System.Collections.IEnumerable? GivenItems => field ??= Newest();
+
+        private IEnumerable<Page> Newest()
+        {
+            foreach (var one in Enumerable.Reverse(NavigationStack)) yield return one;
+        }
+
         public IReadOnlyList<Page> NavigationStack => Below<Page>(FerroBelow.Pages);
 
         public IReadOnlyList<Page> ModalStack => Below<Page>(FerroBelow.Modal);
