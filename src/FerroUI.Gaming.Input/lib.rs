@@ -7,6 +7,7 @@
 //! `ConsoleRevealFocusProfile`, magnetic `VirtualGamepadCursor`, and `PointerLockController`.
 
 pub mod action_map;
+pub mod drivers;
 pub mod focus_and_cursor;
 pub mod glyphs;
 pub mod haptics;
@@ -15,6 +16,10 @@ pub mod state;
 pub use action_map::{
     ActionBindingEntry, ActionTriggerKind, BindingConflict, GamepadAxisId, InputActionMap,
     InputBinding, UiAction,
+};
+pub use drivers::{
+    create_default_platform_gamepad_backend, AppleGcControllerBackend, LinuxEvdevGamepadBackend,
+    SdlControllerMapping, SdlMappingDb,
 };
 pub use focus_and_cursor::{
     ConsoleRevealFocusProfile, CursorSnapTarget, PointerLockController, PointerLockState,

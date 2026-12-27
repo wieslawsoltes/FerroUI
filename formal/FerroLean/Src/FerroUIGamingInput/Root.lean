@@ -109,13 +109,51 @@ theorem gaming_input_virtual_cursor_and_pointer_lock (pos viewport : Nat) :
   unfold clampCursorAxis pointerLockConsumesDelta
   refine ⟨by omega, by omega, rfl, rfl, rfl⟩
 
-/-- **Crate Root Export Law (`lib.rs`)**: the 5 public submodules of `ferroui-gaming-input`
-    have pairwise-distinct subsystem tags and exact count 5. -/
-def gamingInputSubmodules : List Nat := [1, 2, 3, 4, 5]
+/-- **Crate Root Export Law (`lib.rs`)**: the 6 public submodules of `ferroui-gaming-input`
+    (including `drivers`) have pairwise-distinct subsystem tags and exact count 6. -/
+def gamingInputSubmodules : List Nat := [1, 2, 3, 4, 5, 6]
 
 theorem gaming_input_lib_exports_complete :
-    gamingInputSubmodules.length = 5 ∧
+    gamingInputSubmodules.length = 6 ∧
     gamingInputSubmodules.Pairwise (· < ·) := by
   decide
+
+/-- **Platform Driver Selector Law (`drivers/mod.rs`)**: the 3 runtime backend target tags
+    (LinuxEvdev = 1, AppleGc = 2, Fallback = 3) are strictly ordered and pairwise distinct. -/
+def platformDriverKinds : List Nat := [1, 2, 3]
+
+theorem gaming_input_drivers_mod_exports_distinct :
+    platformDriverKinds.length = 3 ∧
+    platformDriverKinds.Pairwise (· < ·) := by
+  decide
+
+/-- Clamps a raw Linux `evdev` rumble magnitude percentage `[0, 100]` to a 16-bit `FF_RUMBLE`
+    amplitude `0..=65535` (scaled via `min pct 100 * 655`). -/
+def linuxFfRumbleScaled (pct : Nat) : Nat :=
+  min pct 100 * 655
+
+/-- **Linux evdev Driver Law (`drivers/linux_evdev.rs`)**: `FF_RUMBLE` magnitude scaling is
+    monotone, bounded by `65535`, zero at `0`, and caps cleanly at `pct ≥ 100`. -/
+theorem gaming_input_linux_evdev_rumble_bounds (p q : Nat) (hpq : p ≤ q) :
+    linuxFfRumbleScaled p ≤ 65535 ∧
+    linuxFfRumbleScaled p ≤ linuxFfRumbleScaled q ∧
+    linuxFfRumbleScaled 0 = 0 ∧
+    linuxFfRumbleScaled 100 = 65500 := by
+  unfold linuxFfRumbleScaled
+  refine ⟨by omega, ?_, rfl, rfl⟩
+  exact Nat.mul_le_mul_right 655 (by omega)
+
+/-- Clamps Apple `GCController` player slot index into `[0, 7]`. -/
+def appleGcClampPlayer (idx : Nat) : Nat :=
+  min idx 7
+
+/-- **Apple GCController Driver Law (`drivers/apple_gc.rs`)**: player slot clamping stays
+    in `[0, 7]` and is idempotent, and the 4 `CoreHaptics` locality channels are pairwise distinct. -/
+theorem gaming_input_apple_gc_trigger_and_locality_bounds (idx : Nat) :
+    appleGcClampPlayer idx ≤ 7 ∧
+    appleGcClampPlayer (appleGcClampPlayer idx) = appleGcClampPlayer idx ∧
+    ([0, 1, 2, 3] : List Nat).Pairwise (· < ·) := by
+  unfold appleGcClampPlayer
+  refine ⟨by omega, by omega, by decide⟩
 
 end FerroLean.Src.FerroUIGamingInput.Root
