@@ -98,7 +98,14 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIMedia.Root.media_project_identity_and_behind_plane_rejected" "Media" "src/FerroUI.Media/renderer.rs" "L298-L309" "Planar projective texture mapping preserves identity and rejects w <= 0 behind viewing plane.",
   LawEntry.mk "FerroLean.Src.FerroUIMediaAndroid.AhbZeroCopy.media_android_ahb_frame_valid_iff_positive_extent" "mediaAndCamera" "src/FerroUI.Media.Android/lib.rs" "L22-L60" "AndroidHardwareBufferFrameDescriptor::is_valid_zero_copy holds iff width > 0 and height > 0 with zero CPU readback.",
   LawEntry.mk "FerroLean.Src.FerroUIMediaCameraAndroid.AhbZeroCopy.media_camera_android_ahb_zero_copy_rejects_empty_frames" "mediaAndCamera" "src/FerroUI.Media.Camera.Android/lib.rs" "L6-L15" "CameraX re-exported AHB zero-copy frame descriptor rejects zero-width or zero-height frames.",
-  LawEntry.mk "FerroLean.Src.FerroUIMediaWindows.Root.media_windows_p010_hdr10_classification" "Media/Windows" "src/FerroUI.Media.Windows/lib.rs" "L60-L110" "WindowsProGpuVideoSurfaceInfo::is_hdr10 holds iff format is P010 or color space is BT.2020 ST.2084 PQ."
+  LawEntry.mk "FerroLean.Src.FerroUIMediaWindows.Root.media_windows_p010_hdr10_classification" "Media/Windows" "src/FerroUI.Media.Windows/lib.rs" "L60-L110" "WindowsProGpuVideoSurfaceInfo::is_hdr10 holds iff format is P010 or color space is BT.2020 ST.2084 PQ.",
+  LawEntry.mk "FerroLean.Src.FerroUIAudio.Root.audio_lib_exports_complete" "mediaAndCamera" "src/FerroUI.Audio/lib.rs" "L1-L26" "FerroUI.Audio crate root exports player, synth_bank, and backends submodules cleanly.",
+  LawEntry.mk "FerroLean.Src.FerroUIAudio.Root.audio_player_mode_and_seven_cues_sound" "mediaAndCamera" "src/FerroUI.Audio/player.rs" "L1-L290" "ElementSoundPlayer Auto/On/Off gate respects gamepad modality and covers 7 distinct ElementSoundKind cues.",
+  LawEntry.mk "FerroLean.Src.FerroUIAudio.Root.audio_synth_bank_sample_rate_clamped" "mediaAndCamera" "src/FerroUI.Audio/synth_bank.rs" "L1-L120" "SoundBank procedural synthesis clamps sample rate idempotently inside [8000, 192000] Hz.",
+  LawEntry.mk "FerroLean.Src.FerroUIAudio.Root.audio_backends_distinct_and_volume_bounded" "mediaAndCamera" "src/FerroUI.Audio/backends.rs" "L1-L220" "Portable audio sinks (CoreAudio, PipeWire, WebAudio, Recording) are distinct and clamp master volume.",
+  LawEntry.mk "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_lib_exports_complete" "mediaAndCamera" "src/FerroUI.Audio.Windows/lib.rs" "L1-L24" "FerroUI.Audio.Windows crate root exports spatial and xaudio2 submodules cleanly.",
+  LawEntry.mk "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_spatial_profiles_valid" "mediaAndCamera" "src/FerroUI.Audio.Windows/spatial.rs" "L1-L145" "SpatialAudioProfile variants are pairwise distinct with channel counts bounded in [2, 8].",
+  LawEntry.mk "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_xaudio2_pool_and_latency_bounds" "mediaAndCamera" "src/FerroUI.Audio.Windows/xaudio2.rs" "L1-L280" "XAudio2VoicePool clamps voices in [4, 64] and mixing quantum guarantees <= 5000 us latency at 48 kHz."
 ]
 
 end FerroLean.Registry.MediaAndCamera

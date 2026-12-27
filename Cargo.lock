@@ -1856,6 +1856,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-audio"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "serde",
+]
+
+[[package]]
+name = "ferroui-audio-windows"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-audio",
+ "serde",
+]
+
+[[package]]
 name = "ferroui-automation"
 version = "0.7.0-preview.1"
 dependencies = [
