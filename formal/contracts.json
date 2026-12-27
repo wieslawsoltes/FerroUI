@@ -64009,7 +64009,8 @@
       "id": "src.ferro_ui_browser.progpu_webgl2_backend_contract",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGl2Backend.js",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_rendering_progpu_webgl2_backend_contract",
-      "pattern": "export function createWebGL2Device"
+      "pattern": "export function createWebGL2Device[\\s\\S]*?retireResource\\(res\\)",
+      "dotall": true
     },
     {
       "id": "src.ferro_ui_browser.progpu_webgl2_backend_types_contract",
@@ -64024,10 +64025,31 @@
       "pattern": "export function translateWgslToGlsl300"
     },
     {
+      "id": "src.ferro_ui_browser.progpu_webgl2_bridge_resource_and_adoption_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_rendering_progpu_web_gpu_bridge_bounded_clamp_order_safe",
+      "pattern": "isPrimaryCanvas[\\s\\S]*?allowAdopt:[\\s\\S]*?retireResource",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.progpu_webgl2_worker_registry_propagation_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/webRenderTargetRegistry.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_rendering_web_render_target_r_type_contract",
+      "pattern": "forceWebGL2[\\s\\S]*?__ferrouiForceWebGL2",
+      "dotall": true
+    },
+    {
       "id": "src.ferro_ui_progpu.targets_browser_compute_support_contract",
       "file": "src/ProGPU/FerroUI.ProGPU/targets.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.targets_browser_no_compute_fallback_flag_disjoint",
-      "pattern": "progpu_native_browser_bridge_set_supports_compute"
+      "pattern": "browser_sync_capabilities[\\s\\S]*?progpu_native_browser_bridge_set_supports_compute",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.device_browser_sync_capabilities_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.device_pro_gpu_device_error_discriminants_valid",
+      "pattern": "crate::targets::browser_sync_capabilities\\(\\);"
     }
   ]
 }

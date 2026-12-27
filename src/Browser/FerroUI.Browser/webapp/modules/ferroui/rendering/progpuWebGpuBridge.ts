@@ -367,7 +367,8 @@ function readU64(view: DataView, offset: number): number | undefined {
 function readStringPadded4(view: DataView, heapU8: Uint8Array, offset: number, decoder: TextDecoder): { text: string; nextOffset: number } {
     const len = view.getUint32(offset, true);
     const start = offset + 4;
-    const bytes = heapU8.slice(start, start + len);
+    const isSab = typeof SharedArrayBuffer !== "undefined" && heapU8.buffer instanceof SharedArrayBuffer;
+    const bytes = isSab ? heapU8.slice(start, start + len) : heapU8.subarray(start, start + len);
     const text = decoder.decode(bytes);
     return { text, nextOffset: start + align4(len) };
 }
@@ -398,13 +399,16 @@ function isWebGL2Forced(): boolean {
         const search = globalThis.location?.search ?? "";
         if (search.length > 1) {
             const params = new URLSearchParams(search);
-            const backend = (
-                params.get("backend") ??
-                params.get("progpuBackend") ??
-                params.get("ProGpuBackend") ??
-                ""
-            ).toLowerCase();
-            if (backend === "webgl2") {
+            let backend = "";
+            params.forEach((v, k) => {
+                if (backend.length === 0) {
+                    const lk = k.toLowerCase();
+                    if (lk === "backend" || lk === "progpubackend") {
+                        backend = v.toLowerCase();
+                    }
+                }
+            });
+            if (backend === "webgl2" || backend === "webgl") {
                 return true;
             }
         }
@@ -473,6 +477,7 @@ export class ProGpuWebGpuBridge {
     private resizeSnapDevice: GpuDeviceLike | undefined;
     private resizeSnapFormat = "";
     private resizeSnapInFlight = false;
+    private resizeSnapEpoch = 0;
     private readonly activeResizeTargets = new Set<number>();
     private directCrossWindowWebGpu = new WeakMap<object, boolean>();
     private readonly proxySurfaceHandles = new Map<number, CanvasEntry>();
@@ -548,6 +553,16 @@ export class ProGpuWebGpuBridge {
                             // off (targets.rs, `schedule_idle_prewarm`).
                             this.fallbackAdapter = isSoftwareAdapter(early.info, early.forcedFallback === true);
                         }
+                    } else {
+                        // Release any unused early WebGPU device when WebGL2 is forced so GPU
+                        // handles do not leak.
+                        void earlyPromise.then(early => {
+                            try {
+                                (early?.device as { destroy?: () => void } | undefined)?.destroy?.();
+                            } catch {
+                                // ignore teardown errors
+                            }
+                        }).catch(() => {});
                     }
                 }
                 if (device == null && !forceWebGL2 && gpu != null) {
@@ -599,6 +614,12 @@ export class ProGpuWebGpuBridge {
                         this.backendKind = "webgl2";
                         this.preferredCanvasFormat = "rgba8unorm";
                         this.fallbackAdapter = isSoftwareAdapter(glDevice.adapterInfo, false);
+                        glDevice.onContextRestored = () => {
+                            if (this.device == null && this.deviceLost) {
+                                this.deviceLost = false;
+                                void this.ensureInitialized();
+                            }
+                        };
                     }
                 }
                 if (device == null) {
@@ -611,7 +632,9 @@ export class ProGpuWebGpuBridge {
                 }
                 this.device = device;
                 this.deviceLost = false;
-                this.directSabUpload = this.probeDirectSabUpload(device);
+                // WebGL2 backend supports SharedArrayBuffer uploads natively without allocating
+                // a probe GL buffer (which would lock out primary canvas adoption).
+                this.directSabUpload = this.backendKind === "webgl2" ? true : this.probeDirectSabUpload(device);
                 if (typeof device.addEventListener === "function") {
                     device.addEventListener("uncapturederror", (ev: any) => {
                         const msg = String(ev?.error?.message ?? ev?.message ?? "unknown WebGPU error");
@@ -775,6 +798,9 @@ export class ProGpuWebGpuBridge {
         if (entry.context == null) {
             return "pending";
         }
+        if (this.backendKind === "webgl2" && (entry.context as { isPrimaryCanvas?: boolean }).isPrimaryCanvas === false) {
+            return "proxy";
+        }
         return entry.proxyPresenter != null ? "proxy" : "direct";
     }
 
@@ -839,7 +865,7 @@ export class ProGpuWebGpuBridge {
             if (typeof glDevice.createCanvasContext !== "function") {
                 return false;
             }
-            const glCtx = glDevice.createCanvasContext(entry.canvas) as GpuCanvasContextLike | null;
+            const glCtx = glDevice.createCanvasContext(entry.canvas, { allowAdopt: entry.crossWindow !== true }) as GpuCanvasContextLike | null;
             if (glCtx == null) {
                 return false;
             }
@@ -1008,6 +1034,7 @@ export class ProGpuWebGpuBridge {
         this.resizeSnapDevice = undefined;
         this.resizeSnapFormat = "";
         this.resizeSnapInFlight = false;
+        this.resizeSnapEpoch++;
     }
 
     /**
@@ -1044,7 +1071,7 @@ export class ProGpuWebGpuBridge {
             if (this.resizeSnapCanvas == null || this.resizeSnapContext == null) {
                 const snapCanvas = new OffscreenCanvas(texW, texH);
                 const snapContext = this.backendKind === "webgl2"
-                    ? ((device as any).createCanvasContext?.(snapCanvas) as GpuCanvasContextLike | null ?? null)
+                    ? ((device as any).createCanvasContext?.(snapCanvas, { allowAdopt: false }) as GpuCanvasContextLike | null ?? null)
                     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
                     : (snapCanvas.getContext("webgpu") as GpuCanvasContextLike | null);
                 if (snapContext == null) {
@@ -1082,13 +1109,18 @@ export class ProGpuWebGpuBridge {
             );
             device.queue.submit([encoder.finish()]);
             this.resizeSnapInFlight = true;
+            const epoch = this.resizeSnapEpoch;
             return createImageBitmap(snapCanvas).then(
                 bitmap => {
-                    this.resizeSnapInFlight = false;
+                    if (this.resizeSnapEpoch === epoch) {
+                        this.resizeSnapInFlight = false;
+                    }
                     return bitmap;
                 },
                 error => {
-                    this.resizeSnapInFlight = false;
+                    if (this.resizeSnapEpoch === epoch) {
+                        this.resizeSnapInFlight = false;
+                    }
                     throw error;
                 }
             );
@@ -1617,7 +1649,9 @@ export class ProGpuWebGpuBridge {
             case 14: { // CreateShaderModule
                 const h = view.getUint32(p, true);
                 const len = view.getUint32(p + 4, true);
-                const code = this.textDecoder.decode(heapU8.slice(p + 8, p + 8 + len));
+                const isSab = typeof SharedArrayBuffer !== "undefined" && heapU8.buffer instanceof SharedArrayBuffer;
+                const codeBytes = isSab ? heapU8.slice(p + 8, p + 8 + len) : heapU8.subarray(p + 8, p + 8 + len);
+                const code = this.textDecoder.decode(codeBytes);
                 this.shadersCreated++;
                 res[h] = device.createShaderModule({ code });
                 break;
@@ -1918,7 +1952,11 @@ export class ProGpuWebGpuBridge {
             case 20: { // ReleaseResource
                 const h = u32 != null ? u32[p >>> 2] : view.getUint32(p, true);
                 this.pendingAsyncPipelines.delete(h);
+                const prev = res[h];
                 res[h] = undefined;
+                if (this.backendKind === "webgl2" && prev != null && typeof (device as any).retireResource === "function") {
+                    (device as any).retireResource(prev);
+                }
                 const proxyEntry = this.proxySurfaceHandles.get(h);
                 if (proxyEntry != null) {
                     this.proxySurfaceHandles.delete(h);
@@ -2359,7 +2397,11 @@ export class ProGpuWebGpuBridge {
                 const dataSize = view.getUint32(p + 16, true);
                 if (buf != null && dataSize > 0) {
                     this.bytesUploaded += dataSize;
-                    if (typeof SharedArrayBuffer !== "undefined" && heapU8.buffer instanceof SharedArrayBuffer) {
+                    if (
+                        !this.directSabUpload &&
+                        typeof SharedArrayBuffer !== "undefined" &&
+                        heapU8.buffer instanceof SharedArrayBuffer
+                    ) {
                         const scratch = this.ensureUploadScratch(dataSize);
                         scratch.set(heapU8.subarray(p + 24, p + 24 + dataSize), 0);
                         device.queue.writeBuffer(buf, bufOffset, scratch, 0, dataSize);
