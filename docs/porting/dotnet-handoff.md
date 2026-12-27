@@ -14,7 +14,7 @@ This is not merged before every number that is worse than on `main`, with the en
 - The trees, the properties, the styles, layout, input and drawing are FerroUI's. .NET has the API, the objects of the application and the memory both share.
 - One style engine for Rust and .NET, with laws in Lean 4 and a differential test against the engine of the original.
 - `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 173 own tests of .NET on
-  macOS. 368 cases of those tests, run with the official packages as well, tell the same but for 4, which are in [DEVIATIONS.md](DEVIATIONS.md). On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
+  both. 368 cases of those tests, run with the official packages as well, tell the same but for 4, which are in [DEVIATIONS.md](DEVIATIONS.md). On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
 
 | Compared with | Measured | Result |
 |---|---|---|
@@ -40,7 +40,8 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
 3. **Runs that are missing on this state**: Windows; the scroll copy on Vulkan and OpenGL; the tests of the drawing layer in Skia for surfaces of the window (`direct_fb_composition_tests.rs`,
    `graphite_vulkan_layer_tests.rs`); the parts `window`, `operations` and `capi` of the gate (`capi` restores packages of .NET from the network).
 4. **Upstream tests of .NET that fail**: 233 of 6,835 on macOS (27 December), each with its reason in `reasons.json` ([dotnet-report.md](../dotnet-report.md#143-upstream-tests)). Most of them need what is not public. One
-   reason begins with "Open": a panel with a focused item out of sight keeps one item more than is in view after its items get another height. On Linux the same tests fail and no others.
+   reason begins with "Open": a panel with a focused item out of sight keeps one item more than is in view after its items get another height. On Linux the same tests fail but one, a theme
+   variant that children inherit from a window.
 5. **What an application asks of its window's transparency is not given to FerroUI**: `TransparencyLevelHint` and `ActualTransparencyLevel` are kept in .NET alone ([DEVIATIONS.md](DEVIATIONS.md)). FerroUI has both, and
    the C ABI has functions for them. It needs an entry for each in `bridge.json`: what .NET gives as a list of names, and the name that is told.
 6. **Two tests of `main` expect less work than they did**: `a_child_that_changes_among_many_does_not_have_the_index_read_the_other_children` (no reading instead of 63) and
@@ -55,7 +56,7 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
    |---|---:|---:|---|---|
    | An item more in one row of a tree where many others are selected | 0.32x | 1.4x | Not looked for: 7,683 against 3,436 instructions | A profile |
    | A row of a grid that is used again, for each cell | 0.52x | 0.54x | Two changes of the data context for each use, and about 7,400 against 2,800 instructions for the write at the row itself | A profile of the write at the row; then the objects .NET is given for each who hears it |
-   | A data context that changes, for each who hears it | 0.76x | 0.69x to 0.76x | One call says it for a whole tree, and .NET then goes from object to object: about 1,700 against 1,000 instructions for one that hears it | As above |
+   | A data context that changes, for each who hears it | 0.76x | 0.69x to 0.76x | One call says it for a whole tree, and .NET then goes from object to object: about 1,700 against 1,000 instructions for one that hears it | Written, comes with the next state: each class is asked once who hears it, and nobody is told where none does |
    | Making an element, a control, a button | 0.56x to 0.62x | 1.8x to 4.3x | Two objects, one here and one in Rust, and a handle between them | 231 of about 900 instructions look up what a class overrides, part by part: FerroUI can hand that out with the memory of the element |
    | The first way down a new page | 0.58x to 0.67x | 0.63x to 6.5x | The .NET object of each part is made when it is first asked for. A page made, shown and gone through is 1.5x faster | As for making; the way up from a part can note what it passed |
    | A stronger value over a bound one, and away | 0.69x | 1.9x | Two calls | One call for the value and its answer |
@@ -127,6 +128,8 @@ about 1,900 plain implementations of virtual members turned into `ferro_override
 - A circle in a relative panel recursed until the stack was full where a refusal is no panic, which is every language binding. Repaired here.
 - A texture that is read back while the window closes can crash in Skia on Metal (once in 20 runs), and so can a program with several hundred windows on Graphite. Both need a patch of Skia. For the second one
   FerroUI does without the call.
+- A tree compares each selected item with each other one whenever the selection changes: what one item more costs grows with the square of how many are selected. The repair is written and tested (what changed is
+  noted, and only that is compared), and comes with the next state.
 - Resources that name each other never end. A two way binding to a target that may be none gives no value back.
 - The loader of the Vulkan tests has a race. Windows CI never runs the tests of `ferroui-skia-core`: 3 of 670 fail there (`glyph_run_geometry_outlines_the_glyphs`,
   `the_numbers_of_a_list_of_tiles_are_drawn_together`, `should_get_regular_font_after_matching_italic_font`).

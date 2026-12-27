@@ -553,7 +553,7 @@ State of 27 December 2026. The tests of the official packages, version 12.2.1, a
 
 That is macOS. On 24 December 4,871 tests ran, 4,855 passed and 14 failed: a file was left out as a whole where one of its tests uses what is not public. Now that one test is left out, so 1,964 more run, of which 1,736
 pass. Each test that fails has its reason in `bindings/dotnet/tests/UpstreamAvalonia/reasons.json`, and `scripts/dotnet_official_failures.py` fails for one without a reason, and for a reason nothing fails for. Most of them
-look at the calls a platform of the test gets (71 failures), drive animations with a clock of their own (62) or find the host of a popup by a member that is not public (16). On Linux the same tests fail and no others (243 on 27 December, before the last repairs, where macOS had 244: the one more depends on the order of the tests).
+look at the calls a platform of the test gets (71 failures), drive animations with a clock of their own (62) or find the host of a popup by a member that is not public (16). On Linux the same tests fail but one (232): `ThemeVariantTests.TopLevel_ActualThemeVariant_Is_Inherited_By_Children` passes there.
 
 **What is not run.** A test that uses a class of the original which is not public, and which FerroUI has in Rust, does not compile: its layout manager, value store, compositor, or the parts of its controls. FerroUI has those
 tests in Rust, beside the code they check. `scripts/dotnet_left_out.py` finds what compiles by now, and `left-out.json` beside a suite has the parts of files.
