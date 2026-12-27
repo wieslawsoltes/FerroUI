@@ -13,7 +13,7 @@ This is not merged before every number that is worse than on `main`, with the en
   the official sources (109,854), each file with its reason, and 2,095 lines were written after the official assemblies.
 - The trees, the properties, the styles, layout, input and drawing are FerroUI's. .NET has the API, the objects of the application and the memory both share.
 - One style engine for Rust and .NET, with laws in Lean 4 and a differential test against the engine of the original.
-- `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 172 own tests of .NET on
+- `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 173 own tests of .NET on
   macOS. 368 cases of those tests, run with the official packages as well, tell the same but for 4, which are in [DEVIATIONS.md](DEVIATIONS.md). On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
 
 | Compared with | Measured | Result |
@@ -39,8 +39,12 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
    ([the lines and their causes](../performance-review.md#where-this-branch-is-worse-than-main)). Since then the scenes were counted alone, on an M3 Pro. The gates compare with `main` at `23c0c29a3d`; `main` has moved since.
 3. **Runs that are missing on this state**: Windows; the scroll copy on Vulkan and OpenGL; the tests of the drawing layer in Skia for surfaces of the window (`direct_fb_composition_tests.rs`,
    `graphite_vulkan_layer_tests.rs`); the parts `window`, `operations` and `capi` of the gate (`capi` restores packages of .NET from the network).
-4. **Upstream tests of .NET that fail**: 245 of 6,835 on macOS (26 December), each with its reason in `reasons.json` ([dotnet-report.md](../dotnet-report.md#143-upstream-tests)). On 24 December 14 of 4,871 failed: 1,964 tests
-   more run since, because only the test that does not compile is left out and no longer its whole file. On Linux the larger suites have not run. Some of the reasons begin with "Open": those are differences to repair.
+4. **Upstream tests of .NET that fail**: 233 of 6,835 on macOS (27 December), each with its reason in `reasons.json` ([dotnet-report.md](../dotnet-report.md#143-upstream-tests)). Most of them need what is not public. One
+   reason begins with "Open": a panel with a focused item out of sight keeps one item more than is in view after its items get another height. On Linux the same tests fail and no others.
+5. **What an application asks of its window's transparency is not given to FerroUI**: `TransparencyLevelHint` and `ActualTransparencyLevel` are kept in .NET alone ([DEVIATIONS.md](DEVIATIONS.md)). FerroUI has both, and
+   the C ABI has functions for them. It needs an entry for each in `bridge.json`: what .NET gives as a list of names, and the name that is told.
+6. **Two tests of `main` expect less work than they did**: `a_child_that_changes_among_many_does_not_have_the_index_read_the_other_children` (no reading instead of 63) and
+   `a_template_binding_that_follows_its_parent_makes_no_rare_state`. Both say how the engine works inside, not what it does.
 
 ### 2.2 Performance
 
