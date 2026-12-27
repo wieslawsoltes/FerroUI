@@ -1,0 +1,11 @@
+Package {
+    name: "cranpose_bench"
+    entry: "cranpose_bench.main"
+    caps: [.Stdio, .Env, .Fs]
+    deps: [
+        Dep { name: "ferroui", allow_ffi: true }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["cranpose_blood_*"]
+    } }
+}

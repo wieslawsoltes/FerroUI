@@ -1,0 +1,774 @@
+// Cranpose Patchwork screen in Blood (`samples/GauntletBenchmark/patchwork.rs` + `chat.rs`):
+// 1280x820 window, top bar (56) + clock line (24) + 3x3 grid of 9 patches (960x740) beside the
+// 320-wide streaming Chat pane:
+//   0. Still      — static TileView Canvas
+//   1. Charts     — custom control drawing (cols/2 x rows/2) 512-point StreamGeometry line charts
+//   2. Recolor    — TileView Canvas mutating 1 row of brush handles per frame
+//   3. Cards      — recycling PatchCards moved via TranslateTransform + ZIndex
+//   4. Reorder    — WrapPanel of variable-width TileViews swapping adjacent children every frame
+//   5. Deep       — (cols/2 x rows/2) nests of 12 Borders, 1 row of digits updated per frame
+//   6. Scroll     — 100k-tile scrolling list advancing 1 row/frame (top removed, bottom created)
+//   7. Paragraph  — single wrapped TextBlock of 3*tiles 5-digit words, 2 words patched in-place
+//   8. Pile       — translucent 2x2 TileViews on Canvas, 1 opaque swapped per frame
+//   + Chat        — streaming 4 tokens/frame, spinning spinner, animated GIF bitmap, status text.
+
+namespace cranpose_bench
+
+pub struct PatchCardHandles {
+    pub id: i32
+    pub root: u64
+    pub header: u64
+    pub title: u64
+    pub shift: u64
+    pub tiles: Vec<TileHandles>
+    pub attached: bool
+}
+
+pub struct ScrollRowHandles {
+    pub root: u64
+}
+
+pub struct ChatBlockSlot {
+    pub root: u64
+    pub text_obj: u64
+    pub gif_obj: u64
+    pub kind: i32
+    pub last_turn: i32
+    pub last_chars: u64
+}
+
+pub struct PatchworkScreen {
+    pub root: u64
+    pub clock: u64
+    pub pt: PatchTiles
+    pub patch_w: f64
+    pub patch_h: f64
+
+    // Patch 2: Recolor
+    pub recolor_tiles: Vec<u64>
+    pub recolor_turn: InTurn
+
+    // Patch 3: Cards
+    pub cards_spec: CardsSpec
+    pub cards_patch: u64
+    pub card_pool: Vec<PatchCardHandles>
+    pub card_placed: Vec<i32>       // index into card_pool, or -1
+    pub card_moves: i32
+
+    // Patch 4: Reorder
+    pub reorder_wrap: u64
+    pub reorder_items: Vec<u64>
+    pub reorder_count: i32
+    pub reorder_swapped: i32
+
+    // Patch 5: Deep
+    pub deep_numbers: Vec<u64>
+    pub deep_turn: InTurn
+
+    // Patch 6: Scroll
+    pub scroll_stack: u64
+    pub scroll_rows_live: Vec<u64>
+    pub scroll_total: i32
+    pub scroll_visible: i32
+    pub scroll_last_first: i32
+
+    // Patch 7: Paragraph
+    pub para_text: u64
+    pub para_bytes: std.bytes.Bytes
+    pub para_words: i32
+    pub para_changed: i32
+
+    // Patch 8: Pile
+    pub pile_tiles: Vec<u64>
+    pub pile_opaque: i32
+
+    // Chat pane
+    pub chat_status_tb: u64
+    pub chat_spinner_tilt: u64
+    pub chat_list_stack: u64
+    pub chat_scroller: u64
+    pub chat_slots: Vec<ChatBlockSlot>
+    pub chat_gif_bmps: Vec<u64>
+    pub chat_token_count: i32
+    pub chat_last_block: i32
+
+    // Optional signals for clock + spinner
+    pub use_signals: bool
+    pub slot_clock: ferroui.SharedSlot
+    pub slot_spin: ferroui.SharedSlot
+}
+
+priv fn make_patch_box(pw: f64, ph: f64) -> u64 needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let c = ferroui.abi.create(ferroui.types.CANVAS)
+    ferroui.abi.check(ferroui.abi.set_f64(c, ferroui.props.WIDTH, pw))?
+    ferroui.abi.check(ferroui.abi.set_f64(c, ferroui.props.HEIGHT, ph))?
+    ferroui.abi.check(ferroui.abi.set_bool(c, ferroui.props.CLIP_TO_BOUNDS, true))?
+    c
+}
+
+priv fn build_patch_card(sw: Swatches, pt: PatchTiles, cs: CardsSpec) -> PatchCardHandles needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let title = make_text(pt.height * 0.30, sw.white, true)?
+    let header = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_f64(header, ferroui.props.WIDTH, reorder_width(cs.columns, pt.width)))?
+    ferroui.abi.check(ferroui.abi.set_f64(header, ferroui.props.HEIGHT, pt.height))?
+    set_corner_radius(header, WALL_CORNER)?
+    set_uniform_thickness(header, ferroui.props.PADDING, pt.height * 0.06)?
+    ferroui.abi.check(ferroui.abi.set_bool(header, ferroui.props.CLIP_TO_BOUNDS, true))?
+    ferroui.abi.check(ferroui.abi.add_child(header, title))?
+
+    let root = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_f64(root, ferroui.props.SPACING, PW_GAP))?
+    set_thickness(root, ferroui.props.MARGIN, PW_GAP, 0.0, PW_GAP, 0.0)?
+    let shift = ferroui.abi.create(ferroui.types.TRANSLATE_TRANSFORM)
+    ferroui.abi.check(ferroui.abi.set_handle(root, ferroui.props.RENDER_TRANSFORM, shift))?
+    ferroui.abi.check(ferroui.abi.add_child(root, header))?
+
+    let tiles: Vec<TileHandles> = []
+    let pad = pt.height * 0.06
+    for _ in 0i32..cs.rows {
+        let line = ferroui.abi.create(ferroui.types.STACK_PANEL)
+        ferroui.abi.check(ferroui.abi.set_i64(line, ferroui.props.ORIENTATION, ferroui.Orientation.Horizontal.to_i64()))?
+        ferroui.abi.check(ferroui.abi.set_f64(line, ferroui.props.SPACING, PW_GAP))?
+        for _ in 0i32..cs.columns {
+            let th = make_tile(sw, pt.width, pt.height, pt.height, pad, 0u64, -1i32, true)?
+            ferroui.abi.check(ferroui.abi.add_child(line, th.border))?
+            tiles.push(th)
+        }
+        ferroui.abi.check(ferroui.abi.add_child(root, line))?
+        let _ = ferroui.abi.release(line)
+    }
+
+    PatchCardHandles { id: -1i32, root, header, title, shift, tiles, attached: false }
+}
+
+priv fn bind_patch_card(sw: Swatches, mut card: PatchCardHandles, cs: CardsSpec, id: i32) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    card.id = id
+    ferroui.abi.check(ferroui.abi.set_handle(card.header, ferroui.props.BACKGROUND, sw.gradient_end[id.to_u64() % 8u64]))?
+    ferroui.abi.check(ferroui.abi.set_str(card.title, ferroui.props.TEXT, card_title(id)))?
+    let total = cs.tiles()
+    let n = card.tiles.len()
+    for i in 0u64..n {
+        let tile_idx = card_tile(id, i.to_i32(), total)
+        let bg = sw.palette[tile_idx.to_u64() % 8u64]
+        bind_tile(sw, card.tiles[i], tile_idx, bg)?
+    }
+}
+
+priv fn make_scroll_row(sw: Swatches, pt: PatchTiles, row: i32) -> u64 needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let line = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_i64(line, ferroui.props.ORIENTATION, ferroui.Orientation.Horizontal.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_f64(line, ferroui.props.SPACING, PW_GAP))?
+    set_thickness(line, ferroui.props.MARGIN, PW_GAP, 0.0, 0.0, PW_GAP)?
+    let pad = pt.height * 0.06
+    for c in 0i32..pt.columns {
+        let idx = row * pt.columns + c
+        let bg = sw.palette[idx.to_u64() % 8u64]
+        let th = make_tile(sw, pt.width, pt.height, pt.height, pad, bg, idx, false)?
+        ferroui.abi.check(ferroui.abi.add_child(line, th.border))?
+        let _ = ferroui.abi.release(th.border)
+    }
+    line
+}
+
+priv fn make_chat_slot(sw: Swatches, slot_idx: i32, gif_bmps: Vec<u64>) -> ChatBlockSlot needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    let kind = chat_block_kind(slot_idx)
+    if kind == CHAT_KIND_USER {
+        let tb = make_text(CHAT_TEXT, sw.white, false)?
+        ferroui.abi.check(ferroui.abi.set_str(tb, ferroui.props.TEXT, chat_block_text(slot_idx)))?
+        ferroui.abi.check(ferroui.abi.set_f64(tb, ferroui.props.LINE_HEIGHT, CHAT_TEXT * 1.4))?
+        ferroui.abi.check(ferroui.abi.set_i64(tb, ferroui.props.TEXT_WRAPPING, ferroui.TextWrapping.Wrap.to_i64()))?
+        let b = ferroui.abi.create(ferroui.types.BORDER)
+        ferroui.abi.check(ferroui.abi.set_handle(b, ferroui.props.BACKGROUND, sw.chat_user))?
+        set_corner_radius(b, 10.0)?
+        set_thickness(b, ferroui.props.PADDING, 10.0, 6.0, 10.0, 6.0)?
+        ferroui.abi.check(ferroui.abi.set_i64(b, ferroui.props.HORIZONTAL_ALIGNMENT, ferroui.HorizontalAlignment.Right.to_i64()))?
+        set_thickness(b, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
+        ferroui.abi.check(ferroui.abi.add_child(b, tb))?
+        return ChatBlockSlot { root: b, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 0u64 }
+    }
+    if kind == CHAT_KIND_HEADING || kind == CHAT_KIND_PARAGRAPH {
+        let sz = if kind == CHAT_KIND_HEADING { CHAT_HEADING_TEXT } else { CHAT_TEXT }
+        let tb = make_text(sz, sw.white, kind == CHAT_KIND_HEADING)?
+        ferroui.abi.check(ferroui.abi.set_f64(tb, ferroui.props.LINE_HEIGHT, sz * 1.4))?
+        ferroui.abi.check(ferroui.abi.set_i64(tb, ferroui.props.TEXT_WRAPPING, ferroui.TextWrapping.Wrap.to_i64()))?
+        set_thickness(tb, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
+        return ChatBlockSlot { root: tb, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 999999u64 }
+    }
+    if kind == CHAT_KIND_CODE {
+        let tb = make_text(CHAT_CODE_TEXT, sw.white, false)?
+        ferroui.abi.check(ferroui.abi.set_f64(tb, ferroui.props.LINE_HEIGHT, CHAT_CODE_TEXT * 1.4))?
+        ferroui.abi.check(ferroui.abi.set_i64(tb, ferroui.props.TEXT_WRAPPING, ferroui.TextWrapping.Wrap.to_i64()))?
+        let b = ferroui.abi.create(ferroui.types.BORDER)
+        ferroui.abi.check(ferroui.abi.set_handle(b, ferroui.props.BACKGROUND, sw.chat_panel))?
+        set_corner_radius(b, 6.0)?
+        set_uniform_thickness(b, ferroui.props.PADDING, 8.0)?
+        set_thickness(b, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
+        ferroui.abi.check(ferroui.abi.add_child(b, tb))?
+        return ChatBlockSlot { root: b, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 999999u64 }
+    }
+    if kind == CHAT_KIND_GIF {
+        let img = ferroui.abi.create(ferroui.types.IMAGE)
+        ferroui.abi.check(ferroui.abi.set_f64(img, ferroui.props.WIDTH, CHAT_GIF_SIZE))?
+        ferroui.abi.check(ferroui.abi.set_f64(img, ferroui.props.HEIGHT, CHAT_GIF_SIZE))?
+        ferroui.abi.check(ferroui.abi.set_handle(img, ferroui.props.SOURCE, gif_bmps[0u64]))?
+        set_thickness(img, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
+        return ChatBlockSlot { root: img, text_obj: 0u64, gif_obj: img, kind, last_turn: -1i32, last_chars: 0u64 }
+    }
+    if kind == CHAT_KIND_BUTTONS {
+        let row = ferroui.abi.create(ferroui.types.STACK_PANEL)
+        ferroui.abi.check(ferroui.abi.set_i64(row, ferroui.props.ORIENTATION, ferroui.Orientation.Horizontal.to_i64()))?
+        ferroui.abi.check(ferroui.abi.set_f64(row, ferroui.props.SPACING, 6.0))?
+        set_thickness(row, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
+        for idx in 0i32..3i32 {
+            let lbl = if idx == 0i32 { "Apply" } else if idx == 1i32 { "Show diff" } else { "Dismiss" }
+            let btn = ferroui.abi.create(ferroui.types.BUTTON)
+            ferroui.abi.check(ferroui.abi.set_str(btn, ferroui.props.CONTENT, lbl))?
+            ferroui.abi.check(ferroui.abi.add_child(row, btn))?
+            let _ = ferroui.abi.release(btn)
+        }
+        return ChatBlockSlot { root: row, text_obj: 0u64, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 0u64 }
+    }
+    // Table block
+    let tb = make_text(CHAT_CODE_TEXT, sw.white, false)?
+    ferroui.abi.check(ferroui.abi.set_str(tb, ferroui.props.TEXT, "Pass | Before | After | Change\nCompose | 1.92 ms | 0.31 ms | -84%\nMeasure | 4.70 ms | 0.22 ms | -95%\nPlace | 1.18 ms | 0.09 ms | -92%\nDraw | 2.46 ms | 2.41 ms | -2%\nFrame | 10.26 ms | 3.03 ms | -70%"))?
+    ferroui.abi.check(ferroui.abi.set_f64(tb, ferroui.props.LINE_HEIGHT, CHAT_CODE_TEXT * 1.4))?
+    set_thickness(tb, ferroui.props.MARGIN, 0.0, 0.0, 0.0, 8.0)?
+    ChatBlockSlot { root: tb, text_obj: tb, gif_obj: 0u64, kind, last_turn: -1i32, last_chars: 0u64 }
+}
+
+pub fn PatchworkScreen.build(
+    sw: Swatches,
+    cls: CustomClasses,
+    tier_index: i32,
+    use_signals: bool,
+) -> PatchworkScreen needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    if use_signals {
+        ferroui.init_signals(64i64)?
+    }
+    let (tw, th) = wall_tier(tier_index)
+    let area_h = WIN_HEIGHT - 56.0 - WALL_CLOCK_HEIGHT
+    let patch_w = std.f64.floor((WIN_WIDTH - CHAT_WIDTH) / PW_PATCH_COLUMNS.to_f64())
+    let patch_h = std.f64.floor(area_h / PW_PATCH_ROWS.to_f64())
+    let pt = pw_tiles(tw, th, patch_w, patch_h)
+    let pad = pt.height * 0.06
+
+    let clock = make_text(WALL_CLOCK_TEXT, sw.white, false)?
+    set_thickness(clock, ferroui.props.MARGIN, 8.0, 0.0, 8.0, 0.0)?
+    ferroui.abi.check(ferroui.abi.set_i64(clock, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_i64(clock, ferroui.props.GRID_ROW, 1i64))?
+
+    let patches = ferroui.abi.create(ferroui.types.CANVAS)
+
+    // --- Patch 0: Still ---
+    let p0 = make_patch_box(patch_w, patch_h)?
+    for idx in 0i32..pt.count() {
+        let bg = sw.palette[idx.to_u64() % 8u64]
+        let t = make_tile(sw, pt.width, pt.height, pt.height, pad, bg, idx, false)?
+        let (cx, cy) = pw_cell(idx, pt.columns, pt.width, pt.height)
+        ferroui.abi.check(ferroui.abi.set_f64(t.border, ferroui.props.CANVAS_LEFT, cx))?
+        ferroui.abi.check(ferroui.abi.set_f64(t.border, ferroui.props.CANVAS_TOP, cy))?
+        ferroui.abi.check(ferroui.abi.add_child(p0, t.border))?
+        let _ = ferroui.abi.release(t.border)
+    }
+    ferroui.abi.check(ferroui.abi.set_f64(p0, ferroui.props.CANVAS_LEFT, 0.0))?
+    ferroui.abi.check(ferroui.abi.set_f64(p0, ferroui.props.CANVAS_TOP, 0.0))?
+    ferroui.abi.check(ferroui.abi.add_child(patches, p0))?
+    let _ = ferroui.abi.release(p0)
+
+    // --- Patch 1: Charts (512-point retained StreamGeometry paths) ---
+    let p1 = make_patch_box(patch_w, patch_h)?
+    let (ch_cols, ch_rows) = pw_pairs(pt.columns, pt.rows)
+    let ch_w = pw_double(pt.width)
+    let ch_h = pw_double(pt.height)
+    let ch_geoms: Vec<u64> = []
+    let ch_pens: Vec<i64> = []
+    let step = ch_w / (PW_CHART_POINTS - 1i32).to_f64()
+    for idx in 0i32..(ch_cols * ch_rows) {
+        let (ox, oy) = pw_cell(idx, ch_cols, ch_w, ch_h)
+        let pb = ferroui.abi.path_begin(ferroui.constants.FERRO_FILL_NONZERO)
+        if pb > 0i64 {
+            for point in 0i32..PW_CHART_POINTS {
+                let px = ox + point.to_f64() * step
+                let py = oy + ch_h * (1.0 - chart_value(idx, point))
+                if point == 0i32 {
+                    let _ = ferroui.abi.path_figure(pb, px, py, false)
+                } else {
+                    let _ = ferroui.abi.path_line_to(pb, px, py)
+                }
+            }
+            let _ = ferroui.abi.path_end_figure(pb, false)
+            ch_geoms.push(ferroui.abi.path_finish(pb))
+            ch_pens.push(sw.draw_chart_pens[chart_color(idx)])
+        }
+    }
+    let charts_obj = ferroui.abi.create(cls.charts_cls)
+    ferroui.abi.check(ferroui.abi.set_f64(charts_obj, ferroui.props.WIDTH, patch_w))?
+    ferroui.abi.check(ferroui.abi.set_f64(charts_obj, ferroui.props.HEIGHT, patch_h))?
+    let charts_box = std.hot.box_new<ChartsInstance>(ChartsInstance { geometries: move ch_geoms, pens: move ch_pens })
+    ferroui.abi.check(ferroui.abi.object_set_data(charts_obj, charts_box, .None))?
+    ferroui.abi.check(ferroui.abi.add_child(p1, charts_obj))?
+    let _ = ferroui.abi.release(charts_obj)
+    ferroui.abi.check(ferroui.abi.set_f64(p1, ferroui.props.CANVAS_LEFT, patch_w))?
+    ferroui.abi.check(ferroui.abi.set_f64(p1, ferroui.props.CANVAS_TOP, 0.0))?
+    ferroui.abi.check(ferroui.abi.add_child(patches, p1))?
+    let _ = ferroui.abi.release(p1)
+
+    // --- Patch 2: Recolor ---
+    let p2 = make_patch_box(patch_w, patch_h)?
+    let recolor_turn = pt.in_turn()
+    let recolor_tiles: Vec<u64> = []
+    for idx in 0i32..pt.count() {
+        let bg = sw.palette[recolor_color(idx, 0i32, recolor_turn)]
+        let t = make_tile(sw, pt.width, pt.height, pt.height, pad, bg, idx, false)?
+        let (cx, cy) = pw_cell(idx, pt.columns, pt.width, pt.height)
+        ferroui.abi.check(ferroui.abi.set_f64(t.border, ferroui.props.CANVAS_LEFT, cx))?
+        ferroui.abi.check(ferroui.abi.set_f64(t.border, ferroui.props.CANVAS_TOP, cy))?
+        ferroui.abi.check(ferroui.abi.add_child(p2, t.border))?
+        recolor_tiles.push(t.border)
+    }
+    ferroui.abi.check(ferroui.abi.set_f64(p2, ferroui.props.CANVAS_LEFT, patch_w * 2.0))?
+    ferroui.abi.check(ferroui.abi.set_f64(p2, ferroui.props.CANVAS_TOP, 0.0))?
+    ferroui.abi.check(ferroui.abi.add_child(patches, p2))?
+    let _ = ferroui.abi.release(p2)
+
+    // --- Patch 3: Cards ---
+    let cards_patch = make_patch_box(patch_w, patch_h)?
+    let cards_spec = CardsSpec.of(pt.columns, pt.rows, pt.height, patch_h)
+    let card_pool: Vec<PatchCardHandles> = []
+    let card_placed: Vec<i32> = []
+    for _ in 0i32..cards_spec.places() {
+        card_pool.push(build_patch_card(sw, pt, cards_spec)?)
+        card_placed.push(-1i32)
+    }
+    ferroui.abi.check(ferroui.abi.set_f64(cards_patch, ferroui.props.CANVAS_LEFT, 0.0))?
+    ferroui.abi.check(ferroui.abi.set_f64(cards_patch, ferroui.props.CANVAS_TOP, patch_h))?
+    ferroui.abi.check(ferroui.abi.add_child(patches, cards_patch))?
+
+    // --- Patch 4: Reorder ---
+    let p4 = make_patch_box(patch_w, patch_h)?
+    let r_count = reorder_count(pt.count())
+    let reorder_wrap = ferroui.abi.create(ferroui.types.WRAP_PANEL)
+    ferroui.abi.check(ferroui.abi.set_f64(reorder_wrap, ferroui.props.ITEM_SPACING, PW_GAP))?
+    ferroui.abi.check(ferroui.abi.set_f64(reorder_wrap, ferroui.props.LINE_SPACING, PW_GAP))?
+    let reorder_items: Vec<u64> = []
+    for item in 0i32..r_count {
+        let bg = sw.palette[item.to_u64() % 8u64]
+        let iw = reorder_width(reorder_units(item), pt.width)
+        let t = make_tile(sw, iw, pt.height, pt.height, pad, bg, item, false)?
+        ferroui.abi.check(ferroui.abi.add_child(reorder_wrap, t.border))?
+        reorder_items.push(t.border)
+    }
+    let r_frame = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_f64(r_frame, ferroui.props.WIDTH, patch_w))?
+    ferroui.abi.check(ferroui.abi.set_f64(r_frame, ferroui.props.HEIGHT, patch_h))?
+    set_uniform_thickness(r_frame, ferroui.props.PADDING, PW_GAP)?
+    ferroui.abi.check(ferroui.abi.add_child(r_frame, reorder_wrap))?
+    ferroui.abi.check(ferroui.abi.add_child(p4, r_frame))?
+    let _ = ferroui.abi.release(r_frame)
+    ferroui.abi.check(ferroui.abi.set_f64(p4, ferroui.props.CANVAS_LEFT, patch_w))?
+    ferroui.abi.check(ferroui.abi.set_f64(p4, ferroui.props.CANVAS_TOP, patch_h))?
+    ferroui.abi.check(ferroui.abi.add_child(patches, p4))?
+    let _ = ferroui.abi.release(p4)
+
+    // --- Patch 5: Deep (12 nested borders per cell) ---
+    let p5 = make_patch_box(patch_w, patch_h)?
+    let (d_cols, d_rows) = pw_pairs(pt.columns, pt.rows)
+    let deep_turn = InTurn { columns: d_cols, rows: d_rows }
+    let d_w = pw_double(pt.width)
+    let d_h = pw_double(pt.height)
+    let deep_numbers: Vec<u64> = []
+    for idx in 0i32..(d_cols * d_rows) {
+        let num = make_text(pt.height * 0.30, sw.white, true)?
+        ferroui.abi.check(ferroui.abi.set_str(num, ferroui.props.TEXT, fmt_pad(deep_number(idx, 0i32, deep_turn), 3i32)))?
+        let inner = num
+        let lv = PW_DEPTH - 1i32
+        while lv >= 0i32 {
+            let nest = ferroui.abi.create(ferroui.types.BORDER)
+            ferroui.abi.check(ferroui.abi.set_handle(nest, ferroui.props.BACKGROUND, sw.palette[deep_color(idx, lv)]))?
+            set_uniform_thickness(nest, ferroui.props.PADDING, pad)?
+            ferroui.abi.check(ferroui.abi.add_child(nest, inner))?
+            if inner != num { let _ = ferroui.abi.release(inner) }
+            inner = nest
+            lv -= 1i32
+        }
+        ferroui.abi.check(ferroui.abi.set_f64(inner, ferroui.props.WIDTH, d_w))?
+        ferroui.abi.check(ferroui.abi.set_f64(inner, ferroui.props.HEIGHT, d_h))?
+        let (dx, dy) = pw_cell(idx, d_cols, d_w, d_h)
+        ferroui.abi.check(ferroui.abi.set_f64(inner, ferroui.props.CANVAS_LEFT, dx))?
+        ferroui.abi.check(ferroui.abi.set_f64(inner, ferroui.props.CANVAS_TOP, dy))?
+        ferroui.abi.check(ferroui.abi.add_child(p5, inner))?
+        let _ = ferroui.abi.release(inner)
+        deep_numbers.push(num)
+    }
+    ferroui.abi.check(ferroui.abi.set_f64(p5, ferroui.props.CANVAS_LEFT, patch_w * 2.0))?
+    ferroui.abi.check(ferroui.abi.set_f64(p5, ferroui.props.CANVAS_TOP, patch_h))?
+    ferroui.abi.check(ferroui.abi.add_child(patches, p5))?
+    let _ = ferroui.abi.release(p5)
+
+    // --- Patch 6: Scroll (100k-tile scrolling list; 1 row removed + 1 row built anew each frame) ---
+    let p6 = make_patch_box(patch_w, patch_h)?
+    let scroll_total = scroll_rows(pt.columns)
+    let scroll_visible = pt.rows
+    let scroll_stack = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    set_thickness(scroll_stack, ferroui.props.MARGIN, 0.0, PW_GAP, 0.0, 0.0)?
+    let scroll_rows_live: Vec<u64> = []
+    for r in 0i32..scroll_visible {
+        let row_h = make_scroll_row(sw, pt, r)?
+        ferroui.abi.check(ferroui.abi.add_child(scroll_stack, row_h))?
+        scroll_rows_live.push(row_h)
+    }
+    ferroui.abi.check(ferroui.abi.add_child(p6, scroll_stack))?
+    ferroui.abi.check(ferroui.abi.set_f64(p6, ferroui.props.CANVAS_LEFT, 0.0))?
+    ferroui.abi.check(ferroui.abi.set_f64(p6, ferroui.props.CANVAS_TOP, patch_h * 2.0))?
+    ferroui.abi.check(ferroui.abi.add_child(patches, p6))?
+    let _ = ferroui.abi.release(p6)
+
+    // --- Patch 7: Paragraph ---
+    let p7 = make_patch_box(patch_w, patch_h)?
+    let para_words = paragraph_words(pt.count())
+    let para_bytes = paragraph_init_bytes(0i32, para_words)
+    let para_text = make_text(pt.height * 0.30, sw.white, false)?
+    ferroui.abi.check(ferroui.abi.set_f64(para_text, ferroui.props.LINE_HEIGHT, pt.height * 0.30 * 1.4))?
+    ferroui.abi.check(ferroui.abi.set_f64(para_text, ferroui.props.WIDTH, patch_w - 2.0 * PW_GAP))?
+    ferroui.abi.check(ferroui.abi.set_i64(para_text, ferroui.props.TEXT_WRAPPING, ferroui.TextWrapping.Wrap.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_f64(para_text, ferroui.props.CANVAS_LEFT, PW_GAP))?
+    ferroui.abi.check(ferroui.abi.set_f64(para_text, ferroui.props.CANVAS_TOP, PW_GAP))?
+    ferroui.abi.check(ferroui.abi.set_str(para_text, ferroui.props.TEXT, std.text.from_utf8_lossy(para_bytes.view_of())))?
+    ferroui.abi.check(ferroui.abi.add_child(p7, para_text))?
+    ferroui.abi.check(ferroui.abi.set_f64(p7, ferroui.props.CANVAS_LEFT, patch_w))?
+    ferroui.abi.check(ferroui.abi.set_f64(p7, ferroui.props.CANVAS_TOP, patch_h * 2.0))?
+    ferroui.abi.check(ferroui.abi.add_child(patches, p7))?
+    let _ = ferroui.abi.release(p7)
+
+    // --- Patch 8: Pile ---
+    let p8 = make_patch_box(patch_w, patch_h)?
+    let (pi_cols, pi_rows) = pile_grid(pt.columns, pt.rows)
+    let pi_w = pw_double(pt.width)
+    let pi_h = pw_double(pt.height)
+    let pile_tiles: Vec<u64> = []
+    for idx in 0i32..(pi_cols * pi_rows) {
+        let bg = sw.pile_translucent[idx.to_u64() % 8u64]
+        let t = make_tile(sw, pi_w, pi_h, pt.height, 0.0, bg, idx, false)?
+        let (px, py) = pw_cell(idx, pi_cols, pt.width, pt.height)
+        ferroui.abi.check(ferroui.abi.set_f64(t.border, ferroui.props.CANVAS_LEFT, px))?
+        ferroui.abi.check(ferroui.abi.set_f64(t.border, ferroui.props.CANVAS_TOP, py))?
+        ferroui.abi.check(ferroui.abi.add_child(p8, t.border))?
+        pile_tiles.push(t.border)
+    }
+    let pile_op = pile_opaque(0i32, pile_tiles.len().to_i32())
+    ferroui.abi.check(ferroui.abi.set_handle(pile_tiles[pile_op.to_u64()], ferroui.props.BACKGROUND, sw.pile_opaque))?
+    ferroui.abi.check(ferroui.abi.set_f64(p8, ferroui.props.CANVAS_LEFT, patch_w * 2.0))?
+    ferroui.abi.check(ferroui.abi.set_f64(p8, ferroui.props.CANVAS_TOP, patch_h * 2.0))?
+    ferroui.abi.check(ferroui.abi.add_child(patches, p8))?
+    let _ = ferroui.abi.release(p8)
+
+    // --- Chat Pane (320 wide on right) ---
+    let chat_gif_bmps = make_chat_gif_bitmaps()?
+    let chat_list_stack = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    set_thickness(chat_list_stack, ferroui.props.MARGIN, 8.0, 8.0, 8.0, 0.0)?
+    let chat_slots: Vec<ChatBlockSlot> = []
+    for i in 0i32..CHAT_TURN_LEN {
+        chat_slots.push(make_chat_slot(sw, i, chat_gif_bmps)?)
+    }
+    let chat_scroller = ferroui.abi.create(ferroui.types.SCROLL_VIEWER)
+    ferroui.abi.check(ferroui.abi.set_i64(chat_scroller, ferroui.props.VERTICAL_SCROLL_BAR_VISIBILITY, ferroui.ScrollBarVisibility.Hidden.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_i64(chat_scroller, ferroui.props.HORIZONTAL_SCROLL_BAR_VISIBILITY, ferroui.ScrollBarVisibility.Disabled.to_i64()))?
+    ferroui.abi.check(ferroui.abi.add_child(chat_scroller, chat_list_stack))?
+
+    let chat_spinner_tilt = ferroui.abi.create(ferroui.types.ROTATE_TRANSFORM)
+    let spinner = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_f64(spinner, ferroui.props.WIDTH, CHAT_SPINNER_SIZE))?
+    ferroui.abi.check(ferroui.abi.set_f64(spinner, ferroui.props.HEIGHT, CHAT_SPINNER_SIZE))?
+    set_corner_radius(spinner, CHAT_SPINNER_SIZE * 0.5)?
+    ferroui.abi.check(ferroui.abi.set_handle(spinner, ferroui.props.BORDER_BRUSH, sw.palette[5u64]))?
+    set_uniform_thickness(spinner, ferroui.props.BORDER_THICKNESS, 2.5)?
+    ferroui.abi.check(ferroui.abi.set_handle(spinner, ferroui.props.RENDER_TRANSFORM, chat_spinner_tilt))?
+
+    let chat_status_tb = make_text(CHAT_TEXT, sw.white, false)?
+    ferroui.abi.check(ferroui.abi.set_f64(chat_status_tb, ferroui.props.LINE_HEIGHT, CHAT_TEXT * 1.4))?
+    let status_line = ferroui.abi.create(ferroui.types.STACK_PANEL)
+    ferroui.abi.check(ferroui.abi.set_i64(status_line, ferroui.props.ORIENTATION, ferroui.Orientation.Horizontal.to_i64()))?
+    ferroui.abi.check(ferroui.abi.set_f64(status_line, ferroui.props.SPACING, 6.0))?
+    set_thickness(status_line, ferroui.props.MARGIN, 8.0, 0.0, 8.0, 0.0)?
+    ferroui.abi.check(ferroui.abi.set_i64(status_line, ferroui.props.VERTICAL_ALIGNMENT, ferroui.VerticalAlignment.Center.to_i64()))?
+    ferroui.abi.check(ferroui.abi.add_child(status_line, spinner))?
+    ferroui.abi.check(ferroui.abi.add_child(status_line, chat_status_tb))?
+    let _ = ferroui.abi.release(spinner)
+
+    let status_bar = ferroui.abi.create(ferroui.types.BORDER)
+    ferroui.abi.check(ferroui.abi.set_handle(status_bar, ferroui.props.BACKGROUND, sw.chat_panel))?
+    ferroui.abi.check(ferroui.abi.set_i64(status_bar, ferroui.props.GRID_ROW, 1i64))?
+    ferroui.abi.check(ferroui.abi.add_child(status_bar, status_line))?
+    let _ = ferroui.abi.release(status_line)
+
+    let chat_root = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_f64(chat_root, ferroui.props.WIDTH, CHAT_WIDTH))?
+    ferroui.abi.check(ferroui.abi.set_handle(chat_root, ferroui.props.BACKGROUND, sw.chat_bg))?
+    ferroui.abi.check(ferroui.abi.set_str(chat_root, sw.prop_row_defs, "*,28"))?
+    ferroui.abi.check(ferroui.abi.set_i64(chat_root, ferroui.props.GRID_COLUMN, 1i64))?
+    ferroui.abi.check(ferroui.abi.add_child(chat_root, chat_scroller))?
+    ferroui.abi.check(ferroui.abi.add_child(chat_root, status_bar))?
+    let _ = ferroui.abi.release(status_bar)
+
+    let body = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_str(body, sw.prop_col_defs, "*,320"))?
+    ferroui.abi.check(ferroui.abi.set_i64(body, ferroui.props.GRID_ROW, 2i64))?
+    ferroui.abi.check(ferroui.abi.add_child(body, patches))?
+    ferroui.abi.check(ferroui.abi.add_child(body, chat_root))?
+    let _ = ferroui.abi.release(patches)
+    let _ = ferroui.abi.release(chat_root)
+
+    let root = ferroui.abi.create(ferroui.types.GRID)
+    ferroui.abi.check(ferroui.abi.set_handle(root, ferroui.props.BACKGROUND, sw.wall_bg))?
+    ferroui.abi.check(ferroui.abi.set_str(root, sw.prop_row_defs, "56,24,*"))?
+    let top = make_top_bar(sw, "Patchwork")?
+    ferroui.abi.check(ferroui.abi.add_child(root, top))?
+    ferroui.abi.check(ferroui.abi.add_child(root, clock))?
+    ferroui.abi.check(ferroui.abi.add_child(root, body))?
+    let _ = ferroui.abi.release(top)
+    let _ = ferroui.abi.release(body)
+
+    let slot_clock = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_STR }
+    let slot_spin = ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_F64 }
+    if use_signals {
+        slot_clock = ferroui.SharedSlot.new_str(wall_clock(0i32))?
+        slot_spin = ferroui.SharedSlot.new_f64(0.0)?
+        let _ = slot_clock.bind_to(clock, ferroui.props.TEXT)?
+        let _ = slot_spin.bind_to(chat_spinner_tilt, ferroui.props.ANGLE)?
+    }
+
+    let screen = PatchworkScreen {
+        root, clock, pt, patch_w, patch_h,
+        recolor_tiles, recolor_turn,
+        cards_spec, cards_patch, card_pool, card_placed, card_moves: -1i32,
+        reorder_wrap, reorder_items, reorder_count: r_count, reorder_swapped: -1i32,
+        deep_numbers, deep_turn,
+        scroll_stack, scroll_rows_live, scroll_total, scroll_visible, scroll_last_first: 0i32,
+        para_text, para_bytes, para_words, para_changed: paragraph_changed(0i32, para_words),
+        pile_tiles, pile_opaque: pile_op,
+        chat_status_tb, chat_spinner_tilt, chat_list_stack, chat_scroller, chat_slots, chat_gif_bmps,
+        chat_token_count: 0i32, chat_last_block: -1i32,
+        use_signals, slot_clock, slot_spin,
+    }
+    screen.on_frame(sw, 0i32)?
+    screen
+}
+
+priv fn bind_chat_slot(mut slot: ChatBlockSlot, block_idx: i32, shown: i32) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    if slot.kind == CHAT_KIND_HEADING || slot.kind == CHAT_KIND_PARAGRAPH || slot.kind == CHAT_KIND_CODE {
+        let full = chat_block_text(block_idx % CHAT_TURN_LEN)
+        let now_chars = chat_shown_chars(full, shown)
+        let turn = block_idx / CHAT_TURN_LEN
+        if slot.last_turn == turn && slot.last_chars == now_chars { return }
+        slot.last_turn = turn
+        slot.last_chars = now_chars
+        let raw: [u8] = full
+        let prefix = if slot.kind == CHAT_KIND_CODE { "// ${chat_turn_label(turn)}\n" } else { "${chat_turn_label(turn)} " }
+        let pb: [u8] = prefix
+        let buf = std.bytes.Bytes.with_capacity(pb.len() + now_chars)
+        buf.push_bytes(pb)
+        if now_chars > 0u64 {
+            buf.push_bytes(raw[0u64..now_chars])
+        }
+        ferroui.abi.check(ferroui.abi.set_str(slot.text_obj, ferroui.props.TEXT, std.text.from_utf8_lossy(buf.view_of())))?
+    }
+}
+
+pub fn PatchworkScreen.on_frame(mut scr: PatchworkScreen, sw: Swatches, frame: i32) needs { ferroui.FerroAbi } fails { ferroui.FerroError } {
+    // 0. Clock
+    let clk = wall_clock(frame)
+    let spin_deg = frame.to_f64() * CHAT_SPIN_DEGREES
+    if scr.use_signals {
+        scr.slot_clock.set_str(clk)?
+        scr.slot_spin.set_f64(spin_deg)?
+    } else {
+        ferroui.abi.check(ferroui.abi.set_str(scr.clock, ferroui.props.TEXT, clk))?
+        ferroui.abi.check(ferroui.abi.set_f64(scr.chat_spinner_tilt, ferroui.props.ANGLE, spin_deg))?
+    }
+
+    // 2. Recolor: 1 row of tiles changes brush handle
+    let r_first = scr.recolor_turn.changed_row(frame) * scr.pt.columns
+    for idx in r_first..(r_first + scr.pt.columns) {
+        let c = recolor_color(idx, frame, scr.recolor_turn)
+        ferroui.abi.check(ferroui.abi.set_handle(scr.recolor_tiles[idx.to_u64()], ferroui.props.BACKGROUND, sw.palette[c]))?
+    }
+
+    // 3. Cards: recycle cards when move begins; update TranslateTransform.Y every frame
+    let moves = frame / PW_CARD_FRAMES
+    let places = scr.cards_spec.places()
+    if moves != scr.card_moves {
+        scr.card_moves = moves
+        let begun = moves * PW_CARD_FRAMES
+        let wanted: Vec<i32> = []
+        for p in 0i32..places {
+            match scr.cards_spec.place(p, begun) {
+                .Some(cp) => wanted.push(cp.id)
+                .None => wanted.push(-1i32)
+            }
+        }
+        // Detach cards no longer wanted
+        let npool = scr.card_pool.len()
+        for pi in 0u64..npool {
+            if scr.card_pool[pi].attached {
+                let keep = false
+                for w in wanted {
+                    if w == scr.card_pool[pi].id { keep = true }
+                }
+                if !keep {
+                    let _ = ferroui.abi.remove_child(scr.cards_patch, scr.card_pool[pi].root)
+                    scr.card_pool[pi].attached = false
+                    scr.card_pool[pi].id = -1i32
+                }
+            }
+        }
+        // Place each wanted card
+        for p in 0i32..places {
+            let wid = wanted[p.to_u64()]
+            if wid < 0i32 {
+                scr.card_placed[p.to_u64()] = -1i32
+            } else {
+                let found = -1i32
+                for pi in 0u64..npool {
+                    if scr.card_pool[pi].attached && scr.card_pool[pi].id == wid {
+                        found = pi.to_i32()
+                    }
+                }
+                if found < 0i32 {
+                    for pi in 0u64..npool {
+                        if !scr.card_pool[pi].attached {
+                            found = pi.to_i32()
+                            break
+                        }
+                    }
+                    if found >= 0i32 {
+                        let fi = found.to_u64()
+                        bind_patch_card(sw, mut scr.card_pool[fi], scr.cards_spec, wid)?
+                        ferroui.abi.check(ferroui.abi.add_child(scr.cards_patch, scr.card_pool[fi].root))?
+                        scr.card_pool[fi].attached = true
+                    }
+                }
+                if found >= 0i32 {
+                    ferroui.abi.check(ferroui.abi.set_i64(scr.card_pool[found.to_u64()].root, ferroui.props.Z_INDEX, p.to_i64()))?
+                }
+                scr.card_placed[p.to_u64()] = found
+            }
+        }
+    }
+    for p in 0i32..places {
+        let pi = scr.card_placed[p.to_u64()]
+        if pi >= 0i32 {
+            let top = match scr.cards_spec.place(p, frame) {
+                .Some(cp) => cp.top
+                .None => 0.0 - scr.cards_spec.height
+            }
+            ferroui.abi.check(ferroui.abi.set_f64(scr.card_pool[pi.to_u64()].shift, ferroui.props.Y, top))?
+        }
+    }
+
+    // 4. Reorder: swap adjacent WrapPanel children (`swapped` back, then `swap` & `swap+1`)
+    if scr.reorder_count >= 2i32 {
+        let swap = reorder_swap(frame, scr.reorder_count)
+        let prev = scr.reorder_swapped
+        if swap != prev {
+            let n = scr.reorder_items.len()
+            let earliest = swap.to_u64()
+            if prev >= 0i32 {
+                let pu = prev.to_u64()
+                if pu < earliest { earliest = pu }
+                let tmp = scr.reorder_items[pu]
+                scr.reorder_items[pu] = scr.reorder_items[pu + 1u64]
+                scr.reorder_items[pu + 1u64] = tmp
+            }
+            let su = swap.to_u64()
+            let tmp2 = scr.reorder_items[su]
+            scr.reorder_items[su] = scr.reorder_items[su + 1u64]
+            scr.reorder_items[su + 1u64] = tmp2
+            scr.reorder_swapped = swap
+            // Re-attach from earliest changed index (C ABI Panel has add/remove, no move_item)
+            for idx in earliest..n {
+                let _ = ferroui.abi.remove_child(scr.reorder_wrap, scr.reorder_items[idx])
+            }
+            for idx in earliest..n {
+                ferroui.abi.check(ferroui.abi.add_child(scr.reorder_wrap, scr.reorder_items[idx]))?
+            }
+        }
+    }
+
+    // 5. Deep: 1 row of 12-deep nested boxes updates its 3-digit TextBlock
+    let d_first = scr.deep_turn.changed_row(frame) * scr.deep_turn.columns
+    for idx in d_first..(d_first + scr.deep_turn.columns) {
+        let num = deep_number(idx, frame, scr.deep_turn)
+        ferroui.abi.check(ferroui.abi.set_str(scr.deep_numbers[idx.to_u64()], ferroui.props.TEXT, fmt_pad(num, 3i32)))?
+    }
+
+    // 6. Scroll: remove leaving top row, create entering bottom row anew (exact match to Rust!)
+    let first = scroll_first(frame, scr.scroll_total, scr.scroll_visible)
+    if first != scr.scroll_last_first {
+        if first == scr.scroll_last_first + 1i32 && scr.scroll_rows_live.len() > 0u64 {
+            let old = scr.scroll_rows_live[0u64]
+            let _ = ferroui.abi.remove_child(scr.scroll_stack, old)
+            let _ = ferroui.abi.release(old)
+            let nlive = scr.scroll_rows_live.len()
+            for i in 0u64..(nlive - 1u64) {
+                scr.scroll_rows_live[i] = scr.scroll_rows_live[i + 1u64]
+            }
+            let new_row = make_scroll_row(sw, scr.pt, first + scr.scroll_visible - 1i32)?
+            ferroui.abi.check(ferroui.abi.add_child(scr.scroll_stack, new_row))?
+            scr.scroll_rows_live[nlive - 1u64] = new_row
+        } else {
+            for old in scr.scroll_rows_live {
+                let _ = ferroui.abi.remove_child(scr.scroll_stack, old)
+                let _ = ferroui.abi.release(old)
+            }
+            scr.scroll_rows_live.clear()
+            for r in 0i32..scr.scroll_visible {
+                let nr = make_scroll_row(sw, scr.pt, first + r)?
+                ferroui.abi.check(ferroui.abi.add_child(scr.scroll_stack, nr))?
+                scr.scroll_rows_live.push(nr)
+            }
+        }
+        scr.scroll_last_first = first
+    }
+
+    // 7. Paragraph: patch 2 words in-place in byte buffer and push updated text
+    paragraph_patch_word(mut scr.para_bytes, scr.para_changed, scr.para_changed)
+    let p_ch = paragraph_changed(frame, scr.para_words)
+    scr.para_changed = p_ch
+    paragraph_patch_word(mut scr.para_bytes, p_ch, frame % 100000i32)
+    ferroui.abi.check(ferroui.abi.set_str(scr.para_text, ferroui.props.TEXT, std.text.from_utf8_lossy(scr.para_bytes.view_of())))?
+
+    // 8. Pile: restore previous opaque tile to translucent, set new opaque tile
+    let was_op = scr.pile_opaque
+    ferroui.abi.check(ferroui.abi.set_handle(scr.pile_tiles[was_op.to_u64()], ferroui.props.BACKGROUND, sw.pile_translucent[was_op.to_u64() % 8u64]))?
+    let new_op = pile_opaque(frame, scr.pile_tiles.len().to_i32())
+    scr.pile_opaque = new_op
+    ferroui.abi.check(ferroui.abi.set_handle(scr.pile_tiles[new_op.to_u64()], ferroui.props.BACKGROUND, sw.pile_opaque))?
+
+    // 9. Chat: advance 4 deterministic tokens + animate GIF frame
+    let gif_idx = chat_gif_frame(frame, scr.chat_gif_bmps.len().to_i32()).to_u64()
+    ferroui.abi.check(ferroui.abi.set_handle(scr.chat_slots[11u64].gif_obj, ferroui.props.SOURCE, scr.chat_gif_bmps[gif_idx]))?
+
+    scr.chat_token_count += CHAT_TOKENS_PER_FRAME
+    let arrived = chat_token_after(scr.chat_token_count)
+    ferroui.abi.check(ferroui.abi.set_str(scr.chat_status_tb, ferroui.props.TEXT, chat_status(arrived)))?
+    let before = scr.chat_last_block
+    scr.chat_last_block = arrived.block
+    if before >= 0i32 && before != arrived.block {
+        let bs = (before % CHAT_TURN_LEN).to_u64()
+        bind_chat_slot(mut scr.chat_slots[bs], before, 999999i32)?
+    }
+    let cur_slot = (arrived.block % CHAT_TURN_LEN).to_u64()
+    if arrived.block < CHAT_TURN_LEN && arrived.block > before {
+        for b in (before + 1i32)..(arrived.block + 1i32) {
+            if b < CHAT_TURN_LEN {
+                ferroui.abi.check(ferroui.abi.add_child(scr.chat_list_stack, scr.chat_slots[b.to_u64()].root))?
+            }
+        }
+    }
+    bind_chat_slot(mut scr.chat_slots[cur_slot], arrived.block, arrived.shown)?
+    let _ = ferroui.abi.set_str(scr.chat_scroller, ferroui.props.OFFSET, "0,100000")
+
+    if scr.use_signals {
+        let _ = ferroui.apply_signals()
+    }
+}

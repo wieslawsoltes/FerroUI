@@ -1,0 +1,86 @@
+// Still Wall deterministic data & formatting ported bit-for-bit from
+// `samples/GauntletBenchmark/wall.rs`.
+
+namespace cranpose_bench
+
+pub const WALL_GAP: f64 = 1.0
+pub const WALL_CLOCK_HEIGHT: f64 = 24.0
+pub const WALL_CLOCK_TEXT: f64 = 14.0
+pub const WALL_CORNER: f64 = 2.0
+pub const WALL_CURSOR_WIDTH: f64 = 2.0
+pub const WALL_BACKGROUND_ARGB: i64 = 0xFF0F1220i64
+pub const WALL_WIDTH: f64 = 1280.0
+pub const WALL_HEIGHT: f64 = 740.0
+
+pub fn wall_tier(tier_in: i32) -> (f64, f64) {
+    let t = if tier_in < 1i32 { 1i32 } else if tier_in > 20i32 { 20i32 } else { tier_in }
+    if t == 1i32 { (64.0, 40.0) }
+    else if t == 2i32 { (54.0, 34.0) }
+    else if t == 3i32 { (46.0, 29.0) }
+    else if t == 4i32 { (40.0, 25.0) }
+    else if t == 5i32 { (34.0, 21.0) }
+    else if t == 6i32 { (30.0, 18.0) }
+    else if t == 7i32 { (26.0, 16.0) }
+    else if t == 8i32 { (22.0, 14.0) }
+    else if t == 9i32 { (19.0, 12.0) }
+    else if t == 10i32 { (16.0, 10.0) }
+    else if t == 11i32 { (14.0, 9.0) }
+    else if t == 12i32 { (12.0, 8.0) }
+    else if t == 13i32 { (10.0, 7.0) }
+    else if t == 14i32 { (8.0, 6.0) }
+    else if t == 15i32 { (7.0, 5.0) }
+    else if t == 16i32 { (6.0, 4.0) }
+    else if t == 17i32 { (5.0, 4.0) }
+    else if t == 18i32 { (5.0, 3.0) }
+    else if t == 19i32 { (4.0, 3.0) }
+    else { (3.0, 3.0) }
+}
+
+priv fn wall_fit(space: f64, tile: f64) -> i32 {
+    let n = std.f64.floor((space - WALL_GAP) / (tile + WALL_GAP)).to_i32()
+    if n < 1i32 { 1i32 } else { n }
+}
+
+pub fn wall_grid(tw: f64, th: f64, width: f64, height: f64) -> (i32, i32) {
+    (wall_fit(width, tw), wall_fit(height, th))
+}
+
+pub fn fmt_pad(value: i32, width: i32) -> str {
+    let v = if value < 0i32 { 0i32 } else { value }
+    let s = "$v"
+    let slen = s.len().to_i32()
+    if slen >= width { return s }
+    let pad = width - slen
+    let buf = std.bytes.Bytes.with_capacity(width.to_u64())
+    for _ in 0i32..pad { buf.push_byte(48u8) }
+    let raw: [u8] = s
+    buf.push_bytes(raw)
+    std.text.from_utf8_lossy(buf.view_of())
+}
+
+pub fn wall_label(index: i32) -> str {
+    fmt_pad(index, 5i32)
+}
+
+pub fn wall_value(index: i32) -> str {
+    let idx_u64 = index.to_i64().to_u64() & 0xFFFFFFFFu64
+    let hashed = ((idx_u64 * 2654435761u64) & 0xFFFFFFFFu64) >> 22u64
+    fmt_pad((hashed % 1000u64).to_i32(), 3i32)
+}
+
+pub fn wall_cursor(frame: i32, tiles: i32) -> i32 {
+    let t = if tiles < 1i32 { 1i64 } else { tiles.to_i64() }
+    ((frame.to_i64() * 37i64) % t).to_i32()
+}
+
+pub fn wall_clock(frame: i32) -> str {
+    let p = fmt_pad(frame, 6i32)
+    "frame $p"
+}
+
+pub fn wall_origin(index: i32, columns: i32, tw: f64, th: f64) -> (f64, f64) {
+    (
+        WALL_GAP + (index % columns).to_f64() * (tw + WALL_GAP),
+        WALL_GAP + (index / columns).to_f64() * (th + WALL_GAP),
+    )
+}

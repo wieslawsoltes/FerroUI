@@ -38,6 +38,9 @@ Every C ABI function (**424/424** functions across all **27** areas), constant (
 | `call_overhead` (linked against **full** 424-fn pkg) | 254,362 B (248.4 KB) | **254,400 B (248.4 KB)** | **+115.4 KB** | **0** |
 | `binding_test` (full-surface test suite, **full**) | 291,145 B (284.3 KB) | **291,192 B (284.4 KB)** | **+151.3 KB** | — |
 | `seven_guis` (all 7GUIs apps + verify_all, **full**) | 370,663 B (362.0 KB) | **370,704 B (362.0 KB)** | **+228.9 KB** | **0** |
+| `cranpose_bench` (all 3 Cranpose screens + Chat + Signals, **full**) | 405,067 B (395.6 KB) | **405,120 B (395.6 KB)** *(402,832 B full `strip`)* | **+262.5 KB** | **0** |
+
+> For full head-to-head **Blood vs Rust binary-size & Cranpose frame-time comparisons** (including Mach-O segment breakdowns, shared `libferroui_capi.dylib` amortization, Quartz CPU raster, and Quartz-Metal GPU references), see [docs/blood-cranpose-benchmarks.md](blood-cranpose-benchmarks.md).
 
 ### Compile-Time Class Hierarchy & Effect Safety
 
@@ -88,6 +91,7 @@ Updating a single dynamic property through a bound shared-memory signal slot is 
 | `pixels` | Animated shared-buffer `WriteableBitmap` (`buffer_lock` / `buffer_copy_in`), `timer_start`, and custom `BloodPixelZoom` control | `make -C samples/CApi run-pixels-blood` |
 | `knob` | Custom animated vector `BloodKnob` with linear gradient, `text_measure`, and eased alternating `animation_*` | `make -C samples/CApi run-knob-blood` |
 | `headless_test` | Pixel-for-pixel golden comparison against `samples/CApi/goldens/form.png` & `form.access.json` plus headless pointer, focus, text input, and manual clock advancement | `make -C samples/CApi test-headless-blood` |
+| `cranpose_bench` | Full Cranpose benchmark suite (**Still Wall**, **Gauntlet**, **Patchwork + Chat**) in Direct C ABI & Shared-Memory Atomic Signal modes with p50/p95/p99/drift stats and PNG output — see [docs/blood-cranpose-benchmarks.md](blood-cranpose-benchmarks.md) | `make -C samples/CApi bench-cranpose-blood` |
 
 ---
 

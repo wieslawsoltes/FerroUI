@@ -1,0 +1,174 @@
+// Cranpose Benchmark Runner in Blood (`samples/CApi/blood/cranpose_bench`).
+// Runs Still Wall, Gauntlet, and Patchwork on FerroUI's real Window + Compositor + Renderer
+// (`ferro_headless_init` / `ferro_headless_resize` / `ferro_headless_render`), matching
+// `samples/GauntletBenchmark/tests/frame_gate.rs` (1280x820 @ 2.0x, 60 warmup + 240 measured frames).
+//
+// Environment variables:
+//   PERF_SCENARIO=gauntlet|wall|patchwork   (default: gauntlet)
+//   PERF_TIER=<N>                           (defaults: gauntlet=16, wall=20, patchwork=17)
+//   PERF_MODE=direct|signals                (default: direct)
+//   GATE_WARMUP=<N>                         (default: 60)
+//   GATE_FRAMES=<N>                         (default: 240)
+//   GATE_SCALE=<F>                          (default: 2.0)
+//   PERF_CAPTURE_PATH=<path.png>            (optional PNG capture of the final rendered frame)
+
+namespace cranpose_bench
+
+priv fn env_i32(name: str, fallback: i32) -> i32 needs { std.sys.Env } {
+    match std.sys.Env.var(name) {
+        .Some(v) => {
+            if v.is_empty() { return fallback }
+            try { std.num.parse_i64(v)?.to_i32() } catch { _ => fallback }
+        }
+        .None => fallback
+    }
+}
+
+priv fn env_f64(name: str, fallback: f64) -> f64 needs { std.sys.Env } {
+    match std.sys.Env.var(name) {
+        .Some(v) => {
+            if v == "1" || v == "1.0" { 1.0 }
+            else if v == "2" || v == "2.0" { 2.0 }
+            else if v == "1.5" { 1.5 }
+            else { fallback }
+        }
+        .None => fallback
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host, ferroui.FerroAbi, CranposeCallbacks } {
+        try {
+            run_main()?
+            0u8
+        } catch {
+            ferroui.FerroError { code, message } => {
+                std.sys.Stdio.eprintln("cranpose_bench FerroError($code): $message")
+                1u8
+            }
+            _ => ?
+        }
+    }
+}
+
+priv fn run_main() needs { std.sys.Stdio, std.sys.Env, ferroui.FerroAbi, CranposeCallbacks } fails { std.sys.IoError, ferroui.FerroError } {
+        // Keep all `@c_fn` callbacks alive for the linker.
+        if false {
+            let _ = bar_render(0u64, 0u64, 0i64)
+            let _ = spark_render(0u64, 0u64, 0i64)
+            let _ = charts_render(0u64, 0u64, 0i64)
+        }
+
+        let scenario = std.sys.Env.var("PERF_SCENARIO") ?? "gauntlet"
+        let default_tier = if scenario == "wall" { 20i32 }
+            else if scenario == "patchwork" { 17i32 }
+            else { 16i32 }
+        let tier = env_i32("PERF_TIER", default_tier)
+        let mode = std.sys.Env.var("PERF_MODE") ?? "direct"
+        let use_signals = mode == "signals"
+        let warmup = env_i32("GATE_WARMUP", 60i32)
+        let frames = env_i32("GATE_FRAMES", 240i32)
+        let scale = env_f64("GATE_SCALE", 2.0)
+        let capture_path = std.sys.Env.var("PERF_CAPTURE_PATH") ?? ""
+
+        ferroui.abi.check_library()?
+        ferroui.abi.check(ferroui.abi.headless_init(ferroui.constants.FERRO_THEME_LIGHT, 0i64))?
+
+        let sw = Swatches.create()?
+        let cls = register_cranpose_classes()?
+
+        let window = ferroui.Window.create()?
+        let t_setup0 = ferroui.abi.mono_ns()
+
+        let mutate_samples: Vec<f64> = []
+        let engine_samples: Vec<f64> = []
+        let wall_samples: Vec<f64> = []
+        let rendered_before: i64 = 0i64
+        let rendered_after: i64 = 0i64
+        let setup_ms: f64 = 0.0
+
+        if scenario == "wall" {
+            let scr = WallScreen.build(sw, tier, use_signals)?
+            ferroui.abi.check(ferroui.abi.set_handle(window.raw(), ferroui.props.CONTENT, scr.root))?
+            ferroui.abi.check(ferroui.abi.show(window.raw()))?
+            ferroui.abi.check(ferroui.abi.headless_resize(window.raw(), WIN_WIDTH, WIN_HEIGHT, scale))?
+            let _ = ferroui.abi.headless_render(window.raw())
+            setup_ms = (ferroui.abi.mono_ns() - t_setup0).to_f64() / 1000000.0
+
+            for k in 1i32..(warmup + 1i32) {
+                scr.on_frame(k)?
+                let _ = ferroui.abi.headless_render(window.raw())
+            }
+            rendered_before = ferroui.abi.headless_render(window.raw())
+            for k in (warmup + 1i32)..(warmup + frames + 1i32) {
+                let t0 = ferroui.abi.mono_ns()
+                scr.on_frame(k)?
+                let t1 = ferroui.abi.mono_ns()
+                rendered_after = ferroui.abi.headless_render(window.raw())
+                let t2 = ferroui.abi.mono_ns()
+                mutate_samples.push((t1 - t0).to_f64() / 1000000.0)
+                engine_samples.push((t2 - t1).to_f64() / 1000000.0)
+                wall_samples.push((t2 - t0).to_f64() / 1000000.0)
+            }
+        } else if scenario == "patchwork" {
+            let scr = PatchworkScreen.build(sw, cls, tier, use_signals)?
+            ferroui.abi.check(ferroui.abi.set_handle(window.raw(), ferroui.props.CONTENT, scr.root))?
+            ferroui.abi.check(ferroui.abi.show(window.raw()))?
+            ferroui.abi.check(ferroui.abi.headless_resize(window.raw(), WIN_WIDTH, WIN_HEIGHT, scale))?
+            let _ = ferroui.abi.headless_render(window.raw())
+            setup_ms = (ferroui.abi.mono_ns() - t_setup0).to_f64() / 1000000.0
+
+            for k in 1i32..(warmup + 1i32) {
+                scr.on_frame(sw, k)?
+                let _ = ferroui.abi.headless_render(window.raw())
+            }
+            rendered_before = ferroui.abi.headless_render(window.raw())
+            for k in (warmup + 1i32)..(warmup + frames + 1i32) {
+                let t0 = ferroui.abi.mono_ns()
+                scr.on_frame(sw, k)?
+                let t1 = ferroui.abi.mono_ns()
+                rendered_after = ferroui.abi.headless_render(window.raw())
+                let t2 = ferroui.abi.mono_ns()
+                mutate_samples.push((t1 - t0).to_f64() / 1000000.0)
+                engine_samples.push((t2 - t1).to_f64() / 1000000.0)
+                wall_samples.push((t2 - t0).to_f64() / 1000000.0)
+            }
+        } else {
+            let scr = GauntletScreen.build(sw, cls, tier, scale, use_signals)?
+            ferroui.abi.check(ferroui.abi.set_handle(window.raw(), ferroui.props.CONTENT, scr.root))?
+            ferroui.abi.check(ferroui.abi.show(window.raw()))?
+            ferroui.abi.check(ferroui.abi.headless_resize(window.raw(), WIN_WIDTH, WIN_HEIGHT, scale))?
+            let _ = ferroui.abi.headless_render(window.raw())
+            setup_ms = (ferroui.abi.mono_ns() - t_setup0).to_f64() / 1000000.0
+
+            for k in 1i32..(warmup + 1i32) {
+                scr.on_frame(sw, k)?
+                let _ = ferroui.abi.headless_render(window.raw())
+            }
+            rendered_before = ferroui.abi.headless_render(window.raw())
+            for k in (warmup + 1i32)..(warmup + frames + 1i32) {
+                let t0 = ferroui.abi.mono_ns()
+                scr.on_frame(sw, k)?
+                let t1 = ferroui.abi.mono_ns()
+                rendered_after = ferroui.abi.headless_render(window.raw())
+                let t2 = ferroui.abi.mono_ns()
+                mutate_samples.push((t1 - t0).to_f64() / 1000000.0)
+                engine_samples.push((t2 - t1).to_f64() / 1000000.0)
+                wall_samples.push((t2 - t0).to_f64() / 1000000.0)
+            }
+        }
+
+        if !capture_path.is_empty() {
+            let _ = ferroui.abi.headless_png_write(window.raw(), capture_path)
+        }
+
+        let live_handles = ferroui.abi.handle_count()
+        let rendered_delta = rendered_after - rendered_before
+        print_gate_report(
+            "$scenario/$tier", mode, scale, warmup, frames, setup_ms,
+            mutate_samples, engine_samples, wall_samples, rendered_delta, live_handles
+        )?
+
+        sw.release_all()
+        window.release()?
+}

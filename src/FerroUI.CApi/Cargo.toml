@@ -116,7 +116,10 @@ android = ["desktop", "dep:ferroui-android"]
 # (docs/c-abi.md, section 17.1); not one of `areas`, whose builds have no renderer. Its frames are bitmaps
 # shared as buffers (the area `images`, section 32) and its input has the codes of the area `input`
 # (section 34); it brings both.
-headless = ["desktop", "images", "input", "dep:ferroui-headless", "dep:ferroui-skia", "ferroui-skia/outline-text", "dep:ferroui-fonts-inter"]
+headless-core = ["images", "input", "dep:ferroui-headless", "dep:ferroui-themes-fluent", "dep:ferroui-markup-xaml", "dep:ferroui-fonts-inter"]
+headless = ["desktop", "headless-core", "dep:ferroui-skia", "ferroui-skia/outline-text"]
+# Opt-in macOS Quartz (CoreGraphics + CoreText) headless backend without Skia.
+headless-quartz = ["headless-core", "dep:ferroui-quartz"]
 # `ferro_window_capture_png` for a shown window on the platform of the operating system (#2257,
 # docs/c-abi.md, section 37.11): the frame read back from the renderer that drew it, on the GPU of a
 # GPU backend (`CompositionTarget::capture_frame`, the feature `frame-capture` of `ferroui-base`). In
@@ -201,6 +204,7 @@ ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["r
 # The platform options of the host-driven mode, and the views placed in windows of a host.
 [target.'cfg(target_os = "macos")'.dependencies]
 ferroui-native = { workspace = true, optional = true }
+ferroui-quartz = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }

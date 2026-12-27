@@ -269,7 +269,7 @@ const DPI: Vector = Vector::new(96.0, 96.0);
 /// A handle of a new bitmap of pixels set once (`bitmap`): a frame captured or a PNG read by the
 /// headless API (#2042) or a diff image from [`ferro_window_compare_frame`](crate::ferro_window_compare_frame)
 /// (#2368), locked for reading through the shared-buffer pattern without a copy.
-#[cfg(any(all(feature = "headless", not(target_os = "android")), feature = "capture"))]
+#[cfg(any(all(feature = "headless-core", not(target_os = "android")), feature = "capture"))]
 pub(crate) fn insert_fixed(bitmap: Bitmap) -> Result<FerroHandle> {
     register()?;
     handles::insert(BitmapSource::new(Pixels::Fixed(bitmap)).upcast())
