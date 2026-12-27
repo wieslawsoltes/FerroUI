@@ -42,7 +42,8 @@ python3 scripts/generate_python_bindings.py    # the Python bindings: full, and 
 python3 scripts/generate_swift_bindings.py     # the Swift bindings: full, and each sample's selection
 python3 scripts/generate_zig_bindings.py       # the Zig bindings: full, and each sample's selection
 python3 scripts/generate_lean4_bindings.py     # the Lean 4 bindings: full, and each sample's selection
-python3 scripts/test_generate_bindings.py      # the tests of both
+python3 scripts/generate_lua_bindings.py       # the Lua / Luau bindings: LuaJIT FFI, Luau .d.luau, C module
+python3 scripts/test_generate_bindings.py      # the tests of all generators
 ```
 
 Both scripts take `--check`, which CI runs: a change of the framework (a control, a property,

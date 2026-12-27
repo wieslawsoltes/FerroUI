@@ -94,6 +94,21 @@ GROUPS = {
     # The items of a native menu as children of a `NativeMenu` in `ferro_add_child` and `ferro_remove_child`
     # (section 4): no calls of its own; a manifest that names a menu class has it (`classes` of its area).
     "native-menus": (),
+    # Windowless split-thread game engine host API (#1731 Epics E4.1-E4.2).
+    "engine-host": (
+        "ferro_view_create_external_",
+        "ferro_view_create_offscreen_rgba",
+        "ferro_view_destroy_external",
+        "ferro_view_set_root_external",
+        "ferro_view_set_modal_capture",
+        "ferro_view_resize",
+        "ferro_view_set_hdr_options",
+        "ferro_view_set_upscale_options",
+        "ferro_view_set_color_vision",
+        "ferro_view_update",
+        "ferro_view_render_",
+        "ferro_view_inject_",
+    ),
 }
 
 
@@ -210,6 +225,9 @@ AREAS = [
      "classes": ["NativeMenu", "NativeMenuItem", "NativeMenuItemBase", "NativeMenuItemSeparator"],
      "budget_bytes": 4096,
      "budget_rule": "292 bytes of sections measured (2026-12-12, release, macOS arm64, size_report.py by use) + 10 %, rounded up to 4 KiB"},
+    {"name": "engine-host", "prefixes": list(GROUPS["engine-host"]), "crate": None, "features": ["engine-host"],
+     "default": False, "budget_bytes": 131072,
+     "budget_rule": "windowless split-thread game engine host API (#1731 Epics E4.1-E4.2), estimated section budget + 10 %, rounded up to 4 KiB"},
 ]
 
 # The groups a manifest without `abi` has.

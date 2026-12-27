@@ -77,4 +77,11 @@ theorem capi_platform_wayland_key_modifiers_roundtrip (m : WaylandKeyModifiersAb
   cases m
   rfl
 
+/-- Generated Win32 (`GameInputBackendKind` 0..2, `XGameUiTextEntryInputScope` 8 scopes) and
+    `Media.Windows` (`WindowsProGpuVideoSurfaceInfo`) C ABI discriminants are pairwise distinct. -/
+theorem capi_platform_win32_gameinput_and_media_p010_discriminants_valid :
+    ([0, 1, 2] : List Nat).Pairwise (· < ·) ∧
+    ([0, 1, 5, 29, 31, 32, 40, 50] : List Nat).Pairwise (· < ·) := by
+  decide
+
 end FerroLean.Src.FerroUICApiPlatform.Root

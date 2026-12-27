@@ -933,6 +933,51 @@
 // [`ferro_clear`]: crate::ferro_clear
 #define FERRO_VALUE_UNSET 13
 
+// External graphics backend kind for a windowless engine-hosted FerroUI view.
+#define FERRO_ENGINE_BACKEND_OFFSCREEN_RGBA 0
+
+// DirectX 12 (`ID3D12Device` / `ID3D12CommandQueue` / `ID3D12GraphicsCommandList`).
+#define FERRO_ENGINE_BACKEND_DX12 1
+
+// Vulkan (`VkDevice` / `VkQueue` / `VkCommandBuffer`).
+#define FERRO_ENGINE_BACKEND_VULKAN 2
+
+// Apple Metal (`MTLDevice` / `MTLCommandQueue` / `MTLCommandBuffer`).
+#define FERRO_ENGINE_BACKEND_METAL 3
+
+// Shared `wgpu::Device` / `wgpu::Queue` (e.g. Bevy / Rust engines).
+#define FERRO_ENGINE_BACKEND_WGPU 4
+
+// Host input injection result bitmask: the UI did not consume the input (route to gameplay).
+#define FERRO_INPUT_IGNORED 0
+
+// Host input injection bitmask: pointer event was consumed by a UI hit target.
+#define FERRO_INPUT_CONSUMED_POINTER 1
+
+// Host input injection bitmask: key event was consumed by focused UI.
+#define FERRO_INPUT_CONSUMED_KEY (1 << 1)
+
+// Host input injection bitmask: text event was consumed by an active text input control.
+#define FERRO_INPUT_CONSUMED_TEXT (1 << 2)
+
+// Host input injection bitmask: gamepad input was consumed by UI navigation/focus.
+#define FERRO_INPUT_CONSUMED_GAMEPAD (1 << 3)
+
+// Host input injection bitmask: a modal UI overlay captured all host input.
+#define FERRO_INPUT_CONSUMED_MODAL (1 << 4)
+
+// Pointer event kind for [`ferro_view_inject_pointer`](crate::ferro_view_inject_pointer) and
+// [`ferro_view_inject_ray3d`](crate::ferro_view_inject_ray3d).
+#define FERRO_ENGINE_POINTER_MOVE 0
+
+#define FERRO_ENGINE_POINTER_DOWN 1
+
+#define FERRO_ENGINE_POINTER_UP 2
+
+#define FERRO_ENGINE_POINTER_WHEEL 3
+
+#define FERRO_ENGINE_POINTER_EXIT 4
+
 // An object of the UI thread: a slot of the handle table and its generation. `0` is no object.
 typedef uint64_t FerroHandle;
 
@@ -2489,7 +2534,256 @@ typedef struct {
                                         FerroHandle *diff_image);
     // [`ferro_headless_set_text`](crate::ferro_headless_set_text).
     FerroStatus (*headless_set_text)(double contrast, double gamma, int32_t outlines);
+    // [`ferro_view_create_external_dx12`](crate::ferro_view_create_external_dx12).
+    FerroHandle (*view_create_external_dx12)(void *device,
+                                             void *command_queue,
+                                             int32_t width_px,
+                                             int32_t height_px,
+                                             double dpi_scale);
+    // [`ferro_view_create_external_vulkan`](crate::ferro_view_create_external_vulkan).
+    FerroHandle (*view_create_external_vulkan)(void *device,
+                                               void *queue,
+                                               int32_t width_px,
+                                               int32_t height_px,
+                                               double dpi_scale);
+    // [`ferro_view_create_external_metal`](crate::ferro_view_create_external_metal).
+    FerroHandle (*view_create_external_metal)(void *device,
+                                              void *command_queue,
+                                              int32_t width_px,
+                                              int32_t height_px,
+                                              double dpi_scale);
+    // [`ferro_view_create_external_wgpu`](crate::ferro_view_create_external_wgpu).
+    FerroHandle (*view_create_external_wgpu)(void *device,
+                                             void *queue,
+                                             int32_t width_px,
+                                             int32_t height_px,
+                                             double dpi_scale);
+    // [`ferro_view_create_offscreen_rgba`](crate::ferro_view_create_offscreen_rgba).
+    FerroHandle (*view_create_offscreen_rgba)(int32_t width_px, int32_t height_px, double dpi_scale);
+    // [`ferro_view_destroy_external`](crate::ferro_view_destroy_external).
+    FerroStatus (*view_destroy_external)(FerroHandle view);
+    // [`ferro_view_set_root_external`](crate::ferro_view_set_root_external).
+    FerroStatus (*view_set_root_external)(FerroHandle view, FerroHandle root);
+    // [`ferro_view_set_modal_capture`](crate::ferro_view_set_modal_capture).
+    FerroStatus (*view_set_modal_capture)(FerroHandle view, bool modal_active);
+    // [`ferro_view_resize`](crate::ferro_view_resize).
+    FerroStatus (*view_resize)(FerroHandle view,
+                               int32_t width_px,
+                               int32_t height_px,
+                               double dpi_scale);
+    // [`ferro_view_set_hdr_options`](crate::ferro_view_set_hdr_options).
+    FerroStatus (*view_set_hdr_options)(FerroHandle view, const void *config);
+    // [`ferro_view_set_upscale_options`](crate::ferro_view_set_upscale_options).
+    FerroStatus (*view_set_upscale_options)(FerroHandle view, const void *config);
+    // [`ferro_view_set_color_vision`](crate::ferro_view_set_color_vision).
+    FerroStatus (*view_set_color_vision)(FerroHandle view, const void *config);
+    // [`ferro_view_update`](crate::ferro_view_update).
+    FerroStatus (*view_update)(FerroHandle view, double dt_seconds, void *out_token);
+    // [`ferro_view_render_dx12`](crate::ferro_view_render_dx12).
+    FerroStatus (*view_render_dx12)(FerroHandle view, const void *params);
+    // [`ferro_view_render_vulkan`](crate::ferro_view_render_vulkan).
+    FerroStatus (*view_render_vulkan)(FerroHandle view, const void *params);
+    // [`ferro_view_render_metal`](crate::ferro_view_render_metal).
+    FerroStatus (*view_render_metal)(FerroHandle view, const void *params);
+    // [`ferro_view_render_wgpu`](crate::ferro_view_render_wgpu).
+    FerroStatus (*view_render_wgpu)(FerroHandle view, const void *params);
+    // [`ferro_view_render_offscreen_rgba`](crate::ferro_view_render_offscreen_rgba).
+    FerroStatus (*view_render_offscreen_rgba)(FerroHandle view,
+                                              void *out_rgba,
+                                              int64_t capacity_bytes,
+                                              int64_t *out_written);
+    // [`ferro_view_inject_pointer`](crate::ferro_view_inject_pointer).
+    int32_t (*view_inject_pointer)(FerroHandle view,
+                                   int32_t kind,
+                                   double x,
+                                   double y,
+                                   int32_t _button,
+                                   double _wheel_x,
+                                   double _wheel_y,
+                                   int32_t _modifiers);
+    // [`ferro_view_inject_key`](crate::ferro_view_inject_key).
+    int32_t (*view_inject_key)(FerroHandle view,
+                               bool _is_down,
+                               int32_t _key_code,
+                               int32_t _scan_code,
+                               int32_t _modifiers);
+    // [`ferro_view_inject_text`](crate::ferro_view_inject_text).
+    int32_t (*view_inject_text)(FerroHandle view, const char *text_utf8, int64_t len);
+    // [`ferro_view_inject_gamepad_state`](crate::ferro_view_inject_gamepad_state).
+    int32_t (*view_inject_gamepad_state)(FerroHandle view, const void *packet);
+    // [`ferro_view_inject_ray3d`](crate::ferro_view_inject_ray3d).
+    int32_t (*view_inject_ray3d)(FerroHandle view,
+                                 double uv_x,
+                                 double uv_y,
+                                 int32_t kind,
+                                 int32_t button,
+                                 int32_t modifiers);
 } FerroApi;
+
+// HDR compositing configuration passed to windowless engine views and render passes.
+typedef struct {
+    // Whether HDR output is enabled (`0` = SDR sRGB/RGBA8, non-zero = HDR).
+    uint8_t enabled;
+    // Target UI paper-white luminance in nits (clamped to `[80.0, 1000.0]`, default `200.0`).
+    double paper_white_nits;
+    // Peak emissive luminance in nits (default `1000.0`).
+    double max_luminance_nits;
+    // `0` = Post-tonemap HUD (default); non-zero = Pre-tonemap linear scene-referred emissive.
+    uint8_t pre_tonemap_emissive;
+    // Target texture format (`0` = RGBA8Unorm, `1` = RGBA16Float scRGB, `2` = RGB10A2Unorm HDR10 PQ).
+    uint32_t format;
+} FerroEngineHdrConfig;
+
+// AMD FSR 4.1.2 / Lite & frame-generation HUD compositing configuration.
+typedef struct {
+    // `0` = Post-upscale native-res HUD (default), `1` = Frame-gen HUD-less transparent overlay,
+    // `2` = Pre-upscale diegetic with optional reactive mask.
+    uint32_t mode;
+    // Emit companion `R8_UNORM` reactive mask via MRT when rendering pre-upscale diegetic UI (`0` = off, non-zero = on).
+    uint8_t emit_reactive_mask;
+    // Reactive mask alpha multiplier clamped to `[0.0, 1.0]`.
+    double reactive_scale;
+    // Clear target to transparent `(0,0,0,0)` for frame-generation HUD-less composition (`0` = off, non-zero = on).
+    uint8_t hud_less_overlay;
+} FerroEngineUpscaleConfig;
+
+// ProGPU accessibility color-vision daltonization / simulation configuration.
+typedef struct {
+    // `0` = None, `1` = Protanopia, `2` = Deuteranopia, `3` = Tritanopia.
+    uint32_t mode;
+    // Correction/simulation intensity clamped to `[0.0, 1.0]`.
+    double strength;
+    // `0` = daltonize (correct); non-zero = simulate (developer preview).
+    uint8_t simulate_only;
+} FerroEngineColorVisionConfig;
+
+// Output frame token written by [`ferro_view_update`](crate::ferro_view_update) on the Game/UI thread
+// and passed to the Render thread to decide whether UI re-rendering can be skipped.
+typedef struct {
+    // Monotonically increasing frame counter for this view.
+    uint64_t frame_index;
+    // Non-zero (`1`) if visual state, layout, animations, or viewport changed since the previous render.
+    uint8_t dirty;
+    // Dirty rectangle X in physical pixels.
+    double dirty_x;
+    // Dirty rectangle Y in physical pixels.
+    double dirty_y;
+    // Dirty rectangle width in physical pixels.
+    double dirty_width;
+    // Dirty rectangle height in physical pixels.
+    double dirty_height;
+    // Current viewport width in physical pixels.
+    uint32_t width_px;
+    // Current viewport height in physical pixels.
+    uint32_t height_px;
+    // Current DPI scaling factor (`>= 0.25`).
+    double dpi_scale;
+    // Monotonic retained scene snapshot revision consumed by the render thread.
+    uint64_t scene_revision;
+} FerroEngineFrameToken;
+
+// Normalized host gamepad snapshot injected into a windowless engine view via
+// [`ferro_view_inject_gamepad_state`](crate::ferro_view_inject_gamepad_state).
+typedef struct {
+    // Local player slot `[0, 7]`.
+    uint32_t player_index;
+    // Opaque stable controller device ID.
+    uint64_t device_id;
+    // 64-bit button bitmask (`GamepadButtons` layout).
+    uint64_t buttons_mask;
+    // Left analog stick X in `[-1.0, 1.0]`.
+    double left_stick_x;
+    // Left analog stick Y in `[-1.0, 1.0]`.
+    double left_stick_y;
+    // Right analog stick X in `[-1.0, 1.0]`.
+    double right_stick_x;
+    // Right analog stick Y in `[-1.0, 1.0]`.
+    double right_stick_y;
+    // Left analog trigger in `[0.0, 1.0]`.
+    double left_trigger;
+    // Right analog trigger in `[0.0, 1.0]`.
+    double right_trigger;
+} FerroGamepadInputPacket;
+
+// DirectX 12 per-frame inline command-list render parameters.
+typedef struct {
+    // Host `ID3D12GraphicsCommandList *` (non-null).
+    void *command_list;
+    // CPU descriptor handle (`D3D12_CPU_DESCRIPTOR_HANDLE.ptr`) of the color render target view.
+    uint64_t render_target_view;
+    // Optional host `ID3D12Resource *` backing the color render target.
+    void *render_target_resource;
+    // Optional CPU descriptor handle (`ptr`) of an `R8_UNORM` FSR reactive mask RTV (`0` = disabled).
+    uint64_t reactive_mask_rtv;
+    // Optional CPU descriptor handle (`ptr`) of a host depth-stencil view for diegetic occlusion (`0` = disabled).
+    uint64_t depth_stencil_view;
+    // Non-zero = clear color target to transparent `(0,0,0,0)`; `0` = `LoadOp::Load` preserve 3D scene.
+    uint8_t clear_before_draw;
+    // HDR compositing overrides for this pass.
+    FerroEngineHdrConfig hdr;
+    // Upscaler / frame-gen compositing overrides for this pass.
+    FerroEngineUpscaleConfig upscale;
+    // Accessibility color-vision filter overrides for this pass.
+    FerroEngineColorVisionConfig color_vision;
+} FerroDx12RenderParams;
+
+// Vulkan per-frame inline command-buffer render parameters.
+typedef struct {
+    // Host `VkCommandBuffer` (non-null).
+    void *command_buffer;
+    // Host `VkImageView` for color target.
+    void *image_view;
+    // Optional host `VkImage` handle.
+    void *image;
+    // Optional `VkImageView` for `R8_UNORM` reactive mask (`NULL` = disabled).
+    void *reactive_mask_view;
+    // Non-zero = clear to transparent; `0` = preserve existing 3D scene contents.
+    uint8_t clear_before_draw;
+    // HDR compositing overrides for this pass.
+    FerroEngineHdrConfig hdr;
+    // Upscaler / frame-gen compositing overrides for this pass.
+    FerroEngineUpscaleConfig upscale;
+    // Accessibility color-vision filter overrides for this pass.
+    FerroEngineColorVisionConfig color_vision;
+} FerroVulkanRenderParams;
+
+// Metal per-frame inline command-buffer render parameters.
+typedef struct {
+    // Host `id<MTLCommandBuffer>` (non-null).
+    void *command_buffer;
+    // Host `id<MTLTexture>` color render target.
+    void *drawable_texture;
+    // Optional `id<MTLTexture>` reactive mask (`NULL` = disabled).
+    void *reactive_mask_texture;
+    // Non-zero = clear to transparent; `0` = preserve existing 3D scene contents.
+    uint8_t clear_before_draw;
+    // HDR compositing overrides for this pass.
+    FerroEngineHdrConfig hdr;
+    // Upscaler / frame-gen compositing overrides for this pass.
+    FerroEngineUpscaleConfig upscale;
+    // Accessibility color-vision filter overrides for this pass.
+    FerroEngineColorVisionConfig color_vision;
+} FerroMetalRenderParams;
+
+// Shared `wgpu` per-frame render parameters.
+typedef struct {
+    // Host `WGPUDevice` / `wgpu::Device` pointer (non-null).
+    void *device;
+    // Host `WGPUQueue` / `wgpu::Queue` pointer.
+    void *queue;
+    // Host `WGPUTextureView` color target pointer.
+    void *target_view;
+    // Optional `WGPUTextureView` reactive mask pointer (`NULL` = disabled).
+    void *reactive_mask_view;
+    // Non-zero = clear to transparent; `0` = preserve existing 3D scene contents.
+    uint8_t clear_before_draw;
+    // HDR compositing overrides for this pass.
+    FerroEngineHdrConfig hdr;
+    // Upscaler / frame-gen compositing overrides for this pass.
+    FerroEngineUpscaleConfig upscale;
+    // Accessibility color-vision filter overrides for this pass.
+    FerroEngineColorVisionConfig color_vision;
+} FerroWgpuRenderParams;
 
 // The call succeeded.
 #define FERRO_OK 0
@@ -6579,6 +6873,151 @@ FerroStatus ferro_add_child(FerroHandle parent,
 // Removes the control `child` from the children of `parent` (see [`ferro_add_child`]);
 // [`FERRO_NOT_FOUND`] if it is not one of them. UI thread only.
 FerroStatus ferro_remove_child(FerroHandle parent, FerroHandle child);
+
+// Creates a windowless FerroUI view backed by a host DirectX 12 device & command queue without
+// creating any OS window (`HWND`). Returns a reference counted handle released with
+// [`ferro_view_destroy_external`], or `0` on a failure (recorded). UI thread only.
+FerroHandle ferro_view_create_external_dx12(void *device,
+                                            void *command_queue,
+                                            int32_t width_px,
+                                            int32_t height_px,
+                                            double dpi_scale);
+
+// Creates a windowless FerroUI view backed by a host Vulkan `VkDevice` & `VkQueue`.
+// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+// or `0` on a failure (recorded). UI thread only.
+FerroHandle ferro_view_create_external_vulkan(void *device,
+                                              void *queue,
+                                              int32_t width_px,
+                                              int32_t height_px,
+                                              double dpi_scale);
+
+// Creates a windowless FerroUI view backed by a host Apple Metal `MTLDevice` & `MTLCommandQueue`.
+// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+// or `0` on a failure (recorded). UI thread only.
+FerroHandle ferro_view_create_external_metal(void *device,
+                                             void *command_queue,
+                                             int32_t width_px,
+                                             int32_t height_px,
+                                             double dpi_scale);
+
+// Creates a windowless FerroUI view sharing a host `wgpu::Device` & `wgpu::Queue` (e.g. Bevy).
+// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+// or `0` on a failure (recorded). UI thread only.
+FerroHandle ferro_view_create_external_wgpu(void *device,
+                                            void *queue,
+                                            int32_t width_px,
+                                            int32_t height_px,
+                                            double dpi_scale);
+
+// Creates a windowless CPU/offscreen RGBA8 FerroUI view (no GPU device or OS window required).
+// Returns a reference counted handle released with [`ferro_view_destroy_external`],
+// or `0` on a failure (recorded). UI thread only.
+FerroHandle ferro_view_create_offscreen_rgba(int32_t width_px, int32_t height_px, double dpi_scale);
+
+// Destroys an external windowless engine view handle. UI thread only.
+FerroStatus ferro_view_destroy_external(FerroHandle view);
+
+// Attaches a FerroUI root control handle to a windowless engine view (`0` detaches). UI thread only.
+FerroStatus ferro_view_set_root_external(FerroHandle view,
+                                         FerroHandle root);
+
+// Enables or disables modal UI capture (e.g. pause menu / inventory dialog capturing all host input).
+// UI thread only.
+FerroStatus ferro_view_set_modal_capture(FerroHandle view,
+                                         bool modal_active);
+
+// Resizes a windowless engine view in physical pixels and updates its DPI scale factor. UI thread only.
+FerroStatus ferro_view_resize(FerroHandle view,
+                              int32_t width_px,
+                              int32_t height_px,
+                              double dpi_scale);
+
+// Updates HDR10 / scRGB compositing options (`config` points to `FerroEngineHdrConfig`). UI thread only.
+FerroStatus ferro_view_set_hdr_options(FerroHandle view,
+                                       const void *config);
+
+// Updates AMD FSR 4.1.2 / Lite & frame-generation HUD compositing options (`config` points to
+// `FerroEngineUpscaleConfig`). UI thread only.
+FerroStatus ferro_view_set_upscale_options(FerroHandle view, const void *config);
+
+// Updates ProGPU color-vision accessibility filter options (`config` points to
+// `FerroEngineColorVisionConfig`). UI thread only.
+FerroStatus ferro_view_set_color_vision(FerroHandle view, const void *config);
+
+// Advances animations, bindings, and dirty layout on the Game/UI thread, publishing an immutable
+// snapshot for the Render thread and writing a [`FerroEngineFrameToken`] into `out_token` (may be
+// NULL). UI thread only.
+FerroStatus ferro_view_update(FerroHandle view, double dt_seconds, void *out_token);
+
+// Renders the latest published UI frame snapshot inline into the host's DirectX 12
+// `ID3D12GraphicsCommandList` (`params` points to `FerroDx12RenderParams`).
+// Safe concurrently with `ferro_view_update`. Any thread.
+FerroStatus ferro_view_render_dx12(FerroHandle view, const void *params);
+
+// Renders the latest published UI frame snapshot inline into the host's Vulkan `VkCommandBuffer`
+// (`params` points to `FerroVulkanRenderParams`). Safe concurrently with `ferro_view_update`. Any thread.
+FerroStatus ferro_view_render_vulkan(FerroHandle view,
+                                     const void *params);
+
+// Renders the latest published UI frame snapshot inline into the host's Metal `MTLCommandBuffer`
+// (`params` points to `FerroMetalRenderParams`). Safe concurrently with `ferro_view_update`. Any thread.
+FerroStatus ferro_view_render_metal(FerroHandle view,
+                                    const void *params);
+
+// Renders the latest published UI frame snapshot into a host shared `wgpu` target texture view
+// (`params` points to `FerroWgpuRenderParams`). Safe concurrently with `ferro_view_update`. Any thread.
+FerroStatus ferro_view_render_wgpu(FerroHandle view,
+                                   const void *params);
+
+// Renders the latest published UI frame snapshot into a host-owned RGBA8 pixel buffer
+// (`width_px * height_px * 4` bytes). Safe concurrently with `ferro_view_update`. Any thread.
+FerroStatus ferro_view_render_offscreen_rgba(FerroHandle view,
+                                             void *out_rgba,
+                                             int64_t capacity_bytes,
+                                             int64_t *out_written);
+
+// Injects a host 2D pointer event into a windowless engine view.
+// Returns a bitmask of `FERRO_INPUT_CONSUMED_*` flags (`0` = ignored, route to gameplay) or a
+// negative status on a failure (recorded). UI thread only.
+int32_t ferro_view_inject_pointer(FerroHandle view,
+                                  int32_t kind,
+                                  double x,
+                                  double y,
+                                  int32_t _button,
+                                  double _wheel_x,
+                                  double _wheel_y,
+                                  int32_t _modifiers);
+
+// Injects a host keyboard event into a windowless engine view.
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded).
+// UI thread only.
+int32_t ferro_view_inject_key(FerroHandle view,
+                              bool _is_down,
+                              int32_t _key_code,
+                              int32_t _scan_code,
+                              int32_t _modifiers);
+
+// Injects UTF-8 text input into a windowless engine view (`len < 0` for NUL-terminated).
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded).
+// UI thread only.
+int32_t ferro_view_inject_text(FerroHandle view, const char *text_utf8, int64_t len);
+
+// Injects a normalized gamepad state packet (`packet` points to `FerroGamepadInputPacket`).
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = ignored) or a negative status on a failure (recorded).
+// UI thread only.
+int32_t ferro_view_inject_gamepad_state(FerroHandle view, const void *packet);
+
+// Projects a 3D engine raycast hit UV `(uv_x, uv_y) ∈ [0.0, 1.0]²` onto the windowless view's
+// 2D pixel space for diegetic world-space UI (Issue #1731 E4.2 / E7).
+// Returns `FERRO_INPUT_CONSUMED_*` (`0` = outside UV bounds or miss) or a negative status on a
+// failure (recorded). UI thread only.
+int32_t ferro_view_inject_ray3d(FerroHandle view,
+                                double uv_x,
+                                double uv_y,
+                                int32_t kind,
+                                int32_t button,
+                                int32_t modifiers);
 
 // Writes text to `property` of `object`: the text itself to a text property; the member of that
 // name (in any case) to an enumeration; a value parsed from the text otherwise (a brush from

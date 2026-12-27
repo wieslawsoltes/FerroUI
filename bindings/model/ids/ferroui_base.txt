@@ -11746,3 +11746,16 @@
 11745	method ferroui_base::PixelRegion::xor_rect
 11746	method ferroui_base::PixelRegion::op_into
 11747	assoc_const ferroui_base::platform::KnownPlatformGraphicsExternalSemaphoreHandleTypes::ANDROID_SYNC_FD
+11748	struct ferroui_base::media::ScRgbColor
+11749	struct ferroui_base::rendering::composition::frames::HdrMasteringMetadata
+11750	constructor ferroui_base::media::Color::from_scrgb_f32
+11751	static_method ferroui_base::media::Color::from_scrgb_hdr
+11752	method ferroui_base::media::Color::to_scrgb_f32
+11753	constructor ferroui_base::media::ScRgbColor::new
+11754	constructor ferroui_base::media::ScRgbColor::from_rgb
+11755	constructor ferroui_base::media::ScRgbColor::from_srgb_color
+11756	method ferroui_base::media::ScRgbColor::to_srgb_color
+11757	method ferroui_base::media::ScRgbColor::scaled_for_paper_white
+11758	method ferroui_base::media::ScRgbColor::is_emissive_hdr
+11759	method ferroui_base::media::ScRgbColor::to_rgba_array
+11760	method ferroui_base::rendering::composition::frames::HdrMasteringMetadata::is_valid
