@@ -31,6 +31,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_native::MacOverlayLayerKind` with the value `value`.
+    pub fn mac_overlay_layer_kind_from(value: i32) -> Outcome<::ferroui_native::MacOverlayLayerKind> {
+        match value {
+            0 => Ok(::ferroui_native::MacOverlayLayerKind::CaMetalLayer),
+            1 => Ok(::ferroui_native::MacOverlayLayerKind::CaLayer),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_native::MacOverlayLayerKind`.
+    pub fn mac_overlay_layer_kind_to(value: ::ferroui_native::MacOverlayLayerKind) -> i32 {
+        match value {
+            ::ferroui_native::MacOverlayLayerKind::CaMetalLayer => 0,
+            ::ferroui_native::MacOverlayLayerKind::CaLayer => 1,
+        }
+    }
+
 }
 
 /// `ferroui_native::MacOSPlatformOptions` as a C struct.
@@ -54,5 +71,168 @@ impl FerroNativeMacOSPlatformOptions {
     pub fn from_rust(value: &::ferroui_native::MacOSPlatformOptions) -> Self {
         Self { show_in_dock: value.show_in_dock, disable_default_application_menu_items: value.disable_default_application_menu_items, disable_native_menus: value.disable_native_menus, disable_set_process_name: value.disable_set_process_name, disable_ferro_app_delegate: value.disable_ferro_app_delegate }
     }
+}
+
+/// Calls `ferroui_native::mac_overlay_frame_metrics` (generated; see `include/ferroui_native.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_native_mac_overlay_frame_metrics(bounds: ::ferroui_capi_base::FerroBasePixelRect, render_scaling: f64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_native::mac_overlay_frame_metrics(bounds.into_rust()?, render_scaling);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_native::MacOverlayFrameMetrics>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlayTile::frame_metrics` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_tile_frame_metrics(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlayTile::frame_metrics(receiver);
+            out.set(::ferroui_capi_base::opaque::insert::<::ferroui_native::MacOverlayFrameMetrics>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlayTile::layer_kind` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_tile_layer_kind(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlayTile::layer_kind(receiver);
+            out.set(crate::native::enums::mac_overlay_layer_kind_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlayTile::is_visible` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_tile_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlayTile::is_visible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlayTile::recycle_count` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_tile_recycle_count(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlayTile::recycle_count(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlayTile::hit_test_pixel` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_tile_hit_test_pixel(this: FerroHandle, pt: ::ferroui_capi_base::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlayTile::hit_test_pixel(receiver, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlayTile::hit_test_point` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_tile_hit_test_point(this: FerroHandle, x_pts: f64, y_pts: f64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlayTile::hit_test_point(receiver, x_pts, y_pts);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlaySurfaceProvider::new` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_surface_provider_new(layer_kind: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_native::MacOverlaySurfaceProvider::new(crate::native::enums::mac_overlay_layer_kind_from(layer_kind)?);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_native::MacOverlaySurfaceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlaySurfaceProvider::catransaction_commits` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_surface_provider_catransaction_commits(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlaySurfaceProvider::catransaction_commits(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlaySurfaceProvider::active_tile_count` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_surface_provider_active_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlaySurfaceProvider::active_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlaySurfaceProvider::pooled_slot_count` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_surface_provider_pooled_slot_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlaySurfaceProvider::pooled_slot_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_native::MacOverlaySurfaceProvider::hit_test_points` (generated; see `include/ferroui_native.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_mac_overlay_surface_provider_hit_test_points(this: FerroHandle, x_pts: f64, y_pts: f64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_native::MacOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_native::MacOverlaySurfaceProvider::hit_test_points(receiver, x_pts, y_pts);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
 }
 

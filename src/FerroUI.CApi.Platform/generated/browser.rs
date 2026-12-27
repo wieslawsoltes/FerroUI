@@ -128,6 +128,25 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_browser::BrowserOverlayGraphicsMode` with the value `value`.
+    pub fn browser_overlay_graphics_mode_from(value: i32) -> Outcome<::ferroui_browser::BrowserOverlayGraphicsMode> {
+        match value {
+            0 => Ok(::ferroui_browser::BrowserOverlayGraphicsMode::WebGpuSharedDevice),
+            1 => Ok(::ferroui_browser::BrowserOverlayGraphicsMode::WebGl2),
+            2 => Ok(::ferroui_browser::BrowserOverlayGraphicsMode::Canvas2D),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_browser::BrowserOverlayGraphicsMode`.
+    pub fn browser_overlay_graphics_mode_to(value: ::ferroui_browser::BrowserOverlayGraphicsMode) -> i32 {
+        match value {
+            ::ferroui_browser::BrowserOverlayGraphicsMode::WebGpuSharedDevice => 0,
+            ::ferroui_browser::BrowserOverlayGraphicsMode::WebGl2 => 1,
+            ::ferroui_browser::BrowserOverlayGraphicsMode::Canvas2D => 2,
+        }
+    }
+
     /// The member of `ferroui_browser::BrowserRenderer` with the value `value`.
     pub fn browser_renderer_from(value: i32) -> Outcome<::ferroui_browser::BrowserRenderer> {
         match value {
@@ -208,6 +227,33 @@ pub mod enums {
         }
     }
 
+}
+
+/// `ferroui_browser::BrowserOverlayCanvasStyle` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroBrowserBrowserOverlayCanvasStyle {
+    pub css_left: f64,
+    pub css_top: f64,
+    pub css_width: f64,
+    pub css_height: f64,
+    pub backing_width: u32,
+    pub backing_height: u32,
+    pub z_index: i32,
+    pub container_pointer_events_none: bool,
+    pub visible: bool,
+}
+
+impl FerroBrowserBrowserOverlayCanvasStyle {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_browser::BrowserOverlayCanvasStyle> {
+        Ok(::ferroui_browser::BrowserOverlayCanvasStyle { css_left: self.css_left, css_top: self.css_top, css_width: self.css_width, css_height: self.css_height, backing_width: self.backing_width, backing_height: self.backing_height, z_index: self.z_index, container_pointer_events_none: self.container_pointer_events_none, visible: self.visible })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_browser::BrowserOverlayCanvasStyle) -> Self {
+        Self { css_left: value.css_left, css_top: value.css_top, css_width: value.css_width, css_height: value.css_height, backing_width: value.backing_width, backing_height: value.backing_height, z_index: value.z_index, container_pointer_events_none: value.container_pointer_events_none, visible: value.visible }
+    }
 }
 
 /// `ferroui_browser::interop::canvas_helper::GlInfo` as a C struct.
@@ -1719,6 +1765,29 @@ pub unsafe extern "C" fn ferro_browser_default_windows_storage_key(buffer: *mut 
         let buffer = unsafe { shim::text_out(buffer, capacity, length) }?;
         let result = ::ferroui_browser::DEFAULT_WINDOWS_STORAGE_KEY;
         buffer.set(result)?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BROWSER_OVERLAY_BASE_Z_INDEX` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_browser_overlay_base_z_index(out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_browser::BROWSER_OVERLAY_BASE_Z_INDEX;
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::browser_overlay_canvas_style` (generated; see `include/ferroui_browser.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_browser_overlay_canvas_style(bounds: ::ferroui_capi_base::FerroBasePixelRect, device_pixel_ratio: f64, above_host_z_order: u32, visible: bool, out: *mut crate::browser::FerroBrowserBrowserOverlayCanvasStyle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_browser::browser_overlay_canvas_style(bounds.into_rust()?, device_pixel_ratio, above_host_z_order, visible);
+        out.set(crate::browser::FerroBrowserBrowserOverlayCanvasStyle::from_rust(&result));
         Ok(())
     })
 }
@@ -4085,6 +4154,115 @@ pub extern "C" fn ferro_browser_insets_manager_notify_safe_area_padding_changed(
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserInsetsManager, _>(this, |receiver| {
             ::ferroui_browser::BrowserInsetsManager::notify_safe_area_padding_changed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserOverlayCanvasTile::graphics_mode` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_overlay_canvas_tile_graphics_mode(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserOverlayCanvasTile, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserOverlayCanvasTile::graphics_mode(receiver);
+            out.set(crate::browser::enums::browser_overlay_graphics_mode_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserOverlayCanvasTile::style` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_overlay_canvas_tile_style(this: FerroHandle, out: *mut crate::browser::FerroBrowserBrowserOverlayCanvasStyle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserOverlayCanvasTile, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserOverlayCanvasTile::style(receiver);
+            out.set(crate::browser::FerroBrowserBrowserOverlayCanvasStyle::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserOverlayCanvasTile::is_visible` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_overlay_canvas_tile_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserOverlayCanvasTile, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserOverlayCanvasTile::is_visible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserOverlayCanvasTile::contains_device_pixel` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_overlay_canvas_tile_contains_device_pixel(this: FerroHandle, pt: ::ferroui_capi_base::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserOverlayCanvasTile, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserOverlayCanvasTile::contains_device_pixel(receiver, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserOverlaySurfaceProvider::new` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_overlay_surface_provider_new(mode: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_browser::BrowserOverlaySurfaceProvider::new(crate::browser::enums::browser_overlay_graphics_mode_from(mode)?);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_browser::BrowserOverlaySurfaceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserOverlaySurfaceProvider::graphics_mode` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_overlay_surface_provider_graphics_mode(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserOverlaySurfaceProvider::graphics_mode(receiver);
+            out.set(crate::browser::enums::browser_overlay_graphics_mode_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserOverlaySurfaceProvider::active_tile_count` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_overlay_surface_provider_active_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserOverlaySurfaceProvider::active_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_browser::BrowserOverlaySurfaceProvider::should_capture_css_pointer` (generated; see `include/ferroui_browser.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_browser_overlay_surface_provider_should_capture_css_pointer(this: FerroHandle, css_x: f64, css_y: f64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_browser::BrowserOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_browser::BrowserOverlaySurfaceProvider::should_capture_css_pointer(receiver, css_x, css_y);
+            out.set(result);
             Ok(())
         })?;
         Ok(())

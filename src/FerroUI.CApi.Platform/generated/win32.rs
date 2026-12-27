@@ -67,6 +67,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_win32::Win32OverlaySurfaceKind` with the value `value`.
+    pub fn win32_overlay_surface_kind_from(value: i32) -> Outcome<::ferroui_win32::Win32OverlaySurfaceKind> {
+        match value {
+            0 => Ok(::ferroui_win32::Win32OverlaySurfaceKind::DirectCompositionVisual),
+            1 => Ok(::ferroui_win32::Win32OverlaySurfaceKind::LayeredChildComposition),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_win32::Win32OverlaySurfaceKind`.
+    pub fn win32_overlay_surface_kind_to(value: ::ferroui_win32::Win32OverlaySurfaceKind) -> i32 {
+        match value {
+            ::ferroui_win32::Win32OverlaySurfaceKind::DirectCompositionVisual => 0,
+            ::ferroui_win32::Win32OverlaySurfaceKind::LayeredChildComposition => 1,
+        }
+    }
+
     /// The member of `ferroui_win32::Win32RenderingMode` with the value `value`.
     pub fn win32_rendering_mode_from(value: i32) -> Outcome<::ferroui_win32::Win32RenderingMode> {
         match value {
@@ -112,6 +129,31 @@ impl FerroWin32Version {
     /// The C struct of a struct of the framework.
     pub fn from_rust(value: &::ferroui_win32::Version) -> Self {
         Self { major: value.major, minor: value.minor, build: value.build }
+    }
+}
+
+/// `ferroui_win32::Win32OverlayVisualPlacement` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroWin32Win32OverlayVisualPlacement {
+    pub offset_x: i32,
+    pub offset_y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub above_host_z_order: u32,
+    pub visible: bool,
+    pub kind: i32,
+}
+
+impl FerroWin32Win32OverlayVisualPlacement {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_win32::Win32OverlayVisualPlacement> {
+        Ok(::ferroui_win32::Win32OverlayVisualPlacement { offset_x: self.offset_x, offset_y: self.offset_y, width: self.width, height: self.height, above_host_z_order: self.above_host_z_order, visible: self.visible, kind: crate::win32::enums::win32_overlay_surface_kind_from(self.kind)? })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_win32::Win32OverlayVisualPlacement) -> Self {
+        Self { offset_x: value.offset_x, offset_y: value.offset_y, width: value.width, height: value.height, above_host_z_order: value.above_host_z_order, visible: value.visible, kind: crate::win32::enums::win32_overlay_surface_kind_to(value.kind) }
     }
 }
 
@@ -2176,6 +2218,28 @@ pub unsafe extern "C" fn ferro_win32_cursor_resource_id(cursor_type: i32, out: *
         shim::ui()?;
         let result = ::ferroui_win32::cursor_resource_id(::ferroui_capi_base::enums::standard_cursor_type_from(cursor_type)?);
         out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::WIN32_HTCLIENT` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_win32_htclient(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::WIN32_HTCLIENT;
+        out.set(result as i64);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::WIN32_HTTRANSPARENT` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_win32_httransparent(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::WIN32_HTTRANSPARENT;
+        out.set(result as i64);
         Ok(())
     })
 }
@@ -13862,6 +13926,115 @@ pub unsafe extern "C" fn ferro_platform_constants_windows7(out: *mut crate::win3
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_win32::PlatformConstants::WINDOWS7;
         out.set(crate::win32::FerroWin32Version::from_rust(&result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlayTile::placement` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_tile_placement(this: FerroHandle, out: *mut crate::win32::FerroWin32Win32OverlayVisualPlacement) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlayTile::placement(receiver);
+            out.set(crate::win32::FerroWin32Win32OverlayVisualPlacement::from_rust(&result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlayTile::is_visible` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_tile_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlayTile::is_visible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlayTile::contains_client_pixel` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_tile_contains_client_pixel(this: FerroHandle, pt: ::ferroui_capi_base::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlayTile, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlayTile::contains_client_pixel(receiver, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::new` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_new(use_direct_composition: bool, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_win32::Win32OverlaySurfaceProvider::new(use_direct_composition);
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_win32::Win32OverlaySurfaceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::surface_kind` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_surface_kind(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlaySurfaceProvider::surface_kind(receiver);
+            out.set(crate::win32::enums::win32_overlay_surface_kind_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::active_tile_count` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_active_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlaySurfaceProvider::active_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::commit_count` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_commit_count(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlaySurfaceProvider::commit_count(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_win32::Win32OverlaySurfaceProvider::wm_nchittest` (generated; see `include/ferroui_win32.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_win32_overlay_surface_provider_wm_nchittest(this: FerroHandle, client_x: i32, client_y: i32, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_win32::Win32OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_win32::Win32OverlaySurfaceProvider::wm_nchittest(receiver, client_x, client_y);
+            out.set(result as i64);
+            Ok(())
+        })?;
         Ok(())
     })
 }
