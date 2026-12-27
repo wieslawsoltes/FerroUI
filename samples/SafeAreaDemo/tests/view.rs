@@ -34,7 +34,7 @@ const ACCEPTED: &[(&str, &str, usize)] = &[
     ),
     (
         "MainWindow",
-        "ThicknessTransition.Easing <- InputPaneEasing: Could not convert '(null)' (null) to 'ferroui_base::animation::easings::easing::Easing'.",
+        "ThicknessTransition.Easing <- InputPaneEasing: Could not convert '(null)' (null) to 'ferroui_compositor::easings::easing::Easing'.",
         1,
     ),
 ];
