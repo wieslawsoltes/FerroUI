@@ -17,18 +17,18 @@ This is not merged before every number that is worse than on `main`, with the en
 - The trees, the properties, the styles, layout, input and drawing are FerroUI's. .NET has the API, the objects of the application and the memory both share.
 - One style engine for Rust and .NET, with laws in Lean 4 and a differential test against the engine of the original.
 - `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 176 own tests of .NET on
-  @@OWNWHERE@@. 371 cases of those tests, run with the official packages as well, tell the same but for 4, which are in [DEVIATIONS.md](DEVIATIONS.md). On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
+  both. 371 cases of those tests, run with the official packages as well, tell the same but for 4, which are in [DEVIATIONS.md](DEVIATIONS.md). On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
 
 | Compared with | Measured | Result |
 |---|---|---|
 | `main`, framework benchmarks (Apple M3 Pro) | 313 numbers | 202 more than 10% faster, 1.52x on average, none slower beyond its tolerance; 2 need more instructions |
-@@FW@@
+| `main`, the same benchmarks, every line counted (Apple M3 Pro, 27 December, this state) | 744 numbers | 619 need fewer instructions, 471 by more than 10%, 108 the same, 17 more; 1.35x on average. Over 24 starts none of the framework's own code is above |
 | `main`, data grid (Apple M3 Pro) | 71 numbers | 44 more than 10% faster, 1.25x on average, none slower; the gate passes |
 | `main`, the same, by instructions (Apple M1, 27 December) | 71 numbers | 63 below, 8 level, none above |
 | `main`, whole frames (Apple M1, Metal and memory) | 1,123 numbers | 767 better, 326 the same, 15 worse, 15 too scattered to count; every scene draws a frame faster |
 | The engine of the original, styles (Apple M3 Pro) | 186 cases | 149 faster, 26 the same, 11 slower, by instructions |
-| `main`, hello world in Rust, stripped | 9,795,448 bytes | @@HELLO@@ |
-@@SCENES@@
+| `main`, hello world in Rust, stripped | 9,795,448 bytes | 9,112,904 bytes, 7.0% less |
+| `main`, a frame of 23 scenes (Apple M3 Pro, Metal, 27 December, counted on this state) | instructions of all threads | 1.15x to 23.1x fewer in all, patchwork 7.8x, gauntlet 1.4x; no thread needs more |
 | Official packages, operations of .NET (27 December, the library as the packages ship it) | 143 operations | 124 faster, 4 the same, 15 slower; the middle one 1.9x faster, with the work of the collector 130 faster, 12 slower, 2.6x |
 | Official packages, data grid of .NET (27 December) | 32 benchmarks | 17 faster, 4 the same, 11 slower |
 | Official packages, first window | 323.4 ms | 55.2 ms, 5.86x faster |
@@ -67,8 +67,10 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
    | A bitmap made and given back | 0.82x | 2.7x | Two blocks of memory and two calls, spread over 25 functions | One block |
    | Six small reads | about 1 ns | about 1 ns | One branch more | None needed that would be seen |
 
-2. **Numbers of the framework that are worse than on `main`**: none of the framework's own code. Of 744 instruction counts 8 are above by 0.1 to 6%: seven are the hash table of the standard library, which the
-   benchmarks compare with ours (`…_dict`), one is a call of Skia (`skia_bounds_only`). Over 24 starts they are within 1% of `main`. Two numbers no gate has yet: a list written over another one, and over an equal one
+2. **Numbers of the framework that are worse than on `main`**: none of the framework's own code. Of 744 instruction counts 17 are above in three starts by 0.1 to 3.6%; over 24 starts only the hash table of the standard
+   library and the older store stay above, which the benchmarks compare with ours (`…_dict`, `…_old`), by one step of 70 instructions and within the runs of `main`. **A small program of 118 single steps of a property, in no gate, finds 17 reads that need more than on `main`** (27 December): a value
+   that a template gives, read by its type, 124 to 143 against 51 to 73 instructions; one that a style gives, 57 to 74 against 51 to 73; one among many effective values, up to 121 against 107. 96 of the 118 need
+   less, up to 5.3x. No scene and no line of the gate is above for it. Next step: a profile of the typed read of a template's value. Two numbers no gate has yet: a list written over another one, and over an equal one
    (1,137 and 578 instructions on `main`, 1,301 and 1,024 on 26 December; the repair is in, to be counted), and the memory a thread keeps after its first element (72,656 bytes on `main`, 80,720 before the
    repair that is in).
 
