@@ -106,8 +106,8 @@ impl SteamInputOriginGlyph {
             Self::LeftBumperL1 => GamepadButtons::LEFT_SHOULDER,
             Self::RightBumperR1 => GamepadButtons::RIGHT_SHOULDER,
             Self::SteamDeckL4 => GamepadButtons::PADDLE_1,
-            Self::SteamDeckL5 => GamepadButtons::PADDLE_2,
-            Self::SteamDeckR4 => GamepadButtons::PADDLE_3,
+            Self::SteamDeckR4 => GamepadButtons::PADDLE_2,
+            Self::SteamDeckL5 => GamepadButtons::PADDLE_3,
             Self::SteamDeckR5 => GamepadButtons::PADDLE_4,
         }
     }
@@ -251,6 +251,18 @@ mod tests {
         assert_eq!(bridge.glyph_family(), ControllerGlyphFamily::SteamDeck);
         bridge.bind_origin(UiAction::UiMenu, SteamInputOriginGlyph::SteamDeckR4);
         assert_eq!(bridge.glyph_for_action(&UiAction::UiMenu).unwrap().label(), "R4");
+        for origin in [
+            SteamInputOriginGlyph::SteamDeckL4,
+            SteamInputOriginGlyph::SteamDeckR4,
+            SteamInputOriginGlyph::SteamDeckL5,
+            SteamInputOriginGlyph::SteamDeckR5,
+        ] {
+            let glyph = ferroui_gaming_input::glyph_for_button(
+                ControllerGlyphFamily::SteamDeck,
+                origin.to_gamepad_button(),
+            );
+            assert_eq!(glyph.label, origin.label());
+        }
 
         let mut osk = SteamGamepadTextInputAdapter::new();
         assert!(osk.show_gamepad_text_input(SteamTextInputRequest {

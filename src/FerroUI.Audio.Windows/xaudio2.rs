@@ -221,12 +221,12 @@ impl XAudio2VoicePool {
             }
         };
 
-        let gen = self.next_generation;
+        let generation = self.next_generation;
         self.next_generation = self.next_generation.saturating_add(1);
         self.slots[slot_idx] = VoiceSlot {
             active: true,
             kind: event.kind,
-            generation: gen,
+            generation,
             remaining_frames: frame_count,
             volume: eff_vol,
             matrix,

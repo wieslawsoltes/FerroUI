@@ -84,7 +84,7 @@ int main() {
             FerroGamepadInputPacket pad{};
             pad.player_index = 0;
             pad.device_id = 1;
-            pad.buttons_mask = 1ULL << 12; // D-pad down sweep
+            pad.buttons_mask = 1ULL << 12; // GamepadButtons::MENU toggle sweep
             (void)view.inject_gamepad(pad);
         }
         const FerroEngineFrameToken token = view.update(1.0 / 120.0);

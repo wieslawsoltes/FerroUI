@@ -100,16 +100,18 @@ pub(crate) fn page() -> Ref<ContentPage> {
     let uv_out = uv_val.clone();
     let px_out = px_val.clone();
     let evt_out = evt_val.clone();
-    let _sub = host_2d.on_projected_pointer(move |kind, uv, local_2d| {
-        let n = count_cell.get().saturating_add(1);
-        count_cell.set(n);
-        let uv_text = format!("{kind:?} ({:.3}, {:.3})", uv.x, uv.y);
-        let px_text = format!("({:.1} px, {:.1} px)", local_2d.x, local_2d.y);
-        let n_text = n.to_string();
-        uv_out.set_text(Some(&uv_text));
-        px_out.set_text(Some(&px_text));
-        evt_out.set_text(Some(&n_text));
-    });
+    host_2d
+        .on_projected_pointer(move |kind, uv, local_2d| {
+            let n = count_cell.get().saturating_add(1);
+            count_cell.set(n);
+            let uv_text = format!("{kind:?} ({:.3}, {:.3})", uv.x, uv.y);
+            let px_text = format!("({:.1} px, {:.1} px)", local_2d.x, local_2d.y);
+            let n_text = n.to_string();
+            uv_out.set_text(Some(&uv_text));
+            px_out.set_text(Some(&px_text));
+            evt_out.set_text(Some(&n_text));
+        })
+        .detach();
 
     // Interactive controls: visor arc curvature, yaw angle, HDR16F emissive toggle, and raycast test button.
     let controls_row = StackPanel::new();

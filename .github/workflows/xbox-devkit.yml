@@ -39,10 +39,13 @@ jobs:
       - name: Build GDK TestHost (if GDK installed)
         if: ${{ inputs.console_ip != '' }}
         shell: pwsh
+        env:
+          XBOX_PLATFORM: ${{ inputs.platform }}
+          XBOX_CONSOLE_IP: ${{ inputs.console_ip }}
         run: |
-          ./scripts/xbox/build-gdk.ps1 -Platform "${{ inputs.platform }}" -Configuration Release
-          ./scripts/xbox/deploy-xbapp.ps1 -ConsoleIp "${{ inputs.console_ip }}"
-          ./scripts/xbox/capture-perf-sodb.ps1 -ConsoleIp "${{ inputs.console_ip }}"
+          ./scripts/xbox/build-gdk.ps1 -Platform $env:XBOX_PLATFORM -Configuration Release
+          ./scripts/xbox/deploy-xbapp.ps1 -ConsoleIp $env:XBOX_CONSOLE_IP
+          ./scripts/xbox/capture-perf-sodb.ps1 -ConsoleIp $env:XBOX_CONSOLE_IP
 
       - name: Upload Telemetry & ASD SODB Artifacts
         if: ${{ inputs.console_ip != '' }}

@@ -77,6 +77,7 @@ pub struct WindowImpl {
     text_input_method: RefCell<Option<Rc<WaylandTextInputMethod>>>,
     storage_provider: RefCell<Option<Rc<FallbackStorageProvider>>>,
     native_control_host: RefCell<Option<Rc<crate::wayland_native_control_host::WaylandNativeControlHost>>>,
+    overlay_surface_provider: RefCell<Option<Rc<crate::overlay_surface_provider::WaylandOverlaySurfaceProvider>>>,
     server_reported_mode: Cell<DecorationMode>,
     app_requested_decoration_extension: Cell<bool>,
     resize_stack_depth: Cell<i32>,
@@ -228,6 +229,7 @@ impl WindowImpl {
             text_input_method: RefCell::new(None),
             storage_provider: RefCell::new(None),
             native_control_host: RefCell::new(None),
+            overlay_surface_provider: RefCell::new(None),
             server_reported_mode: Cell::new(DecorationMode::ClientSide),
             app_requested_decoration_extension: Cell::new(false),
             resize_stack_depth: Cell::new(0),
@@ -590,6 +592,15 @@ impl IOptionalFeatureProvider for WindowImpl {
                 .get_or_insert_with(crate::wayland_native_control_host::WaylandNativeControlHost::new)
                 .clone();
             return Some(Rc::new(host));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+                .overlay_surface_provider
+                .borrow_mut()
+                .get_or_insert_with(crate::overlay_surface_provider::WaylandOverlaySurfaceProvider::new)
+                .clone();
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IWaylandOptionsToplevelImplFeature>() {

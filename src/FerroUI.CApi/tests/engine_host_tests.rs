@@ -31,7 +31,7 @@ fn windowless_views_validate_args_and_dirty_skip_hints() {
         FERRO_OK
     );
     assert_eq!(tok1.frame_index, 1);
-    assert!(tok1.dirty);
+    assert_ne!(tok1.dirty, 0);
     assert_eq!((tok1.width_px, tok1.height_px), (320, 180));
 
     let mut tok2 = FerroEngineFrameToken::default();
@@ -40,13 +40,13 @@ fn windowless_views_validate_args_and_dirty_skip_hints() {
         FERRO_OK
     );
     assert_eq!(tok2.frame_index, 2);
-    assert!(!tok2.dirty, "unchanged UI frame should advertise dirty == false skip hint");
+    assert_eq!(tok2.dirty, 0, "unchanged UI frame should advertise dirty == 0 skip hint");
 
     let hdr = FerroEngineHdrConfig {
-        enabled: true,
+        enabled: 0xFF, // arbitrary non-zero byte must normalize cleanly without UB
         paper_white_nits: 240.0,
         max_luminance_nits: 1000.0,
-        pre_tonemap_emissive: false,
+        pre_tonemap_emissive: 0,
         format: 1,
     };
     assert_eq!(
@@ -58,7 +58,7 @@ fn windowless_views_validate_args_and_dirty_skip_hints() {
         unsafe { ferro_view_update(view, 1.0 / 120.0, (&mut tok3 as *mut FerroEngineFrameToken).cast()) },
         FERRO_OK
     );
-    assert!(tok3.dirty);
+    assert_ne!(tok3.dirty, 0);
 
     let mut written = 0i64;
     let mut tiny = [0u8; 16];
@@ -91,7 +91,7 @@ fn windowless_views_validate_args_and_dirty_skip_hints() {
         image_view: std::ptr::null_mut(),
         image: std::ptr::null_mut(),
         reactive_mask_view: std::ptr::null_mut(),
-        clear_before_draw: false,
+        clear_before_draw: 0,
         hdr,
         upscale: FerroEngineUpscaleConfig::default(),
         color_vision: FerroEngineColorVisionConfig::default(),
@@ -194,12 +194,12 @@ fn split_thread_120hz_update_and_dx12_render_stress_is_race_free() {
             render_target_resource: std::ptr::null_mut(),
             reactive_mask_rtv: 0,
             depth_stencil_view: 0,
-            clear_before_draw: false,
+            clear_before_draw: 0,
             hdr: FerroEngineHdrConfig {
-                enabled: true,
+                enabled: 1,
                 paper_white_nits: 200.0,
                 max_luminance_nits: 1000.0,
-                pre_tonemap_emissive: false,
+                pre_tonemap_emissive: 0,
                 format: 2,
             },
             upscale: FerroEngineUpscaleConfig::default(),

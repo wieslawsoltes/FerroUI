@@ -1389,6 +1389,49 @@ jobs:
         env:
           FERROUI_VULKAN_TEST_REQUIRE: 1
         run: cargo test --locked -p ferroui-skia-ganesh --features vulkan --test vulkan_frames -- --nocapture
+      # Dual-oracle Google VROOOM software Vulkan 1.4 ICD verification alongside Mesa Lavapipe (#2482, #2483).
+      - name: Resolve Google VROOOM Linux ICD cache key
+        id: vrooom_x11_meta
+        if: ${{ !cancelled() }}
+        run: echo "key=$(bash scripts/ci/build-vrooom-linux.sh --rid linux-x64 --print-cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Cache Google VROOOM Linux ICD payloads
+        id: vrooom_x11_cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: artifacts/vrooom-linux
+          key: ${{ steps.vrooom_x11_meta.outputs.key }}
+      - name: Build or verify Google VROOOM Linux ICD payloads
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "${{ steps.vrooom_x11_cache.outputs.cache-hit }}" = "true" ] && bash scripts/ci/build-vrooom-linux.sh --rid linux-x64 --verify; then
+            echo "Reusing verified cached Google VROOOM Linux ICD."
+          else
+            sudo apt-get install -y --no-install-recommends clang wayland-protocols libwayland-dev libwayland-bin libxcb1-dev libxcb-shm0-dev
+            bash scripts/ci/build-vrooom-linux.sh --rid linux-x64 --variant all
+          fi
+      - name: The Vulkan contracts, 3D scene executor, and Skia Ganesh Vulkan GPU against Google VROOOM (release & hardened)
+        if: ${{ !cancelled() }}
+        env:
+          FERROUI_VULKAN_TEST_REQUIRE: 1
+          VROOOM_THREADS: 4
+          VROOOM_WAVE_WIDTH: 64
+          VROOOM_SUPER_TILE: 32
+          VROOOM_SCREEN_TILE_CACHE_MB: 16
+          VROOOM_SHARED_CACHE_MB: 16
+          VROOOM_SHARED_CACHE_DISCARD_ON_END: 1
+        run: |
+          VK_DRIVER_FILES="$PWD/artifacts/vrooom-linux/linux-x64/release/vrooom_icd.json" vulkaninfo --summary | head -n 40
+          VK_DRIVER_FILES="$PWD/artifacts/vrooom-linux/linux-x64/release/vrooom_icd.json" \
+            cargo test --locked -p ferroui-vulkan --no-fail-fast -- --nocapture --test-threads=1
+          VK_DRIVER_FILES="$PWD/artifacts/vrooom-linux/linux-x64/hardened/vrooom_icd.json" VROOOM_VERIFY_IR=1 \
+            cargo test --locked -p ferroui-vulkan --no-fail-fast -- --nocapture --test-threads=1
+          VK_DRIVER_FILES="$PWD/artifacts/vrooom-linux/linux-x64/release/vrooom_icd.json" \
+            cargo test --locked -p ferroui-vulkan --features scene3d --lib scene3d -- --nocapture --test-threads=1
+          VK_DRIVER_FILES="$PWD/artifacts/vrooom-linux/linux-x64/release/vrooom_icd.json" \
+            cargo test --locked -p ferroui-skia-ganesh --features vulkan --test vulkan_frames -- --nocapture
+          VK_DRIVER_FILES="$PWD/artifacts/vrooom-linux/linux-x64/hardened/vrooom_icd.json" VROOOM_VERIFY_IR=1 \
+            cargo test --locked -p ferroui-skia-ganesh --features vulkan --test vulkan_frames -- --nocapture
       # The input methods over D-Bus against doubles of the IBus and Fcitx services: first over a
       # socket pair, without a bus (as on every host), then on a private session bus, where the
       # doubles take and release the well-known names for real (one test at a time: the names are

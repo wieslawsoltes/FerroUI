@@ -54,6 +54,7 @@ pub mod expressions;
 pub mod generated;
 pub mod hit_testing;
 pub mod interactions;
+pub mod overlay_slicing;
 pub mod server;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
@@ -218,6 +219,12 @@ pub use i_composition_object_host::{ICompositionObject, ICompositionObjectHost, 
 pub use i_composition_target_debug_events::ICompositionTargetDebugEvents;
 pub use i_compositor_serializable::ICompositorSerializable;
 pub use matrix_utils::MatrixUtils;
+pub use overlay_slicing::{
+    INativeOverlaySurface, INativeOverlaySurfaceProvider, NativeHostSliceEntry, NativeOverlayMode,
+    OverlayAccessibilityNode, OverlayFramePlan, OverlayHitTestResult, OverlayHoverTransition,
+    OverlayInputRouter, OverlaySlicePlanner, OverlayTargetCoordinator, OverlayTilePlan,
+    OverlayVisualCandidate,
+};
 pub use render_interface_feature::RenderInterfaceFeature;
 // The key frame animation classes are generated into the namespace of the
 // compositor upstream.
