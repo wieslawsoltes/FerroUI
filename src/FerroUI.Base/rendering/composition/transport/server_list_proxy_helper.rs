@@ -16,7 +16,7 @@ pub trait IRegisterForSerialization {
 /// The owner is passed to each mutating member instead of being held.
 ///
 /// The server is told the part of the list that is another one, not the list (docs/porting/desktop-performance.md, section
-/// 9.r8-frame-17).
+/// 9.230).
 pub struct ServerListProxyHelper<TClient: ICompositionObject + ?Sized> {
     /// How many items at the start of the list, and how many at its end, are those the server has there: [`SAME`] when all of it is the list of the
     /// server. Together they are never more than either list has.

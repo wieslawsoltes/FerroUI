@@ -1,4 +1,4 @@
-//! A surface that is drawn for a frame goes to the GPU with the frame (docs/porting/desktop-performance.md, section 9.r8-pixels-1). What
+//! A surface that is drawn for a frame goes to the GPU with the frame (docs/porting/desktop-performance.md, section 9.175). What
 //! leaves the context before the end of the frame has what was drawn on it all the same: the one who hands it out sends the commands. The
 //! GPU backends include this file by its path.
 

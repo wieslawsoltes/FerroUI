@@ -1190,7 +1190,7 @@ fn many_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are(
 }
 
 /// Many children of a few visuals, some of which have a composition visual or get one of their own later, with one or without one below them: what comes, leaves
-/// or shows something else is listed again by itself, between drawings and composition visuals that stay (docs/porting/desktop-performance.md, section 9.r8-frame-17).
+/// or shows something else is listed again by itself, between drawings and composition visuals that stay (docs/porting/desktop-performance.md, section 9.230).
 #[test]
 fn many_children_that_get_composition_visuals_in_any_history_are_shown_and_hit_as_the_visuals_are() {
     for (visuals, parents, layers) in [(150, 2, 3), (180, 12, 8), (24, 9, 9)] {
@@ -1200,7 +1200,7 @@ fn many_children_that_get_composition_visuals_in_any_history_are_shown_and_hit_a
 }
 
 /// Adorners over visuals that have a composition visual or none, get one, move, are clipped by others, leave and come back: each is where its visual is, and cut by what cuts
-/// that one (docs/porting/desktop-performance.md, section 9.r8-frame-15).
+/// that one (docs/porting/desktop-performance.md, section 9.228).
 #[test]
 fn adorners_in_any_history_are_where_the_visuals_are_that_they_follow() {
     for (visuals, parents, layers) in [(60, 15, 7), (24, 9, 3), (14, 6, 0)] {

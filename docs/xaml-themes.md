@@ -361,7 +361,7 @@ A document loaded at run time (`RuntimeXamlLoader`) adds the items at once.
 
 What it costs and gives: the first window of a theme no longer makes the items, and the first opening of a menu makes them. It
 needs fewer instructions than before the items waited, but makes 3% to 5% more bytes. The numbers are in
-`docs/porting/desktop-performance.md`, section 9.r8-themes-5.
+`docs/porting/desktop-performance.md`, section 9.196.
 
 ## 3. Units and theme trimming
 

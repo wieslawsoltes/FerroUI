@@ -115,7 +115,7 @@ impl ChildOrder {
     }
 
     /// The pairs of child visuals, by their numbers now, that are painted in the other order than before, those of one after each other: what both of the two
-    /// cover is another picture, and nothing else is (docs/porting/desktop-performance.md, section 9.r8-frame-2). `None` where too many would have to be looked at.
+    /// cover is another picture, and nothing else is (docs/porting/desktop-performance.md, section 9.189). `None` where too many would have to be looked at.
     fn passed(&self) -> Option<Vec<(u32, u32)>> {
         let mut left = MOST_PASSED;
         let mut pairs = Vec::new();

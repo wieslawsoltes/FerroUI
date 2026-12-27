@@ -145,7 +145,7 @@ struct RareState {
 }
 
 /// The class of an element without content or items. A control is empty when it is made, and most have their content before a style asks for a class, which is
-/// when a list of them is made: until then it is only noted (docs/porting/desktop-performance.md, section 9.r8-trees-1).
+/// when a list of them is made: until then it is only noted (docs/porting/desktop-performance.md, section 9.266).
 const EMPTY: &str = ":empty";
 
 impl StyledElement {

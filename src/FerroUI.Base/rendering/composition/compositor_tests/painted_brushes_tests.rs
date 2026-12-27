@@ -1,4 +1,4 @@
-//! A brush that changes where another language has the classes of the program (docs/porting/desktop-performance.md, section 9.r8-media-7): the visuals
+//! A brush that changes where another language has the classes of the program (docs/porting/desktop-performance.md, section 9.254): the visuals
 //! that paint with it are not told, and each frame shows the brush as it is. A visual that draws a copy is told, as ever. That the picture is the right
 //! one whatever else happens to a visual is what the random histories show, whose tiles are never told (`tree_history_tests.rs`).
 

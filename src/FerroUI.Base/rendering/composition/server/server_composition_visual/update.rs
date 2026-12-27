@@ -95,7 +95,7 @@ impl<'a> UpdateContext<'a> {
     }
 
     /// Whether `node` is drawn again as a whole. One of which nothing was seen before and nothing is now has no place that is drawn again,
-    /// neither itself nor below it (not from upstream, which draws it; section 9.r8-frame-3).
+    /// neither itself nor below it (not from upstream, which draws it; section 9.190).
     fn is_drawn_whole(node: &ServerCompositionVisual) -> bool {
         if node.shows_nothing() {
             return node.is_dirty_for_render.get() && !node.showed_nothing();
@@ -344,7 +344,7 @@ impl IServerTreeVisitor for UpdateContext<'_> {
             }
         }
 
-        // The child visuals that passed each other (not from upstream; section 9.r8-frame-2): what both of the two cover.
+        // The child visuals that passed each other (not from upstream; section 9.189): what both of the two cover.
         if node.take_children_passed() {
             let is_everywhere = node.is_among_backdrops();
             // Where one of two came or moved it is drawn again itself, and one that left has no bounds here.

@@ -85,7 +85,7 @@ impl CompositionVisualCollection {
 
     /// Puts other children in place of ranges of the list, which are in its order and apart from one another. One that stays keeps its parent and its root
     /// wherever it goes in them: nothing of it, or of what is below it, is sent again, and what the list has in the ranges alone is
-    /// (docs/porting/desktop-performance.md, sections 9.r8-frame-13 and 9.r8-frame-17). The ones before the place `own` may be shown by another visual, which
+    /// (docs/porting/desktop-performance.md, sections 9.227 and 9.230). The ones before the place `own` may be shown by another visual, which
     /// they leave then.
     pub(crate) fn replace_ranges(&self, edits: Vec<ListEdit<CompositionVisual>>, own: usize) {
         let (Some(owner), Some((first, _))) = (self.owner(), edits.first()) else { return };

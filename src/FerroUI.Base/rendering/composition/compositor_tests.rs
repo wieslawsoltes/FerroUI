@@ -2016,7 +2016,7 @@ fn expression_animation_requeues_target_when_another_animation_is_invalidated_du
 }
 
 /// Not from upstream: an animation without an end needs no ticks while its visual is hidden, by itself or by one above it, and has the
-/// value of its time when it is shown, by the application or by another animation (docs/porting/desktop-performance.md, 9.r8-frame-3).
+/// value of its time when it is shown, by the application or by another animation (docs/porting/desktop-performance.md, 9.190).
 #[test]
 fn an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it() {
     use super::ICompositionObjectAnimations;
@@ -2090,7 +2090,7 @@ fn an_animation_without_an_end_needs_no_ticks_while_nobody_sees_it() {
 }
 
 /// What changes below a visual that is hidden or transparent, or in it, is not drawn, and is there when the visual is seen again (section
-/// 9.r8-frame-3).
+/// 9.190).
 #[test]
 fn what_changes_below_a_visual_that_shows_nothing_is_not_drawn_again() {
     let s = CompositorCanvas::new();
@@ -5591,7 +5591,7 @@ fn the_places_of_the_visuals_below_one_parent_are_found_with_one_search() {
     assert_eq!(Some((holder, (2.0, 1.0))), place_of(&children[2], &mut kept));
 }
 
-/// What is drawn again frame after frame, where nothing moves, has the place it had (section 9.r8-frame-6).
+/// What is drawn again frame after frame, where nothing moves, has the place it had (section 9.193).
 #[test]
 fn what_is_drawn_again_where_nothing_moved_is_not_looked_for_again() {
     let s = CompositorCanvas::new();
@@ -6377,7 +6377,7 @@ fn composition_work_of_children_that_come_and_leave_is_theirs() {
 }
 
 /// One of 100 children that gets a composition visual of its own, or leaves with it and comes back, is the only one that is listed and that the render thread
-/// is told of; so it is where one below it gets it, where the others have one too, and for its shadow (section 9.r8-frame-17, not from upstream).
+/// is told of; so it is where one below it gets it, where the others have one too, and for its shadow (section 9.230, not from upstream).
 #[test]
 fn composition_work_of_a_child_that_gets_a_visual_of_its_own_is_its_own() {
     use super::transport::ITEMS_WRITTEN_FOR_TESTS;

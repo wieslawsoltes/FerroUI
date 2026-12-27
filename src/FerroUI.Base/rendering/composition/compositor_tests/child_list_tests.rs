@@ -1,5 +1,5 @@
 //! The child visuals of a visual, put at once: a child that stays keeps its parent and its root, and of all of them the list alone is sent
-//! (docs/porting/desktop-performance.md, section 9.r8-frame-13). What is seen, what is drawn again for it and what the render thread knows is the same as where the
+//! (docs/porting/desktop-performance.md, section 9.227). What is seen, what is drawn again for it and what the render thread knows is the same as where the
 //! list is cleared and each child is put in again, which sends all of them and what is below them.
 
 use super::super::compositor::WRITTEN_FOR_TESTS;

@@ -296,7 +296,7 @@ fn what_an_application_draws_by_itself_is_not_kept() {
     }
 }
 
-/// Section 9.r8-frame-1: how soon a visual has its surface follows from how much of it is drawn again, not from a number of frames.
+/// Section 9.188: how soon a visual has its surface follows from how much of it is drawn again, not from a number of frames.
 #[test]
 fn a_card_with_many_tiles_is_drawn_whole_three_times_at_most() {
     let glass = Glass::new();
@@ -307,7 +307,7 @@ fn a_card_with_many_tiles_is_drawn_whole_three_times_at_most() {
     assert_eq!((400, 800), (first, drawn), "drawn, drawn again, and drawn into its surface");
 }
 
-/// Section 9.r8-frame-11: what comes into sight of something that moves is drawn into its surface then, and once. So no frame draws more
+/// Section 9.219: what comes into sight of something that moves is drawn into its surface then, and once. So no frame draws more
 /// than a part of a card that slides in, from whichever side it comes.
 #[test]
 fn a_card_that_slides_into_sight_is_drawn_part_by_part() {
@@ -415,7 +415,7 @@ fn a_surface_that_is_in_use_does_not_go_for_another_one() {
     }
 }
 
-/// Section 9.r8-frame-7: a surface has the pixels of the window at the place it was made for. A visual that moves is drawn from it between
+/// Section 9.194: a surface has the pixels of the window at the place it was made for. A visual that moves is drawn from it between
 /// the pixels, and exactly as soon as it rests.
 #[test]
 fn what_is_kept_is_drawn_on_the_pixels_of_the_window_where_it_rests() {
@@ -443,7 +443,7 @@ fn what_is_kept_is_drawn_on_the_pixels_of_the_window_where_it_rests() {
     assert!(log.entries().is_empty(), "and is drawn no more: {:?}", log.entries());
 }
 
-/// Section 9.r8-frame-11: a large card that comes to rest between the pixels is drawn in the window, in one frame. Its surface stays for when
+/// Section 9.219: a large card that comes to rest between the pixels is drawn in the window, in one frame. Its surface stays for when
 /// it goes on, and it gets another one if it is drawn there again.
 #[test]
 fn a_large_card_that_rests_between_the_pixels_is_drawn_once_and_keeps_its_surface() {

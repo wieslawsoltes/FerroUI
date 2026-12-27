@@ -898,7 +898,7 @@ pub(crate) fn check_window_histories(backend: Backend) {
     assert_eq!(expected, lost, "the pixels of the row at the edge of the clip that are lost");
 }
 
-/// A card that comes into the window is drawn into its surface part by part (docs/porting/desktop-performance.md, section 9.r8-frame-11). It
+/// A card that comes into the window is drawn into its surface part by part (docs/porting/desktop-performance.md, section 9.219). It
 /// shows the pixels of one that was drawn into its surface at once: at each scale, at whole pixels and between them, with a shadow, a
 /// text and a blur that lie over the borders of the parts.
 fn check_a_card_in_parts(backend: &Backend, start: State) {

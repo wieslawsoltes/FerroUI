@@ -1,6 +1,6 @@
 //! State that another thread may wait for, which costs nothing to make and to drop: that of the operations of the dispatcher and of the
 //! batches of the compositor, some of which are made for every frame, and next to none of which is waited for (not from upstream,
-//! docs/porting/desktop-performance.md, section 9.r8-frame-5).
+//! docs/porting/desktop-performance.md, section 9.192).
 //!
 //! Where a `Mutex` and a `Condvar` are objects of the system (macOS), each is an allocation and two calls to make it and two more to drop it. An
 //! `RwLock` is a word of its own on every system. The threads that wait do so at one place of the process: one that is woken for

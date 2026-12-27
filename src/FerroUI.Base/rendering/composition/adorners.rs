@@ -1,5 +1,5 @@
 //! What an adorner follows: a visual of the visual tree, which may have no composition visual of its own
-//! (docs/porting/desktop-performance.md, section 9.r8-frame-15).
+//! (docs/porting/desktop-performance.md, section 9.228).
 
 use super::server::ServerPropertyValue;
 use super::transport::{BatchValue, BatchValueReader};

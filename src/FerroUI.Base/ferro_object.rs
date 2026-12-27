@@ -1828,7 +1828,7 @@ impl FerroObject {
     /// [`raise_property_changed`](Self::raise_property_changed) with values
     /// that are already untyped (compiled once, not per value type).
     ///
-    /// One function for all who set a styled value, not a part of each of them (docs/porting/desktop-performance.md, section 9.r8-motion-4).
+    /// One function for all who set a styled value, not a part of each of them (docs/porting/desktop-performance.md, section 9.186).
     #[inline(never)]
     pub(crate) fn raise_property_changed_values(
         &self,

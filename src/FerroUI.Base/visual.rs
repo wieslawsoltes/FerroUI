@@ -452,7 +452,7 @@ pub(crate) struct CompositionItemPlacement {
 /// the geometry of the visuals, their composition visuals and their trees do not change, which
 /// the two versions say; the renderer empties the map at the end of its pass. The last place alone is
 /// known in the next pass as well, without a visual held for it: what is drawn again in every frame of
-/// a window where nothing moves asks for the same one each time (section 9.r8-frame-6).
+/// a window where nothing moves asks for the same one each time (section 9.193).
 #[derive(Default)]
 pub(crate) struct CompositionItemPlacements {
     versions: (u64, u64),
@@ -1900,7 +1900,7 @@ impl Visual {
 
     /// The visual is an adorner of `adorned` from here on, or of none: the render thread shows it where that visual is, and with
     /// `is_clipped` cut by what clips that visual. The adorned visual needs no composition visual for it: where one has none, the adorner
-    /// follows the place it has in the one that shows it (docs/porting/desktop-performance.md, section 9.r8-frame-15).
+    /// follows the place it has in the one that shows it (docs/porting/desktop-performance.md, section 9.228).
     #[doc(hidden)]
     pub fn adorn(&self, adorned: Option<&Visual>, is_clipped: bool) {
         let Some(own) = self.composition_visual() else { return };
@@ -2640,7 +2640,7 @@ impl Visual {
         self.synchronize_composition_child_visuals();
     }
 
-    /// Lists what was noted again, and leaves the rest of the list as it is, the drawings and the child visuals alike (sections 9.134 and 9.r8-frame-17).
+    /// Lists what was noted again, and leaves the rest of the list as it is, the drawings and the child visuals alike (sections 9.134 and 9.230).
     /// `None` where the whole of it has to be made: the order is that of a Z index, or something else below the visual is not listed as it is.
     fn list_noted_children(&self, noted: &NotedChanges) -> Option<()> {
         let shown = self.own_composition_visual()?;
