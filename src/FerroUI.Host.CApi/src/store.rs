@@ -16,7 +16,7 @@ use std::sync::{OnceLock, RwLock};
 // Thread-local last error diagnostics
 // ============================================================================
 
-thread_local! {
+ferroui_system::ferro_thread_local! {
     static LAST_ERROR: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
@@ -425,7 +425,7 @@ impl HostStore {
     }
 }
 
-thread_local! {
+ferroui_system::ferro_thread_local! {
     static HOST_STORE: RefCell<HostStore> = RefCell::new(HostStore::new());
 }
 

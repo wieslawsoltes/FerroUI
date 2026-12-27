@@ -41,6 +41,7 @@ progpu = ["dep:ferroui-progpu"]
 progpu-rust = ["dep:ferroui-progpu-rust"]
 
 [dependencies]
+ferroui-system.workspace = true
 ferroui-geometry.workspace = true
 ferroui-platform-core.workspace = true
 ferroui-graphics-contracts.workspace = true
