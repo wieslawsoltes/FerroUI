@@ -6596,3 +6596,8 @@
 6595	method ferroui_controls::TableViewColumn::set_min_width
 6596	method ferroui_controls::TableViewColumn::max_width
 6597	method ferroui_controls::TableViewColumn::set_max_width
+6598	method ferroui_controls::automation::peers::NativeControlHostPeer::resolve_overlay_accessibility_siblings
+6599	method ferroui_controls::NativeControlHost::overlay_mode
+6600	method ferroui_controls::NativeControlHost::set_overlay_mode
+6601	method ferroui_controls::NativeControlHost::slice_host_id
+6602	method ferroui_controls::NativeControlHost::overlay_coordinator

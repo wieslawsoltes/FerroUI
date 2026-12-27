@@ -54,7 +54,7 @@ public:
 
     // Called on the Game / UI thread before gameplay input consumption.
     bool handle_gamepad(const FerroGamepadInputPacket& packet) const {
-        return view_.inject_gamepad(packet) != FERRO_INPUT_IGNORED;
+        return view_.inject_gamepad(packet) > 0;
     }
 
     // Called on the Game / UI thread once per simulation tick.

@@ -109,6 +109,7 @@ pub fn collect_diagnostics(ws: Option<&WorkspaceInfo>, pins: &FerroPins) -> Vec<
     out.push(check_browser_toolchain(ws, pins));
     if let Some(ws) = ws {
         out.push(check_workspace(ws));
+        out.push(check_android_apk_vrooom_guardrail(&ws.workspace_root));
     }
     out
 }
@@ -452,8 +453,92 @@ fn platform_install_hint(tool: &str) -> &'static str {
     }
 }
 
+/// Returns `true` if `file_name` is a Google VROOOM shared library that must not be bundled
+/// inside a retail Android APK (`untrusted_app` SELinux denies `execmem` / `PROT_EXEC` JIT pages).
+pub fn is_forbidden_android_apk_vrooom_library(file_name: &str) -> bool {
+    let lower = file_name.to_ascii_lowercase();
+    lower == "vulkan.vrooom.so" || lower == "libvulkan_vrooom.so"
+}
+
+fn scan_android_jni_libs_for_vrooom(dir: &std::path::Path, found: &mut Vec<PathBuf>) {
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+        if path.is_dir() {
+            if matches!(name_str.as_ref(), "target" | ".git" | "node_modules" | "artifacts" | "third_party") {
+                continue;
+            }
+            scan_android_jni_libs_for_vrooom(&path, found);
+        } else if is_forbidden_android_apk_vrooom_library(&name_str) {
+            let normalized = path.to_string_lossy().replace('\\', "/");
+            if normalized.contains("jniLibs") || normalized.contains("/android/") || normalized.contains("/Android/") {
+                found.push(path);
+            }
+        }
+    }
+}
+
+/// Checks that no Google VROOOM shared library (`vulkan.vrooom.so` / `libvulkan_vrooom.so`) is
+/// staged inside Android APK `jniLibs` directories under `root` (#2487).
+pub fn check_android_apk_vrooom_guardrail(root: &std::path::Path) -> Diagnostic {
+    let mut violations = Vec::new();
+    for candidate in ["src", "samples", "android"] {
+        let dir = root.join(candidate);
+        if dir.is_dir() {
+            scan_android_jni_libs_for_vrooom(&dir, &mut violations);
+        }
+    }
+    if violations.is_empty() {
+        Diagnostic {
+            name: "android-apk-vrooom".to_string(),
+            status: CheckStatus::Ok,
+            detail: "no forbidden vulkan.vrooom.so / libvulkan_vrooom.so staged in Android APK jniLibs".to_string(),
+            hint: None,
+        }
+    } else {
+        let joined = violations
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        Diagnostic {
+            name: "android-apk-vrooom".to_string(),
+            status: CheckStatus::Missing,
+            detail: format!("forbidden VROOOM library staged for retail Android APK: {joined}"),
+            hint: Some(
+                "Remove vulkan.vrooom.so / libvulkan_vrooom.so from APK jniLibs; Android 12+ untrusted_app \
+                 SELinux blocks execmem JIT pages. Install VROOOM only as /vendor/lib64/hw/vulkan.vrooom.so SP-HAL."
+                    .to_string(),
+            ),
+        }
+    }
+}
+
 /// Expose `Path` import cleanly for tests.
 #[cfg(test)]
 pub(crate) fn _check_path_helper(p: &Path) -> bool {
     p.exists()
+}
+
+#[cfg(test)]
+mod vrooom_guardrail_tests {
+    use super::*;
+
+    #[test]
+    fn rejects_vrooom_in_android_jnilibs_and_allows_clean_tree() {
+        let base = env::temp_dir().join(format!("cargo-ferro-vrooom-guard-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let jni = base.join("samples/Demo/android/jniLibs/arm64-v8a");
+        fs::create_dir_all(&jni).unwrap();
+        assert_eq!(check_android_apk_vrooom_guardrail(&base).status, CheckStatus::Ok);
+
+        fs::write(jni.join("vulkan.vrooom.so"), b"\x7fELF").unwrap();
+        let diag = check_android_apk_vrooom_guardrail(&base);
+        assert_eq!(diag.status, CheckStatus::Missing);
+        assert!(diag.detail.contains("vulkan.vrooom.so"));
+
+        let _ = fs::remove_dir_all(&base);
+    }
 }

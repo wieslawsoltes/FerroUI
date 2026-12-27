@@ -159,10 +159,10 @@ fn sanitize_hdr(cfg: FerroEngineHdrConfig) -> FerroEngineHdrConfig {
         1000.0
     };
     FerroEngineHdrConfig {
-        enabled: cfg.enabled,
+        enabled: u8::from(cfg.enabled != 0),
         paper_white_nits: paper,
         max_luminance_nits: max_lum,
-        pre_tonemap_emissive: cfg.pre_tonemap_emissive,
+        pre_tonemap_emissive: u8::from(cfg.pre_tonemap_emissive != 0),
         format: cfg.format.min(2),
     }
 }
@@ -170,13 +170,13 @@ fn sanitize_hdr(cfg: FerroEngineHdrConfig) -> FerroEngineHdrConfig {
 fn sanitize_upscale(cfg: FerroEngineUpscaleConfig) -> FerroEngineUpscaleConfig {
     FerroEngineUpscaleConfig {
         mode: cfg.mode.min(2),
-        emit_reactive_mask: cfg.emit_reactive_mask,
+        emit_reactive_mask: u8::from(cfg.emit_reactive_mask != 0),
         reactive_scale: if cfg.reactive_scale.is_finite() {
             cfg.reactive_scale.clamp(0.0, 1.0)
         } else {
             0.9
         },
-        hud_less_overlay: cfg.hud_less_overlay,
+        hud_less_overlay: u8::from(cfg.hud_less_overlay != 0),
     }
 }
 
@@ -188,7 +188,7 @@ fn sanitize_color_vision(cfg: FerroEngineColorVisionConfig) -> FerroEngineColorV
         } else {
             1.0
         },
-        simulate_only: cfg.simulate_only,
+        simulate_only: u8::from(cfg.simulate_only != 0),
     }
 }
 
@@ -574,7 +574,7 @@ pub unsafe extern "C" fn ferro_view_update(
             });
             let tok = FerroEngineFrameToken {
                 frame_index: snap.frame_index,
-                dirty,
+                dirty: u8::from(dirty),
                 dirty_x: rect.0,
                 dirty_y: rect.1,
                 dirty_width: rect.2,
@@ -739,7 +739,7 @@ pub unsafe extern "C" fn ferro_view_render_offscreen_rgba(
         if out_rgba.is_null() {
             return Err(Error::new(FERRO_NULL_POINTER, "out_rgba pointer is NULL"));
         }
-        if (capacity_bytes as usize) < required {
+        if (capacity_bytes as u64) < (required as u64) {
             return Err(Error::new(
                 FERRO_BUFFER_TOO_SMALL,
                 format!("offscreen RGBA buffer needs {required} bytes, got {capacity_bytes}"),

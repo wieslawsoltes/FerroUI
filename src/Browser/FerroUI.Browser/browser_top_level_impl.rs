@@ -60,6 +60,7 @@ pub struct BrowserTopLevelImpl {
     weak_self: Weak<BrowserTopLevelImpl>,
     container: RefCell<Option<JsObject>>,
     native_control_host: RefCell<Option<Rc<dyn INativeControlHostImpl>>>,
+    overlay_surface_provider: RefCell<Option<Rc<crate::browser_overlay_surface_provider::BrowserOverlaySurfaceProvider>>>,
     input_handler: RefCell<Option<Rc<BrowserInputHandler>>>,
     pending_input_root: RefCell<Option<Rc<dyn IInputRoot>>>,
     pending_client_size: Cell<Option<Size>>,
@@ -151,6 +152,7 @@ impl BrowserTopLevelImpl {
                 handle: RefCell::new(Some(Rc::new(JsObjectControlHandle::new(container.clone())))),
                 container: RefCell::new(Some(container)),
                 native_control_host: RefCell::new(Some(BrowserNativeControlHost::new(native_control_host))),
+                overlay_surface_provider: RefCell::new(None),
                 input_handler: RefCell::new(Some(input_handler)),
                 pending_input_root: RefCell::new(None),
                 pending_client_size: Cell::new(None),
@@ -203,6 +205,7 @@ impl BrowserTopLevelImpl {
                 handle: RefCell::new(None),
                 container: RefCell::new(None),
                 native_control_host: RefCell::new(None),
+                overlay_surface_provider: RefCell::new(None),
                 input_handler: RefCell::new(None),
                 pending_input_root: RefCell::new(None),
                 pending_client_size: Cell::new(Some(initial_size)),
@@ -536,6 +539,19 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             let host = self.native_control_host.borrow().clone()?;
             return Some(Rc::new(host));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+                .overlay_surface_provider
+                .borrow_mut()
+                .get_or_insert_with(|| {
+                    crate::browser_overlay_surface_provider::BrowserOverlaySurfaceProvider::new(
+                        crate::browser_overlay_surface_provider::BrowserOverlayGraphicsMode::WebGpuSharedDevice,
+                    )
+                })
+                .clone();
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IInsetsManager>() {

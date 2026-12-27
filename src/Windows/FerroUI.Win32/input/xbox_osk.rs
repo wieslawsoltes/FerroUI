@@ -33,8 +33,6 @@ pub enum XGameUiTextEntryInputScope {
     Alphanumeric = 40,
     /// Search keyboard with Search confirm action.
     Search = 50,
-    /// Numeric PIN entry keyboard.
-    NumericPin = 63,
 }
 
 /// Maps FerroUI [`TextInputContentType`] and sensitivity flag to the Xbox GDK virtual keyboard scope.
@@ -56,7 +54,7 @@ pub const fn map_content_type_to_xbox_scope(
             XGameUiTextEntryInputScope::TelephoneNumber
         }
         TextInputContentType::Pin | TextInputContentType::OneTimeCode => {
-            XGameUiTextEntryInputScope::NumericPin
+            XGameUiTextEntryInputScope::Number
         }
         TextInputContentType::Search => XGameUiTextEntryInputScope::Search,
         TextInputContentType::Alpha | TextInputContentType::UserName => {
@@ -213,7 +211,7 @@ mod tests {
         );
         assert_eq!(
             map_content_type_to_xbox_scope(TextInputContentType::Pin, false),
-            XGameUiTextEntryInputScope::NumericPin
+            XGameUiTextEntryInputScope::Number
         );
         assert_eq!(
             map_content_type_to_xbox_scope(TextInputContentType::Search, false),
