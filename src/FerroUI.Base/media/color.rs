@@ -134,6 +134,30 @@ impl Color {
         Color::new(0xff, r, g, b)
     }
 
+    /// Creates an 8-bit sRGB [`Color`] from linear scRGB floating-point channels (`a`, `r`, `g`, `b`).
+    ///
+    /// Linear color channels are clamped to `[0.0, 1.0]` before applying the IEC 61966-2-1
+    /// linear-to-sRGB OETF. For extended-range emissive HDR colors (`> 1.0`) preserved without
+    /// clamping, use [`Color::from_scrgb_hdr`] or [`ScRgbColor::new`].
+    #[inline]
+    pub fn from_scrgb_f32(a: f32, r: f32, g: f32, b: f32) -> Color {
+        ScRgbColor::new(a, r, g, b).to_srgb_color()
+    }
+
+    /// Creates an extended-range linear [`ScRgbColor`] allowing values above `1.0` for emissive
+    /// HDR accents (where `1.0` corresponds to 80 nits in scRGB linear space).
+    #[inline]
+    pub const fn from_scrgb_hdr(a: f32, r: f32, g: f32, b: f32) -> ScRgbColor {
+        ScRgbColor::new(a, r, g, b)
+    }
+
+    /// Converts this 8-bit sRGB [`Color`] to linear [`ScRgbColor`] via the exact IEC 61966-2-1
+    /// sRGB-to-linear EOTF.
+    #[inline]
+    pub fn to_scrgb_f32(self) -> ScRgbColor {
+        ScRgbColor::from_srgb_color(self)
+    }
+
     /// Creates a [`Color`] from an integer in `0xAARRGGBB` layout.
     #[inline]
     pub const fn from_uint32(value: u32) -> Color {
@@ -542,6 +566,118 @@ impl fmt::Display for Color {
     }
 }
 
+/// Linear extended-range scRGB floating-point color (`1.0` = 80 nits in Windows/Xbox scRGB).
+///
+/// Values above `1.0` represent emissive High Dynamic Range (HDR) highlights for pre-tonemap
+/// diegetic UI or HDR accents (for example, `r = 3.0` for 240-nit emissive red).
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct ScRgbColor {
+    /// Linear alpha in `[0.0, 1.0]`.
+    pub a: f32,
+    /// Linear scRGB red channel (may exceed `1.0` for HDR emissive colors).
+    pub r: f32,
+    /// Linear scRGB green channel (may exceed `1.0` for HDR emissive colors).
+    pub g: f32,
+    /// Linear scRGB blue channel (may exceed `1.0` for HDR emissive colors).
+    pub b: f32,
+}
+
+#[inline]
+fn srgb_channel_to_linear(v: f32) -> f32 {
+    let clamped = if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
+    if clamped <= 0.04045 {
+        clamped / 12.92
+    } else {
+        ((clamped + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+#[inline]
+fn linear_channel_to_srgb(v: f32) -> f32 {
+    let clamped = if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
+    if clamped <= 0.0031308 {
+        clamped * 12.92
+    } else {
+        1.055 * clamped.powf(1.0 / 2.4) - 0.055
+    }
+}
+
+impl ScRgbColor {
+    /// Creates a linear scRGB color with explicit alpha and RGB components.
+    #[inline]
+    pub const fn new(a: f32, r: f32, g: f32, b: f32) -> Self {
+        Self { a, r, g, b }
+    }
+
+    /// Creates an opaque linear scRGB color (`a = 1.0`).
+    #[inline]
+    pub const fn from_rgb(r: f32, g: f32, b: f32) -> Self {
+        Self { a: 1.0, r, g, b }
+    }
+
+    /// Converts an 8-bit sRGB [`Color`] into linear scRGB via IEC 61966-2-1 EOTF.
+    #[inline]
+    pub fn from_srgb_color(color: Color) -> Self {
+        Self {
+            a: color.a as f32 / 255.0,
+            r: srgb_channel_to_linear(color.r as f32 / 255.0),
+            g: srgb_channel_to_linear(color.g as f32 / 255.0),
+            b: srgb_channel_to_linear(color.b as f32 / 255.0),
+        }
+    }
+
+    /// Quantizes this linear scRGB color to an 8-bit sRGB [`Color`], clamping channels to `[0.0, 1.0]`.
+    #[inline]
+    pub fn to_srgb_color(self) -> Color {
+        let a = if self.a.is_finite() {
+            round_to_byte(f64::from(self.a.clamp(0.0, 1.0)) * 255.0)
+        } else {
+            0
+        };
+        let r = round_to_byte(f64::from(linear_channel_to_srgb(self.r)) * 255.0);
+        let g = round_to_byte(f64::from(linear_channel_to_srgb(self.g)) * 255.0);
+        let b = round_to_byte(f64::from(linear_channel_to_srgb(self.b)) * 255.0);
+        Color::new(a, r, g, b)
+    }
+
+    /// Scales linear RGB channels by `paper_white_nits / 80.0` for scRGB post-tonemap HUD compositing.
+    #[inline]
+    pub fn scaled_for_paper_white(self, paper_white_nits: f32) -> Self {
+        let scale = if paper_white_nits.is_finite() {
+            paper_white_nits.clamp(80.0, 1000.0) / 80.0
+        } else {
+            2.5
+        };
+        Self {
+            a: self.a,
+            r: self.r * scale,
+            g: self.g * scale,
+            b: self.b * scale,
+        }
+    }
+
+    /// Returns true if any RGB channel exceeds SDR white (`> 1.0`) for emissive HDR rendering.
+    #[inline]
+    pub fn is_emissive_hdr(self) -> bool {
+        (self.r.is_finite() && self.r > 1.0)
+            || (self.g.is_finite() && self.g > 1.0)
+            || (self.b.is_finite() && self.b > 1.0)
+    }
+
+    /// Returns `[r, g, b, a]` ready for GPU shader uniform uploads.
+    #[inline]
+    pub const fn to_rgba_array(self) -> [f32; 4] {
+        [self.r, self.g, self.b, self.a]
+    }
+}
+
+impl From<Color> for ScRgbColor {
+    #[inline]
+    fn from(color: Color) -> Self {
+        Self::from_srgb_color(color)
+    }
+}
+
 // Not from upstream: edge cases of the parser and of the integer and model
 // conversions that the upstream suite (`color_tests.rs`) does not cover.
 #[cfg(test)]
@@ -606,5 +742,23 @@ mod tests {
             "#ff8844".parse::<Color>().unwrap(),
             Color::new(255, 255, 0x88, 0x44)
         );
+    }
+
+    #[test]
+    fn scrgb_round_trip_and_hdr_emissive_scaling() {
+        for v in 0u8..=255 {
+            let sdr = Color::new(255, v, v, v);
+            let linear = sdr.to_scrgb_f32();
+            assert!(!linear.is_emissive_hdr());
+            let back = Color::from_scrgb_f32(linear.a, linear.r, linear.g, linear.b);
+            assert_eq!(back, sdr, "exact sRGB<->scRGB round-trip at {v}");
+        }
+        let emissive = Color::from_scrgb_hdr(1.0, 4.0, 1.5, 0.25);
+        assert!(emissive.is_emissive_hdr());
+        assert_eq!(emissive.to_rgba_array(), [4.0, 1.5, 0.25, 1.0]);
+        assert_eq!(emissive.to_srgb_color().r, 255);
+        let scaled = Color::from_rgb(255, 255, 255).to_scrgb_f32().scaled_for_paper_white(200.0);
+        assert!((scaled.r - 2.5).abs() < 1e-5);
+        assert_eq!(Color::from_scrgb_f32(f32::NAN, f32::NAN, -1.0, 5.0), Color::new(0, 0, 0, 255));
     }
 }

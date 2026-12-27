@@ -21,6 +21,7 @@ mod media_context_clock;
 mod media_context_tests;
 
 pub use color::Color;
+pub use color::ScRgbColor;
 pub use colors::Colors;
 pub use drawing_context::{DrawingContext, IDrawingContextCore, PushedScope, PushedState};
 pub use immediate_drawing_context::{ImmediateDrawingContext, ImmediatePushedState};

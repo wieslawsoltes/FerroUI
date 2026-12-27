@@ -18,6 +18,8 @@ pub enum FrameFormat {
     Rgba8,
     Bgra8,
     Nv12,
+    /// 10-bit-in-16-bit semi-planar 4:2:0 HDR10 (`R16_UNORM` luma + `RG16_UNORM` interleaved UV).
+    P010,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameAlpha {
@@ -31,6 +33,35 @@ pub enum FrameColor {
     Rec709Limited,
     Rec709Full,
     Unsupported,
+    /// ITU-R BT.2020 primaries with SMPTE ST.2084 PQ EOTF in studio limited range (`64..=940`).
+    Bt2020PqLimited,
+    /// ITU-R BT.2020 primaries with SMPTE ST.2084 PQ EOTF in full range (`0..=1023`).
+    Bt2020PqFull,
+}
+/// Optional HDR10 static mastering metadata (`MaxCLL` / `MaxFALL` in nits).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HdrMasteringMetadata {
+    /// Maximum Content Light Level in nits (`0.0` if unspecified).
+    pub max_cll_nits: f32,
+    /// Maximum Frame-Average Light Level in nits (`0.0` if unspecified).
+    pub max_fall_nits: f32,
+}
+impl Default for HdrMasteringMetadata {
+    fn default() -> Self {
+        Self {
+            max_cll_nits: 1000.0,
+            max_fall_nits: 400.0,
+        }
+    }
+}
+impl HdrMasteringMetadata {
+    /// Returns true if both mastering values are finite and non-negative.
+    pub fn is_valid(self) -> bool {
+        self.max_cll_nits.is_finite()
+            && self.max_fall_nits.is_finite()
+            && self.max_cll_nits >= 0.0
+            && self.max_fall_nits >= 0.0
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FrameRotation {
@@ -130,6 +161,13 @@ impl FrameMetadata {
                 (
                     (self.height as u64).div_ceil(2),
                     (self.width as u64).div_ceil(2) * 2,
+                ),
+            ],
+            FrameFormat::P010 => vec![
+                (self.height as u64, self.width as u64 * 2),
+                (
+                    (self.height as u64).div_ceil(2),
+                    (self.width as u64).div_ceil(2) * 4,
                 ),
             ],
         };

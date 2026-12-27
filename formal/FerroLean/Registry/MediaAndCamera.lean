@@ -97,7 +97,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIMedia.RootFiles.lib_media_error_kind_discriminants_valid" "mediaAndCamera" "src/FerroUI.Media/lib.rs" "L17-L29" "lib.rs (`MediaErrorKind`): 7 enum discriminants are pairwise distinct and clamping raw tags into [0, 6] is bounded & idempotent.",
   LawEntry.mk "FerroLean.Src.FerroUIMedia.Root.media_project_identity_and_behind_plane_rejected" "Media" "src/FerroUI.Media/renderer.rs" "L298-L309" "Planar projective texture mapping preserves identity and rejects w <= 0 behind viewing plane.",
   LawEntry.mk "FerroLean.Src.FerroUIMediaAndroid.AhbZeroCopy.media_android_ahb_frame_valid_iff_positive_extent" "mediaAndCamera" "src/FerroUI.Media.Android/lib.rs" "L22-L60" "AndroidHardwareBufferFrameDescriptor::is_valid_zero_copy holds iff width > 0 and height > 0 with zero CPU readback.",
-  LawEntry.mk "FerroLean.Src.FerroUIMediaCameraAndroid.AhbZeroCopy.media_camera_android_ahb_zero_copy_rejects_empty_frames" "mediaAndCamera" "src/FerroUI.Media.Camera.Android/lib.rs" "L6-L15" "CameraX re-exported AHB zero-copy frame descriptor rejects zero-width or zero-height frames."
+  LawEntry.mk "FerroLean.Src.FerroUIMediaCameraAndroid.AhbZeroCopy.media_camera_android_ahb_zero_copy_rejects_empty_frames" "mediaAndCamera" "src/FerroUI.Media.Camera.Android/lib.rs" "L6-L15" "CameraX re-exported AHB zero-copy frame descriptor rejects zero-width or zero-height frames.",
+  LawEntry.mk "FerroLean.Src.FerroUIMediaWindows.Root.media_windows_p010_hdr10_classification" "Media/Windows" "src/FerroUI.Media.Windows/lib.rs" "L60-L110" "WindowsProGpuVideoSurfaceInfo::is_hdr10 holds iff format is P010 or color space is BT.2020 ST.2084 PQ."
 ]
 
 end FerroLean.Registry.MediaAndCamera

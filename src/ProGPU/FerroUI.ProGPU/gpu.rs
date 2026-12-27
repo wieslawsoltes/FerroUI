@@ -930,6 +930,7 @@ impl Gpu {
         let wgpu_format = match format {
             TargetFormat::Rgba8 => WGPUTextureFormat_RGBA8Unorm,
             TargetFormat::Bgra8 => WGPUTextureFormat_BGRA8Unorm,
+            TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => format.texture_format(),
         };
         let mut textures = self.textures.borrow_mut();
         let free = |texture: &Rc<GpuTexture>| Rc::strong_count(texture) == 1;
@@ -1006,11 +1007,11 @@ impl Gpu {
         self.bgra_layer.get_or_init(|| self.engine(TargetFormat::Bgra8)).as_ref()
     }
 
-    /// Shared engine for `format` (`offscreen()` for `RGBA8`, `bgra_layer()` for `BGRA8`).
+    /// Shared engine for `format` (`offscreen()` for `RGBA8`/HDR, `bgra_layer()` for `BGRA8`).
     #[cfg(target_os = "emscripten")]
     pub(crate) fn engine_for_format(&self, format: TargetFormat) -> Option<&Rc<ProGpuEngine>> {
         match format {
-            TargetFormat::Rgba8 => self.offscreen(),
+            TargetFormat::Rgba8 | TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => self.offscreen(),
             TargetFormat::Bgra8 => self.bgra_layer(),
         }
     }

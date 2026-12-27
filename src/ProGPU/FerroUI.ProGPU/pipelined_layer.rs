@@ -490,6 +490,8 @@ impl ProGpuWorker {
         let engine_format = match format {
             TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
             TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM,
+            TargetFormat::Rgba16Float => progpu_native_sys::gaming::PROGPU_NATIVE_TEXTURE_FORMAT_RGBA16_FLOAT,
+            TargetFormat::Rgb10A2Unorm => progpu_native_sys::gaming::PROGPU_NATIVE_TEXTURE_FORMAT_RGB10A2_UNORM,
         };
         let options = progpu_native_dawn_engine_options {
             struct_size: std::mem::size_of::<progpu_native_dawn_engine_options>() as u32,
@@ -1112,6 +1114,8 @@ impl ProGpuPipelinedLayer {
         let engine = gpu.as_ref().and_then(|g| match format {
             TargetFormat::Bgra8 => g.bgra_layer().cloned(),
             TargetFormat::Rgba8 => g.offscreen().cloned(),
+            TargetFormat::Rgba16Float => g.engine(TargetFormat::Rgba16Float),
+            TargetFormat::Rgb10A2Unorm => g.engine(TargetFormat::Rgb10A2Unorm),
         });
         let texture = gpu.as_ref().filter(|_| engine.is_some()).map(|g| {
             GpuTexture::new_with_format(
@@ -1159,7 +1163,9 @@ impl ProGpuPipelinedLayer {
     fn pixel_format(&self) -> PixelFormat {
         match self.inner.format {
             TargetFormat::Bgra8 => PixelFormat::BGRA8888,
-            TargetFormat::Rgba8 => PixelFormat::RGBA8888,
+            TargetFormat::Rgba8 | TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => {
+                PixelFormat::RGBA8888
+            }
         }
     }
 }

@@ -35,4 +35,19 @@ theorem progpu_rust_per_band_preculled_and_dirty_skip_sound
           by cases hasDamageBand <;> decide,
           (progpu_per_band_dirty_skip_preserves_intersecting_bands y0 y1 dy0 dy1).1⟩
 
+/-- Pure-Rust `MemoryBudgetOptions::is_valid` predicate matching `gaming.rs`. -/
+def memoryBudgetValid (maxGpuBytes suspendTargetBytes : Nat) : Bool :=
+  !(suspendTargetBytes > 0 && maxGpuBytes > 0 && suspendTargetBytes > maxGpuBytes)
+
+/-- **ProGPU.Rust Memory Budget & Suspend Target Law (`device.rs`, `gaming.rs`)**:
+    Whenever both `maxGpuBytes` and `suspendTargetBytes` are non-zero, `memoryBudgetValid`
+    holds if and only if `suspendTargetBytes ≤ maxGpuBytes`. -/
+theorem progpu_rust_hdr_and_memory_budget_sound (maxGpu suspendTarget : Nat)
+    (hm : maxGpu > 0) (hs : suspendTarget > 0) :
+    memoryBudgetValid maxGpu suspendTarget = true ↔ suspendTarget ≤ maxGpu := by
+  unfold memoryBudgetValid
+  have h1 : decide (suspendTarget > 0) = true := decide_eq_true hs
+  have h2 : decide (maxGpu > 0) = true := decide_eq_true hm
+  simp [h1, h2]
+
 end FerroLean.Src.ProGPU.FerroUIProGPURust.Root

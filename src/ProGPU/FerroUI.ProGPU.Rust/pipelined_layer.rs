@@ -963,11 +963,10 @@ impl ProGpuPipelinedLayer {
         let engine = gpu.as_ref().and_then(|g| match format {
             TargetFormat::Bgra8 => g.bgra_layer().cloned(),
             TargetFormat::Rgba8 => g.offscreen().cloned(),
+            TargetFormat::Rgba16Float => g.engine(TargetFormat::Rgba16Float),
+            TargetFormat::Rgb10A2Unorm => g.engine(TargetFormat::Rgb10A2Unorm),
         });
-        let wgpu_format = match format {
-            TargetFormat::Bgra8 => wgpu::TextureFormat::Bgra8Unorm,
-            TargetFormat::Rgba8 => wgpu::TextureFormat::Rgba8Unorm,
-        };
+        let wgpu_format = format.texture_format();
         let texture = gpu.as_ref().filter(|_| engine.is_some()).map(|g| {
             GpuTexture::new_with_format(
                 g.device(),
@@ -1014,7 +1013,9 @@ impl ProGpuPipelinedLayer {
     fn pixel_format(&self) -> PixelFormat {
         match self.inner.format {
             TargetFormat::Bgra8 => PixelFormat::BGRA8888,
-            TargetFormat::Rgba8 => PixelFormat::RGBA8888,
+            TargetFormat::Rgba8 | TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => {
+                PixelFormat::RGBA8888
+            }
         }
     }
 }
