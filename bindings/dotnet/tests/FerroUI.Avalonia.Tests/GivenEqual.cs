@@ -20,6 +20,7 @@ internal static class GivenEqual
         above: [1 at the top, over none], top begins, one begins, below begins, top 1, one 1, below 1, text 1, below ends, one ends, top ends, = 1 1 1 "1", [the same 1, over 1], = 1 1 1 "1", [cleared, over 1], = 1 1 1 "1", [another 1, over 1], = 1 1 1 "1", [2 at the top, over 1], top begins, top 2, top ends, = 2 1 1 "1", [2, over 1], one begins, below begins, one 2, below 2, text 2, below ends, one ends, = 2 2 2 "2", [3 at the top, over 2], top begins, top 3, top ends, = 3 2 2 "2", [3, over 2], one begins, below begins, one 3, below 3, text 3, below ends, one ends, = 3 3 3 "3", [cleared, over 3], = 3 3 3 "3", [4 at the top, over 3], top begins, one begins, below begins, top 4, one 4, below 4, text 4, below ends, one ends, top ends, = 4 4 4 "4", [elsewhere, over 4], one begins, below begins, one none, below none, text none, below ends, one ends, one begins, below begins, one 4, below 4, text 4, below ends, one ends, = 4 4 4 "4", [back, over 4], = 4 4 4 "4"
         a source: [1 at the top, over none], top begins, one begins, below begins, top 1, one 1, below 1, text 1, below ends, one ends, top ends, = 1 1 1 "1", [1 from the source, over 1], = 1 1 1 "1", [it ends, over 1], = 1 1 1 "1", [another 1, over 1], = 1 1 1 "1", [it is taken away, over 1], = 1 1 1 "1", [2 from the source, over 1], one begins, below begins, one 2, below 2, text 2, below ends, one ends, = 1 2 2 "2", [it is taken away, over 2], one 1, below begins, below 1, text 1, below ends, = 1 1 1 "1"
         an item: [a list, over none], = none none none "", [the same, over 1], = none 1 none "", [another one, over 1], = none 1 none "", [2, over 1], the item 2, = none 2 none ""
+        gone: [1 at the top, over none], top begins, one begins, below begins, top 1, one 1, below 1, text 1, below ends, one ends, top ends, = 1 1 1 "1", [gone, over 1], one begins, below begins, one none, below none, text none, below ends, one ends, = 1 none none "", [2 at the top, over none], top begins, top 2, top ends, = 2 none none "", [back, over none], one begins, below begins, one 2, below 2, text 2, below ends, one ends, = 2 2 2 "2", [none at the top, over 2], top begins, one begins, below begins, top none, one none, below none, text none, below ends, one ends, top ends, = none none none "", [gone, over none], one begins, below begins, below ends, one ends, = none none none ""
         """;
 
     /// <summary>A number in an object of its own: two of them are equal, and not the same.</summary>
@@ -72,7 +73,7 @@ internal static class GivenEqual
         }
     }
 
-    public static string Say() => string.Join("\n", Say("own"), Say("current"), Say("bound"), Say("bound in a style"), Say("above"), Say("a source"), Say("an item"));
+    public static string Say() => string.Join("\n", Say("own"), Say("current"), Say("bound"), Say("bound in a style"), Say("above"), Say("a source"), Say("an item"), Say("gone"));
 
     /// <summary>What is heard when a data context is given in one way. "two styles" is not among those above yet: a style engine that takes a step from one setter to another tells their values
     /// apart as the objects they are.</summary>
@@ -149,6 +150,14 @@ internal static class GivenEqual
                 source = one.Bind(StyledElement.DataContextProperty, values);
                 Does("2 from the source", () => values.Give(new Number(2)));
                 Does("it is taken away", () => source.Dispose());
+                break;
+            case "gone":
+                Does("1 at the top", () => top.DataContext = given);
+                Does("gone", () => top.Children.Remove(one));
+                Does("2 at the top", () => top.DataContext = new Number(2));
+                Does("back", () => top.Children.Add(one));
+                Does("none at the top", () => top.DataContext = null);
+                Does("gone", () => top.Children.Remove(one));
                 break;
             case "two styles":
                 Does("the first", () => one.Classes.Add("first"));

@@ -86,6 +86,11 @@ static PARTS: Offered<ClassPart, COUNT> = Offered::new();
 /// Where a popup goes, which the classes that have one take as a function of .NET.
 const PLACEMENT: Option<(fn() -> TypeId, ValueOf)> = Some((crate::managed_popups::placement_type, crate::managed_popups::placement_by));
 
+/// The classes that have something, with it. Few have one of these, and the classes above an object are looked through for those alone.
+fn with<T: 'static>(what: fn(&'static ClassPart) -> Option<T>) -> impl Iterator<Item = (&'static TypeIdentity, T)> {
+    PARTS.iter().filter_map(move |part| Some((part.class, what(part)?)))
+}
+
 /// The event `name` of the class `owner`, by its name in .NET.
 pub(crate) fn event(owner: &str, name: &str) -> Option<RoutedEvent> {
     let (_, event) = PARTS.iter().filter(|part| part.class.name() == owner).flat_map(|part| part.events).find(|(known, _)| *known == name)?;
@@ -117,7 +122,7 @@ pub(crate) fn connect(parts: &[&ClassPart], object: &Ref<FerroObject>) {
 /// # Safety
 /// `table` is a table of `object`.
 pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject, hooks: u32) {
-    for patch in PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.patch) {
+    for (_, patch) in with(|part| part.patch).filter(|(class, _)| object.get_type().derives_from(class)) {
         // SAFETY: the object is of the class, and a table starts with that of its base.
         unsafe { patch(table, hooks) };
     }
@@ -125,12 +130,12 @@ pub(crate) unsafe fn patch(table: *mut u8, object: &FerroObject, hooks: u32) {
 
 /// Calls a function with the list of children of an object that only its class has, by its number. Not at all for an object without it.
 pub(crate) fn with_list(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
-    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).filter_map(|part| part.lists).for_each(|lists| lists(object, which, with));
+    self::with(|part| part.lists).filter(|(class, _)| object.get_type().derives_from(class)).for_each(|(_, lists)| lists(object, which, with));
 }
 
-/// Where an object has the items of .NET; none for an items control, and for an object without items.
+/// Where an object that is no items control has the items of .NET; none for one without items.
 pub(crate) fn items(object: &FerroObject) -> Option<ItemsOf> {
-    PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).find_map(|part| part.items)
+    with(|part| part.items).find(|(class, _)| object.get_type().derives_from(class)).map(|(_, items)| items)
 }
 
 /// Calls a function with the collection of parts of an object; not at all for an object without one.
@@ -140,7 +145,7 @@ pub(crate) fn with_parts(object: &Ref<FerroObject>, with: &mut dyn FnMut(&dyn Pa
 
 /// The transition between pages a text says, for a property of an object: none for one of a class without such a property.
 pub(crate) fn page_transition(object: &FerroObject, text: &str) -> Option<Rc<dyn IPageTransition>> {
-    let of = PARTS.iter().filter(|part| object.get_type().derives_from(part.class)).find_map(|part| part.page_transition)?;
+    let (_, of) = with(|part| part.page_transition).find(|(class, _)| object.get_type().derives_from(class))?;
     of(text)
 }
 

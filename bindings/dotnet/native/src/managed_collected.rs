@@ -4,18 +4,19 @@
 //!
 //! After a collection .NET looks over one list ([`ferro_avalonia_elements_look`]), says of each element what it found, and what FerroUI has for those
 //! that are gone goes back with one call ([`ferro_avalonia_elements_looked`]). This is also where it is decided when the collector is asked to come:
-//! it sees only the small object of .NET in front of an element, and would let many wait that nobody shows any more.
+//! it sees only the small object of .NET in front of an element, and would let many wait that nobody shows any more. The same holds for those that are
+//! made and let go of at once ([`note_made`]): their memory should still be near the processor when the next ones are made in it.
 //!
 //! The objects that own a handle of something else have their places in `managed_owned`. The same look goes over them, before it comes to the elements.
 
 use crate::managed::Made;
 use crate::managed_owned::look;
 use crate::managed_released::{put_down, Released};
-use crate::records::{Record, LEFT, MOST};
+use crate::records::{Record, IS_DUE, LEFT, MOST};
 use ferroui_base::FerroObject;
 use ferroui_capi::FerroHandle;
 use std::ffi::c_void;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicI32, AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// What a look says of an element, in the lowest bits of the address of its record: nothing for one that stays.
@@ -25,6 +26,40 @@ pub(crate) const GONE: usize = 2;
 /// What an element takes in FerroUI, about, and how many may wait at least.
 const ELEMENT_SIZE: i64 = 4096;
 pub(crate) const LEAST: i32 = 4096;
+
+/// How many bytes new objects may take in FerroUI until the collector is asked for those nobody has any more: about what is near a processor. The
+/// collector itself comes as often for objects that are all in .NET.
+const NEWEST: i64 = 16 << 20;
+/// Where most of the new ones stay a collection is for little, and there may be twice as many until the next, but no more than this.
+const MOST_NEW: i64 = NEWEST << 4;
+/// The bytes and the number of those that were made since the last look, and how many bytes there may be.
+static MADE_BYTES: AtomicI64 = AtomicI64::new(0);
+static MADE: AtomicI32 = AtomicI32::new(0);
+static ROOM: AtomicI64 = AtomicI64::new(NEWEST);
+
+/// What an object has beside its own memory, about: its record, its place in the table of handles and in the lists, its weak handle.
+const BESIDE: usize = 256;
+
+/// So many objects were made for .NET, of so many bytes each. UI thread only.
+pub(crate) fn note_made(count: usize, size: usize) {
+    MADE.fetch_add(count as i32, Ordering::Relaxed);
+    let bytes = (count * (size + BESIDE)) as i64;
+    if MADE_BYTES.fetch_add(bytes, Ordering::Relaxed) + bytes >= ROOM.load(Ordering::Relaxed) && IS_DUE.load(Ordering::Relaxed) == 0 {
+        IS_DUE.store(1, Ordering::Release);
+    }
+}
+
+/// A look at the newest found so many gone: it begins anew. Where most of them are gone the next look comes soon again, whoever had this one come.
+fn note_look(gone: usize) {
+    let made = i64::from(MADE.swap(0, Ordering::Relaxed));
+    MADE_BYTES.store(0, Ordering::Relaxed);
+    let was_asked = IS_DUE.swap(0, Ordering::AcqRel) != 0;
+    if made > 0 && gone as i64 >= made / 4 {
+        ROOM.store(NEWEST, Ordering::Relaxed);
+    } else if was_asked {
+        ROOM.store((ROOM.load(Ordering::Relaxed) * 2).min(MOST_NEW), Ordering::Relaxed);
+    }
+}
 
 struct Elements {
     young: Vec<Released>,
@@ -152,6 +187,9 @@ pub extern "C" fn ferro_avalonia_elements_looked(is_full: bool, memory: i64, col
     let count = (elements.young.len() + elements.old.len()) as i32;
     let asks = elements.weigh(is_full, count, memory, collections);
     drop(elements);
+    if !is_full {
+        note_look(gone.len());
+    }
     put_down(&gone);
     asks
 }
@@ -231,6 +269,44 @@ pub(crate) mod tests {
             ferro_avalonia_release_now();
             assert_eq!((ferro_avalonia_unused_weak(), ferro_avalonia_unused_weak()), (weak, std::ptr::null_mut()));
         }
+    }
+
+    /// The collector is asked once for so many bytes of new objects, and later where most of them stay. Called by the test of what needs the UI thread.
+    pub(crate) fn the_collector_is_asked_for_many_new_ones() {
+        let is_due = || IS_DUE.load(Ordering::Relaxed);
+        // As many as are made until the collector is asked, of which so many are gone at the look after that.
+        let made_until_asked = |gone: usize| {
+            let made = (1..).find(|_| {
+                note_made(1, 1024 * 1024 - BESIDE);
+                is_due() == 1
+            });
+            // .NET asks, and more are made meanwhile: it is not to ask again.
+            IS_DUE.store(2, Ordering::Relaxed);
+            note_made(1000, 1024 * 1024);
+            assert_eq!(is_due(), 2);
+            MADE.store(100, Ordering::Relaxed);
+            note_look(gone);
+            assert_eq!(is_due(), 0);
+            made.unwrap()
+        };
+        note_look(0);
+        ROOM.store(NEWEST, Ordering::Relaxed);
+        let some = (NEWEST >> 20) as i32;
+        assert_eq!([24, 24, 25, 0, 0, 0, 0, 0, 100, 0].map(made_until_asked), [1, 2, 4, 1, 2, 4, 8, 16, 16, 1].map(|times| times * some));
+        // A collection nobody asked for says nothing about how many stay.
+        MADE.store(100, Ordering::Relaxed);
+        note_look(0);
+        assert_eq!(made_until_asked(100), 2 * some);
+        // One that finds most of them gone does, also where nobody asked for it: what was there is no measure for what comes.
+        assert_eq!(made_until_asked(0), some);
+        MADE.store(100, Ordering::Relaxed);
+        note_look(25);
+        assert_eq!(made_until_asked(100), some);
+        // Any object that is made counts.
+        let before = MADE.load(Ordering::Relaxed);
+        let made = make(class("Border", 0));
+        assert!(MADE.load(Ordering::Relaxed) > before && MADE_BYTES.load(Ordering::Relaxed) > BESIDE as i64);
+        made.release();
     }
 
     /// `FinalizerOwner.lean`: each element is given back once, by the look after its object is gone. Called by the test of what needs the UI thread.

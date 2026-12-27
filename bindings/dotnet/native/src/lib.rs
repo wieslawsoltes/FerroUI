@@ -343,6 +343,7 @@ mod tests {
         shared_tests::what_waits_is_noted_once();
         shared_tests::what_waits_is_given_in_the_order_it_was_written();
         managed_released::tests::what_another_thread_releases_goes_with_the_next_call();
+        managed_collected::tests::the_collector_is_asked_for_many_new_ones();
         managed_released::tests::objects_made_together_have_what_one_has();
         managed_collected::tests::an_element_is_in_one_list_until_its_object_is_gone();
         managed_collected::tests::a_weak_handle_is_free_once_its_object_is_gone();

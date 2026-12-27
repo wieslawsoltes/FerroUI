@@ -2188,7 +2188,7 @@ fn noted_selection(then: impl Fn(&FerroList<Option<BoxedValue>>) + 'static) -> (
 #[test]
 fn what_changed_in_a_selection_is_what_a_comparison_of_all_of_it_finds() {
     let times = std::env::var("FERROUI_TEST_SEEDS").map_or(1, |times| times.parse::<u64>().expect("a number"));
-    let (mut changed, mut within) = (0, 0);
+    let (mut changed, mut within, mut grown) = (0, 0, 0);
     for seed in 1..=600 * times {
         let dice = Rc::new(Cell::new(seed));
         let below = {
@@ -2237,7 +2237,19 @@ fn what_changed_in_a_selection_is_what_a_comparison_of_all_of_it_finds() {
         });
         let mut before: Vec<Option<BoxedValue>> = Vec::new();
         for step in 0..40 {
-            change(&list);
+            // What a tree does that is told to select some items: those that are not selected come at the end.
+            let mut came = Vec::new();
+            let is_as_reported = reported.borrow().is_as_reported(list.count());
+            if below(3) == 0 {
+                for item in (0..below(4)).map(|_| item()) {
+                    if item.is_some() && !list.contains(&item) {
+                        came.push(item.clone());
+                        list.add(item);
+                    }
+                }
+            } else {
+                change(&list);
+            }
             if below(3) == 0 {
                 continue;
             }
@@ -2249,6 +2261,10 @@ fn what_changed_in_a_selection_is_what_a_comparison_of_all_of_it_finds() {
             let found = reported.borrow().delta(&now);
             let is_same = |one: &[Option<BoxedValue>], other: &[Option<BoxedValue>]| one.len() == other.len() && one.iter().zip(other).all(|(one, other)| items_equal(one, other));
             assert!(is_same(&found.0, &expected.0) && is_same(&found.1, &expected.1), "seed {seed}, step {step}");
+            if is_as_reported && !came.is_empty() && reported.borrow().has_grown_by(&came, &now) {
+                assert!(found.0.is_empty() && is_same(&found.1, &came), "seed {seed}, step {step}");
+                grown += 1;
+            }
             changed += found.0.len() + found.1.len();
             // What is not in it any more is given back, and nothing of it was reported otherwise.
             reported.borrow_mut().report(&now);
@@ -2257,7 +2273,7 @@ fn what_changed_in_a_selection_is_what_a_comparison_of_all_of_it_finds() {
         }
         within += nested.get();
     }
-    assert!(changed > 10_000 && within > 1_000, "{changed} changes, {within} of them within another one");
+    assert!(changed > 10_000 && within > 1_000 && grown > 1_000, "{changed} changes, {within} of them within another one, {grown} that are known");
 }
 
 #[test]

@@ -374,8 +374,8 @@ namespace Avalonia
             var (old, value, version, areGiven) = (from.FromTold(this, &heirs->Before), from.FromTold(this, &heirs->Now), heirs->Version, heirs->Before.Number != 0 && heirs->Now.Number != 0);
             if (areGiven && EqualityComparer<TValue>.Default.Equals(old, value)) heirs->Told = heirs->Count; // Once for all. A default is that of each class.
             for (var told = new AvaloniaPropertyChangedEventArgs<TValue>(from, this, old, value, BindingPriority.Inherited); heirs->Told < heirs->Count && heirs->Version == version;)
-                if (FerroElementBridge.ObjectOf(heirs->Records[heirs->Told++]->Data) is AvaloniaObject target)
-                    target.ValueChanged(this, heirs->Before.Number == 0 ? (told.OldValue = GetDefaultValue(target)).Value : old, heirs->Now.Number == 0 ? (told.NewValue = GetDefaultValue(target)).Value : value, BindingPriority.Inherited, true, areGiven, told);
+                if (FerroElementBridge.ObjectOf(heirs->Records[heirs->Told++]->Data) is AvaloniaObject target && (heirs->Before.Number == 0 ? (told.OldValue = GetDefaultValue(target)).Value : old) is var was
+                    && (heirs->Now.Number == 0 ? (told.NewValue = GetDefaultValue(target)).Value : value) is var now && (areGiven || !EqualityComparer<TValue>.Default.Equals(was, now))) target.ValueChanged(this, was, now, BindingPriority.Inherited, true, true, told);
         }
 
         internal override bool Coerce(AvaloniaObject target, nint value)

@@ -9,7 +9,7 @@ use crate::rendering::composition::{
 };
 use crate::reactive::{Disposable, IDisposable, Subscription};
 use crate::rendering::{IPresentationSource, IRenderer};
-use crate::utilities::{HandlerList, OptionCell};
+use crate::utilities::{HandlerList, OptionCell, RareCell};
 use crate::{
     ferro_class, ferro_property, instantiate, AttachedProperty, DirectProperty, FerroObjectImpl,
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, ObjectType, PropertyChangeHandler,
@@ -108,7 +108,7 @@ pub struct Visual {
     visual_children: OnceCell<FerroList<Ref<Visual>>>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.67): the events few visuals
     // have a handler for, made with the first handler.
-    rare_events: OnceCell<Box<RareEvents>>,
+    rare_events: RareCell<RareEvents>,
     composition_visual: OptionCell<CompositionDrawListVisual>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.42): what the visual drew,
     // as an item of the composition visual of the nearest visual above it that has one, while
@@ -121,7 +121,7 @@ pub struct Visual {
     /// created on first use, so that a visual that uses none of it pays one pointer. Kept once
     /// made: a `OnceCell` of the box, the borrow flag inside it (section 9.107), where a
     /// `RefCell` of the option was two words.
-    composition_extras: OnceCell<Box<RefCell<CompositionExtras>>>,
+    composition_extras: RareCell<RefCell<CompositionExtras>>,
     /// The subscription to the `changed` notification of the render
     /// transform, held while the visual is attached to a visual tree.
     // Not upstream (docs/porting/desktop-performance.md, section 9.65): the subscriptions of the
@@ -1416,7 +1416,7 @@ impl Visual {
         is_effectively_visible: Cell::new(true),
         has_non_uniform_z_index_children: Cell::new(false),
         visual_children: OnceCell::new(),
-        rare_events: OnceCell::new(),
+        rare_events: RareCell::new(),
         render_options: Cell::new(RenderOptions::default()),
         text_options: Cell::new(TextOptions::default()),
         composition_visual: OptionCell::new(),
@@ -1425,7 +1425,7 @@ impl Visual {
         composition_visual_handed_out: Cell::new(false),
         elided_state: Cell::new(0),
         child_composition_visual: OptionCell::new(),
-        composition_extras: OnceCell::new(),
+        composition_extras: RareCell::new(),
         subscriptions: OptionCell::new(),
         renderer_sets: Cell::new(0),
     });

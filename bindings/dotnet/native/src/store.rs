@@ -714,6 +714,12 @@ pub(crate) unsafe fn take_coerced(this: &FerroObject, own: &Counterpart, told: *
     }
 }
 
+/// Whether a write of .NET is under way.
+#[inline]
+pub(crate) fn is_writing() -> bool {
+    WRITTEN.with(|written| !written.get().object.is_null())
+}
+
 /// Whether a change waits in the room of a write.
 pub(crate) fn waits(told: *mut u64) -> bool {
     // SAFETY: as in `written`.
@@ -1471,6 +1477,9 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     // A value of its own that is what the object showed already is no change for .NET, which sends nothing on then.
     if !is_given && change.is_effective_value_change() && written.is_some_and(|written| written.hearing == Hearing::Heard) {
         note_sent();
+    }
+    if change.is_inherited_value_change() {
+        crate::heirs::hears(this, change.property());
     }
     // SAFETY: .NET gave the function and the data; the numbers live through the call.
     unsafe { (calls.value_changed)(data, number, priority as i32, flags, numbers[1..].as_ptr().cast()) };

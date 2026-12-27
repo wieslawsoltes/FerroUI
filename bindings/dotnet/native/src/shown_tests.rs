@@ -18,7 +18,7 @@ use ferroui_base::{FerroObjectExtensions, StyledElement, Upcast};
 use ferroui_base::Visual;
 use ferroui_capi::FerroStatus;
 use ferroui_controls::documents::TextElement;
-use ferroui_controls::{Border, Control};
+use ferroui_controls::{Border, Control, Panel};
 use std::any::Any;
 use std::ffi::c_void;
 use std::ptr::null_mut;
@@ -648,6 +648,8 @@ enum Data {
     Begins(usize),
     Ends(usize),
     Is(usize, Value, Value),
+    /// The same of FerroUI's property, for who listens there: 1 for a value .NET does not know.
+    IsOwn(usize, Value, Value),
 }
 
 ferroui_base::ferro_thread_local! {
@@ -688,7 +690,9 @@ unsafe extern "C" fn hear_data(data: *mut c_void, number: i32, _: i32, flags: i3
     }
     if old != new {
         DATA.with(|all| all.borrow_mut().push(Data::Is(data as usize, old, new)));
-        if let Some(then) = THEN.with(RefCell::take) {
+        if LATER.get() > 0 {
+            LATER.set(LATER.get() - 1);
+        } else if let Some(then) = THEN.with(RefCell::take) {
             then();
         }
     }
@@ -822,7 +826,185 @@ fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
     assert!(!told.iter().any(|told| matches!(told, Is(at, ..) if *at != top)), "{told:?}");
     ALL.take();
     all.iter().for_each(Element::release);
+    both_at_once_are_one_after_the_other(&of);
     crate::slots::DATA_CONTEXT_OF_NET.with(|known| known.set(None));
+}
+
+/// What a data context of FerroUI is in the notes of a test.
+fn number_of_data(value: &dyn Any) -> Value {
+    value.downcast_ref::<Option<BoxedValue>>().unwrap().as_ref().map_or(0, |value| managed_object(&**value).map_or(1, |object| object.form().serial as Value))
+}
+
+ferroui_base::ferro_thread_local! {
+    /// An element is on its way to another panel.
+    static MOVES: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Does one of the things a program does with data contexts to one of the elements of [`ALL`].
+fn change_data(of: SlotProperty, what: usize, at: usize, to: usize, value: Value) {
+    let object = |at: usize| ALL.with(|all| all.borrow()[at].1.clone());
+    let (this, own) = (object(at), StyledElement::data_context_property());
+    match what {
+        // One of FerroUI's own, as an item is to its container.
+        0 => this.set_value(own, Some(Rc::new(f64::from(value as u32)) as BoxedValue)),
+        // SAFETY: the addresses are those of an object and its property.
+        1 => assert_eq!(unsafe { ferro_avalonia_slot_clear(&*this, of.address, null_mut()) }, FERRO_OK),
+        // To the end of another panel, which is not below it.
+        2 | 3 => {
+            let (child, panel) = (this.downcast_ref::<Control>().unwrap().to_ref(), object(to));
+            let is_below = std::iter::successors(Some(panel.clone()), |one| one.inheritance_parent()).any(|one| std::ptr::eq(&*one, &*this));
+            // A handler that moves one while another one moves leaves two lists that do not agree, in a program with the official packages too.
+            let Some(panel) = panel.downcast_ref::<Panel>().filter(|_| !is_below && at != 0 && !MOVES.get()) else { return };
+            MOVES.set(true);
+            if let Some(above) = child.parent().and_then(|above| above.downcast_ref::<Panel>().map(Panel::to_ref)) {
+                above.children().remove(&child);
+            }
+            panel.children().add(child);
+            MOVES.set(false);
+        }
+        _ => {
+            // None of .NET has a place of its own as the others have, and is none in FerroUI.
+            let is_none = what == 4;
+            let form = [(value as u64) << PLACE_BITS | 1, value as u64, 0, 0];
+            let beside = Counterpart { kind: if is_none { 2 } else { 8 }, ..data_beside(true) };
+            // SAFETY: as above, and that of a form.
+            assert_eq!(unsafe { ferro_avalonia_slot_write_both(&*this, of.address, form.as_ptr().cast(), &beside, what == 5, null_mut()) }, FERRO_OK);
+        }
+    }
+}
+
+/// A data context .NET gives both properties at once is heard as one that each of them gets by itself: who is in an update and when, what each hears of both, in which order, and what they
+/// show after it. So it is in trees with classes that hear it or do not, that do something when an update begins or ends, in .NET and in FerroUI, with parts .NET does not know, and also where who
+/// hears it gives an element another one, takes one away or moves one.
+fn both_at_once_are_one_after_the_other(of: &SlotProperty) {
+    const COUNT: usize = 12;
+    let of = *of;
+    let own = StyledElement::data_context_property();
+    // As .NET does it for an object of a class that hears nothing.
+    let quiet = |element: &Element| {
+        record_of(&element.object).unwrap().class.set(21);
+        // SAFETY: the addresses are those of an object, a property and its answers.
+        unsafe { crate::changes::ferro_avalonia_quiet(element.at(), of.address, of.answers, of.kind, 0) };
+    };
+    let run = |seed: u32, is_each: bool| {
+        crate::heirs::EACH.set(is_each);
+        let mut state = seed.wrapping_mul(0x9E37_79B9) | 1;
+        let mut any = |most: usize| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state as usize % most
+        };
+        // Most trees have few of those that take part in an update, as those of a program.
+        let kinds = [3, 5, 9][any(3)];
+        let elements: Vec<Element> = (0..COUNT)
+            .map(|at| {
+                // The first one has children.
+                let kind = if at == 0 { 0 } else { any(kinds) };
+                let hooks = if matches!(kind, 5 | 6) { crate::managed_calls::HOOK_DATA_CONTEXT } else { 0 };
+                let element = make(class(if kind == 7 { "ProgressBar" } else { "StackPanel" }, hooks));
+                if !matches!(kind, 1 | 4 | 5) {
+                    quiet(&element);
+                }
+                element
+            })
+            .collect();
+        // The last ones .NET does not know.
+        let parts: Vec<Ref<FerroObject>> = (0..2).map(|_| of_ferro("StackPanel")).collect();
+        let objects: Vec<Ref<FerroObject>> = elements.iter().map(|one| one.object.clone()).chain(parts).collect();
+        ALL.with(|all| *all.borrow_mut() = objects.iter().enumerate().map(|(at, one)| (elements.get(at).map_or(0, |one| one.data), one.clone())).collect());
+        let all = objects.len();
+        for at in 1..all {
+            let to = any(at);
+            change_data(of, 2, at, if objects[to].downcast_ref::<Panel>().is_some() { to } else { 0 }, 0);
+        }
+        let mut last = 100;
+        for at in 0..COUNT {
+            if at == 0 || any(3) == 0 {
+                last += 1;
+                change_data(of, 6, at, 0, last);
+            }
+        }
+        let listens = any(3) == 0;
+        let listening: Vec<Subscription> = objects.iter().enumerate().filter(|_| listens && any(6) == 0).map(|(at, one)| {
+            one.property_changed_for(own.as_property().id(), move |change| {
+                let sides = [change.old_value().map_or(0, number_of_data), number_of_data(change.new_value())];
+                DATA.with(|all| all.borrow_mut().push(Data::IsOwn(at, sides[0], sides[1])));
+            })
+        }).collect();
+        DATA.take();
+        let mut heard = Vec::new();
+        let shows = || -> Vec<[Value; 2]> { objects.iter().map(|one| [one.with_value(object_beside_data(), |object| object.form().serial as Value), number_of_data(&one.get_value(own))]).collect() };
+        for _ in 0..10 {
+            let mut next = || {
+                last += 1;
+                (any(12), if any(2) == 0 { 0 } else { any(COUNT) }, any(all), last)
+            };
+            let ((what, at, to, value), (then, then_at, then_to, then_value)) = (next(), next());
+            LATER.set(any(4));
+            if any(2) == 0 {
+                THEN.with(|next| *next.borrow_mut() = Some(Box::new(move || change_data(of, then, then_at, then_to, then_value))));
+            }
+            change_data(of, what, at, to, value);
+            drop(THEN.take());
+            // By their places, as each run has elements of its own.
+            let place = |data: usize| elements.iter().position(|one| one.data == data).unwrap();
+            let told: Vec<Data> = DATA.take().into_iter().map(|told| match told {
+                Data::Begins(data) => Data::Begins(place(data)),
+                Data::Ends(data) => Data::Ends(place(data)),
+                Data::Is(data, before, after) => Data::Is(place(data), before, after),
+                Data::IsOwn(..) => told,
+            }).collect();
+            let net = object_beside_data();
+            let is_updating = |one: &Ref<FerroObject>| one.downcast_ref::<StyledElement>().is_some_and(|one| ferroui_base::language_binding::is_updating_data_context(one, net.as_property()));
+            let left: Vec<usize> = (0..all).filter(|at| is_updating(&objects[*at])).collect();
+            assert!(left.is_empty(), "{seed}: the updates of {left:?} are not over, one after the other: {is_each}, after {:?}, {told:?}", (what, at, to, value, then, then_at, then_to));
+            // Where a handler moves one, and writes nothing, each change starts where the one before it ended: who hears of its move hears nothing twice. A handler of the
+            // object of the write is run before anybody knows who is below it: whom it moves there is told both, in a program with the official packages too.
+            let is_below = told.iter().find_map(|one| match one { Data::Is(first, ..) => Some(*first != at), Data::IsOwn(..) => Some(false), _ => None }).unwrap_or(false);
+            let mut known = [None; COUNT];
+            for one in told.iter().filter(|_| is_below && matches!(then, 2 | 3)) {
+                if let Data::Is(who, before, after) = *one {
+                    let last = known[who].replace(after).unwrap_or(before);
+                    assert!(last == before && before != after, "{seed}: {told:?}, {:?}", (what, at, to, value, then, then_at, then_to));
+                }
+            }
+            heard.push(((what, at, to, value), told, shows()));
+        }
+        LATER.set(0);
+        ALL.take();
+        drop(listening);
+        elements.iter().for_each(Element::release);
+        crate::heirs::EACH.set(false);
+        NOTES.take();
+        heard
+    };
+    // Rows of a list as a program has them: only what .NET hears of is told, and nothing is left in FerroUI for a value there already is.
+    for cells in [1, 10, 300] {
+        let elements: Vec<Element> = (0..=cells).map(|at| make(class(if at == 0 { "StackPanel" } else { "Border" }, 0))).collect();
+        quiet(&elements[0]);
+        ALL.with(|all| *all.borrow_mut() = elements.iter().map(|one| (one.data, one.object.clone())).collect());
+        (1..=cells).for_each(|at| change_data(of, 2, at, 0, 0));
+        crate::heirs::AT_ONCE.set(0);
+        for value in 101..=105 {
+            change_data(of, 6, 0, 0, value);
+            assert_eq!(DATA.take().len(), cells);
+        }
+        assert_eq!(crate::heirs::AT_ONCE.get(), 4, "{cells} cells");
+        ALL.take();
+        elements.iter().for_each(Element::release);
+    }
+
+    crate::heirs::AT_ONCE.set(0);
+    let mut told = 0;
+    let differ: Vec<_> = crate::tests::programs(1000).chain([15_251]).map(|seed| (seed, run(seed as u32, false), run(seed as u32, true))).inspect(|(_, is, _)| told += is.iter().map(|step| step.1.len()).sum::<usize>()).filter(|(_, is, each)| is != each).collect();
+    let numbers: Vec<_> = differ.iter().map(|(seed, ..)| seed).collect();
+    if let Some((seed, is, each)) = differ.first() {
+        let at = is.iter().zip(each).position(|(is, each)| is != each).unwrap();
+        assert_eq!(is[at], each[at], "{seed}, step {at}, of {numbers:?}");
+    }
+    let count = crate::heirs::AT_ONCE.get();
+    assert!(count > 1000 && told > 10_000, "{count} writes gave both at once, of which {told} changes were told");
 }
 
 /// The property of .NET beside the data context.

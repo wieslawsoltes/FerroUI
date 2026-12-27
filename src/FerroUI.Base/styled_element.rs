@@ -18,7 +18,7 @@ use crate::styling::{
     DuplicateSetterError, ContainerQuery, ControlTheme, IStyle, IStyleHost, IThemeVariantHost, Style, StyleBase, StyleHostRef,
     StyleInstance, Styles, ThemeVariant,
 };
-use crate::utilities::{HandlerList, OptionCell};
+use crate::utilities::{HandlerList, OptionCell, RareCell};
 use crate::InitializationError;
 use crate::{
     ferro_class, ferro_property, instantiate, AnyValue, BoxedValue, DirectProperty, FerroObject, FerroObjectImpl,
@@ -60,7 +60,7 @@ pub struct StyledElement {
     // elements have (the events few have a handler for, a resource dictionary, styles), made
     // with the first of it. The two lists below it are subscribed to by every dynamic resource
     // and stay in the element.
-    rare: OnceCell<Box<RareState>>,
+    rare: RareCell<RareState>,
     resources_changed: HandlerList<dyn Fn(&ResourcesChangedEventArgs)>,
     actual_theme_variant_changed: HandlerList<dyn Fn()>,
     /// What is above the element that decides how it looks, which all elements with the same hosts above them share, and whether somebody at the element
@@ -523,7 +523,7 @@ impl StyledElement {
         parent: OptionCell::new(),
         templated_parent: OptionCell::new(),
         implicit_theme: OptionCell::new(),
-        rare: OnceCell::new(),
+        rare: RareCell::new(),
         resources_changed: HandlerList::new(),
         actual_theme_variant_changed: HandlerList::new(),
         init_count: Cell::new(0),
@@ -1068,6 +1068,13 @@ impl StyledElement {
     /// The styled element's logical parent.
     pub fn parent(&self) -> Option<Ref<StyledElement>> {
         self.parent.upgrade()
+    }
+
+    /// Whether another object is the logical parent of the element.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn is_logical_parent(&self, parent: &FerroObject) -> bool {
+        self.parent.with(|weak| weak.is_some_and(|weak| weak.points_at_base(parent)))
     }
 
     // --- initialization and styling ---------------------------------------
@@ -2355,6 +2362,19 @@ impl StyledElement {
     #[cfg(feature = "language-binding")]
     pub(crate) fn is_updating_data_context(&self, property: &'static FerroProperty) -> bool {
         self.data_context_updating.get() == (property.id() as u16).wrapping_add(1)
+    }
+
+    /// Notes that the update of `property` has begun for the element, or is over, where neither its class nor those below it do anything then. False: another one was running, or none.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn note_updating(&self, property: &'static FerroProperty, is_updating: bool) -> bool {
+        let number = (property.id() as u16).wrapping_add(1);
+        let (from, to) = if is_updating { (0, number) } else { (number, 0) };
+        let is_from = self.data_context_updating.get() == from;
+        if is_from {
+            self.data_context_updating.set(to);
+        }
+        is_from
     }
 
     /// The priority-aware setter used by templates.

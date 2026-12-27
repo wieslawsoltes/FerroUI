@@ -494,6 +494,47 @@ internal static partial class Program
         return ((delegate* unmanaged[Cdecl]<long*, int, int>)System.Runtime.InteropServices.NativeLibrary.GetExport(library, "ferro_avalonia_alive"))(numbers, capacity);
     }
 
+    private static void TestNewestGo()
+    {
+        // The objects .NET and FerroUI have for each other: the second number.
+        static unsafe long Shared()
+        {
+            long* numbers = stackalloc long[32];
+            Alive(numbers, 32);
+            return numbers[1];
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Make(int count, int collected)
+        {
+            for (int i = 1; i <= count; i++)
+            {
+                _ = new Control();
+                if (i % collected == 0) GC.Collect(0);
+            }
+        }
+
+        static void Settle()
+        {
+            GC.WaitForPendingFinalizers();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        GC.Collect();
+        Settle();
+        long before = Shared();
+        // A collection comes while what the one before it took is looked for.
+        Make(100_000, 1000);
+        GC.Collect(0);
+        Settle();
+        Assert(Shared() < before + 20_000, $"Those a collection took go, however soon the next one comes: {before}, {Shared()}");
+        // The collector sees small objects, but is asked to come before what FerroUI has for them is far from the processor.
+        int collections = GC.CollectionCount(0);
+        Make(60_000, int.MaxValue);
+        Settle();
+        Assert(GC.CollectionCount(0) - collections >= 3 && Shared() < before + 40_000, $"The collector comes for many new ones: {GC.CollectionCount(0) - collections} times, {before}, {Shared()}");
+    }
+
     private static void TestTextsAreReleased()
     {
         // The texts FerroUI has, as `ferro_avalonia_alive` counts them: the last of its numbers.

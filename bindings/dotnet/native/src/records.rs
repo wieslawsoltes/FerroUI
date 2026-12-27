@@ -203,8 +203,10 @@ pub extern "C" fn ferro_avalonia_record_blocks() -> *const RecordBlocks {
 pub(crate) static LEFT: &AtomicI32 = &WAITING[0];
 /// How many of them there may be until the collector is asked (`managed_collected`).
 pub(crate) static MOST: &AtomicI32 = &WAITING[1];
-/// Both, one behind the other, where .NET reads and writes them.
-pub(crate) static WAITING: [AtomicI32; 2] = [AtomicI32::new(0), AtomicI32::new(crate::managed_collected::LEAST)];
+/// Whether the collector is to look at the newest objects of .NET: 1 where it is, 2 once .NET asked it, until the look after it.
+pub(crate) static IS_DUE: &AtomicI32 = &WAITING[2];
+/// All of them, one behind the other, where .NET reads and writes them.
+pub(crate) static WAITING: [AtomicI32; 3] = [AtomicI32::new(0), AtomicI32::new(crate::managed_collected::LEAST), AtomicI32::new(0)];
 
 ferroui_base::ferro_thread_local! {
     /// The first record of each block.

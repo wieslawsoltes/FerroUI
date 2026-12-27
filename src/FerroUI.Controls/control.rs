@@ -17,6 +17,7 @@ use ferroui_base::interactivity::{
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::styling::{ISetterValue, Setter};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::utilities::RareCell;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, AnyValue, BoxedValue,
     FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, IntoRef, Nullable,
@@ -152,7 +153,7 @@ pub struct Control {
     /// What few controls have (`RareState`), made with the first of it.
     // Not upstream (docs/porting/desktop-performance.md, section 9.68): the four fields were 120
     // bytes of every control, and an element is kept in the block its size falls into.
-    rare: OnceCell<Box<RareState>>,
+    rare: RareCell<RareState>,
 }
 
 /// The state of a control that few controls have: the focus adorner of one that has the keyboard
@@ -497,7 +498,7 @@ impl Control {
         base: InputElement::construct(),
         load_state: Cell::new(LoadState::Unloaded),
         loaded_queue_slot: Cell::new(NOT_QUEUED),
-        rare: OnceCell::new(),
+        rare: RareCell::new(),
     });
 
     pub fn new() -> Ref<Self> {

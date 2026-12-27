@@ -3,6 +3,7 @@ use crate::animation::{Clock, IClock, ITransition, TransitionInstance, Transitio
 use crate::collections::{CollectionChangedHandler, NotifyCollectionChangedAction, NotifyCollectionChangedEventArgs};
 use crate::data::BindingPriority;
 use crate::reactive::Subscription;
+use crate::utilities::RareCell;
 use crate::{
     ferro_class, ferro_property, instantiate, BoxedValue, FerroObject, FerroObjectExtensions, FerroObjectImpl,
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, PropertyChangeHandler, Ref, StyledProperty,
@@ -10,7 +11,7 @@ use crate::{
 };
 use smallvec::SmallVec;
 use std::any::Any;
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// Base class for all animatable objects.
@@ -20,7 +21,7 @@ pub struct Animatable {
     transitions_enabled: Cell<bool>,
     /// What the transitions of the object need, made with the first transitions the object is
     /// given: most objects are never given any, and keep one word for it.
-    transition_data: OnceCell<Box<TransitionData>>,
+    transition_data: RareCell<TransitionData>,
 }
 
 /// The state of the transitions of an object.
@@ -234,7 +235,7 @@ impl Animatable {
     crate::ferro_construct!(Animatable {
         base: FerroObject::construct(),
         transitions_enabled: Cell::new(true),
-        transition_data: OnceCell::new(),
+        transition_data: RareCell::new(),
     });
 
     /// A change of an object that has transitions, or that is given some. The handlers of the classes hear of it, but for one that starts a transition:

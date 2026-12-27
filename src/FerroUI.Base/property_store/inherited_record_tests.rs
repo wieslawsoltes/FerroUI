@@ -51,7 +51,8 @@ fn what_is_told_from_a_record_is_what_changed() {
     let properties: Vec<&'static StyledProperty<i32>> = (0..PROPERTIES)
         .map(|at| FerroProperty::register_with::<Visual, i32>(&format!("InheritedRecord{at}"), StyledPropertyOptions::new(0).inherits(true)))
         .collect();
-    for property in &properties {
+    // The class says of three that the binding hears its objects. Those of FerroUI's own classes say nothing of it.
+    for property in &properties[..3] {
         property.changed().add_class_handler_where::<Visual>(hears_inherited, |_, _| {}).detach();
     }
     set_hooks(&Hooks {
@@ -118,6 +119,10 @@ fn what_is_told_from_a_record_is_what_changed() {
             for (at, object) in objects.iter().enumerate() {
                 let has: Vec<i32> = properties.iter().map(|property| object.get_value(*property)).collect();
                 assert_eq!(has, after[at], "of object {at}");
+                for (place, property) in properties.iter().enumerate() {
+                    let is_listened_to = listeners.iter().any(|(of, property, _)| (*of, *property) == (at, place));
+                    assert_eq!(object.hears_inherited(property.as_property()), is_listened_to || is_heard(object.record_number(), property.as_property()), "object {at}, property {place}");
+                }
                 records += usize::from(object.values().rare.get().is_some_and(|rare| rare.below.is_some()));
             }
             let mut now: Vec<Told> = told.take().into_iter().filter(|(_, _, old, new)| old != new).collect();

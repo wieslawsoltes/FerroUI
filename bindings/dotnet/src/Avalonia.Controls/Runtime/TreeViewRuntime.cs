@@ -20,7 +20,7 @@ namespace Avalonia.Controls
         {
             (var isFollowing, _isFollowing) = (_isFollowing, true);
             foreach (var item in deselected) SelectedItems.Remove(item);
-            foreach (var item in selected) if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
+            foreach (var item in selected) if (!(SelectedItems is [.., var last] && Equals(last, item)) && !SelectedItems.Contains(item)) SelectedItems.Add(item);
             SetCurrentValue(SelectedItemProperty, SelectedItems.Count > 0 ? SelectedItems[0]! : null!);
             _isFollowing = isFollowing;
         }

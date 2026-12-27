@@ -1,7 +1,9 @@
 use crate::rendering::composition::CompositionDrawListVisual;
 use crate::type_system::{ObjectType, Ref, WeakRef};
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell};
 use std::fmt;
+use std::mem::ManuallyDrop;
+use std::ops::{Deref, DerefMut};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
@@ -42,14 +44,30 @@ unsafe impl CountedHandle for CompositionDrawListVisual {}
 /// what the old value does when it is dropped can read the cell and sees the
 /// new value.
 pub struct OptionCell<T> {
-    value: Cell<Option<T>>,
+    /// Dropped by the cell, where it holds one: most of these fields hold nothing when their
+    /// object goes, and are not worth a call each.
+    value: ManuallyDrop<Cell<Option<T>>>,
+}
+
+impl<T> Drop for OptionCell<T> {
+    #[inline(always)]
+    fn drop(&mut self) {
+        if std::mem::needs_drop::<T>() && self.is_some() {
+            Self::let_go(self.value.take());
+        }
+    }
 }
 
 impl<T> OptionCell<T> {
+    #[inline(never)]
+    fn let_go(value: Option<T>) {
+        drop(value);
+    }
+
     /// A cell that holds nothing.
     #[inline]
     pub const fn new() -> Self {
-        Self { value: Cell::new(None) }
+        Self { value: ManuallyDrop::new(Cell::new(None)) }
     }
 
     /// Replaces the value. The old value is dropped after the cell holds the
@@ -167,9 +185,65 @@ impl<T: Clone + fmt::Debug> fmt::Debug for OptionCell<T> {
     }
 }
 
+/// What few objects of a type have, in memory of its own that is made when it is asked for: a
+/// `OnceCell<Box<T>>`, and used as one.
+///
+/// An element has about ten of them, all empty in most elements. That one is empty is seen where
+/// its object goes, without a call: the compiler makes a function of what a `OnceCell` of a box
+/// does when it goes, and calls it for each.
+///
+/// Public for the controls of the framework; not part of the documented API.
+#[doc(hidden)]
+pub struct RareCell<T>(ManuallyDrop<OnceCell<Box<T>>>);
+
+impl<T> RareCell<T> {
+    /// A cell that holds nothing.
+    #[inline]
+    pub const fn new() -> Self {
+        Self(ManuallyDrop::new(OnceCell::new()))
+    }
+
+    #[inline(never)]
+    fn let_go(value: Option<Box<T>>) {
+        drop(value);
+    }
+}
+
+impl<T> Default for RareCell<T> {
+    #[inline]
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T> Deref for RareCell<T> {
+    type Target = OnceCell<Box<T>>;
+
+    #[inline(always)]
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl<T> DerefMut for RareCell<T> {
+    #[inline(always)]
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl<T> Drop for RareCell<T> {
+    #[inline(always)]
+    fn drop(&mut self) {
+        if self.0.get().is_some() {
+            Self::let_go(self.0.take());
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::OptionCell;
+    use super::{OptionCell, RareCell};
     use crate::layout::{LayoutHelper, Layoutable};
     use crate::threading::Dispatcher;
     use crate::tree_tests::{TestRoot, TestSource};
@@ -188,6 +262,29 @@ mod tests {
         fn name(&self) -> &str {
             self.0
         }
+    }
+
+    /// What a cell holds goes with it, once, and what was taken out of it does not; an empty one takes no more room than the handle.
+    #[test]
+    fn what_a_cell_holds_goes_with_it() {
+        let held = Rc::new(());
+        let (cell, rare) = (OptionCell::new(), RareCell::<Rc<()>>::new());
+        cell.set(Some(held.clone()));
+        assert!(rare.get().is_none() && rare.set(Box::new(held.clone())).is_ok());
+        assert_eq!(Rc::strong_count(&held), 3);
+        drop(cell);
+        assert_eq!(Rc::strong_count(&held), 2);
+        drop(rare);
+        assert_eq!(Rc::strong_count(&held), 1);
+
+        let (cell, mut rare) = (OptionCell::new(), RareCell::<Rc<()>>::new());
+        cell.set(Some(held.clone()));
+        rare.get_or_init(|| Box::new(held.clone()));
+        let taken = (cell.take(), rare.take());
+        drop((cell, rare, OptionCell::<Rc<()>>::new(), RareCell::<Rc<()>>::new()));
+        assert_eq!(Rc::strong_count(&held), 3);
+        drop(taken);
+        assert_eq!((Rc::strong_count(&held), size_of::<RareCell<Rc<()>>>(), size_of::<OptionCell<Rc<()>>>()), (1, 8, 8));
     }
 
     #[test]

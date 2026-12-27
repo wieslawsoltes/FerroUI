@@ -5,7 +5,7 @@ namespace FerroUI.Avalonia.Interop;
 /// run, one of them may bring the object back.</summary>
 public static unsafe class FerroElements
 {
-    /// <summary>How many elements are in no tree any more, and behind it how many may be until the collector is asked.</summary>
+    /// <summary>How many elements are in no tree any more, how many may be until the collector is asked, and whether it is to look at those made lately (1).</summary>
     private static readonly int* s_left = FerroImports.Left();
 
     static FerroElements() => _ = (new AfterCollection(false), new AfterCollection(true));
@@ -18,6 +18,7 @@ public static unsafe class FerroElements
     public static int Fill(FerroMade* made, int count)
     {
         int known = count;
+        if (Volatile.Read(ref s_left[2]) == 1) { Volatile.Write(ref s_left[2], 2); GC.Collect(0); }
         while (known > 0 && made[known - 1].Record->Data == null) made[--known].Record->Data = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(null, GCHandleType.WeakTrackResurrection));
         return count - known;
     }
@@ -35,10 +36,9 @@ public static unsafe class FerroElements
     {
         ~AfterCollection()
         {
-            // One that is new is in the first generation; one that is kept comes to the last and stays there.
-            if (isFull) GC.ReRegisterForFinalize(this);
-            else _ = new AfterCollection(false);
-            Look(isFull);
+            // Again for what a collection took meanwhile. One for the next is made last, or a collection finds it here and it comes to those that few look at.
+            for (int seen = -1; seen != GC.CollectionCount(0); Look(isFull)) seen = GC.CollectionCount(0);
+            if (isFull) GC.ReRegisterForFinalize(this); else _ = new AfterCollection(false);
         }
     }
 

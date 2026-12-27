@@ -75,6 +75,21 @@ impl ReportedSelection {
         (start..self.items.len() - end, start..count - end)
     }
 
+    /// Whether the selection is the one that was reported, with nothing noted since.
+    #[cfg(any(test, feature = "language-binding"))]
+    pub(crate) fn is_as_reported(&self, count: usize) -> bool {
+        self.changed(count) == (self.items.len()..self.items.len(), count..count)
+    }
+
+    /// Whether all that changed since the selection was reported is that these items came at its end.
+    #[cfg(any(test, feature = "language-binding"))]
+    pub(crate) fn has_grown_by(&self, came: &[Option<BoxedValue>], selected: &[Option<BoxedValue>]) -> bool {
+        let reported = self.items.len();
+        self.changed(selected.len()) == (reported..reported, reported..selected.len())
+            && selected.len() == reported + came.len()
+            && selected[reported..].iter().zip(came).all(|(is, came)| items_equal(is, came))
+    }
+
     /// The items selected no more, and those selected since. Both lists are gone through side by side, and only an item that is not where the other list goes on is
     /// looked for in all of it.
     pub(crate) fn delta(&self, selected: &[Option<BoxedValue>]) -> (Vec<Option<BoxedValue>>, Vec<Option<BoxedValue>>) {
@@ -234,7 +249,7 @@ impl ItemsControlImpl for TreeView {
         // The is selected property is not set on the container: update the
         // container selection based on the current selection as understood
         // by this control.
-        this.mark_container_selected(container, this.selected_items().contains(item));
+        this.mark_container_selected(container, this.is_item_selected(item));
 
         // If the newly realized container is the selected container, scroll
         // to it after layout.
@@ -773,6 +788,8 @@ impl TreeView {
         let item_of = |row: &Ref<Control>| self.tree_item_from_container(row).or_else(|| item_of(row));
         self.suppress_selection_changed.set(true);
         let selected_items = self.selected_items();
+        // An item that is not selected was not reported either, where the selection is as it was reported.
+        let (is_as_reported, mut added) = (self.reported_selection.borrow().is_as_reported(selected_items.count()), Vec::new());
         match others {
             Some(others) => {
                 for row in others {
@@ -791,11 +808,17 @@ impl TreeView {
             if item.is_none() {
                 row.set_value(SelectingItemsControl::is_selected_property(), true);
             } else if !selected_items.contains(&item) {
+                added.push(item.clone());
                 selected_items.add(item);
             }
         }
         self.suppress_selection_changed.set(false);
-        self.raise_pending_selection_changed();
+        // So those that came are the change, unless something else did too, or a handler changed the list again.
+        if is_as_reported && self.reported_selection.borrow().has_grown_by(&added, &selected_items.snapshot()) {
+            self.raise_selection_changed(None, Some(added));
+        } else {
+            self.raise_pending_selection_changed();
+        }
     }
 
     fn mark_item_selected(&self, item: &Option<BoxedValue>, selected: bool) {
@@ -906,7 +929,7 @@ impl TreeView {
         if !select {
             self.selected_items().remove(&item);
         } else if right_button {
-            if !self.selected_items().contains(&item) {
+            if !self.is_item_selected(&item) {
                 self.select_single_item(item);
             }
         } else if !toggle && !range {
@@ -1081,7 +1104,7 @@ impl TreeView {
                 if let Some(item) = self.tree_item_from_container(&container) {
                     let item = Some(item);
                     let container_is_selected = SelectingItemsControl::get_is_selected(&container);
-                    let our_is_selected = self.selected_items().contains(&item);
+                    let our_is_selected = self.is_item_selected(&item);
 
                     if container_is_selected != our_is_selected {
                         if container_is_selected {
@@ -1097,6 +1120,13 @@ impl TreeView {
         if !e.is_source(self) {
             e.set_handled(true);
         }
+    }
+
+    /// Whether an item is selected. The last one is looked at first: a row that is marked tells of the item that was just added.
+    fn is_item_selected(&self, item: &Option<BoxedValue>) -> bool {
+        let selected_items = self.selected_items();
+        let last = selected_items.count().checked_sub(1).and_then(|last| selected_items.try_get(last));
+        last.is_some_and(|last| items_equal(&last, item)) || selected_items.contains(item)
     }
 
     /// Sets the selected state of a container.

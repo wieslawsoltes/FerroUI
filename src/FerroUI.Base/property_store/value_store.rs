@@ -1974,6 +1974,27 @@ impl ValueStore {
         Some(before)
     }
 
+    /// Whether two properties both have a local value in a slot that nobody is lent, while no change of the looks is told: [`exchange`](Self::exchange) goes by it.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn slots_of(&self, one: &FerroProperty, other: &FerroProperty) -> Option<(usize, usize)> {
+        // SAFETY: a short look, and `at` is that of a slot.
+        let is_free = |at: &usize| unsafe { meta_borrow_count((&*self.inline_meta.get())[*at]) == 0 };
+        let slot = |property: &FerroProperty| self.find_inline_index(property.id()).filter(is_free);
+        if self.flag(style_part::FLAG_STYLE_GOING) { None } else { slot(one).zip(slot(other)) }
+    }
+
+    /// Puts other values into the slots of two properties and tells nobody: those that were there. `None`, with nothing done and `values` not called, where they
+    /// have no slots for it ([`crate::language_binding::exchange`]).
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn exchange<S: StyledValue, U: StyledValue>(&self, one: &'static FerroProperty, other: &'static FerroProperty, values: impl FnOnce() -> (S, U)) -> Option<(S, U)> {
+        let (at, beside) = self.slots_of(one, other)?;
+        #[cfg(all(debug_assertions, feature = "hot-reload"))]
+        [one, other].into_iter().for_each(|property| self.record_local_write(property));
+        let (value, other) = values();
+        Some((self.replace_in_slot(at, value), self.replace_in_slot(beside, other)))
+    }
+
     #[inline]
     fn has_rare_value_for(&self, id: u32) -> bool {
         self.has_rare_values()
@@ -2101,16 +2122,50 @@ impl ValueStore {
                 }
             }
         }
-        let value = effective.or_else(|| {
-            property.inherits().then(|| self.try_get_inherited_value(property)).flatten()
-        });
-        match value {
+        if effective.is_none() && property.inherits() {
+            if let Some((holder, idx)) = self.holder_with_slot(property) {
+                // SAFETY: a short look, and `idx` is that of a slot.
+                if unsafe { meta_borrow_count((&*holder.values().inline_meta.get())[idx]) } + 1 < META_BORROW_MAX {
+                    return holder.values().with_value(&holder, property, read);
+                }
+                // One inside the other, as many look at the value of one holder as a tree has levels, and a slot is lent to a few only.
+                let held = self.inherited_value::<T::Storage>(property.as_property()).expect("the holder has a value");
+                // SAFETY: a holder has what `StyledProperty<T>` stored.
+                return unsafe { T::with_storage_trusted(&held, read) };
+            }
+            effective = self.try_get_inherited_value(property);
+        }
+        match effective {
             // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
             Some(value) => cast_effective_value::<T::Storage>(&*value)
                 .with_value(|value| unsafe { T::with_storage_trusted(value, read) }),
             // SAFETY: the metadata of the property has values made for `StyledProperty<T>`.
             None => unsafe { T::with_storage_trusted(property.stored().get_metadata_for(owner).default_value(), read) },
         }
+    }
+
+    /// The nearest holder above with a value of an inherited property, where it has that in a slot and is one of those that are asked each time ([`NEAR_HOLDERS`]), with the number of the
+    /// slot: who looks at the value there leaves it there, for the next write of it.
+    fn holder_with_slot(&self, property: &FerroProperty) -> Option<(Ref<FerroObject>, usize)> {
+        let id = property.id();
+        if property.holders() == 0 {
+            return None;
+        }
+        let mut holder = self.inheritance_ancestor()?;
+        for _ in 0..=NEAR_HOLDERS {
+            let values = holder.values();
+            if values.bloom_mask.get() & bloom_bit(id) != 0 {
+                if let Some(idx) = values.find_inline_index(id) {
+                    return Some((holder, idx));
+                }
+                if values.has_rare_value_for(id) {
+                    return None;
+                }
+            }
+            let above = values.holder_above(&holder)?;
+            holder = above;
+        }
+        None
     }
 
     /// The value an inherited property has from the parent, if it has one. The nearest holder is looked at here, which is the one that has it nearly
@@ -2873,7 +2928,7 @@ impl ValueStore {
     pub fn get_priority(&self, property: &'static FerroProperty) -> BindingPriority {
         match self.get_direct_priority(property) {
             Some(p) => p,
-            None if property.inherits() && self.try_get_inherited_value(property).is_some() => {
+            None if property.inherits() && (self.holder_with_slot(property).is_some() || self.try_get_inherited_value(property).is_some()) => {
                 BindingPriority::Inherited
             }
             None => BindingPriority::Unset,

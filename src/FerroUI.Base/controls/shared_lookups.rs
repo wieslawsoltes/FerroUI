@@ -199,16 +199,25 @@ impl AnswersOfHost {
 }
 
 impl Drop for AnswersOfHost {
+    /// Most elements were never asked, which is seen without a call.
+    #[inline]
     fn drop(&mut self) {
-        let host = self.0.get();
-        if host != 0 {
-            // Dropped outside the borrow, as in `changed`; at the end of the thread there are none any more.
-            let before = ANSWERS.try_with(|answers| answers.try_borrow_mut().map(|mut answers| answers.remove(&host)));
-            if matches!(before, Ok(Ok(Some(_)))) {
-                drop(Known::take_of(host));
-            }
-            drop(before);
+        if self.0.get() != 0 {
+            self.end();
         }
+    }
+}
+
+impl AnswersOfHost {
+    #[inline(never)]
+    fn end(&self) {
+        let host = self.0.get();
+        // Dropped outside the borrow, as in `changed`; at the end of the thread there are none any more.
+        let before = ANSWERS.try_with(|answers| answers.try_borrow_mut().map(|mut answers| answers.remove(&host)));
+        if matches!(before, Ok(Ok(Some(_)))) {
+            drop(Known::take_of(host));
+        }
+        drop(before);
     }
 }
 

@@ -12,7 +12,7 @@ use crate::slots::{
 };
 use ferroui_base::TypeInfo;
 use ferroui_controls::documents::TextElement;
-use ferroui_controls::Border;
+use ferroui_controls::{Border, Control};
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
 
@@ -292,7 +292,11 @@ pub(crate) fn an_answer_is_what_a_callback_tells() {
         let before = run(history, false, false, owner, &properties);
         let after = run(history, true, false, owner, &properties);
         let at_once = run(history, true, true, owner, &properties);
-        assert!((&after.0, &after.1) == (&at_once.0, &at_once.1), "history {history}: a value of a source is {:?}, and {:?} when it comes with one call", after.1, at_once.1);
+        if (&after.0, &after.1) != (&at_once.0, &at_once.1) {
+            let place = after.0.iter().zip(&at_once.0).position(|(one, other)| one != other).unwrap_or(after.0.len().min(at_once.0.len()));
+            let steps = |all: &[(usize, String)]| all.iter().filter(|(before, _)| (*before..=before + 6).contains(&place)).map(|(before, step)| format!("\n  after {before}: {step}")).collect::<String>();
+            panic!("history {history}: change {place} of {} is {:?}, and {:?} of {} when a value of a source comes with one call, by{}\nand by{}", after.0.len(), after.0.get(place), at_once.0.get(place), at_once.0.len(), steps(&after.4), steps(&at_once.4));
+        }
         for (place, (one, other)) in before.0.iter().zip(&after.0).enumerate() {
             let steps = |all: &[(usize, String)]| all.iter().filter(|(before, _)| (*before..=before + 6).contains(&place)).map(|(before, step)| format!("\n  after {before}: {step}")).collect::<String>();
             assert!(one == other, "change {place} of history {history}: {one:?} without room, {other:?} with it, by{}\nand by{}", steps(&before.4), steps(&after.4));
@@ -839,6 +843,17 @@ pub(crate) fn a_change_is_told_once_to_the_next_object_of_an_element() {
         let theme = object.set_value_with_priority(TextElement::foreground_property(), Some(cached_solid_brush(0xff00_ff00)), BindingPriority::Style);
         assert_eq!(SHOWN.take(), [(data, 92, [Shows::Nothing, Shows::Ferro(0xff00_ff00)])], "{}", object.get_type().name());
         theme.unwrap().dispose();
+        // What it inherits is told as well, whoever is between it and the one that has the value.
+        let above = [(); 2].map(|()| Border::new());
+        above[0].set_child(Some(above[1].clone().upcast::<Control>()));
+        above[0].set_value(TextElement::foreground_property(), Some(cached_solid_brush(0xff00_00ff)));
+        SHOWN.take();
+        above[1].set_child(Some(object.to_ref().downcast::<Control>().ok().unwrap()));
+        assert_eq!(SHOWN.take(), [(data, 92, [Shows::Nothing, Shows::Ferro(0xff00_00ff)])], "{}", object.get_type().name());
+        above[0].set_value(TextElement::foreground_property(), Some(cached_solid_brush(0xffff_0000)));
+        assert_eq!(SHOWN.take(), [(data, 92, [Shows::Ferro(0xff00_00ff), Shows::Ferro(0xffff_0000)])], "{}", object.get_type().name());
+        above[1].set_child(None);
+        assert_eq!(SHOWN.take(), [(data, 92, [Shows::Ferro(0xffff_0000), Shows::Nothing])], "{}", object.get_type().name());
     };
     // SAFETY: the names end with a zero.
     let types = unsafe { [ferro_type_id(c"Border".as_ptr(), -1), ferro_class_register(c"OfAnotherLanguage".as_ptr(), -1, FERRO_BASE_CONTROL)] };

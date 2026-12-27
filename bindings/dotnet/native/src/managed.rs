@@ -938,6 +938,9 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
         if !ferroui_capi::handles_of(objects[..count_made].iter_mut().map(Option::take), |place, handle| made[place].handle = handle) {
             return;
         }
+        if let Some(maker) = maker() {
+            crate::managed_collected::note_made(count_made, maker.size);
+        }
         // The first one of a class shows how others are made, or that .NET hears of them in another way.
         let is_of_class = maker().is_some();
         give_records(made, watched_when_made, |object, record| {
@@ -1840,7 +1843,7 @@ pub extern "C" fn ferro_avalonia_items_changed(
         return selection.items_changed(change);
     }
     let of_control: crate::class_parts::ItemsOf = ItemsControl::items_source_property;
-    let Some(place) = crate::class_parts::items(&object).or_else(|| object.is::<ItemsControl>().then_some(of_control)) else {
+    let Some(place) = object.is::<ItemsControl>().then_some(of_control).or_else(|| crate::class_parts::items(&object)) else {
         return FERRO_TYPE_MISMATCH;
     };
     // The items of a list FerroUI gave the control itself, as one of a page its tab control, are there.

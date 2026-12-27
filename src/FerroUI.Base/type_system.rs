@@ -1731,6 +1731,13 @@ impl<T: ObjectType> WeakRef<T> {
         std::ptr::addr_eq(self.ptr.as_ptr(), object as *const T)
     }
 
+    /// As [`points_at`](Self::points_at) for an object that is known by a base class of it.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn points_at_base(&self, object: &crate::FerroObject) -> bool {
+        std::ptr::addr_eq(self.ptr.as_ptr(), std::ptr::from_ref(object))
+    }
+
     /// Whether two weak references point at the same object, alive or not.
     #[inline]
     pub fn ptr_eq<U: ObjectType>(&self, other: &WeakRef<U>) -> bool {

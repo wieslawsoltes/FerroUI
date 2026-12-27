@@ -443,6 +443,12 @@ pub(crate) fn note_given(this: &FerroObject, change: &FerroPropertyChangedEventA
     is_heard
 }
 
+/// Whether .NET is told the change of an object's own value now, before those below hear it.
+#[inline]
+pub(crate) fn is_telling() -> bool {
+    TELLING.with(|telling| !telling.borrow().is_empty())
+}
+
 /// Whether a change waits on any object.
 #[inline]
 pub(crate) fn has_notes() -> bool {
@@ -584,6 +590,7 @@ pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEvent
     }
     if at.is_none() && who_moves().is_some() {
         if let Some(before) = shown_before_move(this, net, own).filter(|_| !moves_net(this, net)) {
+            crate::heirs::hears(this, net.as_property());
             tell_shown(this, net, own, take_note(this, net).unwrap_or(before));
         }
         return;

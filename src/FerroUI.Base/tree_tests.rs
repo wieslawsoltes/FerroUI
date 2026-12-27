@@ -3,7 +3,7 @@
 use crate::layout::{
     HorizontalAlignment, ILayoutManager, ILayoutRoot, LayoutManager, Layoutable, LayoutableImpl, VerticalAlignment,
 };
-use crate::media::MediaContext;
+use crate::media::{FlowDirection, MediaContext};
 use crate::input::{FocusManager, IInputRoot, InputElement, InputElementImpl};
 use crate::interactivity::InteractiveImpl;
 use crate::rendering::{IHitTester, IPresentationSource, IRenderer, ManagedHitTester};
@@ -344,6 +344,126 @@ fn only_an_element_with_a_handler_keeps_the_events_few_elements_have_one_for() {
     drop((attached_visual, detached_visual, visible));
     life(&root, &[&heard, &quiet]);
     assert_eq!(after, counts.get());
+}
+
+/// Who looks at a value an element inherits, or asks where it is from, leaves it in the slot of the one that has it, however far that one is above, and
+/// however many look at it one inside the other: the next write of it finds it there.
+#[test]
+fn a_look_at_an_inherited_value_leaves_it_in_its_slot() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    let root = TestRoot::new();
+    let flow = crate::Visual::flow_direction_property();
+    let data = StyledElement::data_context_property();
+    let mut above: Ref<StyledElement> = root.clone().upcast();
+    let mut all = Vec::new();
+    for level in 0..12 {
+        let child = Leaf::new(1.0, 1.0);
+        above.logical_children().add(child.clone().upcast());
+        if level % 5 == 4 {
+            // One that has a value of another inherited property, and is asked as a holder.
+            child.set_flow_direction(FlowDirection::LeftToRight);
+        }
+        above = child.clone().upcast();
+        all.push(child);
+    }
+    root.set_data_context(Some(Rc::new(7)));
+    root.set_flow_direction(FlowDirection::RightToLeft);
+    let seen = |child: &Ref<Leaf>| child.with_value(data, |value| *value.as_ref().unwrap().downcast_ref::<i32>().unwrap());
+    let is_in_slot = || root.values().has_inline_slot(data.as_property()) && root.values().has_inline_slot(flow.as_property());
+    for value in [8, 9] {
+        root.set_data_context(Some(Rc::new(value)));
+        assert!(all.iter().all(|child| seen(child) == value && child.values().get_priority(data.as_property()) == crate::data::BindingPriority::Inherited));
+        assert_eq!(all[0].with_value(flow, |value| *value), FlowDirection::RightToLeft);
+        assert!(is_in_slot());
+    }
+    fn look(all: &[Ref<Leaf>], property: &'static crate::StyledProperty<FlowDirection>, depth: usize) -> usize {
+        if depth == 0 { 0 } else { all[depth % 4].with_value(property, |value| usize::from(*value == FlowDirection::RightToLeft) + look(all, property, depth - 1)) }
+    }
+    assert_eq!(look(&all, flow, 40), 40);
+    root.set_flow_direction(FlowDirection::LeftToRight);
+    assert!(is_in_slot() && all[0].with_value(flow, |value| *value) == FlowDirection::LeftToRight);
+    all[0].clear_value(flow);
+    root.clear_value(data);
+    assert!(all.iter().all(|child| child.with_value(data, Option::is_none)));
+}
+
+/// An element inherits another data context without being told where nobody does anything with it: a class that overrides `on_data_context_changed` is always told, unless
+/// it says itself when it has something to do.
+#[test]
+fn an_element_is_told_another_data_context_where_it_has_something_to_do() {
+    #[repr(C)]
+    struct Always {
+        base: Layoutable,
+        told: Cell<u32>,
+    }
+    ferro_class!(Always: Layoutable);
+    ferro_impl_classes!(Always: FerroObjectImpl, VisualImpl, LayoutableImpl);
+    impl StyledElementImpl for Always {
+        fn on_data_context_changed(this: &Self) {
+            Self::parent_on_data_context_changed(this);
+            this.told.set(this.told.get() + 1);
+        }
+    }
+    #[repr(C)]
+    struct Sometimes {
+        base: Layoutable,
+        wants: Cell<bool>,
+        told: Cell<u32>,
+    }
+    ferro_class!(Sometimes: Layoutable);
+    ferro_impl_classes!(Sometimes: FerroObjectImpl, VisualImpl, LayoutableImpl);
+    impl StyledElementImpl for Sometimes {
+        fn hears_data_context(this: &Self) -> bool {
+            this.wants.get() || Self::parent_hears_data_context(this)
+        }
+
+        fn on_data_context_changed(this: &Self) {
+            Self::parent_on_data_context_changed(this);
+            this.told.set(this.told.get() + 1);
+        }
+    }
+
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    let root = TestRoot::new();
+    let quiet = Leaf::new(1.0, 1.0);
+    let always = instantiate(Always { base: Layoutable::construct(), told: Cell::new(0) });
+    let sometimes = instantiate(Sometimes { base: Layoutable::construct(), wants: Cell::new(false), told: Cell::new(0) });
+    let below = Leaf::new(1.0, 1.0);
+    let all: [Ref<Layoutable>; 3] = [quiet.clone().upcast(), always.clone().upcast(), sometimes.clone().upcast()];
+    for child in &all {
+        root.logical_children().add(child.clone().upcast());
+    }
+    quiet.logical_children().add(below.clone().upcast());
+    let property = StyledElement::data_context_property().as_property();
+    let hears = || all.each_ref().map(|child| child.hears_inherited(property));
+    let give = |value: i32| root.set_data_context(Some(Rc::new(value)));
+    give(1);
+    assert_eq!((hears(), always.told.get(), sometimes.told.get()), ([false, true, false], 1, 0));
+
+    // It says otherwise from then on, and somebody listens to one below the first.
+    sometimes.wants.set(true);
+    let heard = Rc::new(Cell::new(0));
+    let count = heard.clone();
+    let listening = below.data_context_changed(move || count.set(count.get() + 1));
+    give(2);
+    assert_eq!((hears(), always.told.get(), sometimes.told.get(), heard.get()), ([false, true, true], 2, 1, 1));
+
+    // One that has nothing to do itself is told for who listens to it, and no more when that ends.
+    sometimes.wants.set(false);
+    let count = heard.clone();
+    let other = sometimes.data_context_changed(move || count.set(count.get() + 10));
+    drop(listening);
+    give(3);
+    assert_eq!((hears(), always.told.get(), sometimes.told.get(), heard.get()), ([false, true, true], 3, 2, 11));
+    drop(other);
+    give(4);
+    assert_eq!((hears(), always.told.get(), sometimes.told.get(), heard.get()), ([false, true, false], 4, 2, 11));
+    // The same goes for a data context of its own.
+    sometimes.set_data_context(Some(Rc::new(5)));
+    assert_eq!(sometimes.told.get(), 2);
+    sometimes.wants.set(true);
+    sometimes.set_data_context(Some(Rc::new(6)));
+    assert_eq!(sometimes.told.get(), 3);
 }
 
 #[test]

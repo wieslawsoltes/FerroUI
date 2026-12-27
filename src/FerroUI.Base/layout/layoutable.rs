@@ -6,14 +6,14 @@ use super::{EffectiveViewportChangedEventArgs, ILayoutManager, LayoutHelper, Min
 use crate::reactive::{Disposable, Subscription};
 use crate::styled_element::Leaving;
 use crate::styling::{Container, ContainerSizing};
-use crate::utilities::{AbsentCell, HandlerList, MathUtilities, OptionCell};
+use crate::utilities::{AbsentCell, HandlerList, MathUtilities, OptionCell, RareCell};
 use crate::{
     ferro_class, ferro_property, instantiate, DirectProperty, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, ObjectType, Point, PropertyChangeHandler, Rect, Ref, Size, StyledElementImpl,
     StyledElementImplExt, StyledProperty, StyledPropertyOptions, Thickness, Upcast, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
 };
-use std::cell::{Cell, OnceCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// Defines how a control aligns itself horizontally in its parent control.
@@ -65,7 +65,7 @@ pub struct Layoutable {
     previous_arrange: AbsentCell<Rect>,
     // Not upstream (section 9.107): the events few elements have a handler for and the
     // subscription their handlers need, made with the first handler.
-    rare: OnceCell<Box<LayoutableEvents>>,
+    rare: RareCell<LayoutableEvents>,
     /// Packed 1-byte bitfield (`FLAG_MEASURE_VALID`, `FLAG_ARRANGE_VALID`,
     /// `FLAG_SUBTREE_MEASURE_INVALID`, `FLAG_MEASURING`, `FLAG_ARRANGE_MOVED_ONLY`,
     /// `FLAG_ATTACHING`), saving 5 bytes over six individual `Cell<bool>` fields.
@@ -712,7 +712,7 @@ impl Layoutable {
         previous_measure: AbsentCell::new(),
         measure_hold: AbsentCell::new(),
         previous_arrange: AbsentCell::new(),
-        rare: OnceCell::new(),
+        rare: RareCell::new(),
         layout_flags: Cell::new(0),
         queue_places: Default::default(),
     });

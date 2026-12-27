@@ -10,13 +10,14 @@ use ferroui_base::input::platform::{
     Clipboard, IClipboard, IClipboardImpl, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
 };
 use ferroui_base::input::{IKeyboardDevice, KeyboardDevice, MouseDevice};
+use ferroui_base::media::MediaContext;
 use ferroui_base::platform::{
     DefaultPlatformSettings, ICursorFactory, IPlatformGraphics, IPlatformSettings, PixelFormat, PixelFormats,
 };
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer};
 use ferroui_base::threading::{Dispatcher, DispatcherFrame};
-use ferroui_base::FerroLocator;
+use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::platform::{IPlatformIconLoader, ITopLevelImpl, ITrayIconImpl, IWindowImpl, IWindowingPlatform};
 use ferroui_controls::AppBuilder;
 #[cfg(feature = "harfbuzz")]
@@ -272,6 +273,11 @@ impl FerroHeadlessPlatform {
             for _ in 0..count {
                 timer.force_tick();
             }
+            // The animations go on with a frame that is played, also where nothing was to be drawn in the one before
+            // (not from upstream, DEVIATIONS.md).
+            if let Some(context) = FerroLocator::current().get_service::<MediaContext>() {
+                context.frame_was_played();
+            }
         } else {
             let Some(compositor) = Self::compositor() else {
                 panic!("Compositor is not initialized.");
@@ -429,7 +435,6 @@ mod vulkan_tests {
     use super::*;
     use ferroui_base::platform::IOptionalFeatureProvider;
     use ferroui_base::reactive::{Disposable, IDisposable};
-    use ferroui_base::LocatorExtensions;
     use ferroui_vulkan::{IVulkanDevice, IVulkanInstance, VulkanOptions};
     use std::any::{Any, TypeId};
 

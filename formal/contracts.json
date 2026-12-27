@@ -61562,7 +61562,7 @@
     {
       "id": "dotnet.object_of_an_element.found_by_number",
       "file": "bindings/dotnet/native/src/records.rs",
-      "pattern": "let record = place_of\\(number as usize\\)\\?;\\s*\\(!record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)\\.then_some\\(record\\)[\\s\\S]{0,600}?&\\*\\(\\*self\\.first\\.get\\(\\)\\.add\\(number / BLOCK\\)\\)\\.add\\(number % BLOCK\\)",
+      "pattern": "self\\.place_of\\(number as usize\\)\\.filter\\(\\|record\\| !record\\.object\\.get\\(\\)\\.is_null\\(\\)\\)[\\s\\S]{0,600}?&\\*\\(\\*self\\.first\\.get\\(\\)\\.add\\(number / BLOCK\\)\\)\\.add\\(number % BLOCK\\)",
       "law": "FerroLean.Bindings.DotNet.BoundaryRules.breaches_are_the_named_debts"
     },
     {

@@ -5,7 +5,7 @@ use crate::property_store::{BindingSource, DirectBindingObserver, Followed, Loca
 use crate::reactive::{Disposable, IDisposable, IObservable};
 use crate::threading::Dispatcher;
 use crate::type_system::{__forwards_to_parent, cast_this, parent_vtable};
-use crate::utilities::{HandlerList, OptionCell};
+use crate::utilities::{HandlerList, OptionCell, RareCell};
 use crate::styled_property::StoredProperty;
 use crate::{
     AnyValue, BoxedValue, DirectPropertyBase, FerroProperty, FerroPropertyChangedEventArgs,
@@ -352,7 +352,7 @@ pub struct FerroObject {
     ///
     /// Made with the first child (FerroUI deviation, section 9.107): the leaves of a tree, a
     /// large part of its elements, never have one, and the list in the object was 40 bytes.
-    inheritance_children: OnceCell<Box<InheritanceChildren>>,
+    inheritance_children: RareCell<InheritanceChildren>,
     property_changed: PropertyChangedListeners,
     /// The dispatcher of the thread that owns this object; resolved the first
     /// time it is asked for, so that constructing an object costs nothing.
@@ -587,7 +587,7 @@ impl FerroObject {
             vtable: Cell::new(None),
             values: ValueStore::new(),
             inheritance_parent: OptionCell::new(),
-            inheritance_children: OnceCell::new(),
+            inheritance_children: RareCell::new(),
             property_changed: PropertyChangedListeners::new(),
             dispatcher: OnceCell::new(),
         }
@@ -1860,7 +1860,10 @@ impl FerroObject {
     /// object (FerroUI deviation, desktop-performance.md section 9.101).
     #[inline(always)]
     pub(crate) fn hears_inherited(&self, property: &'static FerroProperty) -> bool {
-        property.changed().hears_inherited(self, property) || self.property_changed.hears_property(property.id())
+        let is_heard = property.changed().hears_inherited(self, property) || self.property_changed.hears_property(property.id());
+        #[cfg(feature = "language-binding")]
+        let is_heard = is_heard || crate::language_binding::hears_beside_class(self, property);
+        is_heard
     }
 
     #[inline(never)]

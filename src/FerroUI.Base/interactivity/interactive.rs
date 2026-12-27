@@ -3,10 +3,11 @@ use super::{EventRoute, IRoutedEventArgs, RouteHandler, RoutedEvent, RoutingStra
 use crate::metadata::MarkupDelegate;
 use crate::BoxedValue;
 use crate::layout::{Layoutable, LayoutableImpl};
+use crate::utilities::RareCell;
 use crate::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, StyledElementImpl, VisualImpl,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// Identifies a handler added with [`Interactive::add_handler`], for
@@ -45,7 +46,7 @@ pub struct Interactive {
     base: Layoutable,
     /// The handlers of the routed events of the instance, made with the first one. Not upstream
     /// (section 9.107): most elements have none, and the list in the element was 32 bytes.
-    event_handlers: OnceCell<Box<RefCell<Vec<EventSubscriptions>>>>,
+    event_handlers: RareCell<RefCell<Vec<EventSubscriptions>>>,
 }
 
 impl Interactive {
@@ -80,7 +81,7 @@ impl Interactive {
     // element construction ran with before #567 added handler methods to this file, which made
     // the compiler inline this into its callers instead (+2.3 % instructions mounting list
     // controls in the gate).
-    crate::ferro_construct!(#[inline(never)] Interactive { base: Layoutable::construct(), event_handlers: OnceCell::new() });
+    crate::ferro_construct!(#[inline(never)] Interactive { base: Layoutable::construct(), event_handlers: RareCell::new() });
 
     pub fn new() -> Ref<Self> {
         instantiate!(Self::construct())

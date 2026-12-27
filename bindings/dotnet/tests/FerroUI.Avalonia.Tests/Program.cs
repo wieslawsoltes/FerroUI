@@ -237,6 +237,9 @@ internal static partial class Program
         Run("178. The Variants of a Theme Are Told", static () => Assert(GivenVariants.Say() == GivenVariants.Expected, $"The elements say {GivenVariants.Say()}"));
         Run("179. What a Control Has by Another Property Stays", static () => Assert(GivenKept.Say() == GivenKept.Expected, $"The controls say {GivenKept.Say()}"));
         Run("180. A Comparison That Moves Other Values", TestAComparisonMovesOtherValues);
+        Run("181. A Part of a Template Tells What It Inherits", static () => Assert(GivenParts.Say() == GivenParts.Expected, $"The part says {GivenParts.Say()}"));
+        Run("182. What Nobody Has Goes While More Is Made", TestNewestGo);
+        Run("183. A Transition Goes on With Frames Played by Hand", static () => Assert(GivenFrames.Say() is var said && said == GivenFrames.Expected, $"The frames say {said}"));
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");

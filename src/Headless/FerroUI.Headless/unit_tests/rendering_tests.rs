@@ -3,7 +3,8 @@
 
 use super::oneshot;
 use super::test_application::ferro_fact;
-use crate::HeadlessWindowExtensions;
+use crate::{FerroHeadlessPlatform, HeadlessWindowExtensions};
+use ferroui_base::animation::{DoubleTransition, ITransition, Transitions};
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{
@@ -12,8 +13,10 @@ use ferroui_base::media::{
 };
 use ferroui_base::rendering::composition::ElementComposition;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use ferroui_base::{Point, Rect, Ref, Thickness};
+use ferroui_base::{Point, Rect, Ref, Thickness, Visual};
 use ferroui_controls::{Border, ContentControl, Control, ItemsSource, ListBox, PathIcon, SizeToContent, Window};
+use std::rc::Rc;
+use std::time::Duration;
 
 /// The window of the first four tests: a content control around `content`,
 /// sized to it.
@@ -197,3 +200,37 @@ fn input_has_a_target_from_the_first_frame_on() {
     assert!(is_target(&root));
 }
 ferro_fact!(input_has_a_target_from_the_first_frame_on);
+
+/// A transition goes on with frames that are played by hand, also where the value it begins with is shown already, so that
+/// nothing is to be drawn. It waited for a timer that only a running loop hears (not from upstream).
+fn a_transition_goes_on_with_frames_played_by_hand() {
+    let border = Border::new();
+    border.set_width(20.0);
+    border.set_height(20.0);
+    let window = window_with_content(border.clone().upcast(), 0.0);
+    window.show();
+    let frame = || {
+        Dispatcher::ui_thread().run_jobs(None);
+        FerroHeadlessPlatform::force_render_timer_tick(1);
+    };
+    frame();
+
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(Visual::opacity_property().as_property()));
+    transition.set_duration(Duration::from_secs(3600).into());
+    let transition: Rc<dyn ITransition> = transition.into();
+    border.set_transitions(Some(Transitions::from_items([transition])));
+    border.set_opacity(0.0);
+
+    let mut seen = Vec::new();
+    for _ in 0..4 {
+        frame();
+        seen.push(border.opacity());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    assert_eq!(seen[0], 1.0, "the transition begins with what was shown");
+    assert!(seen.windows(2).all(|two| two[1] < two[0]), "each frame goes on: {seen:?}");
+    window.close();
+}
+ferro_fact!(a_transition_goes_on_with_frames_played_by_hand);

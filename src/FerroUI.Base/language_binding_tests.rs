@@ -443,6 +443,47 @@ fn a_value_is_put_over_the_default_and_under_nothing() {
     drop(animated);
 }
 
+/// The local values of two properties that are exchanged are those two writes leave: the ones before come back, each value is released once, and who inherits one finds the other one.
+#[test]
+fn two_values_are_exchanged_where_both_are() {
+    let (root, child) = (TestRoot::new(), element());
+    set_child(&root, &child);
+    let data = crate::StyledElement::data_context_property();
+    let place: &'static crate::StyledProperty<crate::Thickness> = FerroProperty::register_with::<crate::Visual, crate::Thickness>("Exchanged", crate::StyledPropertyOptions::new(crate::Thickness::default()));
+    let model = |number: i32| Some(Rc::new(number) as crate::BoxedValue);
+    let number = |value: &Option<crate::BoxedValue>| value.as_ref().and_then(|value| value.downcast_ref::<i32>().copied());
+    let margin = crate::Thickness::uniform;
+    let version = || crate::property_store::inherited_version().load(std::sync::atomic::Ordering::Relaxed);
+    let refuses = || exchange(&root, data, place, || unreachable!("nothing is done")).is_none();
+    // One of the two has no value of its own yet.
+    let first = model(1);
+    root.set_data_context(first.clone());
+    assert!(refuses() && !has_both(&root, data.as_property(), place.as_property()));
+    root.set_value(place, margin(1.0));
+    assert!(has_both(&root, data.as_property(), place.as_property()));
+
+    let (second, seen) = (model(2), version());
+    let before = exchange(&root, data, place, || (second.clone(), margin(2.0))).expect("both have a value");
+    assert_eq!((number(&before.0), before.1), (Some(1), margin(1.0)));
+    assert_eq!((number(&root.data_context()), root.get_value(place), number(&child.data_context())), (Some(2), margin(2.0), Some(2)));
+    assert_ne!(version(), seen);
+    drop(before);
+    let held = |value: &Option<crate::BoxedValue>| Rc::strong_count(value.as_ref().unwrap());
+    assert_eq!((held(&first), held(&second)), (1, 2));
+
+    // Whoever looks at a value has it as long as they look.
+    root.with_value(place, |value| assert!(refuses() && *value == margin(2.0)));
+    assert!(has_both(&root, data.as_property(), place.as_property()));
+    // A value that is checked goes the way that checks it, and so does one under another one.
+    root.set_width(5.0);
+    assert!(exchange(&root, data, Layoutable::width_property(), || unreachable!("it is checked")).is_none());
+    let animated = root.set_value_with_priority(place, margin(9.0), BindingPriority::Animation);
+    assert!(refuses() && root.get_value(place) == margin(9.0));
+    drop(animated);
+    root.clear_value(data);
+    assert!(refuses() && held(&second) == 1 && child.data_context().is_none());
+}
+
 #[test]
 fn a_value_that_is_taken_away_leaves_what_a_clear_leaves() {
     let property = Class1::double_property();
