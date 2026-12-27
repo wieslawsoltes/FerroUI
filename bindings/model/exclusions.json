@@ -105,6 +105,10 @@
     {
       "crate": "ferroui_gaming_input",
       "reason": "Opt-in gaming input subsystem (analog gamepads, 4-channel Impulse Trigger haptics, action maps, vector glyphs, virtual cursor) added for #1731; foreign game engines inject gamepad state through FerroUI.CApi engine_host APIs."
+    },
+    {
+      "crate": "ferroui_gaming_bevy",
+      "reason": "Zero-FFI native Rust Bevy ECS / Render-World adapter crate added for #1731 (Epic E4.5); consumed directly from Rust Bevy apps rather than across the C ABI."
     }
   ],
   "rules": [

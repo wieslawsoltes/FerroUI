@@ -156,6 +156,7 @@ members = [
     "src/FerroUI.Wayland",
     "src/iOS/FerroUI.iOS",
     "src/FerroUI.FreeDesktop",
+    "src/FerroUI.Gaming.Bevy",
     "src/FerroUI.Gaming.Input",
     "src/Android/FerroUI.Android",
     "src/Browser/FerroUI.Browser",
