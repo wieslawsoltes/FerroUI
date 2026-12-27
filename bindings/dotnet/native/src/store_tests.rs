@@ -189,7 +189,7 @@ impl Net {
                     self.sources.borrow_mut().push((0, element * self.properties.len() + property, true));
                     let mut number = 0;
                     let status = if self.at_once {
-                        ferro_avalonia_store_set(at, of.address, of.kind, priority, from, told, &mut number)
+                        ferro_avalonia_store_set(at, of.address, of.kind, priority, from, told, &mut number, std::ptr::null_mut())
                     } else {
                         number = ferro_avalonia_store_open(at, of.address, of.kind, priority, &Form::default());
                         ferro_avalonia_store_next(number, 2, from, told)
@@ -340,7 +340,7 @@ pub(crate) fn a_member_of_an_enumeration_is_its_number() {
             source
         });
         let (over, mut number) = (3i64, 0);
-        assert_eq!(ferro_avalonia_store_set(object, of.address, of.kind, BindingPriority::StyleTrigger as i32, (&raw const over).cast(), std::ptr::null_mut(), &mut number), FERRO_OK);
+        assert_eq!(ferro_avalonia_store_set(object, of.address, of.kind, BindingPriority::StyleTrigger as i32, (&raw const over).cast(), std::ptr::null_mut(), &mut number, std::ptr::null_mut()), FERRO_OK);
         assert_eq!(read(), over);
         assert_eq!(ferro_avalonia_store_end(number, std::ptr::null_mut()), FERRO_OK);
         assert_eq!(read(), 1);
@@ -424,7 +424,7 @@ pub(crate) fn a_source_answers_when_it_is_asked() {
         let pass = |of: &SlotProperty, over: [u64; 4], state: i32, value: [u64; 4], is_over: bool| {
             let mut stronger = 0;
             answers(state, value, is_over);
-            assert_eq!(ferro_avalonia_store_set(object, of.address, of.kind, BindingPriority::StyleTrigger as i32, over.as_ptr().cast(), std::ptr::null_mut(), &mut stronger), FERRO_OK);
+            assert_eq!(ferro_avalonia_store_set(object, of.address, of.kind, BindingPriority::StyleTrigger as i32, over.as_ptr().cast(), std::ptr::null_mut(), &mut stronger, std::ptr::null_mut()), FERRO_OK);
             assert_eq!((read(of), asked()), (over[0], vec![false]));
             assert_eq!(ferro_avalonia_store_end(stronger, std::ptr::null_mut()), FERRO_OK);
             assert_eq!(asked(), [true]);
@@ -489,7 +489,7 @@ pub(crate) fn times_of_a_value_over_a_source() {
                     // SAFETY: as above, with room for a change.
                     unsafe {
                         if at_once {
-                            assert!(ferro_avalonia_store_set(element.at(), of.address, of.kind, priority, value, told.as_mut_ptr(), number) >= 0);
+                            assert!(ferro_avalonia_store_set(element.at(), of.address, of.kind, priority, value, told.as_mut_ptr(), number, std::ptr::null_mut()) >= 0);
                         } else {
                             *number = ferro_avalonia_store_open(element.at(), of.address, of.kind, priority, &Form::default());
                             assert!(ferro_avalonia_store_next(*number, 2, value, told.as_mut_ptr()) >= 0);

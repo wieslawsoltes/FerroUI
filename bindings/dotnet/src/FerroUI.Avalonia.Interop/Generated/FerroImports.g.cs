@@ -4533,9 +4533,11 @@ public static unsafe partial class FerroImports
 
     /// <summary>Gives a property one value of .NET at a priority other than that of local values.
     /// <c>number</c> gets that of the value until <c>ferro_avalonia_store_end</c> takes it back, 0 for a
-    /// failure. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>. UI thread only.</summary>
+    /// failure. <c>told</c> is as that of <c>ferro_avalonia_slot_write</c>. When <c>paused</c> is non-null
+    /// and a weaker binding source is paused, its form is written to <c>paused</c> for .NET to pause after
+    /// the call returns instead of calling back into .NET. UI thread only.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_store_set")]
-    public static partial int StoreSet(void* @object, void* property, uint kind, int priority, void* value, ulong* told, long* number);
+    public static partial int StoreSet(void* @object, void* property, uint kind, int priority, void* value, ulong* told, long* number, FerroObjectForm* paused);
 
     /// <summary>Opens a source of values of a property at a priority other than that of local values: an
     /// observable or a binding of .NET. Its number until <c>ferro_avalonia_store_end</c>, 0 for a failure.

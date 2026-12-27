@@ -87,7 +87,7 @@ namespace Avalonia
             if (at >= list->Count) return null;
             nint child = FerroTrees.Child(list, at);
             if (FerroElementBridge.ObjectOf(FerroTrees.Record(child)->Data) is { } known) return Unsafe.As<AvaloniaObject>(known);
-            uint room = made < 2 ? 1 : Math.Min(made * 2, 64);
+            uint room = made < 10 ? 1 + made / 4 : Math.Min(made, 64);
             made += room;
             return Unsafe.As<AvaloniaObject>(FerroObjects.Take(child, null, way, isVisual, (int)room));
         }

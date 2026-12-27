@@ -1050,7 +1050,7 @@ impl GivenValue {
         drop(self);
         frame.on_entry_disposed(property);
         ImmediateValueFrame::recycle(frame);
-        entry.and_then(|entry| Rc::try_unwrap(entry).ok()).map(|entry| entry.value)
+        entry.and_then(|entry| crate::property_store::FixedValueEntry::recycle(entry, property))
     }
 }
 

@@ -240,13 +240,13 @@ pub(crate) fn told_after(from: &FerroObject, net: &'static FerroProperty, own: O
     status
 }
 
-/// Gives an object that has a data context another one, in .NET's property and in FerroUI's at once, where nobody hears of it on the object itself: the two values are exchanged in their slots,
-/// and those below are told as [`listed`] does it. All that is asked is asked before, and from the first question to the exchange nothing is run. So this is that write with what does nothing left
-/// out: the update of the object begins and ends for a class that has nothing to do then, and neither change is told to anybody but those below. `None`, with nothing done, for every other write.
+/// Gives an object that has a data context another one, in .NET's property and in FerroUI's at once: the two values are exchanged in their slots,
+/// the object's own change is told (or buffered in `told` when nobody below hears it), and those below are told as [`listed`] does it. All that is asked
+/// is asked before, and from the first question to the exchange nothing is run. `None`, with nothing done, for every other write.
 ///
 /// # Safety
-/// `value` is the address of the form of an object, and `own` says what that is for the property of FerroUI beside `net`.
-pub(crate) unsafe fn puts_both(from: &FerroObject, net: &'static FerroProperty, value: *const Form, own: &Counterpart) -> Option<FerroStatus> {
+/// `value` is the address of the form of an object, `own` says what that is for the property of FerroUI beside `net`, and `told` is null or writable for [`TOLD_NUMBERS`] words.
+pub(crate) unsafe fn puts_both(from: &FerroObject, net: &'static FerroProperty, value: *const Form, own: &Counterpart, told: *mut u64) -> Option<FerroStatus> {
     let tls = tls();
     // SAFETY: a property lives as long as the program.
     let beside: &'static FerroProperty = unsafe { own.property.as_ref() }?;
@@ -285,8 +285,16 @@ pub(crate) unsafe fn puts_both(from: &FerroObject, net: &'static FerroProperty, 
     };
     down.look_again();
     let class = down.class_of(from);
-    let is_heard = || class.waits.get() || down.record_of(from).is_none_or(|record| record.hooks() & HOOK_DATA_CONTEXT != 0 || down.is_heard(record)) || down.are_told(from, class);
-    if class.is_mixed.get() || !class.is_unheard.get() || is_heard() || !note_updating(from, net.as_property(), true) {
+    let record = down.record_of(from)?;
+    let from_heard = down.is_heard(record);
+    if class.is_mixed.get()
+        || !class.is_unheard.get()
+        || class.waits.get()
+        || record.hooks() & HOOK_DATA_CONTEXT != 0
+        || (from_heard && (told.is_null() || is_none))
+        || down.are_told(from, class)
+        || !note_updating(from, net.as_property(), true)
+    {
         return None;
     }
     let mut reached = ROOM.take();
@@ -301,19 +309,67 @@ pub(crate) unsafe fn puts_both(from: &FerroObject, net: &'static FerroProperty, 
         class.is_mixed.set(true);
         None
     };
+    let mut status = FERRO_OK;
     if let Some((before, _)) = &exchanged {
         #[cfg(test)]
         AT_ONCE.set(AT_ONCE.get() + 1);
+        let after = from.with_value(net, ManagedObject::clone);
+        if from_heard && !told.is_null() && reached.objects.is_empty() && before != &after {
+            note_updating(from, net.as_property(), false);
+            let mut numbers = [0u64; TOLD_NUMBERS];
+            // 1 = effective, 2 = had old, GIVEN = counterpart already updated, 16 = WAITING.
+            numbers[0] = (BindingPriority::LocalValue as i32 as u64) << 32 | (1 | 2 | GIVEN as i32 | 16) as u64;
+            let (old_form, new_form) = (before.form(), after.form());
+            numbers[1] = old_form.number;
+            numbers[2] = old_form.serial;
+            numbers[5] = new_form.number;
+            numbers[6] = new_form.serial;
+            // SAFETY: caller provides `TOLD_NUMBERS` writable words.
+            unsafe { *told.cast::<[u64; TOLD_NUMBERS]>() = numbers };
+            give_back(reached);
+            return Some(FERRO_AVALONIA_TOLD);
+        }
         let asked = versions();
-        let walk = Walk { from, net, own: beside, before: Shown::OfNet(before.clone()), now: Some(Shown::OfNet(from.with_value(net, ManagedObject::clone))), is_data: true };
+        if from_heard && before != &after {
+            let telling = Telling::new(from, net, &reached, false);
+            tls.heirs_telling.set((&raw const telling).cast());
+            status = store::call(|| {
+                if let Some((data, calls)) = managed_of(from) {
+                    let mut numbers = [0u64; 8];
+                    let (old_form, new_form) = (before.form(), after.form());
+                    numbers[0] = old_form.number;
+                    numbers[1] = old_form.serial;
+                    numbers[4] = new_form.number;
+                    numbers[5] = new_form.serial;
+                    store::flush_paused();
+                    // SAFETY: .NET gave the function and data; `numbers` lives through the call.
+                    unsafe { (calls.value_changed)(data, number_of(net.as_property()), BindingPriority::LocalValue as i32, 1 | 2 | GIVEN as i32, numbers.as_ptr().cast()) };
+                }
+                let given = Shown::OfNet(after);
+                let now = if !has_neither(from, net.as_property(), beside) { shown(from, net, beside) } else { given };
+                let walk = Walk { from, net, own: beside, before: Shown::OfNet(before.clone()), now: Some(now), is_data: true };
+                walk.tell(&reached, asked, &telling);
+            });
+            drop(telling);
+            if versions() == asked {
+                reached.objects.iter().for_each(|object| _ = note_updating(object, net.as_property(), false));
+                note_updating(from, net.as_property(), false);
+            } else {
+                reached.objects.iter().for_each(|object| end_update(object, net));
+                end_update(from, net);
+            }
+            give_back(reached);
+            return Some(status);
+        }
+        let walk = Walk { from, net, own: beside, before: Shown::OfNet(before.clone()), now: Some(Shown::OfNet(after)), is_data: true };
         let telling = Telling::new(from, net, &reached, false);
         tls.heirs_telling.set((&raw const telling).cast());
-        walk.tell(&reached, asked, &telling);
+        status = store::call(|| walk.tell(&reached, asked, &telling));
     }
     reached.objects.iter().for_each(|object| _ = note_updating(object, net.as_property(), false));
     note_updating(from, net.as_property(), false);
     give_back(reached);
-    exchanged.map(|_| FERRO_OK)
+    exchanged.map(|_| status)
 }
 
 /// Fast path for a leaf `DataContext` write whose two properties already hold local slots and are unheard by FerroUI:

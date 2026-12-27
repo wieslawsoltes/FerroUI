@@ -1267,7 +1267,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     if let Some(given) = given.filter(|_| told.is_null() && !value.is_null()) {
         // .NET gives no room for a change nobody there hears on the object itself.
         // SAFETY: the caller's.
-        if let Some(status) = if is_current { None } else { unsafe { crate::heirs::puts_both(object, given, value, own).or_else(|| crate::heirs::puts_both_leaf(object, given, value, own, told)) } } {
+        if let Some(status) = if is_current { None } else { unsafe { crate::heirs::puts_both(object, given, value, own, told).or_else(|| crate::heirs::puts_both_leaf(object, given, value, own, told)) } } {
             return status;
         }
         // SAFETY: the caller's.
@@ -1276,7 +1276,7 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     if let (Some(property), false) = (given, value.is_null()) {
         if !is_current {
             // SAFETY: the caller's.
-            if let Some(status) = unsafe { crate::heirs::puts_both_leaf(object, property, value, own, told) } {
+            if let Some(status) = unsafe { crate::heirs::puts_both(object, property, value, own, told).or_else(|| crate::heirs::puts_both_leaf(object, property, value, own, told)) } {
                 return status;
             }
         }

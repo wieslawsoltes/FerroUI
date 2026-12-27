@@ -66,14 +66,16 @@ internal static partial class Program
         }
     }
 
-    private sealed class OwnPlatform : OffscreenTopLevelImplBase
+    private sealed class OwnPlatform : OffscreenTopLevelImplBase, ITopLevelImpl
     {
         public readonly OwnPane Pane = new();
         public readonly OwnInsets Insets = new();
         public readonly List<string?> Cursors = new();
+        public readonly List<string> TransparencyHints = new();
         public override IPlatformRenderSurface[] Surfaces => [];
         public override IMouseDevice MouseDevice { get; } = new MouseDevice(new global::Avalonia.Input.Pointer(global::Avalonia.Input.Pointer.GetNextFreeId(), PointerType.Mouse, true));
         public override void SetCursor(ICursorImpl? cursor) => Cursors.Add((cursor as OwnCursor)?.Name);
+        void ITopLevelImpl.SetTransparencyLevelHint(IReadOnlyList<WindowTransparencyLevel> transparencyLevels) => TransparencyHints.Add(string.Join(",", transparencyLevels));
         public PixelPoint Place { get; init; }
         public override PixelPoint PointToScreen(Point point) => PixelPoint.FromPoint(point, 1) + Place;
         public override Point PointToClient(PixelPoint point) => (point - Place).ToPoint(1);
@@ -200,6 +202,17 @@ internal static partial class Program
         platform.Pane.Say(InputPaneState.Closed, default);
         Settle();
         Assert(Math.Abs(filled.Bounds.Height - height) < 0.01, $"And gives it back, got {filled.Bounds.Height} of {height}");
+
+        // Window transparency hints reach the platform and FerroUI, and actual transparency level changes notify .NET.
+        var levels = new List<WindowTransparencyLevel>();
+        root.PropertyChanged += (_, e) => { if (e.Property == TopLevel.ActualTransparencyLevelProperty) levels.Add((WindowTransparencyLevel)e.NewValue!); };
+        root.TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.Blur];
+        Assert(platform.TransparencyHints is [.., "Mica,Blur"], $"Transparency hint reached the platform, got {string.Join("|", platform.TransparencyHints)}");
+        platform.TransparencyLevelChanged?.Invoke(WindowTransparencyLevel.AcrylicBlur);
+        Assert(root.ActualTransparencyLevel == WindowTransparencyLevel.AcrylicBlur, $"ActualTransparencyLevel updated from platform, got {root.ActualTransparencyLevel}");
+        platform.TransparencyLevelChanged?.Invoke(WindowTransparencyLevel.None);
+        Assert(root.ActualTransparencyLevel == WindowTransparencyLevel.None && levels.SequenceEqual([WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.None]),
+            $"ActualTransparencyLevel notifications fired in order, got {string.Join(",", levels)}");
     }
 
     /// <summary>A popup of the platform of an application: it keeps where it was told to be.</summary>

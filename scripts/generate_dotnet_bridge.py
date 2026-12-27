@@ -1240,7 +1240,8 @@ def csharp_member_classes(table: dict, package: str) -> list:
                    if m["class"] == name and is_slot(m) and not {"changes", "parameters", "routed", "declared"} & set(m) and not is_laid(m)]
         signals = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and m.get("signal")]
         called = [(i, m) for i, m in enumerate(table["members"]) if m["class"] == name and m.get("call")]
-        out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
+        is_unsafe = any("?" in entry for entry in table["trees"].get(name, {}).values())
+        out += [f"namespace {table['classes'][name][1]}", "{", f"    public {'unsafe ' if is_unsafe else ''}partial class {name}", "    {"]
         out += [f"        {access_of(table['members'][i])} void {member}({f'{taken}? e' if taken else ''}){';' if 'abstract' in access_of(table['members'][i]) else f' {calls_member(table["members"][i])}'}" for i, member, taken in members]
         out += [csharp_laid(m, access_of(m)) for i, m in with_values if is_laid(m) and is_slot(m)]
         out += [laid_declared(m) for _, m in with_values if back_of(m)]
@@ -1315,7 +1316,13 @@ def csharp_trees(events: dict) -> list:
         elif event:
             said = f"var e{number} = new {taken}({made}); {member}(e{number}); _extra?.{event}?.Invoke(this, e{number});"
         else:
-            said = f"{member.replace('+', '; ')}({f'new({made})' if made else two if taken else ''});"
+            parts = member.split("+")
+            prefix = "".join(
+                f"if (NativeRecord != 0 && (((FerroRecord*)NativeRecord)->Hooks & (uint)FerroHooks.{part.split('?', 1)[0]}) != 0) {part.split('?', 1)[1]}; "
+                if "?" in part else f"{part}; "
+                for part in parts[:-1]
+            )
+            said = f"{prefix}{parts[-1]}({f'new({made})' if made else two if taken else ''});"
         out.append(f"                case {number}{condition}: {said} break;")
     return [*out, "                default: base.ElementTree(what, one, other, source); break;", "            }", "        }"]
 
@@ -1385,7 +1392,8 @@ def csharp_overrides(table: dict, crate: str) -> list:
     for name in dict.fromkeys([*table["overrides"], *table["subscribed"], *table["by_event"], *table["trees"], *(m["class"] for _, m in asks_of(table) if m["class"] != "InputElement")]):
         if table["classes"][name][0].split("::")[0] != crate:
             continue
-        out += [f"namespace {table['classes'][name][1]}", "{", f"    public partial class {name}", "    {"]
+        is_unsafe = any("?" in entry for entry in table["trees"].get(name, {}).values())
+        out += [f"namespace {table['classes'][name][1]}", "{", f"    public {'unsafe ' if is_unsafe else ''}partial class {name}", "    {"]
         if has_overrides(table, name):
             hooks = [f"({overridden(members)} ? FerroHooks.{hook} : 0)" for hook, members in table["overrides"].get(name, {}).items()] + asks_hooks(table, name)
             hooks += member_hooks(table, name)

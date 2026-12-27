@@ -61748,7 +61748,7 @@
     {
       "id": "dotnet.sources.one_value_is_one_call",
       "file": "bindings/dotnet/src/Avalonia.Base/Runtime/AvaloniaObjectRuntime.cs",
-      "pattern": "FerroImports\\.StoreSet\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, \\(int\\)priority, room, room \\+ 4, &number\\)",
+      "pattern": "FerroImports\\.StoreSet\\(owner\\.There, property\\.Slot\\.Address, property\\.Slot\\.Kind, \\(int\\)priority, room, room \\+ 4, &number, &paused\\)",
       "law": "FerroLean.Bindings.DotNet.BoundaryPlaces.every_boundary_has_its_places"
     },
     {

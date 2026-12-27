@@ -114,7 +114,7 @@ pub(crate) fn what_dotnet_does_in_the_memory_is_what_ferroui_has() {
                     }
                     7 => {
                         let (local, mut number) = (slots::slot_of(element.at(), of.id) >= 0, 0);
-                        assert!(ferro_avalonia_store_set(element.at(), of.address, of.kind, BindingPriority::Style as i32, address, std::ptr::null_mut(), &mut number) >= 0);
+                        assert!(ferro_avalonia_store_set(element.at(), of.address, of.kind, BindingPriority::Style as i32, address, std::ptr::null_mut(), &mut number, std::ptr::null_mut()) >= 0);
                         assert_ne!(number, 0);
                         // A local value stays in its slot, where .NET goes on writing it.
                         assert!(!local || slots::slot_of(element.at(), of.id) >= 0);

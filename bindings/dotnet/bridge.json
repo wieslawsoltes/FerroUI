@@ -2758,6 +2758,12 @@
       },
       "Avalonia.Controls.Primitives.TemplatedControl": {
         "Template": "OnTemplateChanged(AvaloniaPropertyChangedEventArgs)"
+      },
+      "Avalonia.Controls.TopLevel": {
+        "TransparencyLevelHint": [
+          "FerroUI.Avalonia.Interop.FerroNative.SetStr16(FerroHandle, FerroUI.Avalonia.Interop.FerroIds.Properties.TransparencyLevelHint, now is { Count: > 0 } ? string.Join(',', now) : \"\")",
+          "PlatformImpl?.SetTransparencyLevelHint(now ?? [])"
+        ]
       }
     }
   },
@@ -2775,6 +2781,7 @@
       "Bounds": "HearsInApplication",
       "Trees": "OnAttachedToVisualTree(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs) OnAttachedToVisualTreeCore(VisualTreeAttachmentEventArgs) OnDetachedFromVisualTreeCore(VisualTreeAttachmentEventArgs)",
       "Places": "OnVisualParentChanged(Visual,Visual) InvalidateMirrorTransform()",
+      "Mirror": "InvalidateMirrorTransform()",
       "Interfaces": "this is Input.IFocusScope or Input.ICustomKeyboardNavigation or Rendering.ICustomHitTest && !OwnAssemblies.Contains(GetType())"
     },
     "Layoutable": {
@@ -2987,7 +2994,7 @@
     "Visual": {
       "2": "OnAttachedToVisualTreeCore VisualTreeAttachmentEventArgs",
       "3": "OnDetachedFromVisualTreeCore VisualTreeAttachmentEventArgs",
-      "6": "InvalidateMirrorTransform()+OnVisualParentChanged Visual"
+      "6": "Mirror?InvalidateMirrorTransform()+OnVisualParentChanged Visual"
     },
     "ContentPresenter": {
       "8": "=Child Control"

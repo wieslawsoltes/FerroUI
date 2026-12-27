@@ -68,7 +68,7 @@ namespace Avalonia.Input
 
 namespace Avalonia
 {
-    public partial class Visual
+    public unsafe partial class Visual
     {
 
         internal override void ElementMemberWith(int member, FerroRoom<double> values)

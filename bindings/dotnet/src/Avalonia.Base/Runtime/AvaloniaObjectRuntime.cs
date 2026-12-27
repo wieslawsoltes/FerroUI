@@ -823,9 +823,10 @@ namespace Avalonia.PropertyStore
             ulong* room = stackalloc ulong[4 + AvaloniaObject.ToldNumbers];
             property.ToForm(owner, value, room);
             var kept = property.IsElement ? owner.KeepValue(value) : default;
-            long number;
-            owner.Answered(property, FerroImports.StoreSet(owner.There, property.Slot.Address, property.Slot.Kind, (int)priority, room, room + 4, &number), room + 4);
-            FerroFreed.Take();
+            FerroObjectForm paused; long number;
+            int status = FerroImports.StoreSet(owner.There, property.Slot.Address, property.Slot.Kind, (int)priority, room, room + 4, &number, &paused);
+            if (paused.Number != 0 && ((IFerroHolder)owner).Held.Read(in paused, owner.WeakHandle) is object source) KeptValues.Go(source, null);
+            owner.Answered(property, status, room + 4); FerroFreed.Take();
             return new(owner, property, number, kept);
         }
 

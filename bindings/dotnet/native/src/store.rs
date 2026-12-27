@@ -137,6 +137,7 @@ pub(crate) struct FastTls {
     pub(crate) heirs_telling: Cell<*const ()>,
     pub(crate) heirs_write: Cell<*const ()>,
     pub(crate) heirs_quiet: Cell<crate::heirs::Quiet>,
+    pub(crate) paused_source: Cell<*mut Form>,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -166,6 +167,7 @@ ferroui_base::ferro_thread_local! {
             heirs_telling: Cell::new(std::ptr::null()),
             heirs_write: Cell::new(std::ptr::null()),
             heirs_quiet: Cell::new(crate::heirs::LOUD),
+            paused_source: Cell::new(std::ptr::null_mut()),
         }
     };
     static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
@@ -1148,20 +1150,56 @@ pub unsafe extern "C" fn ferro_avalonia_direct_changed(object: *const FerroObjec
     move_direct(unsafe { &*object }, property)
 }
 
+/// Delivers a deferred pause of a hidden binding source before any synchronous callback into .NET runs,
+/// preserving exact callback ordering whenever `ferro_avalonia_store_set` does not return through `told`.
+#[inline]
+pub(crate) fn flush_paused() {
+    let slot = tls().paused_source.get();
+    if !slot.is_null() {
+        // SAFETY: `ferro_avalonia_store_set` owns `slot` on its stack frame while `paused_source` points to it.
+        let form = unsafe { *slot };
+        if form.number != 0 {
+            // SAFETY: as above.
+            unsafe { slot.write(Form::default()) };
+            crate::managed_styles::go(&form, None);
+        }
+    }
+}
+
 /// Gives a property one value of .NET at a priority other than that of local values. `number` gets that of the value until [`ferro_avalonia_store_end`] takes
-/// it back, 0 for a failure. `told` is as that of [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). UI thread only.
+/// it back, 0 for a failure. `told` is as that of [`ferro_avalonia_slot_write`](crate::slots::ferro_avalonia_slot_write). When `paused` is non-null and a weaker
+/// binding source is paused, its form is written to `paused` for .NET to pause after the call returns instead of calling back into .NET. UI thread only.
 ///
 /// # Safety
 /// The addresses are those of an object, of a property of FerroUI whose values have the type of `kind`, and of such a value; `told` is null or has room for nine
-/// numbers, and `number` has room for one.
+/// numbers, `number` has room for one, and `paused` is null or writable.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_avalonia_store_set(object: *const FerroObject, property: *const FerroProperty, kind: u32, priority: i32, value: *const c_void, told: *mut u64, number: *mut i64) -> FerroStatus {
+pub unsafe extern "C" fn ferro_avalonia_store_set(
+    object: *const FerroObject,
+    property: *const FerroProperty,
+    kind: u32,
+    priority: i32,
+    value: *const c_void,
+    told: *mut u64,
+    number: *mut i64,
+    paused: *mut Form,
+) -> FerroStatus {
     // SAFETY: the caller's.
     let (object, property): (&FerroObject, &'static FerroProperty) = unsafe {
         number.write(0);
+        if !paused.is_null() {
+            paused.write(Form::default());
+        }
         (&*object, &*property)
     };
     let Some(priority) = priority_of(priority).filter(|_| is_of_kind(property, kind)) else { return FERRO_INVALID_ARGUMENT };
+    struct PausedGuard(*mut Form);
+    impl Drop for PausedGuard {
+        fn drop(&mut self) {
+            tls().paused_source.set(self.0);
+        }
+    }
+    let _guard = (!paused.is_null()).then(|| PausedGuard(tls().paused_source.replace(paused)));
     settled(object, property, true, told, || {
         call(|| {
             let before = is_plain(kind).then(|| RECYCLED_VALUE.with(Cell::take)).flatten();
@@ -1206,14 +1244,58 @@ pub(crate) fn ask(number: i64, is_wanted: bool) {
     });
     let Some((from, kind)) = from else { return };
     if !is_wanted {
+        let slot = tls().paused_source.get();
+        if !slot.is_null() {
+            // SAFETY: `ferro_avalonia_store_set` owns `slot` on its stack frame; defer only the first pause.
+            if unsafe { (*slot).number } == 0 {
+                unsafe { slot.write(from) };
+                return;
+            }
+        }
         return crate::managed_styles::go(&from, None);
     }
+    flush_paused();
     let mut room: Room = [0; 8];
     let mut answer = Followed::new(number, &mut room);
     crate::managed_styles::go(&from, Some(&mut answer));
     // The value comes back with the answer: no call of .NET for it.
     if answer.state == 1 {
         return;
+    }
+    if answer.state == 2 {
+        // Fast path: when the store is still asking, `there.give` only updates the entry without raising or re-entering `SOURCES`.
+        let handled = SOURCES.with(|sources| {
+            let mut sources = sources.borrow_mut();
+            let Some(Entry::Given { values, kind, before, .. }) = sources.place(number).and_then(|(_, entry)| entry.as_mut()) else {
+                return Some(true);
+            };
+            let Some(there) = values.there() else {
+                return Some(true);
+            };
+            if !there.is_asked() {
+                return None;
+            }
+            let kind = *kind;
+            let reused = before.take();
+            let status = call(|| {
+                // SAFETY: .NET wrote a value of the kind the source was opened for.
+                let given = unsafe { take_into(there.property(), kind, answer.value, reused) };
+                let unused = there.give(given);
+                if is_plain(kind) {
+                    *before = unused;
+                }
+            });
+            let _ = status;
+            Some(false)
+        });
+        if let Some(is_over) = handled {
+            if is_over && kind == OBJECT {
+                // The source ended meanwhile: .NET gets its object back.
+                // SAFETY: as above.
+                drop(ManagedObject::new(unsafe { answer.value.cast::<Form>().read() }));
+            }
+            return;
+        }
     }
     // SAFETY: .NET wrote a value of the kind the source was opened for; a change is told at once without room for it.
     let is_over = unsafe { ferro_avalonia_store_next(number, answer.state, answer.value, std::ptr::null_mut()) } == 1;
@@ -1593,6 +1675,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     if change.is_inherited_value_change() {
         crate::heirs::hears(this, change.property());
     }
+    flush_paused();
     // SAFETY: .NET gave the function and the data; the numbers live through the call.
     unsafe { (calls.value_changed)(data, number, priority as i32, flags, numbers[1..].as_ptr().cast()) };
 }

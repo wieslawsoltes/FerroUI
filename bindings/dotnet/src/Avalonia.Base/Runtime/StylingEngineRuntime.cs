@@ -24,7 +24,7 @@ namespace Avalonia
         }
 
         /// <summary>FerroUI wants the values of a source from now on, the one there is as the answer. Without one a stronger value hides them: nobody follows it until then.</summary>
-        private static void Go(object source, Followed* answer)
+        internal static void Go(object source, Followed* answer)
         {
             var expression = source as BindingExpressionBase;
             if (answer != null) using (new Answer(answer)) { if (expression != null) expression.Start(produceValue: true); else ((IObserved)source).Go(true); }

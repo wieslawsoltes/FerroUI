@@ -1708,7 +1708,7 @@ impl ValueStore {
     #[cfg(feature = "language-binding")]
     pub(crate) fn set_boxed_value(&self, owner: &FerroObject, property: &'static FerroProperty, value: BoxedValue, priority: BindingPriority) -> (Weak<ImmediateValueFrame>, Weak<FixedValueEntry>) {
         let frame = self.get_or_create_immediate_value_frame(owner, property, priority);
-        let entry = Rc::new(FixedValueEntry { property, value });
+        let entry = FixedValueEntry::new_recycled(property, value);
         let entry_weak = Rc::downgrade(&entry);
         if priority > BindingPriority::LocalValue && self.inline_len() > 0 && self.find_inline_index(property.id()).is_some() && !self.has_higher_than_local_frames() {
             // It waits in its frame, and the local value stays in its slot.

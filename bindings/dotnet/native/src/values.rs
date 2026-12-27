@@ -31,7 +31,7 @@ use ferroui_capi::{
 use ferroui_capi_base::{memory, opaque, FerroBasePoint, FerroSlice};
 use ferroui_controls::chrome::IWindowDrawnDecorationsTemplate;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
-use ferroui_controls::{AssignedBinding, Control, PageList, Panel, TickList, WindowIcon};
+use ferroui_controls::{AssignedBinding, Control, PageList, Panel, TickList, WindowIcon, WindowTransparencyLevel, WindowTransparencyLevelCollection};
 use std::any::{Any, TypeId};
 use std::ffi::c_char;
 use std::rc::Rc;
@@ -339,6 +339,19 @@ fn text_value(object: &FerroObject, of: TypeId, text: &str) -> Option<BoxedValue
         boxed(text_trimming_named(text).ok()?)
     } else if of == TypeId::of::<Option<Rc<dyn IPageTransition>>>() {
         boxed(crate::class_parts::page_transition(object, text))
+    } else if of == TypeId::of::<WindowTransparencyLevelCollection>() {
+        let levels = text
+            .split(',')
+            .filter_map(|name| match name.trim() {
+                "None" => Some(WindowTransparencyLevel::none()),
+                "Transparent" => Some(WindowTransparencyLevel::transparent()),
+                "Blur" => Some(WindowTransparencyLevel::blur()),
+                "AcrylicBlur" => Some(WindowTransparencyLevel::acrylic_blur()),
+                "Mica" => Some(WindowTransparencyLevel::mica()),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        boxed(WindowTransparencyLevelCollection::new(levels))
     } else {
         None
     }

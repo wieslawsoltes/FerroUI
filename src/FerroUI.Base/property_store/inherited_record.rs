@@ -191,7 +191,14 @@ impl InheritedRecord {
         self.add_heard(object, self.all() & !self.notifying, &mut heard);
         #[cfg(debug_assertions)]
         assert_eq!(heard, self.heard_by_asking(object, self.all() & !self.notifying), "who hears what {} inherits", object.get_type().name());
-        heard |= self.notifying;
+        let mut notifying = self.notifying;
+        if notifying != 0 {
+            let store = object.values();
+            if store.bloom_mask.get() & self.presence != 0 {
+                each(notifying).filter(|at| store.is_set(self.values[*at].0)).for_each(|at| notifying &= !(1 << at));
+            }
+        }
+        heard |= notifying;
         if heard == 0 {
             return;
         }

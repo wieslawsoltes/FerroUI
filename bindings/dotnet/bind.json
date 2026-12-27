@@ -82,6 +82,7 @@
     "Avalonia.Controls.ContextMenu.Avalonia.Styling.ISetterValue.Initialize(SetterBase)": "=> FerroAbi.Check(FerroAbi.ferro_avalonia_control_initialize_setter(FerroHandle, (setter as global::Avalonia.Styling.Setter)?.Property?.FerroPropertyId ?? 0));",
     "Avalonia.Controls.Control.Avalonia.Styling.ISetterValue.Initialize(SetterBase)": "=> FerroAbi.Check(FerroAbi.ferro_avalonia_control_initialize_setter(FerroHandle, (setter as global::Avalonia.Styling.Setter)?.Property?.FerroPropertyId ?? 0));",
     "Avalonia.Controls.WindowTransparencyLevel.ToString()": "=> _value;",
+    "Avalonia.Controls.TopLevel.ActualTransparencyLevel()": "{ ulong __level; FerroAbi.Check(FerroAbi.ferro_top_level_actual_transparency_level(FerroHandle, &__level)); using var __held = new FerroBound.Temporary(__level, null); byte* __room = stackalloc byte[32]; var __text = new FerroBound.List<byte>(__room, 32); int __status; do __status = FerroAbi.ferro_window_transparency_level_to_string(__level, __text.Room, __text.Size, __text.Count); while (__text.Grow(__status)); FerroAbi.Check(__status); return __text.TakeText() switch { \"Transparent\" => global::Avalonia.Controls.WindowTransparencyLevel.Transparent, \"Blur\" => global::Avalonia.Controls.WindowTransparencyLevel.Blur, \"AcrylicBlur\" => global::Avalonia.Controls.WindowTransparencyLevel.AcrylicBlur, \"Mica\" => global::Avalonia.Controls.WindowTransparencyLevel.Mica, _ => global::Avalonia.Controls.WindowTransparencyLevel.None }; }",
     "Avalonia.Media.DrawingBrush.Avalonia.Media.ISceneBrush.CreateContent()": "{ ulong content; FerroAbi.Check(FerroAbi.ferro_drawing_brush_create_content(FerroHandle, &content)); global::System.GC.KeepAlive(this); return content == 0 ? null : new SceneBrushContent(content) { Brush = this }; }",
     "Avalonia.Media.VisualBrush.Avalonia.Media.ISceneBrush.CreateContent()": "{ ulong content; FerroAbi.Check(FerroAbi.ferro_visual_brush_create_content(FerroHandle, &content)); global::System.GC.KeepAlive(this); return content == 0 ? null : new SceneBrushContent(content) { Brush = this }; }",
     "Avalonia.Media.ISceneBrushContent.Opacity()": "=> Brush.Opacity;",
@@ -617,7 +618,8 @@
     "Avalonia.Animation.Easings.IEasing": "global::Avalonia.Animation.OwnTransitions.WordsOf({0})",
     "Avalonia.Animation.Easings.Easing": "global::Avalonia.Animation.OwnTransitions.WordsOf({0})",
     "Avalonia.Rendering.Composition.Animations.ICompositionAnimationBase": "((global::Avalonia.Rendering.Composition.CompositionObject)FerroBound.NotNull({0})).FerroHandle",
-    "Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextImage": "FerroBound.HandleOf({0})"
+    "Avalonia.Rendering.Composition.ICompositionImportableSharedGpuContextImage": "FerroBound.HandleOf({0})",
+    "Avalonia.Controls.WindowTransparencyLevel": "({0}.ToString() ?? \"None\")"
   },
   "made": {
     "System.Action": "new global::FerroUI.Avalonia.Interop.FerroOwned({0}).Release",
@@ -696,7 +698,10 @@
       "ferro_selecting_items_control_selected_index",
       "ferro_selecting_items_control_set_selected_index",
       "ferro_control_automation_peer_create_peer_for_element",
-      "ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init"
+      "ferro_avalonia_classic_desktop_style_application_lifetime_after_app_init",
+      "ferro_top_level_actual_transparency_level",
+      "ferro_window_transparency_level_to_string",
+      "ferro_avalonia_top_level_handle_transparency_level_changed"
     ],
     "Avalonia.X11": [
       "ferro_avalonia_x_embed_plug_root",
@@ -1179,7 +1184,7 @@
     "Avalonia.Platform.Storage.IStorageProvider": "BclStorageProvider"
   },
   "heard": {
-    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl platform.SetInputRoot(PresentationSource); ClientSize = platform.ClientSize; if (platform is Avalonia.Platform.IWindowBaseImpl { FrameSize: var frame }) FrameSize = frame; FerroClipboards.Own(this); if (InsetsManager is { } insets) insets.SafeAreaChanged += (_, e) => FerroNative.Check(FerroImports.TopLevelSafeAreaChanged(FerroHandle, global::System.Runtime.CompilerServices.Unsafe.BitCast<Thickness, FerroBaseThickness>(e.SafeAreaPadding))); if (InputPane is { } pane) pane.StateChanged += (_, e) => { var (from, to) = (e.StartRect ?? default, e.EndRect); FerroNative.Check(FerroImports.TopLevelInputPaneChanged(FerroHandle, e.NewState == global::Avalonia.Controls.Platform.InputPaneState.Open, e.StartRect is null ? null : (FerroBaseRect*)&from, *(FerroBaseRect*)&to, e.AnimationDuration.Ticks, global::Avalonia.Animation.OwnTransitions.WordsOf(e.Easing as global::Avalonia.Animation.Easings.Easing))); }; var method = platform.TryGetFeature(typeof(global::Avalonia.Input.TextInput.ITextInputMethodImpl)); if (method is not null) global::Avalonia.Input.TextInput.NativeInputMethod.Start(); FerroNative.Check(FerroImports.TopLevelHasPlatform(FerroHandle, InsetsManager is not null, InputPane is not null, method is null ? null : (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::FerroUI.Avalonia.Interop.FerroWeak.For(method))))",
+    "Avalonia.Controls.TopLevel": "Avalonia.Platform.ITopLevelImpl platform.SetInputRoot(PresentationSource); ClientSize = platform.ClientSize; if (platform is Avalonia.Platform.IWindowBaseImpl { FrameSize: var frame }) FrameSize = frame; if (platform.TransparencyLevel.ToString() is { Length: > 0 } __tl) { fixed (byte* __tp = FerroBound.Utf8(__tl, stackalloc byte[32], out long __tn)) FerroAbi.Check(FerroAbi.ferro_avalonia_top_level_handle_transparency_level_changed(FerroHandle, __tp, __tn)); } FerroClipboards.Own(this); if (InsetsManager is { } insets) insets.SafeAreaChanged += (_, e) => FerroNative.Check(FerroImports.TopLevelSafeAreaChanged(FerroHandle, global::System.Runtime.CompilerServices.Unsafe.BitCast<Thickness, FerroBaseThickness>(e.SafeAreaPadding))); if (InputPane is { } pane) pane.StateChanged += (_, e) => { var (from, to) = (e.StartRect ?? default, e.EndRect); FerroNative.Check(FerroImports.TopLevelInputPaneChanged(FerroHandle, e.NewState == global::Avalonia.Controls.Platform.InputPaneState.Open, e.StartRect is null ? null : (FerroBaseRect*)&from, *(FerroBaseRect*)&to, e.AnimationDuration.Ticks, global::Avalonia.Animation.OwnTransitions.WordsOf(e.Easing as global::Avalonia.Animation.Easings.Easing))); }; var method = platform.TryGetFeature(typeof(global::Avalonia.Input.TextInput.ITextInputMethodImpl)); if (method is not null) global::Avalonia.Input.TextInput.NativeInputMethod.Start(); FerroNative.Check(FerroImports.TopLevelHasPlatform(FerroHandle, InsetsManager is not null, InputPane is not null, method is null ? null : (void*)global::System.Runtime.InteropServices.GCHandle.ToIntPtr(global::FerroUI.Avalonia.Interop.FerroWeak.For(method))))",
     "Avalonia.Controls.Window": "Avalonia.Platform.IWindowImpl",
     "Avalonia.Controls.WindowBase": "Avalonia.Platform.IWindowBaseImpl"
   },

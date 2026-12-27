@@ -8,7 +8,7 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1780] = [
+static TABLE: [Bound; 1783] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
@@ -1164,6 +1164,7 @@ static TABLE: [Bound; 1780] = [
     Bound(crate::members_windows::ferro_avalonia_top_level_handle_lost_focus as *const ()),
     Bound(crate::members_windows::ferro_avalonia_top_level_handle_resized as *const ()),
     Bound(crate::members_windows::ferro_avalonia_top_level_handle_scaling_changed as *const ()),
+    Bound(crate::members_windows::ferro_avalonia_top_level_handle_transparency_level_changed as *const ()),
     Bound(crate::members_layout::ferro_avalonia_top_level_layout_manager as *const ()),
     Bound(crate::members_windows::ferro_avalonia_top_level_try_get_platform_handle as *const ()),
     Bound(crate::members_windows::ferro_avalonia_top_level_window_styles_callback as *const ()),
@@ -2690,6 +2691,7 @@ static TABLE: [Bound; 1780] = [
     Bound(ferroui_capi_controls::ferro_toggle_split_button_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_toggle_split_button_toggle as *const ()),
     Bound(ferroui_capi_controls::ferro_tool_tip_automation_peer_new as *const ()),
+    Bound(ferroui_capi_controls::ferro_top_level_actual_transparency_level as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_focus_manager as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_frame_size as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_renderer_diagnostics as *const ()),
@@ -2787,6 +2789,7 @@ static TABLE: [Bound; 1780] = [
     Bound(ferroui_capi_controls::ferro_window_notification_manager_close_all as *const ()),
     Bound(ferroui_capi_controls::ferro_window_owned_windows as *const ()),
     Bound(ferroui_capi_controls::ferro_window_set_window_state as *const ()),
+    Bound(ferroui_capi_controls::ferro_window_transparency_level_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_window_window_state as *const ()),
 ];
 
@@ -3473,9 +3476,9 @@ mod absent {
 }
 
 /// A number for the names of the functions in their order: a function at another place gives another one.
-const ORDER: u64 = 16893391579386461347;
+const ORDER: u64 = 7907122536606178020;
 /// A number for what they take.
-const TAKES: u64 = 5219723677612831642;
+const TAKES: u64 = 16475953104490937242;
 /// A number for what .NET reads and writes in shared memory and calls beside the table: what the bridge wrote for both sides, and `shared.rs` as it is compiled here, which .NET has in C#.
 const SHARED: u64 = crate::managed_calls::LAYOUT ^ number_of(include_str!("shared.rs"));
 /// The number the assemblies of .NET were generated with, too: it differs when the functions, their order, what they take, or the shared memory do.
