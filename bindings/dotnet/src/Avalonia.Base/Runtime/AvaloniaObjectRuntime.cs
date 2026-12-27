@@ -330,8 +330,8 @@ namespace Avalonia
             if (property.IsElement) OnElementWritten();
         }
 
-        /// <summary>Whether a property whose objects FerroUI has itself shows an equal one: that is no change, and no update of a data context begins.</summary>
-        private bool IsEqual<T>(StyledProperty<T> property, T value) => property.Place.OwnKind >= 8 && EqualityComparer<T>.Default.Equals(GetValue(property), value);
+        /// <summary>Whether a property whose objects FerroUI has itself shows an equal one, or one with a property of FerroUI beside it none already: that is no change, and no update of a data context begins.</summary>
+        private bool IsEqual<T>(StyledProperty<T> property, T value) => (property.Place.OwnKind >= 8 || value is null && property.NeedsSync) && EqualityComparer<T>.Default.Equals(GetValue(property), value);
 
         /// <summary>Writes a value in its form. What is the same for all types of values is apart from the generic members: a program has it once.</summary>
         private void WriteForm(AvaloniaProperty property, ulong* room, int how, ulong* told)

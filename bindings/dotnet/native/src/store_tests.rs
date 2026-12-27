@@ -663,6 +663,13 @@ pub(crate) fn what_a_theme_changes_is_told_once() {
     assert!(is_there(), "taken away");
     keep(None);
     assert!(told().is_empty() && !is_there());
+    // Nor does it where none was there first.
+    give(&element, &line, own.as_property(), None);
+    keep(Some(red));
+    clear(&element, &line);
+    assert!(is_there(), "taken away after it");
+    keep(None);
+    assert!(told().is_empty() && !is_there());
 
     let text = place_of("Avalonia.Controls.Documents.TextElement", "Foreground", 1 | 8 | 32, 92);
     let own = TextElement::foreground_property();

@@ -3706,7 +3706,7 @@ fn record_deferred_clear(current: &dyn EffectiveValueDyn, changed_value_entry: b
 }
 
 #[cfg(test)]
-thread_local! {
+crate::ferro_thread_local! {
     /// How often an object that ended had something to look for, in its places or beside them.
     pub(crate) static LOOKED_FOR: Cell<usize> = const { Cell::new(0) };
 }

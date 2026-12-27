@@ -191,7 +191,9 @@ mod tests {
     #[cfg(feature = "language-binding")]
     #[test]
     fn another_language_is_asked_for_the_culture_when_something_formats_and_not_for_the_locale() {
-        thread_local!(static ASKED: std::cell::Cell<i32> = const { std::cell::Cell::new(0) });
+        crate::ferro_thread_local! {
+            static ASKED: std::cell::Cell<i32> = const { std::cell::Cell::new(0) };
+        }
         let _restore = restore();
         CultureInfo::set_current_formatting(CultureInfo::get_culture_info("en-GB"));
         // The culture is another one the second time.

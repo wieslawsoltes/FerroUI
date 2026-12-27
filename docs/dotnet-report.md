@@ -540,20 +540,20 @@ Handwritten C# went from 44,566 to 43,975 lines: 12,528 lines were removed and 1
 
 ### 14.3 Upstream Tests
 
-State of 26 December 2026. The tests of the official packages, version 12.2.1, are compiled from their own sources and run on FerroUI.
+State of 27 December 2026. The tests of the official packages, version 12.2.1, are compiled from their own sources and run on FerroUI.
 
 | Suite | Tests | Passed | Skipped | Failed |
 |---|---:|---:|---:|---:|
 | Headless | 87 | 86 | 1 | 0 |
 | Themes and extras | 57 | 53 | 0 | 4 |
-| Base | 2,039 | 1,941 | 8 | 90 |
-| Markup | 695 | 673 | 1 | 21 |
-| Controls | 3,957 | 3,826 | 1 | 130 |
-| **Total** | **6,835** | **6,579 (96.3%)** | **11** | **245** |
+| Base | 2,039 | 1,943 | 8 | 88 |
+| Markup | 695 | 676 | 1 | 18 |
+| Controls | 3,957 | 3,833 | 1 | 123 |
+| **Total** | **6,835** | **6,591 (96.4%)** | **11** | **233** |
 
-That is macOS. Two days before, 4,871 tests ran, 4,855 passed and 14 failed: a file was left out as a whole where one of its tests uses what is not public. Now that one test is left out, so 1,964 more run, of which 1,724
+That is macOS. On 24 December 4,871 tests ran, 4,855 passed and 14 failed: a file was left out as a whole where one of its tests uses what is not public. Now that one test is left out, so 1,964 more run, of which 1,736
 pass. Each test that fails has its reason in `bindings/dotnet/tests/UpstreamAvalonia/reasons.json`, and `scripts/dotnet_official_failures.py` fails for one without a reason, and for a reason nothing fails for. Most of them
-look at the calls a platform of the test gets (63 names), drive animations with a clock of their own (29) or find the host of a popup by a member that is not public (16). On Linux the larger suites have not run.
+look at the calls a platform of the test gets (71 failures), drive animations with a clock of their own (62) or find the host of a popup by a member that is not public (16). On Linux the same tests fail but one (232): `ThemeVariantTests.TopLevel_ActualThemeVariant_Is_Inherited_By_Children` passes there.
 
 **What is not run.** A test that uses a class of the original which is not public, and which FerroUI has in Rust, does not compile: its layout manager, value store, compositor, or the parts of its controls. FerroUI has those
 tests in Rust, beside the code they check. `scripts/dotnet_left_out.py` finds what compiles by now, and `left-out.json` beside a suite has the parts of files.
@@ -564,7 +564,7 @@ tests in Rust, beside the code they check. `scripts/dotnet_left_out.py` finds wh
 - A timer of FerroUI that an earlier test left, as that of the text search of a list, was counted by a test that looks for one timer. They end with their test now, as the dispatcher of the original does.
 - For the element around a window the tests got the window. They get that element now.
 
-The own tests (`FerroUI.Avalonia.Tests`) are 140. `FerroUI.Avalonia.DesktopTest` opens a window on a desktop, because headless tests run the jobs themselves and cannot show that nobody else does.
+The own tests (`FerroUI.Avalonia.Tests`) are 173. `FerroUI.Avalonia.DesktopTest` opens a window on a desktop, because headless tests run the jobs themselves and cannot show that nobody else does.
 
 Two comparisons with the official packages cover what unit tests do not (20 December 2026). A gallery of 54 controls and 57 scenes of a large drawing application, built unchanged against both, are rendered and compared. 53 of the 54 controls have no difference, and the last has 0.10% of its pixels (a rotated text). In 56 of the 57 scenes at most 0.4% of the pixels differ, and in the last, 1.2%, the official rendering shows a ruler that is out of date.
 
