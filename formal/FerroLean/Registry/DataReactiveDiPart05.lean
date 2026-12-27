@@ -73,7 +73,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.IncludePart02.capi_platform_header_win32_contract" "CApi/Platform" "src/FerroUI.CApi.Platform/include/ferroui_win32.h" "L1-L40" "ferroui_win32.h platform/backend area header contract.",
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.IncludePart02.capi_platform_header_winui_contract" "CApi/Platform" "src/FerroUI.CApi.Platform/include/ferroui_winui.h" "L1-L40" "ferroui_winui.h platform/backend area header contract.",
   LawEntry.mk "FerroLean.Src.FerroUICApiPlatform.IncludePart02.capi_platform_header_x11_contract" "CApi/Platform" "src/FerroUI.CApi.Platform/include/ferroui_x11.h" "L1-L40" "ferroui_x11.h platform/backend area header contract.",
-  LawEntry.mk "FerroLean.Src.FerroUICApiApp.Root.capi_app_platform_areas_pay_for_use" "CApi/App" "src/FerroUI.CApi.App/lib.rs" "L104-L175" "FerroUI.CApi.App gates all 64 platform/backend areas behind opt-in features with +0 B when none are selected."
+  LawEntry.mk "FerroLean.Src.FerroUICApiApp.Root.capi_app_platform_areas_pay_for_use" "CApi/App" "src/FerroUI.CApi.App/lib.rs" "L104-L175" "FerroUI.CApi.App gates all 64 platform/backend areas behind opt-in features with +0 B when none are selected.",
+  LawEntry.mk "FerroLean.Src.FerroUICApiBase.Root.capi_base_pixel_region_handle_non_null_contract" "CApi/Base" "src/FerroUI.CApi.Base/region.rs" "L1-L160" "Area-gated PixelRegion C ABI rejects null handles and clamps copied rect counts to min(available, capacity)."
 ]
 
 end FerroLean.Registry.DataReactiveDiPart05

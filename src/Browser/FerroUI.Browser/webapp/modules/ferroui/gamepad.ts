@@ -171,8 +171,11 @@ export class GamepadPoller {
         gamepads: ReadonlyArray<GamepadLike | null | undefined>,
         deadzone = 0.12
     ): GamepadAnalogSnapshot[] {
-        const dz = Math.max(0, Math.min(0.95, deadzone));
+        const dz = Number.isFinite(deadzone) ? Math.max(0, Math.min(0.95, deadzone)) : 0.12;
         const applyDeadzone = (value: number): number => {
+            if (!Number.isFinite(value)) {
+                return 0;
+            }
             const clamped = Math.max(-1, Math.min(1, value));
             const abs = Math.abs(clamped);
             if (abs <= dz) {
@@ -180,7 +183,8 @@ export class GamepadPoller {
             }
             return Math.sign(clamped) * ((abs - dz) / (1 - dz));
         };
-        const clampTrigger = (value: number): number => Math.max(0, Math.min(1, value));
+        const clampTrigger = (value: number): number =>
+            Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
         const snapshots: GamepadAnalogSnapshot[] = [];
 
         for (const pad of gamepads) {

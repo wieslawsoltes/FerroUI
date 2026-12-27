@@ -52,6 +52,7 @@ mod markup_types;
 mod matrix;
 mod pixel_point;
 mod pixel_rect;
+mod pixel_region;
 mod pixel_size;
 mod pixel_vector;
 mod point;
@@ -107,6 +108,9 @@ pub use i_support_initialize::{ISupportInitialize, InitializationError};
 pub use matrix::{Matrix, MatrixDecomposed};
 pub use pixel_point::PixelPoint;
 pub use pixel_rect::PixelRect;
+pub use pixel_region::{
+    PixelRegion, PixelRegionBand, PixelRegionBands, PixelRegionLtrbRects, PixelRegionOp, PixelRegionRects,
+};
 pub use pixel_size::PixelSize;
 pub use pixel_vector::PixelVector;
 pub use point::Point;

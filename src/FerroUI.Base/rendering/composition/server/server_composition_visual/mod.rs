@@ -176,18 +176,18 @@ pub struct ServerCompositionVisual {
     // Transform that accounts for offset, RenderTransform and other
     // properties of _this_ visual that is used to transform to parent's
     // coordinate space. Updated by RecomputeOwnProperties pass
-    own_transform: Cell<Option<Matrix>>,
+    pub(crate) own_transform: Cell<Option<Matrix>>,
     // The bounds of this visual's own content, excluding children.
     // Coordinate space: local. Updated by RecomputeOwnProperties pass
-    own_content_bounds: Cell<Option<LtrbRect>>,
+    pub(crate) own_content_bounds: Cell<Option<LtrbRect>>,
     // The bounds of this visual and its subtree. Coordinate space: local.
     // Updated by: PreSubgraph, PostSubraph (recursive)
     sub_tree_bounds: Cell<Option<LtrbRect>>,
     // The bounds of this visual and its subtree. Coordinate space: parent.
     // Updated by: PostSubgraph
-    transformed_sub_tree_bounds: Cell<Option<LtrbRect>>,
+    pub(crate) transformed_sub_tree_bounds: Cell<Option<LtrbRect>>,
     // Visual's own clip area. Coordinate space: local
-    own_clip_rect: Cell<Option<LtrbRect>>,
+    pub(crate) own_clip_rect: Cell<Option<LtrbRect>>,
     needs_to_add_extra_dirty_rect_to_dirty_region: Cell<bool>,
     extra_dirty_rect: Cell<LtrbRect>,
     combined_transform_matrix: Cell<Matrix>,
@@ -226,6 +226,11 @@ impl ServerCompositionVisual {
         readback: Arc<VisualReadback>,
         content: Box<dyn IServerVisualContent>,
     ) -> Rc<ServerCompositionVisual> {
+        if content.as_any().is::<super::ServerSpriteVisual>()
+            || content.as_any().is::<super::ServerCompositionSolidColorVisual>()
+        {
+            compositor.note_opaque_occluder_visual();
+        }
         Rc::new_cyclic(|this: &Weak<ServerCompositionVisual>| {
             let owner: Weak<dyn IAnimatedServerObject> = this.clone();
             ServerCompositionVisual {

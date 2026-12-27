@@ -5,6 +5,10 @@ use ferroui_android::{interop::java::*, FerroActivity, FerroAndroidApplication};
 use ferroui_media::{frames::*, MediaError};
 #[cfg(feature = "controls")]
 pub use ferroui_media_android::NativeGlTextureImporter;
+pub use ferroui_media_android::{
+    AndroidHardwareBufferFrameDescriptor, ANDROID_HARDWARE_BUFFER_HANDLE_TYPE,
+    ANDROID_SYNC_FD_HANDLE_TYPE,
+};
 use ferroui_media_android::{
     poll_native, text, AndroidFrameStream, AndroidSurfaceSource, NativeGlFrameProducer,
 };
