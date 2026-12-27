@@ -1197,9 +1197,42 @@ impl<'a> InheritedChange<'a> {
 
     /// Tells an object that it inherits the new value, if somebody hears that there, as the engine does on its own way down.
     pub fn tell(&self, object: &FerroObject) {
-        if self.property.notifying().is_some() || object.hears_inherited(self.property) {
+        if object.hears_inherited(self.property) {
             object.raise_inherited_property_changed(self.property, self.old_value, self.new_value, BindingPriority::Inherited);
         }
+    }
+
+    /// Who hears the change on the objects of the class of `object`, but for the binding. It holds until something is run, which may listen to the property.
+    pub fn others_in_class_of(&self, object: &FerroObject) -> OthersInClass {
+        let Some(questions) = self.property.changed().questions_to(object.get_type(), self.property) else { return OthersInClass { hears: Heard::Yes, follows: false } };
+        let is_follows = |question: &Question| std::ptr::fn_addr_eq(*question, Animatable::FOLLOWS);
+        let is_binding = |question: &Question| HOOKS.with(Cell::get).is_some_and(|hooks| std::ptr::fn_addr_eq(*question, hooks.hears_inherited));
+        let follows = questions.iter().flatten().any(is_follows);
+        let mut asked = questions.into_iter().flatten().filter(|question| !is_follows(question) && !is_binding(question));
+        let hears = match (asked.next(), asked.next()) {
+            (None, _) => Heard::No,
+            (Some(question), None) => Heard::One(question),
+            _ => Heard::Asked,
+        };
+        OthersInClass { hears, follows }
+    }
+
+    /// As [`tell`](Self::tell) for an object of the class `others` is for, where the binding itself has nothing to hear of the change now. Gives whether something was run.
+    #[inline]
+    pub fn tell_others(&self, object: &FerroObject, others: OthersInClass) -> bool {
+        let property = self.property;
+        let hears = match others.hears {
+            Heard::No => false,
+            Heard::Yes => true,
+            Heard::One(question) => question(object, property),
+            Heard::Asked => object.hears_inherited(property),
+        };
+        // SAFETY: the question is one to the class, whose objects have an `Animatable` at offset zero.
+        let is_heard = hears || object.is_listened_to(property) || others.follows && unsafe { crate::cast_this::<FerroObject, Animatable>(object) }.starts_transition(property);
+        if is_heard {
+            object.raise_inherited_property_changed(property, self.old_value, self.new_value, BindingPriority::Inherited);
+        }
+        is_heard
     }
 
     /// The changes that are told until this is dropped come from the holder ([`told_from`]).
@@ -1207,6 +1240,24 @@ impl<'a> InheritedChange<'a> {
     pub fn below(&self) -> impl Drop {
         Below::of(self.holder)
     }
+}
+
+/// Who beside the binding hears an [`InheritedChange`] on the objects of one class: asked once for those of the class that come one after the other, as the cells of a row do.
+#[derive(Clone, Copy)]
+pub struct OthersInClass {
+    hears: Heard,
+    /// It may start a transition of the object.
+    follows: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Heard {
+    No,
+    Yes,
+    /// Where this says so of the object.
+    One(Question),
+    /// The object is asked all there is to ask.
+    Asked,
 }
 
 type TakesInherited = fn(&InheritedChange<'_>) -> bool;

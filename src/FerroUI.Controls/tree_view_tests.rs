@@ -2158,7 +2158,9 @@ fn collapse_event_should_be_raised_when_collapsing_tree_view_item() {
 
 // --- what a tree says of its selection --------------------------------------
 
-thread_local! { static COMPARED: Cell<usize> = const { Cell::new(0) }; }
+ferroui_base::ferro_thread_local! {
+    static COMPARED: Cell<usize> = const { Cell::new(0) };
+}
 
 /// An item that counts how often it is compared.
 #[derive(Clone, Debug)]

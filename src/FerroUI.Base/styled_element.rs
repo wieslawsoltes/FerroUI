@@ -175,6 +175,10 @@ ferro_class! {
         fn on_detached_from_logical_tree(this, e: &LogicalTreeAttachmentEventArgs);
         /// Called when the data context changes.
         fn on_data_context_changed(this);
+        /// Whether [`on_data_context_changed`](Self::on_data_context_changed) has anything to do: an element inherits another data context without being told
+        /// where it has not. A class that overrides that member is always told, unless it says so here as well.
+        fn hears_data_context(this) -> bool,
+            follows on_data_context_changed else StyledElement::may_hear_data_context;
         /// Called when the data context begins updating.
         fn on_data_context_begin_update(this);
         /// Called when the data context finishes updating.
@@ -358,6 +362,10 @@ impl StyledElementImpl for StyledElement {
         }
     }
 
+    fn hears_data_context(this: &Self) -> bool {
+        this.rare.get().is_some_and(|events| !events.data_context_changed.is_empty())
+    }
+
     fn on_data_context_begin_update(_this: &Self) {}
 
     fn on_data_context_end_update(_this: &Self) {}
@@ -439,7 +447,12 @@ crate::ferro_properties! { impl StyledElement, also [
                 "DataContext",
                 StyledPropertyOptions::new(None).inherits(true).notifying(Self::data_context_notifying),
             );
-            property.changed().add_class_handler::<StyledElement>(|x, _| x.on_data_context_changed()).detach();
+            let hears = |object: &FerroObject, _: &'static FerroProperty| {
+                // SAFETY: the condition is only asked for objects of the class the handler is for
+                // (`add_class_handler_where`), which have a `StyledElement` at offset zero.
+                unsafe { crate::cast_this::<FerroObject, StyledElement>(object) }.hears_data_context()
+            };
+            property.changed().add_class_handler_where::<StyledElement>(hears, |x, _| x.on_data_context_changed()).detach();
             property
         }
     );
@@ -1669,6 +1682,11 @@ impl StyledElement {
     #[inline]
     pub(crate) fn may_hear_resources(&self) -> bool {
         self.hears_resources() || !self.tells_only_children_of_resources()
+    }
+
+    /// The answer of a class with an [`on_data_context_changed`](Self::on_data_context_changed) of its own, unless it has another one.
+    fn may_hear_data_context(_this: &StyledElement) -> bool {
+        true
     }
 
     /// The answer of a class with a [`notify_child_resources_changed`](Self::notify_child_resources_changed) of its own, unless it has another one.

@@ -15,12 +15,12 @@ use crate::managed_object::{Form, ManagedObject};
 use crate::managed_styles::are_equal;
 use crate::records::{record_of, Record};
 use crate::shown::{self, giver, shown, tell_from_to, Shown};
-use crate::store::{deliver, hearing, number_of, waits, FERRO_AVALONIA_TOLD};
+use crate::store::{self, deliver, number_of, waits, FERRO_AVALONIA_TOLD};
 use ferroui_base::controls::element_answers_version;
 use ferroui_base::data::BindingPriority;
-use ferroui_base::language_binding::{all_inheritance_children, has_inheritance_children, is_told_from, is_updating_data_context, notify_data_context, take_inherited, told_from, InheritedChange};
+use ferroui_base::language_binding::{all_inheritance_children, has_inheritance_children, is_told_from, is_updating_data_context, notify_data_context, take_inherited, told_from, InheritedChange, OthersInClass};
 use ferroui_base::property_store::inherited_version;
-use ferroui_base::{FerroObject, FerroProperty, Ref, StyledElement, StyledProperty};
+use ferroui_base::{FerroObject, FerroProperty, Ref, StyledElement, StyledProperty, TypeInfo};
 use ferroui_capi::{FerroStatus, FERRO_OK};
 use ferroui_controls::primitives::{RangeBase, SelectingItemsControl};
 use std::cell::{Cell, RefCell};
@@ -337,9 +337,9 @@ fn way_down(write: &Write, own: Option<&InheritedChange<'_>>, gone: Option<Reach
     // SAFETY: .NET holds the object through the write.
     let from = unsafe { &*write.from };
     let net = changed.as_ref().map(|(old, new)| InheritedChange::new(from, write.net.as_property(), old, new));
-    let down = Down { net: write.net, own: write.own, changes: [net.as_ref(), own], is_data, has_begun: !write.begun.borrow().is_empty() };
+    let down = Down { net: write.net, own: write.own, changes: [net.as_ref(), own], is_data, has_begun: !write.begun.borrow().is_empty(), place: write.place };
     let _below = net.as_ref().or(own).map(InheritedChange::below);
-    down.gather(from, Reaches { net: true, own: true }, &mut reached);
+    down.gather(from, Reaches { net: true, own: true }, &mut reached, &mut None);
     // The update of one that is elsewhere now ends too.
     for (_, object) in updates {
         if !reached.updates.iter().any(|(_, known)| std::ptr::eq(&**known, &*object)) {
@@ -470,10 +470,48 @@ struct Down<'a> {
     is_data: bool,
     /// Updates of objects below have begun in this write already.
     has_begun: bool,
+    /// The number of the last change of a place in the trees before the write.
+    place: u64,
+}
+
+/// What the objects of a class have in common on the way down, asked once for those that come one after the other, as the cells of a row do. It holds until something is run.
+#[derive(Clone, Copy)]
+struct OfClass {
+    class: *const TypeInfo,
+    /// The number of the class in .NET, none for the objects .NET has no object for.
+    number: Option<u32>,
+    /// A control of FerroUI that waits for the end of the update.
+    waits: bool,
+    /// Nobody in .NET hears .NET's property, but where somebody listens to the object.
+    is_unheard: bool,
+    /// Who in FerroUI hears each of the two changes: `None` where an object has to be asked for all, as .NET hears it now from one that moved meanwhile.
+    others: Option<[Option<OthersInClass>; 2]>,
 }
 
 impl Down<'_> {
-    fn gather(&self, at: &FerroObject, above: Reaches, reached: &mut Reached) {
+    /// The record of an object, and what is `known` of its class then.
+    #[inline]
+    fn class_of(&self, object: &FerroObject, known: &mut Option<OfClass>) -> (Option<&'static Record>, OfClass) {
+        let record = record_of(object);
+        let (class, number): (*const TypeInfo, _) = (object.get_type(), record.map(Record::class));
+        match known {
+            Some(known) if std::ptr::eq(known.class, class) && known.number == number => (record, *known),
+            _ => (record, *known.insert(self.ask_class_of(object, number))),
+        }
+    }
+
+    #[inline(never)]
+    fn ask_class_of(&self, object: &FerroObject, number: Option<u32>) -> OfClass {
+        OfClass {
+            class: object.get_type(),
+            number,
+            waits: waits_for_end(object),
+            is_unheard: number.is_none_or(|number| store::is_unheard_in(number, self.net.as_property())),
+            others: (self.place == place()).then(|| self.changes.map(|change| change.map(|change| change.others_in_class_of(object)))),
+        }
+    }
+
+    fn gather(&self, at: &FerroObject, above: Reaches, reached: &mut Reached, known: &mut Option<OfClass>) {
         all_inheritance_children(at, |child| {
             let here = Reaches { net: above.net && !child.is_set(self.net.as_property()), own: above.own && !child.is_set(self.own) };
             let is_listed = here.net && here.own;
@@ -482,35 +520,52 @@ impl Down<'_> {
             if !is_listed && changes.iter().all(Option::is_none) {
                 return true;
             }
+            let (mut record, mut class) = self.class_of(child, known);
             // An update that has begun for the first of the two is the one for both. Who has one of the two from somebody else shows that, and is in no update.
             let is_in_data = self.is_data && is_listed;
             let update_of_own = changes[1].filter(|_| is_in_data && changes[0].is_none());
             if let Some(change) = update_of_own {
                 notify_data_context(child, change.property(), true);
+                *known = None;
             }
             // The update of all below began with that of the object. Where it did not, or was ended by a handler, it begins when the turn of each comes. FerroUI hears of it now.
-            let has_updates = is_in_data && has_updates(child);
+            let has_updates = is_in_data && (class.waits || record.is_some_and(|record| record.hooks() & HOOK_DATA_CONTEXT != 0));
             if has_updates && changes[0].is_some() && !self.is_updating(child) {
-                match waits_for_end(child) {
-                    true => notify_data_context(child, self.net.as_property(), true),
+                match class.waits {
+                    true => {
+                        notify_data_context(child, self.net.as_property(), true);
+                        *known = None;
+                    }
                     false => reached.is_apart = true,
                 }
             }
-            for change in changes.into_iter().flatten() {
-                change.tell(child);
-            }
-            let count = reached.objects.len();
-            if is_listed {
-                let (_, _, is_unheard) = hearing(child, self.net.as_property());
-                if let Some(record) = record_of(child).filter(|_| !is_unheard) {
-                    reached.objects.push(child.clone());
-                    reached.records.push(record);
+            for (at, change) in changes.into_iter().enumerate() {
+                let Some(change) = change else { continue };
+                if known.is_none() {
+                    (record, class) = self.class_of(child, known);
+                }
+                match class.others.and_then(|others| others[at]) {
+                    Some(others) if !change.tell_others(child, others) => {}
+                    Some(_) => *known = None,
+                    None => {
+                        change.tell(child);
+                        *known = None;
+                    }
                 }
             }
-            let is_told = reached.objects.len() != count;
-            self.gather(child, here, reached);
+            if known.is_none() {
+                (record, class) = self.class_of(child, known);
+            }
+            let heard = record.filter(|record| is_listed && (!class.is_unheard || record.is_heard(self.net.as_property().id())));
+            if let Some(record) = heard {
+                reached.objects.push(child.clone());
+                reached.records.push(record);
+            }
+            let is_told = heard.is_some();
+            self.gather(child, here, reached, known);
             if let Some(change) = update_of_own {
                 notify_data_context(child, change.property(), false);
+                *known = None;
             }
             // That of one that is told, and hears nothing of its update, ends when all have been told.
             if is_in_data && (has_updates || !is_told) && (changes[0].is_some() || self.has_begun) && self.is_updating(child) {

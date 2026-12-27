@@ -679,7 +679,7 @@ impl Place {
 pub(crate) type Question = fn(&FerroObject, &'static FerroProperty) -> bool;
 
 /// The questions kept for a class: more than these are answered with yes.
-type Questions = [Option<Question>; 3];
+pub(crate) type Questions = [Option<Question>; 3];
 
 /// What is known of who hears a change of an inherited property (FerroUI deviation,
 /// desktop-performance.md section 9.101). The answers are for a class; they are made when a
@@ -1011,12 +1011,18 @@ impl PropertyChangedObservable {
     /// has to be asked it.
     #[cfg(feature = "language-binding")]
     pub(crate) fn may_hear_inherited(&self, class: &'static TypeInfo, property: &'static FerroProperty, asks: impl Fn(Question) -> bool) -> bool {
-        let Some(hearing) = &self.hearing else { return true };
+        self.questions_to(class, property).is_none_or(|questions| questions.into_iter().flatten().any(asks))
+    }
+
+    /// The questions to an object of `class` that say whether it hears such a change, one of which is enough; `None` where it hears it in any case.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn questions_to(&self, class: &'static TypeInfo, property: &'static FerroProperty) -> Option<Questions> {
+        let hearing = self.hearing.as_ref()?;
         match hearing.of_class(class, property) {
-            Heard::Yes => true,
-            Heard::No => false,
-            Heard::One(question) => asks(question),
-            Heard::While(questions) => hearing.asked.borrow()[usize::from(questions)].iter().flatten().any(|question| asks(*question)),
+            Heard::Yes => None,
+            Heard::No => Some(Questions::default()),
+            Heard::One(question) => Some([Some(question), None, None]),
+            Heard::While(questions) => Some(hearing.asked.borrow()[usize::from(questions)]),
         }
     }
 

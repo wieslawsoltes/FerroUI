@@ -1359,6 +1359,11 @@ pub(crate) fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Opt
     })
 }
 
+/// What [`hearing`] says of all objects of a class .NET has told, but for those somebody listens to.
+pub(crate) fn is_unheard_in(class: u32, property: &FerroProperty) -> bool {
+    KNOWN.with(|known| known.borrow().get(property.id() as usize).is_none_or(|known| class != 0 && known.answers.is_some_and(|answers| answers.is_unheard_by(class))))
+}
+
 /// Whether .NET has to be told that an object inherits another value: where it hears it, and where the property of FerroUI beside the one of .NET
 /// does not get its value the same way. A question for every object below the one that has the value: it reads, and calls nobody.
 pub(crate) fn hears_inherited(this: &FerroObject, property: &'static FerroProperty) -> bool {

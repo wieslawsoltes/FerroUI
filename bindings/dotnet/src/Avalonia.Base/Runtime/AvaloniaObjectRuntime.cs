@@ -338,10 +338,10 @@ namespace Avalonia
             => Answered(property, FerroImports.SlotWrite(There, property.Slot.Address, property.Slot.Kind, room, how, told), told);
 
         /// <summary>FerroUI gave a property another value, whatever made it do so.</summary>
-        internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven, bool areOthers = false)
+        internal void ValueChanged<T>(StyledProperty<T> property, T old, T value, BindingPriority priority, bool isEffective, bool isGiven, AvaloniaPropertyChangedEventArgs<T>? told = null)
         {
             // FerroUI tells objects apart, .NET what they are: an equal one is no change.
-            if (StyledProperty<T>.HasObjects && !areOthers && EqualityComparer<T>.Default.Equals(old, value)) return;
+            if (StyledProperty<T>.HasObjects && told is null && EqualityComparer<T>.Default.Equals(old, value)) return;
             if (isEffective && IsForHearers(property, StyledProperty<T>.HasObjects && !isGiven))
             {
                 TellHearers(property, old, value, priority);
@@ -358,7 +358,7 @@ namespace Avalonia
                 ElementValueChanged(old, value);
                 if (!IsHeard(property)) return;
             }
-            RaisePropertyChanged(property, old, value, priority, isEffective);
+            RaisePropertyChanged(property, old, value, priority, isEffective, told);
         }
 
         /// <summary>Whether a change is for those alone who hear this property. FerroUI itself may hear the value, as for a binding between two elements: in .NET nobody does.

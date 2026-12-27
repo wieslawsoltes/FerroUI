@@ -436,7 +436,7 @@ impl InheritedChange<'_> {
         if let Some(notifying) = self.notifying {
             notifying(owner, true);
         }
-        if self.notifying.is_some() || owner.hears_inherited(self.property) {
+        if owner.hears_inherited(self.property) {
             owner.raise_inherited_property_changed(self.property, self.old_value, self.new_value, BindingPriority::Inherited);
         }
         owner.for_each_inheritance_child(|child| self.reaches(child));
@@ -3198,7 +3198,7 @@ impl ValueStore {
             notifying(owner, true);
         }
 
-        if notifying.is_some() || owner.hears_inherited(property) {
+        if owner.hears_inherited(property) {
             let raiser = old_value.or(new_value).expect("one of the values is set");
             raiser.raise_inherited_value_changed(property, owner, old_value, new_value);
         }

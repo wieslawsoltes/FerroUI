@@ -40,8 +40,9 @@ pub struct TreeView {
 #[derive(Default)]
 pub(crate) struct ReportedSelection {
     items: Vec<Option<BoxedValue>>,
-    /// How many items the list had after the last change that was noted.
+    /// How many items the list had after the last change that was noted, and the least it had since the selection was reported.
     count: usize,
+    least: usize,
     /// How many items at the start of the list, and at its end, are the ones that were reported.
     same_at_start: usize,
     same_at_end: usize,
@@ -58,8 +59,10 @@ impl ReportedSelection {
         };
         // A list that somebody changed while it told the change before says what is where only at the end.
         let is_next = self.count + came == count + went;
-        self.count = count;
-        let (start, end) = usize::try_from(at).ok().filter(|_| is_next).and_then(|at| Some((at, count.checked_sub(at + came)?))).unwrap_or_default();
+        (self.count, self.least) = (count, self.least.min(count));
+        // One that leaves the count as it is may be told after one that did not, which was made while it was told: it had one of the counts noted here.
+        let had = if came == went { self.least } else { count };
+        let (start, end) = usize::try_from(at).ok().filter(|_| is_next).and_then(|at| Some((at, had.checked_sub(at + came)?))).unwrap_or_default();
         self.same_at_start = self.same_at_start.min(start);
         self.same_at_end = self.same_at_end.min(end);
     }
@@ -108,7 +111,8 @@ impl ReportedSelection {
     pub(crate) fn report(&mut self, selected: &[Option<BoxedValue>]) -> Vec<Option<BoxedValue>> {
         let (were, are) = self.changed(selected.len());
         let gone = self.items.splice(were, selected[are].iter().cloned()).collect();
-        (self.count, self.same_at_start, self.same_at_end) = (selected.len(), selected.len(), selected.len());
+        let count = selected.len();
+        (self.count, self.least, self.same_at_start, self.same_at_end) = (count, count, count, count);
         gone
     }
 }
