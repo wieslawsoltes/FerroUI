@@ -12,13 +12,14 @@ use crate::templates::{
     ITreeDataTemplate,
 };
 use crate::mouse_test_helper::MouseTestHelper;
+use crate::tree_view::ReportedSelection;
 use crate::test_support::{boxed_str, test_scope, NullHitTester, TestRoot, TestScope};
 use crate::{
     items_equal, Border, Button, Canvas, Control, ControlImpl, IGlobalDataTemplates, ItemsControl,
     ItemsControlImpl, ItemsSource, Panel, SelectionMode, StackPanel, TextBlock, TreeView, TreeViewImpl, TreeViewItem,
     TreeViewItemImpl,
 };
-use ferroui_base::collections::FerroList;
+use ferroui_base::collections::{FerroList, NotifyCollectionChangedEventArgs};
 use ferroui_base::controls::NameScope;
 use ferroui_base::data::core::{Maybe, Value};
 use ferroui_base::data::model::{Event, INotifyPropertyChanged, Model};
@@ -2153,4 +2154,126 @@ fn collapse_event_should_be_raised_when_collapsing_tree_view_item() {
     container.set_is_expanded(false);
     assert!(raised.get());
     assert!(*source.borrow() == Some(container.upcast()));
+}
+
+// --- what a tree says of its selection --------------------------------------
+
+thread_local! { static COMPARED: Cell<usize> = const { Cell::new(0) }; }
+
+/// An item that counts how often it is compared.
+#[derive(Clone, Debug)]
+struct Compared(usize);
+
+impl PartialEq for Compared {
+    fn eq(&self, other: &Self) -> bool {
+        COMPARED.set(COMPARED.get() + 1);
+        self.0 == other.0
+    }
+}
+
+/// The selection, and what is noted of its changes: after somebody else who hears of each first, with `then`.
+fn noted_selection(then: impl Fn(&FerroList<Option<BoxedValue>>) + 'static) -> (Rc<FerroList<Option<BoxedValue>>>, Rc<RefCell<ReportedSelection>>) {
+    let (list, reported) = (Rc::new(FerroList::<Option<BoxedValue>>::new()), Rc::new(RefCell::new(ReportedSelection::default())));
+    let first = Rc::downgrade(&list);
+    list.add_collection_changed(Rc::new(move |_: &NotifyCollectionChangedEventArgs<'_, Option<BoxedValue>>| then(&first.upgrade().unwrap())));
+    let (noted, of) = (reported.clone(), Rc::downgrade(&list));
+    list.add_collection_changed(Rc::new(move |e: &NotifyCollectionChangedEventArgs<'_, Option<BoxedValue>>| {
+        noted.borrow_mut().note(&e.into(), of.upgrade().unwrap().count());
+    }));
+    (list, reported)
+}
+
+#[test]
+fn what_changed_in_a_selection_is_what_a_comparison_of_all_of_it_finds() {
+    let times = std::env::var("FERROUI_TEST_SEEDS").map_or(1, |times| times.parse::<u64>().expect("a number"));
+    let (mut changed, mut within) = (0, 0);
+    for seed in 1..=600 * times {
+        let dice = Rc::new(Cell::new(seed));
+        let below = {
+            let dice = dice.clone();
+            move |count: usize| {
+                dice.set(dice.get().wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407));
+                (dice.get() >> 33) as usize % count
+            }
+        };
+        // An item may be there twice, and one may be none.
+        let item = {
+            let below = below.clone();
+            move || Some(below(12)).filter(|&item| item > 0).map(|item| Rc::new(item) as BoxedValue)
+        };
+        let change = {
+            let (below, item) = (below.clone(), item.clone());
+            move |list: &FerroList<Option<BoxedValue>>| {
+                let count = list.count();
+                match below(9) {
+                    0..=2 => list.add(item()),
+                    3 => list.insert(below(count + 1), item()),
+                    4 => list.insert_range(below(count + 1), (0..below(4)).map(|_| item())),
+                    5 if count > 0 => list.set(below(count), item()),
+                    6 if count > 0 => {
+                        let at = below(count);
+                        list.remove_range(at, 1 + below(count - at));
+                    }
+                    7 if count > 0 => list.move_item(below(count), below(count)),
+                    8 if below(4) == 0 => list.clear(),
+                    _ => {}
+                }
+            }
+        };
+        // Now and then somebody changes the list while it tells a change, and that is noted before the first one.
+        let (again, inside) = (change.clone(), Cell::new(false));
+        let nested = Rc::new(Cell::new(0));
+        let count = nested.clone();
+        let others = below.clone();
+        let (list, reported) = noted_selection(move |list| {
+            if !inside.get() && others(5) == 0 {
+                inside.set(true);
+                again(list);
+                inside.set(false);
+                count.set(count.get() + 1);
+            }
+        });
+        let mut before: Vec<Option<BoxedValue>> = Vec::new();
+        for step in 0..40 {
+            change(&list);
+            if below(3) == 0 {
+                continue;
+            }
+            let now = list.to_vec();
+            let without = |some: &[Option<BoxedValue>], others: &[Option<BoxedValue>]| -> Vec<Option<BoxedValue>> {
+                some.iter().filter(|item| item.is_some() && !others.iter().any(|other| items_equal(other, item))).cloned().collect()
+            };
+            let expected = (without(&before, &now), without(&now, &before));
+            let found = reported.borrow().delta(&now);
+            let is_same = |one: &[Option<BoxedValue>], other: &[Option<BoxedValue>]| one.len() == other.len() && one.iter().zip(other).all(|(one, other)| items_equal(one, other));
+            assert!(is_same(&found.0, &expected.0) && is_same(&found.1, &expected.1), "seed {seed}, step {step}");
+            changed += found.0.len() + found.1.len();
+            // What is not in it any more is given back, and nothing of it was reported otherwise.
+            reported.borrow_mut().report(&now);
+            assert!(reported.borrow().delta(&now) == (Vec::new(), Vec::new()));
+            before = now;
+        }
+        within += nested.get();
+    }
+    assert!(changed > 10_000 && within > 1_000, "{changed} changes, {within} of them within another one");
+}
+
+#[test]
+fn one_item_more_is_found_without_a_comparison_of_all_others() {
+    let (list, reported) = noted_selection(|_| {});
+    let item = |number| Some(Rc::new(Compared(number)) as BoxedValue);
+    for number in 0..1_000 {
+        list.add(item(number));
+        reported.borrow_mut().report(&list.snapshot());
+    }
+    assert_eq!(COMPARED.take(), 0, "each was reported when it came");
+    list.add(item(1_000));
+    let (removed, added) = reported.borrow().delta(&list.snapshot());
+    assert!(removed.is_empty() && added.len() == 1);
+    assert_eq!(COMPARED.take(), 1_000, "the new one with those that were reported");
+    list.remove_at(500);
+    let (removed, added) = reported.borrow().delta(&list.snapshot());
+    assert_eq!((removed.len(), added.len()), (1, 1));
+    let compared = COMPARED.take();
+    assert!(compared <= 2_010, "the one that went and the one that came, with the others once each: {compared}");
 }
