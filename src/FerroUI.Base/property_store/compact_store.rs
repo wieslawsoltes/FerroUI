@@ -862,9 +862,18 @@ fn notify_shared_value_changed<S: StyledValue>(
     if let Some(notifying) = notifying {
         notifying(owner, true);
     }
-    with_values(property, Some(old_value), new_value, |old, new| {
-        owner.raise_property_changed_values(property, old, new, priority, true);
-    });
+    if owner.is_change_unheard(property) {
+        #[cfg(feature = "language-binding")]
+        if property.inherits() {
+            crate::property_store::inherited_value_changes();
+        }
+        crate::perf_count!(PropertyChangesRaised);
+        crate::perf_count!(PropertyChangesEffective);
+    } else {
+        with_values(property, Some(old_value), new_value, |old, new| {
+            owner.raise_property_changed_values(property, old, new, priority, true);
+        });
+    }
     if property.inherits() {
         // Re-read current value in case a handler mutated it synchronously.
         let current = owner.values().read_stored_value_for_notify::<S>(property, new_value);

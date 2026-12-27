@@ -793,9 +793,27 @@ impl StyleState {
         if self.presence & presence(id) == 0 {
             return None;
         }
-        let (_, winner) = self.winners.iter().find(|(known, _)| *known == id)?;
-        // SAFETY: it is a part of a rule or of a found resource that the set of the state holds for as long as it lives, and who has the state holds the set.
-        Some(unsafe { winner.as_ref() })
+        let winners = &self.winners;
+        debug_assert!(!winners.is_empty());
+        let mut at = winners.as_ptr();
+        // SAFETY: `presence` only has bits set for entries in `winners`, so `winners` is non-empty.
+        let first = unsafe { &*at };
+        if first.0 == id {
+            // SAFETY: it is a part of a rule or of a found resource that the set of the state holds for as long as it lives, and who has the state holds the set.
+            return Some(unsafe { first.1.as_ref() });
+        }
+        let end = unsafe { at.add(winners.len()) };
+        at = unsafe { at.add(1) };
+        while at != end {
+            // SAFETY: `at < end`.
+            let entry = unsafe { &*at };
+            if entry.0 == id {
+                // SAFETY: as above.
+                return Some(unsafe { entry.1.as_ref() });
+            }
+            at = unsafe { at.add(1) };
+        }
+        None
     }
 
     /// What gives each property the state has a value for.

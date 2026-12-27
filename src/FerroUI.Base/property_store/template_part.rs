@@ -72,7 +72,10 @@ pub(super) struct TemplatePart {
 }
 
 /// For so many items the list knows whether a rule stands over them. It is written out where one comes over a later one.
-const COVERS: usize = u32::BITS as usize;
+/// Bit 31 of `covered` is reserved for [`COVERED_INDIRECT`].
+const COVERS: usize = (u32::BITS - 1) as usize;
+/// Flag in bit 31 of `TemplatePart::covered`: at least one stored `BoxedValue` has `any_value_held().is_some()` (e.g. `EnumMemberValue`).
+const COVERED_INDIRECT: u32 = 1 << 31;
 
 /// What the list has for a property.
 pub(super) struct GivenByTemplate {
@@ -98,6 +101,13 @@ struct Link {
 
 /// The part of an element, with its values.
 pub(super) struct PartBox(NonNull<TemplatePart>, PhantomData<(TemplatePart, BoxedValue)>);
+
+/// Result of [`Part::direct_value_of`].
+pub(super) enum DirectTemplate<'a, T> {
+    Found(&'a T),
+    Miss,
+    Indirect,
+}
 
 /// A part that is read where it is.
 #[derive(Clone, Copy)]
@@ -137,6 +147,13 @@ impl<'a> Part<'a> {
         unsafe { (*self.0.as_ptr()).shape.peek() }.expect("a part has a list")
     }
 
+    #[inline(always)]
+    unsafe fn shape_unchecked(self) -> &'a TemplateShape {
+        debug_assert!(unsafe { (*self.0.as_ptr()).shape.peek() }.is_some());
+        // SAFETY: every `TemplatePart` stored in `SideCell` has its `shape` initialized in `PartBox::of`.
+        unsafe { (*self.0.as_ptr()).shape.peek().unwrap_unchecked() }
+    }
+
     fn item(self, at: usize) -> Option<ShapeItem> {
         (at < self.len()).then(|| self.shape().item(at))
     }
@@ -145,6 +162,12 @@ impl<'a> Part<'a> {
     #[inline]
     fn is_covered(self, at: usize) -> bool {
         at < COVERS && self.covered.get() >> at & 1 != 0
+    }
+
+    #[inline]
+    fn value_at(self, at: usize) -> Option<&'a BoxedValue> {
+        // SAFETY: `at < self.len()`, and a value is written by code of the store alone, which whoever reads a part does not reach.
+        unsafe { (*self.0.as_ptr().byte_add(VALUES).cast::<ValueCell>().add(at)).peek() }
     }
 
     /// The value of a property, where it is and is what the property has: one that a rule stands over is not.
@@ -157,8 +180,92 @@ impl<'a> Part<'a> {
         if self.is_covered(at) {
             return None;
         }
-        // SAFETY: a value is written by code of the store alone, which whoever reads a part does not reach.
-        unsafe { self.values()[at].peek() }
+        self.value_at(at)
+    }
+
+    /// Where the value of the value type is for `id`, avoiding virtual dispatch when every stored value is direct.
+    #[inline(always)]
+    fn data_of_id(self, id: u32) -> Option<*const ()> {
+        if self.presence.get() & bloom_bit(id) == 0 {
+            return None;
+        }
+        let count = self.len();
+        if count == 0 {
+            return None;
+        }
+        // SAFETY: `count > 0`, a read does not call `TemplateShape::after`, and `count <= shape.longest()`.
+        let at = unsafe { self.shape_unchecked().place_of_unchecked(count, id) }?;
+        let flags = self.covered.get();
+        if flags != 0 && at < COVERS && (flags >> at) & 1 != 0 {
+            return None;
+        }
+        let value = self.value_at(at)?;
+        if flags & COVERED_INDIRECT == 0 {
+            Some(Rc::as_ptr(value).cast::<()>())
+        } else {
+            Some(data_of(value))
+        }
+    }
+
+    /// Direct typed lookup for `id` when every stored value in this part is a direct `Rc<T>` (no `any_value_held` indirection).
+    /// Returns `DirectTemplate::Found(&T)`, `DirectTemplate::Miss` (absent or covered), or `DirectTemplate::Indirect` (caller falls back).
+    #[inline(always)]
+    pub(super) unsafe fn direct_value_of<T: 'static>(self, id: u32) -> DirectTemplate<'a, T> {
+        debug_assert!(self.len() > 0);
+        // SAFETY: every live `TemplatePart` has `count >= 1` and its shape initialized in `PartBox::of`.
+        let shape = unsafe { self.shape_unchecked() };
+        if unsafe { shape.first_id_unchecked() } == id {
+            let flags = self.covered.get();
+            if flags != 0 {
+                if flags & 1 != 0 {
+                    return DirectTemplate::Miss;
+                }
+                if flags & COVERED_INDIRECT != 0 {
+                    return DirectTemplate::Indirect;
+                }
+            }
+            let Some(boxed) = self.value_at(0) else {
+                return DirectTemplate::Miss;
+            };
+            // SAFETY: `flags & COVERED_INDIRECT == 0` guarantees `any_value_held().is_none()` for every stored box, and `fits` verified
+            // the value's concrete type matches the property's value type `T`.
+            let value = unsafe { rc_concrete_ref::<T, dyn crate::AnyValue>(boxed) };
+            debug_assert_eq!(std::ptr::from_ref(value).cast::<()>(), data_of(boxed));
+            return DirectTemplate::Found(value);
+        }
+        if self.presence.get() & bloom_bit(id) == 0 {
+            return DirectTemplate::Miss;
+        }
+        let count = self.len();
+        if count <= 1 {
+            return DirectTemplate::Miss;
+        }
+        let Some(at) = (unsafe { shape.place_after_first_unchecked(count, id) }) else {
+            return DirectTemplate::Miss;
+        };
+        let flags = self.covered.get();
+        if flags != 0 {
+            if at < COVERS && (flags >> at) & 1 != 0 {
+                return DirectTemplate::Miss;
+            }
+            if flags & COVERED_INDIRECT != 0 {
+                return DirectTemplate::Indirect;
+            }
+        }
+        let Some(boxed) = self.value_at(at) else {
+            return DirectTemplate::Miss;
+        };
+        // SAFETY: as above.
+        let value = unsafe { rc_concrete_ref::<T, dyn crate::AnyValue>(boxed) };
+        debug_assert_eq!(std::ptr::from_ref(value).cast::<()>(), data_of(boxed));
+        DirectTemplate::Found(value)
+    }
+
+    /// The `StyleState` stored inside a lone `TemplatePart`, if any.
+    #[inline(always)]
+    pub(super) unsafe fn style_ref(self) -> Option<&'a StyleState> {
+        // SAFETY: caller ensures the state is not replaced during the borrow.
+        unsafe { (*self.0.as_ptr()).style.peek() }.map(|state| &**state)
     }
 }
 
@@ -325,8 +432,9 @@ impl ValueStore {
 
     /// Where the value of a property from the template is.
     #[inline]
-    fn template_data(&self, id: u32) -> Option<*const ()> {
-        self.with_template(|part| part.value_of(id).map(data_of)).flatten()
+    pub(super) fn template_data(&self, id: u32) -> Option<*const ()> {
+        // SAFETY: the part is taken out by code of the store alone, which `data_of_id` does not reach.
+        unsafe { self.rare.template() }?.data_of_id(id)
     }
 
     /// The value of a property from the template.
@@ -592,10 +700,14 @@ impl ValueStore {
     }
 
     fn put_template_value(&self, index: usize, property: &FerroProperty, value: &BoxedValue) {
+        let is_indirect = (**value).any_value_held().is_some();
         let old = self.with_template(|part| {
             let bit = bloom_bit(property.id());
             part.presence.set(part.presence.get() | bit);
             self.bloom_mask.set(self.bloom_mask.get() | bit);
+            if is_indirect {
+                part.covered.set(part.covered.get() | COVERED_INDIRECT);
+            }
             part.values()[index].replace(Some(value.clone()))
         });
         drop(old);

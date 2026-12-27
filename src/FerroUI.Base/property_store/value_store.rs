@@ -370,6 +370,22 @@ fn slot_is_borrowed() -> ! {
     panic!("cannot mutate a property while it is borrowed via with_value")
 }
 
+/// Borrows the concrete `T` inside an `Rc<D>` without reading `T`'s alignment from `D`'s vtable.
+///
+/// # Safety
+/// The allocation held by `rc` must have been constructed as `Rc<T>`.
+#[inline(always)]
+pub(super) unsafe fn rc_concrete_ref<T: 'static, D: ?Sized>(rc: &Rc<D>) -> &T {
+    const {
+        assert!(std::mem::size_of::<Rc<u8>>() == std::mem::size_of::<usize>());
+        assert!(std::mem::size_of::<Rc<dyn Any>>() == 2 * std::mem::size_of::<usize>());
+    }
+    // SAFETY: `Rc<T>` wraps `NonNull<RcInner<T>>` (1 word) and `Rc<dyn Trait>` wraps a fat pointer
+    // whose first word is the same `NonNull<RcInner<T>>` (verified at compile time for fat pointers
+    // in `ferro_property::Parts` and by unit tests for `Rc`). Borrowing as `&Rc<T>` does not clone or drop.
+    unsafe { &**std::ptr::from_ref(rc).cast::<Rc<T>>() }
+}
+
 /// Whether a stored value can be cloned where it is, with no lock and without holding the object it is of: the clone runs no code of a program, or the
 /// bytes are copied first.
 #[inline(always)]
@@ -648,21 +664,90 @@ impl ValueStore {
         if !self.has_rare_values() {
             return None;
         }
+        // SAFETY: the flag is set by who writes the first effective value into the rare part, which stays until the object goes.
+        let rare = unsafe { self.rare.get().unwrap_unchecked() };
+        self.read_effective_in::<S>(rare, id)
+    }
+
+    #[inline(always)]
+    fn read_effective_in<S: StyledValue>(&self, rare: &ValueStoreRareExt, id: u32) -> Option<S> {
         if !is_cloned_in_place::<S>() {
-            // What it reads is held as long as the clone is made.
-            // SAFETY: the flag is set by who writes the first effective value into the rare part, which stays until the object goes.
-            let rare = unsafe { self.rare.get().unwrap_unchecked() };
-            return Self::value_in(&rare.effective_values.borrow(), id).map(|value| cast_effective_value::<S>(&**value).value());
+            return Self::read_effective_held::<S>(rare, id);
         }
-        // SAFETY: there are effective values, and nobody is in the middle of a change of one: who changes it runs no code of others until that is done.
-        let value = unsafe { cast_effective_value::<S>(&**Self::value_in(self.values_there(), id)?).lent() };
-        if std::mem::needs_drop::<S>() {
+        debug_assert!(rare.effective_values.try_borrow().is_ok());
+        // SAFETY: nobody is in the middle of mutating `effective_values` during a typed read.
+        let values = unsafe { &*rare.effective_values.as_ptr() };
+        let len = values.len();
+        if len == 0 {
+            return None;
+        }
+        let ptr = values.as_ptr();
+        // SAFETY: `len > 0`.
+        let first = unsafe { &*ptr };
+        let eff_ref = if first.0 >= id {
+            if first.0 != id {
+                return None;
+            }
+            &first.1
+        } else if len == 1 {
+            return None;
+        } else {
+            // SAFETY: `len >= 2`.
+            let last = unsafe { &*ptr.add(len - 1) };
+            if last.0 <= id {
+                if last.0 != id {
+                    return None;
+                }
+                &last.1
+            } else {
+                'search: {
+                    let mut at = ptr;
+                    if len > 12 {
+                        if len > 28 {
+                            let index = values.binary_search_by_key(&id, |(known, _)| *known).ok()?;
+                            // SAFETY: `binary_search_by_key` returns an index within bounds.
+                            break 'search &unsafe { values.get_unchecked(index) }.1;
+                        }
+                        // SAFETY: `12 < len <= 28`, so `mid` lies strictly inside `(ptr, ptr.add(len - 1))`.
+                        let mid = unsafe { ptr.add(len >> 1) };
+                        if unsafe { (*mid).0 } < id {
+                            at = mid;
+                        }
+                    }
+                    // SAFETY: `first.0 < id < last.0`, so advancing from `at` reaches an element `>= id` before `ptr.add(len - 1)`.
+                    unsafe {
+                        loop {
+                            at = at.add(1);
+                            if (*at).0 >= id {
+                                break;
+                            }
+                        }
+                        let found = &*at;
+                        if found.0 != id {
+                            return None;
+                        }
+                        &found.1
+                    }
+                }
+            }
+        };
+        debug_assert!((&**eff_ref as &dyn Any).is::<EffectiveValue<S>>());
+        // SAFETY: every `EffectiveValueRef` for a `StyledProperty<T>` was constructed as `Rc<EffectiveValue<T::Storage>>`.
+        let value = unsafe { rc_concrete_ref::<EffectiveValue<S>, dyn EffectiveValueDyn>(eff_ref).lent() };
+        if S::CLONE_RUNS_NO_PROGRAM_CODE.is_stated() || std::mem::needs_drop::<S>() {
             return Some(value.clone());
         }
         // SAFETY: a type with nothing to release can be there twice.
         let copy = unsafe { std::ptr::from_ref(value).cast::<MaybeUninit<S>>().read() };
         // SAFETY: the bytes are those of a value.
         Some(unsafe { copy.assume_init_ref() }.clone())
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn read_effective_held<S: StyledValue>(rare: &ValueStoreRareExt, id: u32) -> Option<S> {
+        // What it reads is held as long as the clone is made.
+        Self::value_in(&rare.effective_values.borrow(), id).map(|value| cast_effective_value::<S>(&**value).value())
     }
 
     /// The effective values of a store that has some, for a look that runs no code of others.
@@ -2024,23 +2109,83 @@ impl ValueStore {
         property.get_default_value_for(owner)
     }
 
+    /// Clones a value of `T` in place when [`is_cloned_in_place::<T>`] holds (zero re-entrancy / hold overhead).
+    #[inline(always)]
+    unsafe fn clone_given_in_place<T: StyledValue>(place: *const T) -> T {
+        debug_assert!(is_cloned_in_place::<T>());
+        if T::CLONE_RUNS_NO_PROGRAM_CODE.is_stated() {
+            // SAFETY: caller guarantees a valid `T` at `place`.
+            unsafe { (*place).clone() }
+        } else {
+            // SAFETY: `!needs_drop::<T>()`; copy bytes first before calling `Clone`.
+            unsafe { place.cast::<MaybeUninit<T>>().read().assume_init_ref().clone() }
+        }
+    }
+
     /// The value of a property without a slot, for which the object may have another one: its effective value, which is where all that has more than one
-    /// source is, or that of the state its styles give it. What is left is a function of its own, so that this one saves no registers for it. It is
-    /// compiled once for each storage type, and once more for each value type that has it with others: a style gives a value of the value type.
+    /// source is, or that of a template or the state its styles give it. What is left is a function of its own, so that this one saves no registers for it.
+    /// It is compiled once for each storage type, and once more for each value type that has it with others: a template or a style gives a value of the value type.
     #[inline(never)]
     fn get_given_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StoredProperty<T::Storage>) -> T {
-        let prop = property.as_property();
-        if let Some(stored) = self.read_effective::<T::Storage>(prop.id()) {
-            // SAFETY: an effective value has what `StyledProperty<T>` stored.
-            return unsafe { T::from_storage_trusted(stored) };
-        }
-        if !self.flag(template_part::FLAG_TEMPLATE_PART | style_part::FLAG_STYLE_GOING) {
-            // A state has none for a property that inherits its value.
-            if let Some(winner) = self.style_now().and_then(|state| state.winner(prop.id())) {
-                #[cfg(test)]
-                template_part::count_asked();
-                // SAFETY: what a style gives a property is of the value type of the property, and in the box of the winner.
-                return unsafe { clone_in_place(winner.data().cast::<T>(), || winner.value.clone()) };
+        let word = self.rare.raw_word();
+        if !word.is_null() {
+            let id = property.as_property().id();
+            let addr = word.addr();
+            if addr & side_cell::IS_STATE != 0 {
+                if is_cloned_in_place::<T>() && !self.flag(style_part::FLAG_STYLE_GOING) {
+                    // SAFETY: `IS_STATE` marks a non-null `StyleState` pointer owned by `SideCell`.
+                    let state = unsafe { &*(word.map_addr(|a| a & !side_cell::IS_STATE) as *const crate::styling::engine::StyleState) };
+                    if let Some(winner) = state.winner(id) {
+                        #[cfg(test)]
+                        template_part::count_asked();
+                        // SAFETY: what a style gives a property is of the value type of the property.
+                        return unsafe { Self::clone_given_in_place(winner.data().cast::<T>()) };
+                    }
+                }
+            } else if addr & side_cell::IS_TEMPLATE != 0 {
+                if is_cloned_in_place::<T>() && !self.flag(style_part::FLAG_STYLE_GOING) {
+                    // SAFETY: `IS_TEMPLATE` marks a non-null `TemplatePart` pointer owned by `SideCell`.
+                    let part = unsafe {
+                        template_part::Part::new(std::ptr::NonNull::new_unchecked(
+                            word.map_addr(|a| a & !side_cell::MARKS) as *mut template_part::TemplatePart,
+                        ))
+                    };
+                    match unsafe { part.direct_value_of::<T>(id) } {
+                        template_part::DirectTemplate::Found(value) => {
+                            #[cfg(test)]
+                            template_part::count_asked();
+                            return unsafe { Self::clone_given_in_place(value) };
+                        }
+                        template_part::DirectTemplate::Indirect => {
+                            return self.get_value_from_elsewhere(owner, property);
+                        }
+                        template_part::DirectTemplate::Miss => {}
+                    }
+                    if let Some(winner) = unsafe { part.style_ref() }.and_then(|s| s.winner(id)) {
+                        #[cfg(test)]
+                        template_part::count_asked();
+                        // SAFETY: what a style gives a property is of the value type of the property.
+                        return unsafe { Self::clone_given_in_place(winner.data().cast::<T>()) };
+                    }
+                }
+            } else {
+                // SAFETY: non-null with low tag bits clear is the owned `Box<ValueStoreRareExt>`.
+                let rare = unsafe { &*(word as *const ValueStoreRareExt) };
+                if let Some(stored) = self.read_effective_in::<T::Storage>(rare, id) {
+                    // SAFETY: an effective value has what `StyledProperty<T>` stored.
+                    return unsafe { T::from_storage_trusted(stored) };
+                }
+                if is_cloned_in_place::<T>()
+                    && !self.flag(style_part::FLAG_STYLE_GOING)
+                    && !self.flag(template_part::FLAG_TEMPLATE_PART)
+                {
+                    if let Some(winner) = unsafe { rare.style.peek() }.and_then(|s| s.winner(id)) {
+                        #[cfg(test)]
+                        template_part::count_asked();
+                        // SAFETY: what a style gives a property is of the value type of the property.
+                        return unsafe { Self::clone_given_in_place(winner.data().cast::<T>()) };
+                    }
+                }
             }
         }
         self.get_value_from_elsewhere(owner, property)
@@ -3548,7 +3693,7 @@ impl ValueStore {
         if *last <= id {
             return (*last == id).then_some(value);
         }
-        let (found, value) = if values.len() <= 16 {
+        let (found, value) = if values.len() <= 20 {
             let mut at = values.as_ptr();
             // SAFETY: the last one has a higher number, so the walk ends there at the latest.
             unsafe {
@@ -3558,7 +3703,9 @@ impl ValueStore {
                 &*at
             }
         } else {
-            values.get(values.partition_point(|(known, _)| *known < id))?
+            let index = values.binary_search_by_key(&id, |(known, _)| *known).ok()?;
+            // SAFETY: `binary_search_by_key` returns an index within bounds.
+            return Some(&unsafe { values.get_unchecked(index) }.1);
         };
         (*found == id).then_some(value)
     }

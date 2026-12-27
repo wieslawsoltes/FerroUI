@@ -398,12 +398,24 @@ impl Upcast<FerroObject> for FerroObject {
     }
 }
 
+// Named functions so subclasses across crates inherit the exact same function pointers
+// in `FerroObjectVTable` (rather than distinct closure instantiations per crate).
+fn base_on_property_changed_core(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
+    <FerroObject as FerroObjectImpl>::on_property_changed_core(this, change);
+}
+
+fn base_on_property_changed(_this: &FerroObject, _change: &FerroPropertyChangedEventArgs<'_>) {}
+
 // SAFETY: the root class has no base; its table is the root table.
 unsafe impl ObjectType for FerroObject {
     type Parent = FerroObject;
     type VTable = FerroObjectVTable;
 
-    const CLASS_VTABLE: FerroObjectVTable = <FerroObject as Subclassable<FerroObject>>::VTABLE;
+    const CLASS_VTABLE: FerroObjectVTable = FerroObjectVTable {
+        on_property_changed_core: base_on_property_changed_core,
+        on_property_changed: base_on_property_changed,
+        ..<FerroObject as Subclassable<FerroObject>>::VTABLE
+    };
 
     const IDENTITY: &'static TypeIdentity = &FERRO_OBJECT_IDENTITY;
     const KIND: u16 = crate::type_kinds::FERRO_OBJECT;
@@ -1811,6 +1823,28 @@ impl FerroObject {
     /// released).
     pub fn property_changed_subscriber_count(&self) -> usize {
         self.property_changed.len()
+    }
+
+    /// Whether nobody observes an effective-value change of `property` on this object:
+    /// the class uses the base no-op `on_property_changed_core`/`on_property_changed`,
+    /// the property has no observers or selector tests, no instance listener hears `property`,
+    /// and no language-binding hook needs to run.
+    #[inline]
+    pub(crate) fn is_change_unheard(&self, property: &'static FerroProperty) -> bool {
+        let vt = self.vt();
+        if !std::ptr::fn_addr_eq(vt.on_property_changed_core, base_on_property_changed_core as fn(&FerroObject, &FerroPropertyChangedEventArgs<'_>))
+            || !std::ptr::fn_addr_eq(vt.on_property_changed, base_on_property_changed as fn(&FerroObject, &FerroPropertyChangedEventArgs<'_>))
+            || property.is_tested()
+            || property.changed().has_observers()
+            || self.property_changed.may_hear(property.id())
+        {
+            return false;
+        }
+        #[cfg(feature = "language-binding")]
+        if self.record_number() != 0 || crate::language_binding::is_there() {
+            return false;
+        }
+        true
     }
 
     /// Raises a property changed notification.

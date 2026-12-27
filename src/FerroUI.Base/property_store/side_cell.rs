@@ -11,9 +11,9 @@ use std::cell::Cell;
 use std::marker::PhantomData;
 use std::ptr::NonNull;
 
-const IS_STATE: usize = 1;
-const IS_TEMPLATE: usize = 2;
-const MARKS: usize = IS_STATE | IS_TEMPLATE;
+pub(super) const IS_STATE: usize = 1;
+pub(super) const IS_TEMPLATE: usize = 2;
+pub(super) const MARKS: usize = IS_STATE | IS_TEMPLATE;
 const _: () = assert!(
     std::mem::align_of::<StyleState>() > MARKS
         && std::mem::align_of::<ValueStoreRareExt>() > MARKS
@@ -30,6 +30,11 @@ pub(super) struct SideCell {
 impl SideCell {
     pub const fn new() -> Self {
         Self { word: Cell::new(std::ptr::null_mut()), owns: PhantomData }
+    }
+
+    #[inline(always)]
+    pub(super) fn raw_word(&self) -> *mut u8 {
+        self.word.get()
     }
 
     #[inline(always)]
