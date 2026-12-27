@@ -3,7 +3,7 @@
   "generated_by": "scripts/generate_ferroui_crate_catalog.py",
   "crate_count": 197,
   "total_public_types": 13158,
-  "total_public_functions": 75753,
+  "total_public_functions": 75754,
   "categories": {
     "build-and-macros": 5,
     "controls": 1,
@@ -8539,9 +8539,9 @@
         "text-quality-example"
       ],
       "rs_files": 53,
-      "source_lines": 41262,
+      "source_lines": 41304,
       "public_type_count": 42,
-      "public_fn_count": 156,
+      "public_fn_count": 157,
       "sample_types": [
         "DirectOpenTypeTextShaper",
         "DirectOtStats",
@@ -12373,5 +12373,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "fcc804f032086b72"
+  "catalog_fingerprint": "1f208beda43427e2"
 }
