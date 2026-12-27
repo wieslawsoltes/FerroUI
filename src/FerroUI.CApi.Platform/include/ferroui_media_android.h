@@ -22,6 +22,18 @@
 extern "C" {
 #endif
 
+// External image handle type for zero-copy Android `AHardwareBuffer` imports (#1759, #2487). Any thread.
+//
+// Calls `ferroui_media_android::ANDROID_HARDWARE_BUFFER_HANDLE_TYPE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_media_android_android_hardware_buffer_handle_type(char* buffer, int64_t capacity, int64_t* length);
+
+// External semaphore handle type for Android kernel `sync_file` FD acquire/release (#1759, #2487). Any thread.
+//
+// Calls `ferroui_media_android::ANDROID_SYNC_FD_HANDLE_TYPE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_media_android_android_sync_fd_handle_type(char* buffer, int64_t capacity, int64_t* length);
+
 // Calls `ferroui_media_android::native_error`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_media_android_native_error(const char* message, int64_t message_length, FerroHandle* out);
@@ -29,6 +41,18 @@ FerroStatus ferro_media_android_native_error(const char* message, int64_t messag
 // Calls `ferroui_media_android::live_surface_sources`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_media_android_live_surface_sources(uint32_t* out);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferFrameDescriptor::image_handle_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_frame_descriptor_image_handle_type(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferFrameDescriptor::semaphore_handle_type`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_frame_descriptor_semaphore_handle_type(FerroHandle this, char* buffer, int64_t capacity, int64_t* length);
+
+// Calls `ferroui_media_android::AndroidHardwareBufferFrameDescriptor::is_valid_zero_copy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_frame_descriptor_is_valid_zero_copy(FerroHandle this, bool* out);
 
 // Calls `ferroui_media_android::AndroidFrameStream::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

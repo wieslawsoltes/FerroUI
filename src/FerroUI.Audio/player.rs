@@ -4,7 +4,7 @@
 use ferroui_base::input::InputElement;
 use ferroui_base::interactivity::{Interactive, RoutingStrategies};
 use ferroui_base::reactive::{Disposable, IDisposable};
-use ferroui_base::Visual;
+use ferroui_base::{Point, Visual};
 use ferroui_controls::{Button, TopLevel};
 use serde::{Deserialize, Serialize};
 use std::rc::Rc;
@@ -303,14 +303,17 @@ impl ElementSoundPlayer {
     /// Disposing the returned [`IDisposable`] removes all routed-event handlers cleanly.
     pub fn attach_to_top_level(&self, top_level: &TopLevel) -> Rc<dyn IDisposable> {
         let interactive: &Interactive = top_level;
-        let top_ref = top_level.to_ref();
+        let top_weak = top_level.to_ref().downgrade();
 
         let p_focus = self.clone();
-        let top_focus = top_ref.clone();
+        let top_focus = top_weak.clone();
         let focus_token = interactive.add_handler_with(
             InputElement::got_focus_event(),
             move |_sender, args| {
-                let origin = origin_for_source(args.source().as_ref(), &top_focus);
+                let origin = top_focus
+                    .upgrade()
+                    .map(|top| origin_for_source(args.source().as_ref(), &top))
+                    .unwrap_or(SpatialSoundOrigin::CENTER);
                 let _ = p_focus.play_at(ElementSoundKind::Focus, origin, None);
             },
             RoutingStrategies::DIRECT | RoutingStrategies::BUBBLE,
@@ -318,11 +321,14 @@ impl ElementSoundPlayer {
         );
 
         let p_click = self.clone();
-        let top_click = top_ref.clone();
+        let top_click = top_weak.clone();
         let click_token = interactive.add_handler_with(
             Button::click_event(),
             move |_sender, args| {
-                let origin = origin_for_source(args.source().as_ref(), &top_click);
+                let origin = top_click
+                    .upgrade()
+                    .map(|top| origin_for_source(args.source().as_ref(), &top))
+                    .unwrap_or(SpatialSoundOrigin::CENTER);
                 let _ = p_click.play_at(ElementSoundKind::Invoke, origin, None);
             },
             RoutingStrategies::DIRECT | RoutingStrategies::BUBBLE,
@@ -339,12 +345,14 @@ impl ElementSoundPlayer {
             true,
         );
 
-        let top_cleanup = top_ref;
+        let top_cleanup = top_weak;
         Disposable::create(move || {
-            let i: &Interactive = &top_cleanup;
-            i.remove_handler(InputElement::got_focus_event(), focus_token);
-            i.remove_handler(Button::click_event(), click_token);
-            i.remove_handler(TopLevel::back_requested_event(), back_token);
+            if let Some(top) = top_cleanup.upgrade() {
+                let i: &Interactive = &top;
+                i.remove_handler(InputElement::got_focus_event(), focus_token);
+                i.remove_handler(Button::click_event(), click_token);
+                i.remove_handler(TopLevel::back_requested_event(), back_token);
+            }
         })
     }
 }
@@ -361,14 +369,27 @@ fn origin_for_source(
         return SpatialSoundOrigin::CENTER;
     };
     let bounds = visual.bounds();
-    SpatialSoundOrigin::from_bounds(
-        bounds.x,
-        bounds.y,
-        bounds.width,
-        bounds.height,
-        viewport.width,
-        viewport.height,
-    )
+    let top_visual: &Visual = top_level;
+    let local_center = Point::new(bounds.width * 0.5, bounds.height * 0.5);
+    if let Some(window_center) = visual.translate_point(local_center, top_visual) {
+        SpatialSoundOrigin::from_bounds(
+            window_center.x,
+            window_center.y,
+            0.0,
+            0.0,
+            viewport.width,
+            viewport.height,
+        )
+    } else {
+        SpatialSoundOrigin::from_bounds(
+            bounds.x,
+            bounds.y,
+            bounds.width,
+            bounds.height,
+            viewport.width,
+            viewport.height,
+        )
+    }
 }
 
 #[cfg(test)]

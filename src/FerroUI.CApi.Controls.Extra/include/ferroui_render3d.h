@@ -12,6 +12,18 @@
 #include "ferroui.h"
 #include "ferroui_base.h"
 
+/* The members of `ferroui_render3d::Scene3DExecutionTier`. */
+#define FERRO_RENDER3D_SCENE3_D_EXECUTION_TIER_TIER1_HARDWARE_GPU 0
+#define FERRO_RENDER3D_SCENE3_D_EXECUTION_TIER_TIER2_SOFTWARE_GPU 1
+#define FERRO_RENDER3D_SCENE3_D_EXECUTION_TIER_TIER3_CPU_REFERENCE 2
+
+/* The members of `ferroui_render3d::Scene3DSoftwareGpuDriver`. */
+#define FERRO_RENDER3D_SCENE3_D_SOFTWARE_GPU_DRIVER_GOOGLE_VROOOM 0
+#define FERRO_RENDER3D_SCENE3_D_SOFTWARE_GPU_DRIVER_MESA_LAVAPIPE 1
+#define FERRO_RENDER3D_SCENE3_D_SOFTWARE_GPU_DRIVER_SWIFT_SHADER 2
+#define FERRO_RENDER3D_SCENE3_D_SOFTWARE_GPU_DRIVER_MICROSOFT_WARP 3
+#define FERRO_RENDER3D_SCENE3_D_SOFTWARE_GPU_DRIVER_OTHER_SOFTWARE_GPU 4
+
 /* The members of `ferroui_render3d::brush::BrushShader`. */
 #define FERRO_RENDER3D_BRUSH_SHADER_SOLID 0
 #define FERRO_RENDER3D_BRUSH_SHADER_GRADIENT 1
@@ -75,6 +87,14 @@ typedef struct FerroRender3dLightUniforms {
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+// Calls `ferroui_render3d::classify_scene3d_adapter`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_render3d_classify_scene3d_adapter(bool is_cpu_device, const char* adapter_name, int64_t adapter_name_length, const char* driver_name, int64_t driver_name_length, int32_t* out, int32_t* out_, bool* present);
+
+// Calls `ferroui_render3d::counts_as_cpu_fallback`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_render3d_counts_as_cpu_fallback(int32_t tier, bool* out);
 
 // Calls `ferroui_render3d::scenes_drawn_on_cpu`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

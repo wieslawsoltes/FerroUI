@@ -70,4 +70,16 @@ theorem android_predictive_back_callback_and_edge_mapping
     simp [androidBackEdge, androidCanTakeBack, androidShouldReportCanGoBack] <;>
     (try split <;> try split) <;> omega
 
+/-- `src/Android/FerroUI.Android/platform/overlay_surface_provider.rs`: Android API >= 29 uses
+    `SurfaceControl` (`true`) while older APIs fall back to translucent `TextureView` (`false`),
+    and active pooled tiles never exceed `maxTiles`. -/
+def androidUsesSurfaceControl (apiLevel : Nat) : Bool := decide (apiLevel ≥ 29)
+
+theorem android_overlay_surface_tile_pool_bounded (apiLevel requested maxTiles : Nat) :
+    (apiLevel ≥ 29 → androidUsesSurfaceControl apiLevel = true) ∧
+    (apiLevel < 29 → androidUsesSurfaceControl apiLevel = false) ∧
+    min requested maxTiles ≤ maxTiles := by
+  unfold androidUsesSurfaceControl
+  refine ⟨fun h => by simp [h], fun h => by simp; omega, by omega⟩
+
 end FerroLean.Src.Android.FerroUIAndroid.RootPart02

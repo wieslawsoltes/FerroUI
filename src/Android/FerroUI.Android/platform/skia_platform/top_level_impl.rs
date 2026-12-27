@@ -164,6 +164,7 @@ pub struct TopLevelImpl {
     text_input_host: Rc<ViewInputMethodHost>,
     system_navigation_manager: Rc<AndroidSystemNavigationManagerImpl>,
     native_control_host: Rc<AndroidNativeControlHostImpl>,
+    overlay_surface_provider: RefCell<Option<Rc<crate::platform::AndroidOverlaySurfaceProvider>>>,
     feedback: Rc<AndroidPlatformFeedback>,
     /// The floating text toolbar of the system (#1793).
     text_menu: Rc<AndroidTextMenu>,
@@ -325,6 +326,7 @@ impl TopLevelImpl {
                 text_input_host,
                 system_navigation_manager,
                 native_control_host,
+                overlay_surface_provider: RefCell::new(None),
                 feedback,
                 text_menu,
                 #[cfg(feature = "autofill")]
@@ -716,6 +718,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             let native_control_host: Rc<dyn INativeControlHostImpl> = self.native_control_host.clone();
             return Some(Rc::new(native_control_host));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+                .overlay_surface_provider
+                .borrow_mut()
+                .get_or_insert_with(|| crate::platform::AndroidOverlaySurfaceProvider::for_api_level(sdk_int()))
+                .clone();
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn ITextMenuImpl>() {

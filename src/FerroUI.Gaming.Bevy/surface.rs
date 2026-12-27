@@ -60,7 +60,11 @@ impl FerroUiSurface {
             scene_revision: 1,
             width_px: config.initial_width_px.max(1),
             height_px: config.initial_height_px.max(1),
-            dpi_scale: config.dpi_scale.clamp(0.25, 16.0),
+            dpi_scale: if config.dpi_scale.is_finite() {
+                config.dpi_scale.clamp(0.25, 16.0)
+            } else {
+                1.0
+            },
             dirty: true,
             upscale_mode: config.upscale_mode,
             hdr_enabled: config.hdr.enabled,

@@ -57,11 +57,11 @@ public:
     }
 
     bool forward_gui_pointer(int32_t kind, double x, double y, int32_t button) const {
-        return view_.inject_pointer(kind, x, y, button) != FERRO_INPUT_IGNORED;
+        return view_.inject_pointer(kind, x, y, button) > 0;
     }
 
     bool forward_diegetic_uv(double u, double v, int32_t kind, int32_t button) const {
-        return view_.inject_ray3d(u, v, kind, button) != FERRO_INPUT_IGNORED;
+        return view_.inject_ray3d(u, v, kind, button) > 0;
     }
 
     DriverApi driver_api() const noexcept { return api_; }

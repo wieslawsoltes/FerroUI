@@ -5189,6 +5189,14 @@ FerroStatus ferro_menu_item_automation_peer_collapse(FerroHandle object);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_control_host_peer_new(FerroHandle owner, FerroHandle* out);
 
+// Calls `ferroui_controls::automation::peers::NativeControlHostPeer::resolve_overlay_accessibility_siblings`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_control_host_peer_resolve_overlay_accessibility_siblings(FerroHandle object, const FerroBaseOverlayAccessibilityNode* overlay_nodes, int64_t overlay_nodes_count, FerroBaseOverlayAccessibilityNode* buffer, int64_t capacity, int64_t* count);
+
+// Calls `ferroui_controls::automation::peers::NativeControlHostPeer::resolve_overlay_accessibility_siblings`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_control_host_peer_resolve_overlay_accessibility_siblings_view(FerroHandle object, const FerroBaseOverlayAccessibilityNode* overlay_nodes, int64_t overlay_nodes_count, FerroSlice* out);
+
 // Calls `ferroui_controls::automation::peers::NativeMenuBarAutomationPeer::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_menu_bar_automation_peer_new(FerroHandle owner, FerroHandle* out);
@@ -22282,6 +22290,22 @@ FerroStatus ferro_event_auto_complete_box_query_submitted_event_args_chosen_sugg
 // Calls `ferroui_controls::NativeControlHost::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_native_control_host_new(FerroHandle* out);
+
+// Calls `ferroui_controls::NativeControlHost::overlay_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_control_host_overlay_mode(FerroHandle object, int32_t* out);
+
+// Calls `ferroui_controls::NativeControlHost::set_overlay_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_control_host_set_overlay_mode(FerroHandle object, int32_t mode);
+
+// Calls `ferroui_controls::NativeControlHost::slice_host_id`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_control_host_slice_host_id(FerroHandle object, uint64_t* out);
+
+// Calls `ferroui_controls::NativeControlHost::overlay_coordinator`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_control_host_overlay_coordinator(FerroHandle object, FerroHandle* out);
 
 // Calls `ferroui_controls::NativeControlHost::native_control_handle`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.

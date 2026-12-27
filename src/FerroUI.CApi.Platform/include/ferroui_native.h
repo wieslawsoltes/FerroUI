@@ -27,6 +27,10 @@
 #define FERRO_NATIVE_FERRO_NATIVE_RENDERING_MODE_METAL 3
 #define FERRO_NATIVE_FERRO_NATIVE_RENDERING_MODE_DAWN 4
 
+/* The members of `ferroui_native::MacOverlayLayerKind`. */
+#define FERRO_NATIVE_MAC_OVERLAY_LAYER_KIND_CA_METAL_LAYER 0
+#define FERRO_NATIVE_MAC_OVERLAY_LAYER_KIND_CA_LAYER 1
+
 /* `ferroui_native::MacOSPlatformOptions` as a C struct. */
 typedef struct FerroNativeMacOSPlatformOptions {
     bool show_in_dock;
@@ -39,6 +43,54 @@ typedef struct FerroNativeMacOSPlatformOptions {
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+// Calls `ferroui_native::mac_overlay_frame_metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_native_mac_overlay_frame_metrics(FerroBasePixelRect bounds, double render_scaling, FerroHandle* out);
+
+// Calls `ferroui_native::MacOverlayTile::frame_metrics`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_tile_frame_metrics(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_native::MacOverlayTile::layer_kind`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_tile_layer_kind(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_native::MacOverlayTile::is_visible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_tile_is_visible(FerroHandle this, bool* out);
+
+// Calls `ferroui_native::MacOverlayTile::recycle_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_tile_recycle_count(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_native::MacOverlayTile::hit_test_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_tile_hit_test_pixel(FerroHandle this, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_native::MacOverlayTile::hit_test_point`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_tile_hit_test_point(FerroHandle this, double x_pts, double y_pts, bool* out);
+
+// Calls `ferroui_native::MacOverlaySurfaceProvider::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_surface_provider_new(int32_t layer_kind, FerroHandle* out);
+
+// Calls `ferroui_native::MacOverlaySurfaceProvider::catransaction_commits`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_surface_provider_catransaction_commits(FerroHandle this, uint64_t* out);
+
+// Calls `ferroui_native::MacOverlaySurfaceProvider::active_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_surface_provider_active_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_native::MacOverlaySurfaceProvider::pooled_slot_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_surface_provider_pooled_slot_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_native::MacOverlaySurfaceProvider::hit_test_points`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_mac_overlay_surface_provider_hit_test_points(FerroHandle this, double x_pts, double y_pts, bool* out);
 
 #ifdef __cplusplus
 }

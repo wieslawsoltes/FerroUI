@@ -32,6 +32,64 @@ impl FerroX11X11Key {
     }
 }
 
+/// `ferroui_x11::x11_region::WireXRect` as a C struct.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FerroX11WireXRect {
+    pub x: i16,
+    pub y: i16,
+    pub width: u16,
+    pub height: u16,
+}
+
+impl FerroX11WireXRect {
+    /// The struct of the framework.
+    pub fn into_rust(self) -> shim::Outcome<::ferroui_x11::x11_region::WireXRect> {
+        Ok(::ferroui_x11::x11_region::WireXRect { x: self.x, y: self.y, width: self.width, height: self.height })
+    }
+
+    /// The C struct of a struct of the framework.
+    pub fn from_rust(value: &::ferroui_x11::x11_region::WireXRect) -> Self {
+        Self { x: value.x, y: value.y, width: value.width, height: value.height }
+    }
+}
+
+/// Calls `ferroui_x11::x11_region::X11_STACK_RECTS` (generated; see `include/ferroui_x11.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x11_x11_stack_rects(out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_x11::x11_region::X11_STACK_RECTS;
+        out.set(shim::count(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_x11::x11_region::build_csd_input_region` (generated; see `include/ferroui_x11.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x11_build_csd_input_region(window_size: ::ferroui_capi_base::FerroBasePixelSize, shadow_extents: ::ferroui_capi_base::FerroBaseThickness, resize_border_px: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_x11::x11_region::build_csd_input_region(window_size.into_rust()?, shadow_extents.into_rust()?, resize_border_px);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_x11::x11_region::normalize_damage_region` (generated; see `include/ferroui_x11.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x11_normalize_damage_region(dirty_rects: *const ::ferroui_capi_base::FerroBasePixelRect, dirty_rects_count: i64, surface_size: ::ferroui_capi_base::FerroBasePixelSize, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let dirty_rects = unsafe { shim::slice(dirty_rects, dirty_rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_x11::x11_region::normalize_damage_region(&dirty_rects, surface_size.into_rust()?);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_x11::keysyms::X11Key::VoidSymbol` (generated; see `include/ferroui_x11.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_x11_key_void_symbol(out: *mut crate::x11::FerroX11X11Key) -> FerroStatus {
@@ -23095,6 +23153,102 @@ pub unsafe extern "C" fn ferro_x11_key_transform_key_from_x11_key(key: crate::x1
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_x11::x11_key_transform::X11KeyTransform::key_from_x11_key(key.into_rust()?);
         out.set(::ferroui_capi_base::enums::key_to(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_x11::overlay_surface_provider::X11OverlayChildTile::local_xfixes_input_rects` (generated; see `include/ferroui_x11.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x11_overlay_child_tile_local_xfixes_input_rects(this: FerroHandle, buffer: *mut crate::x11::FerroX11WireXRect, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_x11::overlay_surface_provider::X11OverlayChildTile, _>(this, |receiver| {
+            let result = ::ferroui_x11::overlay_surface_provider::X11OverlayChildTile::local_xfixes_input_rects(receiver);
+            buffer.set(result.iter().map(crate::x11::FerroX11WireXRect::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_x11::overlay_surface_provider::X11OverlayChildTile::local_xfixes_input_rects` (generated; see `include/ferroui_x11.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x11_overlay_child_tile_local_xfixes_input_rects_view(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_x11::overlay_surface_provider::X11OverlayChildTile, _>(this, |receiver| {
+            let result = ::ferroui_x11::overlay_surface_provider::X11OverlayChildTile::local_xfixes_input_rects(receiver);
+            ::ferroui_capi_base::memory::view(result.iter().map(crate::x11::FerroX11WireXRect::from_rust).collect::<Vec<_>>(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_x11::overlay_surface_provider::X11OverlayChildTile::is_visible` (generated; see `include/ferroui_x11.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x11_overlay_child_tile_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_x11::overlay_surface_provider::X11OverlayChildTile, _>(this, |receiver| {
+            let result = ::ferroui_x11::overlay_surface_provider::X11OverlayChildTile::is_visible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_x11::overlay_surface_provider::X11OverlayChildTile::contains_window_pixel` (generated; see `include/ferroui_x11.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x11_overlay_child_tile_contains_window_pixel(this: FerroHandle, pt: ::ferroui_capi_base::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_x11::overlay_surface_provider::X11OverlayChildTile, _>(this, |receiver| {
+            let result = ::ferroui_x11::overlay_surface_provider::X11OverlayChildTile::contains_window_pixel(receiver, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_x11::overlay_surface_provider::X11OverlaySurfaceProvider::active_tile_count` (generated; see `include/ferroui_x11.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x11_overlay_surface_provider_active_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_x11::overlay_surface_provider::X11OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_x11::overlay_surface_provider::X11OverlaySurfaceProvider::active_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_x11::overlay_surface_provider::X11OverlaySurfaceProvider::tile_slot` (generated; see `include/ferroui_x11.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_x11_overlay_surface_provider_tile_slot(this: FerroHandle, slot: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_x11::overlay_surface_provider::X11OverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_x11::overlay_surface_provider::X11OverlaySurfaceProvider::tile_slot(receiver, shim::index(slot)?);
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc::<::ferroui_x11::overlay_surface_provider::X11OverlayChildTile>(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_x11::x11_region::WireXRect::from_pixel_rect` (generated; see `include/ferroui_x11.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wire_x_rect_from_pixel_rect(rect: ::ferroui_capi_base::FerroBasePixelRect, out: *mut crate::x11::FerroX11WireXRect, present: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let present = unsafe { shim::out(present) }?;
+        let result = ::ferroui_x11::x11_region::WireXRect::from_pixel_rect(rect.into_rust()?);
+        match result { Some(result) => { present.set(true); out.set(crate::x11::FerroX11WireXRect::from_rust(&result)); } None => present.set(false), }
         Ok(())
     })
 }

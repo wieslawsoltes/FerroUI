@@ -31,6 +31,23 @@ pub mod enums {
         }
     }
 
+    /// The member of `ferroui_wayland::overlay_surface_provider::WaylandSubsurfaceSyncMode` with the value `value`.
+    pub fn wayland_subsurface_sync_mode_from(value: i32) -> Outcome<::ferroui_wayland::overlay_surface_provider::WaylandSubsurfaceSyncMode> {
+        match value {
+            0 => Ok(::ferroui_wayland::overlay_surface_provider::WaylandSubsurfaceSyncMode::Synchronized),
+            1 => Ok(::ferroui_wayland::overlay_surface_provider::WaylandSubsurfaceSyncMode::Desynchronized),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_wayland::overlay_surface_provider::WaylandSubsurfaceSyncMode`.
+    pub fn wayland_subsurface_sync_mode_to(value: ::ferroui_wayland::overlay_surface_provider::WaylandSubsurfaceSyncMode) -> i32 {
+        match value {
+            ::ferroui_wayland::overlay_surface_provider::WaylandSubsurfaceSyncMode::Synchronized => 0,
+            ::ferroui_wayland::overlay_surface_provider::WaylandSubsurfaceSyncMode::Desynchronized => 1,
+        }
+    }
+
     /// The member of `ferroui_wayland::screens::WaylandOutputSubpixel` with the value `value`.
     pub fn wayland_output_subpixel_from(value: i32) -> Outcome<::ferroui_wayland::screens::WaylandOutputSubpixel> {
         match value {
@@ -99,6 +116,23 @@ pub mod enums {
         match value {
             ::ferroui_wayland::server::persistent::decoration_mode::DecorationMode::ClientSide => 0,
             ::ferroui_wayland::server::persistent::decoration_mode::DecorationMode::ServerSide => 1,
+        }
+    }
+
+    /// The member of `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode` with the value `value`.
+    pub fn wayland_wsi_transport_mode_from(value: i32) -> Outcome<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode> {
+        match value {
+            0 => Ok(::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode::DmaBufV1),
+            1 => Ok(::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode::WlShmFallback),
+            _ => Err(shim::fault(shim::FERRO_INVALID_ARGUMENT, "the value is not a member of the enumeration")),
+        }
+    }
+
+    /// The value of a member of `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode`.
+    pub fn wayland_wsi_transport_mode_to(value: ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode) -> i32 {
+        match value {
+            ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode::DmaBufV1 => 0,
+            ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandWsiTransportMode::WlShmFallback => 1,
         }
     }
 
@@ -689,6 +723,18 @@ pub unsafe extern "C" fn ferro_wayland_prepare_wayland_vulkan_options(base: Ferr
     })
 }
 
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::select_wayland_wsi_transport` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_select_wayland_wsi_transport(has_linux_dmabuf: bool, force_wsi_shm: bool, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::select_wayland_wsi_transport(has_linux_dmabuf, force_wsi_shm);
+        out.set(crate::wayland::enums::wayland_wsi_transport_mode_to(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::compute_vulkan_surface_pixel_size` (generated; see `include/ferroui_wayland.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_wayland_compute_vulkan_surface_pixel_size(logical_size: ::ferroui_capi_base::FerroBaseSize, scaling: f64, out: *mut ::ferroui_capi_base::FerroBasePixelSize) -> FerroStatus {
@@ -914,6 +960,43 @@ pub unsafe extern "C" fn ferro_wayland_render_loop_starvation_interval(out: *mut
         let out = unsafe { shim::out(out) }?;
         let result = ::ferroui_wayland::server::wayland_worker_render_timer::RENDER_LOOP_STARVATION_INTERVAL;
         out.set(shim::microseconds(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::surface_regions::normalize_damage_region` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_normalize_damage_region(dirty_rects: *const ::ferroui_capi_base::FerroBasePixelRect, dirty_rects_count: i64, buffer_size: ::ferroui_capi_base::FerroBasePixelSize, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let dirty_rects = unsafe { shim::slice(dirty_rects, dirty_rects_count) }?.iter().map(|item| item.into_rust()).collect::<shim::Outcome<Vec<_>>>()?;
+        let result = ::ferroui_wayland::surface_regions::normalize_damage_region(&dirty_rects, buffer_size.into_rust()?);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::surface_regions::build_csd_input_region` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_build_csd_input_region(surface_size: ::ferroui_capi_base::FerroBasePixelSize, shadow_extents: ::ferroui_capi_base::FerroBaseThickness, resize_border: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_wayland::surface_regions::build_csd_input_region(surface_size.into_rust()?, shadow_extents.into_rust()?, resize_border);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::PixelRegion>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::surface_regions::build_csd_opaque_region` (generated; see `include/ferroui_wayland.h`). UI thread only.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_build_csd_opaque_region(surface_size: ::ferroui_capi_base::FerroBasePixelSize, shadow_extents: ::ferroui_capi_base::FerroBaseThickness, corner_radius: i32, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        shim::ui()?;
+        let result = ::ferroui_wayland::surface_regions::build_csd_opaque_region(surface_size.into_rust()?, shadow_extents.into_rust()?, corner_radius);
+        out.set(::ferroui_capi_base::opaque::insert::<::ferroui_base::PixelRegion>(result));
         Ok(())
     })
 }
@@ -1690,6 +1773,54 @@ pub unsafe extern "C" fn ferro_wayland_vulkan_interface_new(instance: FerroHandl
     })
 }
 
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::bind` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_bind(this: FerroHandle, connection_gen: u64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::bind(receiver, connection_gen);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::can_present_on` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_can_present_on(this: FerroHandle, active_connection_gen: u64, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::can_present_on(receiver, active_connection_gen);
+        out.set(result);
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::dispose_vulkan` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_dispose_vulkan(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::dispose_vulkan(receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::destroy_wl_surface` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_vulkan_surface_lifecycle_destroy_wl_surface(this: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let receiver = ::ferroui_capi_base::opaque::clone_value::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(this)?;
+        let result = ::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle::destroy_wl_surface(receiver);
+        out.set(::ferroui_capi_base::opaque::optional_insert::<::ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceLifecycle>(result));
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_wayland::server::transient::rendering::wayland_vulkan_platform_graphics::WaylandVulkanSurfaceMetrics::new` (generated; see `include/ferroui_wayland.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_wayland_vulkan_surface_metrics_new(out: *mut FerroHandle) -> FerroStatus {
@@ -2038,6 +2169,169 @@ pub extern "C" fn ferro_wayland_render_timer_tick_render_loop_if_needed(this: Fe
     shim::run(|| {
         ::ferroui_capi_base::opaque::with::<::ferroui_wayland::server::wayland_worker_render_timer::WaylandRenderTimer, _>(this, |receiver| {
             ::ferroui_wayland::server::wayland_worker_render_timer::WaylandRenderTimer::tick_render_loop_if_needed(receiver);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::sync_mode` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_subsurface_tile_sync_mode(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::sync_mode(receiver);
+            out.set(crate::wayland::enums::wayland_subsurface_sync_mode_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::is_visible` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_subsurface_tile_is_visible(this: FerroHandle, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::is_visible(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_input_rects` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_subsurface_tile_subsurface_local_input_rects(this: FerroHandle, buffer: *mut ::ferroui_capi_base::FerroBasePixelRect, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_input_rects(receiver);
+            buffer.set(result.iter().map(::ferroui_capi_base::FerroBasePixelRect::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_input_rects` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_subsurface_tile_subsurface_local_input_rects_view(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_input_rects(receiver);
+            ::ferroui_capi_base::memory::view(result.iter().map(::ferroui_capi_base::FerroBasePixelRect::from_rust).collect::<Vec<_>>(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_damage_rects` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_subsurface_tile_subsurface_local_damage_rects(this: FerroHandle, buffer: *mut ::ferroui_capi_base::FerroBasePixelRect, capacity: i64, count: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let buffer = unsafe { shim::slice_out(buffer, capacity, count) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_damage_rects(receiver);
+            buffer.set(result.iter().map(::ferroui_capi_base::FerroBasePixelRect::from_rust))?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_damage_rects` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_subsurface_tile_subsurface_local_damage_rects_view(this: FerroHandle, out: *mut ::ferroui_capi_base::FerroSlice) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::subsurface_local_damage_rects(receiver);
+            ::ferroui_capi_base::memory::view(result.iter().map(::ferroui_capi_base::FerroBasePixelRect::from_rust).collect::<Vec<_>>(), out)?;
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::contains_window_pixel` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_subsurface_tile_contains_window_pixel(this: FerroHandle, pt: ::ferroui_capi_base::FerroBasePixelPoint, out: *mut bool) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile::contains_window_pixel(receiver, pt.into_rust()?);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::new` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_surface_provider_new(out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::new();
+        out.set(::ferroui_capi_base::opaque::insert_rc::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider>(result));
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::set_resizing` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_wayland_overlay_surface_provider_set_resizing(this: FerroHandle, resizing: bool) -> FerroStatus {
+    shim::run(|| {
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider, _>(this, |receiver| {
+            ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::set_resizing(receiver, resizing);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::current_sync_mode` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_surface_provider_current_sync_mode(this: FerroHandle, out: *mut i32) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::current_sync_mode(receiver);
+            out.set(crate::wayland::enums::wayland_subsurface_sync_mode_to(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::active_tile_count` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_surface_provider_active_tile_count(this: FerroHandle, out: *mut i64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::active_tile_count(receiver);
+            out.set(shim::count(result));
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
+/// Calls `ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::tile_slot` (generated; see `include/ferroui_wayland.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_wayland_overlay_surface_provider_tile_slot(this: FerroHandle, slot: i64, out: *mut FerroHandle) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider, _>(this, |receiver| {
+            let result = ::ferroui_wayland::overlay_surface_provider::WaylandOverlaySurfaceProvider::tile_slot(receiver, shim::index(slot)?);
+            out.set(::ferroui_capi_base::opaque::optional_insert_rc::<::ferroui_wayland::overlay_surface_provider::WaylandOverlaySubsurfaceTile>(result));
             Ok(())
         })?;
         Ok(())

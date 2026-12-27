@@ -32,13 +32,13 @@ namespace FerroUI.Unity
         public static bool ForwardPointer(FerroUiCanvas canvas, int kind, double x, double y, int button = 0)
         {
             if (canvas == null || canvas.ViewHandle == 0) return false;
-            return ferro_view_inject_pointer(canvas.ViewHandle, kind, x, y, button, 0.0, 0.0, 0) != 0;
+            return ferro_view_inject_pointer(canvas.ViewHandle, kind, x, y, button, 0.0, 0.0, 0) > 0;
         }
 
         public static bool ForwardDiegeticRaycastUv(FerroUiCanvas canvas, double uvX, double uvY, int kind, int button = 0)
         {
             if (canvas == null || canvas.ViewHandle == 0) return false;
-            return ferro_view_inject_ray3d(canvas.ViewHandle, uvX, uvY, kind, button, 0) != 0;
+            return ferro_view_inject_ray3d(canvas.ViewHandle, uvX, uvY, kind, button, 0) > 0;
         }
     }
 }

@@ -174,6 +174,12 @@ pub(crate) use browser_webgpu::read_texture_rgba8 as browser_read_texture_rgba8;
 pub(crate) use browser_webgpu::is_device_lost as browser_is_device_lost;
 
 #[cfg(target_os = "emscripten")]
+pub(crate) use browser_webgpu::sync_bridge_capabilities as browser_sync_capabilities;
+
+#[cfg(target_os = "emscripten")]
+pub(crate) use browser_webgpu::note_device_lost as browser_note_device_lost;
+
+#[cfg(target_os = "emscripten")]
 mod browser_webgpu {
     use super::*;
     use crate::device::TargetFormat;
@@ -186,8 +192,9 @@ mod browser_webgpu {
     use progpu_native_sys::browser::{
         progpu_native_browser_bridge_begin_frame, progpu_native_browser_bridge_end_frame,
         progpu_native_browser_bridge_flush, progpu_native_browser_bridge_is_ready,
-        progpu_native_browser_bridge_preferred_format, progpu_native_browser_bridge_set_async_pipelines,
-        progpu_native_browser_bridge_sync_limits,
+        progpu_native_browser_bridge_preferred_format, progpu_native_browser_bridge_reset,
+        progpu_native_browser_bridge_set_async_pipelines,
+        progpu_native_browser_bridge_set_supports_compute, progpu_native_browser_bridge_sync_limits,
     };
     use progpu_native_sys::progpu::{
         PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM, PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
@@ -254,6 +261,10 @@ export function progpuJsPendingAsyncPipelineCount() {
         ? (bridge.pendingAsyncPipelineCount() >>> 0)
         : 0;
 }
+export function progpuJsSupportsCompute() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.supportsCompute === 'function' && !bridge.supportsCompute()) ? 0 : 1;
+}
 ")]
     extern "C" {
         #[wasm_bindgen(js_name = progpuSubmitPacket)]
@@ -280,10 +291,33 @@ export function progpuJsPendingAsyncPipelineCount() {
         fn js_is_fallback_adapter() -> i32;
         #[wasm_bindgen(js_name = progpuJsPendingAsyncPipelineCount)]
         fn js_pending_async_pipeline_count() -> u32;
+        #[wasm_bindgen(js_name = progpuJsSupportsCompute)]
+        fn js_supports_compute() -> i32;
     }
+
+    static NEEDS_BRIDGE_RESET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
     pub(crate) fn is_device_lost() -> bool {
         js_is_device_lost() != 0
+    }
+
+    pub(crate) fn note_device_lost() {
+        NEEDS_BRIDGE_RESET.store(true, std::sync::atomic::Ordering::Release);
+    }
+
+    pub(crate) fn sync_bridge_capabilities() {
+        // SAFETY: queries JS bridge readiness/limits and resets stale bridge handle tables after
+        // context loss on the page/render thread.
+        unsafe {
+            if progpu_native_browser_bridge_is_ready() == 0 {
+                return;
+            }
+            if !is_device_lost() && NEEDS_BRIDGE_RESET.swap(false, std::sync::atomic::Ordering::AcqRel) {
+                progpu_native_browser_bridge_reset();
+            }
+            progpu_native_browser_bridge_sync_limits();
+            progpu_native_browser_bridge_set_supports_compute(js_supports_compute());
+        }
     }
 
     pub(crate) fn read_texture_rgba8(texture_handle: u32, width: u32, height: u32, out: &mut [u8]) -> bool {
@@ -338,6 +372,11 @@ export function progpuJsPendingAsyncPipelineCount() {
     #[unsafe(no_mangle)]
     pub extern "C" fn progpu_browser_js_max_bind_groups() -> u32 {
         js_max_bind_groups()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_supports_compute() -> i32 {
+        js_supports_compute()
     }
 
     struct BrowserPrewarmState {
@@ -507,7 +546,7 @@ export function progpuJsPendingAsyncPipelineCount() {
                 if progpu_native_browser_bridge_is_ready() == 0 {
                     return None;
                 }
-                progpu_native_browser_bridge_sync_limits();
+                sync_bridge_capabilities();
                 self.max_texture_dim.set(js_max_texture_dim_2d().max(1));
                 let preferred = progpu_native_browser_bridge_preferred_format();
                 let format = if preferred == PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM {

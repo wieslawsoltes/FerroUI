@@ -17,7 +17,7 @@ pub enum DxgiColorSpace {
     #[default]
     RgbFullG22NoneP709 = 0,
     /// `DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709` — linear scRGB (`1.0` = 80 nits, `RGBA16Float`).
-    RgbFullG10NoneP709 = 10,
+    RgbFullG10NoneP709 = 1,
     /// `DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020` — HDR10 ST.2084 PQ BT.2020 (`RGB10A2Unorm`).
     RgbFullG2084NoneP2020 = 12,
 }
@@ -280,10 +280,12 @@ pub unsafe fn set_swapchain3_color_space(
         return -2147024809; // E_INVALIDARG
     }
     type SetColorSpace1Fn = unsafe extern "system" fn(*mut std::ffi::c_void, u32) -> i32;
-    let vtable = *(swap_chain3 as *const *const usize);
-    let func: SetColorSpace1Fn =
-        std::mem::transmute(*vtable.add(IDXGI_SWAP_CHAIN3_SET_COLOR_SPACE1_SLOT));
-    func(swap_chain3, color_space.raw())
+    unsafe {
+        let vtable = *(swap_chain3 as *const *const usize);
+        let func: SetColorSpace1Fn =
+            std::mem::transmute(*vtable.add(IDXGI_SWAP_CHAIN3_SET_COLOR_SPACE1_SLOT));
+        func(swap_chain3, color_space.raw())
+    }
 }
 
 #[cfg(test)]
@@ -319,6 +321,9 @@ mod tests {
         assert!(cfg.is_hdr);
         assert_eq!(cfg.dxgi_format, DXGI_FORMAT::DXGI_FORMAT_R16G16B16A16_FLOAT);
         assert_eq!(cfg.color_space, DxgiColorSpace::RgbFullG10NoneP709);
+        assert_eq!(DxgiColorSpace::RgbFullG22NoneP709.raw(), 0);
+        assert_eq!(DxgiColorSpace::RgbFullG10NoneP709.raw(), 1);
+        assert_eq!(DxgiColorSpace::RgbFullG2084NoneP2020.raw(), 12);
         assert_eq!(cfg.buffer_count, 3);
         assert_eq!(cfg.sync_interval, 0);
         assert_eq!(cfg.present_flags, DXGI_PRESENT_ALLOW_TEARING_FLAG);

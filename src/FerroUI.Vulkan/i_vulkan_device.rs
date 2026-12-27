@@ -39,6 +39,11 @@ pub trait IVulkanDevice: IOptionalFeatureProvider + Send + Sync {
     /// The names of the device extensions that were enabled.
     fn enabled_extensions(&self) -> Vec<String>;
 
+    /// Driver and qualification telemetry observed for the selected physical device, if known.
+    fn adapter_telemetry(&self) -> Option<crate::VulkanAdapterTelemetry> {
+        None
+    }
+
     /// Destroys the device.
     fn dispose(&self);
 }

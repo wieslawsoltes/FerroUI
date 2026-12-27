@@ -65,7 +65,8 @@ impl IAudioFeedbackSink for CoreAudioSink {
     }
 
     fn set_master_volume(&self, volume: f32) {
-        *self.master_volume.lock().expect("CoreAudioSink lock poisoned") = volume.clamp(0.0, 1.0);
+        let clamped = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 0.0 };
+        *self.master_volume.lock().expect("CoreAudioSink lock poisoned") = clamped;
     }
 
     fn name(&self) -> &'static str {
@@ -124,7 +125,8 @@ impl IAudioFeedbackSink for PipeWireSink {
     }
 
     fn set_master_volume(&self, volume: f32) {
-        *self.master_volume.lock().expect("PipeWireSink lock poisoned") = volume.clamp(0.0, 1.0);
+        let clamped = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 0.0 };
+        *self.master_volume.lock().expect("PipeWireSink lock poisoned") = clamped;
     }
 
     fn name(&self) -> &'static str {
@@ -171,7 +173,8 @@ impl IAudioFeedbackSink for WebAudioSink {
     }
 
     fn set_master_volume(&self, volume: f32) {
-        *self.master_volume.lock().expect("WebAudioSink lock poisoned") = volume.clamp(0.0, 1.0);
+        let clamped = if volume.is_finite() { volume.clamp(0.0, 1.0) } else { 0.0 };
+        *self.master_volume.lock().expect("WebAudioSink lock poisoned") = clamped;
     }
 
     fn name(&self) -> &'static str {

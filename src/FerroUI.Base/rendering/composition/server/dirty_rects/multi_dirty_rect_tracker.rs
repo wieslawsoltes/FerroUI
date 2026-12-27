@@ -1,12 +1,15 @@
 use super::i_dirty_rect_tracker::{
-    full_union, pixel_rect_from_rect_unscaled, separate_dirty_rects, simplify_dirty_rects, VisualizeRandom,
+    full_union, pixel_rect_from_rect_unscaled, separate_dirty_rects, separate_pixel_region_rects,
+    simplify_dirty_rects, VisualizeRandom, SEPARATE_RECTS,
 };
 use super::multi_dirty_rect_tracker_c_dirty_region::CDirtyRegion2;
 use super::{IDirtyRectCollector, IDirtyRectTracker};
 use crate::media::immutable::ImmutableSolidColorBrush;
 use crate::media::Color;
-use crate::platform::{IDrawingContextImpl, IPlatformRenderInterface, IPlatformRenderInterfaceRegion, LtrbRect};
-use crate::{PixelRect, Thickness};
+use crate::platform::{
+    IDrawingContextImpl, IPlatformRenderInterface, IPlatformRenderInterfaceRegion, LtrbPixelRect, LtrbRect,
+};
+use crate::{PixelRect, PixelRegion, Thickness};
 use smallvec::SmallVec;
 use std::cell::{Cell, Ref, RefCell};
 use std::rc::Rc;
@@ -17,6 +20,7 @@ pub struct MultiDirtyRectTracker {
     max_overhead: f64,
     regions: RefCell<CDirtyRegion2>,
     clip_region: Rc<dyn IPlatformRenderInterfaceRegion>,
+    pixel_region: RefCell<PixelRegion>,
     inflated_rects: RefCell<Vec<LtrbRect>>,
     random: VisualizeRandom,
     combined_rect: Cell<LtrbRect>,
@@ -28,6 +32,7 @@ impl MultiDirtyRectTracker {
             max_overhead,
             regions: RefCell::new(CDirtyRegion2::new(max_dirty_rects)),
             clip_region: platform_render.create_region(),
+            pixel_region: RefCell::new(PixelRegion::new()),
             inflated_rects: RefCell::new(Vec::new()),
             random: VisualizeRandom::new(),
             combined_rect: Cell::new(LtrbRect::default()),
@@ -41,10 +46,14 @@ impl MultiDirtyRectTracker {
         simplify_dirty_rects(&mut inflated_rects, bounds);
         self.clip_region.reset();
         let mut combined: Option<LtrbRect> = None;
+        let mut px_rects: SmallVec<[LtrbPixelRect; 16]> = SmallVec::with_capacity(inflated_rects.len());
         for rect in inflated_rects.iter() {
-            self.clip_region.add_rect(pixel_rect_from_rect_unscaled(*rect));
+            let px = pixel_rect_from_rect_unscaled(*rect);
+            self.clip_region.add_rect(px);
+            px_rects.push(px);
             combined = full_union(combined, Some(*rect));
         }
+        self.pixel_region.borrow_mut().set_ltrb_rects(&px_rects);
         self.combined_rect.set(combined.unwrap_or_default());
     }
 
@@ -84,8 +93,16 @@ impl IDirtyRectTracker for MultiDirtyRectTracker {
     }
 
     fn separate_rects(&self, rects: &mut Vec<LtrbRect>) {
+        let inflated = self.inflated_rects.borrow();
+        if inflated.len() > SEPARATE_RECTS {
+            // Merge lowest-area-waste adjacent bands in PixelRegion instead of
+            // collapsing diagonally across the viewport (#2496).
+            separate_pixel_region_rects(&self.pixel_region.borrow(), SEPARATE_RECTS, rects);
+            return;
+        }
         rects.clear();
-        rects.extend_from_slice(&self.inflated_rects.borrow());
+        rects.extend_from_slice(&inflated);
+        drop(inflated);
         separate_dirty_rects(rects);
     }
 
@@ -105,6 +122,7 @@ impl IDirtyRectTracker for MultiDirtyRectTracker {
         self.regions.borrow_mut().initialize(bounds, self.max_overhead);
         self.inflated_rects.borrow_mut().clear();
         self.clip_region.reset();
+        self.pixel_region.borrow_mut().clear();
         self.combined_rect.set(LtrbRect::default());
     }
 
@@ -135,6 +153,10 @@ impl IDirtyRectTracker for MultiDirtyRectTracker {
     fn collect_dirty_rects(&self, out: &mut SmallVec<[LtrbRect; 16]>) {
         out.clear();
         out.extend_from_slice(&self.inflated_rects.borrow());
+    }
+
+    fn dirty_pixel_region(&self) -> PixelRegion {
+        self.pixel_region.borrow().clone()
     }
 }
 
