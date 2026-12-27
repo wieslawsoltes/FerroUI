@@ -606,6 +606,12 @@
       "primaryLaw": "FerroLean.Src.FerroUIFreeDesktop.RootPart01.freedesktop_relative_to_preserves_size"
     },
     {
+      "path": "src/FerroUI.Gaming.Input",
+      "domain": "coreFramework",
+      "fileCount": 6,
+      "primaryLaw": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_slot_glyph_haptics_cursor_sound"
+    },
+    {
       "path": "src/FerroUI.HotPatch",
       "domain": "markupAndReload",
       "fileCount": 6,

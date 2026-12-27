@@ -101,6 +101,10 @@
     {
       "crate": "ferroui_automation",
       "reason": "Opt-in cross-platform UI automation, input simulation, annotation, video recording, and test-driver crate; consumed from Rust tests, the standalone CLI, or the JSON wire protocol rather than the C ABI."
+    },
+    {
+      "crate": "ferroui_gaming_input",
+      "reason": "Opt-in gaming input subsystem (analog gamepads, 4-channel Impulse Trigger haptics, action maps, vector glyphs, virtual cursor) added for #1731; foreign game engines inject gamepad state through FerroUI.CApi engine_host APIs."
     }
   ],
   "rules": [

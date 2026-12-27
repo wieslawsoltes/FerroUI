@@ -624,6 +624,7 @@ dependencies = [
  "ferroui-dawn",
  "ferroui-dialogs",
  "ferroui-edit",
+ "ferroui-gaming-input",
  "ferroui-harfbuzz",
  "ferroui-hot-reload",
  "ferroui-livecharts",
@@ -3117,6 +3118,17 @@ dependencies = [
  "url",
  "uuid",
  "zbus",
+]
+
+[[package]]
+name = "ferroui-gaming-input"
+version = "0.7.0-preview.1"
+dependencies = [
+ "bitflags 2.13.2",
+ "ferroui-base",
+ "ferroui-controls",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
