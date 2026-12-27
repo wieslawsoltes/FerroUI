@@ -260,31 +260,36 @@ namespace Avalonia
             return true;
         }
 
-        /// <summary>Puts another object into the place of the one a slot has; and where nobody hears of it at once, the first one of a property, or another current one (<c>unheard.rs</c>).</summary>
-        private bool Replaces<T>(StyledProperty<T> property, T old, T value, int at, long answer, bool isCurrent = false)
+        /// <summary>Puts another object into the place of the one a slot has.</summary>
+        private bool Replaces<T>(StyledProperty<T> property, T old, T value, int at, long answer)
         {
             var record = (FerroRecord*)_record;
-            // The color of a brush that is one for good, or a text, waits beside it (`Place` in `managed_object.rs`) until FerroUI looks at what changed, unless somebody there hears it at once.
-            bool waits = (answer & 1L << 37) != 0 && record->WaitsFor(property.Place.OwnId);
-            if (value is null || property.IsElement || at < 0 && (!waits || AvaloniaProperty.IsTold(answer) || record->IsHeard(property.Slot.Id))) return false;
-            var text = typeof(T) == typeof(string) && waits ? Unsafe.As<T, string>(ref value) : null;
-            var place = at >= 0 ? FerroSlots.PlaceAt(_address, at, property.Slot.Id) : isCurrent ? FerroImports.SlotCurrent(There, property.Slot.Address) : null;
-            if (text != null && !FerroChanges.HasRoom(text.Length) || place == null && (at >= 0 || isCurrent)) return false;
-            ulong beside = text != null ? FerroChanges.Text(text) : waits && value is ISolidColorBrush brush and not AvaloniaObject ? 1UL << 32 | Media.NativeMedia.Known(brush) : 0;
-            var form = place == null && beside != 0 ? KeepValue(value) : default;
-            if (at < 0 && beside == 0 || (place != null ? !_held.Replace(place, value, WeakHandle, beside) : !FerroImports.SlotFirst(There, property.Slot.Address, &form, beside))) return false;
+            if (at < 0 || value is null || property.IsElement || FerroSlots.PlaceAt(_address, at, property.Slot.Id) is var place && place == null) return false;
+            ulong beside = (answer & 1L << 37) != 0 && record->WaitsFor(property.Place.OwnId) ? Beside(value) : 0;
+            if (beside == ulong.MaxValue || !_held.Replace(place, value, WeakHandle, beside)) return false;
             FerroSlots.Changed(_address, record, (uint)answer & 0xff | (beside != 0 ? property.Place.OwnId << 16 : 0));
             if (property.NeedsSync && beside == 0) SyncPropertyToFerro(property, old, value);
-            if (at >= 0) Tell(property, old, value, answer);
+            Tell(property, old, value, answer);
             return true;
         }
 
-        /// <summary>Gives a property its current value: in the place of the one before where nobody hears it.</summary>
-        internal void WriteCurrent<T>(StyledProperty<T> property, T value)
+        /// <summary>The color of a brush that is one for good, or a text: it waits beside the object (`Place` in `managed_object.rs`) until FerroUI looks at what changed, unless somebody there
+        /// hears it at once. 0 for another object, and all bits where there is no room for a text.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static ulong Beside<T>(T value) => value is string text ? FerroChanges.HasRoom(text.Length) ? FerroChanges.Text(text) : ulong.MaxValue
+            : value is ISolidColorBrush brush and not AvaloniaObject ? 1UL << 32 | Media.NativeMedia.Known(brush) : 0;
+
+        /// <summary>Gives a property its first object, or another current one in the place of that, where nobody hears of it at once (<c>unheard.rs</c>).</summary>
+        private bool IsUnheard<T>(StyledProperty<T> property, T value, bool isCurrent)
         {
             var record = (FerroRecord*)_record;
-            if (!StyledProperty<T>.HasObjects || record == null || record->IsWatched(property.Slot.Id) || property.AnswerFor(this, record->Class) is not (>= 0 and var answer)
-                || FerroSlots.SlotOf(_address, property.Slot.Id) >= 0 || !Replaces(property, value, value, -1, answer, true)) WriteInFerro(property, value, how: 1);
+            if (value is null || record == null || property.IsElement || record->IsHeard(property.Slot.Id) || record->IsWatched(property.Slot.Id) || !record->WaitsFor(property.Place.OwnId)
+                || property.AnswerFor(this, record->Class) is not (>= 0 and var answer) || (answer & 1L << 37) == 0 || AvaloniaProperty.IsTold(answer) || FerroSlots.SlotOf(_address, property.Slot.Id) >= 0
+                || (isCurrent ? FerroImports.SlotCurrent(There, property.Slot.Address) : null) is var place && place == null && isCurrent || Beside(value) is var beside && beside is 0 or ulong.MaxValue) return false;
+            var form = isCurrent ? default : KeepValue(value);
+            if (isCurrent ? !_held.Replace(place, value, WeakHandle, beside) : !FerroImports.SlotFirst(There, property.Slot.Address, &form, beside)) return false;
+            FerroSlots.Changed(_address, record, (uint)answer & 0xff | property.Place.OwnId << 16);
+            return true;
         }
 
         private void Tell<T>(StyledProperty<T> property, T old, T value, long answer)
@@ -309,6 +314,7 @@ namespace Avalonia
         [SkipLocalsInit]
         internal void WriteInFerro<T>(StyledProperty<T> property, T value, int how = 0)
         {
+            if (StyledProperty<T>.HasObjects && how < 2 && IsUnheard(property, value, how == 1)) return;
             ref readonly var slot = ref property.Slot;
             ulong* room = stackalloc ulong[4 + ToldNumbers], told = room + 4;
             property.ToForm(this, value, room);
@@ -407,12 +413,10 @@ namespace Avalonia
         private void SyncObjectToFerro(AvaloniaProperty property, object? old, object? value)
         {
             if (property.Place.OwnKind != 0 && GivesBeside(property, value) || GivesParts?.Invoke(this, property, old, value) == true) return;
-            switch (value)
-            {
-                case Styling.ThemeVariant variant: FerroCalls.VariantRequest(There, variant.Number); break;
-                case NumberFormatInfo numbers: FerroChanges.TakeIfPending(); GivesNumberFormat?.Invoke(_ferroHandle, property.FerroPropertyId, numbers); break;
-                default: GivesBeside(property, value); break;
-            }
+            if (value is NumberFormatInfo) FerroChanges.TakeIfPending();
+            if (value is Styling.ThemeVariant variant) FerroCalls.VariantRequest(There, variant.Number);
+            else if (value is NumberFormatInfo numbers) GivesNumberFormat?.Invoke(_ferroHandle, property.FerroPropertyId, numbers);
+            else GivesBeside(property, value);
         }
 
         /// <summary>Gives the property of FerroUI beside one of .NET what a value is there, and <paramref name="kept"/> to the one of .NET, unless
@@ -448,11 +452,8 @@ namespace Avalonia
             if (StartsBindings is { } starts && value is Data.Converters.IValueConverter or Data.BindingBase) starts();
             if (property.Place.OwnKind == 3 && value is string given) return (3, 0, given);
             // A command and its parameter are the objects themselves (KEPT in slots.rs).
-            if (property.Place.OwnKind == 12)
-            {
-                if (value is System.Windows.Input.ICommand) Input.NativeCommands.Start();
-                return (value is null or UnsetValueType ? 0 : 8, 0, null);
-            }
+            if (property.Place.OwnKind == 12 && value is System.Windows.Input.ICommand) Input.NativeCommands.Start();
+            if (property.Place.OwnKind == 12) return (value is null or UnsetValueType ? 0 : 8, 0, null);
             if (property.Place.OwnKind is 8 or 9 or 10 && value is { } own and not UnsetValueType)
                 return property.Place.OwnKind == 9 ? (9, (ulong)FerroElementBridge.TemplateId(own), null) : own is StyledElement { FerroHandle: not 0 and var element } ? (2, element, null)
                     : property.Place.OwnKind == 10 && OwnAssemblies.Contains(own.GetType()) ? (2, Media.NativeMedia.HandleOf(own), null) : (8, 0, null);
@@ -465,8 +466,7 @@ namespace Avalonia
                 ISolidColorBrush brush and not AvaloniaObject when !isAny => (1, Media.NativeMedia.Known(brush), null),
                 bool state => (5, state ? 1UL : 0, null),
                 double or float => (4, BitConverter.DoubleToUInt64Bits(Convert.ToDouble(value, CultureInfo.InvariantCulture)), null),
-                int or long => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
-                Enum when isAny => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
+                int or long or Enum when isAny || value is not Enum => (6, (ulong)Convert.ToInt64(value, CultureInfo.InvariantCulture), null),
                 Matrix => (7, 0, null),
                 Data.Converters.IValueConverter => (8, 0, null),
                 { } other when Media.NativeMedia.HandleOf(other) is not 0 and var known => (2, known, null),
@@ -828,7 +828,7 @@ namespace Avalonia.PropertyStore
             return new(owner, property, number, kept);
         }
 
-        public void SetCurrentValue<T>(StyledProperty<T> property, T value) => owner.WriteCurrent(property, value);
+        public void SetCurrentValue<T>(StyledProperty<T> property, T value) => owner.WriteInFerro(property, value, how: 1);
 
         public void ClearValue(AvaloniaProperty property)
         {
