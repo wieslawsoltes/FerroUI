@@ -1,6 +1,6 @@
 # Hand-over: FerroUI.DotNet and the engine work behind it
 
-The state on 26 December 2026, what is left, and how to go on. All measurements are in
+The state on 27 December 2026, what is left, and how to go on. All measurements are in
 [performance-review.md](../performance-review.md), all optimizations with their reasons in
 [desktop-performance.md](desktop-performance.md) (sections 9.101 and later), the design in
 [dotnet-architecture.md](../dotnet-architecture.md) and [style-engine.md](../style-engine.md).
@@ -13,18 +13,19 @@ This is not merged before every number that is worse than on `main`, with the en
   the official sources (109,854), each file with its reason, and 2,095 lines were written after the official assemblies.
 - The trees, the properties, the styles, layout, input and drawing are FerroUI's. .NET has the API, the objects of the application and the memory both share.
 - One style engine for Rust and .NET, with laws in Lean 4 and a differential test against the engine of the original.
-- `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 160 own tests of .NET on
-  macOS. On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
+- `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 172 own tests of .NET on
+  macOS. 368 cases of those tests, run with the official packages as well, tell the same but for 4, which are in [DEVIATIONS.md](DEVIATIONS.md). On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
 
 | Compared with | Measured | Result |
 |---|---|---|
 | `main`, framework benchmarks (Apple M3 Pro) | 313 numbers | 202 more than 10% faster, 1.52x on average, none slower beyond its tolerance; 2 need more instructions |
+| `main`, the same benchmarks, every line counted (Apple M3 Pro, 27 December) | 744 numbers | 629 need fewer instructions, 471 by more than 10%, 107 the same, 8 more; 1.35x on average |
 | `main`, data grid (Apple M3 Pro) | 71 numbers | 44 more than 10% faster, 1.25x on average, none slower; the gate passes |
 | `main`, whole frames (Apple M1, Metal and memory) | 1,123 numbers | 767 better, 326 the same, 15 worse, 15 too scattered to count; every scene draws a frame faster |
 | The engine of the original, styles (Apple M3 Pro) | 186 cases | 149 faster, 26 the same, 11 slower, by instructions |
-| `main`, hello world in Rust, stripped | 9,795,448 bytes | 9,129,160 bytes, 6.8% less |
-| `main`, a frame of 23 scenes (Apple M3 Pro, Metal, 26 December) | instructions of all threads | 1.15x to 23.3x fewer in all, patchwork 7.8x, gauntlet 1.4x |
-| Official packages, operations of .NET (26 December) | 135 operations | 111 faster, 3 the same, 21 slower; the middle one 1.66x faster |
+| `main`, hello world in Rust, stripped | 9,795,448 bytes | 9,112,840 bytes, 7.0% less |
+| `main`, a frame of 23 scenes (Apple M3 Pro, Metal, 27 December) | instructions of all threads | 1.15x to 23.0x fewer in all, patchwork 7.9x, gauntlet 1.4x; no thread needs more |
+| Official packages, operations of .NET (27 December) | 138 operations | 115 faster, 2 the same, 21 slower; the middle one 1.7x faster, with the work of the collector 122 faster, 14 slower, 2.7x |
 | Official packages, first window | 323.4 ms | 55.2 ms, 5.86x faster |
 
 ## 2. What is left
@@ -43,19 +44,20 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
 
 ### 2.2 Performance
 
-1. **.NET operations that are slower than with the official packages** (21 of 135, instructions and times in [performance-review.md](../performance-review.md#result)). Repairs for the first four groups are written
-   and are being tested; none of them is in this state.
+1. **.NET operations that are slower than with the official packages** (21 of 138 by the least time, 14 with the work of the collector; all with their numbers in
+   [performance-review.md](../performance-review.md#result)). Data contexts went from 0.15x and 0.35x to 0.76x in this state, values set and taken away from 0.42x to 0.68x to 2.0x to 3.1x.
 
-   | What | Factor | Cause | Repair |
-   |---|---|---|---|
-   | A data context that changes, for each element that hears it; a row of a grid used again | 0.15x to 0.35x | .NET is told element by element, and what a template bound is told by itself | One call says it for a whole tree, and values nobody hears are not told |
-   | A value set and taken away: a text, a brush, a brush as current value | 0.42x to 0.68x | The value below is asked of FerroUI, which makes a .NET object for it | The answer comes with the call that takes the value away |
-   | A stronger value over a bound one, and away | 0.73x | One call for the value and one for the answer | As above |
-   | The first way down a new page | 0.56x to 0.63x | The .NET object of each part is made when it is first asked for | The way up from a part notes what it passed; more objects in one go gained 3% |
-   | Making an element, a control, a button | 0.52x to 0.60x | Two objects, one here and one in Rust, and a handle between them. The collector's work is outside the least time: with it, half the instructions of the official packages | None known that keeps both |
-   | A bitmap made and given back | 0.59x (0.77x to 0.79x alone in its process) | Two blocks of memory and two calls | To look at: one block |
-   | The way up past all elements | 0.84x or 1.0x, by start | One of two forms of the compiled code | None written |
-   | Six small reads | below 1 ns | One branch more | None needed that would be seen |
+   | What | Least time | With the collector | Cause | Next step |
+   |---|---:|---:|---|---|
+   | An item more in one row of a tree where many others are selected | 0.32x | 1.4x | Not looked for: 7,683 against 3,436 instructions | A profile |
+   | A row of a grid that is used again, for each cell | 0.52x | 0.54x | Two changes of the data context for each use, and about 7,400 against 2,800 instructions for the write at the row itself | A profile of the write at the row; then the objects .NET is given for each who hears it |
+   | A data context that changes, for each who hears it | 0.76x | 0.69x to 0.76x | One call says it for a whole tree, and .NET then goes from object to object: about 1,700 against 1,000 instructions for one that hears it | As above |
+   | Making an element, a control, a button | 0.56x to 0.62x | 1.8x to 4.3x | Two objects, one here and one in Rust, and a handle between them | 231 of about 900 instructions look up what a class overrides, part by part: FerroUI can hand that out with the memory of the element |
+   | The first way down a new page | 0.58x to 0.67x | 0.63x to 6.5x | The .NET object of each part is made when it is first asked for. A page made, shown and gone through is 1.5x faster | As for making; the way up from a part can note what it passed |
+   | A stronger value over a bound one, and away | 0.69x | 1.9x | Two calls | One call for the value and its answer |
+   | A bitmap made and given back | 0.85x | 3.8x | Two blocks of memory and two calls | One block |
+   | The way up to the window, by type | 0.91x to 0.92x | 1.0x to 1.1x | One branch more for each step | A loop that tests once for a step |
+   | Six small reads | about 1 ns | about 1 ns | One branch more | None needed that would be seen |
 
 2. **Numbers of the framework that are worse than on `main`** (35 of 744, most of them by 0.1 to 3%, instructions on an M3 Pro). Repairs for all of them but the last are written and are being tested.
 
@@ -71,18 +73,17 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
    | Components with memory of their arguments | 3,959,500 | 3,967,620 | About 7 instructions for each are not found yet |
 
 3. **Frames.** The thread that draws needs more than on `main` for a step of the focus (0.89x to 0.90x in the middle), a box that is checked (0.99x) and a child that becomes the last one of 20 or 100 (0.91x to 0.97x).
-   The repair is counted: 1.25x to 1.55x, 1.25x and 1.14x to 3.6x. Open without a repair: command buffers for a frame in five lines of the gate, the render thread of the gauntlet with three bands and of
+   The repair is in this state and was counted in its own branch: 1.25x to 1.55x, 1.25x and 1.14x to 3.6x. Those benchmarks have to be counted once more here. Open without a repair: command buffers for a frame in five lines of the gate, the render thread of the gauntlet with three bands and of
    `paragraph` on the M1, where macOS gives the lighter program the slower cores.
-4. **Memory.** A page of 60 different class names keeps 1,301 bytes for each instead of 785. An element that leaves a tree asks for more memory than on `main` for a slider (61 blocks instead of 41): repaired, being tested.
-   A program of .NET that makes 1,000 bitmaps of 1 MB and lets go of them reaches 1,041 MB before the collector runs, with the official packages 59: repaired, not measured.
+4. **Memory.** A page of 60 different class names keeps 1,301 bytes for each instead of 785. An element that leaves a tree asks for more memory than on `main` for a slider (61 blocks instead of 41): repaired here, to be counted.
+   A program of .NET that makes 1,000 bitmaps of 1 MB and lets go of them reached 1,041 MB before the collector ran, with the official packages 59: repaired here, to be measured.
 5. **Start.** The first frame needs 6 to 7% more instructions than before (1,062 million for a page of contacts), because 33 compiled pipelines are asked for ahead and 3 to 6 are used. An order that asks for 7 of them
    first is written; it goes in if no later frame gets longer. Until the program begins it is level with the official packages, 0.92x where both are compiled ahead (measured before the last change).
 6. **Styles**: 11 of 186 cases were slower than with the engine of the original on 24 December ([style-engine.md](../style-engine.md)). Since then all but two are repaired: a local value over a style (465 against 489
    instructions on an M1) and two cases of leaving that are one and two instructions above. An element gets its styles in 74 to 116 ns (goal 100) and loses them in 91 (goal 50).
 7. **Transitions as rows of a table for each clock**: only the reading of the values is done.
-8. **Listeners of one property.** `property_changed_for` replaces a listener that hears every property of an object. Not converted yet: `virtualizing_stack_panel.rs`, `hotkey_manager.rs`,
-   `ancestor_finder.rs`, `text_box.rs`, `table_view_column_headers_presenter.rs`, `table_view_cells_presenter.rs`, `popup.rs`, `native_control_host.rs`, `adorner_helper.rs`, `title_bar.rs`,
-   `state_triggers.rs`.
+8. **Listeners of one property.** All of the controls that followed one property of another object hear that one alone now (`property_changed_for`, `HeardProperties`). The behaviors, the dock and the access helper
+   of Android still have about ten that hear every property.
 9. **Data grid of .NET**: the first display was 1.47x faster on 25 December in another size of the case than on 20 December (0.84x). Scrolling by whole columns was 0.80x, rows inserted and removed in a burst 0.64x, detaching and
    attaching 0.74x, cells of a template 0.60x. None was counted since.
 10. **Custom drawings** of an application are not left out by surfaces that are kept automatically, so such a surface can show old pixels (main too).

@@ -945,7 +945,7 @@
         "values-on-any-thread"
       ],
       "rs_files": 1864,
-      "source_lines": 546560,
+      "source_lines": 546598,
       "public_type_count": 2581,
       "public_fn_count": 5541,
       "sample_types": [
@@ -12373,5 +12373,5 @@
       ]
     }
   ],
-  "catalog_fingerprint": "224dc4b69f20bfe2"
+  "catalog_fingerprint": "3a1563a82b96d877"
 }
