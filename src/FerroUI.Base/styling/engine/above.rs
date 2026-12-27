@@ -177,6 +177,7 @@ impl StyleActivator for AboveActivator {
 /// The classes of an element above, listened to once for all the activators below it.
 struct Listening {
     this: Weak<Listening>,
+    at: usize,
     element: WeakRef<StyledElement>,
     token: Cell<Option<NonZeroU64>>,
     /// The activators in the order they began to listen; one that stopped leaves an empty place until the list is made
@@ -227,14 +228,14 @@ impl Listening {
             if let Some(token) = self.token.take() {
                 element.classes().remove_listener(token.get());
             }
-            let at = address(&element);
-            LISTENING.with(|all| {
-                let mut all = all.borrow_mut();
-                if all.get(&at).is_some_and(|known| std::ptr::eq(&**known, self)) {
-                    all.remove(&at);
-                }
-            });
         }
+        let at = self.at;
+        let _ = LISTENING.try_with(|all| {
+            let mut all = all.borrow_mut();
+            if all.get(&at).is_some_and(|known| std::ptr::eq(&**known, self)) {
+                all.remove(&at);
+            }
+        });
     }
 }
 
@@ -284,6 +285,7 @@ fn listen(element: &StyledElement, activator: Weak<AboveActivator>) -> (Rc<Liste
         known.unwrap_or_else(|| {
             let listening = Rc::new_cyclic(|this| Listening {
                 this: this.clone(),
+                at,
                 element: element.to_ref().downgrade(),
                 token: Cell::new(None),
                 below: RefCell::new(Vec::new()),

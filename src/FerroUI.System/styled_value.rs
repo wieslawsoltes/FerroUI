@@ -127,10 +127,10 @@ pub trait StyledValue: Clone + PartialEq + 'static {
     fn into_storage(self) -> Self::Storage;
 
     /// [`into_storage`](Self::into_storage) for a value that is written now. One that the store keeps as a [`StoredShared`] is given to `write` first, where
-    /// it is, which gives it back if it needs memory of its own. `None` if `write` took it.
+    /// it is; `write` returns `true` if it took the value (or refused it), `false` if it needs memory of its own. `None` if `write` took it.
     #[doc(hidden)]
     #[inline(always)]
-    fn into_storage_unless(self, write: impl for<'a> FnOnce(UnboxedShared<'a>) -> Option<UnboxedShared<'a>>) -> Option<Self::Storage> {
+    fn into_storage_unless(self, write: impl FnOnce(&mut UnboxedShared<'_>) -> bool) -> Option<Self::Storage> {
         let _ = write;
         Some(self.into_storage())
     }
@@ -348,7 +348,7 @@ macro_rules! __shared_storage {
         #[inline]
         fn into_storage_unless(
             self,
-            write: impl for<'a> FnOnce($crate::UnboxedShared<'a>) -> ::core::option::Option<$crate::UnboxedShared<'a>>,
+            write: impl FnOnce(&mut $crate::UnboxedShared<'_>) -> bool,
         ) -> ::core::option::Option<$crate::StoredShared> {
             $crate::StoredShared::new_unless(self, write)
         }
@@ -646,12 +646,34 @@ impl StoredShared {
     #[inline]
     pub fn new_unless<T: PartialEq + 'static>(
         value: T,
-        write: impl for<'a> FnOnce(UnboxedShared<'a>) -> Option<UnboxedShared<'a>>,
+        write: impl FnOnce(&mut UnboxedShared<'_>) -> bool,
     ) -> Option<Self> {
         let head = SharedHead { owners: Cell::new(1), form: const { &SharedForm::of::<T>() } };
-        // Who has the unboxed value drops it.
-        let mut place = MaybeUninit::new(SharedValue { head, value });
-        write(UnboxedShared { head: NonNull::from(&mut place).cast(), place: PhantomData }).map(UnboxedShared::into_shared)
+        let mut place = ManuallyDrop::new(SharedValue { head, value });
+        let ptr: *mut SharedValue<T> = &mut *place;
+        struct DropPlace<T>(*mut SharedValue<T>);
+        impl<T> Drop for DropPlace<T> {
+            #[inline(always)]
+            fn drop(&mut self) {
+                // SAFETY: `ptr` points to the initialized `SharedValue<T>` in `place`, dropped once.
+                unsafe { std::ptr::drop_in_place(self.0) };
+            }
+        }
+        let guard = DropPlace(ptr);
+        // SAFETY: `ptr` is a non-null stack address.
+        let mut unboxed = UnboxedShared { head: unsafe { NonNull::new_unchecked(ptr.cast()) }, place: PhantomData };
+        if write(&mut unboxed) {
+            // SAFETY: `ptr` is still initialized and `unboxed` is no longer used.
+            debug_assert!(unsafe { (*ptr).head.owners.get() } == 1, "a value is lent no longer than it is there");
+            drop(guard);
+            None
+        } else {
+            // SAFETY: `ptr` is still initialized and `unboxed` is moved into heap memory below.
+            debug_assert!(unsafe { (*ptr).head.owners.get() } == 1, "a value is lent no longer than it is there");
+            std::mem::forget(guard);
+            // SAFETY: ownership of the bytes at `ptr` transfers to the heap allocation without running `DropPlace`.
+            Some(unsafe { unboxed.into_shared() })
+        }
     }
 
     #[inline]
@@ -765,15 +787,17 @@ impl UnboxedShared<'_> {
     }
 
     /// The value in memory of its own.
+    ///
+    /// # Safety
+    /// Ownership of the initialized bytes at `self.head` must transfer to the returned [`StoredShared`]
+    /// without the caller dropping them in place.
     #[inline(never)]
-    pub fn into_shared(self) -> StoredShared {
+    unsafe fn into_shared(self) -> StoredShared {
         let layout = self.form().layout;
         // SAFETY: the layout is not that of nothing: a head is in it.
         let Some(block) = NonNull::new(unsafe { std::alloc::alloc(layout) }) else { std::alloc::handle_alloc_error(layout) };
-        // The value moves there, so it is not dropped here.
-        let from = ManuallyDrop::new(self).head;
         // SAFETY: a value with its head is in the one place, and the other one is as large.
-        unsafe { from.cast::<u8>().copy_to_nonoverlapping(block, layout.size()) };
+        unsafe { self.head.cast::<u8>().copy_to_nonoverlapping(block, layout.size()) };
         StoredShared(block.cast())
     }
 
@@ -810,16 +834,6 @@ impl UnboxedShared<'_> {
     pub unsafe fn as_stored(&self) -> StoredShared {
         // The value has itself, so that no drop of a clone finds that nobody has it.
         StoredShared::clone(&ManuallyDrop::new(StoredShared(self.head)))
-    }
-}
-
-impl Drop for UnboxedShared<'_> {
-    #[inline]
-    fn drop(&mut self) {
-        // SAFETY: the value is there.
-        debug_assert!(unsafe { self.head.as_ref() }.owners.get() == 1, "a value is lent no longer than it is there");
-        // SAFETY: as above, and nobody uses it after it.
-        unsafe { (self.form().drop_value)(self.head) };
     }
 }
 
@@ -1149,7 +1163,7 @@ impl<T: StyledValue> StyledValue for Option<T> {
     }
 
     #[inline(always)]
-    fn into_storage_unless(self, write: impl for<'a> FnOnce(UnboxedShared<'a>) -> Option<UnboxedShared<'a>>) -> Option<Self::Storage> {
+    fn into_storage_unless(self, write: impl FnOnce(&mut UnboxedShared<'_>) -> bool) -> Option<Self::Storage> {
         match self {
             Some(value) => value.into_storage_unless(write).map(Some),
             None => Some(None),

@@ -361,12 +361,14 @@ struct Scopes {
     next: u32,
     all: Vec<SmallVec<[u32; 6]>>,
     by_lists: FxHashMap<SmallVec<[u32; 6]>, u32>,
+    /// Numbered style lists dropped since the scopes were cleared last.
+    dead: u32,
 }
 
 #[cfg(not(feature = "language-binding"))]
 impl Default for Scopes {
     fn default() -> Self {
-        Self { next: 1, all: Vec::new(), by_lists: FxHashMap::default() }
+        Self { next: 1, all: Vec::new(), by_lists: FxHashMap::default(), dead: 0 }
     }
 }
 
@@ -406,9 +408,35 @@ pub(crate) fn hosts_changed() {
                 counts.other_above();
             });
             scopes.all.clear();
+            if scopes.all.capacity() > 128 {
+                scopes.all.shrink_to(64);
+            }
             scopes.by_lists.clear();
+            if scopes.by_lists.capacity() > 128 {
+                scopes.by_lists.shrink_to(64);
+            }
+            scopes.dead = 0;
         }
     });
+}
+
+/// A style host whose list had a number was dropped: once enough are gone, clear the scope tables
+/// so dead host lists do not accumulate across window/form lifecycles.
+#[cfg(not(feature = "language-binding"))]
+fn host_dropped() {
+    let reset = SCOPES
+        .try_with(|scopes| {
+            let Ok(mut scopes) = scopes.try_borrow_mut() else { return false };
+            if scopes.all.is_empty() {
+                return false;
+            }
+            scopes.dead = scopes.dead.saturating_add(1);
+            scopes.dead >= 32
+        })
+        .unwrap_or(false);
+    if reset {
+        hosts_changed();
+    }
 }
 
 /// Whether a number that an element kept is that of a scope.
@@ -854,6 +882,10 @@ impl Drop for Known {
     fn drop(&mut self) {
         // The sets hold the setters of the list. A style in it goes with the list, or was taken out of it.
         self.leave();
+        #[cfg(not(feature = "language-binding"))]
+        if self.number.get() != 0 {
+            host_dropped();
+        }
     }
 }
 

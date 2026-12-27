@@ -113,6 +113,12 @@ pub(crate) fn get(handle: FerroHandle) -> Result<Ref<FerroObject>> {
     TABLE.with(|table| table.object(handle).cloned())?.ok_or_else(|| bad_handle(handle))
 }
 
+/// [`get`] when the caller has already verified [`thread::check`].
+#[inline]
+pub(crate) fn get_checked(handle: FerroHandle) -> Result<Ref<FerroObject>> {
+    TABLE.with_checked(|table| table.object(handle).cloned()).ok_or_else(|| bad_handle(handle))
+}
+
 /// The object of `handle` where it is of the class `class`: `None` for one of another class. Its reference is counted only then.
 #[cfg(feature = "shim")]
 #[inline(always)]
@@ -134,6 +140,17 @@ pub(crate) fn is_handle_of(handle: FerroHandle, address: usize) -> bool {
                 .is_some_and(|object| self::address(object) == address)
         })
         .unwrap_or(false)
+}
+
+/// [`is_handle_of`] when the caller has already verified [`thread::check`].
+#[inline]
+pub(crate) fn is_handle_of_checked(handle: FerroHandle, address: usize) -> bool {
+    TABLE.with_checked(|table| {
+        split(handle)
+            .and_then(|(index, generation)| table.slots.get(index).filter(|slot| slot.generation == generation))
+            .and_then(|slot| slot.object.as_ref())
+            .is_some_and(|object| self::address(object) == address)
+    })
 }
 
 /// The handle an object has, if it has one; no reference is counted.

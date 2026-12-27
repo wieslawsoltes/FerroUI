@@ -103,6 +103,25 @@ impl<T> UiCell<T> {
         // the only one to the value until `access` returns.
         Ok(access(unsafe { &mut *self.value.get() }))
     }
+
+    /// Runs `access` with the value after the caller has already verified [`check`].
+    #[inline]
+    pub(crate) fn with_checked<R>(&self, access: impl FnOnce(&mut T) -> R) -> R {
+        debug_assert!(on_ui_thread(), "UiCell::with_checked requires the UI thread");
+        if self.busy.replace(true) {
+            busy();
+        }
+        struct Release<'a>(&'a Cell<bool>);
+        impl Drop for Release<'_> {
+            #[inline]
+            fn drop(&mut self) {
+                self.0.set(false);
+            }
+        }
+        let _release = Release(&self.busy);
+        // SAFETY: caller verified `on_ui_thread()`, and no other access is running (`busy`).
+        access(unsafe { &mut *self.value.get() })
+    }
 }
 
 #[cold]

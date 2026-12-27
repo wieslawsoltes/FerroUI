@@ -72,6 +72,9 @@ pub struct Layoutable {
     layout_flags: Cell<u8>,
     /// Where the element is in the two queues of a layout, three bytes each, in room the alignment leaves free ([`Layoutable::queue_place`]).
     queue_places: [Cell<[u8; 3]>; 2],
+    /// Whether [`previous_arrange`](Self::previous_arrange) is `Some` and its size equals [`desired_size`](Self::desired_size).
+    /// Stored in the trailing padding byte after `queue_places` so panels such as `Canvas` can check it without loading 40 bytes.
+    arrange_matches_desired: Cell<bool>,
 }
 
 /// Where what the layout knows of an element is in it, for a language binding that reads it in place: sizes and rectangles of doubles, the
@@ -715,6 +718,7 @@ impl Layoutable {
         rare: RareCell::new(),
         layout_flags: Cell::new(0),
         queue_places: Default::default(),
+        arrange_matches_desired: Cell::new(false),
     });
 
     pub fn new() -> Ref<Self> {
@@ -989,6 +993,7 @@ impl Layoutable {
         if self.desired_size.get() == value {
             return;
         }
+        self.arrange_matches_desired.set(self.previous_arrange.get().is_some_and(|place| place.size() == value));
         self.set_and_raise_cell(Self::desired_size_property(), &self.desired_size, value);
     }
 
@@ -1040,6 +1045,13 @@ impl Layoutable {
     #[inline(always)]
     pub fn is_arrange_valid(&self) -> bool {
         self.has_flag(FLAG_ARRANGE_VALID)
+    }
+
+    /// Whether the control's arrangement is valid and at its current [`desired_size`](Self::desired_size).
+    #[doc(hidden)]
+    #[inline(always)]
+    pub fn is_arranged_at_desired_size(&self) -> bool {
+        self.is_arrange_valid() && self.arrange_matches_desired.get()
     }
 
     /// The private setter of `IsMeasureValid`, which nothing of the
@@ -1133,6 +1145,7 @@ impl Layoutable {
     #[inline]
     pub fn set_previous_arrange_for_scroll(&self, rect: Rect) {
         self.previous_arrange.set(Some(rect));
+        self.arrange_matches_desired.set(rect.size() == self.desired_size.get());
     }
 
     // --- layout -----------------------------------------------------------
@@ -1268,6 +1281,7 @@ impl Layoutable {
             self.arrange_core(rect);
         }
         self.previous_arrange.set(Some(rect));
+        self.arrange_matches_desired.set(rect.size() == self.desired_size.get());
     }
 
     /// Clears `subtree_measure_invalid` of this element and of the ancestors that have it: one

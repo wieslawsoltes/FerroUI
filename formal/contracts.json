@@ -54857,7 +54857,7 @@
     {
       "id": "src.ferro_ui_c_api.capi_tagged_target_cache_hit_iff_same_handle",
       "file": "src/FerroUI.CApi/tagged.rs",
-      "pattern": "self\\.handle == handle && handles::is_handle_of\\(handle, handles::address\\(object\\)\\)",
+      "pattern": "self\\.handle == handle && handles::is_handle_of_checked\\(handle, handles::address\\(object\\)\\)",
       "law": "FerroLean.Src.FerroUICApi.CompiledHostLifetimes.capi_tagged_target_cache_hit_iff_same_handle",
       "description": "Tagged batch Target cache validates handle and live object address."
     },

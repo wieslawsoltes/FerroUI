@@ -1956,16 +1956,16 @@ impl ValueStore {
     /// What code of a program does while it runs counts as it does for each other value ([`change_slot`](Self::change_slot)): one more has the value that is
     /// there while it is compared, and nothing is written into the slot if the store has changed then.
     #[inline(never)]
-    pub(crate) fn write_in_place<'a, S: StyledValue>(
+    pub(crate) fn write_in_place<S: StyledValue>(
         &self,
         owner: &FerroObject,
         property: &'static StoredProperty<S>,
-        mut value: UnboxedShared<'a>,
+        value: &mut UnboxedShared<'_>,
         may_be_refused: bool,
-    ) -> Option<UnboxedShared<'a>> {
+    ) -> bool {
         let prop = property.as_property();
         if self.bloom_mask.get() & bloom_bit(prop.id()) == 0 {
-            return Some(value);
+            return false;
         }
         if may_be_refused && property.is_checked() {
             // A value that goes the other way is checked there.
@@ -1974,24 +1974,24 @@ impl ValueStore {
                 None => self.get_rare_effective_value(prop).is_some_and(|effective| cast_effective_value::<S>(&*effective).own_shared().is_some()),
             };
             if !has_place {
-                return Some(value);
+                return false;
             }
             // SAFETY: a check is lent the value, and keeps none.
             if !property.is_valid(&of_shared(unsafe { value.as_stored() })) {
                 prop.value_not_valid();
-                return None;
+                return true;
             }
         }
         self.value_changes(owner);
         let Some(idx) = self.find_inline_index(prop.id()) else {
-            let Some(effective) = self.get_rare_effective_value(prop) else { return Some(value) };
-            return if cast_effective_value::<S>(&*effective).write_in_place(owner, &mut value) { None } else { Some(value) };
+            let Some(effective) = self.get_rare_effective_value(prop) else { return false };
+            return cast_effective_value::<S>(&*effective).write_in_place(owner, value);
         };
-        let Some(held) = self.own_shared::<S>(idx) else { return Some(value) };
+        let Some(held) = self.own_shared::<S>(idx) else { return false };
         let generation = self.value_generation();
-        let Some(is_equal) = value.is_equal_to(&held) else { return Some(value) };
+        let Some(is_equal) = value.is_equal_to(&held) else { return false };
         if self.value_generation() != generation || held.owners() != 2 {
-            return Some(value);
+            return false;
         }
         self.advance_value_generation();
         // SAFETY: a short look, and the slot at `idx` is that of the property still.
@@ -2005,7 +2005,7 @@ impl ValueStore {
             let previous = of_shared::<S>(unsafe { value.as_stored() });
             notify_inline_value_changed::<S>(owner, prop, &previous, &of_shared(held), BindingPriority::LocalValue);
         }
-        None
+        true
     }
 
     /// The value in the slot at `idx`, if nobody has it but the slot: one more has it then.

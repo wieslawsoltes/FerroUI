@@ -1613,7 +1613,13 @@ impl ValueTypes {
     /// is viewed as the element it refers to while that is alive: a value that is one (a `DataContext`
     /// that is an ancestor of its element) is the element to a binding.
     pub fn as_object(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-        Self::object_of_type(value, value_type_id(value))
+        let any = value.as_any();
+        let id = <dyn std::any::Any>::type_id(any);
+        if id == TypeId::of::<Ref<FerroObject>>() {
+            // SAFETY: `id == TypeId::of::<Ref<FerroObject>>()` just verified the concrete type of `any`.
+            return Some(unsafe { &*(any as *const dyn std::any::Any as *const Ref<FerroObject>) }.clone());
+        }
+        Self::object_of_registered_type(value, id)
     }
 
     /// [`as_object`](Self::as_object) for whoever has asked `value` for its type already: `id` is that type. To ask takes two calls through the
@@ -1621,8 +1627,13 @@ impl ValueTypes {
     pub(crate) fn object_of_type(value: &dyn AnyValue, id: TypeId) -> Option<Ref<FerroObject>> {
         debug_assert_eq!(id, value_type_id(value), "the type is that of the value");
         if id == TypeId::of::<Ref<FerroObject>>() {
-            return value.as_any().downcast_ref::<Ref<FerroObject>>().cloned();
+            // SAFETY: `id` is the concrete `TypeId` of `value.as_any()`.
+            return Some(unsafe { &*(value.as_any() as *const dyn std::any::Any as *const Ref<FerroObject>) }.clone());
         }
+        Self::object_of_registered_type(value, id)
+    }
+
+    fn object_of_registered_type(value: &dyn AnyValue, id: TypeId) -> Option<Ref<FerroObject>> {
         // A type is in one of the three tables: the first that has it answers, and the
         // tables after it are not asked.
         let (f, interface) = with_registry(|r| {
