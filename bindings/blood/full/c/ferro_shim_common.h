@@ -10,6 +10,10 @@
 #ifndef FERRO_BLOOD_SHIM_COMMON_H
 #define FERRO_BLOOD_SHIM_COMMON_H
 
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#  define _POSIX_C_SOURCE 200809L
+#endif
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
