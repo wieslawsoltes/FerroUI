@@ -16,6 +16,7 @@
 //! two stay comparable. The design, the facts about the renderers it rests
 //! on and what is built are in `docs/porting/vello-backend.md`.
 
+pub mod active_tile_region;
 #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl", test))]
 mod effect_uniforms;
 #[cfg(any(feature = "hybrid", feature = "gpu"))]
@@ -57,6 +58,9 @@ mod vello_region_impl;
 mod vello_typeface;
 mod writeable_bitmap_impl;
 
+pub use active_tile_region::{
+    debanded_clear_rects, dirty_tile_clusters, pixel_region_from_scene_rects, VelloActiveTileMask, VELLO_TILE_SIZE,
+};
 pub use combined_geometry_impl::CombinedGeometryImpl;
 pub use drawing_context_impl::{CreateInfo, DrawingContextImpl, VelloBackdrop};
 pub use ellipse_geometry_impl::EllipseGeometryImpl;

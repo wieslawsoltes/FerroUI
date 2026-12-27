@@ -13,6 +13,24 @@
 #include "ferroui_base.h"
 #include "ferroui_render3d.h"
 
+/* The members of `ferroui_vulkan::VulkanSoftwareDriverKind`. */
+#define FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_KIND_NONE 0
+#define FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_KIND_GOOGLE_VROOOM 1
+#define FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_KIND_MESA_LAVAPIPE 2
+#define FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_KIND_SWIFT_SHADER 3
+#define FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_KIND_OTHER_CPU 4
+
+/* The members of `ferroui_vulkan::VulkanSoftwareDriverPolicy`. */
+#define FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_POLICY_AUTO 0
+#define FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_POLICY_PREFER_VROOOM 1
+#define FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_POLICY_PREFER_LAVAPIPE 2
+#define FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_POLICY_DISALLOW_SOFTWARE 3
+
+/* The members of `ferroui_vulkan::android_hardware_buffer::AhbRefCountState`. */
+#define FERRO_VULKAN_AHB_REF_COUNT_STATE_BORROWED 0
+#define FERRO_VULKAN_AHB_REF_COUNT_STATE_ACQUIRED 1
+#define FERRO_VULKAN_AHB_REF_COUNT_STATE_RELEASED 2
+
 /* `ferroui_vulkan::Version` as a C struct. */
 typedef struct FerroVulkanVersion {
     int32_t major;
@@ -35,6 +53,14 @@ typedef struct FerroVulkanVulkanImageInfo {
     uint64_t memory_size;
     bool is_protected;
 } FerroVulkanVulkanImageInfo;
+
+/* `ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferCapabilities` as a C struct. */
+typedef struct FerroVulkanAndroidHardwareBufferCapabilities {
+    bool supports_ahb_import;
+    bool supports_external_format_resolve;
+    bool supports_ycbcr_conversion;
+    bool supports_foreign_queue_family;
+} FerroVulkanAndroidHardwareBufferCapabilities;
 
 #ifdef __cplusplus
 extern "C" {
@@ -103,6 +129,10 @@ FerroStatus ferro_i_vulkan_device_is_lost(FerroHandle this, bool* out);
 // Calls `ferroui_vulkan::IVulkanDevice::lock`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_vulkan_device_lock(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_vulkan::IVulkanDevice::adapter_telemetry`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_i_vulkan_device_adapter_telemetry(FerroHandle this, FerroHandle* out);
 
 // Calls `ferroui_vulkan::IVulkanDevice::dispose`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -216,6 +246,48 @@ FerroStatus ferro_i_vulkan_render_session_is_rgba(FerroHandle this, bool* out);
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_vulkan_render_session_dispose(FerroHandle this);
 
+// 16 KB ELF / Android 15+ `TARGET_BOOTS_16K` page alignment boundary in bytes. Any thread.
+//
+// Calls `ferroui_vulkan::android_hardware_buffer::ANDROID_PAGE_SIZE_16K`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_android_page_size_16_k(uint64_t* out);
+
+// Maximum image dimension accepted for imported Android `AHardwareBuffer` frames. Any thread.
+//
+// Calls `ferroui_vulkan::android_hardware_buffer::MAX_AHB_FRAME_SIDE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_max_ahb_frame_side(uint32_t* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::align_to_16k_page`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vulkan_align_to_16k_page(uint64_t size, uint64_t* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::is_16k_aligned`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vulkan_is_16k_aligned(uint64_t offset, bool* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::context_ahb_capabilities`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_vulkan_context_ahb_capabilities(FerroHandle context, FerroVulkanAndroidHardwareBufferCapabilities* out);
+
+// Khronos `VK_DRIVER_ID_MESA_LLVMPIPE` (13). Any thread.
+//
+// Calls `ferroui_vulkan::VK_DRIVER_ID_MESA_LLVMPIPE`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_vk_driver_id_mesa_llvmpipe(uint32_t* out);
+
+// Khronos `VK_DRIVER_ID_GOOGLE_SWIFTSHADER` (10). Any thread.
+//
+// Calls `ferroui_vulkan::VK_DRIVER_ID_GOOGLE_SWIFTSHADER`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_vk_driver_id_google_swiftshader(uint32_t* out);
+
+// Tentative Google VROOOM Vulkan Driver ID (pending Khronos merge). Any thread.
+//
+// Calls `ferroui_vulkan::VK_DRIVER_ID_GOOGLE_VROOOM`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_vk_driver_id_google_vrooom(uint32_t* out);
+
 // Calls `ferroui_vulkan::IVulkanDeviceFactory::uses_shaded_device`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_vulkan_device_factory_uses_shaded_device(FerroHandle this, bool* out);
@@ -227,6 +299,42 @@ FerroStatus ferro_i_vulkan_device_factory_get_shared_device(FerroHandle this, Fe
 // Calls `ferroui_vulkan::IVulkanDeviceFactory::create_device`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_i_vulkan_device_factory_create_device(FerroHandle this, FerroHandle platform_options, FerroHandle* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::AhbRefCountState::acquire`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ahb_ref_count_state_acquire(int32_t this, int32_t* out, bool* present);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::AhbRefCountState::release`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ahb_ref_count_state_release(int32_t this, int32_t* out, bool* present);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::AhbRefCountState::net_ref_delta`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_ahb_ref_count_state_net_ref_delta(int32_t this, uint32_t* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::SyncFdOwnership::from_raw_fd`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sync_fd_ownership_from_raw_fd(int32_t fd, FerroHandle* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::SyncFdOwnership::on_vk_import_result`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sync_fd_ownership_on_vk_import_result(FerroHandle this, bool vk_succeeded, FerroHandle* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::SyncFdOwnership::caller_must_close`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sync_fd_ownership_caller_must_close(FerroHandle this, int32_t* out, bool* present);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::SyncFdOwnership::mark_closed`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_sync_fd_ownership_mark_closed(FerroHandle this, FerroHandle* out);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec::validate`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_image_spec_validate(FerroHandle this);
+
+// Calls `ferroui_vulkan::android_hardware_buffer::AndroidHardwareBufferImageSpec::aligned_allocation_size_16k`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_android_hardware_buffer_image_spec_aligned_allocation_size_16k(FerroHandle this, uint64_t* out);
 
 // Calls `ferroui_vulkan::unmanaged_interop::Utf8BufferArray::count`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
@@ -319,6 +427,30 @@ FerroStatus ferro_vulkan_offscreen_image_device(FerroHandle this, FerroHandle* o
 // Calls `ferroui_vulkan::Version::new`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_version_new(int32_t major, int32_t minor, int32_t build, FerroVulkanVersion* out);
+
+// Calls `ferroui_vulkan::VulkanSoftwareDriverPolicy::parse_token`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_software_driver_policy_parse_token(const char* raw, int64_t raw_length, int32_t* out, bool* present);
+
+// Calls `ferroui_vulkan::VulkanSoftwareDriverPolicy::from_env`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_software_driver_policy_from_env(int32_t* out, bool* present);
+
+// Calls `ferroui_vulkan::VulkanAdapterTelemetry::is_hardware_qualified`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_adapter_telemetry_is_hardware_qualified(FerroHandle this, bool* out);
+
+// Calls `ferroui_vulkan::VulkanAdapterTelemetry::software_telemetry_tag`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_adapter_telemetry_software_telemetry_tag(FerroHandle this, char* buffer, int64_t capacity, int64_t* length, bool* present);
+
+// Calls `ferroui_vulkan::VulkanOptions::with_software_driver_policy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_options_with_software_driver_policy(FerroHandle this, int32_t policy, FerroHandle* out);
+
+// Calls `ferroui_vulkan::VulkanOptions::software_driver_policy`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_vulkan_options_software_driver_policy(FerroHandle this, int32_t* out);
 
 // Calls `ferroui_vulkan::VulkanPlatformSpecificOptions::set_khr_surface_factory`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

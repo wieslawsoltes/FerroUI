@@ -74,29 +74,29 @@ typedef uint64_t FerroHandle;
 typedef int32_t FerroStatus;
 
 typedef struct FerroEngineHdrConfig {
-    bool enabled;
+    uint8_t enabled;
     double paper_white_nits;
     double max_luminance_nits;
-    bool pre_tonemap_emissive;
+    uint8_t pre_tonemap_emissive;
     uint32_t format;
 } FerroEngineHdrConfig;
 
 typedef struct FerroEngineUpscaleConfig {
     uint32_t mode;
-    bool emit_reactive_mask;
+    uint8_t emit_reactive_mask;
     double reactive_scale;
-    bool hud_less_overlay;
+    uint8_t hud_less_overlay;
 } FerroEngineUpscaleConfig;
 
 typedef struct FerroEngineColorVisionConfig {
     uint32_t mode;
     double strength;
-    bool simulate_only;
+    uint8_t simulate_only;
 } FerroEngineColorVisionConfig;
 
 typedef struct FerroEngineFrameToken {
     uint64_t frame_index;
-    bool dirty;
+    uint8_t dirty;
     double dirty_x;
     double dirty_y;
     double dirty_width;
@@ -125,7 +125,7 @@ typedef struct FerroDx12RenderParams {
     void *render_target_resource;
     uint64_t reactive_mask_rtv;
     uint64_t depth_stencil_view;
-    bool clear_before_draw;
+    uint8_t clear_before_draw;
     FerroEngineHdrConfig hdr;
     FerroEngineUpscaleConfig upscale;
     FerroEngineColorVisionConfig color_vision;
@@ -136,7 +136,7 @@ typedef struct FerroVulkanRenderParams {
     void *image_view;
     void *image;
     void *reactive_mask_view;
-    bool clear_before_draw;
+    uint8_t clear_before_draw;
     FerroEngineHdrConfig hdr;
     FerroEngineUpscaleConfig upscale;
     FerroEngineColorVisionConfig color_vision;
@@ -146,30 +146,41 @@ typedef struct FerroMetalRenderParams {
     void *command_buffer;
     void *drawable_texture;
     void *reactive_mask_texture;
-    bool clear_before_draw;
+    uint8_t clear_before_draw;
     FerroEngineHdrConfig hdr;
     FerroEngineUpscaleConfig upscale;
     FerroEngineColorVisionConfig color_vision;
 } FerroMetalRenderParams;
+
+typedef struct FerroWgpuRenderParams {
+    void *device;
+    void *queue;
+    void *target_view;
+    void *reactive_mask_view;
+    uint8_t clear_before_draw;
+    FerroEngineHdrConfig hdr;
+    FerroEngineUpscaleConfig upscale;
+    FerroEngineColorVisionConfig color_vision;
+} FerroWgpuRenderParams;
 
 int32_t ferro_abi_version(void);
 int64_t ferro_api_fingerprint(void);
 FerroStatus ferro_init(void);
 FerroStatus ferro_last_error_code(void);
 const char *ferro_last_error(void);
-FerroHandle ferro_create(int32_t type_id);
+FerroHandle ferro_create(int64_t type_id);
 FerroStatus ferro_retain(FerroHandle handle);
 FerroStatus ferro_release(FerroHandle handle);
 FerroStatus ferro_add_child(FerroHandle parent, FerroHandle child);
 FerroStatus ferro_remove_child(FerroHandle parent, FerroHandle child);
-FerroStatus ferro_set_str(FerroHandle handle, int32_t property_id, const char *value, int32_t len);
-FerroStatus ferro_set_f64(FerroHandle handle, int32_t property_id, double value);
-FerroStatus ferro_set_i64(FerroHandle handle, int32_t property_id, int64_t value);
-FerroStatus ferro_set_bool(FerroHandle handle, int32_t property_id, bool value);
-FerroStatus ferro_set_handle(FerroHandle handle, int32_t property_id, FerroHandle value);
-double ferro_get_f64_or(FerroHandle handle, int32_t property_id, double fallback);
-int64_t ferro_get_i64_or(FerroHandle handle, int32_t property_id, int64_t fallback);
-bool ferro_get_bool_or(FerroHandle handle, int32_t property_id, bool fallback);
+FerroStatus ferro_set_str(FerroHandle handle, int64_t property_id, const char *value, int64_t len);
+FerroStatus ferro_set_f64(FerroHandle handle, int64_t property_id, double value);
+FerroStatus ferro_set_i64(FerroHandle handle, int64_t property_id, int64_t value);
+FerroStatus ferro_set_bool(FerroHandle handle, int64_t property_id, bool value);
+FerroStatus ferro_set_handle(FerroHandle handle, int64_t property_id, FerroHandle value);
+double ferro_get_f64_or(FerroHandle handle, int64_t property_id, double fallback);
+int64_t ferro_get_i64_or(FerroHandle handle, int64_t property_id, int64_t fallback);
+bool ferro_get_bool_or(FerroHandle handle, int64_t property_id, bool fallback);
 FerroStatus ferro_show(FerroHandle window);
 FerroStatus ferro_close(FerroHandle window);
 FerroStatus ferro_app_init_hosted(int64_t flags);
@@ -191,6 +202,7 @@ FerroStatus ferro_view_update(FerroHandle view, double dt_seconds, void *out_tok
 FerroStatus ferro_view_render_dx12(FerroHandle view, const void *params);
 FerroStatus ferro_view_render_vulkan(FerroHandle view, const void *params);
 FerroStatus ferro_view_render_metal(FerroHandle view, const void *params);
+FerroStatus ferro_view_render_wgpu(FerroHandle view, const void *params);
 FerroStatus ferro_view_render_offscreen_rgba(FerroHandle view, void *out_rgba, int64_t capacity_bytes, int64_t *out_written);
 int32_t ferro_view_inject_pointer(FerroHandle view, int32_t kind, double x, double y, int32_t button, double wheel_x, double wheel_y, int32_t modifiers);
 int32_t ferro_view_inject_key(FerroHandle view, bool is_down, int32_t key_code, int32_t scan_code, int32_t modifiers);
@@ -341,7 +353,7 @@ def generate(model: dict, manifest: dict | None = None) -> str:
         "  check_status(get_lib().ferro_view_update(self.handle, dt_seconds, token), 'ferro_view_update')",
         "  return {",
         "    frame_index = tonumber(token[0].frame_index),",
-        "    dirty = token[0].dirty,",
+        "    dirty = token[0].dirty ~= 0,",
         "    width_px = token[0].width_px,",
         "    height_px = token[0].height_px,",
         "    dpi_scale = token[0].dpi_scale,",
@@ -389,23 +401,26 @@ def generate(model: dict, manifest: dict | None = None) -> str:
         lines.append("}")
     lines.append("")
 
-    # Classes with inheritance metatables and typed property setters/getters
+    # Classes with inheritance metatables and typed property setters/getters.
+    # Each class is scoped inside a `do ... end` block so the module stays well under
+    # Lua / LuaJIT / Luau's 200 top-level local variable limit.
     lines.append("-- Framework classes")
     for cls in classes:
         cname = safe(cls["name"])
         base = cls.get("base")
         parent_expr = f"M.{safe(base)}" if base and any(c["name"] == base for c in classes) else "FerroObject"
-        lines.append(f"local {cname} = setmetatable({{}}, {{ __index = {parent_expr} }})")
-        lines.append(f"{cname}.__index = {cname}")
-        lines.append(f"{cname}.TYPE_ID = {cls['id']}")
-        lines.append(f"{cname}.CREATABLE = {'true' if cls['creatable'] else 'false'}")
+        lines.append("do")
+        lines.append(f"local cls = setmetatable({{}}, {{ __index = {parent_expr} }})")
+        lines.append("cls.__index = cls")
+        lines.append(f"cls.TYPE_ID = {cls['id']}")
+        lines.append(f"cls.CREATABLE = {'true' if cls['creatable'] else 'false'}")
         if cls["creatable"]:
-            lines.append(f"function {cname}.new()")
+            lines.append("function cls.new()")
             lines.append(f"  local h = get_lib().ferro_create({cls['id']})")
             lines.append(f"  assert(h ~= 0, 'ferro_create({cls['name']}) failed')")
-            lines.append(f"  return setmetatable({{ handle = h }}, {cname})")
+            lines.append("  return setmetatable({ handle = h }, cls)")
             lines.append("end")
-        lines.append(f"function {cname}.of(handle) return setmetatable({{ handle = handle }}, {cname}) end")
+        lines.append("function cls.of(handle) return setmetatable({ handle = handle }, cls) end")
 
         # Properties declared directly on this class
         for prop_name in cls.get("properties", []):
@@ -419,19 +434,20 @@ def generate(model: dict, manifest: dict | None = None) -> str:
             pname = safe(snake(prop["words"]))
             pid = prop["id"]
             if kind == "bool":
-                lines.append(f"function {cname}:set_{pname}(v) check_status(get_lib().ferro_set_bool(self.handle, {pid}, v == true), '{prop_name}'); return self end")
-                lines.append(f"function {cname}:get_{pname}() return get_lib().ferro_get_bool_or(self.handle, {pid}, false) end")
+                lines.append(f"function cls:set_{pname}(v) check_status(get_lib().ferro_set_bool(self.handle, {pid}, v == true), '{prop_name}'); return self end")
+                lines.append(f"function cls:get_{pname}() return get_lib().ferro_get_bool_or(self.handle, {pid}, false) end")
             elif kind == "number":
-                lines.append(f"function {cname}:set_{pname}(v) check_status(get_lib().ferro_set_f64(self.handle, {pid}, v), '{prop_name}'); return self end")
-                lines.append(f"function {cname}:get_{pname}() return get_lib().ferro_get_f64_or(self.handle, {pid}, 0.0) end")
+                lines.append(f"function cls:set_{pname}(v) check_status(get_lib().ferro_set_f64(self.handle, {pid}, v), '{prop_name}'); return self end")
+                lines.append(f"function cls:get_{pname}() return get_lib().ferro_get_f64_or(self.handle, {pid}, 0.0) end")
             elif kind in ("integer", "enum"):
-                lines.append(f"function {cname}:set_{pname}(v) check_status(get_lib().ferro_set_i64(self.handle, {pid}, v), '{prop_name}'); return self end")
-                lines.append(f"function {cname}:get_{pname}() return tonumber(get_lib().ferro_get_i64_or(self.handle, {pid}, 0)) end")
+                lines.append(f"function cls:set_{pname}(v) check_status(get_lib().ferro_set_i64(self.handle, {pid}, v), '{prop_name}'); return self end")
+                lines.append(f"function cls:get_{pname}() return tonumber(get_lib().ferro_get_i64_or(self.handle, {pid}, 0)) end")
             elif kind in ("string", "parsed", "content"):
-                lines.append(f"function {cname}:set_{pname}(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, {pid}, s, #s), '{prop_name}'); return self end")
+                lines.append(f"function cls:set_{pname}(v) local s = tostring(v); check_status(get_lib().ferro_set_str(self.handle, {pid}, s, #s), '{prop_name}'); return self end")
             elif kind == "object":
-                lines.append(f"function {cname}:set_{pname}(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, {pid}, h), '{prop_name}'); return self end")
-        lines.append(f"M.{cname} = {cname}")
+                lines.append(f"function cls:set_{pname}(v) local h = type(v) == 'table' and v.handle or (v or 0); check_status(get_lib().ferro_set_handle(self.handle, {pid}, h), '{prop_name}'); return self end")
+        lines.append(f"M.{cname} = cls")
+        lines.append("end")
     lines.append("")
     lines.append("return M")
     lines.append("")
@@ -516,10 +532,37 @@ def generate_c_module(model: dict) -> str:
 
 #include <lua.h>
 #include <lauxlib.h>
+#include <limits.h>
+#include <string.h>
 #include "ferroui.h"
 
 #define FERROUI_LUA_ABI_VERSION {model['abi_version']}
 #define FERROUI_LUA_FINGERPRINT "{model['fingerprint']}"
+#define FERROUI_HANDLE_MT "FerroUI.Handle"
+
+/* Lua 5.3+ with 64-bit lua_Integer represents full 64-bit FerroHandle (including 1ULL << 62
+ * engine view tags) losslessly. On Lua 5.1/5.2 or 32-bit lua_Integer, box as full userdata. */
+static void push_handle(lua_State *L, FerroHandle h) {{
+#if LUA_VERSION_NUM >= 503 && defined(LUA_MAXINTEGER) && (LUA_MAXINTEGER >= 0x7fffffffffffffffLL)
+    lua_pushinteger(L, (lua_Integer)h);
+#else
+    FerroHandle *box = (FerroHandle *)lua_newuserdata(L, sizeof(FerroHandle));
+    *box = h;
+    luaL_getmetatable(L, FERROUI_HANDLE_MT);
+    lua_setmetatable(L, -2);
+#endif
+}}
+
+static FerroHandle check_handle(lua_State *L, int idx) {{
+#if LUA_VERSION_NUM >= 503 && defined(LUA_MAXINTEGER) && (LUA_MAXINTEGER >= 0x7fffffffffffffffLL)
+    return (FerroHandle)luaL_checkinteger(L, idx);
+#else
+    if (lua_isuserdata(L, idx)) {{
+        return *(FerroHandle *)luaL_checkudata(L, idx, FERROUI_HANDLE_MT);
+    }}
+    return (FerroHandle)luaL_checkinteger(L, idx);
+#endif
+}}
 
 static int l_abi_version(lua_State *L) {{
     lua_pushinteger(L, ferro_abi_version());
@@ -532,29 +575,29 @@ static int l_init(lua_State *L) {{
 }}
 
 static int l_create(lua_State *L) {{
-    int32_t type_id = (int32_t)luaL_checkinteger(L, 1);
-    lua_pushinteger(L, (lua_Integer)ferro_create(type_id));
+    int64_t type_id = (int64_t)luaL_checkinteger(L, 1);
+    push_handle(L, ferro_create(type_id));
     return 1;
 }}
 
 static int l_release(lua_State *L) {{
-    FerroHandle h = (FerroHandle)luaL_checkinteger(L, 1);
+    FerroHandle h = check_handle(L, 1);
     lua_pushinteger(L, ferro_release(h));
     return 1;
 }}
 
 static int l_set_str(lua_State *L) {{
-    FerroHandle h = (FerroHandle)luaL_checkinteger(L, 1);
-    int32_t prop_id = (int32_t)luaL_checkinteger(L, 2);
+    FerroHandle h = check_handle(L, 1);
+    int64_t prop_id = (int64_t)luaL_checkinteger(L, 2);
     size_t len = 0;
     const char *s = luaL_checklstring(L, 3, &len);
-    lua_pushinteger(L, ferro_set_str(h, prop_id, s, (int32_t)len));
+    lua_pushinteger(L, ferro_set_str(h, prop_id, s, (int64_t)len));
     return 1;
 }}
 
 static int l_set_f64(lua_State *L) {{
-    FerroHandle h = (FerroHandle)luaL_checkinteger(L, 1);
-    int32_t prop_id = (int32_t)luaL_checkinteger(L, 2);
+    FerroHandle h = check_handle(L, 1);
+    int64_t prop_id = (int64_t)luaL_checkinteger(L, 2);
     double v = luaL_checknumber(L, 3);
     lua_pushinteger(L, ferro_set_f64(h, prop_id, v));
     return 1;
@@ -564,23 +607,29 @@ static int l_view_create_offscreen(lua_State *L) {{
     int32_t w = (int32_t)luaL_checkinteger(L, 1);
     int32_t h = (int32_t)luaL_checkinteger(L, 2);
     double dpi = luaL_optnumber(L, 3, 1.0);
-    lua_pushinteger(L, (lua_Integer)ferro_view_create_offscreen_rgba(w, h, dpi));
+    push_handle(L, ferro_view_create_offscreen_rgba(w, h, dpi));
     return 1;
 }}
 
 static int l_view_update(lua_State *L) {{
-    FerroHandle view = (FerroHandle)luaL_checkinteger(L, 1);
+    FerroHandle view = check_handle(L, 1);
     double dt = luaL_checknumber(L, 2);
     FerroEngineFrameToken tok;
+    memset(&tok, 0, sizeof(tok));
     FerroStatus rc = ferro_view_update(view, dt, &tok);
     lua_pushinteger(L, rc);
-    lua_pushboolean(L, tok.dirty);
-    lua_pushinteger(L, (lua_Integer)tok.frame_index);
+    if (rc == FERRO_OK) {{
+        lua_pushboolean(L, tok.dirty != 0);
+        lua_pushinteger(L, (lua_Integer)tok.frame_index);
+    }} else {{
+        lua_pushboolean(L, 0);
+        lua_pushinteger(L, 0);
+    }}
     return 3;
 }}
 
 static int l_view_inject_pointer(lua_State *L) {{
-    FerroHandle view = (FerroHandle)luaL_checkinteger(L, 1);
+    FerroHandle view = check_handle(L, 1);
     int32_t kind = (int32_t)luaL_checkinteger(L, 2);
     double x = luaL_checknumber(L, 3);
     double y = luaL_checknumber(L, 4);
@@ -591,7 +640,7 @@ static int l_view_inject_pointer(lua_State *L) {{
 }}
 
 static int l_view_destroy(lua_State *L) {{
-    FerroHandle view = (FerroHandle)luaL_checkinteger(L, 1);
+    FerroHandle view = check_handle(L, 1);
     lua_pushinteger(L, ferro_view_destroy_external(view));
     return 1;
 }}
@@ -611,6 +660,8 @@ static const luaL_Reg ferroui_funcs[] = {{
 }};
 
 int luaopen_ferroui_native(lua_State *L) {{
+    luaL_newmetatable(L, FERROUI_HANDLE_MT);
+    lua_pop(L, 1);
 #if LUA_VERSION_NUM >= 502
     luaL_newlib(L, ferroui_funcs);
 #else

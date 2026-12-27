@@ -5,10 +5,37 @@
 
 #include <lua.h>
 #include <lauxlib.h>
+#include <limits.h>
+#include <string.h>
 #include "ferroui.h"
 
 #define FERROUI_LUA_ABI_VERSION 1
 #define FERROUI_LUA_FINGERPRINT "-2090864511611357860"
+#define FERROUI_HANDLE_MT "FerroUI.Handle"
+
+/* Lua 5.3+ with 64-bit lua_Integer represents full 64-bit FerroHandle (including 1ULL << 62
+ * engine view tags) losslessly. On Lua 5.1/5.2 or 32-bit lua_Integer, box as full userdata. */
+static void push_handle(lua_State *L, FerroHandle h) {
+#if LUA_VERSION_NUM >= 503 && defined(LUA_MAXINTEGER) && (LUA_MAXINTEGER >= 0x7fffffffffffffffLL)
+    lua_pushinteger(L, (lua_Integer)h);
+#else
+    FerroHandle *box = (FerroHandle *)lua_newuserdata(L, sizeof(FerroHandle));
+    *box = h;
+    luaL_getmetatable(L, FERROUI_HANDLE_MT);
+    lua_setmetatable(L, -2);
+#endif
+}
+
+static FerroHandle check_handle(lua_State *L, int idx) {
+#if LUA_VERSION_NUM >= 503 && defined(LUA_MAXINTEGER) && (LUA_MAXINTEGER >= 0x7fffffffffffffffLL)
+    return (FerroHandle)luaL_checkinteger(L, idx);
+#else
+    if (lua_isuserdata(L, idx)) {
+        return *(FerroHandle *)luaL_checkudata(L, idx, FERROUI_HANDLE_MT);
+    }
+    return (FerroHandle)luaL_checkinteger(L, idx);
+#endif
+}
 
 static int l_abi_version(lua_State *L) {
     lua_pushinteger(L, ferro_abi_version());
@@ -21,29 +48,29 @@ static int l_init(lua_State *L) {
 }
 
 static int l_create(lua_State *L) {
-    int32_t type_id = (int32_t)luaL_checkinteger(L, 1);
-    lua_pushinteger(L, (lua_Integer)ferro_create(type_id));
+    int64_t type_id = (int64_t)luaL_checkinteger(L, 1);
+    push_handle(L, ferro_create(type_id));
     return 1;
 }
 
 static int l_release(lua_State *L) {
-    FerroHandle h = (FerroHandle)luaL_checkinteger(L, 1);
+    FerroHandle h = check_handle(L, 1);
     lua_pushinteger(L, ferro_release(h));
     return 1;
 }
 
 static int l_set_str(lua_State *L) {
-    FerroHandle h = (FerroHandle)luaL_checkinteger(L, 1);
-    int32_t prop_id = (int32_t)luaL_checkinteger(L, 2);
+    FerroHandle h = check_handle(L, 1);
+    int64_t prop_id = (int64_t)luaL_checkinteger(L, 2);
     size_t len = 0;
     const char *s = luaL_checklstring(L, 3, &len);
-    lua_pushinteger(L, ferro_set_str(h, prop_id, s, (int32_t)len));
+    lua_pushinteger(L, ferro_set_str(h, prop_id, s, (int64_t)len));
     return 1;
 }
 
 static int l_set_f64(lua_State *L) {
-    FerroHandle h = (FerroHandle)luaL_checkinteger(L, 1);
-    int32_t prop_id = (int32_t)luaL_checkinteger(L, 2);
+    FerroHandle h = check_handle(L, 1);
+    int64_t prop_id = (int64_t)luaL_checkinteger(L, 2);
     double v = luaL_checknumber(L, 3);
     lua_pushinteger(L, ferro_set_f64(h, prop_id, v));
     return 1;
@@ -53,23 +80,29 @@ static int l_view_create_offscreen(lua_State *L) {
     int32_t w = (int32_t)luaL_checkinteger(L, 1);
     int32_t h = (int32_t)luaL_checkinteger(L, 2);
     double dpi = luaL_optnumber(L, 3, 1.0);
-    lua_pushinteger(L, (lua_Integer)ferro_view_create_offscreen_rgba(w, h, dpi));
+    push_handle(L, ferro_view_create_offscreen_rgba(w, h, dpi));
     return 1;
 }
 
 static int l_view_update(lua_State *L) {
-    FerroHandle view = (FerroHandle)luaL_checkinteger(L, 1);
+    FerroHandle view = check_handle(L, 1);
     double dt = luaL_checknumber(L, 2);
     FerroEngineFrameToken tok;
+    memset(&tok, 0, sizeof(tok));
     FerroStatus rc = ferro_view_update(view, dt, &tok);
     lua_pushinteger(L, rc);
-    lua_pushboolean(L, tok.dirty);
-    lua_pushinteger(L, (lua_Integer)tok.frame_index);
+    if (rc == FERRO_OK) {
+        lua_pushboolean(L, tok.dirty != 0);
+        lua_pushinteger(L, (lua_Integer)tok.frame_index);
+    } else {
+        lua_pushboolean(L, 0);
+        lua_pushinteger(L, 0);
+    }
     return 3;
 }
 
 static int l_view_inject_pointer(lua_State *L) {
-    FerroHandle view = (FerroHandle)luaL_checkinteger(L, 1);
+    FerroHandle view = check_handle(L, 1);
     int32_t kind = (int32_t)luaL_checkinteger(L, 2);
     double x = luaL_checknumber(L, 3);
     double y = luaL_checknumber(L, 4);
@@ -80,7 +113,7 @@ static int l_view_inject_pointer(lua_State *L) {
 }
 
 static int l_view_destroy(lua_State *L) {
-    FerroHandle view = (FerroHandle)luaL_checkinteger(L, 1);
+    FerroHandle view = check_handle(L, 1);
     lua_pushinteger(L, ferro_view_destroy_external(view));
     return 1;
 }
@@ -100,6 +133,8 @@ static const luaL_Reg ferroui_funcs[] = {
 };
 
 int luaopen_ferroui_native(lua_State *L) {
+    luaL_newmetatable(L, FERROUI_HANDLE_MT);
+    lua_pop(L, 1);
 #if LUA_VERSION_NUM >= 502
     luaL_newlib(L, ferroui_funcs);
 #else

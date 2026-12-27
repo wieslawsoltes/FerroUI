@@ -70,4 +70,11 @@ theorem aat_morx_rtl_direction_and_bounds (logical descending isRtl : Bool) :
   refine ⟨by decide, ?_⟩
   cases logical <;> cases descending <;> cases isRtl <;> rfl
 
+/-- `src/ProGPU/FerroUI.ProGPU/targets.rs` (L1-L420): browser bridge compute-support bit (`supportsCompute = 0` -> `PROGPU_NATIVE_ENGINE_NO_COMPUTE_RASTER_FALLBACK = 512`) is pairwise disjoint from prior engine flags `[1, 2, 4, 8, 16, 32, 64, 128, 256]`. -/
+theorem targets_browser_no_compute_fallback_flag_disjoint (supportsCompute : Bool) :
+    FerroLean.Core.Models.FileInvariants.pairwiseDisjointMasks [1, 2, 4, 8, 16, 32, 64, 128, 256, 512] = true ∧
+    ((if supportsCompute then 0 else 512) = 512 ↔ supportsCompute = false) := by
+  refine ⟨by decide, ?_⟩
+  cases supportsCompute <;> simp
+
 end FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02

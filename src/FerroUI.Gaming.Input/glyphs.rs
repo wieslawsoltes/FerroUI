@@ -100,6 +100,10 @@ pub const fn glyph_for_button(family: ControllerGlyphFamily, button: GamepadButt
                 GlyphAsset { family, label: "L4", svg_path_data: PILL_PATH, accent_argb: 0xFF1A_9FFF }
             } else if button.contains(GamepadButtons::PADDLE_2) {
                 GlyphAsset { family, label: "R4", svg_path_data: PILL_PATH, accent_argb: 0xFF1A_9FFF }
+            } else if button.contains(GamepadButtons::PADDLE_3) {
+                GlyphAsset { family, label: "L5", svg_path_data: PILL_PATH, accent_argb: 0xFF1A_9FFF }
+            } else if button.contains(GamepadButtons::PADDLE_4) {
+                GlyphAsset { family, label: "R5", svg_path_data: PILL_PATH, accent_argb: 0xFF1A_9FFF }
             } else if button.contains(GamepadButtons::LEFT_SHOULDER) {
                 GlyphAsset { family, label: "L1", svg_path_data: PILL_PATH, accent_argb: 0xFF2D_343C }
             } else if button.contains(GamepadButtons::RIGHT_SHOULDER) {

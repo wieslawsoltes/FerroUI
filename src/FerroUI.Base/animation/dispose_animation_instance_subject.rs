@@ -1,4 +1,4 @@
-use crate::animation::animators::{run, Animator};
+use crate::animation::animators::{run, ErasedAnimator};
 use crate::animation::{Animatable, Animation, IClock};
 use crate::reactive::{IDisposable, IObserver, ObservableError};
 use crate::{Ref, Visual, WeakRef};
@@ -8,8 +8,8 @@ use std::rc::Rc;
 /// Manages the lifetime of animation instances as determined by the state
 /// of the match observable: runs the animation when the match becomes true
 /// and disposes it when the match becomes false.
-pub(crate) struct DisposeAnimationInstanceSubject<A: Animator> {
-    animator: Rc<A>,
+pub(crate) struct DisposeAnimationInstanceSubject {
+    animator: Rc<dyn ErasedAnimator>,
     animation: Ref<Animation>,
     control: WeakRef<Animatable>,
     clock: Option<Rc<dyn IClock>>,
@@ -20,9 +20,9 @@ pub(crate) struct DisposeAnimationInstanceSubject<A: Animator> {
     last_match: Cell<bool>,
 }
 
-impl<A: Animator> DisposeAnimationInstanceSubject<A> {
+impl DisposeAnimationInstanceSubject {
     pub(crate) fn new(
-        animator: Rc<A>,
+        animator: Rc<dyn ErasedAnimator>,
         animation: Ref<Animation>,
         control: Ref<Animatable>,
         clock: Option<Rc<dyn IClock>>,
@@ -53,7 +53,7 @@ impl<A: Animator> DisposeAnimationInstanceSubject<A> {
     }
 }
 
-impl<A: Animator> IDisposable for DisposeAnimationInstanceSubject<A> {
+impl IDisposable for DisposeAnimationInstanceSubject {
     fn dispose(&self) {
         let last_instance = self.last_instance.borrow().clone();
         if let Some(last_instance) = last_instance {
@@ -62,7 +62,7 @@ impl<A: Animator> IDisposable for DisposeAnimationInstanceSubject<A> {
     }
 }
 
-impl<A: Animator> IObserver<bool> for DisposeAnimationInstanceSubject<A> {
+impl IObserver<bool> for DisposeAnimationInstanceSubject {
     fn on_completed(&self) {}
 
     fn on_error(&self, _error: ObservableError) {

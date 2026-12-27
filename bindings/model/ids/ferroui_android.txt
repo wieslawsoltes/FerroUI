@@ -68,3 +68,16 @@
 67	assoc_const ferroui_android::AndroidBackEvent::EDGE_RIGHT
 68	assoc_const ferroui_android::AndroidBackEvent::EDGE_NONE
 69	struct ferroui_android::platform::AndroidImageFetcher
+70	const ferroui_android::platform::ANDROID_SURFACE_CONTROL_MIN_API
+71	enum ferroui_android::platform::AndroidOverlayBackend
+72	function ferroui_android::platform::select_android_overlay_backend
+73	struct ferroui_android::platform::AndroidOverlayLayoutParams
+74	struct ferroui_android::platform::AndroidOverlaySurfaceTile
+75	struct ferroui_android::platform::AndroidOverlaySurfaceProvider
+76	method ferroui_android::platform::AndroidOverlaySurfaceTile::layout_params
+77	method ferroui_android::platform::AndroidOverlaySurfaceTile::is_visible
+78	method ferroui_android::platform::AndroidOverlaySurfaceTile::contains_touch_pixel
+79	constructor ferroui_android::platform::AndroidOverlaySurfaceProvider::for_api_level
+80	method ferroui_android::platform::AndroidOverlaySurfaceProvider::backend
+81	method ferroui_android::platform::AndroidOverlaySurfaceProvider::active_tile_count
+82	method ferroui_android::platform::AndroidOverlaySurfaceProvider::should_intercept_touch

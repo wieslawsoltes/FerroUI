@@ -33,13 +33,13 @@ pub mod game_input_buttons {
     pub const RIGHT_SHOULDER: u32 = 0x0000_0800;
     pub const LEFT_THUMBSTICK: u32 = 0x0000_1000;
     pub const RIGHT_THUMBSTICK: u32 = 0x0000_2000;
-    pub const PADDLE_LEFT1: u32 = 0x0000_4000;
-    pub const PADDLE_RIGHT1: u32 = 0x0000_8000;
-    pub const PADDLE_LEFT2: u32 = 0x0001_0000;
-    pub const PADDLE_RIGHT2: u32 = 0x0002_0000;
+    pub const PADDLE_LEFT1: u32 = 0x0400_0000;
+    pub const PADDLE_LEFT2: u32 = 0x0800_0000;
+    pub const PADDLE_RIGHT1: u32 = 0x1000_0000;
+    pub const PADDLE_RIGHT2: u32 = 0x2000_0000;
 }
 
-/// Raw `GameInputGamepadState` layout matching Microsoft's `GameInput.h`.
+/// Decoded `GameInput` gamepad reading combining `GameInputGamepadState` fields with `IGameInputReading::GetTimestamp()`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GameInputGamepadReading {
@@ -288,6 +288,12 @@ mod tests {
         assert_ne!(dec.unified_buttons & (1 << 0), 0);
         assert_ne!(dec.unified_buttons & (1 << 7), 0);
         assert_ne!(dec.unified_buttons & (1 << 16), 0);
+        // GameInputGamepadLeftTriggerButton (0x10000) / RightTriggerButton (0x20000) must not alias paddles.
+        assert_eq!(map_game_input_buttons(0x0001_0000 | 0x0002_0000), 0);
+        assert_eq!(map_game_input_buttons(game_input_buttons::PADDLE_LEFT1), 1 << 16);
+        assert_eq!(map_game_input_buttons(game_input_buttons::PADDLE_RIGHT1), 1 << 17);
+        assert_eq!(map_game_input_buttons(game_input_buttons::PADDLE_LEFT2), 1 << 18);
+        assert_eq!(map_game_input_buttons(game_input_buttons::PADDLE_RIGHT2), 1 << 19);
         assert_eq!(dec.right_trigger, 1.0);
         assert_eq!(dec.right_stick_x, 0.0);
 

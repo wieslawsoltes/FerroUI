@@ -359,6 +359,12 @@ mod imp {
         outputs: Vec<u32>,
         frame_callback: Option<WlCallback>,
         hit_test_visible: bool,
+        /// Optional explicit debanded input region for CSD click-through / overlays (#2498).
+        input_pixel_region: Option<ferroui_base::PixelRegion>,
+        /// Optional explicit debanded opaque hint region (#2498).
+        opaque_pixel_region: Option<ferroui_base::PixelRegion>,
+        /// Optional per-frame debanded buffer damage region (#2498).
+        pending_damage_region: std::cell::RefCell<Option<ferroui_base::PixelRegion>>,
         current_scale: f64,
         active_render_targets: Vec<Weak<dyn IWaylandSurfaceRenderTarget>>,
         /// Cursor currently requested for this surface, or `None` for the default arrow. Lives on
@@ -391,6 +397,9 @@ mod imp {
                 outputs: Vec::new(),
                 frame_callback: None,
                 hit_test_visible: true,
+                input_pixel_region: None,
+                opaque_pixel_region: None,
+                pending_damage_region: std::cell::RefCell::new(None),
                 current_scale: 1.0,
                 active_render_targets: Vec::new(),
                 current_cursor: None,
@@ -472,23 +481,114 @@ mod imp {
             }
         }
 
-        /// Installs the input region matching the cached hit-test state. An empty
-        /// region makes the compositor route pointer/touch input to whatever is
-        /// behind this surface.
+        /// Installs the input region matching the cached hit-test state and
+        /// optional debanded [`PixelRegion`] (#2498). An empty region makes
+        /// the compositor route pointer/touch input to whatever is behind this
+        /// surface.
         fn apply_input_region(&self, globals: &WaylandGlobals) {
             let Some(wl_surface) = &self.wl_surface else {
                 return;
             };
 
-            if self.hit_test_visible {
-                // null is the protocol default: an infinite input region.
-                wl_surface.set_input_region(None);
+            if !self.hit_test_visible {
+                let region = globals.wl_compositor.create_region(globals.queue_handle(), ());
+                wl_surface.set_input_region(Some(&region));
+                region.destroy();
                 return;
             }
 
-            let region = globals.wl_compositor.create_region(globals.queue_handle(), ());
-            wl_surface.set_input_region(Some(&region));
-            region.destroy();
+            if let Some(input_region) = &self.input_pixel_region {
+                let wl_region = crate::surface_regions::create_wl_region(
+                    &globals.wl_compositor,
+                    globals.queue_handle(),
+                    input_region,
+                );
+                wl_surface.set_input_region(Some(&wl_region));
+                wl_region.destroy();
+                return;
+            }
+
+            // null is the protocol default: an infinite input region.
+            wl_surface.set_input_region(None);
+        }
+
+        /// Installs the cached debanded opaque region hint onto `wl_surface` (#2498).
+        fn apply_opaque_region(&self, globals: &WaylandGlobals) {
+            let Some(wl_surface) = &self.wl_surface else {
+                return;
+            };
+            match &self.opaque_pixel_region {
+                Some(opaque_region) => {
+                    let wl_region = crate::surface_regions::create_wl_region(
+                        &globals.wl_compositor,
+                        globals.queue_handle(),
+                        opaque_region,
+                    );
+                    wl_surface.set_opaque_region(Some(&wl_region));
+                    wl_region.destroy();
+                }
+                None => {
+                    wl_surface.set_opaque_region(None);
+                }
+            }
+        }
+
+        /// Sets an explicit debanded [`PixelRegion`] as this surface's Wayland
+        /// input region (`wl_surface.set_input_region`), e.g. excluding CSD
+        /// outer drop shadows or shaping overlay subsurfaces (#2498).
+        pub fn set_input_pixel_region(
+            &mut self,
+            region: Option<ferroui_base::PixelRegion>,
+            globals: Option<&WaylandGlobals>,
+            can_commit_out_of_band: bool,
+        ) {
+            if self.input_pixel_region == region {
+                return;
+            }
+            self.input_pixel_region = region;
+            let (Some(_), Some(globals)) = (&self.wl_surface, globals) else {
+                return;
+            };
+            self.apply_input_region(globals);
+            if can_commit_out_of_band {
+                if let Some(wl_surface) = &self.wl_surface {
+                    wl_surface.commit();
+                }
+            }
+        }
+
+        /// Sets an explicit debanded [`PixelRegion`] as this surface's Wayland
+        /// opaque region hint (`wl_surface.set_opaque_region`) (#2498).
+        pub fn set_opaque_pixel_region(
+            &mut self,
+            region: Option<ferroui_base::PixelRegion>,
+            globals: Option<&WaylandGlobals>,
+            can_commit_out_of_band: bool,
+        ) {
+            if self.opaque_pixel_region == region {
+                return;
+            }
+            self.opaque_pixel_region = region;
+            let (Some(_), Some(globals)) = (&self.wl_surface, globals) else {
+                return;
+            };
+            self.apply_opaque_region(globals);
+            if can_commit_out_of_band {
+                if let Some(wl_surface) = &self.wl_surface {
+                    wl_surface.commit();
+                }
+            }
+        }
+
+        /// Stages a debanded buffer-damage [`PixelRegion`] for the next
+        /// `wl_surface.damage_buffer` commit (#2498).
+        pub fn set_pending_damage_region(&self, region: Option<ferroui_base::PixelRegion>) {
+            *self.pending_damage_region.borrow_mut() = region;
+        }
+
+        /// Takes any staged per-frame damage region for `wl_surface.damage_buffer`.
+        pub fn take_pending_damage_region(&self) -> Option<ferroui_base::PixelRegion> {
+            self.pending_damage_region.borrow_mut().take()
         }
 
         pub fn on_connected(&mut self, cx: &ConnectionContext<'_>) {
@@ -501,10 +601,11 @@ mod imp {
             }
             self.wl_surface = Some(wl_surface);
 
-            // Re-apply the cached input region on (re)connect. It's double-buffered
-            // state, promoted by the next commit — which happens before the surface
-            // can receive any input.
+            // Re-apply cached input and opaque regions on (re)connect.
             self.apply_input_region(cx.globals);
+            if self.opaque_pixel_region.is_some() {
+                self.apply_opaque_region(cx.globals);
+            }
         }
 
         pub fn is_frame_callback_pending(&self) -> bool {
@@ -1328,6 +1429,10 @@ mod imp {
             self.shell.surface.on_buffer_attach_aborted();
         }
 
+        fn take_pending_damage_region(&self) -> Option<ferroui_base::PixelRegion> {
+            self.shell.surface.take_pending_damage_region()
+        }
+
         // Toplevels/popups attach one buffer per frame inside the throttled render loop, which flushes
         // naturally, so no eager roundtrip is needed (it would stall the render loop).
         fn enforce_buffer_creation_roundtrip(&self) -> bool {
@@ -1680,6 +1785,10 @@ mod imp {
 
         fn on_buffer_attach_aborted(&mut self) {
             self.shell.surface.on_buffer_attach_aborted();
+        }
+
+        fn take_pending_damage_region(&self) -> Option<ferroui_base::PixelRegion> {
+            self.shell.surface.take_pending_damage_region()
         }
 
         fn enforce_buffer_creation_roundtrip(&self) -> bool {

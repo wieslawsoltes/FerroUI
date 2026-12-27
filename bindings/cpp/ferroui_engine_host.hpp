@@ -4,8 +4,11 @@
 // Thin RAII wrapper over `ferroui.h` for DX12 / Xbox GDK / Vulkan / Metal / Offscreen game engines.
 
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
 #include <stdexcept>
+#endif
 #include <string>
 #include <utility>
 #include <vector>
@@ -237,16 +240,26 @@ private:
 
     static EngineView from_handle(FerroHandle h, const char* fn) {
         if (h == 0) {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
             const char* err = ferro_last_error();
             throw std::runtime_error(std::string(fn) + " failed: " + (err ? err : "unknown error"));
+#else
+            (void)fn;
+            std::abort();
+#endif
         }
         return EngineView(h);
     }
 
     static void check(FerroStatus rc, const char* fn) {
         if (rc != FERRO_OK) {
+#if defined(__cpp_exceptions) || defined(_CPPUNWIND)
             const char* err = ferro_last_error();
             throw std::runtime_error(std::string(fn) + " failed (" + std::to_string(rc) + "): " + (err ? err : ""));
+#else
+            (void)fn;
+            std::abort();
+#endif
         }
     }
 

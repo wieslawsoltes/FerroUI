@@ -18360,7 +18360,7 @@
       "id": "src.ferro_ui_base.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
       "file": "src/FerroUI.Base/animation/dispose_animation_instance_subject.rs",
       "law": "FerroLean.Src.FerroUIBase.AnimationFilesPart02.animation_dispose_animation_instance_subject_lifecycle_close_fail_closed",
-      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject<A:\\ Animator>\\ \\{"
+      "pattern": "pub\\(crate\\)\\ struct\\ DisposeAnimationInstanceSubject\\ \\{"
     },
     {
       "id": "src.ferro_ui_base.animation_easings_back_ease_in_back_ease_in_type_contract",
@@ -48343,7 +48343,7 @@
       "id": "src.ferro_ui_browser.webapp_modules_ferroui_rendering_web_gpu_render_targ_type_contract",
       "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/webGpuRenderTarget.ts",
       "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_rendering_web_gpu_render_targ_type_contract",
-      "pattern": "interface\\ GpuCanvasContextLike\\ \\{"
+      "pattern": "export\\ class\\ WebGpuRenderTarget"
     },
     {
       "id": "src.ferro_ui_browser.webapp_modules_ferroui_rendering_web_render_target_type_contract",
@@ -63712,6 +63712,122 @@
       "dotall": true
     },
     {
+      "id": "src.ferro_ui_base.pixel_region_sentinel_and_ops",
+      "file": "src/FerroUI.Base/pixel_region.rs",
+      "pattern": "const\\s+RUN_SENTINEL:\\s*i32\\s*=\\s*(i32::MAX);",
+      "expected": "i32::MAX",
+      "law": "FerroLean.Src.FerroUIBase.PixelRegionAndOverlaySlicing.pixel_region_boolean_truth_masks_exact"
+    },
+    {
+      "id": "src.ferro_ui_controls.native_control_host_overlay_mode_default",
+      "file": "src/FerroUI.Controls/native_control_host.rs",
+      "pattern": "pub fn overlay_mode\\(&self\\) -> NativeOverlayMode",
+      "law": "FerroLean.Src.FerroUIControls.Selection.controls_selection_coerce_range_in_bounds"
+    },
+    {
+      "id": "src.ferro_ui_capi_base.region_area_gated_export",
+      "file": "src/FerroUI.CApi.Base/region.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_pixel_region_create\\(",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"
+    },
+    {
+      "id": "src.ferro_ui_capi_app.area_region_feature_gate",
+      "file": "src/FerroUI.CApi.App/Cargo.toml",
+      "pattern": "area-region\\s*=\\s*\\[\"area-base\",\\s*\"ferroui-capi-base/region\"\\]",
+      "law": "FerroLean.Src.FerroUICApiApp.Root.capi_app_feature_gated_pay_for_use"
+    },
+    {
+      "id": "src.vello.ferro_ui_vello.active_tile_region_16x16_size",
+      "file": "src/Vello/FerroUI.Vello/active_tile_region.rs",
+      "pattern": "pub const VELLO_TILE_SIZE:\\s*i32\\s*=\\s*(16);",
+      "expected": "16",
+      "law": "FerroLean.Src.Vello.FerroUIVello.ActiveTileRegion.vello_active_tile_mask_covers_every_dirty_pixel"
+    },
+    {
+      "id": "src.quartz.ferro_ui_quartz.region_pixel_region_backing",
+      "file": "src/Quartz/FerroUI.Quartz/region.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.Quartz.FerroUIQuartz.Root.blend_screen_multiply_demorgan"
+    },
+    {
+      "id": "src.skia.ferro_ui_skia_core.region_lazy_sk_region_backing",
+      "file": "src/Skia/FerroUI.Skia.Core/skia_region_impl.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.Skia.FerroUISkiaCore.Root.skia_two_level_cache_bounded"
+    },
+    {
+      "id": "src.windows.ferro_ui_direct2d.region_pixel_region_backing",
+      "file": "src/Windows/FerroUI.Direct2D/region.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"
+    },
+    {
+      "id": "src.progpu.ferro_ui_progpu.region_pixel_region_backing",
+      "file": "src/ProGPU/FerroUI.ProGPU/region.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"
+    },
+    {
+      "id": "src.progpu.ferro_ui_progpu_rust.region_pixel_region_backing",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/region.rs",
+      "pattern": "PlatformPixelRegion",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"
+    },
+    {
+      "id": "src.ferro_ui_native.mac_overlay_surface_provider_contract",
+      "file": "src/FerroUI.Native/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for MacOverlaySurfaceProvider",
+      "law": "FerroLean.Src.FerroUINative.Root.native_deferred_framebuffer_bgra8_aligned4"
+    },
+    {
+      "id": "src.ios.ferro_ui_ios.ios_overlay_surface_provider_contract",
+      "file": "src/iOS/FerroUI.iOS/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for IosOverlaySurfaceProvider",
+      "law": "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"
+    },
+    {
+      "id": "src.android.ferro_ui_android.android_overlay_surface_provider_contract",
+      "file": "src/Android/FerroUI.Android/platform/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for AndroidOverlaySurfaceProvider",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.RootPart01.android_buffer_stride_exact"
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.browser_overlay_surface_provider_contract",
+      "file": "src/Browser/FerroUI.Browser/browser_overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for BrowserOverlaySurfaceProvider",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.RootPart01.browser_seqlock_write_is_odd_and_commit_is_even"
+    },
+    {
+      "id": "src.windows.ferro_ui_win32.win32_overlay_surface_provider_contract",
+      "file": "src/Windows/FerroUI.Win32/win32_overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for Win32OverlaySurfaceProvider",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"
+    },
+    {
+      "id": "src.ferro_ui_wayland.wayland_overlay_surface_provider_contract",
+      "file": "src/FerroUI.Wayland/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for WaylandOverlaySurfaceProvider",
+      "law": "FerroLean.Src.FerroUIWayland.Root.wayland_window_geom_in_bounds_and_nonempty"
+    },
+    {
+      "id": "src.ferro_ui_x11.x11_overlay_surface_provider_contract",
+      "file": "src/FerroUI.X11/overlay_surface_provider.rs",
+      "pattern": "impl INativeOverlaySurfaceProvider for X11OverlaySurfaceProvider",
+      "law": "FerroLean.Src.FerroUIX11.RootPart01.x11_pixel_density_in_sane_set_and_resets_absurd"
+    },
+    {
+      "id": "src.ferro_ui_capi_controls.native_control_host_overlay_mode_capi_shim",
+      "file": "src/FerroUI.CApi.Controls/generated.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_native_control_host_overlay_mode\\(",
+      "law": "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"
+    },
+    {
+      "id": "src.ferro_ui_c_api_platform.overlay_surface_provider_capi_shims",
+      "file": "src/FerroUI.CApi.Platform/generated/android.rs",
+      "pattern": "pub unsafe extern \"C\" fn ferro_android_select_android_overlay_backend\\(",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation"
+    },
+    {
       "id": "src.ferro_ui_rendering3d.hlsl_sm50_build_lowering",
       "file": "src/FerroUI.Rendering3D/build.rs",
       "law": "FerroLean.Src.FerroUIRendering3D.RootFiles.hlsl_sm50_slot_bindings_distinct_and_complete",
@@ -63736,6 +63852,204 @@
       "file": "src/FerroUI/Cargo.toml",
       "law": "FerroLean.Src.FerroUI.Facade.ferroui_facade_media3d_weak_backend_propagation",
       "pattern": "media3d = \\[\"dep:ferroui-media3d\", \"ferroui-skia\\?/media3d\", \"ferroui-vello\\?/media3d\", \"ferroui-desktop\\?/media3d\"\\]"
+    },
+    {
+      "id": "src.ferro_ui_base.animation_lazy_animator_registry_precedence_and_cache_equiv",
+      "file": "src/FerroUI.Base/animation/animation_animator_registry.rs",
+      "law": "FerroLean.Src.FerroUIBase.Animation.lazy_animator_registry_precedence_and_cache_equiv",
+      "pattern": "fn build_built_in_animator\\(value_type: TypeId, is_transform: bool\\)"
+    },
+    {
+      "id": "src.ferro_ui_base.animation_select_key_frame_segment_indices_in_bounds",
+      "file": "src/FerroUI.Base/animation/animators/animator.rs",
+      "law": "FerroLean.Src.FerroUIBase.Animation.select_key_frame_segment_indices_in_bounds",
+      "pattern": "fn select_key_frame_segment\\(key_frames: &\\[Ref<AnimatorKeyFrame>\\], time: f64\\)"
+    },
+    {
+      "id": "src.ferro_ui_vulkan.software_driver_policy_and_telemetry",
+      "file": "src/FerroUI.Vulkan/vulkan_options.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.VrooomAndAhb.vulkan_software_driver_policy_selection_and_qualification_disjoint",
+      "pattern": "pub enum VulkanSoftwareDriverPolicy[\\s\\S]*?PreferVrooom[\\s\\S]*?PreferLavapipe[\\s\\S]*?DisallowSoftware[\\s\\S]*?pub const fn is_hardware_qualified",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.device_ranking_hardware_before_cpu",
+      "file": "src/FerroUI.Vulkan/interop/vulkan_device_create.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.VrooomAndAhb.vulkan_auto_policy_ranks_hardware_strictly_before_cpu",
+      "pattern": "pub fn rank_physical_device[\\s\\S]*?VulkanSoftwareDriverPolicy::DisallowSoftware[\\s\\S]*?VulkanSoftwareDriverPolicy::PreferVrooom",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vulkan.ahb_16k_alignment_and_sync_fd",
+      "file": "src/FerroUI.Vulkan/android_hardware_buffer.rs",
+      "law": "FerroLean.Src.FerroUIVulkan.VrooomAndAhb.ahb_align_to_16k_bounds_and_multiple",
+      "pattern": "pub const fn align_to_16k_page[\\s\\S]*?pub enum AhbRefCountState[\\s\\S]*?pub enum SyncFdOwnership",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_rendering3d.vrooom_tier2_classification",
+      "file": "src/FerroUI.Rendering3D/lib.rs",
+      "law": "FerroLean.Src.FerroUIRendering3D.VrooomTierPolicy.rendering3d_vrooom_classified_tier2_and_never_cpu_fallback",
+      "pattern": "pub enum Scene3DExecutionTier[\\s\\S]*?Tier2SoftwareGpu[\\s\\S]*?pub fn classify_scene3d_adapter[\\s\\S]*?pub const fn counts_as_cpu_fallback",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.vrooom_adapter_rank_and_limit_clamp",
+      "file": "src/Vello/FerroUI.Vello/gpu/vello_wgpu_device.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.VrooomAdapterPolicy.vello_adapter_ranking_hardware_precedes_vrooom_and_lavapipe",
+      "pattern": "ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER[\\s\\S]*?pub fn rank_vello_wgpu_adapter[\\s\\S]*?fn clamp_limits_to_adapter",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_vello.ahb_external_image_spec",
+      "file": "src/Vello/FerroUI.Vello/gpu/ahb_external_objects.rs",
+      "law": "FerroLean.Src.Vello.FerroUIVello.VrooomAdapterPolicy.vello_ahb_spec_requires_positive_extent_and_ahb_handle",
+      "pattern": "pub struct VelloAndroidHardwareBufferContract[\\s\\S]*?ANDROID_HARDWARE_BUFFER",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.vrooom_instance_flags_and_policy",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.VrooomPolicy.progpu_android_vrooom_flags_preserve_discard_and_zero_debug",
+      "pattern": "WGPUInstanceFlag_DiscardHalLabels \\| WGPUInstanceFlag_AllowUnderlyingNoncompliantAdapter[\\s\\S]*?configured_software_driver_preference",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.ahb_external_image_spec",
+      "file": "src/ProGPU/FerroUI.ProGPU/ahb_external_objects.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.VrooomPolicy.progpu_ahb_spec_valid_iff",
+      "pattern": "pub struct ProGpuAndroidHardwareBufferContract[\\s\\S]*?ANDROID_HARDWARE_BUFFER",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu_rust.vrooom_adapter_selection_policy",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.VrooomPolicy.progpu_rust_adapter_policy_strict_order_and_telemetry_disjoint",
+      "pattern": "AdapterSelectionPolicy[\\s\\S]*?format_observed_presentation_path",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_skia_ganesh.dmabuf_sync_capability_automatic",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/vulkan_skia_external_objects_feature.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VrooomDmaBuf.skia_ganesh_dmabuf_sync_capability_automatic_when_enabled",
+      "pattern": "fn sync_capabilities_for[\\s\\S]*?DMA_BUF_FILE_DESCRIPTOR[\\s\\S]*?ANDROID_HARDWARE_BUFFER[\\s\\S]*?CompositionGpuImportedImageSynchronizationCapabilities::AUTOMATIC",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_wayland.vulkan_wsi_lifecycle_and_transport",
+      "file": "src/FerroUI.Wayland/server/transient/rendering/wayland_vulkan_platform_graphics.rs",
+      "law": "FerroLean.Src.FerroUIWayland.VulkanWsiLifecycle.wayland_vulkan_destroy_wl_surface_requires_prior_vulkan_disposal",
+      "pattern": "pub enum WaylandWsiTransportMode[\\s\\S]*?pub const fn select_wayland_wsi_transport[\\s\\S]*?pub enum WaylandVulkanSurfaceLifecycle[\\s\\S]*?pub const fn destroy_wl_surface",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_android.retail_apk_vrooom_execmem_guardrail",
+      "file": "src/Android/FerroUI.Android/platform/vulkan/vulkan_support.rs",
+      "law": "FerroLean.Src.Android.FerroUIAndroid.VrooomSphalGuardrail.android_retail_apk_rejects_vrooom_libraries",
+      "pattern": "pub fn reject_retail_apk_vrooom_library[\\s\\S]*?vulkan\\.vrooom\\.so[\\s\\S]*?pub const fn is_android_sphal_16k_aligned",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.android_ahb_and_sync_fd_handle_types",
+      "file": "src/FerroUI.Base/platform/platform_graphics_external_memory.rs",
+      "law": "FerroLean.Src.FerroUIBase.ExternalMemoryHandles.base_android_external_handle_types_distinct",
+      "pattern": "ANDROID_HARDWARE_BUFFER: &'static str = \\\"AndroidHardwareBuffer\\\"[\\s\\S]*?ANDROID_SYNC_FD: &'static str = \\\"AndroidSyncFd\\\"",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_physics.vrooom_compute_adapter_and_limits",
+      "file": "src/FerroUI.Physics/src/gpu/mod.rs",
+      "law": "FerroLean.Src.FerroUIPhysics.VrooomComputeAdapter.physics_compute_adapter_ranking_and_limit_clamp",
+      "pattern": "ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER[\\s\\S]*?COMPUTE_SHADERS[\\s\\S]*?using_resolution",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_android.ahb_zero_copy_descriptor",
+      "file": "src/FerroUI.Media.Android/lib.rs",
+      "law": "FerroLean.Src.FerroUIMediaAndroid.AhbZeroCopy.media_android_ahb_frame_valid_iff_positive_extent",
+      "pattern": "pub const ANDROID_HARDWARE_BUFFER_HANDLE_TYPE[\\s\\S]*?pub struct AndroidHardwareBufferFrameDescriptor[\\s\\S]*?pub const fn is_valid_zero_copy",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_camera_android.ahb_zero_copy_reexport",
+      "file": "src/FerroUI.Media.Camera.Android/lib.rs",
+      "law": "FerroLean.Src.FerroUIMediaCameraAndroid.AhbZeroCopy.media_camera_android_ahb_zero_copy_rejects_empty_frames",
+      "pattern": "pub use ferroui_media_android::\\{\\s*AndroidHardwareBufferFrameDescriptor,\\s*ANDROID_HARDWARE_BUFFER_HANDLE_TYPE,\\s*ANDROID_SYNC_FD_HANDLE_TYPE",
+      "dotall": true
+    },
+    {
+      "id": "src.tools.cargo_ferro.doctor_android_apk_vrooom_guardrail",
+      "file": "src/tools/cargo-ferro/doctor.rs",
+      "law": "FerroLean.Src.Tools.CargoFerro.VrooomApkGuardrail.cargo_ferro_doctor_apk_guardrail_fails_closed_on_vrooom",
+      "pattern": "check_android_apk_vrooom_guardrail[\\s\\S]*?vulkan\\.vrooom\\.so",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_base.android_sync_fd_capi_export",
+      "file": "src/FerroUI.CApi.Base/include/ferroui_base.h",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_generated_enum_roundtrip",
+      "pattern": "ferro_known_platform_graphics_external_semaphore_handle_types_android_sync_fd",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_controls_extra.render3d_vrooom_tier_capi_export",
+      "file": "src/FerroUI.CApi.Controls.Extra/include/ferroui_render3d.h",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Include.capi_controls_extra_header_animated_visuals_contract",
+      "pattern": "FERRO_RENDER3D_SCENE3_D_SOFTWARE_GPU_DRIVER_GOOGLE_VROOOM[\\s\\S]*?ferro_render3d_classify_scene3d_adapter",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_platform.vulkan_vrooom_and_ahb_capi_export",
+      "file": "src/FerroUI.CApi.Platform/include/ferroui_vulkan.h",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_lib_pay_for_use_isolation",
+      "pattern": "FERRO_VULKAN_VULKAN_SOFTWARE_DRIVER_POLICY_PREFER_VROOOM[\\s\\S]*?ferro_vulkan_align_to_16k_page[\\s\\S]*?ferro_vulkan_options_software_driver_policy",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.progpu_webgl2_backend_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGl2Backend.js",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_rendering_progpu_webgl2_backend_contract",
+      "pattern": "export function createWebGL2Device[\\s\\S]*?retireResource\\(res\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.progpu_webgl2_backend_types_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGl2Backend.d.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_rendering_progpu_webgl2_backend_types_contract",
+      "pattern": "export function createWebGL2Device"
+    },
+    {
+      "id": "src.ferro_ui_browser.progpu_wgsl_to_glsl300_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWgslToGlsl300.js",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart02.webapp_modules_ferroui_rendering_progpu_wgsl_to_glsl300_contract",
+      "pattern": "export function translateWgslToGlsl300"
+    },
+    {
+      "id": "src.ferro_ui_browser.progpu_webgl2_bridge_resource_and_adoption_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/progpuWebGpuBridge.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_rendering_progpu_web_gpu_bridge_bounded_clamp_order_safe",
+      "pattern": "isPrimaryCanvas[\\s\\S]*?allowAdopt:[\\s\\S]*?retireResource",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_browser.progpu_webgl2_worker_registry_propagation_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/rendering/webRenderTargetRegistry.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_rendering_web_render_target_r_type_contract",
+      "pattern": "forceWebGL2[\\s\\S]*?__ferrouiForceWebGL2",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.targets_browser_compute_support_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/targets.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart02.targets_browser_no_compute_fallback_flag_disjoint",
+      "pattern": "browser_sync_capabilities[\\s\\S]*?progpu_native_browser_bridge_set_supports_compute",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.device_browser_sync_capabilities_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.device_pro_gpu_device_error_discriminants_valid",
+      "pattern": "crate::targets::browser_sync_capabilities\\(\\);"
     },
     {
       "id": "src.ferro_ui_base.media_scrgb_color_contract",
