@@ -51,9 +51,9 @@ impl ReportedSelection {
     /// Notes a change of the list, which has `count` items after it.
     pub(crate) fn note(&mut self, change: &ItemsChangedEventArgs<'_>, count: usize) {
         let (at, came, went) = match change.action {
-            NotifyCollectionChangedAction::Add => (change.new_starting_index, change.new_items.count(), 0),
-            NotifyCollectionChangedAction::Remove => (change.old_starting_index, 0, change.old_items.count()),
-            NotifyCollectionChangedAction::Replace => (change.new_starting_index, change.new_items.count(), change.old_items.count()),
+            NotifyCollectionChangedAction::Add => (change.new_starting_index, change.new_items.len(), 0),
+            NotifyCollectionChangedAction::Remove => (change.old_starting_index, 0, change.old_items.len()),
+            NotifyCollectionChangedAction::Replace => (change.new_starting_index, change.new_items.len(), change.old_items.len()),
             _ => (-1, 0, 0),
         };
         // A list that somebody changed while it told the change before says what is where only at the end.
