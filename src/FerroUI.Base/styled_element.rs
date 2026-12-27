@@ -1289,6 +1289,12 @@ impl StyledElement {
         self.place.mark_root();
     }
 
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn mark_shared_answer(&self) {
+        self.place.mark_shared_answer();
+    }
+
     /// The root of the logical tree the element is attached to.
     #[doc(hidden)]
     #[cfg(feature = "language-binding")]

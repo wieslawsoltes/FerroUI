@@ -7,7 +7,13 @@ use crate::reactive::{IDisposable, IObservable};
 use super::effective_value::box_stored;
 use crate::{BoxedValue, FerroProperty, StyledProperty, StyledValue};
 use std::any::Any;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
+
+crate::ferro_thread_local! {
+    /// One empty `ImmediateValueFrame` kept after disposal so repeated `SetValue`/`Dispose` cycles avoid reallocating.
+    static RECYCLED_FRAME: Cell<Option<Rc<ImmediateValueFrame>>> = const { Cell::new(None) };
+}
 
 /// Holds values with a non-local-value priority that are set directly on an
 /// object, as opposed to coming from a style.
@@ -18,7 +24,26 @@ pub struct ImmediateValueFrame {
 
 impl ImmediateValueFrame {
     pub(crate) fn new(priority: BindingPriority) -> Rc<Self> {
+        if let Some(frame) = RECYCLED_FRAME.with(|slot| {
+            let cached = slot.take()?;
+            if cached.base.priority() == priority {
+                Some(cached)
+            } else {
+                slot.set(Some(cached));
+                None
+            }
+        }) {
+            return frame;
+        }
         Rc::new_cyclic(|this| Self { base: ValueFrameBase::new(priority, FrameType::Style), this: this.clone() })
+    }
+
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn recycle(frame: Rc<Self>) {
+        if Rc::strong_count(&frame) == 1 && Rc::weak_count(&frame) == 1 && frame.base.entry_count() == 0 && !frame.base.is_shared() {
+            frame.base.reset_for_reuse();
+            let _ = RECYCLED_FRAME.try_with(|slot| slot.set(Some(frame)));
+        }
     }
 
     pub(crate) fn add_binding<T: StyledValue>(

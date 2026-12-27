@@ -241,11 +241,10 @@ fn lines(memory: std::ops::Range<usize>) -> impl Iterator<Item = usize> {
     (memory.start & !(LINE - 1)..memory.end).step_by(LINE)
 }
 
-/// Has the processor fetch the memory of an object that is dropped soon, all of its lines at once: what is dropped was made long ago, and each line
-/// would be waited for on its own. They go where many can be on their way at a time, which is not the nearest place.
+/// Has the processor fetch the lines of `memory`.
 #[inline]
-fn fetch(object: &Ref<FerroObject>) {
-    for line in lines(object.memory()) {
+fn fetch_memory(memory: std::ops::Range<usize>) {
+    for line in lines(memory) {
         // SAFETY: a hint about memory that is there, which reads and writes nothing.
         #[cfg(target_arch = "aarch64")]
         unsafe {
@@ -259,6 +258,13 @@ fn fetch(object: &Ref<FerroObject>) {
         #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
         let _ = line;
     }
+}
+
+/// Has the processor fetch the memory of an object that is dropped soon, all of its lines at once: what is dropped was made long ago, and each line
+/// would be waited for on its own. They go where many can be on their way at a time, which is not the nearest place.
+#[inline]
+fn fetch(object: &Ref<FerroObject>) {
+    fetch_memory(object.memory());
 }
 
 /// How many objects [`release_all`] drops together: as much memory as is near the processor at once.
@@ -283,9 +289,11 @@ pub fn release_all(handles: &[FerroHandle], next: &[FerroHandle]) -> usize {
     let mut released = 0;
     for (at, some) in handles.chunks(RELEASED_AT_ONCE).enumerate() {
         let rest = &handles[handles.len().min((at + 1) * RELEASED_AT_ONCE)..];
-        let mut next = if rest.is_empty() { next.chunks(1) } else { rest.chunks(1) };
+        let after = if rest.is_empty() { next } else { rest };
         // Dropped after the table is released, as in `release`.
         let mut freed = [const { None }; RELEASED_AT_ONCE];
+        let mut prefetch = [(0usize, 0usize); RELEASED_AT_ONCE];
+        let mut prefetch_len = 0;
         let _ = TABLE.with(|table| {
             for (handle, place) in some.iter().zip(&mut freed) {
                 if let Some(object) = table.give_back(*handle) {
@@ -293,13 +301,29 @@ pub fn release_all(handles: &[FerroHandle], next: &[FerroHandle]) -> usize {
                     released += 1;
                 }
             }
-        });
-        for object in freed {
-            next.next().into_iter().for_each(fetch_all);
-            // A panic of one keeps none of the others.
-            if object.is_some() {
-                crate::error::call(|| drop(object));
+            for &handle in after.iter().take(RELEASED_AT_ONCE) {
+                if let Some(object) = split(handle).and_then(|(index, _)| table.slots.get(index)?.object.as_ref()) {
+                    let memory = object.memory();
+                    prefetch[prefetch_len] = (memory.start, memory.end);
+                    prefetch_len += 1;
+                }
             }
+        });
+        let before = ferroui_base::refusal::count();
+        for (i, object) in freed.into_iter().enumerate() {
+            if i < prefetch_len {
+                let (start, end) = prefetch[i];
+                fetch_memory(start..end);
+            }
+            // A panic of one keeps none of the others.
+            if let Some(object) = object {
+                if let Err(payload) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || drop(object))) {
+                    crate::error::record_panic(&*payload);
+                }
+            }
+        }
+        if ferroui_base::refusal::since(before) {
+            crate::error::record_refusal_since(before);
         }
     }
     released

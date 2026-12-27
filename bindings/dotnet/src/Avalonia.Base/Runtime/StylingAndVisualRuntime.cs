@@ -29,11 +29,11 @@ namespace Avalonia
         private void Begin()
         {
             if (FerroHandle == 0) return;
-            var hooks = IsMadeKnown ? (FerroHooks)((FerroRecord*)NativeRecord)->Hooks : FerroClasses.HooksOf(this) ?? Introduce(GetType());
+            var hooks = IsMadeKnown ? (FerroHooks)((FerroRecord*)NativeRecord)->Hooks : _isOfFerro && FerroObjects.TakenHooks is >= 0 and var known ? (FerroHooks)known : FerroClasses.HooksOf(this) ?? Introduce(GetType());
+            if (_isOfFerro && FerroObjects.TakenHooks < 0) FerroObjects.NoteTakenHooks(hooks);
             if ((hooks & FerroHooks.Defaults) != 0) AvaloniaProperty.SendDefaults(this, GetType());
-            // One of FerroUI goes on as it was: .NET only hears of it.
             var all = AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks);
-            if (Lacks(all)) Attach(all);
+            if (Lacks(all, _isOfFerro ? FerroObjects.s_takenRecord : null)) Attach(all);
             if ((hooks & FerroHooks.Children) != 0) HearChildren();
         }
 
@@ -51,7 +51,7 @@ namespace Avalonia
         private protected sealed override void RequestHooks(FerroHooks hooks) { if (FerroHandle != 0 && Lacks(hooks)) Attach(hooks); }
 
         /// <summary>Mostly FerroUI tells all of it already, and nobody looks what the element is nor makes ready for a call.</summary>
-        private bool Lacks(FerroHooks hooks) { var record = NativeRecord != 0 ? (FerroRecord*)NativeRecord : FerroTrees.Record(_address); return !record->IsKnown || ((uint)hooks & ~record->Hooks) != 0; }
+        private bool Lacks(FerroHooks hooks, FerroRecord* taken = null) { var record = NativeRecord != 0 ? (FerroRecord*)NativeRecord : taken != null ? taken : FerroTrees.Record(_address); return !record->IsKnown || ((uint)hooks & ~record->Hooks) != 0; }
         [MethodImpl(MethodImplOptions.NoInlining)] private void Attach(FerroHooks hooks) { if (this is Visual || Lacks(hooks &= ~FerroHooks.Bounds)) FerroElementBridge.Attach(FerroHandle, Weak, hooks); }
 
         /// <summary>The classes; the pseudo classes among them are those of FerroUI, told from the first time somebody asks.</summary>

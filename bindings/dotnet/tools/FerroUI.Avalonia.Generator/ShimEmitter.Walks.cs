@@ -23,7 +23,7 @@ internal sealed partial class ShimEmitter
         const string Take = "__above = global::System.Runtime.CompilerServices.Unsafe.As<global::Avalonia.Visual>";
         string Up(string first, string does) => tree != "Visual" ? $"for (var __above = {first}; __above != null; __above = __above.{tree}Parent) {does}"
             : $"var __above = {first}; if (__above != null) while (true) {{ {does} if (__above.KnownAbove is {{ }} __known) {Take}(__known); "
-            + $"else if (__above.LookAbove(global::FerroUI.Avalonia.Interop.FerroTree.VisualParent) is {{ }} __found) {Take}(__found); else break; }}";
+            + "else if (__above.VisualParent is { } __found) __above = __found; else break; }";
         if (said is "GetAncestors" or "GetSelfAndAncestors")
             return $"{{ global::System.ArgumentNullException.ThrowIfNull({from}); {Up(said == "GetAncestors" ? $"{from}.{tree}Parent" : from, "yield return __above;")} }}";
         if (said == "FindAncestorOfType" && rest is [var self, ..])

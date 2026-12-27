@@ -18,8 +18,8 @@ namespace Avalonia
         internal Rare? _rare;
         /// <summary>FerroUI made the element, gives it its look, and may have given it values.</summary>
         internal bool _isOfFerro;
-        /// <summary>Of an element, since the last collection: its parent was asked for, and the parts it keeps were looked at.</summary>
-        private protected bool _isAsked, _isSifted;
+        /// <summary>Of an element, since the last collection: its parent was asked for, and the parts it keeps were looked at. And until FerroUI says so: nothing is above it in one tree or the other.</summary>
+        private protected bool _isAsked, _isSifted, _isTop, _isVisualTop;
         [ThreadStatic] private static int t_initCount;
         static AvaloniaObject() => ElementReceivers.Start();
 
@@ -375,7 +375,7 @@ namespace Avalonia
             var change = new ShownChange<T>(this, property, priority, flags, values);
             // What FerroUI showed and an object of .NET may be equal for .NET, as an item and the data context of its container: that is no change.
             if ((flags & (128 | 256)) is 128 or 256 && values[(flags & 128) != 0 ? 4 : 0] != 0 && EqualityComparer<T>.Default.Equals(change.OldValue.Value, change.NewValue.Value)) return;
-            RaisePropertyChanged(change, new PropertyChangedEventArgs(property.Name));
+            RaisePropertyChanged(change, _rare?.Listeners != null ? new PropertyChangedEventArgs(property.Name) : null);
         }
 
         /// <summary>Tells a change to those who hear only this property, which keep nothing of what they are told.</summary>
@@ -554,7 +554,7 @@ namespace Avalonia
 
             public void Dispose()
             {
-                if (Interlocked.Exchange(ref Number, 0) is not (not 0 and var number)) return;
+                long number = FerroNative.IsUiThread ? Number : Interlocked.Exchange(ref Number, 0); if (number == 0) return; Number = 0;
                 ulong* told = stackalloc ulong[ToldNumbers];
                 if (!Owner.TryGetTarget(out var owner)) FerroNative.Check(FerroImports.StoreEnd(number));
                 else

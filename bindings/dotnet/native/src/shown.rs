@@ -18,6 +18,33 @@ use ferroui_base::{BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedE
 use ferroui_capi::FERRO_OK;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, HashMap};
+use std::rc::Rc;
+
+/// A synchronous stack-scoped entry for `ferro_avalonia_told_value`, avoiding `WeakRef`/`BoxedValue` cloning and `TOLD` Vec churn
+/// when `.NET` handles a notification without reading `OldValue`/`NewValue`.
+#[derive(Clone, Copy)]
+struct LiveEntry {
+    number: u64,
+    object: *const FerroObject,
+    property: &'static FerroProperty,
+    value: *const dyn ferroui_base::AnyValue,
+}
+
+struct LiveStack {
+    seq: Cell<u64>,
+    len: Cell<usize>,
+    entries: [Cell<Option<LiveEntry>>; 16],
+}
+
+ferroui_base::ferro_thread_local! {
+    static LIVE_STACK: LiveStack = const { LiveStack { seq: Cell::new(0), len: Cell::new(0), entries: [const { Cell::new(None) }; 16] } };
+}
+
+#[inline(always)]
+fn live_stack() -> &'static LiveStack {
+    // SAFETY: `LiveStack` has no `Drop` glue, so it lives as long as its thread, and references to `Cell` stay on this thread.
+    LIVE_STACK.with(|stack| unsafe { &*std::ptr::from_ref(stack) })
+}
 
 /// The flags of `value_changed` for a value of FerroUI: the first number of its half is that for [`ferro_avalonia_told_value`]. The one before; the new one has
 /// the next bit.
@@ -39,19 +66,51 @@ pub(crate) enum Shown {
 #[inline]
 fn is_none_value(value: &BoxedValue) -> bool {
     let any = &**value;
-    if let Some(opt) = any.downcast_ref::<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>>() {
+    if let Some(opt) = any.downcast_ref::<Option<Rc<dyn ferroui_base::media::IBrush>>>() {
         return opt.is_none();
     }
     if let Some(opt) = any.downcast_ref::<Option<BoxedValue>>() {
         return opt.is_none();
     }
+    if let Some(opt) = any.downcast_ref::<Option<ferroui_base::styling::ThemeVariant>>() {
+        return opt.is_none();
+    }
     if let Some(opt) = any.downcast_ref::<Option<String>>() {
         return opt.is_none();
     }
-    if any.downcast_ref::<ferroui_base::media::FontFamily>().is_some() {
+    if any.downcast_ref::<ferroui_base::media::FontFamily>().is_some()
+        || any.downcast_ref::<ferroui_base::styling::ThemeVariant>().is_some()
+        || any.downcast_ref::<f64>().is_some()
+        || any.downcast_ref::<bool>().is_some()
+        || any.downcast_ref::<ferroui_base::media::FontWeight>().is_some()
+        || any.downcast_ref::<ferroui_base::media::FontStyle>().is_some()
+        || any.downcast_ref::<ferroui_base::media::FontStretch>().is_some()
+        || any.downcast_ref::<ferroui_base::media::FlowDirection>().is_some()
+    {
         return false;
     }
     ValueTypes::normalize(value.clone()).is_none()
+}
+
+/// Checks if a FerroUI boxed value directly carries `object` without cloning or running `ValueTypes::normalize` on non-object types.
+#[inline]
+fn matches_managed_object(value: &BoxedValue, object: &ManagedObject) -> bool {
+    let any = &**value;
+    if let Some(opt) = any.downcast_ref::<Option<BoxedValue>>() {
+        return opt.as_ref().is_some_and(|inner| managed_object(&**inner).is_some_and(|given| given == *object));
+    }
+    if any.downcast_ref::<Option<Rc<dyn ferroui_base::media::IBrush>>>().is_some()
+        || any.downcast_ref::<ferroui_base::media::FontFamily>().is_some()
+        || any.downcast_ref::<Option<ferroui_base::styling::ThemeVariant>>().is_some()
+        || any.downcast_ref::<ferroui_base::styling::ThemeVariant>().is_some()
+        || any.downcast_ref::<Option<String>>().is_some()
+    {
+        return false;
+    }
+    if let Some(given) = managed_object(any) {
+        return given == *object;
+    }
+    ValueTypes::normalize(value.clone()).is_some_and(|value| managed_object(&*value).is_some_and(|given| given == *object))
 }
 
 impl Shown {
@@ -76,7 +135,7 @@ impl Shown {
                 if object.form().number == 0 {
                     return is_none_value(value);
                 }
-                ValueTypes::normalize(value.clone()).is_some_and(|value| managed_object(&*value).is_some_and(|given| given == *object))
+                matches_managed_object(value, object)
             }
         }
     }
@@ -229,7 +288,7 @@ pub(crate) struct Mark {
 
 ferroui_base::ferro_thread_local! {
     static NOTES: RefCell<Notes> = RefCell::default();
-    static TOLD: RefCell<(u64, Vec<Told>)> = const { RefCell::new((0, Vec::new())) };
+    static TOLD: RefCell<Vec<Told>> = const { RefCell::new(Vec::new()) };
     static TELLING: RefCell<Vec<Telling>> = const { RefCell::new(Vec::new()) };
     /// The properties of FerroUI the binding keeps something in, by the addresses of their objects ([`kept_there`]).
     static KEPT: RefCell<Addresses<Vec<u32>>> = RefCell::new(Addresses::default());
@@ -782,7 +841,7 @@ impl Drop for TellsNow {
 
 impl Drop for Sides {
     fn drop(&mut self) {
-        self.told.into_iter().filter(|number| *number != 0).for_each(let_go);
+        self.told.into_iter().rev().filter(|number| *number != 0).for_each(let_go);
     }
 }
 
@@ -875,7 +934,7 @@ impl Sides {
         for (side, (shown, half)) in [(Some(&self.before), before), (self.after.as_ref(), after)].into_iter().enumerate() {
             match shown {
                 Some(Shown::OfFerro(value)) => {
-                    half[0] = hold(this, self.own, value.clone(), waits);
+                    half[0] = hold(this, self.own, value, waits);
                     self.told[side] = if waits { 0 } else { half[0] };
                     flags |= NUMBERED << side;
                 }
@@ -891,23 +950,51 @@ impl Sides {
 // ---- the numbers -------------------------------------------------------------------------------------------------------
 
 /// Keeps a value .NET may read, which gets a number no other one ever has.
-fn hold(this: &FerroObject, property: &'static FerroProperty, value: BoxedValue, waits: bool) -> u64 {
-    let (number, gone) = TOLD.with(|told| {
-        let (last, all) = &mut *told.borrow_mut();
-        *last += 1;
-        all.push(Told { number: *last, object: this.to_weak(), property, value, waits });
+fn hold(this: &FerroObject, property: &'static FerroProperty, value: &BoxedValue, waits: bool) -> u64 {
+    let live = live_stack();
+    let number = live.seq.get() + 1;
+    live.seq.set(number);
+    if !waits {
+        let len = live.len.get();
+        if len < live.entries.len() {
+            live.entries[len].set(Some(LiveEntry { number, object: this, property, value: Rc::as_ptr(value) }));
+            live.len.set(len + 1);
+            return number;
+        }
+    }
+    let gone = TOLD.with(|told| {
+        let mut all = told.borrow_mut();
+        all.push(Told { number, object: this.to_weak(), property, value: value.clone(), waits });
         // .NET reads what waits before it writes the next one.
         let is_full = waits && all.iter().filter(|told| told.waits).count() > WAITING;
-        let gone = all.iter().position(|told| is_full && told.waits).map(|at| all.remove(at));
-        (*last, gone)
+        all.iter().position(|told| is_full && told.waits).map(|at| all.remove(at))
     });
     drop(gone);
     number
 }
 
 fn let_go(number: u64) {
+    let live = live_stack();
+    let len = live.len.get();
+    if len > 0 {
+        if live.entries[len - 1].get().is_some_and(|entry| entry.number == number) {
+            live.entries[len - 1].set(None);
+            live.len.set(len - 1);
+            return;
+        }
+        for i in (0..len).rev() {
+            if live.entries[i].get().is_some_and(|entry| entry.number == number) {
+                for j in i..len - 1 {
+                    live.entries[j].set(live.entries[j + 1].get());
+                }
+                live.entries[len - 1].set(None);
+                live.len.set(len - 1);
+                return;
+            }
+        }
+    }
     let gone = TOLD.with(|told| {
-        let all = &mut told.borrow_mut().1;
+        let mut all = told.borrow_mut();
         all.iter().rposition(|told| told.number == number).map(|at| all.remove(at))
     });
     drop(gone);
@@ -923,8 +1010,24 @@ pub unsafe extern "C" fn ferro_avalonia_told_value(number: u64, form: *mut Value
     // SAFETY: the caller's.
     let form = unsafe { &mut *form };
     *form = ValueForm::none();
+    let live = live_stack();
+    let len = live.len.get();
+    for i in (0..len).rev() {
+        if let Some(entry) = live.entries[i].get() {
+            if entry.number == number {
+                // SAFETY: `entry` is removed in `Sides::drop` before `this` or `value` is dropped, and we stay on the UI thread.
+                let boxed = unsafe {
+                    Rc::increment_strong_count(entry.value);
+                    Rc::from_raw(entry.value)
+                };
+                // SAFETY: `entry.object` lives across the synchronous callback.
+                let object = unsafe { &*entry.object };
+                return status_of(|| crate::managed_content::read_told(Some(object), entry.property, boxed, form)) == FERRO_OK;
+            }
+        }
+    }
     let known = TOLD.with(|told| {
-        let all = &mut told.borrow_mut().1;
+        let mut all = told.borrow_mut();
         let at = all.iter().rposition(|told| told.number == number)?;
         Some(if all[at].waits { let told = all.remove(at); (told.object, told.property, told.value) } else { (all[at].object.clone(), all[at].property, all[at].value.clone()) })
     });

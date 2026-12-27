@@ -175,16 +175,19 @@ impl Looked {
     }
 }
 
-/// What an element has so that its answers end with it: the next one at its address may have others.
-/// Without a language binding there are no answers of single elements, and this is nothing.
-pub(crate) struct AnswersOfElement;
-
+/// Notes that a cached answer for `object` was written to the shared resource answer table so dropping `object` invalidates that table.
 #[cfg(feature = "language-binding")]
-impl Drop for AnswersOfElement {
-    fn drop(&mut self) {
+#[inline]
+pub fn note_shared_answer(object: &crate::FerroObject) {
+    if let Some(element) = object.downcast_ref::<StyledElement>() {
+        element.mark_shared_answer();
+    } else {
         element_answers_changed();
     }
 }
+
+/// Marker retained on `StyledElement`; invalidation on drop now happens in `Place::drop` only when a shared answer was recorded.
+pub(crate) struct AnswersOfElement;
 
 /// The host whose answers end with this: a host has it beside its resources and styles. An answer has the resource itself, which
 /// would otherwise be there until another resource changes.

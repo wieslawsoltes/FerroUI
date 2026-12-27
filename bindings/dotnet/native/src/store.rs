@@ -48,8 +48,8 @@ enum Entry {
     /// The store of an object has it: what the store has dropped, with the object or because it ended, is gone. `kind` is that of the values, and
     /// `before` the box of an earlier one, for the next. `from` is the object of .NET that has the values.
     Given { values: GivenValues, kind: u32, before: Option<BoxedValue>, from: Form },
-    /// One value, which the store of an object has.
-    Value(GivenValue),
+    /// One value, which the store of an object has, with the kind of its property so its box may be reused when it ends.
+    Value(GivenValue, u32),
     /// The table has it: what takes the next value, and what ends it.
     Kept { next: Rc<dyn Takes>, lease: Rc<dyn IDisposable> },
 }
@@ -58,7 +58,7 @@ impl Entry {
     fn is_gone(&self) -> bool {
         match self {
             Self::Given { values, .. } => values.is_gone(),
-            Self::Value(value) => value.is_gone(),
+            Self::Value(value, _) => value.is_gone(),
             Self::Kept { next, .. } => next.is_over(),
         }
     }
@@ -117,7 +117,7 @@ impl Sources {
     }
 }
 
-/// Hot per-thread Copy/Cell state shared across `store`, `shown`, `heirs`, `slots`, and `managed_trees`,
+/// Hot per-thread Copy/Cell state shared across `store`, `shown`, `heirs`, `slots`, and `managed`,
 /// kept in one TLS block so macOS/Linux need one `_tlv_get_addr` lookup instead of a dozen.
 pub(crate) struct FastTls {
     pub(crate) learned: Cell<u32>,
@@ -131,6 +131,12 @@ pub(crate) struct FastTls {
     pub(crate) shown_is_telling: Cell<bool>,
     pub(crate) shown_kept_count: Cell<usize>,
     pub(crate) shown_mark: Cell<Option<crate::shown::Mark>>,
+    pub(crate) known_ptr: Cell<*const Known>,
+    pub(crate) known_len: Cell<usize>,
+    pub(crate) callbacks: Cell<Option<&'static crate::managed_calls::ManagedCallbacks>>,
+    pub(crate) heirs_telling: Cell<*const ()>,
+    pub(crate) heirs_write: Cell<*const ()>,
+    pub(crate) heirs_quiet: Cell<crate::heirs::Quiet>,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -154,9 +160,17 @@ ferroui_base::ferro_thread_local! {
             shown_is_telling: Cell::new(false),
             shown_kept_count: Cell::new(0),
             shown_mark: Cell::new(None),
+            known_ptr: Cell::new(std::ptr::null()),
+            known_len: Cell::new(0),
+            callbacks: Cell::new(None),
+            heirs_telling: Cell::new(std::ptr::null()),
+            heirs_write: Cell::new(std::ptr::null()),
+            heirs_quiet: Cell::new(crate::heirs::LOUD),
         }
     };
     static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
+    /// One plain boxed value kept after `ferro_avalonia_store_end` for reuse by the next `ferro_avalonia_store_set`.
+    static RECYCLED_VALUE: Cell<Option<BoxedValue>> = const { Cell::new(None) };
     /// What is known of the properties .NET has numbers for, by their IDs.
     static KNOWN: RefCell<Vec<Known>> = const { RefCell::new(Vec::new()) };
     /// The properties beside the direct ones of .NET, by the numbers of these.
@@ -172,10 +186,12 @@ pub(crate) fn tls() -> &'static FastTls {
 }
 
 /// A property as .NET knows it: a change of a value looks here once.
-#[derive(Clone, Default)]
-struct Known {
+#[derive(Clone, Copy)]
+pub(crate) struct Known {
     /// Its number in .NET, 0 for one .NET does not know.
     number: i32,
+    /// Cached `slots::kind_of(property)` (`u8::MAX` until computed).
+    kind: u8,
     /// The property of FerroUI beside it.
     own: Option<&'static FerroProperty>,
     /// The classes of .NET that hear its changes.
@@ -186,6 +202,52 @@ struct Known {
     back: Back,
     /// The property of FerroUI beside this one, which has such values already.
     late: Option<&'static FerroProperty>,
+}
+
+impl Default for Known {
+    #[inline]
+    fn default() -> Self {
+        Self { number: 0, kind: u8::MAX, own: None, answers: None, net: None, back: Back::Open, late: None }
+    }
+}
+
+#[inline(always)]
+fn known_slice(tls: &FastTls) -> &[Known] {
+    let len = tls.known_len.get();
+    if len == 0 {
+        &[]
+    } else {
+        // SAFETY: UI thread only; `know` updates ptr/len on resize and callers do not mutate `KNOWN` while holding the slice.
+        unsafe { std::slice::from_raw_parts(tls.known_ptr.get(), len) }
+    }
+}
+
+#[inline(always)]
+fn known_of(tls: &FastTls, id: u32) -> Known {
+    let slice = known_slice(tls);
+    slice.get(id as usize).copied().unwrap_or_default()
+}
+
+/// Cached `slots::kind_of(property)` via `FastTls` to avoid repeating the 36-way `TypeId` chain on every property change.
+#[inline]
+pub(crate) fn cached_kind_of(property: &FerroProperty) -> u32 {
+    let id = property.id() as usize;
+    let tls = tls();
+    if let Some(known) = known_slice(tls).get(id) {
+        if known.kind != u8::MAX {
+            return u32::from(known.kind);
+        }
+    }
+    let kind = kind_of(property);
+    if id < tls.known_len.get() {
+        KNOWN.with(|known| {
+            let mut known = known.borrow_mut();
+            if let Some(slot) = known.get_mut(id) {
+                slot.kind = kind as u8;
+            }
+        });
+    }
+    kind
 }
 
 /// What becomes of a value a class of FerroUI gives one of its own properties on an element of .NET.
@@ -213,15 +275,18 @@ impl Back {
 
 /// Changes what is known of the property with an ID.
 fn know(id: usize, change: impl FnOnce(&mut Known)) {
-    KNOWN.with(|known| {
+    let (ptr, len) = KNOWN.with(|known| {
         let mut known = known.borrow_mut();
         if known.len() <= id {
             known.resize(id + 64, Known::default());
         }
         change(&mut known[id]);
+        (known.as_ptr(), known.len())
     });
-    let learned = &tls().learned;
-    learned.set(learned.get().wrapping_add(1));
+    let tls = tls();
+    tls.known_ptr.set(ptr);
+    tls.known_len.set(len);
+    tls.learned.set(tls.learned.get().wrapping_add(1));
 }
 
 /// Names the property `own` FerroUI has beside one of .NET with the same meaning and values of another form. A style that has a value for
@@ -320,14 +385,15 @@ fn takes(this: &FerroObject, property: &FerroProperty) -> bool {
 }
 
 /// The property of FerroUI beside one of .NET.
+#[inline]
 pub(crate) fn own_beside(property: &FerroProperty) -> Option<&'static FerroProperty> {
-    KNOWN.with(|known| known.borrow().get(property.id() as usize).and_then(|known| known.own))
+    known_of(tls(), property.id()).own
 }
 
 /// Gives the property of FerroUI with an ID the brush whose color, or the text, .NET wrote beside the object that is the value of its property, unless
 /// another value has come meanwhile: who gave that one has given it to both.
 pub(crate) fn give_beside(this: &FerroObject, own: u32) {
-    let net = KNOWN.with(|known| known.borrow().get(own as usize).and_then(|known| known.net));
+    let net = known_of(tls(), own).net;
     let (Some(own), Some(net)) = (net.and_then(own_beside), net.and_then(|net| net.as_styled::<ManagedObject>())) else { return };
     match this.with_value(net, ManagedObject::take_beside) {
         Some(Beside::Color(color)) => {
@@ -360,8 +426,9 @@ fn back_of(this: &FerroObject, own: &'static FerroProperty) -> Option<&'static S
 }
 
 /// What is known of the way back from a property of FerroUI.
+#[inline]
 pub(crate) fn back(own: &FerroProperty) -> Back {
-    KNOWN.with(|known| known.borrow().get(own.id() as usize).map_or(Back::Open, |known| known.back))
+    known_of(tls(), own.id()).back
 }
 
 /// [`back_of`] with what is known of it.
@@ -438,8 +505,9 @@ pub(crate) fn give_back_on(object: &FerroObject, own: &'static FerroProperty) {
 }
 
 /// The property of .NET beside one of FerroUI.
+#[inline]
 pub(crate) fn net_beside(own: &FerroProperty) -> Option<&'static FerroProperty> {
-    KNOWN.with(|known| known.borrow().get(own.id() as usize).and_then(|known| known.net))
+    known_of(tls(), own.id()).net
 }
 
 /// Whether the property of FerroUI beside one of .NET has the value of a change already, or gets it by itself.
@@ -863,7 +931,8 @@ pub(crate) fn deliver_all(this: &FerroObject, property: &FerroProperty) {
 /// when it does so.
 fn is_only_kept(this: &FerroObject, property: &'static FerroProperty) -> bool {
     let id = property.id();
-    let answers = KNOWN.with(|known| known.borrow().get(id as usize).filter(|known| known.own.is_none()).and_then(|known| known.answers));
+    let known = known_of(tls(), id);
+    let answers = known.own.is_none().then_some(known.answers).flatten();
     let class = record_of(this).filter(|record| !record.is_heard(id)).map(|record| record.class());
     answers.zip(class).is_some_and(|(answers, class)| answers.is_only_kept_by(class))
 }
@@ -934,11 +1003,10 @@ pub(crate) fn hearer(this: &FerroObject) -> Option<(u64, Marks)> {
 /// [`hears`] for all objects of the class in the number [`hearer`] gave.
 pub(crate) fn hears_on(hearer: u64, property: &'static FerroProperty) -> Hears {
     let class = hearer as u32;
-    let (known, is_heard_beside) = KNOWN.with(|known| {
-        let known = known.borrow();
-        (known.get(property.id() as usize).cloned(), class != NO_CLASS && hears_beside(&known, property, class))
-    });
-    match known.filter(|known| class != NO_CLASS && known.number != 0) {
+    let known = known_slice(tls());
+    let entry = known.get(property.id() as usize).copied();
+    let is_heard_beside = class != NO_CLASS && hears_beside(known, property, class);
+    match entry.filter(|known| class != NO_CLASS && known.number != 0) {
         None if is_heard_beside => Hears::Yes,
         None => Hears::No,
         Some(known) if !known.answers.is_some_and(|answers| answers.is_unheard_by(class)) => Hears::Yes,
@@ -1013,18 +1081,20 @@ pub(crate) fn priority_of(number: i32) -> Option<BindingPriority> {
 }
 
 /// The number .NET gave a property, 0 for none.
+#[inline]
 pub(crate) fn number_of(property: &FerroProperty) -> i32 {
-    KNOWN.with(|known| known.borrow().get(property.id() as usize).map_or(0, |known| known.number))
+    known_of(tls(), property.id()).number
 }
 
 /// Names a property by its number in .NET: from now on .NET is told its changes, for the classes the answers say hear them.
 pub(crate) fn name(property: &FerroProperty, number: i32, answers: &'static Answers) {
     let mut late = None;
+    let kind = kind_of(property) as u8;
     know(property.id() as usize, |known| {
-        (known.number, known.answers) = (number, Some(answers));
+        (known.number, known.kind, known.answers) = (number, kind, Some(answers));
         late = known.late.take();
     });
-    if let Some((own, Back::Goes(net))) = late.map(|own| (own, KNOWN.with(|known| known.borrow()[own.id() as usize].back))) {
+    if let Some((own, Back::Goes(net))) = late.map(|own| (own, known_of(tls(), own.id()).back)) {
         for object in crate::records::all().iter().filter(|object| is_of_net(object)) {
             give_to(object, net, own);
         }
@@ -1094,10 +1164,11 @@ pub unsafe extern "C" fn ferro_avalonia_store_set(object: *const FerroObject, pr
     let Some(priority) = priority_of(priority).filter(|_| is_of_kind(property, kind)) else { return FERRO_INVALID_ARGUMENT };
     settled(object, property, true, told, || {
         call(|| {
+            let before = is_plain(kind).then(|| RECYCLED_VALUE.with(Cell::take)).flatten();
             // SAFETY: the caller's.
-            if let Some(given) = GivenValue::new(object, property, unsafe { take_into(property, kind, value, None) }, priority) {
+            if let Some(given) = GivenValue::new(object, property, unsafe { take_into(property, kind, value, before) }, priority) {
                 // SAFETY: as above.
-                unsafe { number.write(keep(Entry::Value(given))) };
+                unsafe { number.write(keep(Entry::Value(given, kind))) };
             }
         })
     })
@@ -1131,7 +1202,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_open(object: *const FerroObject, p
 pub(crate) fn ask(number: i64, is_wanted: bool) {
     let from = SOURCES.with(|sources| match sources.borrow_mut().place(number)?.1.as_ref()? {
         Entry::Given { from, kind, .. } => Some((*from, *kind)),
-        Entry::Value(_) | Entry::Kept { .. } => None,
+        Entry::Value(..) | Entry::Kept { .. } => None,
     });
     let Some((from, kind)) = from else { return };
     if !is_wanted {
@@ -1188,7 +1259,7 @@ pub unsafe extern "C" fn ferro_avalonia_store_next(number: i64, state: i32, valu
     let next = SOURCES.with(|sources| match sources.borrow_mut().place(number)?.1.as_mut()? {
         Entry::Given { values, kind, before, .. } => Some(Next::Given(values.there()?, *kind, before.take())),
         Entry::Kept { next, .. } => Some(Next::Kept(next.clone())),
-        Entry::Value(_) => None,
+        Entry::Value(..) => None,
     });
     let status = match next {
         // The object is gone, or its store ended the source: .NET takes back what it gave.
@@ -1247,8 +1318,17 @@ pub unsafe extern "C" fn ferro_avalonia_store_end(number: i64, told: *mut u64) -
             }
             None => FERRO_OK,
         },
-        Some(Entry::Value(value)) => match value.object() {
-            Some(object) => settled(&object, value.property(), true, told, || call(|| value.end())),
+        Some(Entry::Value(value, kind)) => match value.object() {
+            Some(object) => {
+                let mut recycled = None;
+                let status = settled(&object, value.property(), true, told, || call(|| recycled = value.end()));
+                if is_plain(kind) {
+                    if let Some(boxed) = recycled {
+                        RECYCLED_VALUE.with(|slot| slot.set(Some(boxed)));
+                    }
+                }
+                status
+            }
             None => FERRO_OK,
         },
         Some(Entry::Kept { lease, .. }) => call(|| lease.dispose()),
@@ -1356,10 +1436,8 @@ fn is_for_listeners(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'
         return false;
     }
     let Some(record) = record_of(this).filter(|record| record.class() != 0) else { return false };
-    let known = KNOWN.with(|known| {
-        let known = known.borrow();
-        known.get(property.id() as usize).filter(|known| known.number != 0 && known.own.is_none()).and_then(|known| Some((known.number, known.answers?)))
-    });
+    let entry = known_of(tls(), property.id());
+    let known = (entry.number != 0 && entry.own.is_none()).then(|| entry.answers.map(|answers| (entry.number, answers))).flatten();
     let Some((number, answers)) = known.filter(|(_, answers)| answers.is_listened_to() || record.is_heard(property.id())) else { return false };
     // .NET answers for a class with the first value it writes there. Where FerroUI is first, it has the answer made, once.
     let ask = || {
@@ -1387,20 +1465,22 @@ pub(crate) fn made_slot(this: &FerroObject, change: &FerroPropertyChangedEventAr
 
 /// The number of a property in .NET, the one of FerroUI beside it, and whether neither the class of .NET of an object nor anybody who listens
 /// to the object hears a change of it.
+#[inline]
 pub(crate) fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Option<&'static FerroProperty>, bool) {
     let id = property.id();
     // A class of 0 stands for one .NET has not told; without a record .NET has no object.
     let class = record_of(this).map(|record| if record.is_heard(id) { 0 } else { record.class() });
-    KNOWN.with(|known| {
-        let known = known.borrow();
-        let Some(known) = known.get(id as usize) else { return (0, None, true) };
-        (known.number, known.own, class.is_none_or(|class| class != 0 && known.answers.is_some_and(|answers| answers.is_unheard_by(class))))
-    })
+    let known = known_of(tls(), id);
+    if known.number == 0 && known.own.is_none() && known.answers.is_none() {
+        return (0, None, true);
+    }
+    (known.number, known.own, class.is_none_or(|class| class != 0 && known.answers.is_some_and(|answers| answers.is_unheard_by(class))))
 }
 
 /// Who in .NET hears a property, by the classes, but for those who listen to one object: none for a property .NET does not know.
+#[inline]
 pub(crate) fn answers(property: &FerroProperty) -> Option<&'static Answers> {
-    KNOWN.with(|known| known.borrow().get(property.id() as usize).and_then(|known| known.answers))
+    known_of(tls(), property.id()).answers
 }
 
 /// Whether .NET has to be told that an object inherits another value: where it hears it, and where the property of FerroUI beside the one of .NET
@@ -1420,13 +1500,11 @@ pub(crate) fn hears_inherited(this: &FerroObject, property: &'static FerroProper
 /// ([`ferroui_base::language_binding::Hooks::asks_inherited`]).
 pub(crate) fn asks_inherited(hearer: u64, property: &'static FerroProperty) -> bool {
     let class = hearer as u32;
-    KNOWN.with(|known| {
-        let known = known.borrow();
-        let is_known = known.get(property.id() as usize).is_some_and(|known| {
-            known.number != 0 && (known.own.is_some() || class != NO_CLASS && !known.answers.is_some_and(|answers| answers.is_unheard_by(class)))
-        });
-        is_known || class != NO_CLASS && hears_beside(&known, property, class)
-    })
+    let known = known_slice(tls());
+    let is_known = known.get(property.id() as usize).is_some_and(|known| {
+        known.number != 0 && (known.own.is_some() || class != NO_CLASS && !known.answers.is_some_and(|answers| answers.is_unheard_by(class)))
+    });
+    is_known || class != NO_CLASS && hears_beside(known, property, class)
 }
 
 /// Whether an object got its first value for a property, and that is the default: as a current value it is what lies below it too, which the store tells as a change of
@@ -1467,7 +1545,7 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
         return;
     }
     let told = written.map(|written| written.told).filter(|told| !told.is_null());
-    let kind = kind_of(change.property());
+    let kind = cached_kind_of(change.property());
     if kind == ELEMENT {
         deliver_all(this, change.property());
     } else if let Some(told) = told {

@@ -87,7 +87,7 @@ namespace Avalonia
             if (at >= list->Count) return null;
             nint child = FerroTrees.Child(list, at);
             if (FerroElementBridge.ObjectOf(FerroTrees.Record(child)->Data) is { } known) return Unsafe.As<AvaloniaObject>(known);
-            uint room = Math.Min(1 + made / 4, 64);
+            uint room = made < 2 ? 1 : Math.Min(made * 2, 64);
             made += room;
             return Unsafe.As<AvaloniaObject>(FerroObjects.Take(child, null, way, isVisual, (int)room));
         }
@@ -284,24 +284,24 @@ namespace Avalonia
     public unsafe partial class StyledElement : IFerroHolder
     {
         /// <summary>What is above this element in the two trees, null where it is not known. FerroUI says when it is another one. It is kept from the second question after a
-        /// collection to the next one: who looks from time to time whether a parent is still there does not keep it.</summary>
+        /// collection to the next one: who looks from time to time whether a parent is still there does not keep it. That nothing is above it is kept too, as every way up ends with that question.</summary>
         private AvaloniaObject? _parent, _visualParent;
         void IFerroHolder.Forget() => (_parent, _visualParent, _isAsked, _isSifted) = (null, null, false, false);
-        internal override void ElementMoved() => _parent = _visualParent = null;
+        internal override void ElementMoved() => (_parent, _visualParent, _isTop, _isVisualTop) = (null, null, false, false);
 
         /// <summary>What this element has above it.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private protected AvaloniaObject? Above(FerroTree what)
-            => what > FerroTree.VisualParent ? Look(what) : (what == FerroTree.VisualParent ? _visualParent : _parent) ?? LookAbove(what);
+            => what > FerroTree.VisualParent ? Look(what) : (what == FerroTree.VisualParent ? _visualParent : _parent) ?? ((what == FerroTree.VisualParent ? _isVisualTop : _isTop) ? null : LookAbove(what));
 
         internal AvaloniaObject? KnownAbove => _visualParent;
         [MethodImpl(MethodImplOptions.NoInlining)]
-        internal AvaloniaObject? LookAbove(FerroTree what)
+        private AvaloniaObject? LookAbove(FerroTree what)
         {
             var found = Look(what);
-            if (found != null && _isAsked && FerroNative.IsUiThread) { FerroWays.Know((byte*)_address); (what == FerroTree.VisualParent ? ref _visualParent : ref _parent) = found; }
-            _isAsked = true;
-            return found;
+            if (!_isAsked || _address == 0 || !FerroNative.IsUiThread) { _isAsked = true; return found; }
+            FerroWays.Know((byte*)_address); (what == FerroTree.VisualParent ? ref _isVisualTop : ref _isTop) = found is null;
+            return (what == FerroTree.VisualParent ? ref _visualParent : ref _parent) = found;
         }
 
         /// <summary>FerroUI made this element, or a template of its control, whose parts it writes to.</summary>

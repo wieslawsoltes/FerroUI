@@ -1267,13 +1267,19 @@ pub unsafe extern "C" fn ferro_avalonia_slot_write_both(object: *const FerroObje
     if let Some(given) = given.filter(|_| told.is_null() && !value.is_null()) {
         // .NET gives no room for a change nobody there hears on the object itself.
         // SAFETY: the caller's.
-        if let Some(status) = if is_current { None } else { unsafe { crate::heirs::puts_both(object, given, value, own) } } {
+        if let Some(status) = if is_current { None } else { unsafe { crate::heirs::puts_both(object, given, value, own).or_else(|| crate::heirs::puts_both_leaf(object, given, value, own, told)) } } {
             return status;
         }
         // SAFETY: the caller's.
         return crate::store::with_room(object, given, |told| unsafe { ferro_avalonia_slot_write_both(object, property, value, own, is_current, told) });
     }
     if let (Some(property), false) = (given, value.is_null()) {
+        if !is_current {
+            // SAFETY: the caller's.
+            if let Some(status) = unsafe { crate::heirs::puts_both_leaf(object, property, value, own, told) } {
+                return status;
+            }
+        }
         // SAFETY: the caller's; a property lives as long as the program.
         let beside: &'static FerroProperty = unsafe { &*own.property };
         // SAFETY: the caller's.

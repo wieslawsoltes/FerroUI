@@ -72,7 +72,7 @@ LOOKED_AT = frozenset("""
     items_panel_root items_control template_calendar Application::current Visual::visual_children_snapshot StyledElement::logical_children_snapshot
     children snapshot opened_popups navigation_stack modal_stack language_binding::known_inlines language_binding::known_items language_binding::known_items_of_menu Span::inlines TextBlock::text_property bounds
     render_scaling Marks::of value_priority has_own_value is_animating is_set value_is_overridden with_value ThemeVariant::actual_theme_variant_property
-    language_binding::put_member_over language_binding::put_over language_binding::take_away as_styled finds_the_same may_have_resources resource_answers_version selected_index anchor_index single_select ranges_enabled is_selected
+    language_binding::put_member_over language_binding::put_over language_binding::take_away as_styled finds_the_same may_have_resources resource_answers_version note_shared_answer selected_index anchor_index single_select ranges_enabled is_selected
     node binding::selected selection_mode IndexRange::get_at IndexRange::get_count IndexRange::from_index binding::model_of as_internal_selection_model commit_select
     commit_deselect base_on_items_added ItemsView::window MarkupType::registered_types ferroui_skia_capi::ferro_skia_api_table class_parts::with_list
     shim::run shim::out opaque::get_rc composition_type_name type_name code_page_coverage is_primary IEasing::ease SpringEasing::with_values KeySplineSolver::new get_spline_progress
@@ -302,6 +302,9 @@ COMPARES_OTHERS = {
     "managed_resources::are_the_same": "two texts or two types: where one of the keys is an object, it has its answer before",
     "managed_resources::ferro_avalonia_resource_known": "the numbers of keys, variants and changes, and the addresses of hosts",
     "managed_selection::read": "an index with a range",
+    "shown::is_kept": "the count of kept properties with zero",
+    "store::known_of": "nothing: it looks at a place of a slice, by the number of a property",
+    "store::known_slice": "the length of the cached slice with zero",
     "store::own_beside": "nothing: it looks at a place of a list, by the number of a property",
 }
 ITEM = re.compile(r"^\s*(?:pub(?:\([^)]*\))? )?(?:(?:struct|enum|union|type) (\w+)[^;{(=]*(\{(?:[^{}]|\{[^{}]*\})*\}|\([^;]*;|=[^;]*;)|static (\w+): ([^=;]+))", re.M)

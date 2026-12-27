@@ -571,7 +571,17 @@ fn follow(object: &FerroObject, property: &'static FerroProperty, value: &dyn st
 /// [`settle`] asks, and that the change has no effect. The binding may tell it when the write that made it is over then. Who is told that the change begins
 /// and ends has it between the two, and an object hears it before those that inherit the value, unless the binding sees to both (`has_heirs`).
 pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty, has_heirs: bool) -> bool {
-    tls().hooks.get().is_some_and(|hooks| property.changed().effects_on_class(object.get_type(), property, hooks.is_own) == Some(0))
+    let class = object.get_type();
+    let unheard = tls().hooks.get().is_some_and(|hooks| {
+        if has_heirs && property.notifying().is_some() {
+            property.changed().effects_on(class) == Some(0)
+                && !property.coerces(|| class)
+                && property.changed().layers_on_class(class, property, hooks.is_own).is_some_and(|layers| layers.is_empty())
+        } else {
+            property.changed().effects_on_class(class, property, hooks.is_own) == Some(0)
+        }
+    });
+    unheard
         && !object.is_listened_to(property)
         && !starts_transition(object, property)
         && (has_heirs || property.notifying().is_none() && !(property.inherits() && has_inheritance_children(object)))
@@ -996,6 +1006,7 @@ impl GivenValues {
 /// One value of a property at a priority other than that of local values, in a box nobody else has.
 pub struct GivenValue {
     frame: Weak<ImmediateValueFrame>,
+    entry: Weak<crate::property_store::FixedValueEntry>,
     property: &'static FerroProperty,
 }
 
@@ -1012,7 +1023,8 @@ impl GivenValue {
             return None;
         }
         let value = value.unwrap_or_else(|| property.routes().route_get_default_value(object.get_type()));
-        Some(Self { frame: object.values().set_boxed_value(object, property, value, priority), property })
+        let (frame, entry) = object.values().set_boxed_value(object, property, value, priority);
+        Some(Self { frame, entry, property })
     }
 
     /// Whether the store has the value no more, as the object is gone.
@@ -1030,11 +1042,15 @@ impl GivenValue {
         self.property
     }
 
-    /// Takes the value back: the property is as it was without it.
-    pub fn end(self) {
-        if let Some(frame) = self.frame.upgrade() {
-            frame.on_entry_disposed(self.property);
-        }
+    /// Takes the value back: the property is as it was without it. Returns the boxed value if no other owner holds it so the caller can reuse the allocation.
+    pub fn end(self) -> Option<BoxedValue> {
+        let frame = self.frame.upgrade()?;
+        let entry = self.entry.upgrade();
+        let property = self.property;
+        drop(self);
+        frame.on_entry_disposed(property);
+        ImmediateValueFrame::recycle(frame);
+        entry.and_then(|entry| Rc::try_unwrap(entry).ok()).map(|entry| entry.value)
     }
 }
 

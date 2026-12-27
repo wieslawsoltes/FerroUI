@@ -61286,7 +61286,7 @@
     {
       "id": "dotnet.values.nobody_else_follows",
       "file": "src/FerroUI.Base/language_binding.rs",
-      "pattern": "== Some\\(0\\)\\)\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transition\\(object, property\\)",
+      "pattern": "unheard\\s*&& !object\\.is_listened_to\\(property\\)\\s*&& !starts_transition\\(object, property\\)",
       "law": "FerroLean.Bindings.DotNet.AnswerRecords.a_value_after_the_event_is_seen"
     },
     {
@@ -62090,7 +62090,7 @@
     {
       "id": "dotnet.values.number_is_never_used_again",
       "file": "bindings/dotnet/native/src/shown.rs",
-      "pattern": "\\*last \\+= 1;\\s*all\\.push\\(Told \\{ number: \\*last,",
+      "pattern": "let number = live\\.seq\\.get\\(\\) \\+ 1;\\s*live\\.seq\\.set\\(number\\);",
       "law": "FerroLean.Bindings.DotNet.Shown.a_number_reads_its_value_or_nothing"
     },
     {

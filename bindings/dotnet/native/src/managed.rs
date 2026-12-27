@@ -140,7 +140,6 @@ impl std::hash::Hasher for AddressHasher {
 pub(crate) type Addresses<T> = HashMap<usize, T, std::hash::BuildHasherDefault<AddressHasher>>;
 
 ferroui_base::ferro_thread_local! {
-    static CALLBACKS: Cell<Option<&'static ManagedCallbacks>> = const { Cell::new(None) };
     static SUBSCRIPTIONS: RefCell<Addresses<Subscriptions>> = RefCell::new(Addresses::default());
     static TABLES: RefCell<HashMap<(usize, usize, u32), &'static PatchedHead, std::hash::BuildHasherDefault<AddressHasher>>> = RefCell::default();
     /// The name scopes of the templates being built, the innermost last.
@@ -201,7 +200,7 @@ pub(crate) fn for_call<T>(functions: T) -> T {
 
 #[inline]
 pub(crate) fn callbacks() -> Option<&'static ManagedCallbacks> {
-    for_call(CALLBACKS.with(Cell::get))
+    for_call(crate::store::tls().callbacks.get())
 }
 
 /// The .NET object of an object and the functions of .NET, for what calls it.
@@ -904,24 +903,32 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
         if !can_wait && !PlatformManager::can_make(made_as) {
             return;
         }
-        let maker = || managed.and_then(|class| class.maker.get());
+        let mut maker = managed.and_then(|class| class.maker.get());
+        if let Some(maker) = &maker {
+            crate::managed_released::for_making(maker.size);
+        }
         let mut objects = [const { None }; AT_ONCE];
         let mut count_made = 0;
+        let before = refusal::count();
         for place in objects.iter_mut().take(count) {
-            let maker = maker();
-            if let Some(maker) = &maker {
-                crate::managed_released::for_making(maker.size);
+            if count_made == ferroui_capi::RELEASED_AT_ONCE {
+                if let Some(maker) = &maker {
+                    crate::managed_released::for_making(maker.size);
+                }
             }
-            let before = refusal::count();
             let object = match maker {
                 Some(maker) => {
                     let object = (maker.make)();
                     // SAFETY: the table is the one of the class for what this constructor makes, as `give_table` gave it to the first;
-                    // the object is instantiated.
-                    unsafe { object.attach(Weak::<()>::new(), maker.table) };
+                    // the object is already instantiated by `(maker.make)()`.
+                    unsafe { object.set_vtable(maker.table) };
                     object
                 }
-                None => make_first(made_as, managed),
+                None => {
+                    let object = make_first(made_as, managed);
+                    maker = managed.and_then(|class| class.maker.get());
+                    object
+                }
             };
             // One without a part it needs goes, and .NET hears what that is.
             if refusal::since(before) {
@@ -938,11 +945,11 @@ pub unsafe extern "C" fn ferro_avalonia_make(class: *const TypeInfo, count: i32,
         if !ferroui_capi::handles_of(objects[..count_made].iter_mut().map(Option::take), |place, handle| made[place].handle = handle) {
             return;
         }
-        if let Some(maker) = maker() {
+        if let Some(maker) = maker {
             crate::managed_collected::note_made(count_made, maker.size);
         }
         // The first one of a class shows how others are made, or that .NET hears of them in another way.
-        let is_of_class = maker().is_some();
+        let is_of_class = maker.is_some();
         give_records(made, watched_when_made, |object, record| {
             if is_style {
                 crate::managed_styles::connect(object);
@@ -1017,7 +1024,7 @@ pub unsafe extern "C" fn ferro_avalonia_managed_callbacks(callbacks: *const Mana
     // SAFETY: the caller's.
     let table = unsafe { *callbacks };
     // Once for a program: the functions stay as long as it runs.
-    CALLBACKS.with(|slot| slot.set(Some(Box::leak(Box::new(table)))));
+    crate::store::tls().callbacks.set(Some(Box::leak(Box::new(table))));
     FERRO_OK
 }
 

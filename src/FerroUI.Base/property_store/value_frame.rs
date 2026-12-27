@@ -137,6 +137,14 @@ impl ValueFrameBase {
         self.is_idle.set(value);
     }
 
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn reset_for_reuse(&self) {
+        self.owner.set(None);
+        self.is_after_styles.set(false);
+        self.is_idle.set(false);
+    }
+
     /// Marks the frame as shared between several stores: it no longer has a
     /// single owner.
     pub fn make_shared(&self) {

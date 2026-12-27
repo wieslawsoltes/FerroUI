@@ -96,11 +96,12 @@ const HEARS_RESOURCES: u64 = 1 << 17;
 const ABOVE_KNOWN: u64 = (TreePlaces::ABOVE_KNOWN as u64) << (8 * Place::MARKS);
 const ROOT: u64 = (TreePlaces::ROOT as u64) << (8 * Place::MARKS);
 const EMPTY_UNLISTED: u64 = 1 << 20;
+const HAS_SHARED_ANSWER: u64 = 1 << 21;
 /// What does not go with the record.
-const KEPT: u64 = HEARS_RESOURCES | ABOVE_KNOWN | ROOT | EMPTY_UNLISTED;
+const KEPT: u64 = HEARS_RESOURCES | ABOVE_KNOWN | ROOT | EMPTY_UNLISTED | HAS_SHARED_ANSWER;
 /// The count of moves is in the bits above, which are 40.
 const COUNT_AT: u32 = 24;
-const _: () = assert!((NUMBER | HAS_ASKED_BELOW | HAS_ASKED_APART) & KEPT == 0 && KEPT.count_ones() == 4 && KEPT < 1 << COUNT_AT);
+const _: () = assert!((NUMBER | HAS_ASKED_BELOW | HAS_ASKED_APART) & KEPT == 0 && KEPT.count_ones() == 5 && KEPT < 1 << COUNT_AT);
 
 /// Who has a record through an element whose own one was forgotten.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -123,6 +124,11 @@ impl Place {
 
     pub fn mark_root(&self) {
         self.0.set(self.0.get() | ROOT);
+    }
+
+    #[inline]
+    pub fn mark_shared_answer(&self) {
+        self.0.set(self.0.get() | HAS_SHARED_ANSWER);
     }
 
     /// The binding does not know what is above the element any more. Whether it did.
@@ -195,11 +201,26 @@ impl Place {
     }
 }
 
-impl Drop for Place {
-    fn drop(&mut self) {
+impl Place {
+    #[cold]
+    #[inline(never)]
+    fn drop_slow(&self, word: u64) {
+        if word & HAS_SHARED_ANSWER != 0 {
+            crate::controls::element_answers_changed();
+        }
         // What is below an element that goes has nobody above it from here on.
-        if self.forget() != Asked::Nobody {
+        if word & (HAS_ASKED_BELOW | HAS_ASKED_APART) != 0 && self.forget() != Asked::Nobody {
             all_moved();
+        }
+    }
+}
+
+impl Drop for Place {
+    #[inline]
+    fn drop(&mut self) {
+        let word = self.0.get();
+        if word & (HAS_ASKED_BELOW | HAS_ASKED_APART | HAS_SHARED_ANSWER) != 0 {
+            self.drop_slow(word);
         }
     }
 }

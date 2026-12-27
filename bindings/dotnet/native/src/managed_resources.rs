@@ -11,7 +11,7 @@ use crate::managed_styles::are_equal;
 use crate::slots::{kind_of, kind_of_value, take, write_value};
 use crate::store::{number_of as number_of_property, own_beside, taking};
 use ferroui_base::controls::{
-    element_answers_changed, element_answers_version, resource_answers_version, Classes, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
+    element_answers_changed, element_answers_version, note_shared_answer, resource_answers_version, Classes, IDeferredContent, IResourceHost, IResourceNode, IResourceProvider, IThemeVariantProvider, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceProvider, ResourceProviderImpl,
     ResourceValue, ResourcesChangedEventArgs,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
@@ -289,6 +289,9 @@ pub extern "C" fn ferro_avalonia_resource_answers() -> *const ResourceAnswers {
 /// Writes where .NET finds what an element answered.
 fn share(object: *const FerroObject, question: u64, answer: u64) {
     let Some(shared) = SHARED_ANSWERS.with(|answers| answers.get().copied()) else { return };
+    if let Some(element) = unsafe { object.as_ref() } {
+        note_shared_answer(element);
+    }
     let object = object as usize as u64;
     // SAFETY: both live as long as the program, the place is in the room, and only this thread uses them.
     unsafe { shared.answers.add(crate::shared::resources::place_of(object, question) as usize).write(ResourceAnswer { version: shared.version.read(), object, question, answer }) };

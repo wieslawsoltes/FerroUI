@@ -726,6 +726,16 @@ impl FerroObject {
         self.vtable.set(Some(&*(vtable as *const FerroObjectVTable)));
     }
 
+    /// Replaces the virtual table of an already-instantiated object without touching `self.this`.
+    ///
+    /// # Safety
+    /// `vtable` must point to the `'static` virtual table of the most-derived class of the object.
+    #[doc(hidden)]
+    #[inline]
+    pub unsafe fn set_vtable(&self, vtable: *const ()) {
+        self.vtable.set(Some(&*(vtable as *const FerroObjectVTable)));
+    }
+
     #[inline]
     fn vt(&self) -> &'static FerroObjectVTable {
         ferroui_system::expected!(self.vtable.get(), "object is not instantiated")
