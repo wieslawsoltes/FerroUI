@@ -1,0 +1,11 @@
+Package {
+    name: "headless_test"
+    entry: "headless_test.main"
+    caps: [.Stdio, .Fs, .Env]
+    deps: [
+        Dep { name: "ferroui", allow_ffi: true }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["hl_blood_*"]
+    } }
+}

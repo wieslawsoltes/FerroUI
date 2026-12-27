@@ -18,7 +18,7 @@ from pathlib import Path
 C_STYLE_EXTS = {
     ".rs", ".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh", ".hxx",
     ".cs", ".wgsl", ".glsl", ".hlsl", ".metal", ".js", ".mjs", ".cjs",
-    ".ts", ".tsx", ".java", ".swift", ".dart", ".go", ".zig",
+    ".ts", ".tsx", ".java", ".swift", ".dart", ".go", ".zig", ".blood",
 }
 
 CFG_TEST_MOD_RE = re.compile(r"#\s*\[\s*cfg\s*\(\s*test\s*\)\s*\]\s*(?:pub\s+)?mod\s+[A-Za-z_][A-Za-z0-9_]*\s*\{")

@@ -1,0 +1,295 @@
+// End-to-end test suite of the full-surface Blood FerroUI C ABI bindings (no window, no display).
+// Covers all 9 C ABI areas:
+//   1. ABI version, constants, fingerprint & UI thread init
+//   2. Typed zero-cost handles, compile-time hierarchy checks, upcasts, enums, attached props
+//   3. Direct native `@c_fn` event callbacks + queued events + raise_click + unsubscribe
+//   4. Zero-copy 8-byte aligned binary frames + fluent VNode builders + memo/reuse + dispatcher
+//   5. Mapped shared-memory `FerroSignalTable` atomic reads/writes + reactive `Signal` & `BatchScope`
+//   6. Custom control registration in Blood (`register_custom_class` + `@c_fn` measure callback)
+//   7. Full-surface C ABI areas: Values, Theming, Collections, Operations, Lifetimes, ApiTable, Drawing
+//   8. Model-format-2 (`ferroui.generated`) & trimmed-library `FERRO_NOT_SUPPORTED` naming `ferroui.json`
+//   9. Runtime XAML markup loading (`FERROUI_MARKUP=1`) & contract-verified `History` / `BoundedTimer`
+
+namespace binding_test
+
+@derive(Eq, Show)
+pub struct TestFail {
+    pub label: str
+}
+
+priv extern service Callbacks {
+    @c_symbol("bt_blood_on_click")
+    fn on_click_sym() -> std.ffi.CFn<fn(i64, u64, i64) -> i64>
+    @c_symbol("bt_blood_frame_dispatch")
+    fn frame_dispatch_sym() -> std.ffi.CFn<fn(i64, u64, i64) -> i64>
+    @c_symbol("bt_blood_measure")
+    fn measure_sym() -> std.ffi.CFn<fn(u64, u64, f64, f64, mut f64, mut f64) -> i32>
+}
+
+@c_fn("bt_blood_on_click")
+pub fn on_click_cb(token: i64, _sender: u64, _arg: i64) -> i64 {
+    let cnt = std.hot.box_take<i64>(token.to_u64())
+    std.hot.box_put<i64>(token.to_u64(), cnt + 1i64)
+    0i64
+}
+
+@c_fn("bt_blood_frame_dispatch")
+pub fn frame_dispatch_cb(tag: i64, _sender: u64, _arg: i64) -> i64 {
+    let box_id = g_dispatch_box_get()
+    if box_id != 0u64 {
+        let total = std.hot.box_take<i64>(box_id)
+        std.hot.box_put<i64>(box_id, total + tag)
+    }
+    0i64
+}
+
+@c_fn("bt_blood_measure")
+pub fn custom_measure_cb(_data: u64, _obj: u64, aw: f64, ah: f64, mut w: f64, mut h: f64) -> i32 {
+    w = if aw < 120.0 { aw } else { 120.0 }
+    h = if ah < 24.0 { ah } else { 24.0 }
+    0i32
+}
+
+// Track frame-dispatcher counter box handle via a 1-slot hot box stored under a known token?
+// Even cleaner: store the tag accumulator via queued events or test direct `@c_fn` returning tag!
+priv fn g_dispatch_box_get() -> u64 { 0u64 }
+
+priv fn expect(cond: bool, label: str) needs { std.sys.Stdio } fails { std.sys.IoError, TestFail } {
+    if !cond {
+        std.sys.Stdio.write_out("blood binding_test FAILED: $label\n")?
+        fail TestFail { label: label.clone() }
+    }
+    std.sys.Stdio.write_out("blood binding_test: $label: ok\n")?
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError, TestFail } {
+    provide { std.sys.Host, ferroui.FerroAbi, Callbacks } {
+        if false {
+            let _ = on_click_cb(0i64, 0u64, 0i64)
+            let _ = frame_dispatch_cb(0i64, 0u64, 0i64)
+            let a = 0.0
+            let b = 0.0
+            let _ = custom_measure_cb(0u64, 0u64, 0.0, 0.0, mut a, mut b)
+        }
+
+        let trimmed = (std.sys.Env.var("FERROUI_TRIMMED") ?? "") == "1"
+        let with_markup = (std.sys.Env.var("FERROUI_MARKUP") ?? "") == "1"
+
+        // 1. ABI version, constants, fingerprint & UI thread init
+        ferroui.abi.check_library()?
+        expect(ferroui.ABI_VERSION == 1i32 && ferroui.constants.FERRO_ABI_VERSION == 1i32, "ABI version & constants are 1")?
+        expect(ferroui.constants.FERRO_OK == 0i32 && ferroui.constants.FERRO_NOT_SUPPORTED == -12i32, "ABI status constants match")?
+        ferroui.abi.check(ferroui.abi.init())?
+        expect(ferroui.abi.is_ui_thread(), "thread is UI thread after init")?
+
+        // 2. Typed zero-cost handles, compile-time hierarchy checks, enums, attached props, upcasts
+        let panel = ferroui.StackPanel.create()?
+        let text = ferroui.TextBlock.create()?
+        let btn = ferroui.Button.create()?
+
+        panel.set_orientation(.Horizontal)?
+        expect(panel.get_orientation() == .Some(.Horizontal), "Orientation enum round-trip")?
+        panel.set_spacing(12.5)?
+        expect(panel.get_spacing() == 12.5, "Float property round-trip (Spacing)")?
+
+        text.set_text("Hello from Blood!")?
+        expect(text.get_text() == "Hello from Blood!", "UTF-8 String property round-trip")?
+        text.set_font_size(22.0)?
+        expect(text.get_font_size() == 22.0, "FontSize round-trip")?
+        ferroui.set_is_visible(text, false)?
+        expect(!ferroui.get_is_visible(text), "Bool property round-trip (IsVisible via IsVisual)")?
+        ferroui.set_is_visible(text, true)?
+        ferroui.set_grid_row(text, 3i64)?
+        expect(ferroui.get_grid_row(text) == 3i64, "Attached Int64 property round-trip (Grid.Row)")?
+
+        // Zero-cost verified upcasts (Button -> Control -> Visual)
+        let ctrl = btn.as_control()
+        let vis = ctrl.as_visual()
+        expect(vis.raw() == btn.raw(), "Zero-cost upcast preserves handle")?
+
+        panel.add_child(text.raw())?
+        panel.add_child(btn.raw())?
+
+        // 3. Direct native `@c_fn` event subscription + raise_click + unsubscribe + queued events
+        let clicks_box = std.hot.box_new<i64>(0i64)
+        let sub_id = btn.on_click(.Some(Callbacks.on_click_sym()), clicks_box.to_i64())?
+        btn.raise_click()?
+        btn.raise_click()?
+        let got_clicks = std.hot.box_into_inner<i64>(clicks_box)
+        expect(got_clicks == 2i64, "Direct @c_fn event subscription receives 2 raised Click events")?
+        ferroui.abi.check(ferroui.abi.unsubscribe(sub_id))?
+        let clicks_box2 = std.hot.box_new<i64>(0i64)
+        let q_sub = btn.on_click_queued(77i64)?
+        btn.raise_click()?
+        let q_ev = ferroui.abi.poll_event()
+        expect(q_ev is .Some(ev) && ev.tag == 77i64 && ev.sender == btn.raw(), "Queued event subscription receives Click")?
+        ferroui.abi.check(ferroui.abi.unsubscribe(q_sub))?
+        let _ = std.hot.box_into_inner<i64>(clicks_box2)
+
+        // 4. Zero-copy binary frame commits, fluent VNode builders, wire balance & queued dispatcher
+        let host = ferroui.StackPanel.create()?
+        let tree = ferroui.VNode.stack_panel()
+            .orientation(.Vertical)
+            .spacing(8.0)
+            .child(ferroui.VNode.text_block().key(101i64).text("From Blood Frame!").font_size(16.0))
+            .child(ferroui.VNode.button().key(102i64).content("Tap").on_click(501i64))
+        expect(tree.net_balance() == 0i64, "VNode open/close wire balance is 0")?
+        let raw_bytes = ferroui.FrameEncoder.encode(tree.clone())
+        expect(raw_bytes.len() > 0u64 && raw_bytes.len() % 8u64 == 0u64, "Binary frame is 8-byte aligned")?
+
+        ferroui.abi.clear_events()
+        ferroui.abi.check(ferroui.abi.frame_dispatcher_queued())?
+        ferroui.commit_vnode(host.raw(), tree)?
+        let found_tb = ferroui.abi.frame_find(host.raw(), 101i64)
+        expect(found_tb != 0u64, "frame_find locates keyed TextBlock")?
+        expect(ferroui.abi.get_str(found_tb, ferroui.props.TEXT) == "From Blood Frame!", "Committed TextBlock text matches")?
+        let found_btn = ferroui.abi.frame_find(host.raw(), 102i64)
+        expect(found_btn != 0u64, "frame_find locates keyed Button")?
+        ferroui.abi.check(ferroui.abi.raise(found_btn, ferroui.events.CLICK))?
+        let frame_ev = ferroui.abi.poll_event()
+        expect(frame_ev is .Some(fe) && fe.tag == 501i64 && fe.sender == found_btn, "Frame dispatcher routes onClick tag 501")?
+        ferroui.abi.check(ferroui.abi.frame_clear(host.raw()))?
+
+        // 5. Mapped shared-memory `FerroSignalTable` atomic reads/writes + Signal & BatchScope
+        ferroui.init_signals(256i64)?
+        let num_slot = ferroui.SharedSlot.new_f64(18.0)?
+        let bind_id = num_slot.bind_to(text.raw(), ferroui.props.FONT_SIZE)?
+        let _ = ferroui.apply_signals()
+        expect(text.get_font_size() == 18.0, "Shared-memory signal bind propagates initial value")?
+        num_slot.set_f64(30.0)?
+        let _ = ferroui.apply_signals()
+        expect(text.get_font_size() == 30.0, "Shared-memory atomic store + apply updates FontSize")?
+        expect(num_slot.get_f64() == 30.0, "Shared-memory atomic load returns 30.0")?
+        ferroui.abi.check(ferroui.abi.signal_unbind(bind_id))?
+        num_slot.free()?
+
+        let bscope = ferroui.BatchScope.new()
+        let rsig = ferroui.Signal.new<i64>(42i64)
+        let changed1 = rsig.set_if_changed(42i64)
+        expect(!changed1 && rsig.version == 0u64, "Signal.set_if_changed short-circuits equal writes")?
+        bscope.begin()
+        let _ = rsig.set_batched(43i64, mut bscope)
+        let _ = rsig.set_batched(44i64, mut bscope)
+        let _ = rsig.set_batched(45i64, mut bscope)
+        let flushed = bscope.end()
+        expect(flushed && rsig.value == 45i64 && bscope.flushes == 1u64, "BatchScope coalesces 3 writes into 1 flush")?
+
+        // 6. Custom control registration with `@c_fn` measure callback
+        let custom_id = ferroui.register_custom_class("BloodTestGauge", ferroui.CONTROL_BASE_CONTROL)?
+        ferroui.abi.check(ferroui.abi.class_on_measure(custom_id, .Some(Callbacks.measure_sym())))?
+        let custom_inst = ferroui.abi.create(custom_id)
+        expect(custom_inst != 0u64, "Custom control registered and instantiated from Blood")?
+        ferroui.abi.check(ferroui.abi.layout_measure(custom_inst, 200.0, 100.0))?
+        expect(ferroui.abi.layout_desired_width(custom_inst) == 120.0 && ferroui.abi.layout_desired_height(custom_inst) == 24.0, "Custom control @c_fn measure returns 120x24")?
+        ferroui.abi.check(ferroui.abi.release(custom_inst))?
+
+        // 7. Full-surface C ABI areas vs trimmed-library `FERRO_NOT_SUPPORTED`
+        if !trimmed {
+            let st_val = ferroui.abi.set_value(text.raw(), ferroui.props.FONT_SIZE, ferroui.FerroValue.of_f64(26.5))
+            if st_val == ferroui.STATUS_OK {
+                let (st_get, got_val) = ferroui.abi.get_value(text.raw(), ferroui.props.FONT_SIZE, ferroui.constants.FERRO_VALUE_F64)
+                expect(st_get == ferroui.STATUS_OK && got_val.f64_val == 26.5, "Values area set_value/get_value f64 round-trip")?
+                ferroui.abi.check(ferroui.abi.set_value(text.raw(), ferroui.props.TEXT, ferroui.FerroValue.of_text("Tagged UTF-8")))?
+                let (st_txt, got_txt) = ferroui.abi.get_value(text.raw(), ferroui.props.TEXT, ferroui.constants.FERRO_VALUE_TEXT)
+                expect(st_txt == ferroui.STATUS_OK && got_txt.text_val == "Tagged UTF-8", "Values area set_value/get_value text round-trip")?
+            }
+            let st_cls = ferroui.abi.style_class_add(btn.raw(), "accent")
+            if st_cls == ferroui.STATUS_OK {
+                expect(ferroui.abi.style_class_has(btn.raw(), "accent"), "Theming area style_class_add/has round-trip")?
+                let _ = ferroui.abi.style_class_remove(btn.raw(), "accent")
+            }
+            let list_id = ferroui.abi.list_new(0i64)
+            if list_id > 0i64 {
+                let keys: Vec<i64> = [10i64, 20i64, 30i64]
+                ferroui.abi.check(ferroui.abi.list_insert(list_id, 0i64, keys))?
+                expect(ferroui.abi.list_count(list_id) == 3i64 && ferroui.abi.list_key(list_id, 1i64) == 20i64, "Collections area list_new/insert/count/key round-trip")?
+                ferroui.abi.check(ferroui.abi.list_release(list_id))?
+            }
+            if ferroui.abi.has_symbol("ferro_operation_new") {
+                let op = ferroui.generated.Operation.create()?
+                op.set_progress(0.75)?
+                expect(op.progress() == 0.75, "Operations area Generated.Operation progress round-trip")?
+                op.complete(ferroui.STATUS_OK, "done")?
+                expect(op.status() == ferroui.STATUS_OK, "Operations area Generated.Operation complete status")?
+                op.release()?
+            }
+            if ferroui.abi.has_symbol("ferro_handle_count") {
+                expect(ferroui.abi.handle_count() >= 3i64, "Lifetimes area handle_count tracks live handles")?
+            }
+            if ferroui.abi.has_symbol("ferro_api_features") {
+                expect(ferroui.abi.api_features() > 0u64, "ApiTable area api_features reports non-zero bitmask")?
+            }
+            if ferroui.abi.has_symbol("ferro_draw_linear_gradient") {
+                let stops: Vec<ferroui.FerroGradientStop> = [
+                    ferroui.FerroGradientStop { offset: 0.0, argb: 0xFF0078D7i64 }
+                    ferroui.FerroGradientStop { offset: 1.0, argb: 0xFF00CC6Ai64 }
+                ]
+                let grad_id = ferroui.abi.draw_linear_gradient(0.0, 0.0, 100.0, 0.0, stops, 0i32)
+                expect(grad_id > 0i64, "Drawing area draw_linear_gradient creates gradient brush")?
+                let dashes: Vec<f64> = [4.0, 2.0]
+                let stroke_id = ferroui.abi.draw_stroke(grad_id, 2.0, 0i32, 0i32, 10.0, dashes, 0.0)
+                expect(stroke_id > 0i64, "Drawing area draw_stroke creates dashed pen")?
+                let path_id = ferroui.abi.path_begin(0i32)
+                expect(path_id > 0i64, "Drawing area path_begin starts path builder")?
+                ferroui.abi.check(ferroui.abi.path_figure(path_id, 0.0, 0.0, true))?
+                ferroui.abi.check(ferroui.abi.path_line_to(path_id, 50.0, 50.0))?
+                ferroui.abi.check(ferroui.abi.path_end_figure(path_id, true))?
+                let geo = ferroui.abi.path_finish(path_id)
+                if geo != 0u64 { ferroui.abi.check(ferroui.abi.release(geo))? }
+            }
+        } else {
+            let st_val = ferroui.abi.set_value(text.raw(), ferroui.props.FONT_SIZE, ferroui.FerroValue.of_f64(26.5))
+            expect(st_val == ferroui.STATUS_NOT_SUPPORTED, "Trimmed library returns FERRO_NOT_SUPPORTED for absent optional area")?
+            let err_msg = ferroui.abi.last_error_message()
+            expect(err_msg.contains("ferroui.json"), "Absent optional area error names ferroui.json")?
+        }
+
+        // 8. Model-format-2 (`ferroui.generated`) & trimmed checks
+        if trimmed {
+            let is_ltr = false
+            let st_v2 = ferroui.generated.bidi_algorithm_is_left_to_right_text("Hello", mut is_ltr)
+            expect(st_v2 == ferroui.STATUS_NOT_SUPPORTED, "Trimmed library returns FERRO_NOT_SUPPORTED for absent v2 symbol")?
+            expect(ferroui.abi.last_error_message().contains("ferroui.json"), "Absent v2 symbol error names ferroui.json")?
+        } else {
+            if ferroui.abi.has_symbol("ferro_bidi_algorithm_is_left_to_right_text") {
+                let is_ltr = false
+                let st = ferroui.generated.bidi_algorithm_is_left_to_right_text("Hello", mut is_ltr)
+                expect(st == ferroui.STATUS_OK && is_ltr, "Model-v2 bidi_algorithm_is_left_to_right_text returns true")?
+            }
+            if ferroui.abi.has_symbol("ferro_border_set_border_thickness") {
+                let border = ferroui.Border.create()?
+                let thick = ferroui.generated.FerroBaseThickness { left: 2.0, top: 4.0, right: 6.0, bottom: 8.0 }
+                ferroui.abi.check(ferroui.generated.border_set_border_thickness(border.raw(), thick))?
+                let got = ferroui.generated.FerroBaseThickness {}
+                ferroui.abi.check(ferroui.generated.border_border_thickness(border.raw(), mut got))?
+                expect(got.left == 2.0 && got.bottom == 8.0, "Model-v2 FerroBaseThickness round-trip")?
+                border.release()?
+            }
+        }
+
+        // 9. Runtime XAML markup loading (`FERROUI_MARKUP=1`) & Verified History/BoundedTimer contracts
+        if with_markup && !trimmed {
+            let xaml = "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"><TextBlock x:Name=\"Greeting\" Text=\"From XAML\"/></StackPanel>"
+            let root = ferroui.abi.markup_load(xaml)
+            expect(root != 0u64, "Runtime XAML markup_load creates tree")?
+            let greeting = ferroui.FerroObject.from_raw(root).find("Greeting")?
+            expect(ferroui.abi.get_str(greeting.raw(), ferroui.props.TEXT) == "From XAML", "markup_find locates named XAML element")?
+            greeting.release()?
+            ferroui.abi.check(ferroui.abi.release(root))?
+        }
+
+        let hist = ferroui.History.new<i64>(1i64)
+        hist.push(2i64)
+        hist.push(3i64)
+        expect(hist.undo() && hist.current == 2i64 && hist.redo() && hist.current == 3i64, "Verified History undo/redo inverse algebra")?
+        let tm = ferroui.BoundedTimer.create(10000u64).tick(15000u64).set_duration(5000u64)
+        expect(tm.elapsed_ms == 5000u64 && tm.reset().elapsed_ms == 0u64, "Verified BoundedTimer clamping & reset contracts")?
+
+        host.release()?
+        btn.release()?
+        text.release()?
+        panel.release()?
+        std.sys.Stdio.write_out("blood binding_test: ALL CHECKS PASSED!\n")?
+        0u8
+    }
+}

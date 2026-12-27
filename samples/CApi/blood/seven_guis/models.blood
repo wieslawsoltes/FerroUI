@@ -1,0 +1,597 @@
+// Contract-verified domain models for all 7 tasks of the 7GUIs benchmark
+// (https://eugenkiss.github.io/7guis/tasks) in idiomatic Blood.
+
+namespace seven_guis
+
+// ============================================================================
+// Task 1: Counter
+// ============================================================================
+
+@derive(Copy, Eq, Show)
+pub struct CounterState {
+    pub count: i64 = 0i64
+}
+
+pub fn CounterState.increment(s: CounterState) -> CounterState
+    ensures { r => r.count > s.count && r.count == s.count + 1i64 }
+{
+    CounterState { count: s.count + 1i64 }
+}
+
+// ============================================================================
+// Task 2: Temperature Converter
+// ============================================================================
+
+/// Exact integer Celsius -> 5 * Fahrenheit mapping (`c * 9 + 160`).
+pub fn c_to_f5(c: i64) -> i64 { c * 9i64 + 160i64 }
+
+/// Exact inverse `(f5 - 160) / 9` recovering `c` on every multiple.
+pub fn f5_to_c(f5: i64) -> i64 { (f5 - 160i64) / 9i64 }
+
+pub fn parse_f64_opt(s: str) -> Option<f64> {
+    let trimmed = s.trim()
+    if trimmed.is_empty() { return .None }
+    try { .Some(std.num.parse_f64(trimmed)?) } catch { _ => .None }
+}
+
+pub fn format_temp(v: f64) -> str {
+    let rounded10 = if v >= 0.0 { ((v * 10.0) + 0.5).to_i64() } else { ((v * 10.0) - 0.5).to_i64() }
+    if rounded10 % 10i64 == 0i64 {
+        let whole = rounded10 / 10i64
+        "$whole"
+    } else {
+        let neg = rounded10 < 0i64
+        let abs10 = if neg { -rounded10 } else { rounded10 }
+        let whole = abs10 / 10i64
+        let frac = abs10 % 10i64
+        if neg { "-$whole.$frac" } else { "$whole.$frac" }
+    }
+}
+
+@derive(Eq, Show)
+pub struct TempState {
+    pub celsius_text: str = "0"
+    pub fahrenheit_text: str = "32"
+}
+
+pub fn TempState.set_celsius(s: TempState, text: str) -> TempState {
+    match parse_f64_opt(text) {
+        .Some(c) => {
+            let f = c * (9.0 / 5.0) + 32.0
+            TempState { celsius_text: text.clone(), fahrenheit_text: format_temp(f) }
+        }
+        .None => TempState { celsius_text: text.clone(), fahrenheit_text: s.fahrenheit_text.clone() }
+    }
+}
+
+pub fn TempState.set_fahrenheit(s: TempState, text: str) -> TempState {
+    match parse_f64_opt(text) {
+        .Some(f) => {
+            let c = (f - 32.0) * (5.0 / 9.0)
+            TempState { celsius_text: format_temp(c), fahrenheit_text: text.clone() }
+        }
+        .None => TempState { celsius_text: s.celsius_text.clone(), fahrenheit_text: text.clone() }
+    }
+}
+
+// ============================================================================
+// Task 3: Flight Booker
+// ============================================================================
+
+@derive(Copy, Eq, Show)
+pub enum FlightKind {
+    OneWay
+    ReturnFlight
+}
+
+@derive(Copy, Eq, Show)
+pub struct FlightDate {
+    pub day: i64
+    pub month: i64
+    pub year: i64
+}
+
+pub fn is_leap_year(y: i64) -> bool {
+    (y % 4i64 == 0i64 && y % 100i64 != 0i64) || (y % 400i64 == 0i64)
+}
+
+pub fn days_in_month(y: i64, m: i64) -> i64 {
+    match m {
+        1i64 | 3i64 | 5i64 | 7i64 | 8i64 | 10i64 | 12i64 => 31i64
+        4i64 | 6i64 | 9i64 | 11i64 => 30i64
+        2i64 => if is_leap_year(y) { 29i64 } else { 28i64 }
+        _ => 0i64
+    }
+}
+
+pub fn FlightDate.to_ord(d: FlightDate) -> i64 {
+    d.year * 10000i64 + d.month * 100i64 + d.day
+}
+
+pub fn FlightDate.parse(s: str) -> Option<FlightDate> {
+    let parts = s.trim().split(".")
+    if parts.len() != 3u64 { return .None }
+    let day = try { std.num.parse_i64(parts[0u64])? } catch { _ => return .None }
+    let month = try { std.num.parse_i64(parts[1u64])? } catch { _ => return .None }
+    let year = try { std.num.parse_i64(parts[2u64])? } catch { _ => return .None }
+    if year < 1900i64 || year > 9999i64 || month < 1i64 || month > 12i64 { return .None }
+    let dim = days_in_month(year, month)
+    if day < 1i64 || day > dim { return .None }
+    .Some(FlightDate { day, month, year })
+}
+
+@derive(Eq, Show)
+pub struct BookingReceipt {
+    pub summary: str
+}
+
+@derive(Eq, Show)
+pub struct FlightState {
+    pub kind: FlightKind = .OneWay
+    pub start_text: str = "27.03.2026"
+    pub return_text: str = "27.03.2026"
+    pub message: str = ""
+}
+
+pub fn FlightState.start_valid(s: FlightState) -> bool {
+    FlightDate.parse(s.start_text) is .Some(_)
+}
+
+pub fn FlightState.return_valid(s: FlightState) -> bool {
+    FlightDate.parse(s.return_text) is .Some(_)
+}
+
+pub fn FlightState.can_book(s: FlightState) -> bool {
+    let .Some(d1) = FlightDate.parse(s.start_text) else { return false }
+    match s.kind {
+        .OneWay => true
+        .ReturnFlight => {
+            let .Some(d2) = FlightDate.parse(s.return_text) else { return false }
+            d2.to_ord() >= d1.to_ord()
+        }
+    }
+}
+
+/// Contract-enforced booking for validated dates (`ret.to_ord() >= start.to_ord()`).
+pub fn book_return_dates(start: FlightDate, ret: FlightDate, start_text: str, return_text: str) -> BookingReceipt
+    requires ret.to_ord() >= start.to_ord()
+{
+    BookingReceipt { summary: "You have booked a return flight from $start_text to $return_text." }
+}
+
+pub fn FlightState.book(s: FlightState) -> Option<BookingReceipt> {
+    let .Some(d1) = FlightDate.parse(s.start_text) else { return .None }
+    match s.kind {
+        .OneWay => .Some(BookingReceipt { summary: "You have booked a one-way flight on ${s.start_text}." })
+        .ReturnFlight => {
+            let .Some(d2) = FlightDate.parse(s.return_text) else { return .None }
+            if d2.to_ord() < d1.to_ord() { return .None }
+            .Some(book_return_dates(d1, d2, s.start_text, s.return_text))
+        }
+    }
+}
+
+// ============================================================================
+// Task 4: Timer
+// ============================================================================
+
+@derive(Copy, Eq, Show)
+pub struct TimerState {
+    pub timer: ferroui.BoundedTimer
+}
+
+pub fn TimerState.initial() -> TimerState {
+    TimerState { timer: ferroui.BoundedTimer.create(15000u64) }
+}
+
+pub fn TimerState.tick(s: TimerState, delta_ms: u64) -> TimerState {
+    TimerState { timer: s.timer.tick(delta_ms) }
+}
+
+pub fn TimerState.set_duration(s: TimerState, duration_ms: u64) -> TimerState {
+    TimerState { timer: s.timer.set_duration(duration_ms) }
+}
+
+pub fn TimerState.reset(s: TimerState) -> TimerState {
+    TimerState { timer: s.timer.reset() }
+}
+
+// ============================================================================
+// Task 5: CRUD
+// ============================================================================
+
+@derive(Eq, Show)
+pub struct Person {
+    pub id: i64
+    pub name: str
+    pub surname: str
+}
+
+priv fn ascii_lower_str(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len())
+    let raw: [u8] = s
+    for b in raw {
+        if b >= 65u8 && b <= 90u8 {
+            out.push_byte(b + 32u8)
+        } else {
+            out.push_byte(b)
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn Person.matches_prefix(p: Person, prefix: str) -> bool {
+    if prefix.is_empty() { return true }
+    ascii_lower_str(p.surname).starts_with(ascii_lower_str(prefix))
+}
+
+pub fn Person.display(p: Person) -> str {
+    "${p.surname}, ${p.name}"
+}
+
+@derive(Eq, Show)
+pub struct CrudState {
+    pub entries: Vec<Person>
+    pub next_id: i64
+    pub filter_prefix: str = ""
+    pub name_input: str = ""
+    pub surname_input: str = ""
+    pub selected_id: Option<i64> = .None
+}
+
+pub fn CrudState.initial() -> CrudState {
+    CrudState {
+        entries: [
+            Person { id: 1i64, name: "Hans", surname: "Emil" }
+            Person { id: 2i64, name: "Max", surname: "Mustermann" }
+            Person { id: 3i64, name: "Roman", surname: "Tisch" }
+        ]
+        next_id: 4i64
+    }
+}
+
+pub fn CrudState.filtered(s: CrudState) -> Vec<Person> {
+    let out: Vec<Person> = []
+    for p in s.entries {
+        if p.matches_prefix(s.filter_prefix) {
+            out.push(p.clone())
+        }
+    }
+    move out
+}
+
+pub fn CrudState.create_entry(mut s: CrudState) {
+    let n = s.name_input.trim()
+    let sn = s.surname_input.trim()
+    if n.is_empty() || sn.is_empty() { return }
+    let id = s.next_id
+    s.next_id += 1i64
+    s.entries.push(Person { id, name: n, surname: sn })
+    s.selected_id = .Some(id)
+}
+
+pub fn CrudState.update_selected(mut s: CrudState) {
+    let .Some(sel) = s.selected_id else { return }
+    let n = s.name_input.trim()
+    let sn = s.surname_input.trim()
+    if n.is_empty() || sn.is_empty() { return }
+    for p in mut s.entries {
+        if p.id == sel {
+            p.name = n.clone()
+            p.surname = sn.clone()
+            break
+        }
+    }
+}
+
+pub fn CrudState.delete_selected(mut s: CrudState) {
+    let .Some(sel) = s.selected_id else { return }
+    let kept: Vec<Person> = []
+    for p in move std.mem.take(mut s.entries) {
+        if p.id != sel { kept.push(move p) }
+    }
+    s.entries = move kept
+    s.selected_id = .None
+}
+
+// ============================================================================
+// Task 6: Circle Drawer
+// ============================================================================
+
+@derive(Copy, Eq, Show)
+pub struct Circle {
+    pub id: i64
+    pub x: i64
+    pub y: i64
+    pub diameter: i64
+}
+
+/// Exact integer squared-distance hit-test (zero floating-point sqrt drift):
+/// `4 * ((px - x)^2 + (py - y)^2) <= diameter^2`.
+pub fn Circle.contains_point(c: Circle, px: i64, py: i64) -> bool {
+    let dx = px - c.x
+    let dy = py - c.y
+    4i64 * (dx * dx + dy * dy) <= c.diameter * c.diameter
+}
+
+pub fn hit_test_circles(circles: [Circle], px: i64, py: i64) -> Option<Circle> {
+    let found: Option<Circle> = .None
+    for c in circles {
+        if c.contains_point(px, py) {
+            found = .Some(c)
+        }
+    }
+    found
+}
+
+pub struct CircleDrawerState {
+    pub history: ferroui.History<Vec<Circle>>
+    pub next_id: i64
+    pub selected_id: Option<i64> = .None
+    pub adjusting_diameter: i64 = 36i64
+}
+
+pub fn CircleDrawerState.initial() -> CircleDrawerState {
+    let seed: Vec<Circle> = [
+        Circle { id: 1i64, x: 80i64, y: 70i64, diameter: 36i64 }
+        Circle { id: 2i64, x: 170i64, y: 110i64, diameter: 48i64 }
+        Circle { id: 3i64, x: 270i64, y: 80i64, diameter: 32i64 }
+        Circle { id: 4i64, x: 340i64, y: 145i64, diameter: 44i64 }
+    ]
+    CircleDrawerState {
+        history: ferroui.History.new<Vec<Circle>>(move seed)
+        next_id: 5i64
+    }
+}
+
+pub fn CircleDrawerState.add_circle(mut s: CircleDrawerState, x: i64, y: i64, diameter: i64) {
+    let next = s.history.current.clone()
+    let id = s.next_id
+    s.next_id += 1i64
+    next.push(Circle { id, x, y, diameter })
+    s.history.push(move next)
+    s.selected_id = .Some(id)
+    s.adjusting_diameter = diameter
+}
+
+pub fn CircleDrawerState.commit_diameter(mut s: CircleDrawerState, cid: i64, new_d: i64) {
+    let clamped = if new_d < 4i64 { 4i64 } else { new_d }
+    let next = s.history.current.clone()
+    for c in mut next {
+        if c.id == cid { c.diameter = clamped }
+    }
+    s.history.push(move next)
+    s.adjusting_diameter = clamped
+}
+
+pub fn CircleDrawerState.undo(mut s: CircleDrawerState) -> bool { s.history.undo() }
+pub fn CircleDrawerState.redo(mut s: CircleDrawerState) -> bool { s.history.redo() }
+
+// ============================================================================
+// Task 7: Cells (Cycle-Safe Formula Spreadsheet Engine)
+// ============================================================================
+
+@derive(Copy, Eq, Show)
+pub struct CellCoord {
+    pub col: i64
+    pub row: i64
+}
+
+pub fn CellCoord.key(c: CellCoord) -> i64 { c.row * 100i64 + c.col }
+
+pub fn parse_cell_ref(s: str) -> Option<CellCoord> {
+    let t = s.trim()
+    if t.len() < 2u64 { return .None }
+    let b0 = t.byte(0u64)
+    let col = if b0 >= 65u8 && b0 <= 90u8 {
+        (b0 - 65u8).to_i64()
+    } else if b0 >= 97u8 && b0 <= 122u8 {
+        (b0 - 97u8).to_i64()
+    } else {
+        return .None
+    }
+    let rest = t[1u64..t.len()]
+    let row = try { std.num.parse_i64(rest)? } catch { _ => return .None }
+    if row < 0i64 || row > 99i64 { return .None }
+    .Some(CellCoord { col, row })
+}
+
+@derive(Eq, Show)
+pub enum CellValue {
+    Empty
+    Text(str)
+    Number(f64)
+    Err(str)
+}
+
+pub fn CellValue.display(v: CellValue) -> str {
+    match v {
+        .Empty => ""
+        .Text(s) => s.clone()
+        .Number(n) => format_temp(n)
+        .Err(e) => "#$e"
+    }
+}
+
+pub struct SheetState {
+    pub raw: Map<i64, str>
+    pub rows: i64 = 10i64
+    pub cols: i64 = 6i64
+}
+
+pub fn SheetState.new() -> SheetState {
+    SheetState { raw: Map.new() }
+}
+
+pub fn SheetState.set_cell(mut s: SheetState, c: CellCoord, formula: str) {
+    s.raw.insert(c.key(), formula.clone())
+}
+
+pub fn SheetState.get_raw(s: SheetState, c: CellCoord) -> str {
+    let .Some(v) = s.raw.get_view(c.key()) else { return "" }
+    "$v"
+}
+
+pub fn SheetState.example() -> SheetState {
+    let s = SheetState.new()
+    s.set_cell(CellCoord { col: 0i64, row: 0i64 }, "Item")
+    s.set_cell(CellCoord { col: 1i64, row: 0i64 }, "Qty")
+    s.set_cell(CellCoord { col: 2i64, row: 0i64 }, "Price")
+    s.set_cell(CellCoord { col: 3i64, row: 0i64 }, "Total")
+    s.set_cell(CellCoord { col: 0i64, row: 1i64 }, "Apples")
+    s.set_cell(CellCoord { col: 1i64, row: 1i64 }, "3")
+    s.set_cell(CellCoord { col: 2i64, row: 1i64 }, "4")
+    s.set_cell(CellCoord { col: 3i64, row: 1i64 }, "=B1 * C1")
+    s.set_cell(CellCoord { col: 0i64, row: 2i64 }, "Oranges")
+    s.set_cell(CellCoord { col: 1i64, row: 2i64 }, "2")
+    s.set_cell(CellCoord { col: 2i64, row: 2i64 }, "5.4")
+    s.set_cell(CellCoord { col: 3i64, row: 2i64 }, "=B2 * C2")
+    s.set_cell(CellCoord { col: 0i64, row: 3i64 }, "Pears")
+    s.set_cell(CellCoord { col: 1i64, row: 3i64 }, "4")
+    s.set_cell(CellCoord { col: 2i64, row: 3i64 }, "2.5")
+    s.set_cell(CellCoord { col: 3i64, row: 3i64 }, "=B3 * C3")
+    s.set_cell(CellCoord { col: 2i64, row: 4i64 }, "Sum")
+    s.set_cell(CellCoord { col: 3i64, row: 4i64 }, "=sum(D1:D3)")
+    s.set_cell(CellCoord { col: 2i64, row: 5i64 }, "Avg")
+    s.set_cell(CellCoord { col: 3i64, row: 5i64 }, "=avg(D1:D3)")
+    move s
+}
+
+priv fn in_visiting(visiting: [i64], k: i64) -> bool {
+    for x in visiting {
+        if x == k { return true }
+    }
+    false
+}
+
+priv fn eval_range_fn(s: SheetState, fn_name: str, arg: str, visiting: [i64], fuel: u64) -> CellValue {
+    let parts = arg.split(":")
+    if parts.len() != 2u64 { return .Err("range") }
+    let .Some(a) = parse_cell_ref(parts[0u64]) else { return .Err("ref") }
+    let .Some(b) = parse_cell_ref(parts[1u64]) else { return .Err("ref") }
+    let c0 = if a.col < b.col { a.col } else { b.col }
+    let c1 = if a.col > b.col { a.col } else { b.col }
+    let r0 = if a.row < b.row { a.row } else { b.row }
+    let r1 = if a.row > b.row { a.row } else { b.row }
+    let vals: Vec<f64> = []
+    let r = r0
+    while r <= r1 {
+        let c = c0
+        while c <= c1 {
+            match eval_cell_guarded(s, CellCoord { col: c, row: r }, visiting, fuel) {
+                .Number(v) => vals.push(v)
+                .Err(e) => return .Err(e)
+                _ => ()
+            }
+            c += 1i64
+        }
+        r += 1i64
+    }
+    let lower = ascii_lower_str(fn_name.trim())
+    if lower == "count" { return .Number(vals.len().to_f64()) }
+    if vals.len() == 0u64 { return .Number(0.0) }
+    if lower == "sum" {
+        let acc = 0.0
+        for v in vals { acc += v }
+        return .Number(acc)
+    }
+    if lower == "avg" {
+        let acc = 0.0
+        for v in vals { acc += v }
+        return .Number(acc / vals.len().to_f64())
+    }
+    if lower == "prod" {
+        let acc = 1.0
+        for v in vals { acc = acc * v }
+        return .Number(acc)
+    }
+    if lower == "min" {
+        let m = vals[0u64]
+        for v in vals { if v < m { m = v } }
+        return .Number(m)
+    }
+    if lower == "max" {
+        let m = vals[0u64]
+        for v in vals { if v > m { m = v } }
+        return .Number(m)
+    }
+    .Err("fn")
+}
+
+priv fn eval_atom(s: SheetState, expr: str, visiting: [i64], fuel: u64) -> CellValue {
+    let t = expr.trim()
+    if t.is_empty() { return .Number(0.0) }
+    // Function call `name(arg)`
+    let lp = try { t.find("(")? } catch { std.NotFound {} => t.len() }
+    if lp < t.len() && t.ends_with(")") {
+        let fname = t[0u64..lp]
+        let inner = t[(lp + 1u64)..(t.len() - 1u64)]
+        return eval_range_fn(s, fname, inner, visiting, fuel)
+    }
+    if parse_f64_opt(t) is .Some(n) { return .Number(n) }
+    if parse_cell_ref(t) is .Some(coord) {
+        return eval_cell_guarded(s, coord, visiting, fuel)
+    }
+    .Err("expr")
+}
+
+priv fn eval_formula(s: SheetState, body: str, visiting: [i64], fuel: u64) -> CellValue {
+    let t = body.trim()
+    // Check binary ops (+, -, *, /) outside parentheses (lowest precedence first: +, - then *, /)
+    let depth = 0i64
+    let add_idx = t.len()
+    let add_op = 0u8
+    let mul_idx = t.len()
+    let mul_op = 0u8
+    for i in 0u64..t.len() {
+        let b = t.byte(i)
+        if b == 40u8 { depth += 1i64 }
+        else if b == 41u8 { depth -= 1i64 }
+        else if depth == 0i64 && i > 0u64 {
+            if b == 43u8 || b == 45u8 { add_idx = i; add_op = b }
+            else if b == 42u8 || b == 47u8 { mul_idx = i; mul_op = b }
+        }
+    }
+    let split_idx = if add_idx < t.len() { add_idx } else { mul_idx }
+    let op = if add_idx < t.len() { add_op } else { mul_op }
+    if split_idx < t.len() {
+        let lhs = eval_formula(s, t[0u64..split_idx], visiting, fuel)
+        let rhs = eval_formula(s, t[(split_idx + 1u64)..t.len()], visiting, fuel)
+        return match (lhs, rhs) {
+            (.Number(a), .Number(b)) => {
+                if op == 43u8 { .Number(a + b) }
+                else if op == 45u8 { .Number(a - b) }
+                else if op == 42u8 { .Number(a * b) }
+                else if b == 0.0 { .Err("div0") }
+                else { .Number(a / b) }
+            }
+            (.Err(e), _) => .Err(e.clone())
+            (_, .Err(e)) => .Err(e.clone())
+            _ => .Err("type")
+        }
+    }
+    eval_atom(s, t, visiting, fuel)
+}
+
+pub fn eval_cell_guarded(s: SheetState, coord: CellCoord, visiting: [i64], fuel: u64) -> CellValue {
+    let k = coord.key()
+    if in_visiting(visiting, k) || fuel == 0u64 {
+        return .Err("cycle")
+    }
+    let txt = s.get_raw(coord)
+    let trimmed = txt.trim()
+    if trimmed.is_empty() { return .Empty }
+    if trimmed.starts_with("=") {
+        let next_vis: Vec<i64> = []
+        for x in visiting { next_vis.push(x) }
+        next_vis.push(k)
+        return eval_formula(s, trimmed[1u64..trimmed.len()], next_vis, fuel - 1u64)
+    }
+    if parse_f64_opt(trimmed) is .Some(n) { return .Number(n) }
+    .Text(trimmed)
+}
+
+pub fn SheetState.eval_cell(s: SheetState, coord: CellCoord) -> CellValue {
+    let empty: Vec<i64> = []
+    eval_cell_guarded(s, coord, empty, 64u64)
+}

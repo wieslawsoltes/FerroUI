@@ -1,0 +1,169 @@
+// Custom Gauge control written in Blood (`docs/c-abi.md`, section 15; mirrors `samples/CApi/gauge.c`).
+// Registers a custom control class with a `Level` property, custom `measure`, `render` (`DrawContext`),
+// and `pointer` press handler that updates `Level` on click.
+//
+// Supports `FERROUI_SMOKE_EXIT_MS=<n>` and `FERROUI_SAMPLE_SCRIPT=1`.
+
+namespace gauge
+
+@derive(Copy, Eq)
+pub struct GaugeGlobals {
+    pub class_id: i64
+    pub level_prop: i64
+    pub scripted: bool
+    pub script_ok: bool
+    pub measured_w: f64
+    pub second_level: f64
+}
+
+priv extern service Callbacks {
+    @c_symbol("gauge_blood_on_start")
+    fn on_start_sym() -> std.ffi.CFn<fn(i64) -> i64>
+    @c_symbol("gauge_blood_create")
+    fn create_sym() -> std.ffi.CFn<fn(u64, u64) -> i32>
+    @c_symbol("gauge_blood_measure")
+    fn measure_sym() -> std.ffi.CFn<fn(u64, u64, f64, f64, mut f64, mut f64) -> i32>
+    @c_symbol("gauge_blood_render")
+    fn render_sym() -> std.ffi.CFn<fn(u64, u64, i64) -> i32>
+    @c_symbol("gauge_blood_pointer")
+    fn pointer_sym() -> std.ffi.CFn<fn(u64, u64, i32, f64, f64, i64) -> i32>
+}
+
+@c_fn("gauge_blood_create")
+pub fn gauge_create(class_data: u64, obj: u64) -> i32 needs { ferroui.FerroAbi } {
+    ferroui.abi.object_set_data(obj, class_data, .None)
+}
+
+@c_fn("gauge_blood_measure")
+pub fn gauge_measure(_data: u64, _obj: u64, aw: f64, ah: f64, mut w: f64, mut h: f64) -> i32 {
+    w = if aw < 160.0 { aw } else { 160.0 }
+    h = if ah < 24.0 { ah } else { 24.0 }
+    0i32
+}
+
+@c_fn("gauge_blood_render")
+pub fn gauge_render(data: u64, obj: u64, ctx_id: i64) -> i32 needs { ferroui.FerroAbi } {
+    let level_prop = data.to_i64()
+    let lvl = ferroui.abi.get_f64_or(obj, level_prop, 0.0)
+    let clamped = if lvl < 0.0 { 0.0 } else if lvl > 1.0 { 1.0 } else { lvl }
+    let bw = ferroui.abi.layout_bounds_width(obj)
+    let bh = ferroui.abi.layout_bounds_height(obj)
+    let dc = ferroui.DrawContext.from_raw(ctx_id)
+    try {
+        dc.fill_rounded_rect(0.0, 0.0, bw, bh, 6.0, 0xFFE2E8F0i64)?
+        if clamped > 0.0 {
+            dc.fill_rounded_rect(0.0, 0.0, bw * clamped, bh, 6.0, 0xFF2563EBi64)?
+        }
+        dc.stroke_rect(0.5, 0.5, bw - 1.0, bh - 1.0, 0xFF94A3B8i64, 1.0)?
+        0i32
+    } catch {
+        ferroui.FerroError { code, .. } => code
+    }
+}
+
+@c_fn("gauge_blood_pointer")
+pub fn gauge_pointer(data: u64, obj: u64, kind: i32, x: f64, _y: f64, _mods: i64) -> i32 needs { ferroui.FerroAbi } {
+    if kind != ferroui.constants.FERRO_POINTER_PRESSED { return 0i32 }
+    let bw = ferroui.abi.layout_bounds_width(obj)
+    if bw <= 0.0 { return 0i32 }
+    let v = x / bw
+    let clamped = if v < 0.0 { 0.0 } else if v > 1.0 { 1.0 } else { v }
+    let level_prop = data.to_i64()
+    let st = ferroui.abi.set_f64(obj, level_prop, clamped)
+    if st == ferroui.STATUS_OK { 1i32 } else { st }
+}
+
+@c_fn("gauge_blood_on_start")
+pub fn on_start(token: i64) -> i64 needs { ferroui.FerroAbi, Callbacks } {
+    try {
+        let cls = ferroui.register_custom_class("BloodGauge", ferroui.CONTROL_BASE_CONTROL)?
+        let lvl_prop = ferroui.register_custom_property(
+            cls, "Level", ferroui.constants.FERRO_SIGNAL_F64, 0.5, "", ferroui.constants.FERRO_PROPERTY_AFFECTS_RENDER.to_i64()
+        )?
+        ferroui.abi.check(ferroui.abi.class_set_data(cls, lvl_prop.to_u64()))?
+        ferroui.abi.check(ferroui.abi.class_on_create(cls, .Some(Callbacks.create_sym())))?
+        ferroui.abi.check(ferroui.abi.class_on_measure(cls, .Some(Callbacks.measure_sym())))?
+        ferroui.abi.check(ferroui.abi.class_on_render(cls, .Some(Callbacks.render_sym())))?
+        ferroui.abi.check(ferroui.abi.class_on_pointer(cls, .Some(Callbacks.pointer_sym())))?
+
+        let win = ferroui.Window.create()?
+        win.set_title("Gauges (Blood)")?
+        ferroui.set_width(win, 320.0)?
+        ferroui.set_height(win, 200.0)?
+
+        let panel = ferroui.StackPanel.create()?
+        panel.set_spacing(12.0)?
+        ferroui.set_margin(panel, "24")?
+
+        let g0 = ferroui.abi.create(cls)
+        let g1 = ferroui.abi.create(cls)
+        let g2 = ferroui.abi.create(cls)
+        ferroui.abi.check(ferroui.abi.set_f64(g0, lvl_prop, 0.25))?
+        ferroui.abi.check(ferroui.abi.set_f64(g1, lvl_prop, 0.50))?
+        ferroui.abi.check(ferroui.abi.set_f64(g2, lvl_prop, 0.75))?
+        panel.add_child(g0)?
+        panel.add_child(g1)?
+        panel.add_child(g2)?
+        win.add_child(panel.raw())?
+        win.show()?
+
+        let st = std.hot.box_take<GaugeGlobals>(token.to_u64())
+        st.class_id = cls
+        st.level_prop = lvl_prop
+        if st.scripted {
+            ferroui.abi.check(ferroui.abi.layout_measure(win.raw(), 320.0, 200.0))?
+            st.measured_w = ferroui.abi.layout_desired_width(g0)
+            st.second_level = ferroui.abi.get_f64_or(g1, lvl_prop, -1.0)
+            st.script_ok = st.measured_w == 160.0 && st.second_level == 0.5
+        }
+        std.hot.box_put<GaugeGlobals>(token.to_u64(), st)
+
+        ferroui.abi.check(ferroui.abi.release(g0))?
+        ferroui.abi.check(ferroui.abi.release(g1))?
+        ferroui.abi.check(ferroui.abi.release(g2))?
+        panel.release()?
+        win.release()?
+        0i64
+    } catch {
+        ferroui.FerroError { .. } => -1i64
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError } {
+    provide { std.sys.Host, ferroui.FerroAbi, Callbacks } {
+        if false {
+            let _ = on_start(0i64)
+            let _ = gauge_create(0u64, 0u64)
+            let a = 0.0
+            let b = 0.0
+            let _ = gauge_measure(0u64, 0u64, 0.0, 0.0, mut a, mut b)
+            let _ = gauge_render(0u64, 0u64, 0i64)
+            let _ = gauge_pointer(0u64, 0u64, 0i32, 0.0, 0.0, 0i64)
+        }
+        ferroui.abi.check_library()?
+        let scripted = (std.sys.Env.var("FERROUI_SAMPLE_SCRIPT") ?? "") == "1"
+        let gbox = std.hot.box_new<GaugeGlobals>(GaugeGlobals {
+            class_id: 0i64
+            level_prop: 0i64
+            scripted
+            script_ok: false
+            measured_w: 0.0
+            second_level: 0.0
+        })
+        let st = ferroui.abi.app_run(0u64, .Some(Callbacks.on_start_sym()), gbox.to_i64())
+        let final_st = std.hot.box_into_inner<GaugeGlobals>(gbox)
+        if st != ferroui.STATUS_OK {
+            let msg = ferroui.abi.last_error_message()
+            std.sys.Stdio.write_out("gauge failed ($st): $msg\n")?
+            return 1u8
+        }
+        if scripted {
+            if !final_st.script_ok {
+                std.sys.Stdio.write_out("script: gauge (Blood): FAILED (w=${final_st.measured_w}, lvl=${final_st.second_level})\n")?
+                return 1u8
+            }
+            std.sys.Stdio.write_out("script: a gauge measures ${final_st.measured_w} wide, the second shows ${final_st.second_level}: ok\n")?
+        }
+        0u8
+    }
+}

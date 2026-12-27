@@ -1,0 +1,11 @@
+Package {
+    name: "gauge"
+    entry: "gauge.main"
+    caps: [.Stdio, .Env]
+    deps: [
+        Dep { name: "ferroui", allow_ffi: true }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["gauge_blood_*"]
+    } }
+}
