@@ -573,7 +573,7 @@ fn follow(object: &FerroObject, property: &'static FerroProperty, value: &dyn st
 pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty, has_heirs: bool) -> bool {
     let class = object.get_type();
     let unheard = tls().hooks.get().is_some_and(|hooks| {
-        if has_heirs && property.notifying().is_some() {
+        if has_heirs && property.notifying().is_some() && !has_inheritance_children(object) {
             property.changed().effects_on(class) == Some(0)
                 && !property.coerces(|| class)
                 && property.changed().layers_on_class(class, property, hooks.is_own).is_some_and(|layers| layers.is_empty())

@@ -375,8 +375,9 @@ namespace Avalonia
             var change = new ShownChange<T>(this, property, priority, flags, values);
             // What FerroUI showed and an object of .NET may be equal for .NET, as an item and the data context of its container: that is no change.
             if ((flags & (128 | 256)) is 128 or 256 && values[(flags & 128) != 0 ? 4 : 0] != 0 && EqualityComparer<T>.Default.Equals(change.OldValue.Value, change.NewValue.Value)) return;
-            RaisePropertyChanged(change, _rare?.Listeners != null ? new PropertyChangedEventArgs(property.Name) : null);
+            RaisePropertyChanged(change, _rare?.Listeners != null ? new PropertyChangedEventArgs(property.Name) : s_noInpc);
         }
+        private static readonly PropertyChangedEventArgs s_noInpc = new("");
 
         /// <summary>Tells a change to those who hear only this property, which keep nothing of what they are told.</summary>
         private void TellHearers<T>(StyledProperty<T> property, T old, T value, BindingPriority priority)
