@@ -1,0 +1,22 @@
+[package]
+name = "ferroui-gaming-handheld"
+description = "Windows handheld optimization profile (ROG Xbox Ally, Lenovo Legion Go, MSI Claw, FSR 4.1.2 Lite + PSDB preset, touch+gamepad DPI scaling, idle static-UI power governor) for FerroUI (Issue #1731 E9.1)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-gaming-console = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+
+[package.metadata.release]
+group = "platforms"

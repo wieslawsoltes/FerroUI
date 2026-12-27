@@ -137,7 +137,12 @@ private def fcbChunk6 : List CodebaseUnit := [
   ⟨"src/FerroUI.Fonts.Web.Core", .textAndEdit, 38, "FerroLean.Src.FerroUIFontsWebCore.Root.checked_add_u32_no_wrap"⟩,
   ⟨"src/FerroUI.FreeDesktop", .platformOs, 79, "FerroLean.Src.FerroUIFreeDesktop.RootPart01.freedesktop_relative_to_preserves_size"⟩,
   ⟨"src/FerroUI.Gaming.Bevy", .coreFramework, 3, "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_plugin_hdr_and_schedule_sound"⟩,
+  ⟨"src/FerroUI.Gaming.Console", .coreFramework, 3, "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_safe_area_and_xag_bounds"⟩,
+  ⟨"src/FerroUI.Gaming.Handheld", .coreFramework, 2, "FerroLean.Src.FerroUIGamingHandheld.Root.gaming_handheld_profile_and_idle_governor_sound"⟩,
   ⟨"src/FerroUI.Gaming.Input", .coreFramework, 9, "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_slot_glyph_haptics_cursor_sound"⟩,
+  ⟨"src/FerroUI.Gaming.PartnerSpi", .coreFramework, 3, "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_conformance_gate_sound"⟩,
+  ⟨"src/FerroUI.Gaming.Steam", .coreFramework, 2, "FerroLean.Src.FerroUIGamingSteam.Root.gaming_steam_deck_glyphs_and_osk_bounds"⟩,
+  ⟨"src/FerroUI.Gaming.Xbox", .coreFramework, 3, "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_live_toast_and_progress_bounds"⟩,
   ⟨"src/FerroUI.HotPatch", .markupAndReload, 6, "FerroLean.Src.FerroUIHotPatch.Root.hotpatch_revision_monotone_and_latch_absorbing"⟩,
   ⟨"src/FerroUI.HotReload", .markupAndReload, 33, "FerroLean.Src.FerroUIHotReload.Root.hotreload_fail_closed_preserves_revision"⟩,
   ⟨"src/FerroUI.Ident.Macros", .coreFramework, 2, "FerroLean.Src.FerroUIIdentMacros.Root.ident_macros_rejects_empty_and_leading_digit"⟩,
@@ -205,6 +210,7 @@ private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.System", .dataReactiveDi, 52, "FerroLean.Src.FerroUISystem.RootPart01.system_slot_order_map_conservation"⟩,
   ⟨"src/FerroUI.TextMate", .textAndEdit, 28, "FerroLean.Src.FerroUITextMate.Root.textmate_encoded_attrs_pack_unpack_bijection"⟩,
   ⟨"src/FerroUI.TextMate.Grammars", .textAndEdit, 2, "FerroLean.Src.FerroUITextMateGrammars.Root.textmate_grammars_full_catalog_dominates_demo"⟩,
+  ⟨"src/FerroUI.Themes.Console", .controlsAndThemes, 2, "FerroLean.Src.FerroUIThemesConsole.Root.themes_console_variants_and_typography_monotone"⟩,
   ⟨"src/FerroUI.Themes.Fluent", .controlsAndThemes, 26, "FerroLean.Src.FerroUIThemesFluent.RootPart01.themes_fluent_7shade_lightness_monotone"⟩
 ]
 
@@ -447,8 +453,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (199 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 199 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (205 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 205 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

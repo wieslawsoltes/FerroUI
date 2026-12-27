@@ -117,6 +117,30 @@
     {
       "crate": "ferroui_audio_windows",
       "reason": "Opt-in Windows/Xbox XAudio2 + X3DAudio spatial UI audio backend crate added for #1731 (Epic E6.2); plugs into ferroui_audio::IAudioFeedbackSink."
+    },
+    {
+      "crate": "ferroui_gaming_console",
+      "reason": "Opt-in console XR compliance & XAG accessibility kit (ConsoleInsetsManager, WCAG contrast/text-size auditor, TTS/STT captions, GDK suspend lifecycle) added for #1731 (Epic E8.1)."
+    },
+    {
+      "crate": "ferroui_themes_console",
+      "reason": "Opt-in 10-foot TV/console XAG theme preset crate added for #1731 (Epic E8.1); typed Rust palette & typography scale with zero runtime URI loads."
+    },
+    {
+      "crate": "ferroui_gaming_xbox",
+      "reason": "Strictly optional Xbox Live (XUser, Achievements) & PlayFab Foundation Mode MVVM adapter crate added for #1731 (Epic E8.2); zero core binary-size footprint."
+    },
+    {
+      "crate": "ferroui_gaming_handheld",
+      "reason": "Opt-in Windows handheld optimization profile (ROG Xbox Ally / Legion Go / Claw, FSR 4.1.2 Lite + PSDB, idle power governor) added for #1731 (Epic E9.1)."
+    },
+    {
+      "crate": "ferroui_gaming_steam",
+      "reason": "Opt-in SteamOS / Steam Deck integration crate (Gamescope HDR + Vulkan profile, Steam Input action/glyph bridge, ShowGamepadTextInput OSK) added for #1731 (Epic E9.2)."
+    },
+    {
+      "crate": "ferroui_gaming_partner_spi",
+      "reason": "NDA-free closed-console Partner Service Provider Interface (IConsoleRhiPartner, IConsolePlatformServices, conformance suite for PS5/Switch partners) added for #1731 (Epic E9.3)."
     }
   ],
   "rules": [
