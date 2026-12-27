@@ -115,6 +115,9 @@ pub struct ServerCompositionTarget {
     backdrop_regions: RefCell<Vec<(Weak<ServerCompositionVisual>, LtrbRect)>>,
     /// Automatic kept GPU surfaces for settled visual subtrees (#821).
     kept_surfaces: KeptSurfacePool,
+    /// Demand-rooted overlay coordinator handle attached only when a
+    /// `NativeControlHost` is active (+0 B in `samples/HelloWorld`, #2499).
+    overlay_coordinator: RefCell<Option<Rc<dyn Any>>>,
 }
 
 /// The side, in logical units, of the offscreen scene the effects are
@@ -227,6 +230,7 @@ impl ServerCompositionTarget {
                 layer_unpresented: Cell::new(false),
                 backdrop_regions: RefCell::new(Vec::new()),
                 kept_surfaces: KeptSurfacePool::new(),
+                overlay_coordinator: RefCell::new(None),
             }
         })
     }
@@ -1153,6 +1157,17 @@ impl ServerCompositionTarget {
     pub fn request_full_redraw(&self) {
         self.redraw_requested.set(true);
         self.full_redraw_requested.set(true);
+    }
+
+    /// Attaches a demand-rooted overlay coordinator (created only by
+    /// `NativeControlHost`) so targets without native hosts pay +0 B (#2499).
+    pub fn set_overlay_coordinator(&self, coordinator: Option<Rc<dyn Any>>) {
+        *self.overlay_coordinator.borrow_mut() = coordinator;
+    }
+
+    /// Returns the attached demand-rooted overlay coordinator, if any.
+    pub fn overlay_coordinator(&self) -> Option<Rc<dyn Any>> {
+        self.overlay_coordinator.borrow().clone()
     }
 }
 

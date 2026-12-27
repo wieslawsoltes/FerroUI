@@ -1,4 +1,7 @@
-use super::{BindingEntry, BindingSource, BoxedBindingEntry, FrameType, IValueEntry, ValueFrame, ValueFrameBase};
+use super::{
+    AnimValue, AnimationBindingEntry, BindingEntry, BindingSource, BoxedBindingEntry, FrameType, IValueEntry,
+    ValueFrame, ValueFrameBase,
+};
 use crate::data::BindingPriority;
 use crate::reactive::{IDisposable, IObservable};
 use super::effective_value::box_stored;
@@ -38,6 +41,18 @@ impl ImmediateValueFrame {
         let owner = self.base.owner().expect("frame has no owner");
         let frame: Rc<dyn ValueFrame> = self.this.upgrade().expect("frame is alive");
         let entry = BoxedBindingEntry::new(&owner, Rc::downgrade(&frame), property, source);
+        self.base.add(entry.clone());
+        entry
+    }
+
+    pub(crate) fn add_animation_binding(
+        &self,
+        property: &'static FerroProperty,
+        source: Rc<dyn IObservable<AnimValue>>,
+    ) -> Rc<AnimationBindingEntry> {
+        let owner = self.base.owner().expect("frame has no owner");
+        let frame: Rc<dyn ValueFrame> = self.this.upgrade().expect("frame is alive");
+        let entry = AnimationBindingEntry::new(&owner, Rc::downgrade(&frame), property, source);
         self.base.add(entry.clone());
         entry
     }

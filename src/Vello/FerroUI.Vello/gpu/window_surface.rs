@@ -60,10 +60,19 @@ fn unavailable(reason: impl Into<String>) -> VelloWgpuDeviceError {
     VelloWgpuDeviceError { reason: reason.into() }
 }
 
-/// Whether an adapter that is software (lavapipe, WARP) may draw the GPU
-/// modes: only when the environment asks for it.
+/// Whether an adapter that is software (Google VROOOM, lavapipe, WARP) may draw the GPU
+/// modes: enabled when `FERROUI_VELLO_ALLOW_SOFTWARE_ADAPTER=1` or when an explicit
+/// `FERROUI_VULKAN_SOFTWARE_DRIVER` (`vrooom` / `lavapipe`) is requested (#2484).
 fn software_adapters_allowed() -> bool {
-    std::env::var("FERROUI_VELLO_ALLOW_SOFTWARE_ADAPTER").is_ok_and(|value| value == "1")
+    if std::env::var("FERROUI_VELLO_ALLOW_SOFTWARE_ADAPTER").is_ok_and(|value| value == "1") {
+        return true;
+    }
+    std::env::var("FERROUI_VULKAN_SOFTWARE_DRIVER").is_ok_and(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "vrooom" | "google-vrooom" | "google_vrooom" | "lavapipe" | "llvmpipe"
+        )
+    })
 }
 
 /// The handle of the window a render surface is, when it is one of the
@@ -202,38 +211,32 @@ impl VelloSurfaceGpu {
         let descriptor = wgpu::InstanceDescriptor::new_with_display_handle(Box::new(XDisplayHandle(x_connection.clone())));
         #[cfg(windows)]
         let descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, ..descriptor });
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends,
+            flags: descriptor.flags | wgpu::InstanceFlags::ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER,
+            ..descriptor
+        });
 
         // The adapter: hardware first (preferring discrete GPUs over integrated/virtual),
-        // then preferred graphics API; a software one only when the environment allows it.
+        // then preferred graphics API; a software one (preferring Google VROOOM over Lavapipe)
+        // when the environment allows it.
+        let allow_software = software_adapters_allowed();
         let adapters = block_on(instance.enumerate_adapters(backends));
-        let rank = |adapter: &wgpu::Adapter| {
-            let info = adapter.get_info();
-            let device_rank = match info.device_type {
-                wgpu::DeviceType::DiscreteGpu => 0u8,
-                wgpu::DeviceType::IntegratedGpu => 1,
-                wgpu::DeviceType::VirtualGpu => 2,
-                wgpu::DeviceType::Other => 3,
-                wgpu::DeviceType::Cpu => 4,
-            };
-            let api = match info.backend {
-                #[cfg(windows)]
-                wgpu::Backend::Dx12 => 0u8,
-                #[cfg(windows)]
-                wgpu::Backend::Vulkan => 1,
-                #[cfg(not(windows))]
-                wgpu::Backend::Vulkan => 0u8,
-                #[cfg(not(windows))]
-                wgpu::Backend::Dx12 => 1,
-                _ => 2,
-            };
-            (device_rank, api)
-        };
         let names = adapters.iter().map(|adapter| adapter.get_info().name).collect::<Vec<_>>();
         let adapter = adapters
             .into_iter()
-            .filter(|adapter| adapter.get_info().device_type != wgpu::DeviceType::Cpu || software_adapters_allowed())
-            .min_by_key(rank)
+            .filter_map(|adapter| {
+                let info = adapter.get_info();
+                let key = crate::gpu::vello_wgpu_device::rank_vello_wgpu_adapter(
+                    info.device_type,
+                    info.backend,
+                    &info.name,
+                    allow_software,
+                )?;
+                Some((key, adapter))
+            })
+            .min_by_key(|(key, _)| *key)
+            .map(|(_, adapter)| adapter)
             .ok_or_else(|| {
                 unavailable(format!(
                     "no adapter that is hardware for {backends:?} (found: {names:?}): the CPU mode draws instead \

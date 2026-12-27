@@ -1263,3 +1263,17 @@
 1262	static_method ferroui_win32::input::KeyInterop::is_printable
 1263	static_method ferroui_win32::input::KeyInterop::filter_key_symbol
 1264	static_method ferroui_win32::input::KeyInterop::native_scan_code
+1265	const ferroui_win32::WIN32_HTCLIENT
+1266	const ferroui_win32::WIN32_HTTRANSPARENT
+1267	enum ferroui_win32::Win32OverlaySurfaceKind
+1268	struct ferroui_win32::Win32OverlayVisualPlacement
+1269	struct ferroui_win32::Win32OverlayTile
+1270	struct ferroui_win32::Win32OverlaySurfaceProvider
+1271	method ferroui_win32::Win32OverlayTile::placement
+1272	method ferroui_win32::Win32OverlayTile::is_visible
+1273	method ferroui_win32::Win32OverlayTile::contains_client_pixel
+1274	constructor ferroui_win32::Win32OverlaySurfaceProvider::new
+1275	method ferroui_win32::Win32OverlaySurfaceProvider::surface_kind
+1276	method ferroui_win32::Win32OverlaySurfaceProvider::active_tile_count
+1277	method ferroui_win32::Win32OverlaySurfaceProvider::commit_count
+1278	method ferroui_win32::Win32OverlaySurfaceProvider::wm_nchittest

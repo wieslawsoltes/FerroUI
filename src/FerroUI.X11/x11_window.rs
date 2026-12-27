@@ -459,6 +459,7 @@ pub struct X11Window {
     pub(crate) keyboard: Rc<dyn IKeyboardDevice>,
     storage_provider: RefCell<Option<Rc<dyn IStorageProvider>>>,
     native_control_host: RefCell<Option<Rc<X11NativeControlHost>>>,
+    overlay_surface_provider: RefCell<Option<Rc<crate::overlay_surface_provider::X11OverlaySurfaceProvider>>>,
     native_menu_exporter: RefCell<Option<Rc<DBusMenuExporterImpl>>>,
     position: Cell<Option<PixelPoint>>,
     real_size: Cell<PixelSize>,
@@ -692,6 +693,7 @@ impl X11Window {
             keyboard: platform.keyboard_device(),
             storage_provider: RefCell::new(None),
             native_control_host: RefCell::new(None),
+            overlay_surface_provider: RefCell::new(None),
             native_menu_exporter: RefCell::new(None),
             position: Cell::new(None),
             real_size: Cell::new(PixelSize::new(default_width, default_height)),
@@ -2102,6 +2104,19 @@ impl IOptionalFeatureProvider for X11Window {
             let native_control_host: Rc<dyn INativeControlHostImpl> = self.native_control_host.borrow().clone()?;
             return Some(Rc::new(native_control_host));
         }
+        if feature_type == TypeId::of::<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider>() {
+            let provider: Rc<dyn ferroui_base::rendering::composition::INativeOverlaySurfaceProvider> = self
+                .overlay_surface_provider
+                .borrow_mut()
+                .get_or_insert_with(|| {
+                    crate::overlay_surface_provider::X11OverlaySurfaceProvider::new(
+                        Some(self.platform.display()),
+                        self.handle.get(),
+                    )
+                })
+                .clone();
+            return Some(Rc::new(provider));
+        }
         if feature_type == TypeId::of::<dyn IStorageProvider>() {
             let storage_provider = self.storage_provider.borrow().clone()?;
             return Some(Rc::new(storage_provider));
@@ -2685,6 +2700,26 @@ impl IWindowImpl for X11Window {
 
     fn set_allowed_window_actions_changed(&self, value: Option<Rc<dyn Fn(PlatformAllowedWindowActions)>>) {
         set(&self.allowed_window_actions_changed, value);
+    }
+}
+
+impl X11Window {
+    /// Applies a debanded [`PixelRegion`](ferroui_base::PixelRegion) as this
+    /// window's XFixes `ShapeInput` mask (e.g. CSD outer-shadow click-through
+    /// or overlay pass-through) (#2498). Passing `None` restores full-window
+    /// hit-testing.
+    pub fn set_input_pixel_region(&self, region: Option<&ferroui_base::PixelRegion>) {
+        if !self.x11.has_x_fixes() {
+            return;
+        }
+        let handle = self.handle.get();
+        let render_handle = self.render_handle.get();
+        if render_handle != handle {
+            xlib::x_fixes_set_input_pixel_region(self.display(), &[handle, render_handle], region);
+        } else {
+            xlib::x_fixes_set_input_pixel_region(self.display(), &[handle], region);
+        }
+        xlib::x_flush(self.display());
     }
 }
 

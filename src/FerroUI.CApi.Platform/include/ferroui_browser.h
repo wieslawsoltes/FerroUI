@@ -54,6 +54,11 @@
 #define FERRO_BROWSER_BROWSER_NAVIGATION_KIND_POP 0
 #define FERRO_BROWSER_BROWSER_NAVIGATION_KIND_HASH_CHANGE 1
 
+/* The members of `ferroui_browser::BrowserOverlayGraphicsMode`. */
+#define FERRO_BROWSER_BROWSER_OVERLAY_GRAPHICS_MODE_WEB_GPU_SHARED_DEVICE 0
+#define FERRO_BROWSER_BROWSER_OVERLAY_GRAPHICS_MODE_WEB_GL2 1
+#define FERRO_BROWSER_BROWSER_OVERLAY_GRAPHICS_MODE_CANVAS2_D 2
+
 /* The members of `ferroui_browser::BrowserRenderer`. */
 #define FERRO_BROWSER_BROWSER_RENDERER_SKIA 0
 #define FERRO_BROWSER_BROWSER_RENDERER_VELLO 1
@@ -75,6 +80,19 @@
 #define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_MAIN_PAGE 1
 #define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_POPUP 2
 #define FERRO_BROWSER_BROWSER_WINDOW_HOST_KIND_IN_PAGE_OVERLAY 3
+
+/* `ferroui_browser::BrowserOverlayCanvasStyle` as a C struct. */
+typedef struct FerroBrowserBrowserOverlayCanvasStyle {
+    double css_left;
+    double css_top;
+    double css_width;
+    double css_height;
+    uint32_t backing_width;
+    uint32_t backing_height;
+    int32_t z_index;
+    bool container_pointer_events_none;
+    bool visible;
+} FerroBrowserBrowserOverlayCanvasStyle;
 
 /* `ferroui_browser::interop::canvas_helper::GlInfo` as a C struct. */
 typedef struct FerroBrowserGlInfo {
@@ -636,6 +654,16 @@ FerroStatus ferro_browser_app_builder_with_text_scaling(FerroHandle this, FerroH
 // Calls `ferroui_browser::DEFAULT_WINDOWS_STORAGE_KEY`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_default_windows_storage_key(char* buffer, int64_t capacity, int64_t* length);
+
+// Base CSS `z-index` for overlay `<canvas>` tiles stacked above `nativeHost`. Any thread.
+//
+// Calls `ferroui_browser::BROWSER_OVERLAY_BASE_Z_INDEX`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_browser_overlay_base_z_index(int32_t* out);
+
+// Calls `ferroui_browser::browser_overlay_canvas_style`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). UI thread only.
+FerroStatus ferro_browser_browser_overlay_canvas_style(FerroBasePixelRect bounds, double device_pixel_ratio, uint32_t above_host_z_order, bool visible, FerroBrowserBrowserOverlayCanvasStyle* out);
 
 // Calls `ferroui_browser::register_site_asset`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). UI thread only.
@@ -1336,6 +1364,38 @@ FerroStatus ferro_browser_insets_manager_new(FerroHandle* out);
 // Calls `ferroui_browser::BrowserInsetsManager::notify_safe_area_padding_changed`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_browser_insets_manager_notify_safe_area_padding_changed(FerroHandle this);
+
+// Calls `ferroui_browser::BrowserOverlayCanvasTile::graphics_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_overlay_canvas_tile_graphics_mode(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_browser::BrowserOverlayCanvasTile::style`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_overlay_canvas_tile_style(FerroHandle this, FerroBrowserBrowserOverlayCanvasStyle* out);
+
+// Calls `ferroui_browser::BrowserOverlayCanvasTile::is_visible`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_overlay_canvas_tile_is_visible(FerroHandle this, bool* out);
+
+// Calls `ferroui_browser::BrowserOverlayCanvasTile::contains_device_pixel`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_overlay_canvas_tile_contains_device_pixel(FerroHandle this, FerroBasePixelPoint pt, bool* out);
+
+// Calls `ferroui_browser::BrowserOverlaySurfaceProvider::new`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_overlay_surface_provider_new(int32_t mode, FerroHandle* out);
+
+// Calls `ferroui_browser::BrowserOverlaySurfaceProvider::graphics_mode`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_overlay_surface_provider_graphics_mode(FerroHandle this, int32_t* out);
+
+// Calls `ferroui_browser::BrowserOverlaySurfaceProvider::active_tile_count`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_overlay_surface_provider_active_tile_count(FerroHandle this, int64_t* out);
+
+// Calls `ferroui_browser::BrowserOverlaySurfaceProvider::should_capture_css_pointer`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_browser_overlay_surface_provider_should_capture_css_pointer(FerroHandle this, double css_x, double css_y, bool* out);
 
 // Calls `ferroui_browser::BrowserNavigationHistory::initial_route_from_location`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.

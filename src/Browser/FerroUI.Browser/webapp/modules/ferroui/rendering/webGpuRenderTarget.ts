@@ -2,35 +2,25 @@ import { isCrossWindowNode } from "../realm";
 import { WebRenderTarget } from "./webRenderTarget";
 import { ProGpuWebGpuBridge } from "./progpuWebGpuBridge";
 
-interface GpuCanvasContextLike {
-    configure: (config: unknown) => void;
-    unconfigure: () => void;
-    getCurrentTexture: () => unknown;
-}
-
 export class WebGpuRenderTarget extends WebRenderTarget {
     private readonly targetId: number;
 
     constructor(targetId: number, canvas: HTMLCanvasElement | OffscreenCanvas) {
         if (!ProGpuWebGpuBridge.isSupported()) {
-            throw new Error("WebGPU (navigator.gpu) is not available in this browser.");
+            throw new Error("Neither WebGPU (navigator.gpu) nor WebGL2 is available in this browser.");
         }
         const bridge = ProGpuWebGpuBridge.get();
         const crossWindow = isCrossWindowNode(canvas);
+        // Defer canvas.getContext("webgpu") until ProGpuWebGpuBridge has actually acquired a
+        // WebGPU adapter/device: calling getContext("webgpu") eagerly permanently locks the
+        // canvas so WebGL2 fallback cannot bind it when requestAdapter() returns null.
+        super(canvas, "webgpu");
+        this.targetId = targetId;
         if (crossWindow) {
-            super(canvas, "webgpu");
-            this.targetId = targetId;
             bridge.registerCrossWindowCanvas(targetId, canvas as HTMLCanvasElement);
             return;
         }
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-        const context = canvas.getContext("webgpu") as GpuCanvasContextLike | null;
-        if (context == null) {
-            throw new Error("Canvas.getContext('webgpu') returned null.");
-        }
-        super(canvas, "webgpu");
-        this.targetId = targetId;
-        bridge.registerCanvas(targetId, canvas, context);
+        bridge.registerCanvas(targetId, canvas);
     }
 
     protected override onResizeFramesChanged(active: boolean): void {
