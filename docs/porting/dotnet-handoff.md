@@ -5,6 +5,9 @@ The state on 27 December 2026, what is left, and how to go on. All measurements 
 [desktop-performance.md](desktop-performance.md) (sections 9.101 and later), the design in
 [dotnet-architecture.md](../dotnet-architecture.md) and [style-engine.md](../style-engine.md).
 
+How to read it: section 1 is what there is and what was measured, section 2 what is left, in order, with the cause of each open number and the next step, section 3 how to go on, section 4 what was
+tried and left out.
+
 This is not merged before every number that is worse than on `main`, with the engine of the original or with the official packages is better or has its place in section 2.2.
 
 ## 1. What is there
@@ -13,19 +16,21 @@ This is not merged before every number that is worse than on `main`, with the en
   the official sources (109,854), each file with its reason, and 2,095 lines were written after the official assemblies.
 - The trees, the properties, the styles, layout, input and drawing are FerroUI's. .NET has the API, the objects of the application and the memory both share.
 - One style engine for Rust and .NET, with laws in Lean 4 and a differential test against the engine of the original.
-- `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 173 own tests of .NET on
-  both. 368 cases of those tests, run with the official packages as well, tell the same but for 4, which are in [DEVIATIONS.md](DEVIATIONS.md). On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
+- `main` is merged (`cff35c3e79`). The proofs, the generators and the coverage gate of the C ABI (0 problems) pass, and so do the Rust tests on macOS and Linux and the 176 own tests of .NET on
+  @@OWNWHERE@@. 371 cases of those tests, run with the official packages as well, tell the same but for 4, which are in [DEVIATIONS.md](DEVIATIONS.md). On Linux 11 tests of the engine need the oracle that Lean builds, which was not there; they pass on macOS.
 
 | Compared with | Measured | Result |
 |---|---|---|
 | `main`, framework benchmarks (Apple M3 Pro) | 313 numbers | 202 more than 10% faster, 1.52x on average, none slower beyond its tolerance; 2 need more instructions |
-| `main`, the same benchmarks, every line counted (Apple M3 Pro, 27 December) | 744 numbers | 629 need fewer instructions, 471 by more than 10%, 107 the same, 8 more; 1.35x on average. The 8 are the hash table of the standard library and a call of Skia |
+@@FW@@
 | `main`, data grid (Apple M3 Pro) | 71 numbers | 44 more than 10% faster, 1.25x on average, none slower; the gate passes |
+| `main`, the same, by instructions (Apple M1, 27 December) | 71 numbers | 63 below, 8 level, none above |
 | `main`, whole frames (Apple M1, Metal and memory) | 1,123 numbers | 767 better, 326 the same, 15 worse, 15 too scattered to count; every scene draws a frame faster |
 | The engine of the original, styles (Apple M3 Pro) | 186 cases | 149 faster, 26 the same, 11 slower, by instructions |
-| `main`, hello world in Rust, stripped | 9,795,448 bytes | 9,112,840 bytes, 7.0% less |
-| `main`, a frame of 23 scenes (Apple M3 Pro, Metal, 27 December) | instructions of all threads | 1.15x to 23.0x fewer in all, patchwork 7.9x, gauntlet 1.4x; no thread needs more |
-| Official packages, operations of .NET (27 December) | 138 operations | 115 faster, 2 the same, 21 slower; the middle one 1.7x faster, with the work of the collector 122 faster, 14 slower, 2.7x |
+| `main`, hello world in Rust, stripped | 9,795,448 bytes | @@HELLO@@ |
+@@SCENES@@
+| Official packages, operations of .NET (27 December, the library as the packages ship it) | 143 operations | 124 faster, 4 the same, 15 slower; the middle one 1.9x faster, with the work of the collector 130 faster, 12 slower, 2.6x |
+| Official packages, data grid of .NET (27 December) | 32 benchmarks | 17 faster, 4 the same, 11 slower |
 | Official packages, first window | 323.4 ms | 55.2 ms, 5.86x faster |
 
 ## 2. What is left
@@ -41,7 +46,8 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
    `graphite_vulkan_layer_tests.rs`); the parts `window`, `operations` and `capi` of the gate (`capi` restores packages of .NET from the network).
 4. **Upstream tests of .NET that fail**: 233 of 6,835 on macOS (27 December), each with its reason in `reasons.json` ([dotnet-report.md](../dotnet-report.md#143-upstream-tests)). Most of them need what is not public. One
    reason begins with "Open": a panel with a focused item out of sight keeps one item more than is in view after its items get another height. On Linux the same tests fail but one, a theme
-   variant that children inherit from a window.
+   variant that children inherit from a window. Two tests of `BindingTests_ElementName` (`Should_Bind_To_Element`, `Should_Bind_To_Later_Added_Element`) also report an error when they end, or do not: it
+   depends on which tests ran before them, and the official packages throw the same exception in a program that does the same.
 5. **What an application asks of its window's transparency is not given to FerroUI**: `TransparencyLevelHint` and `ActualTransparencyLevel` are kept in .NET alone ([DEVIATIONS.md](DEVIATIONS.md)). FerroUI has both, and
    the C ABI has functions for them. It needs an entry for each in `bridge.json`: what .NET gives as a list of names, and the name that is told.
 6. **Two tests of `main` expect less work than they did**: `a_child_that_changes_among_many_does_not_have_the_index_read_the_other_children` (no reading instead of 63) and
@@ -49,25 +55,22 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
 
 ### 2.2 Performance
 
-1. **.NET operations that are slower than with the official packages** (21 of 138 by the least time, 14 with the work of the collector; all with their numbers in
-   [performance-review.md](../performance-review.md#result)). Data contexts went from 0.15x and 0.35x to 0.76x in this state, values set and taken away from 0.42x to 0.68x to 2.0x to 3.1x.
+1. **.NET operations that are slower than with the official packages** (15 of 143 by the least time, 12 with the work of the collector; all with their numbers in
+   [performance-review.md](../performance-review.md#result)). The tree, a row that is used again and data contexts that change went from 0.32x, 0.52x and 0.76x to 1.1x, 1.5x and 2.4x in this state.
 
    | What | Least time | With the collector | Cause | Next step |
    |---|---:|---:|---|---|
-   | An item more in one row of a tree where many others are selected | 0.32x | 1.4x | Not looked for: 7,683 against 3,436 instructions | A profile |
-   | A row of a grid that is used again, for each cell | 0.52x | 0.54x | Two changes of the data context for each use, and about 7,400 against 2,800 instructions for the write at the row itself | A profile of the write at the row; then the objects .NET is given for each who hears it |
-   | A data context that changes, for each who hears it | 0.76x | 0.69x to 0.76x | One call says it for a whole tree, and .NET then goes from object to object: about 1,700 against 1,000 instructions for one that hears it | Written, comes with the next state: each class is asked once who hears it, and nobody is told where none does |
-   | Making an element, a control, a button | 0.56x to 0.62x | 1.8x to 4.3x | Two objects, one here and one in Rust, and a handle between them | 231 of about 900 instructions look up what a class overrides, part by part: FerroUI can hand that out with the memory of the element |
-   | The first way down a new page | 0.58x to 0.67x | 0.63x to 6.5x | The .NET object of each part is made when it is first asked for. A page made, shown and gone through is 1.5x faster | As for making; the way up from a part can note what it passed |
-   | A stronger value over a bound one, and away | 0.69x | 1.9x | Two calls | One call for the value and its answer |
-   | A bitmap made and given back | 0.85x | 3.8x | Two blocks of memory and two calls | One block |
-   | The way up to the window, by type | 0.91x to 0.92x | 1.0x to 1.1x | One branch more for each step | A loop that tests once for a step |
+   | Making an element, a control, a button | 0.56x to 0.76x | 1.06x to 1.2x, each alone in its process | Two objects, one here and one in Rust, a handle between them, and an entry with the collector. Of a control about 45% is the end of earlier ones, the rest is waits for memory at the first field | Memory for many elements at once, given back at once |
+   | A panel of 1,000 elements, made and dropped | 0.76x | 0.71x to 1.2x | The same, and 170 ns for each child below `ferro_avalonia_tree_change`, spread evenly | As above |
+   | The first way down a new page | 0.61x to 0.77x | 0.55x to 2.3x | The .NET object of each part is made when it is first asked for: `ferro_avalonia_take` is 39% of it, `Down.MoveNext` 15%. A page made, shown and gone through is 1.8x faster | A way that visits all can ask for 64 parts in one call, as `ferro_avalonia_make` makes 64 |
+   | A stronger value over a bound one, and away | 0.68x | 2.1x | 36% is .NET stopping and starting the binding | One call for the value and its answer |
+   | A bitmap made and given back | 0.82x | 2.7x | Two blocks of memory and two calls, spread over 25 functions | One block |
    | Six small reads | about 1 ns | about 1 ns | One branch more | None needed that would be seen |
 
 2. **Numbers of the framework that are worse than on `main`**: none of the framework's own code. Of 744 instruction counts 8 are above by 0.1 to 6%: seven are the hash table of the standard library, which the
    benchmarks compare with ours (`…_dict`), one is a call of Skia (`skia_bounds_only`). Over 24 starts they are within 1% of `main`. Two numbers no gate has yet: a list written over another one, and over an equal one
-   (1,137 and 578 instructions on `main`, 1,301 and 1,024 on 26 December; the repair is in this state, to be counted), and the memory a thread keeps after its first element (72,656 bytes on `main`, 80,720 before the
-   repair that is in this state).
+   (1,137 and 578 instructions on `main`, 1,301 and 1,024 on 26 December; the repair is in, to be counted), and the memory a thread keeps after its first element (72,656 bytes on `main`, 80,720 before the
+   repair that is in).
 
 3. **Frames.** The thread that draws needs more than on `main` for a step of the focus (0.89x to 0.90x in the middle), a box that is checked (0.99x) and a child that becomes the last one of 20 or 100 (0.91x to 0.97x).
    The repair is in this state and was counted in its own branch: 1.25x to 1.55x, 1.25x and 1.14x to 3.6x. Those benchmarks have to be counted once more here. Open without a repair: command buffers for a frame in five lines of the gate, the render thread of the gauntlet with three bands and of
@@ -81,8 +84,10 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
 7. **Transitions as rows of a table for each clock**: only the reading of the values is done.
 8. **Listeners of one property.** All of the controls that followed one property of another object hear that one alone now (`property_changed_for`, `HeardProperties`). The behaviors, the dock and the access helper
    of Android still have about ten that hear every property.
-9. **Data grid of .NET**: the first display was 1.47x faster on 25 December in another size of the case than on 20 December (0.84x). Scrolling by whole columns was 0.80x, rows inserted and removed in a burst 0.64x, detaching and
-   attaching 0.74x, cells of a template 0.60x. None was counted since.
+9. **Data grid of .NET**, 32 benchmarks on 27 December: 17 are faster, 11 slower. Slower are cells of a template that change their item (0.47x; 52,400 against 23,300 instructions, without the collector, in which
+   about half of the time goes there with the official packages), whole columns (0.78x to 0.84x), jumps up and down (0.79x), rows inserted and removed in a burst (0.82x), and the first display with a source of another kind
+   (0.79x). The cells put another child into a decorator: 61% is in `Decorator::child_changed`, 41% in `StyledElement::set_parent_core` and 25% in telling what the child inherits. Next step: a child that comes from the pool of
+   the same grid needs no new record of what it inherits when nothing of it changed.
 10. **Custom drawings** of an application are not left out by surfaces that are kept automatically, so such a surface can show old pixels (main too).
 11. **The file of compiled pipelines on Metal** grows with each start that adds one (main too): add only what was missed, write only after an addition.
 
@@ -128,13 +133,33 @@ about 1,900 plain implementations of virtual members turned into `ferro_override
 - A circle in a relative panel recursed until the stack was full where a refusal is no panic, which is every language binding. Repaired here.
 - A texture that is read back while the window closes can crash in Skia on Metal (once in 20 runs), and so can a program with several hundred windows on Graphite. Both need a patch of Skia. For the second one
   FerroUI does without the call.
-- A tree compares each selected item with each other one whenever the selection changes: what one item more costs grows with the square of how many are selected. The repair is written and tested (what changed is
-  noted, and only that is compared), and comes with the next state.
+- A tree compared each selected item with each other one whenever the selection changed: what one item more costs grew with the square of how many are selected. Repaired here: what changed is noted, and only that
+  is compared.
+- Transitions and animations stood still in a frame that a program plays by hand (`force_render_timer_tick` of the headless platform), because the clock of the animations heard only the running loop. Repaired here
+  (`a_transition_goes_on_with_frames_played_by_hand`).
 - Resources that name each other never end. A two way binding to a target that may be none gives no value back.
 - The loader of the Vulkan tests has a race. Windows CI never runs the tests of `ferroui-skia-core`: 3 of 670 fail there (`glyph_run_geometry_outlines_the_glyphs`,
   `the_numbers_of_a_list_of_tiles_are_drawn_together`, `should_get_regular_font_after_matching_italic_font`).
 
-### 2.6 Decisions that are open
+### 2.6 Faults of the packages found in this round, and repaired
+
+- .NET code that listened or bound to a part FerroUI made itself, such as a part of a template, heard nothing of a size of the font, a weight or a letter spacing the part inherits.
+- When the collector ran while the program was still looking for what an earlier run took, the memory of elements nobody has was given back only after a larger run: 2.4 GB instead of 88 MB in a test that runs the
+  collector often. A look that finds most of the new objects gone has the next one come soon now, whoever asked for it.
+- A document of an application (`x:Class`) that was read before any other asset was not found.
+- The tool that counts the calls of .NET (`tools/counting`) ended in a crash with a library as the packages ship it, which exports only what .NET imports by name.
+
+### 2.7 Random programs that still find something
+
+The usual runs of the random tests pass. With twenty times as many programs some of the histories fail, all of them with handlers that write while a change is told, in the state before this round as well:
+
+- `store_tests.rs`, `an_answer_is_what_a_callback_tells`: 13 of 8,000 programs. One call differs with the seeds 502, 3631, 3882, 4331, 4370 and 6714, the answers with 511, 798, 1329, 3472, 3735, 5626 and 7635.
+- `shown_tests.rs`: a note of a change is left over with the seeds 2692, 3626, 6602, 16022 and 16498, and one value differs with 14984. Seen once in `store_tests.rs`: an object was let go before its handler saw it.
+
+To repeat them: `cargo test -p ferroui-avalonia-native --no-default-features --features slim-headless twenty_times_as_many_random_programs -- --ignored`. The tests of `ferroui-base` and of the tree take `FERROUI_TEST_SEEDS=20` and pass with it. None was seen in an
+application. Next step: the smallest of the seeds, and the order in which a write inside a handler and the call that tells the outer write are answered.
+
+### 2.8 Decisions that are open
 
 - Whether this is merged with a frame gate that is not green in every line.
 - Which flavor of the library is the default, whether it has only the classes of .NET, the markup compiler and the PDF writer.
@@ -144,7 +169,7 @@ about 1,900 plain implementations of virtual members turned into `ferro_override
 
 ## 3. How to go on
 
-1. **Rules.** No number of a scene, a thread or a count may be worse than on `main`, and each change of the engine is measured against `main` before it is merged. How to measure, and eight ways to be wrong:
+1. **Rules.** No number of a scene, a thread or a count may be worse than on `main`, and each change of the engine is measured against `main` before it is merged. How to measure, and ten ways to be wrong:
    [desktop-performance.md](desktop-performance.md), section 8.7.
 2. **After a change of a public function in Rust**: `scripts/generate_api_model.py`, `scripts/capi/generate_api_table.py`, the generators of the bindings, `scripts/generate_dotnet_ids.py`,
    `scripts/generate_dotnet_bridge.py`, `scripts/capi/generate_reference_docs.py`, then `scripts/capi/coverage_gate.py`, which must say 0 problems.
@@ -153,5 +178,20 @@ about 1,900 plain implementations of virtual members turned into `ferro_override
 5. **Tests**: `ferroui-base` with and without the feature `language-binding`, `ferroui-controls` with it. Values that belong to no thread (`values-on-any-thread`) are on wherever the C ABI is.
 6. **The sample of the Linux desktop** brings crates for Linux only (`smithay` and what it needs). Without a network, `cargo metadata` needs `--filter-platform`, and on Windows no command of Cargo works offline until
    the index has them.
-7. **Gates**: `scripts/perf/gate.py` with `--only framework`, `tdg` and `gauntlet,frames`, on a machine that does nothing else. Fat link-time optimization decides what is inlined: a count without it can have the
+7. **The comparison with the official packages**: `bindings/dotnet/benchmarks/FerroUI.Avalonia.Budgets/run.sh <library> compare`, with a library of the profile `dist`, as the packages have it: one of
+   `fast-release` is 5 to 15% slower in the slower rows. The least time says what the operation costs, the average what a program pays with the collector; the average of what is made moves by a factor of three between runs of
+   the whole list, so such an operation is run alone as well (`--only "make a control$"`). A factor above 10x, or a time near zero, means that both sides may not do the same work: look at that before it is written down.
+8. **Gates**: `scripts/perf/gate.py` with `--only framework`, `tdg` and `gauntlet,frames`, on a machine that does nothing else. Fat link-time optimization decides what is inlined: a count without it can have the
    opposite sign.
+
+## 4. What was tried and left out
+
+So that nobody does it again without a new reason:
+
+- Lists of rows over the boundary in one call (1.06x to 1.7x), reading values of FerroUI in memory without a call, and half the memory for each element: below the 3x a new way over the boundary has to bring.
+- Lists of children kept by .NET between two writes: the way down was made shorter for each child instead.
+- Elements that a program dropped untouched, given out again whole. Not built.
+- Letting go of dropped elements in larger lumps. It would move the cost out of the least time of making one, and not lower what a program pays.
+- Packed tables of a theme (0.90x of today's speed), and a visual that asks for a value only once there is something to follow it: never counted alone, so not in.
+- An order of compiled pipelines that asks for 7 first instead of 33: written, not in, because it is not measured whether a later frame gets longer.
+- The size of the library below 33.3 MB was set aside for speed: a recording of real use for the compiler makes it about 2.4 MB smaller and a build about 25 minutes longer.

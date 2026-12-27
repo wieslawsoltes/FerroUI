@@ -13000,6 +13000,71 @@ In the comparison of the packages a text that is bound and set anew is 1,448 ins
 
 Tests: `a_handle_that_is_read_where_it_is_stays_in_its_slot`, and the histories of `store_tests.rs`.
 
+### 9.268 A data context that is there already goes to both properties at once
+
+A data context lies in a property of .NET and in one of FerroUI. A new one over an old one was two writes, two notes of what had changed, and a walk that asked each element below what it hears. Where nobody hears
+the change on the object itself both values are exchanged in their slots in one step now (`language_binding::exchange`), and one way down tells those below. Each class of .NET is asked once who hears the
+property, and a tree in which none does is not told. Who looks at a value it inherits leaves it in the slot of the one it comes from.
+
+What is told is what the official packages tell, also where a handler moves an element, takes a child away or writes again while others are still told. An element that came elsewhere is not told again what it heard
+where it came, and the update of an element that was passed over ends with those above it. The test of both ways makes 20,000 random programs with such handlers and compares the way for all with the one for each.
+
+A row that a list uses again went from 0.52 to 1.37 times the speed of the official packages, another data context from 0.76 to 1.98, a text as data context from 0.76 to 2.04 (27 December, least times).
+
+Tests: `what_is_told_from_a_record_is_what_changed`, the tests of `shown_tests.rs` and `language_binding_tests.rs` for two values that are exchanged, and `GivenEqual`, `GivenWhileTold` and `GivenData` of the .NET tests,
+whose texts a program with the official packages gives as well.
+
+### 9.269 A part of a template tells .NET what it inherits
+
+An element FerroUI made, such as a part of a template of a theme, has a class that knows nothing of .NET. Where a program listened to such a part, or bound to it, it heard nothing of a font size, a weight or a
+letter spacing the part inherits, as FerroUI asked the class only. An element that .NET has a record of is asked for itself now (`language_binding::hears_beside_class`).
+
+Tests: `on_the_ui_thread` of the native crate fails without it, and 181 of the .NET tests.
+
+### 9.270 A tree looks once through its selected items
+
+A tree told each row whether it is selected by a search in the list of the selected items. The list is compared item by item, so one more selected item cost as much as there were selected ones, for each row that
+asked. The items that come and go are looked up once for a change, and the rows are asked by their item. With many selected items one more item in a row went from 0.32 to 1.09 times the speed of the official
+packages, and one more that is selected from 0.71 to 2.16.
+
+### 9.271 The parts few elements have cost nothing when an element goes
+
+An element has places for what few of them use: handlers, transitions, lists of heirs, what a control keeps beside its values. When it went, each of them was a call that looked into the place. The look is made where
+the element is let go now, and the call only where there is something (`RareCell`, `OptionCell`). The scenes of the state with this and the changes above need 2 to 15% fewer instructions than those of the state before, most where a
+window with many controls starts; the share of this change alone was not measured.
+
+Test: `what_a_cell_holds_goes_with_it`.
+
+### 9.272 The collector of .NET comes while the memory is near
+
+**What it cost.** A control of .NET takes 128 bytes and has about 900 more in FerroUI. The collector sees the 128, so in a loop that makes controls it came every 66,000 of them, and until then the memory of those
+nobody had any more, about 107 MB, lay far from the processor. The official packages take 888 bytes for a control, all of them in .NET, and the collector comes as often as the caches need it.
+
+FerroUI counts the bytes of what it makes for .NET, and asks for a collection of the newest objects after 16 MB. Where a look finds that most of them stay, as when a page is built, it waits twice as long, up to 256 MB; one that
+finds most of them gone sets it back. By the average, with the work of the collector, a control went from 0.91 to 1.10 times the speed of the official packages, an element from 0.97 to 1.14 and a button from 1.02 to 1.25. A
+program that makes and drops many controls needs 112 MB instead of 161 to 170. The least time alone, which no collection is in, stays below the official packages (0.71 to 0.79): two objects are made for one.
+
+**A fault that came to light with it.** After each collection the finalizer of a small object looks for what the collector took. Where the next collection came while it looked, that object was in use, grew into a
+generation that is hardly ever collected, and no look came after it: the memory of what was thrown away stayed until a large collection. A loop with frequent collections took 2.4 GB instead of 88 MB. A look begins again now where a
+collection came meanwhile, and the object that starts the next one is made last.
+
+Tests: `the_collector_is_asked_for_many_new_ones`, and 182 of the .NET tests.
+
+### 9.273 Frames that are played by hand
+
+A program can play the frames of a window by hand on the headless platform (`ForceRenderTimerTick`). A transition stood still there: its first value is the one that is shown, FerroUI draws nothing for a value that
+did not change, and without something drawn the animations wait for a timer that only a running loop hears. The official packages draw the same value again and go on. Every frame that is played moves the animations now
+([DEVIATIONS.md](DEVIATIONS.md)). An application with a running loop was never affected.
+
+**Numbers that were wrong because of it.** Some rows of the comparison with the official packages play frames this way, and there FerroUI did less than the other side: a frame of a transition took no time at all, and a button that is
+pressed was given as 15.5 and 25.3 times as fast. The rows let time pass before each frame now and have something to draw in each of them, so that both sides move in every round. The factors in
+[performance-review.md](../performance-review.md#result) are measured anew.
+
+A row can also be wrong by what ran before it in its process. Once a window of 100,000 elements was shown, each later frame of the official packages took about 0.2 ms more, with nothing left of that window: 412 instead of
+180 to 240 µs for a pressed button. The comparison times that window in a process of its own now (`Operation.IsAlone`).
+
+Tests: `a_transition_goes_on_with_frames_played_by_hand`, and 183 of the .NET tests.
+
 ## 10. Y-X Banded `PixelRegion`, Exact Dirty Regions, Opaque Occlusion Culling & Overlay Slicing (#2489)
 
 Milestone `0.7.0` introduces `PixelRegion` (`src/FerroUI.Base/pixel_region.rs`) as FerroUI's zero-UI-dependency Y-X banded integer region solver (0 heap allocations for up to 12 disjoint Y-bands, Miri strict-provenance verified raw-pointer scanline sweep outperforming `SkRegion` by **1.47×** on x86_64 and **1.38×** on ARM64 for 128-cell grid unions). See [regions-and-overlays.md](regions-and-overlays.md) for full architecture, benchmarks, and platform backend details:

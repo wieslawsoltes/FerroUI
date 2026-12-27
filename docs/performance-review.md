@@ -15,171 +15,181 @@ engine alone in [style-engine.md](style-engine.md), how the two sides share thei
 
 ## Result
 
-Of 138 operations 115 are faster than with the official packages, 2 the same, 21 slower, and the middle one is 1.7x faster, by the least time of each (27 December 2026). With the work of the collector,
-which falls into some rounds and not into others, 122 are faster and 14 slower, and the middle one is 2.7x faster. On 26 December 111 of 135 were faster and 21 slower, on 24 December 87 and 29 of 118; the
-list has grown by operations that were not measured before. On 21 December, before this review, 25 of 62 were slower, the worst of them five times: selecting an item of a list took 2,456 ns instead of 453,
-a text by a binding 627 instead of 168.
+Of 143 operations 124 are faster than with the official packages, 4 the same, 15 slower, and the middle one is 1.9x faster, by the least time of each (27 December 2026, with the library as the packages
+ship it). With the work of the collector, which falls into some rounds and not into others, 130 are faster and 12 slower, and the middle one is 2.6x faster; in two runs of the same list just before it was
+131 and 10, and 127 and 8. At the push before 115 of 138 were faster and 21 slower, on 26 December 111 of 135 and 21, on 24 December 87 of 118 and 29; the list has grown by operations that were not
+measured before. On 21 December, before this review, 25 of 62 were slower, the worst of them five times: selecting an item of a list took 2,456 ns instead of 453, a text by a binding 627 instead of 168.
 
-- **What an application does** (a character typed, a button pressed, a list turned by the wheel, another tab) is 1.2x to 25x faster, to show elements and take them away 1.3x to 4.7x.
-- **A data context that changes** takes 90 instead of 68 ns for each element that hears it (0.76x). On 26 December it was 191 ns, and 432 for a text: .NET was told element by element. Now one call says it for all
-  below. A row that is used again gets two such changes, and the row itself takes 0.52x.
-- **A value that is set and taken away again** is 2.0x to 3.1x faster, a brush as a current value 2.3x. On 26 December these took 0.42x to 0.68x: the second half was a question to FerroUI for the value below.
-  A stronger value over a bound one still takes 0.69x, 1.9x with the collector.
-- **Making an element** has not reached the official packages by the least time (0.56x to 0.62x), for 128 instead of 1,080 bytes. .NET has an object, a weak handle and an entry in a table for each,
-  and FerroUI has the element. On average, with the work of the collector, it is 1.8x to 4.3x faster.
-- **The first way down a new page** makes the .NET objects of what FerroUI has built: 0.58x to 0.67x by the least time, 3x to 6.5x faster on average, but the first ten elements of a page, which take 0.63x in both. A
-  page that is made, shown and gone through is 1.5x faster all in all, 3.3x on average.
-- **An item more in one row of a tree** where many others are selected takes 0.32x, 1.4x on average. It was not measured before.
-- **Small reads** of the tree are level to within 1 ns.
+- **What an application does** (a character typed, a button pressed, a list turned by the wheel, another tab) is 1.3x to 12x faster, to show elements and take them away 1.4x to 6.7x.
+- **A data context that changes** takes 27 instead of 66 ns for each element that hears it (2.4x), a text as one 30 instead of 63. At the push before it was 0.76x. .NET is asked once for each class whether
+  anybody hears it, and both properties of the element itself are exchanged in one step. A row that is used again gets two such changes: 1.5x, from 0.52x.
+- **An item more in one row of a tree** where many others are selected is 1.1x faster (3.5x on average), from 0.32x. What changed is noted, and only that is compared.
+- **A value that is set and taken away again** is 2.1x to 3.4x faster. A stronger value over a bound one still takes 0.68x, 2.1x with the collector.
+- **Making an element** has not reached the official packages by the least time (0.56x to 0.76x), for 128 instead of 1,080 bytes. .NET has an object, a weak handle and an entry in a table for each,
+  and FerroUI has the element. Alone in its process, making a control, an element or a button is 0.74x to 0.85x by the least time and 1.06x to 1.2x faster on average; in the whole list the average of a control moved between 0.26x and 2.9x in three runs.
+- **The first way down a new page** makes the .NET objects of what FerroUI has built: 0.61x to 0.77x by the least time, 0.55x to 2.3x on average. A page that is made, shown and gone through is 1.8x
+  faster all in all, 4.2x on average.
+- **A bitmap that is made and given back** takes 53 instead of 43 ns (0.82x), 2.7x faster on average.
+- **Small reads** of the tree are level to within 1 ns. Six of the 15 slower operations are such reads.
+
+**Two factors of the push before were too high.** In a frame that a program plays by hand, as tests without a window do, the animations of FerroUI stood still, so such a frame had less to do than with the
+official packages. A button that is pressed was given as 15.5x and one that is pressed and released as 25.3x. Such a frame moves the animations now, and time passes between two frames of the
+comparison. Programs with a running loop never had the fault. A second cause was on the other side: once a window of 100,000 elements was shown, every later frame of the official packages takes about
+0.2 ms more, with nothing left of that window, and the list showed that window before it pressed the button. It has a process of its own now. What was shown before still counts there: alone in its process
+the pressed button is 3.5x faster and the one that is released as well 9.7x (measured before that change), where the list has 6.1x and 11.6x.
 
 The table has the least time of three turns of both programs, the slowest factor first, and beside it the factor of the average of all rounds. Times are for one thing (an element, a value, an item) of a thousand; a
-page, a window and a popup are one thing. Four operations are left out: the frames of two running animations, of which the program saw none of ours, and two that take less than the clock can tell on the official
-side (another color for all who paint with a brush, and a model that changes under a stronger value).
+page, a window and a popup are one thing. Two operations are left out, because they take less than the clock can tell: another color for all who paint with a brush, and a model that changes under a stronger value.
 
 | Operation | Ours | Official | Factor | With the collector, on average | Bytes of .NET | Official |
 |---|---:|---:|---|---:|---:|---:|
-| an item more in a row of a tree, where as many others are selected | 452 ns | 143 ns | 0.32x, slower | 1.4x | 136 | 200 |
-| walk: the pointer is over it | 1 ns | under 1 ns | 0.41x, slower | 0.93x | 0 | 0 |
-| read: whether a button is pressed | 2 ns | 1 ns | 0.42x, slower | 0.75x | 0 | 0 |
-| use a row again, for each of its cells | 270 ns | 141 ns | 0.52x, slower | 0.54x | 160 | 37 |
-| read: what a scroll viewer shows | 1 ns | 1 ns | 0.53x, slower | 1.4x | 0 | 0 |
-| make a control | 90 ns | 50 ns | 0.56x, slower | 2.9x | 128 | 888 |
-| make a button | 98 ns | 57 ns | 0.58x, slower | 1.8x | 144 | 984 |
-| walk: down a page for the first time, for each control | 629 ns | 362 ns | 0.58x, slower | 3.0x | 691 | 508 |
-| walk: ten elements down a page for the first time | 1,339 ns | 810 ns | 0.61x, slower | 0.63x | 712 | 1,040 |
-| make an element | 105 ns | 65 ns | 0.62x, slower | 4.3x | 128 | 1,080 |
-| walk: down a page for the first time, to the first of a type | 780 ns | 526 ns | 0.67x, slower | 6.5x | 376 | 776 |
-| bind: a stronger value over a bound one, and away again | 316 ns | 218 ns | 0.69x, slower | 1.9x | 88 | 840 |
-| walk: effectively enabled | 1 ns | 1 ns | 0.74x, slower | 0.95x | 0 | 0 |
-| a text as another data context, for each who hears it | 90 ns | 68 ns | 0.76x, slower | 0.76x | 80 | 0 |
-| another data context, for each who hears it | 90 ns | 68 ns | 0.76x, slower | 0.69x | 80 | 0 |
-| walk: effectively visible | 1 ns | 1 ns | 0.83x, slower | 1.2x | 0 | 0 |
-| walk: the visual parent | 1 ns | 1 ns | 0.83x, slower | 0.74x | 0 | 0 |
-| bitmap: one that is made and given back | 50 ns | 43 ns | 0.85x, slower | 3.8x | 96 | 168 |
-| walk: the parent | 1 ns | 1 ns | 0.88x, slower | 0.82x | 0 | 0 |
-| walk: up to the window, by type in the logical tree | 14 ns | 13 ns | 0.91x, slower | 1.08x | 0 | 0 |
-| walk: up to the window, by type | 18 ns | 17 ns | 0.92x, slower | 1.01x | 0 | 0 |
-| walk: up to the window, all above | 24 ns | 24 ns | 1.0x, the same | 1.3x | 56 | 56 |
-| walk: whether the window is above | 3 ns | 3 ns | 1.0x, the same | 0.89x | 0 | 0 |
-| animate: a transition that starts | 255 ns | 291 ns | 1.1x faster | 5.3x | 0 | 928 |
-| lay out a panel of an application after one of a hundred changed | 89 ns | 98 ns | 1.1x faster | 1.9x | 0 | 123 |
-| show a window and close it | 58,333 ns | 65,121 ns | 1.1x faster | 1.2x | 3,888 | 123,779 |
-| walk: what has two elements in it | 8 ns | 9 ns | 1.1x faster | 0.88x | 0 | 0 |
-| brush: a new one | 59 ns | 72 ns | 1.2x faster | 2.2x | 72 | 616 |
-| draw: a rectangle | 64 ns | 79 ns | 1.2x faster | 1.3x | 0 | 9 |
-| draw: a transform for one rectangle | 147 ns | 170 ns | 1.2x faster | 1.2x | 0 | 12 |
-| glyphs: the advance of one | 9 ns | 11 ns | 1.2x faster | 1.6x | 0 | 0 |
-| lay out after all changed | 271 ns | 319 ns | 1.2x faster | 1.9x | 0 | 312 |
-| read a value that is set | 4 ns | 4 ns | 1.2x faster | 0.76x | 0 | 0 |
-| style: removed from the window | 327 ns | 379 ns | 1.2x faster | 1.9x | 0 | 432 |
-| use: an expander opened and closed | 6,782 ns | 8,450 ns | 1.2x faster | 1.6x | 96 | 5,480 |
-| value: by a binding | 1,755 ns | 2,056 ns | 1.2x faster | 2.4x | 999 | 4,297 |
-| walk: the children of an element | 6 ns | 7 ns | 1.2x faster | 6.7x | 56 | 56 |
-| await a job on the thread of the interface | 230 ns | 303 ns | 1.3x faster | 1.2x | 488 | 552 |
-| draw: a line | 60 ns | 76 ns | 1.3x faster | 1.2x | 0 | 5 |
-| lay out after one of a hundred changed | 92 ns | 122 ns | 1.3x faster | 1.9x | 0 | 130 |
-| local: cleared | 50 ns | 64 ns | 1.3x faster | 2.1x | 0 | 80 |
-| value: by a template | 2,774 ns | 3,612 ns | 1.3x faster | 2.8x | 232 | 7,858 |
-| walk: down a page for the first time, by type, for each control | 63 ns | 83 ns | 1.3x faster | 1.3x | 0 | 0 |
-| walk: down a window, by type | 7 ns | 9 ns | 1.3x faster | 1.4x | 0 | 0 |
-| a brush that is a resource, replaced | 132 ns | 189 ns | 1.4x faster | 2.0x | 0 | 120 |
-| detach: TextBlock | 626 ns | 863 ns | 1.4x faster | 2.0x | 18 | 827 |
-| post jobs to the thread of the interface, and run them | 86 ns | 122 ns | 1.4x faster | 1.5x | 168 | 200 |
-| text: the character at a point | 47 ns | 67 ns | 1.4x faster | 1.5x | 0 | 0 |
-| use: a choice of the model turned | 4,325 ns | 5,845 ns | 1.4x faster | 1.4x | 136 | 4,560 |
-| use: an item added to a list and removed | 46,131 ns | 65,164 ns | 1.4x faster | 1.8x | 944 | 47,312 |
-| a brush from the variant, at another one | 216 ns | 329 ns | 1.5x faster | 2.3x | 0 | 122 |
-| glyphs: a run of ten | 56 ns | 83 ns | 1.5x faster | 2.4x | 208 | 496 |
-| glyphs: that of a character | 21 ns | 32 ns | 1.5x faster | 1.9x | 0 | 0 |
-| post jobs of two priorities in turns, and run them | 84 ns | 122 ns | 1.5x faster | 1.8x | 168 | 200 |
-| text: the place of a character | 190 ns | 293 ns | 1.5x faster | 1.7x | 0 | 208 |
-| walk: a page is made, shown and gone through, for each control | 24,303 ns | 36,638 ns | 1.5x faster | 3.3x | 1,062 | 55,611 |
-| walk: down a window again, in the logical tree | 26 ns | 39 ns | 1.5x faster | 6.0x | 0 | 154 |
-| recycle: a page of a list | 12,465 ns | 20,171 ns | 1.6x faster | 2.6x | 284 | 20,351 |
-| text: a line that is formatted | 3,039 ns | 4,893 ns | 1.6x faster | 1.9x | 64 | 2,704 |
-| text: a line that is laid out | 2,620 ns | 4,248 ns | 1.6x faster | 1.8x | 1,888 | 1,752 |
-| use: a press the window hears before and after the control | 4,548 ns | 7,057 ns | 1.6x faster | 1.7x | 256 | 5,652 |
-| value: by a brush | 881 ns | 1,447 ns | 1.6x faster | 2.7x | 8 | 3,297 |
-| a state of the theme, where the application has set the value it gives | 789 ns | 1,342 ns | 1.7x faster | 8.1x | 0 | 2,064 |
-| attach an element a style gives a brush, and take it away | 1,113 ns | 1,880 ns | 1.7x faster | 3.8x | 120 | 4,163 |
-| attach an element, and take it away | 876 ns | 1,528 ns | 1.7x faster | 3.1x | 120 | 3,915 |
-| attach: Border | 597 ns | 1,033 ns | 1.7x faster | 3.0x | 9 | 2,916 |
-| detach: Border | 387 ns | 649 ns | 1.7x faster | 2.3x | 17 | 826 |
-| make an element with five values | 197 ns | 329 ns | 1.7x faster | 3.6x | 128 | 2,256 |
-| style: added to the window | 383 ns | 635 ns | 1.7x faster | 2.0x | 0 | 569 |
-| value: by two numbers | 903 ns | 1,520 ns | 1.7x faster | 3.9x | 8 | 3,465 |
-| walk: down a window again | 26 ns | 46 ns | 1.7x faster | 5.4x | 0 | 126 |
-| bring an item of a list into view | 102,748 ns | 190,017 ns | 1.8x faster | 2.8x | 1,939 | 158,979 |
-| find a resource of the window from an element | 35 ns | 61 ns | 1.8x faster | 1.3x | 0 | 0 |
-| make a text block | 90 ns | 160 ns | 1.8x faster | 5.7x | 168 | 1,808 |
-| make the window of a program, show it and close it | 1,325,688 ns | 2,340,479 ns | 1.8x faster | 1.8x | 53,310 | 2,151,906 |
-| read the bounds | 1 ns | 2 ns | 1.8x faster | 0.84x | 0 | 0 |
-| set a value a listener hears | 22 ns | 42 ns | 1.8x faster | 1.6x | 80 | 80 |
-| set a value, and take it away | 52 ns | 95 ns | 1.8x faster | 4.8x | 0 | 248 |
-| read a value that is inherited | 3 ns | 5 ns | 1.9x faster | 1.08x | 0 | 0 |
-| set a text | 37 ns | 69 ns | 1.9x faster | 2.7x | 0 | 80 |
-| set the same value | 4 ns | 8 ns | 1.9x faster | 0.94x | 0 | 0 |
-| text: a line that is too long and ends with an ellipsis | 3,076 ns | 5,701 ns | 1.9x faster | 1.8x | 2,040 | 3,944 |
-| value: by a dynamic resource | 908 ns | 1,743 ns | 1.9x faster | 5.6x | 8 | 3,857 |
-| attach an element a style gives two values, and take it away | 1,002 ns | 1,984 ns | 2.0x faster | 5.0x | 120 | 4,411 |
-| select an item of a list | 226 ns | 454 ns | 2.0x faster | 5.9x | 0 | 1,504 |
-| set a text, and take it away | 63 ns | 127 ns | 2.0x faster | 4.8x | 0 | 248 |
-| start a timer again, and stop it | 60 ns | 118 ns | 2.0x faster | 2.2x | 120 | 208 |
-| bitmap: one of 16 x 16 with Skia, made and given back | 166 ns | 355 ns | 2.1x faster | 2.8x | 96 | 432 |
-| detach: Slider | 15,625 ns | 33,563 ns | 2.1x faster | 3.2x | 18 | 13,987 |
-| items that are controls leave in another order than they came | 1,524 ns | 3,215 ns | 2.1x faster | 3.2x | 17 | 3,794 |
-| a timer ticks | 82 ns | 183 ns | 2.2x faster | 2.4x | 168 | 256 |
-| detach: a page of 1,000 | 4,760 ns | 10,707 ns | 2.2x faster | 4.4x | 16 | 4,191 |
-| use: a list turned by the wheel | 55,281 ns | 121,417 ns | 2.2x faster | 2.5x | 324 | 49,882 |
-| use: another tab | 16,297 ns | 36,145 ns | 2.2x faster | 3.6x | 360 | 32,329 |
-| a class that turns three values on or off | 81 ns | 189 ns | 2.3x faster | 3.6x | 0 | 242 |
-| detach: TextBox | 19,813 ns | 45,536 ns | 2.3x faster | 3.6x | 18 | 18,018 |
-| read a value that is not set | 2 ns | 5 ns | 2.3x faster | 1.00x | 0 | 0 |
-| set a brush as a current value | 43 ns | 99 ns | 2.3x faster | 4.0x | 0 | 80 |
-| a binding to a text, updated | 70 ns | 167 ns | 2.4x faster | 4.0x | 56 | 176 |
-| class: removed | 74 ns | 180 ns | 2.4x faster | 3.4x | 0 | 240 |
-| detach: ComboBox | 16,592 ns | 39,542 ns | 2.4x faster | 3.4x | 18 | 15,491 |
-| enable: a panel of 1000 | 3,015 ns | 7,278 ns | 2.4x faster | 3.5x | 0 | 2,600 |
-| text: a character of a page that wraps | 140 ns | 336 ns | 2.4x faster | 2.3x | 4 | 27 |
-| text: a text block that gets another one, and is laid out | 2,288 ns | 5,462 ns | 2.4x faster | 3.0x | 0 | 3,457 |
-| use: a character typed into a text of the model | 25,280 ns | 60,077 ns | 2.4x faster | 2.8x | 147 | 16,190 |
-| detach: Button | 2,457 ns | 6,248 ns | 2.5x faster | 5.7x | 18 | 4,282 |
-| inherit a value | 13 ns | 32 ns | 2.5x faster | 2.6x | 0 | 0 |
-| use: a drop-down opened and closed | 43,455 ns | 110,275 ns | 2.5x faster | 3.8x | 0 | 130,693 |
-| pointer: over a button | 14,215 ns | 36,505 ns | 2.6x faster | 4.6x | 0 | 9,336 |
-| use: a slider of the model moved | 12,226 ns | 31,932 ns | 2.6x faster | 2.7x | 248 | 8,339 |
-| a binding to a number, updated | 51 ns | 140 ns | 2.7x faster | 3.3x | 80 | 200 |
-| attach: Button | 7,990 ns | 22,629 ns | 2.8x faster | 6.0x | 10 | 40,618 |
-| attach: Slider | 83,292 ns | 230,353 ns | 2.8x faster | 4.7x | 10 | 189,052 |
-| class: added | 89 ns | 248 ns | 2.8x faster | 5.1x | 0 | 504 |
-| disable: a panel of 1000 | 3,171 ns | 8,836 ns | 2.8x faster | 3.6x | 0 | 3,460 |
-| attach: ComboBox | 88,810 ns | 256,568 ns | 2.9x faster | 5.6x | 10 | 216,844 |
-| set a brush, and take it away | 62 ns | 195 ns | 3.1x faster | 6.1x | 0 | 248 |
-| walk: the window of an element | 11 ns | 35 ns | 3.1x faster | 2.3x | 0 | 0 |
-| local: a value over a style | 14 ns | 47 ns | 3.2x faster | 6.0x | 0 | 80 |
-| detach: CheckBox | 5,238 ns | 17,666 ns | 3.4x faster | 7.5x | 18 | 7,995 |
-| set a brush | 30 ns | 111 ns | 3.7x faster | 3.6x | 0 | 80 |
-| attach: TextBox | 102,011 ns | 389,541 ns | 3.8x faster | 6.0x | 10 | 255,103 |
-| set a value nobody hears | 10 ns | 41 ns | 4.0x faster | 3.5x | 0 | 80 |
-| attach: CheckBox | 29,302 ns | 121,628 ns | 4.2x faster | 7.2x | 10 | 120,180 |
-| attach: a page of 1,000 | 19,657 ns | 83,840 ns | 4.3x faster | 6.2x | 8 | 51,473 |
-| use: a frame of an application | 267,829 ns | 1,258,736 ns | 4.7x faster | 5.0x | 10,356 | 625,281 |
-| attach: TextBlock | 993 ns | 4,773 ns | 4.8x faster | 5.7x | 10 | 5,652 |
-| set an enumeration | 9 ns | 45 ns | 4.8x faster | 4.0x | 0 | 64 |
-| draw: a formatted text | 730 ns | 3,568 ns | 4.9x faster | 5.6x | 0 | 2,205 |
-| bitmap: its pixels, held and given back | 7 ns | 35 ns | 5.0x faster | 14.9x | 32 | 152 |
-| variant: light to dark, 10,000 | 2,570 ns | 14,278 ns | 5.6x faster | 6.7x | 0 | 3,398 |
-| select: the next item | 2,786 ns | 16,963 ns | 6.1x faster | 7.4x | 0 | 10,232 |
-| a window of 100,000 elements appears | 2,598 ns | 16,510 ns | 6.4x faster | 6.5x | 277 | 8,548 |
-| variant: light to dark, 1,000 | 1,339 ns | 8,520 ns | 6.4x faster | 9.7x | 0 | 3,164 |
-| focus: the next text box | 4,599 ns | 30,603 ns | 6.7x faster | 17.0x | 0 | 54,264 |
-| bitmap: one of 256 x 256 with Skia, made and given back | 467 ns | 4,354 ns | 9.3x faster | 8.3x | 96 | 432 |
-| use: a button with a handler pressed | 27,660 ns | 427,447 ns | 15.5x faster | 15.7x | 96 | 123,557 |
-| pointer: press and release a button | 31,316 ns | 792,558 ns | 25.3x faster | 25.7x | 0 | 125,191 |
+| walk: the pointer is over it | 1 ns | under 1 ns | 0.37x, slower | 1.08x | 0 | 0 |
+| read: what a scroll viewer shows | 1 ns | 1 ns | 0.5x, slower | 1.3x | 0 | 0 |
+| make a control | 85 ns | 48 ns | 0.56x, slower | 0.26x | 128 | 888 |
+| walk: down a page for the first time, for each control | 581 ns | 354 ns | 0.61x, slower | 0.55x | 691 | 508 |
+| make an element | 88 ns | 59 ns | 0.67x, slower | 3.9x | 128 | 1,080 |
+| bind: a stronger value over a bound one, and away again | 355 ns | 240 ns | 0.68x, slower | 2.1x | 88 | 840 |
+| walk: ten elements down a page for the first time | 1,038 ns | 715 ns | 0.69x, slower | 0.67x | 712 | 1,040 |
+| walk: effectively visible | 1 ns | 1 ns | 0.74x, slower | 0.93x | 0 | 0 |
+| make a button | 74 ns | 57 ns | 0.76x, slower | 0.79x | 144 | 984 |
+| make a panel of so many elements, and let go of it | 379 ns | 289 ns | 0.76x, slower | 0.71x | 249 | 1,908 |
+| walk: down a page for the first time, to the first of a type | 686 ns | 531 ns | 0.77x, slower | 2.3x | 376 | 776 |
+| bitmap: one that is made and given back | 53 ns | 43 ns | 0.82x, slower | 2.7x | 96 | 168 |
+| walk: effectively enabled | 1 ns | 1 ns | 0.82x, slower | 1.09x | 0 | 0 |
+| walk: the parent | 1 ns | 1 ns | 0.88x, slower | 1.02x | 0 | 0 |
+| walk: the visual parent | 1 ns | 1 ns | 0.88x, slower | 1.05x | 0 | 0 |
+| read: whether a button is pressed | 2 ns | 2 ns | 1.0x, the same | 0.69x | 0 | 0 |
+| walk: up to the window, all above | 24 ns | 24 ns | 1.0x, the same | 1.8x | 56 | 56 |
+| walk: up to the window, by type in the logical tree | 13 ns | 13 ns | 1.0x, the same | 1.2x | 0 | 0 |
+| walk: whether the window is above | 3 ns | 3 ns | 1.0x, the same | 1.06x | 0 | 0 |
+| an item more in a row of a tree, where as many others are selected | 134 ns | 142 ns | 1.1x faster | 3.5x | 136 | 200 |
+| draw: a transform for one rectangle | 139 ns | 146 ns | 1.1x faster | 1.09x | 0 | 12 |
+| lay out a panel of an application after one of a hundred changed | 91 ns | 101 ns | 1.1x faster | 1.5x | 0 | 123 |
+| read a value that is set | 4 ns | 4 ns | 1.1x faster | 0.68x | 0 | 0 |
+| show a window and close it | 49,385 ns | 54,782 ns | 1.1x faster | 1.06x | 4,008 | 123,705 |
+| walk: up to the window, by type | 15 ns | 17 ns | 1.1x faster | 1.03x | 0 | 0 |
+| animate: a frame of a transition | 254 ns | 297 ns | 1.2x faster | 2.7x | 0 | 91 |
+| animate: a frame of an animation with key frames | 287 ns | 341 ns | 1.2x faster | 1.6x | 0 | 91 |
+| draw: a rectangle | 60 ns | 73 ns | 1.2x faster | 1.3x | 0 | 9 |
+| lay out after all changed | 254 ns | 313 ns | 1.2x faster | 1.7x | 0 | 312 |
+| style: removed from the window | 296 ns | 366 ns | 1.2x faster | 1.5x | 0 | 432 |
+| walk: the children of an element | 6 ns | 7 ns | 1.2x faster | 3.5x | 56 | 56 |
+| walk: what has two elements in it | 8 ns | 9 ns | 1.2x faster | 1.05x | 0 | 0 |
+| await a job on the thread of the interface | 227 ns | 301 ns | 1.3x faster | 1.3x | 488 | 552 |
+| draw: a line | 53 ns | 68 ns | 1.3x faster | 1.3x | 0 | 5 |
+| glyphs: a run of ten | 52 ns | 68 ns | 1.3x faster | 2.5x | 208 | 496 |
+| glyphs: the advance of one | 8 ns | 11 ns | 1.3x faster | 1.8x | 0 | 0 |
+| use: an expander opened and closed | 5,908 ns | 7,638 ns | 1.3x faster | 1.8x | 96 | 5,480 |
+| value: by a binding | 1,510 ns | 2,009 ns | 1.3x faster | 2.3x | 999 | 4,297 |
+| walk: down a page for the first time, by type, for each control | 60 ns | 78 ns | 1.3x faster | 1.2x | 0 | 0 |
+| walk: down a window, by type | 7 ns | 9 ns | 1.3x faster | 1.3x | 0 | 0 |
+| brush: a new one | 54 ns | 76 ns | 1.4x faster | 1.04x | 72 | 616 |
+| detach: TextBlock | 596 ns | 836 ns | 1.4x faster | 2.1x | 18 | 827 |
+| lay out after one of a hundred changed | 86 ns | 122 ns | 1.4x faster | 2.2x | 0 | 130 |
+| local: cleared | 45 ns | 65 ns | 1.4x faster | 2.2x | 0 | 80 |
+| post jobs of two priorities in turns, and run them | 82 ns | 115 ns | 1.4x faster | 1.5x | 168 | 200 |
+| post jobs to the thread of the interface, and run them | 85 ns | 123 ns | 1.4x faster | 1.3x | 168 | 200 |
+| walk: down a window again, in the logical tree | 26 ns | 37 ns | 1.4x faster | 3.6x | 0 | 154 |
+| make a brush | 46 ns | 71 ns | 1.5x faster | 1.8x | 72 | 616 |
+| text: the character at a point | 45 ns | 67 ns | 1.5x faster | 1.5x | 0 | 0 |
+| text: the place of a character | 187 ns | 289 ns | 1.5x faster | 1.6x | 0 | 208 |
+| use a row again, for each of its cells | 81 ns | 125 ns | 1.5x faster | 2.9x | 16 | 37 |
+| use: a choice of the model turned | 3,559 ns | 5,320 ns | 1.5x faster | 1.6x | 136 | 4,560 |
+| a brush from the variant, at another one | 203 ns | 323 ns | 1.6x faster | 2.0x | 0 | 122 |
+| a brush that is a resource, replaced | 116 ns | 187 ns | 1.6x faster | 3.6x | 0 | 120 |
+| glyphs: that of a character | 20 ns | 33 ns | 1.6x faster | 2.1x | 0 | 0 |
+| read a value that is inherited | 3 ns | 5 ns | 1.6x faster | 0.89x | 0 | 0 |
+| use: an item added to a list and removed | 38,953 ns | 63,726 ns | 1.6x faster | 2.3x | 944 | 47,360 |
+| value: by a template | 2,330 ns | 3,813 ns | 1.6x faster | 2.8x | 232 | 7,858 |
+| find a resource of the window from an element | 35 ns | 60 ns | 1.7x faster | 1.5x | 0 | 0 |
+| text: a line that is formatted | 2,854 ns | 4,798 ns | 1.7x faster | 1.8x | 64 | 2,704 |
+| text: a line that is laid out | 2,489 ns | 4,209 ns | 1.7x faster | 1.4x | 1,888 | 1,752 |
+| use: a press the window hears before and after the control | 4,076 ns | 6,953 ns | 1.7x faster | 1.9x | 256 | 5,540 |
+| a state of the theme, where the application has set the value it gives | 740 ns | 1,320 ns | 1.8x faster | 7.3x | 0 | 2,064 |
+| detach: Border | 356 ns | 658 ns | 1.8x faster | 2.4x | 17 | 826 |
+| read the bounds | 1 ns | 2 ns | 1.8x faster | 0.72x | 0 | 0 |
+| style: added to the window | 346 ns | 621 ns | 1.8x faster | 1.9x | 0 | 569 |
+| walk: a page is made, shown and gone through, for each control | 19,558 ns | 34,737 ns | 1.8x faster | 4.2x | 1,062 | 55,611 |
+| walk: down a window again | 26 ns | 46 ns | 1.8x faster | 10.6x | 0 | 126 |
+| attach: Border | 546 ns | 1,021 ns | 1.9x faster | 2.8x | 9 | 2,916 |
+| set a text | 35 ns | 66 ns | 1.9x faster | 2.7x | 0 | 80 |
+| set a value a listener hears | 21 ns | 40 ns | 1.9x faster | 1.7x | 80 | 80 |
+| set the same value | 4 ns | 8 ns | 1.9x faster | 0.74x | 0 | 0 |
+| animate: a transition that starts | 145 ns | 290 ns | 2.0x faster | 6.1x | 0 | 929 |
+| attach an element a style gives a brush, and take it away | 939 ns | 1,911 ns | 2.0x faster | 3.3x | 120 | 4,163 |
+| attach an element, and take it away | 815 ns | 1,626 ns | 2.0x faster | 3.2x | 120 | 3,915 |
+| make a text block | 77 ns | 156 ns | 2.0x faster | 3.0x | 168 | 1,808 |
+| make an element with five values | 169 ns | 337 ns | 2.0x faster | 2.6x | 128 | 2,256 |
+| read a value that is not set | 2 ns | 4 ns | 2.0x faster | 0.80x | 0 | 0 |
+| recycle: a page of a list | 10,328 ns | 20,335 ns | 2.0x faster | 3.4x | 283 | 20,376 |
+| start a timer again, and stop it | 61 ns | 123 ns | 2.0x faster | 2.1x | 120 | 208 |
+| text: a line that is too long and ends with an ellipsis | 2,836 ns | 5,595 ns | 2.0x faster | 2.0x | 2,040 | 3,944 |
+| value: by a brush | 719 ns | 1,419 ns | 2.0x faster | 3.6x | 8 | 3,297 |
+| value: by two numbers | 737 ns | 1,477 ns | 2.0x faster | 3.4x | 8 | 3,465 |
+| a text as another data context, for each who hears it | 30 ns | 63 ns | 2.1x faster | 2.0x | 0 | 0 |
+| make the window of a program, show it and close it | 1,051,942 ns | 2,186,408 ns | 2.1x faster | 2.3x | 54,390 | 2,152,395 |
+| pointer: over a button | 12,356 ns | 26,544 ns | 2.1x faster | 4.2x | 0 | 9,336 |
+| set a text, and take it away | 64 ns | 137 ns | 2.1x faster | 3.3x | 0 | 248 |
+| a timer ticks | 82 ns | 181 ns | 2.2x faster | 2.2x | 168 | 256 |
+| attach an element a style gives two values, and take it away | 930 ns | 2,015 ns | 2.2x faster | 4.2x | 120 | 4,411 |
+| bring an item of a list into view | 84,194 ns | 184,849 ns | 2.2x faster | 2.6x | 1,941 | 159,143 |
+| items that are controls leave in another order than they came | 1,424 ns | 3,156 ns | 2.2x faster | 5.5x | 17 | 3,794 |
+| set a brush as a current value | 47 ns | 104 ns | 2.2x faster | 3.4x | 0 | 80 |
+| set a value, and take it away | 45 ns | 100 ns | 2.2x faster | 4.9x | 0 | 248 |
+| use: a list turned by the wheel | 46,921 ns | 101,654 ns | 2.2x faster | 2.5x | 326 | 48,089 |
+| value: by a dynamic resource | 772 ns | 1,674 ns | 2.2x faster | 4.7x | 8 | 3,857 |
+| bitmap: one of 16 x 16 with Skia, made and given back | 141 ns | 330 ns | 2.3x faster | 3.0x | 96 | 432 |
+| detach: Slider | 13,093 ns | 30,722 ns | 2.3x faster | 3.9x | 18 | 13,987 |
+| select an item of a list | 200 ns | 456 ns | 2.3x faster | 5.3x | 0 | 1,504 |
+| use: a character typed into a text of the model | 21,688 ns | 49,773 ns | 2.3x faster | 2.5x | 147 | 16,189 |
+| use: a slider of the model moved | 10,540 ns | 24,577 ns | 2.3x faster | 2.1x | 248 | 8,338 |
+| another data context, for each who hears it | 27 ns | 66 ns | 2.4x faster | 1.9x | 0 | 0 |
+| detach: a page of 1,000 | 4,190 ns | 9,892 ns | 2.4x faster | 5.3x | 16 | 4,191 |
+| inherit a value | 13 ns | 31 ns | 2.4x faster | 2.5x | 0 | 0 |
+| text: a character of a page that wraps | 137 ns | 333 ns | 2.4x faster | 2.3x | 4 | 27 |
+| a binding to a text, updated | 72 ns | 179 ns | 2.5x faster | 4.4x | 56 | 176 |
+| detach: ComboBox | 14,301 ns | 36,244 ns | 2.5x faster | 4.2x | 18 | 15,491 |
+| text: a text block that gets another one, and is laid out | 2,206 ns | 5,406 ns | 2.5x faster | 3.0x | 0 | 3,457 |
+| use: another tab | 13,927 ns | 35,480 ns | 2.5x faster | 4.8x | 360 | 32,328 |
+| class: removed | 71 ns | 187 ns | 2.6x faster | 3.2x | 0 | 240 |
+| detach: TextBox | 16,659 ns | 43,339 ns | 2.6x faster | 4.4x | 18 | 18,018 |
+| enable: a panel of 1000 | 2,361 ns | 6,250 ns | 2.6x faster | 3.8x | 0 | 2,600 |
+| a class that turns three values on or off | 73 ns | 194 ns | 2.7x faster | 5.0x | 0 | 504 |
+| detach: Button | 2,219 ns | 5,960 ns | 2.7x faster | 7.9x | 18 | 4,282 |
+| disable: a panel of 1000 | 2,582 ns | 7,243 ns | 2.8x faster | 4.9x | 0 | 3,460 |
+| use: a drop-down opened and closed | 36,550 ns | 105,511 ns | 2.9x faster | 5.1x | 0 | 130,748 |
+| class: added | 87 ns | 258 ns | 3.0x faster | 7.7x | 0 | 504 |
+| walk: the window of an element | 10 ns | 29 ns | 3.0x faster | 2.6x | 0 | 0 |
+| attach: Slider | 70,250 ns | 220,893 ns | 3.1x faster | 5.8x | 10 | 189,053 |
+| a binding to a number, updated | 45 ns | 142 ns | 3.2x faster | 4.0x | 80 | 200 |
+| attach: ComboBox | 74,299 ns | 242,304 ns | 3.3x faster | 6.5x | 10 | 216,822 |
+| detach: CheckBox | 4,693 ns | 15,634 ns | 3.3x faster | 7.5x | 18 | 7,995 |
+| local: a value over a style | 13 ns | 45 ns | 3.4x faster | 4.3x | 0 | 80 |
+| set a brush, and take it away | 61 ns | 207 ns | 3.4x faster | 5.7x | 0 | 248 |
+| set a brush | 31 ns | 106 ns | 3.5x faster | 2.5x | 0 | 80 |
+| attach: Button | 5,980 ns | 22,188 ns | 3.7x faster | 7.5x | 10 | 40,618 |
+| an item more that a tree selects, where as many others are selected | 8,903 ns | 33,909 ns | 3.8x faster | 3.9x | 848 | 2,136 |
+| set a value nobody hears | 10 ns | 39 ns | 3.9x faster | 3.4x | 0 | 80 |
+| attach: TextBox | 82,881 ns | 352,258 ns | 4.3x faster | 7.7x | 10 | 255,256 |
+| use: a frame of an application | 242,379 ns | 1,042,175 ns | 4.3x faster | 4.7x | 11,644 | 624,958 |
+| bitmap: its pixels, held and given back | 7 ns | 34 ns | 4.8x faster | 4.8x | 32 | 152 |
+| set an enumeration | 9 ns | 45 ns | 4.9x faster | 2.4x | 0 | 64 |
+| attach: a page of 1,000 | 15,288 ns | 77,657 ns | 5.1x faster | 7.7x | 8 | 51,481 |
+| attach: TextBlock | 900 ns | 4,704 ns | 5.2x faster | 6.6x | 10 | 5,652 |
+| draw: a formatted text | 639 ns | 3,542 ns | 5.5x faster | 6.4x | 0 | 2,205 |
+| use: a button with a handler pressed | 47,967 ns | 294,078 ns | 6.1x faster | 6.1x | 96 | 123,531 |
+| variant: light to dark, 10,000 | 2,128 ns | 13,528 ns | 6.4x faster | 6.8x | 0 | 3,398 |
+| attach: CheckBox | 23,594 ns | 159,223 ns | 6.7x faster | 11.8x | 10 | 120,180 |
+| variant: light to dark, 1,000 | 1,127 ns | 7,566 ns | 6.7x faster | 10.0x | 0 | 3,164 |
+| a window of 100,000 elements appears | 2,014 ns | 13,764 ns | 6.8x faster | 7.8x | 277 | 8,548 |
+| select: the next item | 2,359 ns | 16,686 ns | 7.1x faster | 7.9x | 0 | 10,232 |
+| focus: the next text box | 4,047 ns | 29,396 ns | 7.3x faster | 18.7x | 0 | 54,264 |
+| bitmap: one of 256 x 256 with Skia, made and given back | 413 ns | 4,290 ns | 10.4x faster | 8.3x | 96 | 432 |
+| pointer: press and release a button | 50,740 ns | 589,172 ns | 11.6x faster | 12.6x | 0 | 125,158 |
 
 ## Goals and where they stand
 
-Every goal that was set for this work, with what was measured last (24 December 2026 on an Apple M3 Pro, where no other date or machine is named; what .NET does is of 27 December). "Open" is a
+Every goal that was set for this work, with what was measured last (24 December 2026 on an Apple M3 Pro, where no other date or machine is named; what .NET does is of 27 December, with the library as the packages ship it). "Open" is a
 goal that is not reached; none was dropped because of its number.
 
 | Area | Goal | Measured | State |
@@ -197,15 +207,16 @@ goal that is not reached; none was dropped because of its number.
 | Styles | The number of rules costs nothing | 10 and 100 rules of one type 78 ns for an element, 1,000 rules 102, 10,000 rules 105; with the engine of the original 1.7 µs, 14.7 µs, 162 µs and 2.2 ms | Reached |
 | Styles | To give an element its styles in less than 100 ns, to take them away in less than 50 ns | 74 to 80 ns for a type with rules, 116 ns for the first case with two values, 21 ns where no rule matches; 91 ns to take them away | Reached for most cases of giving, not for taking away |
 | Styles | No case slower than with the engine of the original | Of 186 cases, by instructions, 149 are faster, 26 the same, 11 slower (25 at the push before): a class nobody asks for on an element without a rule (0.58x), a local value over a style (0.72x), a text box that is taken away (0.80x), a popup (0.83x), pages of WinUI taken away (0.83x), the first window of WinUI (0.95x) | Open |
-| Calls of .NET | No operation slower than with the official packages | Of 138 operations 115 are faster, 2 the same, 21 slower; the middle one is 1.7x faster, and 2.7x with the work of the collector, with which 14 are slower (111, 3 and 21 of 135 on 26 December; 87, 2 and 29 of 118 on 24 December). Slower are an item more in one row of a tree (0.32x), a row used again (0.52x) and data contexts that change (0.76x), making an element (0.56x to 0.62x), the first way down a new page (0.58x to 0.67x), a stronger value over a bound one (0.69x) and a bitmap (0.85x); the other eight are reads that differ by about 1 ns | Open |
-| Calls of .NET | An element is made no slower than with the official packages | 105 against 65 ns (0.62x), a button 98 against 57 (0.58x), least of three turns, with five values 197 against 329 ns (1.7x faster). It takes 128 instead of 1,080 bytes of .NET, so with the work of the collector it is 219 against 943 ns and 2,323 against 4,798 instructions (27 December) | Reached on average, open by the least time |
-| Calls of .NET | A change of a property reaches those who hear it at half the cost | A value nobody hears 10 against 41 ns (4.0x), one that is heard 22 against 42 ns (1.8x), a brush 30 against 111 ns (3.7x), a class that turns three values 81 against 189 ns (2.3x) | Reached against the official packages; not measured apart from the rest |
-| Calls of .NET | Bindings no slower than with the official packages | A number 51 against 140 ns (2.7x), a text 70 against 167 ns (2.4x); before this work a text took 627 ns. A stronger value over a bound one, and away again, is slower: 316 against 218 ns (0.69x; 1.9x faster on average) | Reached but for one case |
-| Calls of .NET | Selection no slower than with the official packages | Select the next item 2.8 against 17.0 µs (6.1x), an item of a list 226 against 454 ns (2.0x); before this work 2,456 ns | Reached |
-| Values by key | A change of the theme variant and of what is looked up by key at least 2x faster | 1,000 elements 1.47 against 10.0 µs (6.8x), 10,000 elements 2.74 against 14.7 µs (5.4x); a value by key in a style 1.8x; the scene `theme_switch` 1.62x (a frame on Metal, Apple M1) against `main` | Reached against the official packages |
-| Transitions | A running transition is a row of one table for each clock, at least 3x fewer instructions for a change | The first step is done: the values of an animation are read by .NET without a call. A transition that starts takes 255 against 291 ns (1.1x faster, 0.42x on 24 December) | Open |
-| TreeDataGrid | Its first display no slower than with the official packages (20 December, not measured again) | 10.48 against 8.80 million instructions (0.84x), from 11.65 | Open |
-| TreeDataGrid | Its scrolling no slower than with the official packages (20 December, not measured again) | 16 of 22 benchmarks faster, up to 7.7x; scrolling by whole columns 8 to 11% slower | Partly reached |
+| Calls of .NET | No operation slower than with the official packages | Of 143 operations 124 are faster, 4 the same, 15 slower; the middle one is 1.9x faster, and 2.6x with the work of the collector, with which 12 are slower (115, 2 and 21 of 138 at the push before; 111, 3 and 21 of 135 on 26 December; 87, 2 and 29 of 118 on 24 December). Slower are making an element, a control, a button and a panel of many (0.56x to 0.76x), the first way down a new page (0.61x to 0.77x), a stronger value over a bound one (0.68x) and a bitmap (0.82x); the other six are reads that differ by about 1 ns | Open |
+| Calls of .NET | An element is made no slower than with the official packages | 88 against 59 ns (0.67x), a button 74 against 57 (0.76x), least of three turns, with five values 169 against 337 ns (2.0x faster). It takes 128 instead of 1,080 bytes of .NET. Alone in its process, making a control, an element or a button is 0.74x to 0.85x by the least time and 1.06x to 1.2x faster on average; in the whole list the average of a control moved between 0.26x and 2.9x in three runs. | Open by the least time |
+| Calls of .NET | A change of a property reaches those who hear it at half the cost | A value nobody hears 10 against 39 ns (3.9x), one that is heard 21 against 40 ns (1.9x), a brush 31 against 106 ns (3.5x), a class that turns three values 73 against 194 ns (2.7x) | Reached against the official packages; not measured apart from the rest |
+| Calls of .NET | Bindings no slower than with the official packages | A number 45 against 142 ns (3.2x), a text 72 against 179 ns (2.5x); before this work a text took 627 ns. A stronger value over a bound one, and away again, is slower: 355 against 240 ns (0.68x; 2.1x faster on average) | Reached but for one case |
+| Calls of .NET | Selection no slower than with the official packages | Select the next item 2.4 against 16.7 µs (7.1x), an item of a list 200 against 456 ns (2.3x), an item more among many in a tree 1.1x to 3.8x; before this work 2,456 ns | Reached |
+| Values by key | A change of the theme variant and of what is looked up by key at least 2x faster | 1,000 elements 1.13 against 7.57 µs (6.7x), 10,000 elements 2.13 against 13.5 µs (6.4x); a value by key in a style 2.2x; the scene `theme_switch` 1.62x (a frame on Metal, Apple M1) against `main` | Reached against the official packages |
+| Transitions | A running transition is a row of one table for each clock, at least 3x fewer instructions for a change | The first step is done: the values of an animation are read by .NET without a call. A transition that starts takes 145 against 290 ns (2.0x faster, 1.1x at the push before), a frame of one 254 against 297 ns for each element (1.2x), a frame of key frames 287 against 341 (1.2x) | Open |
+| TreeDataGrid | Its first display no slower than with the official packages | 27 December, the library before its last optimization: 3.77 against 3.82 ms (1.01x), with a source of another kind 3.43 against 2.71 ms (0.79x); the first layout of a page 1.45x to 2.2x faster | Reached for one of two sources |
+| TreeDataGrid | Nothing else in it slower than with the official packages | Of 32 benchmarks 17 are faster, 4 the same, 11 slower (27 December). Small steps, rows and layouts in place are 1.4x to 2.3x faster. Slower are cells of a template that change their item (0.47x), whole columns (0.78x to 0.84x), jumps up and down (0.79x) and rows inserted and removed in a burst (0.82x) | Partly reached |
+| TreeDataGrid | The grid in Rust no slower than on `main` | Apple M1, 27 December, 71 benchmarks by instructions: 63 below `main`, 8 level, none above | Reached |
 | C ABI | Each new way over the boundary at least 3x faster in its case, or it is left out | Lists of rows 1.06x to 1.7x, reads of values in memory and half the bytes for an element below 3x: all three left out. Events as records: not decided | Decided for three of four |
 | Memory | No scene needs more memory than on `main` | Apple M1, after the frames: gauntlet 170 against 226 MB, patchwork 380 against 541, still wall 1,209 against 1,733; the start of 58,696 tiles 1,191 against 1,709 MB. No scene is above `main` by more than 0.7% | Reached |
 | Size | The whole library for macOS arm64 below 25 MB, stripped | 33.3 MB with optimization across all crates, 36.2 MB before it | Open |

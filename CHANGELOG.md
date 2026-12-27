@@ -75,6 +75,8 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 
 ### Fixed
 
+- Animations and transitions go on in frames a program plays by hand (`force_render_timer_tick` of the headless platform, `ForceRenderTimerTick` of FerroUI.DotNet) (`ferroui-headless`, `ferroui-base`, docs/porting/DEVIATIONS.md).
+- FerroUI.DotNet: code that listens or binds to a part of a template hears the size of the font, the weight and the letter spacing the part inherits; and the memory of elements a program dropped is given back also where the collector runs again before the last look for them has ended.
 - **An adorner follows what it adorns in every case** (`ferroui-base`, docs/porting/DEVIATIONS.md): it is placed again when that visual goes to another parent, and drawn again when a clip above the visual, or whether the adorner is clipped at all, changes. Before, it showed the old place or the old cut until something else moved it.
 - An effect or a provided value that uses a signal while it is released no longer panics (`ferroui-view`, `ferroui-base`).
 - Styles that are added to a tree at run time reach the inlines of a text (`ferroui-controls`).
