@@ -515,20 +515,134 @@ test("falls back transparently to WebGL2 when navigator.gpu is absent or __ferro
         assert.equal(b1.getBackendKind(), "webgl2");
         assert.equal(b1.supportsCompute(), false);
 
-        // Case 2: WebGPU present, but __ferrouiForceWebGL2 forces WebGL2
+        // Case 2: WebGPU present, but __ferrouiForceWebGL2 forces WebGL2 and destroys unused early device
         let adapterCalls = 0;
+        let earlyDestroyed = 0;
         installNavigatorGpu({
             getPreferredCanvasFormat: () => "bgra8unorm",
             requestAdapter: async () => { adapterCalls++; return null; }
+        });
+        globalThis.__ferrouiEarlyWebGpuDevice = Promise.resolve({
+            device: { destroy() { earlyDestroyed++; } }
         });
         globalThis.__ferrouiForceWebGL2 = true;
         const b2 = new ProGpuWebGpuBridge();
         b2.registerCanvas(1, makeCanvas());
         assert.equal(await b2.ensureInitialized(), true);
+        await new Promise(r => setTimeout(r, 0));
         assert.equal(b2.getBackendKind(), "webgl2");
         assert.equal(adapterCalls, 0);
+        assert.equal(earlyDestroyed, 1);
     } finally {
         delete globalThis.__ferrouiForceWebGL2;
+        delete globalThis.__ferrouiEarlyWebGpuDevice;
+        globalThis.WebGL2RenderingContext = origGl2;
+        if (origNav) Object.defineProperty(globalThis, "navigator", origNav);
+    }
+});
+
+test("WebGL2 bridge retires released resources, skips SAB probe buffer, and prevents popup/resize adoption", async () => {
+    const origNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    const origGl2 = globalThis.WebGL2RenderingContext;
+    const origOffscreen = globalThis.OffscreenCanvas;
+    const origCib = globalThis.createImageBitmap;
+    globalThis.WebGL2RenderingContext = function FakeWebGL2RenderingContext() {};
+
+    let createdGlBuffers = 0;
+    let deletedGlBuffers = 0;
+    const fakeGl = createFakeWebGl2Context();
+    fakeGl.createBuffer = () => { createdGlBuffers++; return { kind: "buf", id: createdGlBuffers }; };
+    fakeGl.deleteBuffer = () => { deletedGlBuffers++; };
+    fakeGl.isContextLost = () => false;
+
+    const primaryListeners = new Map();
+    const primaryCanvas = {
+        width: 400,
+        height: 300,
+        addEventListener: (type, fn) => primaryListeners.set(type, fn),
+        removeEventListener: (type) => primaryListeners.delete(type),
+        getContext: kind => kind === "webgl2" ? fakeGl : null
+    };
+    const popupCanvas = {
+        width: 200,
+        height: 150,
+        getContext: kind => kind === "2d" ? { clearRect() {}, drawImage() {}, globalCompositeOperation: "source-over" } : null
+    };
+    class FakeOffscreenCanvas {
+        constructor(w, h) {
+            this.width = w;
+            this.height = h;
+        }
+        getContext(kind) {
+            if (kind === "2d") {
+                return { clearRect() {}, drawImage() {}, globalCompositeOperation: "source-over" };
+            }
+            return null;
+        }
+    }
+    globalThis.OffscreenCanvas = FakeOffscreenCanvas;
+    globalThis.createImageBitmap = async () => ({ close() {} });
+    installNavigatorGpu(undefined);
+
+    try {
+        const bridge = new ProGpuWebGpuBridge();
+        bridge.registerCanvas(1, primaryCanvas);
+        assert.equal(await bridge.ensureInitialized(), true);
+        assert.equal(bridge.getBackendKind(), "webgl2");
+        assert.equal(createdGlBuffers, 0, "WebGL2 init must not allocate a probe SAB GL buffer");
+        assert.equal(bridge.getCanvasPresentationMode(1), "direct");
+
+        // Popup canvas on WebGL2 must use proxy presentation without adopting the primary context.
+        bridge.registerCrossWindowCanvas(2, popupCanvas);
+        assert.equal(bridge.getCanvasPresentationMode(2), "proxy");
+
+        // CreateBuffer + ReleaseResource (case 20) must retire the WebGL2 buffer and free its GL buffer.
+        const createBuf = new Uint8Array(32);
+        const cbView = new DataView(createBuf.buffer);
+        cbView.setUint16(0, 10, true); // CreateBuffer
+        cbView.setUint32(4, 32, true);
+        cbView.setUint32(8, 7, true);  // handle 7
+        cbView.setUint32(16, 64, true); // size 64
+        cbView.setUint32(24, 0x0020 | 0x0008, true); // VERTEX | COPY_DST
+        const writeBuf = new Uint8Array(8 + 24 + 8);
+        const wbView = new DataView(writeBuf.buffer);
+        wbView.setUint16(0, 71, true); // QueueWriteBuffer
+        wbView.setUint32(4, writeBuf.byteLength, true);
+        wbView.setUint32(8, 7, true);
+        wbView.setUint32(24, 4, true);
+        const releaseBuf = new Uint8Array(16);
+        const rbView = new DataView(releaseBuf.buffer);
+        rbView.setUint16(0, 20, true); // ReleaseResource
+        rbView.setUint32(4, 12, true);
+        rbView.setUint32(8, 7, true);
+        const pkt = buildPacket(0, [createBuf, writeBuf, releaseBuf]);
+        assert.equal(bridge.submitPacket(1, 0, pkt.byteLength, pkt), true);
+        assert.equal(createdGlBuffers, 1);
+        assert.equal(deletedGlBuffers, 1, "case 20 ReleaseResource must retire and destroy unused WebGL2 buffers");
+
+        // Regression test: _bindTempTex must always switch activeTexture back to _tempTexUnit
+        // even when the same texture is already cached on _tempTexUnit after another unit was bound.
+        let activeTex = fakeGl.TEXTURE0;
+        const unitTex = new Map();
+        const uploads = [];
+        fakeGl.activeTexture = (u) => { activeTex = u; };
+        fakeGl.bindTexture = (_target, t) => { unitTex.set(activeTex, t); };
+        fakeGl.texSubImage2D = (...args) => { uploads.push({ unit: activeTex, bound: unitTex.get(activeTex), width: args[4] }); };
+        const glDev = bridge.device;
+        const sb = glDev.createBuffer({ size: 2304, usage: 0x0080 | 0x0008 });
+        sb.syncStorageTexture();
+        const otherTex = { kind: "other-tex" };
+        glDev._bindTexUnit(0, otherTex, fakeGl.TEXTURE_2D);
+        assert.equal(activeTex, fakeGl.TEXTURE0);
+        glDev.queue.writeBuffer(sb, 0, new Uint8Array(2304));
+        sb.syncStorageTexture();
+        assert.equal(uploads.length >= 2, true);
+        const lastUpload = uploads[uploads.length - 1];
+        assert.equal(lastUpload.unit, fakeGl.TEXTURE0 + glDev._tempTexUnit, "_bindTempTex must restore activeTexture to _tempTexUnit");
+        assert.equal(lastUpload.bound, sb.storageTex, "texSubImage2D must target sb.storageTex, not unit 0");
+    } finally {
+        globalThis.OffscreenCanvas = origOffscreen;
+        globalThis.createImageBitmap = origCib;
         globalThis.WebGL2RenderingContext = origGl2;
         if (origNav) Object.defineProperty(globalThis, "navigator", origNav);
     }

@@ -570,8 +570,15 @@ function shouldStartEarlyWebGpu() {
         if (mode && !mode.split(";").some((entry) => entry.trim() === "webgpu")) {
             return false;
         }
-        const backend = (params.get("backend") ?? params.get("progpuBackend") ?? params.get("ProGpuBackend") ?? "").toLowerCase();
-        if (backend === "webgl2") {
+        let backend = "";
+        for (const [k, v] of params.entries()) {
+            const lk = k.toLowerCase();
+            if (lk === "backend" || lk === "progpubackend") {
+                backend = v.toLowerCase();
+                break;
+            }
+        }
+        if (backend === "webgl2" || backend === "webgl") {
             return false;
         }
     }
@@ -610,6 +617,20 @@ function startEarlyWebGpu() {
     globalThis.__ferrouiEarlyWebGpuDevice.catch(() => { });
 }
 
+function shouldKeepEarlyWebGpuForThreaded() {
+    const search = globalThis.location?.search ?? "";
+    return /(?:^|[?&])renderthread=false(?:&|$)/i.test(search);
+}
+
+function discardEarlyWebGpu() {
+    const early = globalThis.__ferrouiEarlyWebGpuDevice;
+    if (!early) { return; }
+    delete globalThis.__ferrouiEarlyWebGpuDevice;
+    early.then((res) => {
+        try { res?.device?.destroy?.(); } catch { }
+    }).catch(() => { });
+}
+
 export async function loadModule({ script, element, base } = {}) {
     startEarlyWebGpu();
     const siteBase = resolveBase(base);
@@ -631,6 +652,7 @@ export async function loadModule({ script, element, base } = {}) {
         }
         const { ensureCrossOriginIsolated } = await import(resolve("./ferroui-threads.js", siteBase));
         if (!await ensureCrossOriginIsolated({ element })) { return null; }
+        if (!shouldKeepEarlyWebGpuForThreaded()) { discardEarlyWebGpu(); }
         return record({ createRuntime, threads: true, reason: "the site has one module, built with threads", site: "one", wasm });
     }
 
@@ -653,6 +675,7 @@ export async function loadModule({ script, element, base } = {}) {
     }
     const threadsDirectory = site.threads.replace(/^\.\//, "");
     const encodedThreaded = start(threadsDirectory);
+    if (!shouldKeepEarlyWebGpuForThreaded()) { discardEarlyWebGpu(); }
     const threaded = withSiteAssets(encodedThreaded((await import(resolve(site.threads + name, siteBase))).default), assets);
     const loaded = record({ createRuntime: undefined, threads: true, reason, site: "both", wasm });
     // A module with threads that cannot be created after all (its memory, which has its whole size

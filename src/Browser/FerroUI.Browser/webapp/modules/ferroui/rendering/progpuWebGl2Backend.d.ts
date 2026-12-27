@@ -26,9 +26,14 @@ export interface WebGL2GpuDeviceLike {
         copyExternalImageToTexture?: (source: any, destination: any, copySize: any) => void;
     };
     addEventListener?: (type: string, listener: (ev: any) => void) => void;
-    createCanvasContext: (canvas: HTMLCanvasElement | OffscreenCanvas) => {
+    onContextRestored?: () => void;
+    retireResource: (resource: any) => void;
+    destroy: () => void;
+    createCanvasContext: (canvas: HTMLCanvasElement | OffscreenCanvas, options?: { allowAdopt?: boolean }) => {
+        readonly isPrimaryCanvas?: boolean;
         configure: (config: any) => void;
         unconfigure: () => void;
+        getConfiguration?: () => any;
         getCurrentTexture: () => any;
     };
     readTextureRgba8: (

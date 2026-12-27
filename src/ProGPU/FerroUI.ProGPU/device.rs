@@ -332,6 +332,8 @@ impl ProGpuDevice {
     /// Marks this device lost and quarantines any still-pending frame reads.
     pub fn mark_lost(&self) {
         self.lost.store(true, Ordering::Release);
+        #[cfg(target_os = "emscripten")]
+        crate::targets::browser_note_device_lost();
         let mut reads = self.frame_reads.lock().unwrap_or_else(|e| e.into_inner());
         for completion in reads.drain(..) {
             completion.mark_indeterminate();
@@ -1595,6 +1597,7 @@ impl ProGpuEngine {
             progpu_native_browser_engine_create, progpu_native_browser_engine_options,
             PROGPU_NATIVE_BROWSER_ADAPTER_ABI_VERSION,
         };
+        crate::targets::browser_sync_capabilities();
         let options = progpu_native_browser_engine_options {
             struct_size: std::mem::size_of::<progpu_native_browser_engine_options>() as u32,
             native_abi_version: PROGPU_NATIVE_ABI_VERSION,
