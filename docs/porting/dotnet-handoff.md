@@ -19,7 +19,7 @@ This is not merged before every number that is worse than on `main`, with the en
 | Compared with | Measured | Result |
 |---|---|---|
 | `main`, framework benchmarks (Apple M3 Pro) | 313 numbers | 202 more than 10% faster, 1.52x on average, none slower beyond its tolerance; 2 need more instructions |
-| `main`, the same benchmarks, every line counted (Apple M3 Pro, 27 December) | 744 numbers | 629 need fewer instructions, 471 by more than 10%, 107 the same, 8 more; 1.35x on average |
+| `main`, the same benchmarks, every line counted (Apple M3 Pro, 27 December) | 744 numbers | 629 need fewer instructions, 471 by more than 10%, 107 the same, 8 more; 1.35x on average. The 8 are the hash table of the standard library and a call of Skia |
 | `main`, data grid (Apple M3 Pro) | 71 numbers | 44 more than 10% faster, 1.25x on average, none slower; the gate passes |
 | `main`, whole frames (Apple M1, Metal and memory) | 1,123 numbers | 767 better, 326 the same, 15 worse, 15 too scattered to count; every scene draws a frame faster |
 | The engine of the original, styles (Apple M3 Pro) | 186 cases | 149 faster, 26 the same, 11 slower, by instructions |
@@ -59,18 +59,10 @@ The order is the recommended one. "Main too" marks a fault that `main` has as we
    | The way up to the window, by type | 0.91x to 0.92x | 1.0x to 1.1x | One branch more for each step | A loop that tests once for a step |
    | Six small reads | about 1 ns | about 1 ns | One branch more | None needed that would be seen |
 
-2. **Numbers of the framework that are worse than on `main`** (35 of 744, most of them by 0.1 to 3%, instructions on an M3 Pro). Repairs for all of them but the last are written and are being tested.
-
-   | What | `main` | Here | Cause |
-   |---|---:|---:|---|
-   | A transition that is made, 10 and 100 frames | 2,458; 12,359 | 3,414; 17,185 | An animator for each frame, and a list for one observer |
-   | A list written over another one, over an equal one | 1,137; 578 | 1,318; 1,041 | Memory was made before the comparison |
-   | An event through class handlers with a filter | 3,720 | 4,348 | The end of each place on the way |
-   | Reads of a value in a box, by the handle of a property | 555; 611 | 561; 627 | A value handed on through one function more |
-   | Accessors of bindings, a match and a start | 476; 3,018 | 517; 3,117 | The type of a value was asked for three times |
-   | Memory a thread keeps after its first element | 72,656 bytes | 80,720 bytes | Room for handlers in every property |
-   | A row that leaves a declarative list | 1,091,230 | 1,092,230 | A node was looked for five times |
-   | Components with memory of their arguments | 3,959,500 | 3,967,620 | About 7 instructions for each are not found yet |
+2. **Numbers of the framework that are worse than on `main`**: none of the framework's own code. Of 744 instruction counts 8 are above by 0.1 to 6%: seven are the hash table of the standard library, which the
+   benchmarks compare with ours (`…_dict`), one is a call of Skia (`skia_bounds_only`). Over 24 starts they are within 1% of `main`. Two numbers no gate has yet: a list written over another one, and over an equal one
+   (1,137 and 578 instructions on `main`, 1,301 and 1,024 on 26 December; the repair is in this state, to be counted), and the memory a thread keeps after its first element (72,656 bytes on `main`, 80,720 before the
+   repair that is in this state).
 
 3. **Frames.** The thread that draws needs more than on `main` for a step of the focus (0.89x to 0.90x in the middle), a box that is checked (0.99x) and a child that becomes the last one of 20 or 100 (0.91x to 0.97x).
    The repair is in this state and was counted in its own branch: 1.25x to 1.55x, 1.25x and 1.14x to 3.6x. Those benchmarks have to be counted once more here. Open without a repair: command buffers for a frame in five lines of the gate, the render thread of the gauntlet with three bands and of
