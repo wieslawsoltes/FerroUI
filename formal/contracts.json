@@ -54223,6 +54223,42 @@
       "pattern": "structure Operation[\\s\\S]*?structure SliceView[\\s\\S]*?structure OpaqueHandle"
     },
     {
+      "id": "bindings.blood.blood_binding_abi_version_handle_and_status_guard",
+      "file": "bindings/blood/full/abi_types.blood",
+      "law": "FerroLean.Bindings.BloodBindings.blood_binding_abi_version_handle_and_status_guard",
+      "pattern": "pub const ABI_VERSION: i32 = 1i32[\\s\\S]*?pub const STATUS_OK: i32 = 0i32[\\s\\S]*?pub struct FerroError"
+    },
+    {
+      "id": "bindings.blood.blood_binding_c_shim_dlopen_and_signals",
+      "file": "bindings/blood/full/c/ferro_shim_common.h",
+      "law": "FerroLean.Bindings.BloodBindings.blood_binding_abi_version_handle_and_status_guard",
+      "pattern": "FERRO_ATOMIC_STORE_REL[\\s\\S]*?typedef uint64_t FerroHandle;[\\s\\S]*?#define FERRO_RESOLVE"
+    },
+    {
+      "id": "bindings.blood.blood_binding_frame_wire_alignment_and_opcodes",
+      "file": "bindings/blood/full/frame.blood",
+      "law": "FerroLean.Bindings.BloodBindings.blood_binding_frame_wire_alignment_and_opcodes",
+      "pattern": "pub const FRAME_OP_OPEN: u32 = 1u32[\\s\\S]*?pub const FRAME_OP_BIND: u32 = 12u32[\\s\\S]*?pub fn frame_pad8"
+    },
+    {
+      "id": "bindings.blood.blood_binding_signal_table_bitset_and_kinds",
+      "file": "bindings/blood/full/signals.blood",
+      "law": "FerroLean.Bindings.BloodBindings.blood_binding_signal_table_bitset_and_kinds",
+      "pattern": "pub const SIGNAL_KIND_I64: i32 = 1i32[\\s\\S]*?pub const SIGNAL_KIND_STR: i32 = 5i32[\\s\\S]*?pub struct SharedSlot"
+    },
+    {
+      "id": "bindings.blood.blood_binding_verified_history_and_timer_invariants",
+      "file": "bindings/blood/full/verified.blood",
+      "law": "FerroLean.Bindings.BloodBindings.blood_binding_verified_history_and_timer_invariants",
+      "pattern": "pub fn signal_bit_word[\\s\\S]*?pub struct History<T>[\\s\\S]*?pub struct BoundedTimer"
+    },
+    {
+      "id": "bindings.blood.blood_binding_full_surface_pay_for_use_trimming",
+      "file": "bindings/blood/full/generated.blood",
+      "law": "FerroLean.Bindings.BloodBindings.blood_binding_full_surface_pay_for_use_trimming",
+      "pattern": "pub struct Operation[\\s\\S]*?pub struct MemorySpan[\\s\\S]*?pub struct SliceView[\\s\\S]*?pub struct OpaqueHandle"
+    },
+    {
       "id": "bindings.model.capi_canonical_id_table_bijection",
       "file": "bindings/model/ferroui-api.json",
       "law": "FerroLean.Api.CApiFramesSignalsControls.capi_canonical_id_table_bijection",

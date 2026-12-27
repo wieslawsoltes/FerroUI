@@ -442,9 +442,12 @@ machine: the numbers say how large the overhead is, not its exact value.
   extension methods that do not box). Python (`bindings/python/`,
   `scripts/generate_python_bindings.py`: `ctypes`, classes with properties, `IntEnum`), Swift
   (`bindings/swift/`, `scripts/generate_swift_bindings.py`: the library opened with `dlopen`, a
-  struct and a protocol per class) and Zig (`bindings/zig/`, `scripts/generate_zig_bindings.py`:
-  `extern` functions, properties and events checked against the chain of a class at compile time)
-  are there too (#1490), and so is the Flutter embedding over the host-driven mode (section 19,
+  struct and a protocol per class), Zig (`bindings/zig/`, `scripts/generate_zig_bindings.py`:
+  `extern` functions, properties and events checked against the chain of a class at compile time),
+  Lean 4 (`bindings/lean4/`, `scripts/generate_lean4_bindings.py`, `docs/lean4.md`), and Blood
+  (`bindings/blood/`, `scripts/generate_blood_bindings.py`, `docs/blood.md`: `@repr(transparent)`
+  handles, pure marker traits, effect-tracked `FerroAbi`, binary frames, C11 atomic signals, custom
+  controls, and contract-verified 7GUIs) are there too (#1490), and so is the Flutter embedding over the host-driven mode (section 19,
   `samples/CApi/flutter/`). Still to come: the shipping of the library in a Flutter bundle
   (#1578).
 - **Osprey (#950):** the generated bindings of section 12 (shape 1: an Osprey executable over

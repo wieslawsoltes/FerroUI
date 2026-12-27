@@ -28,6 +28,7 @@ on:
       - 'scripts/generate_*_bindings.py'
       - 'scripts/ferroui_selection.py'
       - 'scripts/capi/**'
+      - 'workspace.blood'
       - 'Cargo.lock'
       - '.github/workflows/capi.yml'
   push:
@@ -40,6 +41,7 @@ on:
       - 'bindings/**'
       - 'scripts/release/capi_*.py'
       - 'scripts/capi/**'
+      - 'workspace.blood'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - '.github/workflows/capi.yml'
@@ -91,6 +93,7 @@ jobs:
       scope_zig: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_zig == 'true' }}
       scope_osprey: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_osprey == 'true' }}
       scope_lean4: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_lean4 == 'true' }}
+      scope_blood: ${{ github.event_name != 'pull_request' || steps.scope.outputs.scope_blood == 'true' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: github.event_name == 'pull_request'
@@ -213,6 +216,7 @@ jobs:
           python3 scripts/generate_swift_bindings.py --check
           python3 scripts/generate_zig_bindings.py --check
           python3 scripts/generate_lean4_bindings.py --check
+          python3 scripts/generate_blood_bindings.py --check
       - name: C ABI reference documentation check and site corpus (#2106)
         run: |
           mkdir -p "$RUNNER_TEMP/capi-reference-docs"
@@ -803,8 +807,43 @@ jobs:
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: xvfb-run -a make -C samples/CApi run-csharp
-      - name: Trimmed-library binding tests (Zig, Go, Dart)
-        if: needs.gate.outputs.scope_all != 'true' && (needs.gate.outputs.scope_zig == 'true' || needs.gate.outputs.scope_go == 'true' || needs.gate.outputs.scope_dart == 'true')
+      # The Blood bindings (https://blood-lang.org/): pinned release verified by SHA-256.
+      - name: Blood compiler
+        if: needs.gate.outputs.scope_blood == 'true'
+        env:
+          BLOOD_VERSION: 0.0.25
+          BLOOD_SHA256: 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
+        run: |
+          tools="$RUNNER_TEMP/blood"
+          mkdir -p "$tools"
+          curl -fsSL -o "$tools/blood.tar.gz" \
+            "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/blood-$BLOOD_VERSION-linux-x86_64.tar.gz"
+          echo "$BLOOD_SHA256  $tools/blood.tar.gz" | sha256sum -c -
+          tar -xzf "$tools/blood.tar.gz" -C "$tools"
+          blood_bin=$(find "$tools" -maxdepth 3 -name blood -type f | head -n 1)
+          chmod +x "$blood_bin"
+          "$blood_bin" --version
+          echo "$(dirname "$blood_bin")" >> "$GITHUB_PATH"
+      - name: Tests of the Blood bindings, headless golden, and 7GUIs
+        if: needs.gate.outputs.scope_blood == 'true'
+        run: |
+          blood check
+          (cd samples/CApi/blood/hello_world && blood check)
+          make -C samples/CApi test-blood
+          make -C samples/CApi test-headless-blood
+          make -C samples/CApi test-seven-guis-blood
+      - name: Blood desktop samples under Xvfb
+        if: needs.gate.outputs.scope_blood == 'true'
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+          FERROUI_SAMPLE_SCRIPT: 1
+        run: |
+          xvfb-run -a make -C samples/CApi run-blood
+          xvfb-run -a make -C samples/CApi run-gauge-blood
+          xvfb-run -a make -C samples/CApi run-pixels-blood
+          xvfb-run -a make -C samples/CApi run-knob-blood
+      - name: Trimmed-library binding tests (Zig, Go, Dart, Blood)
+        if: needs.gate.outputs.scope_all != 'true' && (needs.gate.outputs.scope_zig == 'true' || needs.gate.outputs.scope_go == 'true' || needs.gate.outputs.scope_dart == 'true' || needs.gate.outputs.scope_blood == 'true')
         run: |
           if [ "${{ needs.gate.outputs.scope_zig }}" = "true" ]; then
             make -C samples/CApi test-trimmed-zig CARGO_FLAGS="--no-default-features --features type-tables"
@@ -814,6 +853,9 @@ jobs:
           fi
           if [ "${{ needs.gate.outputs.scope_dart }}" = "true" ]; then
             make -C samples/CApi test-trimmed-dart CARGO_FLAGS="--no-default-features --features type-tables"
+          fi
+          if [ "${{ needs.gate.outputs.scope_blood }}" = "true" ]; then
+            make -C samples/CApi test-trimmed-blood CARGO_FLAGS="--no-default-features --features type-tables"
           fi
 
   # The golden scenes of the headless API on Windows (docs/c-abi.md, section 37): the third system of

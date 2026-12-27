@@ -1,0 +1,99 @@
+// Pure Blood unit & contract tests for all 7GUIs models and binary frame encodings
+// (`blood test seven_guis` — runs without needing a display or native shared library).
+
+namespace seven_guis
+
+test "Task 1: Counter strict monotonicity contract" {
+    let s = CounterState { count: 0i64 }
+    for k in 1i64..=20i64 {
+        let next = s.increment()
+        assert next.count == k
+        s = next
+    }
+    let v = counter_view(s)
+    assert v.net_balance() == 0i64
+    assert ferroui.FrameEncoder.encode(v).len() % 8u64 == 0u64
+}
+
+test "Task 2: Temperature exact integer round-trip & invalid input preservation" {
+    for c in -50i64..=150i64 {
+        assert f5_to_c(c_to_f5(c)) == c
+    }
+    assert c_to_f5(0i64) == 160i64
+    assert c_to_f5(100i64) == 1060i64
+    assert c_to_f5(-40i64) == -200i64
+    let s = TempState {}.set_celsius("100")
+    assert s.fahrenheit_text == "212"
+    let bad = s.set_celsius("abc")
+    assert bad.fahrenheit_text == "212"
+    let fp = bad.set_fahrenheit("-40")
+    assert fp.celsius_text == "-40"
+    assert ferroui.FrameEncoder.encode(temperature_view(fp)).len() % 8u64 == 0u64
+}
+
+test "Task 3: Flight Booker calendar leap-year & return-before-start guard" {
+    assert FlightDate.parse("29.02.2024") is .Some(_)
+    assert FlightDate.parse("29.02.2000") is .Some(_)
+    assert FlightDate.parse("29.02.1900") is .None
+    assert FlightDate.parse("29.02.2023") is .None
+    assert FlightDate.parse("31.04.2026") is .None
+    let bad = FlightState { kind: .ReturnFlight, start_text: "27.03.2026", return_text: "20.03.2026" }
+    assert !bad.can_book()
+    let good = FlightState { kind: .ReturnFlight, start_text: "27.03.2026", return_text: "03.04.2026" }
+    assert good.can_book()
+    assert good.book() is .Some(rec) && rec.summary == "You have booked a return flight from 27.03.2026 to 03.04.2026."
+    assert ferroui.FrameEncoder.encode(flight_booker_view(good)).len() % 8u64 == 0u64
+}
+
+test "Task 4: Timer BoundedTimer clamping & reset invariants" {
+    let t = TimerState.initial().set_duration(10000u64).tick(25000u64)
+    assert t.timer.elapsed_ms == 10000u64
+    let t2 = t.set_duration(4000u64)
+    assert t2.timer.elapsed_ms == 4000u64 && t2.timer.duration_ms == 4000u64
+    let t3 = t2.reset()
+    assert t3.timer.elapsed_ms == 0u64 && t3.timer.duration_ms == 4000u64
+    assert ferroui.FrameEncoder.encode(timer_view(t2)).len() % 8u64 == 0u64
+}
+
+test "Task 5: CRUD create, case-insensitive prefix filter, update & delete" {
+    let cr = CrudState.initial()
+    cr.name_input = "Ada"
+    cr.surname_input = "Lovelace"
+    cr.create_entry()
+    assert cr.entries.len() == 4u64
+    cr.filter_prefix = "lo"
+    let filtered = cr.filtered()
+    assert filtered.len() == 1u64 && filtered[0u64].surname == "Lovelace"
+    cr.name_input = "Augusta"
+    cr.update_selected()
+    assert cr.entries[3u64].name == "Augusta"
+    cr.delete_selected()
+    assert cr.entries.len() == 3u64 && cr.selected_id is .None
+    assert ferroui.FrameEncoder.encode(crud_view(cr)).len() % 8u64 == 0u64
+}
+
+test "Task 6: Circle Drawer exact integer hit-testing & undo/redo inverse algebra" {
+    let cd = CircleDrawerState.initial()
+    cd.add_circle(200i64, 150i64, 40i64)
+    assert cd.history.current.len() == 5u64
+    assert hit_test_circles(cd.history.current, 210i64, 150i64) is .Some(c) && c.id == 5i64
+    assert hit_test_circles(cd.history.current, 221i64, 150i64) is .None
+    assert cd.undo() && cd.history.current.len() == 4u64
+    assert cd.redo() && cd.history.current.len() == 5u64
+    assert ferroui.FrameEncoder.encode(circle_drawer_view(cd)).len() % 8u64 == 0u64
+}
+
+test "Task 7: Cells formula evaluation, aggregations & cycle termination" {
+    let sh = SheetState.example()
+    assert sh.eval_cell(CellCoord { col: 3i64, row: 1i64 }).display() == "12"
+    assert sh.eval_cell(CellCoord { col: 3i64, row: 2i64 }).display() == "10.8"
+    assert sh.eval_cell(CellCoord { col: 3i64, row: 3i64 }).display() == "10"
+    assert sh.eval_cell(CellCoord { col: 3i64, row: 4i64 }).display() == "32.8"
+    assert sh.eval_cell(CellCoord { col: 3i64, row: 5i64 }).display() == "10.9"
+    sh.set_cell(CellCoord { col: 4i64, row: 1i64 }, "=E2")
+    sh.set_cell(CellCoord { col: 4i64, row: 2i64 }, "=E1")
+    assert sh.eval_cell(CellCoord { col: 4i64, row: 1i64 }).display() == "#cycle"
+    sh.set_cell(CellCoord { col: 4i64, row: 3i64 }, "=10 / 0")
+    assert sh.eval_cell(CellCoord { col: 4i64, row: 3i64 }).display() == "#div0"
+    assert ferroui.FrameEncoder.encode(cells_view(sh)).len() % 8u64 == 0u64
+}

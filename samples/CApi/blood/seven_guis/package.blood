@@ -1,0 +1,11 @@
+Package {
+    name: "seven_guis"
+    entry: "seven_guis.main"
+    caps: [.Stdio, .Env]
+    deps: [
+        Dep { name: "ferroui", allow_ffi: true }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["sg_blood_*"]
+    } }
+}

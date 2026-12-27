@@ -41,6 +41,23 @@ class CapiChangedAreasTests(unittest.TestCase):
         self.assertFalse(out["run_sample_macos"])
         self.assertFalse(out["run_hosts"])
 
+    def test_blood_only_pr_runs_only_sample_linux(self):
+        out = cca.decide([
+            "bindings/blood/full/handles.blood",
+            "scripts/generate_blood_bindings.py",
+            "scripts/capi/blood_abi_emit.py",
+            "samples/CApi/blood/binding_test/main.blood",
+            "workspace.blood",
+        ])
+        self.assertFalse(out["scope_all"])
+        self.assertTrue(out["scope_blood"])
+        self.assertFalse(out["run_abi"])
+        self.assertTrue(out["run_sample_linux"])
+        self.assertFalse(out["run_sample_macos"])
+        self.assertFalse(out["run_hosts"])
+        self.assertFalse(out["run_hosts_browser"])
+        self.assertFalse(out["run_headless_windows"])
+
     def test_osprey_only_pr_runs_only_sample_macos(self):
         out = cca.decide([
             "bindings/osprey/full/abi.osp",

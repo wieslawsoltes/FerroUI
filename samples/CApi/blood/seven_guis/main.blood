@@ -1,0 +1,142 @@
+// Entry point for Blood 7GUIs showcase:
+//   - No args / `verify_all`: verifies all 7 domain models, contracts, 8-byte binary frame encodings,
+//     AND live FerroUI C ABI frame reconciliation & event routing for every task!
+//   - `counter | temperature | flight_booker | timer | crud | circle_drawer | cells`:
+//     launches the live interactive desktop application window for that 7GUIs task!
+
+namespace seven_guis
+
+@derive(Eq, Show)
+pub struct VerifyFail {
+    pub label: str
+}
+
+priv fn expect(cond: bool, label: str) needs { std.sys.Stdio } fails { std.sys.IoError, VerifyFail } {
+    if !cond {
+        std.sys.Stdio.write_out("7GUIs verify_all FAILED: $label\n")?
+        fail VerifyFail { label: label.clone() }
+    }
+    std.sys.Stdio.write_out("7GUIs verify_all: $label: ok\n")?
+}
+
+priv fn verify_all() -> u8 needs { std.sys.Stdio, ferroui.FerroAbi } fails { std.sys.IoError, ferroui.FerroError, VerifyFail } {
+    // 1. Counter
+    let c3 = CounterState {}.increment().increment().increment()
+    expect(c3.count == 3i64, "Task 1 (Counter): 3 increments = 3")?
+    let v1 = counter_view(c3)
+    expect(v1.net_balance() == 0i64 && ferroui.FrameEncoder.encode(v1.clone()).len() % 8u64 == 0u64, "Task 1 (Counter): balanced 8-byte aligned frame")?
+
+    // 2. Temperature Converter
+    let t1 = TempState {}.set_celsius("100")
+    expect(t1.fahrenheit_text == "212", "Task 2 (Temperature): 100C -> 212F")?
+    let t2 = t1.set_celsius("not-a-number")
+    expect(t2.fahrenheit_text == "212", "Task 2 (Temperature): invalid Celsius preserves 212F")?
+    let t3 = t2.set_fahrenheit("-40")
+    expect(t3.celsius_text == "-40", "Task 2 (Temperature): -40F -> -40C fixed point")?
+    expect(f5_to_c(c_to_f5(37i64)) == 37i64, "Task 2 (Temperature): exact integer round-trip")?
+    let v2 = temperature_view(t3)
+    expect(ferroui.FrameEncoder.encode(v2.clone()).len() % 8u64 == 0u64, "Task 2 (Temperature): 8-byte aligned frame")?
+
+    // 3. Flight Booker
+    let bad_ret = FlightState { kind: .ReturnFlight, start_text: "27.03.2026", return_text: "20.03.2026" }
+    expect(!bad_ret.can_book(), "Task 3 (Flight Booker): return before start cannot book")?
+    let good_ret = FlightState { kind: .ReturnFlight, start_text: "27.03.2026", return_text: "03.04.2026" }
+    expect(good_ret.can_book(), "Task 3 (Flight Booker): valid return flight can book")?
+    expect(good_ret.book() is .Some(receipt) && receipt.summary == "You have booked a return flight from 27.03.2026 to 03.04.2026.", "Task 3 (Flight Booker): contract BookingReceipt summary matches")?
+    expect(FlightDate.parse("29.02.2024") is .Some(_), "Task 3 (Flight Booker): leap day 29.02.2024 valid")?
+    expect(FlightDate.parse("29.02.2023") is .None, "Task 3 (Flight Booker): non-leap 29.02.2023 rejected")?
+    let v3 = flight_booker_view(good_ret)
+    expect(ferroui.FrameEncoder.encode(v3.clone()).len() % 8u64 == 0u64, "Task 3 (Flight Booker): 8-byte aligned frame")?
+
+    // 4. Timer
+    let tm1 = TimerState.initial().set_duration(10000u64).tick(15000u64)
+    expect(tm1.timer.elapsed_ms == 10000u64, "Task 4 (Timer): tick clamps elapsed_ms <= duration_ms")?
+    let tm2 = tm1.set_duration(5000u64)
+    expect(tm2.timer.elapsed_ms == 5000u64, "Task 4 (Timer): lowering duration clamps elapsed_ms")?
+    let tm3 = tm2.reset()
+    expect(tm3.timer.elapsed_ms == 0u64 && tm3.timer.duration_ms == 5000u64, "Task 4 (Timer): reset zeroes elapsed preserving duration")?
+    let v4 = timer_view(tm2)
+    expect(ferroui.FrameEncoder.encode(v4.clone()).len() % 8u64 == 0u64, "Task 4 (Timer): 8-byte aligned frame")?
+
+    // 5. CRUD
+    let cr = CrudState.initial()
+    cr.name_input = "Ada"
+    cr.surname_input = "Lovelace"
+    cr.create_entry()
+    expect(cr.entries.len() == 4u64, "Task 5 (CRUD): create appends record")?
+    cr.filter_prefix = "Lo"
+    let filt = cr.filtered()
+    expect(filt.len() == 1u64 && filt[0u64].surname == "Lovelace", "Task 5 (CRUD): prefix filter matches Lovelace")?
+    cr.delete_selected()
+    expect(cr.entries.len() == 3u64 && cr.selected_id is .None, "Task 5 (CRUD): delete removes selected & clears selection")?
+    let v5 = crud_view(cr)
+    expect(ferroui.FrameEncoder.encode(v5.clone()).len() % 8u64 == 0u64, "Task 5 (CRUD): 8-byte aligned frame")?
+
+    // 6. Circle Drawer
+    let cd = CircleDrawerState.initial()
+    cd.add_circle(220i64, 150i64, 40i64)
+    expect(cd.history.current.len() == 5u64, "Task 6 (Circle Drawer): add_circle adds 5th circle")?
+    let hit = hit_test_circles(cd.history.current, 225i64, 155i64)
+    expect(hit is .Some(hc) && hc.id == 5i64, "Task 6 (Circle Drawer): exact hit_test finds new circle")?
+    expect(cd.undo() && cd.history.current.len() == 4u64, "Task 6 (Circle Drawer): undo restores 4 circles")?
+    expect(cd.redo() && cd.history.current.len() == 5u64, "Task 6 (Circle Drawer): redo restores 5 circles")?
+    let v6 = circle_drawer_view(cd)
+    expect(ferroui.FrameEncoder.encode(v6.clone()).len() % 8u64 == 0u64, "Task 6 (Circle Drawer): 8-byte aligned frame")?
+
+    // 7. Cells
+    let sh = SheetState.example()
+    expect(sh.eval_cell(CellCoord { col: 3i64, row: 1i64 }).display() == "12", "Task 7 (Cells): D1 = B1 * C1 = 12")?
+    expect(sh.eval_cell(CellCoord { col: 3i64, row: 2i64 }).display() == "10.8", "Task 7 (Cells): D2 = B2 * C2 = 10.8")?
+    expect(sh.eval_cell(CellCoord { col: 3i64, row: 3i64 }).display() == "10", "Task 7 (Cells): D3 = B3 * C3 = 10")?
+    expect(sh.eval_cell(CellCoord { col: 3i64, row: 4i64 }).display() == "32.8", "Task 7 (Cells): D4 = sum(D1:D3) = 32.8")?
+    expect(sh.eval_cell(CellCoord { col: 3i64, row: 5i64 }).display() == "10.9", "Task 7 (Cells): D5 = avg(D1:D3) = 10.9")?
+    sh.set_cell(CellCoord { col: 4i64, row: 1i64 }, "=E2")
+    sh.set_cell(CellCoord { col: 4i64, row: 2i64 }, "=E1")
+    expect(sh.eval_cell(CellCoord { col: 4i64, row: 1i64 }).display() == "#cycle", "Task 7 (Cells): mutual cycle terminates cleanly as #cycle")?
+    let v7 = cells_view(sh)
+    expect(ferroui.FrameEncoder.encode(v7.clone()).len() % 8u64 == 0u64, "Task 7 (Cells): 8-byte aligned frame")?
+
+    // Live FerroUI C ABI reconciliation smoke across ALL 7 task views!
+    ferroui.abi.check_library()?
+    ferroui.abi.check(ferroui.abi.init())?
+    ferroui.abi.check(ferroui.abi.frame_dispatcher_queued())?
+    let host = ferroui.StackPanel.create()?
+    ferroui.commit_vnode(host.raw(), v1)?
+    expect(ferroui.abi.get_str(ferroui.abi.frame_find(host.raw(), 12i64), ferroui.props.TEXT) == "3", "Live C ABI commit: Counter Count TextBox == 3")?
+    ferroui.commit_vnode(host.raw(), v2)?
+    expect(ferroui.abi.get_str(ferroui.abi.frame_find(host.raw(), 22i64), ferroui.props.TEXT) == "-40", "Live C ABI commit: Temperature Celsius == -40")?
+    ferroui.commit_vnode(host.raw(), v3)?
+    expect(ferroui.abi.frame_find(host.raw(), 34i64) != 0u64, "Live C ABI commit: Flight Booker Book button reconciled")?
+    ferroui.commit_vnode(host.raw(), v4)?
+    expect(ferroui.abi.frame_find(host.raw(), 43i64) != 0u64, "Live C ABI commit: Timer ProgressBar reconciled")?
+    ferroui.commit_vnode(host.raw(), v5)?
+    expect(ferroui.abi.frame_find(host.raw(), 541i64) != 0u64, "Live C ABI commit: CRUD Create button reconciled")?
+    ferroui.commit_vnode(host.raw(), v6)?
+    expect(ferroui.abi.frame_find(host.raw(), 63i64) != 0u64, "Live C ABI commit: Circle Drawer Canvas reconciled")?
+    ferroui.commit_vnode(host.raw(), v7)?
+    expect(ferroui.abi.frame_find(host.raw(), 71i64) != 0u64, "Live C ABI commit: Cells ScrollViewer grid reconciled")?
+    ferroui.abi.check(ferroui.abi.frame_clear(host.raw()))?
+    host.release()?
+
+    std.sys.Stdio.write_out("7GUIs verify_all (Blood): ALL 7 VERIFIED GUI MODELS & LIVE C ABI FRAMES PASSED!\n")?
+    0u8
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError, VerifyFail } {
+    provide { std.sys.Host, ferroui.FerroAbi, RunnerCallbacks } {
+        let args = std.os.args()
+        if args.len() == 0u64 || args[0u64] == "verify_all" {
+            return verify_all()?
+        }
+        let which = args[0u64]
+        if which == "counter" { return run_task(.Counter)? }
+        if which == "temperature" { return run_task(.Temperature)? }
+        if which == "flight_booker" { return run_task(.FlightBooker)? }
+        if which == "timer" { return run_task(.Timer)? }
+        if which == "crud" { return run_task(.Crud)? }
+        if which == "circle_drawer" { return run_task(.CircleDrawer)? }
+        if which == "cells" { return run_task(.Cells)? }
+        std.sys.Stdio.write_out("unknown task: $which (expected verify_all|counter|temperature|flight_booker|timer|crud|circle_drawer|cells)\n")?
+        2u8
+    }
+}

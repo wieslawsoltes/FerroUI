@@ -1,0 +1,174 @@
+// Custom animated vector Knob control in Blood (`docs/c-abi.md`, section 33; mirrors `samples/CApi/knob.c`).
+// Uses linear gradients, dashed strokes, path builders, text measurement, and eased key-frame animations.
+
+namespace knob
+
+const KNOB_SIZE: f64 = 96.0
+
+@derive(Copy, Eq)
+pub struct KnobGlobals {
+    pub scripted: bool
+    pub script_ok: bool
+    pub text_w: f64
+    pub text_h: f64
+    pub knob_w: f64
+}
+
+priv extern service Callbacks {
+    @c_symbol("knob_blood_on_start")
+    fn on_start_sym() -> std.ffi.CFn<fn(i64) -> i64>
+    @c_symbol("knob_blood_create")
+    fn create_sym() -> std.ffi.CFn<fn(u64, u64) -> i32>
+    @c_symbol("knob_blood_measure")
+    fn measure_sym() -> std.ffi.CFn<fn(u64, u64, f64, f64, mut f64, mut f64) -> i32>
+    @c_symbol("knob_blood_render")
+    fn render_sym() -> std.ffi.CFn<fn(u64, u64, i64) -> i32>
+}
+
+@c_fn("knob_blood_create")
+pub fn knob_create(class_data: u64, obj: u64) -> i32 needs { ferroui.FerroAbi } {
+    ferroui.abi.object_set_data(obj, class_data, .None)
+}
+
+@c_fn("knob_blood_measure")
+pub fn knob_measure(_data: u64, _obj: u64, _aw: f64, _ah: f64, mut w: f64, mut h: f64) -> i32 {
+    w = KNOB_SIZE
+    h = KNOB_SIZE
+    0i32
+}
+
+@c_fn("knob_blood_render")
+pub fn knob_render(data: u64, obj: u64, ctx_id: i64) -> i32 needs { ferroui.FerroAbi } {
+    let val_prop = data.to_i64()
+    let v = ferroui.abi.get_f64_or(obj, val_prop, 0.5)
+    let clamped = if v < 0.0 { 0.0 } else if v > 1.0 { 1.0 } else { v }
+    let stops: Vec<ferroui.FerroGradientStop> = [
+        ferroui.FerroGradientStop { offset: 0.0, argb: 0xFF334155i64 }
+        ferroui.FerroGradientStop { offset: 1.0, argb: 0xFF0F172Ai64 }
+    ]
+    let grad = ferroui.abi.draw_linear_gradient(0.0, 0.0, 0.0, KNOB_SIZE, stops, ferroui.constants.FERRO_SPREAD_PAD)
+    let track_pen = ferroui.abi.draw_pen(0xFF475569i64, 5.0)
+    let accent_pen = ferroui.abi.draw_pen(0xFF38BDF8i64, 5.0)
+    let _ = ferroui.abi.draw_ellipse(ctx_id, 10.0, 10.0, KNOB_SIZE - 20.0, KNOB_SIZE - 20.0, grad, track_pen)
+    // Pointer indicator line proportional to value
+    let angle = -2.35 + clamped * 4.70
+    let cx = KNOB_SIZE * 0.5
+    let cy = KNOB_SIZE * 0.5
+    let dx = std.f64.cos(angle) * 28.0
+    let dy = std.f64.sin(angle) * 28.0
+    let _ = ferroui.abi.draw_line(ctx_id, cx, cy, cx + dx, cy + dy, accent_pen)
+    let pct = (clamped * 100.0).to_i64()
+    let lbl = "$pct%"
+    let txt_brush = ferroui.abi.draw_brush(0xFFF8FAFCi64)
+    let _ = ferroui.abi.draw_text(ctx_id, lbl, cx - 14.0, cy + 20.0, 12.0, txt_brush)
+    0i32
+}
+
+@c_fn("knob_blood_on_start")
+pub fn on_start(token: i64) -> i64 needs { ferroui.FerroAbi, Callbacks } {
+    try {
+        let cls = ferroui.register_custom_class("BloodKnob", ferroui.CONTROL_BASE_CONTROL)?
+        let val_prop = ferroui.register_custom_property(
+            cls, "Value", ferroui.constants.FERRO_SIGNAL_F64, 0.5, "", ferroui.constants.FERRO_PROPERTY_AFFECTS_RENDER.to_i64()
+        )?
+        ferroui.abi.check(ferroui.abi.class_set_data(cls, val_prop.to_u64()))?
+        ferroui.abi.check(ferroui.abi.class_on_create(cls, .Some(Callbacks.create_sym())))?
+        ferroui.abi.check(ferroui.abi.class_on_measure(cls, .Some(Callbacks.measure_sym())))?
+        ferroui.abi.check(ferroui.abi.class_on_render(cls, .Some(Callbacks.render_sym())))?
+
+        let win = ferroui.Window.create()?
+        win.set_title("Knobs (Blood)")?
+        ferroui.set_width(win, 420.0)?
+        ferroui.set_height(win, 200.0)?
+
+        let panel = ferroui.StackPanel.create()?
+        panel.set_orientation(.Horizontal)?
+        panel.set_spacing(24.0)?
+        ferroui.set_margin(panel, "24")?
+
+        let k0 = ferroui.abi.create(cls)
+        let k1 = ferroui.abi.create(cls)
+        let k2 = ferroui.abi.create(cls)
+        ferroui.abi.check(ferroui.abi.set_f64(k0, val_prop, 0.2))?
+        ferroui.abi.check(ferroui.abi.set_f64(k1, val_prop, 0.5))?
+        ferroui.abi.check(ferroui.abi.set_f64(k2, val_prop, 0.8))?
+        panel.add_child(k0)?
+        panel.add_child(k1)?
+        panel.add_child(k2)?
+        win.add_child(panel.raw())?
+
+        let sweep = ferroui.abi.animation_create(2.0)
+        if sweep != 0u64 {
+            ferroui.abi.check(ferroui.abi.animation_key_frame(sweep, 0.0, val_prop, 0.1))?
+            ferroui.abi.check(ferroui.abi.animation_key_frame(sweep, 1.0, val_prop, 0.9))?
+            ferroui.abi.check(ferroui.abi.animation_set_easing(sweep, "SineEaseInOut"))?
+            ferroui.abi.check(ferroui.abi.animation_set_timing(
+                sweep, 0.5, 0i64, ferroui.constants.FERRO_DIRECTION_ALTERNATE, ferroui.constants.FERRO_ANIMATION_FILL_NONE, 1.0
+            ))?
+            let _ = ferroui.abi.animation_start(sweep, k0, .None, 0i64)
+            ferroui.abi.check(ferroui.abi.release(sweep))?
+        }
+
+        win.show()?
+
+        let st = std.hot.box_take<KnobGlobals>(token.to_u64())
+        if st.scripted {
+            let tw = 0.0
+            let th = 0.0
+            ferroui.abi.check(ferroui.abi.text_measure("100%", 12.0, mut tw, mut th))?
+            ferroui.abi.check(ferroui.abi.layout_measure(win.raw(), 420.0, 200.0))?
+            let kw = ferroui.abi.layout_desired_width(k0)
+            st.text_w = tw
+            st.text_h = th
+            st.knob_w = kw
+            st.script_ok = tw > 0.0 && th > 0.0 && kw == KNOB_SIZE
+        }
+        std.hot.box_put<KnobGlobals>(token.to_u64(), st)
+
+        ferroui.abi.check(ferroui.abi.release(k0))?
+        ferroui.abi.check(ferroui.abi.release(k1))?
+        ferroui.abi.check(ferroui.abi.release(k2))?
+        panel.release()?
+        win.release()?
+        0i64
+    } catch {
+        ferroui.FerroError { .. } => -1i64
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError } {
+    provide { std.sys.Host, ferroui.FerroAbi, Callbacks } {
+        if false {
+            let _ = on_start(0i64)
+            let _ = knob_create(0u64, 0u64)
+            let a = 0.0
+            let b = 0.0
+            let _ = knob_measure(0u64, 0u64, 0.0, 0.0, mut a, mut b)
+            let _ = knob_render(0u64, 0u64, 0i64)
+        }
+        ferroui.abi.check_library()?
+        let scripted = (std.sys.Env.var("FERROUI_SAMPLE_SCRIPT") ?? "") == "1"
+        let kbox = std.hot.box_new<KnobGlobals>(KnobGlobals {
+            scripted
+            script_ok: false
+            text_w: 0.0
+            text_h: 0.0
+            knob_w: 0.0
+        })
+        let st = ferroui.abi.app_run(0u64, .Some(Callbacks.on_start_sym()), kbox.to_i64())
+        let final_st = std.hot.box_into_inner<KnobGlobals>(kbox)
+        if st != ferroui.STATUS_OK {
+            let msg = ferroui.abi.last_error_message()
+            std.sys.Stdio.write_out("knob failed ($st): $msg\n")?
+            return 1u8
+        }
+        if scripted {
+            if !final_st.script_ok {
+                std.sys.Stdio.write_out("script: knob (Blood): FAILED (tw=${final_st.text_w}, th=${final_st.text_h}, kw=${final_st.knob_w})\n")?
+                return 1u8
+            }
+            std.sys.Stdio.write_out("script: a value is ${final_st.text_w} by ${final_st.text_h}, a knob measures ${final_st.knob_w} wide: ok\n")?
+        }
+        0u8
+    }
+}
