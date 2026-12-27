@@ -137,6 +137,10 @@
     {
       "crate": "ferroui_controls_opengl",
       "reason": "Opt-in OpenGL control and composition bridge crate (`OpenGlControlBase`, `ICompositionGlContext`) split from `ferroui-opengl` in #1775 so `ferroui-opengl` remains free of `ferroui-controls`; tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_compositor",
+      "reason": "Layer 2 standalone retained-mode compositor crate split from `ferroui-base` (#1775); items re-exported by `ferroui-base` keep their canonical `ferroui_base` C ABI surface, while standalone-only Rust decoupling hooks (`ensure_compositor_hooks`, `register_opaque_owner_hooks`, `MutableResourceHooks`, `HitPass`, `CompositionDrawListVisual::new_standalone`) are Rust backend contracts and foreign standalone hosts consume `ferroui-host-capi` (`include/ferroui_host.h`)."
     }
   ],
   "rules": [
@@ -684,8 +688,8 @@
       "reason": "Async Rust helper returning `WebResourceFuture<Result<(), WebResourceError>>` (#2361); C callers poll status via `ferro_async_bitmap_image_status` and `ferro_async_bitmap_image_bitmap`."
     },
     {
-      "path": "ferroui_base::rendering::composition::LoadedImageSurface::start_load_from_uri_async",
-      "kind": "static_method",
+      "path": "ferroui_base::rendering::composition::LoadedImageSurfaceUriExt::start_load_from_uri_async",
+      "kind": "trait_method",
       "reason": "Async Rust composition helper returning `WebResourceFuture<Result<Rc<LoadedImageSurface>, WebResourceError>>` (#2361); awaits model-format-2 async operation lowering."
     },
     {
@@ -722,11 +726,6 @@
       "path": "ferroui_base::platform::IDrawingContextLayerImpl::compare_frame_matches_on_gpu",
       "kind": "trait_method",
       "reason": "Internal renderer backend hook gated on #[cfg(any(test, feature = \"frame-capture\"))] (#2368); C ABI callers use ferro_window_compare_frame."
-    },
-    {
-      "path": "ferroui_base::rendering::composition::FrameComparison",
-      "kind": "struct",
-      "reason": "Rust composition-target frame comparison result struct (#2368); C ABI callers receive its fields via ferro_window_compare_frame out-parameters."
     },
     {
       "path": "ferroui_base::controls::IResourceNode::resource_key_variance",
@@ -4835,16 +4834,6 @@
     },
     {
       "kind": "method",
-      "path": "ferroui_base::rendering::composition::CompositionSimulationContext::apply",
-      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
-    },
-    {
-      "kind": "method",
-      "path": "ferroui_base::rendering::composition::CompositionSimulationContext::apply_leased",
-      "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
-    },
-    {
-      "kind": "method",
       "path": "ferroui_base::rendering::composition::CompositionSimulationContext::apply_composition",
       "reason": "Rust-side `ferroui-base` composition simulation API not lowered directly to C ABI (type-missing-c-struct-or-handle, #1488): not generated yet: ferroui_base::rendering::composition::CompositionSimulationContext has no C struct or opaque handle yet."
     },
@@ -5412,6 +5401,71 @@
       "kind": "method",
       "path": "ferroui_vello::gpu::ahb_external_objects::VelloAndroidHardwareBufferContract::synchronization_capabilities",
       "reason": "Rust-only Vello GPU AHB synchronization-capabilities accessor returning CompositionGpuImportedImageSynchronizationCapabilities (unresolved-external-or-generic-alias-type, #1759, #2487)."
+    },
+    {
+      "kind": "trait",
+      "path": "ferroui_base::rendering::composition::IntoGradientStops",
+      "reason": "Rust conversion trait decoupling `ferroui-compositor` gradient stop registration from `ferroui-base` brush types (#1775); C ABI callers add stops via `ferro_composition_gradient_brush_color_stops`."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_base::rendering::composition::IntoGradientStops::into_gradient_stops",
+      "reason": "By-value conversion method on `IntoGradientStops` decoupling `ferroui-compositor` from `ferroui-base` (#1775); Rust-only adapter trait."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_base::rendering::composition::server::IServerVisualContent::own_drawing",
+      "reason": "Internal server-compositor drawing payload hook returning `OwnDrawing` exposed for cross-crate `ferroui-compositor` extraction (#1775); Rust-only renderer seam."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_base::rendering::composition::server::FrameTimeGraph::with_render_interface",
+      "reason": "Internal diagnostic overlay constructor taking `GraphRenderInterface` exposed for cross-crate `ferroui-compositor` extraction (#1775); C ABI callers toggle overlays through `RendererDebugOverlays`."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionDrawItem::set_visible",
+      "reason": "Cross-crate `self: &Rc<Self>` draw-item mutation seam between `ferroui-base` `CompositingRenderer` and `ferroui-compositor` (#1775); not part of the foreign C ABI."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionDrawItem::set_data",
+      "reason": "Cross-crate `self: &Rc<Self>` draw-item mutation seam between `ferroui-base` `CompositingRenderer` and `ferroui-compositor` (#1775); not part of the foreign C ABI."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionDrawItem::mark_redrawn",
+      "reason": "Cross-crate `self: &Rc<Self>` draw-item mutation seam between `ferroui-base` `CompositingRenderer` and `ferroui-compositor` (#1775); not part of the foreign C ABI."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionDrawItem::set_offset",
+      "reason": "Cross-crate `self: &Rc<Self>` draw-item mutation seam between `ferroui-base` `CompositingRenderer` and `ferroui-compositor` (#1775); not part of the foreign C ABI."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionDrawItem::set_clip",
+      "reason": "Cross-crate `self: &Rc<Self>` draw-item mutation seam between `ferroui-base` `CompositingRenderer` and `ferroui-compositor` (#1775); not part of the foreign C ABI."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionDrawItem::set_below",
+      "reason": "Cross-crate `self: &Rc<Self>` draw-item mutation seam between `ferroui-base` `CompositingRenderer` and `ferroui-compositor` (#1775); not part of the foreign C ABI."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionDrawItem::clip",
+      "reason": "Cross-crate draw-item clip tuple accessor between `ferroui-base` and `ferroui-compositor` (#1775); not part of the foreign C ABI."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::DrawItemList::take_noted",
+      "reason": "Cross-crate draw-item change-tracking drain hook returning `Option<Box<NotedChanges>>` between `ferroui-base` and `ferroui-compositor` (#1775); Rust-only compositor transport seam."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionVisual::draw_list_owner",
+      "reason": "Cross-crate 8-byte `OpaqueOwnerSlot` accessor decoupling `ferroui-compositor` visuals from `ferroui-base::Visual` (#1775); Rust-only zero-overhead owner seam."
     }
   ]
 }
