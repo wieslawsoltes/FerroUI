@@ -16,13 +16,14 @@ One program, and a few questions. `run.sh` builds it and gives it the library of
 | `dotnet run -c Release --project Hears compiled <folder>` | Which methods does .NET compile until the first window was shown? A file for each assembly, which `crossgen2 --partial --mibc` takes: machine code for these methods and no others. | Never. |
 | `dotnet run -c Release --project Hears types` | Which types does .NET load until the first window was shown, and how long does that take? | Never. |
 
-- `--only <text>` takes the operations or histories with the text in their names; an operation is the one of just that name where the text ends with `$`. `budgets --detail` names the functions that were called.
+- `--only <text>` takes the operations or histories with the text in their names; an operation is the one of just that name where the text ends with `$`, and `|` stands between several. `budgets --detail` names the functions that were called.
 - The counts are exact and the same in every run: `tools/counting` builds a library that has the same functions as that of FerroUI, adds one to a counter and jumps on.
   A normal library has no counter and pays nothing. Functions of .NET that FerroUI gets as an argument of a call (a job, a timer) are not counted yet.
 - Crossings and bytes are counted after warm rounds: what is done once for a class or for the process is no part of them.
 - An operation is declared once, in `Operations.cs`, `Styles.cs`, `Walks.cs`, `Uses.cs` or `Media.cs`, for the counts and for the times.
 - `compare` times both in turns, three times each, and compares the fastest rounds: `2.1x faster` is less than half the time. The cases that are slower are listed again at the end.
   `Official/` is the same program with the packages of nuget.org (`-p:OfficialVersion`); it needs no library of FerroUI.
+- `compare` times an operation that changes what all later ones take (`Operation.IsAlone`) in processes of its own (`sample --alone`): after a window of 100,000 elements every frame of the official packages takes about 0.2 ms more, with nothing of that window left.
 - With `--drawn` the renderer is Skia, and the operations are those that need pixels (`Operation.IsDrawn`): the one of the headless platform makes a bitmap
   that has a size and none, in the official packages too. `compare` does them in processes of their own, with `Drawn/` for the official packages.
 - `start` times `Ours/` and `Official/`: the same files and the same constants, with the packages of the same names of each. `Hears/` asks what that start has .NET do.

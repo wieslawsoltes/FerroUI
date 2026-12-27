@@ -22,6 +22,9 @@ internal sealed record Operation(string Name, Func<int, Case> Make, double Per =
 {
     /// <summary>Whether it is done with Skia (<c>--drawn</c>). The renderer of the headless platform makes no pixels, neither here nor in the official packages.</summary>
     public bool IsDrawn { get; init; }
+
+    /// <summary>Whether it is timed in a process of its own (<c>--alone</c>), because it changes what later ones take: after a window of 100,000 elements every frame of the official packages takes longer.</summary>
+    public bool IsAlone { get; init; }
 }
 
 /// <summary>What is counted and timed, and what ends it.</summary>
@@ -165,6 +168,8 @@ internal static partial class Operations
     public static readonly Operation[] All =
     [
         new("make an element", static n => { var made = new Border[n]; return (() => { for (int i = 0; i < n; i++) made[i] = new Border(); }, () => Array.Clear(made)); }),
+        new("make a brush", static n => { var made = new SolidColorBrush[n]; return (() => { for (int i = 0; i < n; i++) made[i] = new SolidColorBrush(Colors.Red); }, () => Array.Clear(made)); }),
+        new("make a panel of so many elements, and let go of it", static n => { StackPanel? panel = null; return (() => { panel = new StackPanel(); for (int i = 0; i < n; i++) panel.Children.Add(new Border()); }, () => panel = null); }),
         new("make an element with five values", static n =>
         {
             var made = new Border[n];
@@ -205,6 +210,14 @@ internal static partial class Operations
             var items = new System.Collections.ObjectModel.ObservableCollection<string>();
             other.ItemsSource = items;
             return new(() => { for (int i = 0; i < n; i++) items.Add("more"); }, window.Close) { Before = items.Clear };
+        }),
+        new("an item more that a tree selects, where as many others are selected", static n =>
+        {
+            var all = Enumerable.Range(0, 2 * n).Select(static i => $"{i}").ToArray();
+            var tree = new TreeView { SelectionMode = SelectionMode.Multiple, Items = { new TreeViewItem { ItemsSource = all, IsExpanded = true } } };
+            var (window, _) = Show([tree]);
+            void Select(int from) { for (int i = from; i < from + n; i++) tree.SelectedItems.Add(all[i]); }
+            return new(() => Select(n), window.Close) { Before = () => { tree.SelectedItems.Clear(); Select(0); } };
         }),
         new("use a row again, for each of its cells", static n => Rows(n, 10, true, new Named("one"), new Named("other"))),
         new("another data context, for each who hears it", static n => Rows(n, n, false, new Named("one"), new Named("other"))),
@@ -316,7 +329,7 @@ internal static partial class Operations
                 });
                 (shown, _) = Show(rows);
             }, () => shown?.Close()) { Before = () => { shown?.Close(); shown = null; Dispatcher.UIThread.RunJobs(); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); } };
-        }, 100),
+        }, 100) { IsAlone = true },
         new("show a window and close it", static n =>
         {
             return (() => { for (int i = 0; i < n / 10; i++) { var (window, _) = Show(Borders(10)); window.Close(); Dispatcher.UIThread.RunJobs(); } }, static () => { });

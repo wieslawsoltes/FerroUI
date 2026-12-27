@@ -6,7 +6,7 @@ using Avalonia.Headless;
 using Avalonia.Themes.Fluent;
 using FerroUI.Avalonia.Budgets;
 
-// budgets [--write] [--detail] | lives | micro [--seconds N] [--write] [--size N] | sample <file> [--size N] | compare <ours> <official> <counts> | start <file> [--drawn [--inter]] | parts [--drawn [--inter]] | report <files>     all take --only <part of a name>
+// budgets [--write] [--detail] | lives | micro [--seconds N] [--write] [--size N] | sample <file> [--alone] [--size N] | compare <ours> <official> <counts> | start <file> [--drawn [--inter]] | parts [--drawn [--inter]] | report <files>     all take --only <part of a name>
 string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var at && at + 1 < args.Length ? args[at + 1] : null;
 bool Has(string name) => args.Contains(name);
 if (Option("--size") is { } size) Times.Size = int.Parse(size);
@@ -33,7 +33,7 @@ return (args.Length > 0 ? args[0] : "") switch
 #endif
     "start" => Start.Once(args[1], main, isDrawn),
     "parts" => Start.Parts(isDrawn),
-    "sample" => Times.AddSamples(args[1], Option("--only"), Seconds(20)),
+    "sample" => Times.AddSamples(args[1], Option("--only"), Seconds(20), Has("--alone")),
     "compare" => Times.Compare(args[1], args[2], args[3]),
     "threads" => Threads.Ask(),
     _ => Help(),

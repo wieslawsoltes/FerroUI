@@ -115,9 +115,11 @@ internal static class Times
     }
 
     /// <summary>Times the operations and adds what they took to a file.</summary>
-    public static int AddSamples(string file, string? only, double seconds)
+    public static int AddSamples(string file, string? only, double seconds, bool isAlone)
     {
-        if (Operations.Find(only) is not [_, ..] operations) return 0;
+        var operations = Operations.Find(only);
+        if (!operations.All(static one => one.IsAlone)) operations = [.. operations.Where(one => one.IsAlone == isAlone)];
+        if (operations.Length == 0) return 0;
         var all = File.Exists(file) ? JsonSerializer.Deserialize<SortedDictionary<string, Samples>>(File.ReadAllText(file))! : [];
         foreach (var (name, samples) in Sample(operations, seconds))
             if (all.TryGetValue(name, out var before)) { before.Times.AddRange(samples.Times); before.Bytes.AddRange(samples.Bytes); before.Instructions.AddRange(samples.Instructions); }

@@ -117,8 +117,11 @@ internal static partial class Operations
     /// <summary>Whether the program draws with Skia: it does the operations that need that then, and no others.</summary>
     public static bool IsDrawn { get; set; }
 
-    /// <summary>Those with a text in their name, which is the whole name where the text ends with <c>$</c>.</summary>
-    public static Operation[] Find(string? text) => [.. Every.Where(one => one.IsDrawn == IsDrawn && (text is null || one.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || text.EndsWith('$') && one.Name.Equals(text[..^1], StringComparison.OrdinalIgnoreCase)))];
+    /// <summary>Those with a text in their name, which is the whole name where the text ends with <c>$</c>; with <c>|</c> between several texts, those of each.</summary>
+    public static Operation[] Find(string? text) => [.. Every.Where(one => one.IsDrawn == IsDrawn && (text is null || text.Split('|').Any(part => IsNamed(one.Name, part))))];
+
+    private static bool IsNamed(string name, string text) =>
+        name.Contains(text, StringComparison.OrdinalIgnoreCase) || text.EndsWith('$') && name.Equals(text[..^1], StringComparison.OrdinalIgnoreCase);
 
     private static readonly Operation[] s_walks =
     [

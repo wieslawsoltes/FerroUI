@@ -62,12 +62,12 @@
   "a text as another data context, for each who hears it (100)": {
     "Calls": 0.01,
     "Callbacks": 0.01,
-    "Bytes": 80
+    "Bytes": 0.8
   },
   "a text as another data context, for each who hears it (1000)": {
     "Calls": 0.001,
     "Callbacks": 0.001,
-    "Bytes": 80
+    "Bytes": 0.1
   },
   "a timer ticks (100)": {
     "Calls": 0.01,
@@ -98,6 +98,16 @@
     "Calls": 1,
     "Callbacks": 0,
     "Bytes": 136
+  },
+  "an item more that a tree selects, where as many others are selected (100)": {
+    "Calls": 7,
+    "Callbacks": 1,
+    "Bytes": 848
+  },
+  "an item more that a tree selects, where as many others are selected (1000)": {
+    "Calls": 7,
+    "Callbacks": 1,
+    "Bytes": 848
   },
   "animate: a frame of a transition (100)": {
     "Calls": 0.02,
@@ -132,12 +142,12 @@
   "another data context, for each who hears it (100)": {
     "Calls": 0.01,
     "Callbacks": 0.01,
-    "Bytes": 80
+    "Bytes": 0.8
   },
   "another data context, for each who hears it (1000)": {
     "Calls": 0.001,
     "Callbacks": 0.001,
-    "Bytes": 80
+    "Bytes": 0.1
   },
   "attach an element a style gives a brush, and take it away (100)": {
     "Calls": 1.01,
@@ -490,12 +500,12 @@
     "Bytes": 0
   },
   "find a resource of the window from an element (100)": {
-    "Calls": 0,
+    "Calls": 0.02,
     "Callbacks": 0,
     "Bytes": 0
   },
   "find a resource of the window from an element (1000)": {
-    "Calls": 0.497,
+    "Calls": 0.809,
     "Callbacks": 0,
     "Bytes": 0
   },
@@ -609,6 +619,16 @@
     "Callbacks": 0,
     "Bytes": 0
   },
+  "make a brush (100)": {
+    "Calls": 0.02,
+    "Callbacks": 0,
+    "Bytes": 72
+  },
+  "make a brush (1000)": {
+    "Calls": 0.015,
+    "Callbacks": 0,
+    "Bytes": 72
+  },
   "make a button (100)": {
     "Calls": 1.02,
     "Callbacks": 0,
@@ -628,6 +648,16 @@
     "Calls": 1.015,
     "Callbacks": 0,
     "Bytes": 128
+  },
+  "make a panel of so many elements, and let go of it (100)": {
+    "Calls": 1.01,
+    "Callbacks": 0,
+    "Bytes": 289
+  },
+  "make a panel of so many elements, and let go of it (1000)": {
+    "Calls": 1.015,
+    "Callbacks": 0,
+    "Bytes": 248.9
   },
   "make a text block (100)": {
     "Calls": 1.02,
@@ -655,19 +685,19 @@
     "Bytes": 128
   },
   "make an element with five values (1000)": {
-    "Calls": 1.015,
+    "Calls": 1.016,
     "Callbacks": 0,
     "Bytes": 128
   },
   "make the window of a program, show it and close it (100)": {
     "Calls": 322,
-    "Callbacks": 163,
-    "Bytes": 51792
+    "Callbacks": 172,
+    "Bytes": 52872
   },
   "make the window of a program, show it and close it (1000)": {
-    "Calls": 320.8,
-    "Callbacks": 163,
-    "Bytes": 51744
+    "Calls": 320.7,
+    "Callbacks": 172,
+    "Bytes": 52824
   },
   "pointer: over a button (100)": {
     "Calls": 1,
@@ -900,7 +930,7 @@
     "Bytes": 0
   },
   "show a window and close it (100)": {
-    "Calls": 18.2,
+    "Calls": 18.1,
     "Callbacks": 2,
     "Bytes": 3664
   },
@@ -1012,12 +1042,12 @@
   "use a row again, for each of its cells (100)": {
     "Calls": 0.2,
     "Callbacks": 0.2,
-    "Bytes": 160
+    "Bytes": 16
   },
   "use a row again, for each of its cells (1000)": {
     "Calls": 0.2,
     "Callbacks": 0.2,
-    "Bytes": 160
+    "Bytes": 16
   },
   "use: a button with a handler pressed (100)": {
     "Calls": 3,
@@ -1061,13 +1091,13 @@
   },
   "use: a frame of an application (100)": {
     "Calls": 19.9,
-    "Callbacks": 20.6,
-    "Bytes": 3460
+    "Callbacks": 21.8,
+    "Bytes": 3592
   },
   "use: a frame of an application (1000)": {
     "Calls": 63.14,
-    "Callbacks": 91.57,
-    "Bytes": 13008.3
+    "Callbacks": 108.61,
+    "Bytes": 14879.9
   },
   "use: a list turned by the wheel (100)": {
     "Calls": 8.9,

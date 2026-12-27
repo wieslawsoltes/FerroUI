@@ -18,6 +18,9 @@ if [ "$command" = compare ]; then
     for turn in 1 2 3; do
         dotnet "$here/Official/bin/Release/net11.0/Official.dll" sample "$out/official.json" "$@"
         FERROUI_AVALONIA_LIBRARY="$library" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" sample "$out/ours.json" "$@"
+        # What changes the times of all that comes after it has a process of its own.
+        dotnet "$here/Official/bin/Release/net11.0/Official.dll" sample "$out/official.json" --alone "$@" --seconds 3
+        FERROUI_AVALONIA_LIBRARY="$library" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" sample "$out/ours.json" --alone "$@" --seconds 3
         # What needs pixels, with Skia in both. The first `--seconds` counts.
         dotnet "$here/Drawn/bin/Release/net11.0/Drawn.dll" sample "$out/official.json" --drawn "$@" --seconds 3
         FERROUI_AVALONIA_LIBRARY="$library" dotnet "$here/bin/Release/net11.0/FerroUI.Avalonia.Budgets.dll" sample "$out/ours.json" --drawn "$@" --seconds 3
