@@ -70,6 +70,9 @@ pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
 pub use scene::{SceneBuildError, SceneBuilder};
+pub use scene3d::{
+    Scene3DHdrConfig, Scene3DHostDepthInterop, Scene3DOutputFormat, Scene3DVideoBrushBinding,
+};
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
 pub use typeface::ProGpuTypeface;
 

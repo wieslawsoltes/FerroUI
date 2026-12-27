@@ -263,6 +263,7 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/Viewport3DPage.xaml", "Viewport3D", Icons::CUBE, "A lit scene with a perspective camera, materials and rotations");
             s.add("/Pages/Interaction3DPage.xaml", "3D Interaction", Icons::CURSOR, "Models that take pointer input, and the 3D hit test");
             s.add("/Pages/Transforms3DPage.xaml", "3D Transforms and animation", Icons::TRANSFORM, "Transform groups and animated rotations");
+            s.add_page(|| crate::pages::diegetic_3d_page::page().upcast(), "Diegetic 3D UI", Icons::CUBE_3D, "Curved holographic Viewport2DVisual3D menu with ray-to-UV input");
         }),
         section("Status & Feedback", Icons::CHAT, &mut unavailable, |s| {
             s.add("/Pages/AdornerLayerPage.xaml", "AdornerLayer", Icons::SPARKLE, "Overlay visuals on top of other controls");
