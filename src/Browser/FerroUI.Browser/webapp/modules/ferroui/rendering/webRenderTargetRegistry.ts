@@ -150,6 +150,36 @@ export class WebRenderTargetRegistry {
         return worker;
     }
 
+    private static isPageWebGL2Forced(): boolean {
+        if ((globalThis as Record<string, unknown>).__ferrouiForceWebGL2 === true) {
+            return true;
+        }
+        try {
+            const search = globalThis.location?.search ?? "";
+            if (search.length > 1) {
+                const params = new URLSearchParams(search);
+                let forced = false;
+                params.forEach((v, k) => {
+                    if (!forced) {
+                        const lk = k.toLowerCase();
+                        if (lk === "backend" || lk === "progpubackend") {
+                            const lv = v.toLowerCase();
+                            if (lv === "webgl2" || lv === "webgl") {
+                                forced = true;
+                            }
+                        }
+                    }
+                });
+                if (forced) {
+                    return true;
+                }
+            }
+        } catch {
+            // Ignore restricted location access.
+        }
+        return false;
+    }
+
     private static postCanvas(worker: Worker, id: number, offscreen: OffscreenCanvas, port: MessagePort | undefined, modes: BrowserRenderingMode[]) {
         worker.postMessage({
             ferrouiCmd: "registerCanvas",
@@ -157,6 +187,7 @@ export class WebRenderTargetRegistry {
             port,
             modes,
             failIfMajorPerformanceCaveat: WebRenderTargetRegistry.failIfMajorPerformanceCaveat,
+            forceWebGL2: WebRenderTargetRegistry.isPageWebGL2Forced(),
             id
         }, port != null ? [offscreen, port] : [offscreen]);
     }
@@ -169,6 +200,9 @@ export class WebRenderTargetRegistry {
                 const targetId: number = msg.data.id;
                 const modes: BrowserRenderingMode[] = msg.data.modes;
                 const failOnCaveat: boolean = msg.data.failIfMajorPerformanceCaveat !== false;
+                if (msg.data.forceWebGL2 === true) {
+                    (globalThis as Record<string, unknown>).__ferrouiForceWebGL2 = true;
+                }
                 if (modes.includes(BrowserRenderingMode.DawnWebGPU)) {
                     WebRenderTargetRegistry.pendingAsyncTargets.add(targetId);
                     void WebRenderTargetRegistry.createRenderTargetAsync(
