@@ -64457,6 +64457,19 @@
       "law": "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_conformance_gate_sound",
       "pattern": "pub struct PartnerConformanceReport[\\s\\S]*?pub fn run_partner_spi_conformance_suite",
       "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_quartz_opt_in_feature_contract",
+      "file": "src/FerroUI.CApi/Cargo.toml",
+      "law": "FerroLean.Api.CApiFramesSignalsControls.capi_size_gate_zero_global_roots_pay_for_use",
+      "pattern": "headless-quartz = \\[\"headless-core\", \"dep:ferroui-quartz\"\\]"
+    },
+    {
+      "id": "src.ferro_ui_c_api.headless_quartz_backend_selection_contract",
+      "file": "src/FerroUI.CApi/headless.rs",
+      "law": "FerroLean.Src.FerroUICApi.FrameCapture.capi_headless_env_enables_os_independent_text_outlines",
+      "pattern": "#\\[cfg\\(all\\(not\\(feature = \"headless\"\\), feature = \"headless-quartz\", target_os = \"macos\"\\)\\)\\][\\s\\S]*?\\.use_quartz\\(\\);",
+      "dotall": true
     }
   ]
 }

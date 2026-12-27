@@ -120,7 +120,7 @@ macro_rules! name_application {
 /// The capture of a shown window on a platform other than the headless one, in
 /// `ferro_window_capture_png` (`app.rs`, `capture`). Without the feature `capture` the refusal it has
 /// always had: the frame of such a window is captured only in the area `capture`.
-#[cfg(all(feature = "headless", not(feature = "capture")))]
+#[cfg(all(feature = "headless-core", not(feature = "capture")))]
 macro_rules! capture_shown {
     ($window:expr, $path:expr) => {
         Err(Error::new(
@@ -132,7 +132,7 @@ macro_rules! capture_shown {
 
 /// In the area `capture`: the hook of `capture::capture_shown`, which reads the frame back from the
 /// renderer of the window.
-#[cfg(all(feature = "headless", feature = "capture"))]
+#[cfg(all(feature = "headless-core", feature = "capture"))]
 macro_rules! capture_shown {
     ($window:expr, $path:expr) => {
         crate::capture::capture_shown($window, $path)
@@ -180,8 +180,8 @@ mod api_table_selection {
 #[cfg(feature = "accessibility")]
 mod automation;
 // The headless API: deterministic rendering, frames, input and tests without a window server (#2042),
-// behind the feature `headless`.
-#[cfg(feature = "headless")]
+// behind the feature `headless` (or `headless-quartz` on macOS).
+#[cfg(feature = "headless-core")]
 mod headless;
 // The host-driven mode: the loop of a host, views in its windows (#1490).
 mod hosted;
@@ -288,7 +288,7 @@ pub use host_types::*;
 #[cfg(feature = "compiled-markup")]
 pub use compiled::ferro_compiled_load;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
-#[cfg(any(feature = "headless", feature = "capture"))]
+#[cfg(any(feature = "headless-core", feature = "capture"))]
 pub use app::{ferro_window_capture_png, ferro_window_compare_frame};
 #[cfg(feature = "app-name")]
 pub use app_name::ferro_app_set_name;
@@ -328,7 +328,7 @@ pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_e
 pub use events::ferro_subscribe_routes;
 pub use events::{ferro_raise, ferro_subscribe, ferro_subscribe_data, ferro_subscribe_dispatch, ferro_unsubscribe};
 pub use foreign::*;
-#[cfg(feature = "headless")]
+#[cfg(feature = "headless-core")]
 pub use headless::*;
 #[cfg(feature = "drawing")]
 pub use geometry::*;

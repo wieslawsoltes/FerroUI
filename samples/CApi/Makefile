@@ -31,6 +31,7 @@
 #   make -C samples/CApi test-headless-blood # the golden scene from Blood (ferro_headless_init, no display)
 #   make -C samples/CApi test-seven-guis-blood # all 7GUIs unit tests & live C ABI reconciliation in Blood
 #   make -C samples/CApi bench-blood # the cost of calls from Blood (blood/call_overhead)
+#   make -C samples/CApi bench-cranpose-blood # Cranpose benchmarks (gauntlet/wall/patchwork) in Blood
 #   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables,areas" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
 #   make -C samples/CApi bench-build CARGO_FLAGS="..." PROFILE=release
@@ -71,7 +72,7 @@ WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread -lm
 
 
-.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python test-headless-blood run run-compiled run-gauge run-pixels run-knob run-gauge-blood run-pixels-blood run-knob-blood run-cpp run-go run-dart run-csharp run-python run-swift run-zig run-lean4 run-blood test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-lean4 test-blood test-seven-guis-lean4 test-seven-guis-blood test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go test-trimmed-lean4 test-trimmed-blood bench bench-build bench-cpp bench-csharp bench-csharp-build bench-lean4 bench-blood clean
+.PHONY: all library test-capture test-capture-window test-headless test-headless-c test-headless-cpp test-headless-python test-headless-blood run run-compiled run-gauge run-pixels run-knob run-gauge-blood run-pixels-blood run-knob-blood run-cpp run-go run-dart run-csharp run-python run-swift run-zig run-lean4 run-blood test test-cpp test-go test-dart test-csharp test-csharp-hosted test-python test-swift test-zig test-lean4 test-blood test-seven-guis-lean4 test-seven-guis-blood test-trimmed-cpp test-trimmed-python test-trimmed-swift test-trimmed-dart test-trimmed-csharp test-trimmed-zig test-trimmed-go test-trimmed-lean4 test-trimmed-blood bench bench-build bench-cpp bench-csharp bench-csharp-build bench-lean4 bench-blood bench-cranpose-blood clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/pixels $(OUT)/knob $(OUT)/abi_test $(OUT)/capture_test $(OUT)/capture_window_test $(OUT)/headless_test
 
@@ -257,6 +258,11 @@ bench-blood: library
 	mkdir -p $(OUT)/blood
 	cd $(ROOT) && $(BLOOD) build call_overhead.main --release -o $(OUT)/blood/call_overhead
 	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/call_overhead
+
+bench-cranpose-blood: library
+	mkdir -p $(OUT)/blood
+	cd $(ROOT) && $(BLOOD) test cranpose_bench && $(BLOOD) build cranpose_bench.main --release -o $(OUT)/blood/cranpose_bench
+	FERROUI_LIBRARY=$(LIBRARY_FILE) $(OUT)/blood/cranpose_bench
 
 # Trimmed-library tests (#2105): verify bindings load cleanly against a core-only trimmed library
 # (without optional areas or generated area crates) and report FERRO_NOT_SUPPORTED naming

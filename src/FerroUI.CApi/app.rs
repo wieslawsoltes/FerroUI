@@ -15,7 +15,7 @@ use ferroui_base::threading::CancellationToken;
 use ferroui_base::Ref;
 use ferroui_controls::Window;
 use std::cell::{Cell, RefCell};
-#[cfg(any(feature = "headless", feature = "capture"))]
+#[cfg(any(feature = "headless-core", feature = "capture"))]
 use std::ffi::c_char;
 use std::ffi::c_void;
 
@@ -30,7 +30,7 @@ struct AppState {
     /// Whether the application runs on the headless platform: `ferro_headless_init`, or
     /// `ferro_app_run` with `FERROUI_HEADLESS=1`. Only with the feature `headless`: without it the
     /// platform is never the headless one.
-    #[cfg(feature = "headless")]
+    #[cfg(feature = "headless-core")]
     headless: Cell<bool>,
     /// Ends the main loop.
     stop: RefCell<Option<CancellationToken>>,
@@ -120,7 +120,7 @@ pub extern "C" fn ferro_show(window: FerroHandle) -> FerroStatus {
 ///
 /// # Safety
 /// `path` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str).
-#[cfg(any(feature = "headless", feature = "capture"))]
+#[cfg(any(feature = "headless-core", feature = "capture"))]
 #[no_mangle]
 pub unsafe extern "C" fn ferro_window_capture_png(window: FerroHandle, path: *const c_char, length: i64) -> FerroStatus {
     status(|| {
@@ -134,7 +134,7 @@ pub unsafe extern "C" fn ferro_window_capture_png(window: FerroHandle, path: *co
     })
 }
 
-#[cfg(feature = "headless")]
+#[cfg(feature = "headless-core")]
 fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
     use ferroui_base::media::imaging::PngBitmapEncoderOptions;
     use ferroui_headless::HeadlessWindowExtensions;
@@ -155,7 +155,7 @@ fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
 }
 
 /// Without the headless platform every shown window is captured from its renderer (the area `capture`).
-#[cfg(all(feature = "capture", not(feature = "headless")))]
+#[cfg(all(feature = "capture", not(feature = "headless-core")))]
 fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
     crate::capture::capture_shown(window, path)
 }
@@ -191,7 +191,7 @@ fn capture(window: &Ref<Window>, path: &str) -> Result<()> {
 /// # Safety
 /// Every non-NULL out-parameter (`differing_pixels`, `total_pixels`, `diff_x`, `diff_y`,
 /// `diff_width`, `diff_height`, `diff_image`) points to writable storage of its type.
-#[cfg(any(feature = "headless", feature = "capture"))]
+#[cfg(any(feature = "headless-core", feature = "capture"))]
 #[no_mangle]
 pub unsafe extern "C" fn ferro_window_compare_frame(
     window: FerroHandle,
@@ -282,7 +282,7 @@ fn compare_shown_window(
     ))
 }
 
-#[cfg(feature = "headless")]
+#[cfg(feature = "headless-core")]
 fn compare_frame(
     window: &Ref<Window>,
     reference: &Ref<ferroui_base::FerroObject>,
@@ -306,7 +306,7 @@ fn compare_frame(
     Ok((result.differing_pixels, result.total_pixels, result.bounds, result.diff_image))
 }
 
-#[cfg(all(feature = "capture", not(feature = "headless")))]
+#[cfg(all(feature = "capture", not(feature = "headless-core")))]
 fn compare_frame(
     window: &Ref<Window>,
     reference: &Ref<ferroui_base::FerroObject>,
@@ -398,7 +398,7 @@ pub(crate) fn begin_hosted() -> Result<()> {
 
 /// Sets the headless mode up (`ferro_headless_init`): host-driven, on the headless platform.
 /// [`FERRO_INVALID_STATE`] as for [`begin_hosted`].
-#[cfg(all(feature = "headless", not(target_os = "android")))]
+#[cfg(all(feature = "headless-core", not(target_os = "android")))]
 pub(crate) fn begin_headless() -> Result<()> {
     begin_hosted()?;
     APP.with(|app| app.headless.set(true));
@@ -407,7 +407,7 @@ pub(crate) fn begin_headless() -> Result<()> {
 
 /// Whether the application runs on the headless platform: `ferro_headless_init`, or
 /// `ferro_app_run` with `FERROUI_HEADLESS=1`.
-#[cfg(feature = "headless")]
+#[cfg(feature = "headless-core")]
 pub(crate) fn is_headless() -> bool {
     APP.with(|app| app.headless.get())
 }
@@ -417,14 +417,14 @@ pub(crate) fn abort_hosted() {
     APP.with(|app| {
         app.hosted.set(false);
         app.started.set(false);
-        #[cfg(feature = "headless")]
+        #[cfg(feature = "headless-core")]
         app.headless.set(false);
     });
 }
 
 /// The Fluent theme: the whole theme with the tables of types (the full mode), else the units the
 /// entries called so far need with the ambient ones (the by-use mode, docs/c-abi.md, section 16).
-#[cfg(feature = "desktop")]
+#[cfg(any(feature = "desktop", feature = "headless-core"))]
 pub(crate) fn theme() -> Ref<ferroui_themes_fluent::FluentTheme> {
     #[cfg(feature = "type-tables")]
     {

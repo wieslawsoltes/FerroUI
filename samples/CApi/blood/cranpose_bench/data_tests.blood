@@ -1,0 +1,75 @@
+// Parity unit tests verifying Blood Cranpose data generators match Rust
+// `samples/GauntletBenchmark/{perf_data,wall,patchwork_data,chat_data}.rs` bit for bit.
+
+namespace cranpose_bench
+
+test "rng_and_posts_parity" {
+    let r = Rng.new(1i32)
+    let first = r.next()
+    assert(first != 0u32)
+    let p0 = make_post(0i32)
+    assert(p0.id == 0i32)
+    assert(p0.author.len() > 3u64)
+    assert(p0.title.len() > 5u64)
+    assert(p0.body.len() > 30u64)
+    assert(compact_count(999i32) == "999")
+    assert(compact_count(1000i32) == "1.0k")
+    assert(compact_count(14567i32) == "14.5k")
+}
+
+test "gauntlet_tiers_and_math" {
+    let t16 = gauntlet_tier(16i32)
+    assert(t16.columns == 20u64)
+    assert(t16.tickers == 400u64)
+    assert(t16.depth == 80i32)
+    assert(t16.layers == 6i32)
+    assert(t16.layer_rows == 10i32)
+
+    assert(triangle(0i32, 200i32) == 0i32)
+    assert(triangle(100i32, 200i32) == 100i32)
+    assert(triangle(200i32, 200i32) == 0i32)
+    assert(cents_text(1234i32) == "12.34")
+    assert(cents_text(1205i32) == "12.05")
+    assert(cents_text(-505i32) == "-5.05")
+    assert(change_text(10000i32, 10125i32) == "+1.25%")
+    assert(change_text(10000i32, 9875i32) == "-1.25%")
+    assert(progress_permille(0i32, 0i32) == 0i32)
+    assert(progress_permille(1i32, 10i32) == 67i32)
+    assert(width_fraction(0i32) == 0.92)
+    let ticks = make_tickers(400u64)
+    assert(ticks.len() == 400u64)
+}
+
+test "wall_data_parity" {
+    let (tw, th) = wall_tier(20i32)
+    assert(tw == 3.0 && th == 3.0)
+    let (cols, rows) = wall_grid(tw, th, WALL_WIDTH, WALL_HEIGHT)
+    assert(cols == 319i32)
+    assert(rows == 184i32)
+    assert(cols * rows == 58696i32)
+    assert(wall_label(0i32) == "00000")
+    assert(wall_label(42i32) == "00042")
+    assert(wall_clock(7i32) == "frame 000007")
+    assert(wall_cursor(1i32, 58696i32) == 37i32)
+}
+
+test "patchwork_and_chat_parity" {
+    let (tw, th) = wall_tier(17i32)
+    assert(tw == 5.0 && th == 4.0)
+    let pt = pw_tiles(tw, th, 320.0, 246.0)
+    assert(pt.columns == 53i32)
+    assert(pt.rows == 49i32)
+    assert(pt.count() == 2597i32)
+    assert(reorder_count(2597i32) == 1038i32)
+    assert(scroll_rows(53i32) == 1886i32)
+    let buf = paragraph_init_bytes(0i32, 10i32)
+    assert(std.text.from_utf8_lossy(buf.view_of()) == "00000 00001 00002 00003 00004 00005 00006 00007 00008 00009")
+    paragraph_patch_word(mut buf, 3i32, 12345i32)
+    assert(std.text.from_utf8_lossy(buf.view_of()) == "00000 00001 00002 12345 00004 00005 00006 00007 00008 00009")
+    let tok1 = chat_token_after(1i32)
+    assert(tok1.block == 0i32 && tok1.shown == 1i32)
+    let tok2 = chat_token_after(2i32)
+    assert(tok2.block == 1i32 && tok2.shown == 1i32)
+    assert(chat_turn_label(0i32) == "#00000")
+    assert(chat_gif_frame(4i32, 8i32) == 2i32)
+}
