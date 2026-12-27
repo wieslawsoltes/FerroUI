@@ -1499,13 +1499,15 @@ pub(crate) fn changed_slot(this: &FerroObject, change: &FerroPropertyChangedEven
         is_told = give_back(this, change);
         (original(this).on_property_changed_core)(this, change);
     }
-    if is_told {
-        return;
+    if !is_told {
+        if is_for_listeners(this, change) {
+            after_handlers(tell);
+        } else {
+            tell(this, change);
+        }
     }
-    if is_for_listeners(this, change) {
-        after_handlers(tell);
-    } else {
-        tell(this, change);
+    if crate::managed_trees::hears_global_place(change.property()) {
+        crate::managed_trees::tell_place(this, change);
     }
 }
 
@@ -1542,6 +1544,9 @@ pub(crate) fn made_slot(this: &FerroObject, change: &FerroPropertyChangedEventAr
         after_handlers(told);
     } else {
         told(this, change);
+    }
+    if crate::managed_trees::hears_global_place(change.property()) {
+        crate::managed_trees::tell_place(this, change);
     }
 }
 

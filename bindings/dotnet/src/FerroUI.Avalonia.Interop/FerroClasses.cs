@@ -72,8 +72,11 @@ public static unsafe class FerroClasses
     /// <summary>What the objects of the class of one override; null until <see cref="SetHooks"/> tells it for the first one.</summary>
     public static FerroHooks? HooksOf(object one) => KindOf(one).Hooks;
 
+    private static uint s_heard;
+    /// <summary>Those that are made from now on include these hooks without a per-element attach call.</summary>
+    public static void HearAll(FerroHooks hooks) => Interlocked.Or(ref s_heard, (uint)hooks);
     /// <summary>Those that are made from now on need no call of their own.</summary>
-    public static void SetHooks(object one, FerroHooks hooks) => FerroImports.ClassHooks((void*)KindOf(one).Type, (uint)(KindOf(one).Hooks = hooks)!);
+    public static void SetHooks(object one, FerroHooks hooks) { var kind = KindOf(one); var heard = (FerroHooks)Volatile.Read(ref s_heard); FerroImports.ClassHooks((void*)kind.Type, (uint)(kind.Hooks = hooks | (kind.Heard = heard))!); }
 
     /// <summary>Has the objects of a class be styled as another one. A class of an application is styled as itself until then, as one of this
     /// package is styled as the class of FerroUI of its name.</summary>
@@ -87,10 +90,8 @@ public static unsafe class FerroClasses
         /// <summary>FerroUI makes one at a time of a class whose objects do something when they are made.</summary>
         private int _next, _asked, _most = 64;
 
-        public Type Of => of;
-        public nint Type => type;
-        public FerroHooks? Hooks;
-        public int Ready => _ready.Length - _next;
+        public Type Of => of; public nint Type => type; public int Ready => _ready.Length - _next;
+        public FerroHooks? Hooks; public FerroHooks Heard;
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ref readonly FerroMade Take(object target)
@@ -108,12 +109,9 @@ public static unsafe class FerroClasses
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void Fill()
         {
-            // As many as there were, after the first few.
-            int count = _asked >= 8 ? Math.Min(_asked, _most) : 1;
-            _asked += count;
-            if (_ready.Length != count) _ready = new FerroMade[count];
-            _next = 0;
-            int made;
+            if (((FerroHooks)Volatile.Read(ref s_heard) & ~Heard) != 0 && Hooks is { } own) FerroImports.ClassHooks((void*)type, (uint)(Hooks = own | (Heard = (FerroHooks)Volatile.Read(ref s_heard))));
+            int count = _asked >= 8 ? Math.Min(_asked, _most) : 1; _asked += count;
+            if (_ready.Length != count) _ready = new FerroMade[count]; _next = 0; int made;
             fixed (FerroMade* first = _ready)
             {
                 made = FerroImports.Make((void*)type, count, first);

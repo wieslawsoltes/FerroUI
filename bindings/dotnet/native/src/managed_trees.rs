@@ -19,6 +19,16 @@ use ferroui_controls::{CalendarDatePicker, ColumnDefinition, Control, Grid, Item
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU8, Ordering};
+
+/// Which direct place properties somebody in .NET listens to on every object (bit 0 `Parent`, bit 1 `TemplatedParent`, bit 2 `VisualParent`).
+static GLOBAL_PLACES: AtomicU8 = AtomicU8::new(0);
+
+/// Somebody in .NET hears the changes of a direct place property on every object from now on (bit 0 `Parent`, bit 1 `TemplatedParent`, bit 2 `VisualParent`). Any thread.
+#[no_mangle]
+pub extern "C" fn ferro_avalonia_hear_place(which: u32) {
+    GLOBAL_PLACES.fetch_or(which as u8 & 7, Ordering::SeqCst);
+}
 
 // What an element has above it (`FerroTree` in .NET, which `enums` in `bridge.json` writes from here to the last). The parents and the logical root
 // are words of an element, which .NET reads.
@@ -608,6 +618,20 @@ fn change<I: Clone + 'static>(list: &FerroList<I>, at: i32, gone: &[*const Ferro
 }
 
 pub(crate) fn change_of<T: ObjectType + Upcast<FerroObject>>(object: &FerroObject, list: &FerroList<Ref<T>>, at: i32, gone: &[*const FerroObject], came: &[*const FerroObject]) -> Result<FerroStatus, FerroStatus> {
+    if gone.is_empty() && came.len() == 1 {
+        // SAFETY: the caller's.
+        let child = unsafe { &*came[0] };
+        let has_children = child.downcast_ref::<Visual>().is_some_and(|visual| visual.visual_children_count() > 0);
+        if std::ptr::eq(object, child) || has_children && is_in(object, child) {
+            return Err(FERRO_INVALID_VALUE);
+        }
+        let one = child.to_ref().cast::<T>().ok_or(FERRO_TYPE_MISMATCH)?;
+        let at = usize::try_from(at).unwrap_or(usize::MAX);
+        return Ok(status_of(|| {
+            leave_host(child);
+            list.insert(at.min(list.count()), one);
+        }));
+    }
     let coming = coming(object, came)?;
     Ok(status_of(|| change(list, at, gone, coming, place_of, |_| {})))
 }
@@ -893,26 +917,47 @@ fn detached_visual_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
     tell(this.upcast(), DETACHED_VISUAL, [address(Some(&root)), address(e.attachment_point()), std::ptr::null()]);
 }
 
-/// Whether [`placed_slot`] has something to tell of a change of `property` on an object: what is not heard is not raised, and does not come there.
-pub(crate) fn hears_place(object: &FerroObject, property: &FerroProperty) -> bool {
-    property.is_direct()
-        && record_of(object).is_some_and(|record| record.hooks() & HOOK_PLACES != 0)
-        && [
-            StyledElement::parent_property().as_property(),
-            StyledElement::templated_parent_property().as_property(),
-            Visual::visual_parent_property().as_property(),
-            ContentPresenter::child_property().as_property(),
-        ]
-        .contains(&property)
+#[inline]
+fn place_bit(property: &FerroProperty) -> u8 {
+    if property == StyledElement::parent_property().as_property() {
+        1
+    } else if property == StyledElement::templated_parent_property().as_property() {
+        2
+    } else if property == Visual::visual_parent_property().as_property() {
+        4
+    } else if property == ContentPresenter::child_property().as_property() {
+        8
+    } else {
+        0
+    }
 }
 
-/// The slot of the changes for an object somebody hears about its place: its parents are properties, too.
-pub(crate) fn placed_slot(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
-    if class_of(this).is_some() {
-        crate::store::changed_slot(this, change);
-    } else {
-        crate::store::made_slot(this, change);
+/// Whether `property` is a direct place property somebody in .NET listens to globally.
+#[inline]
+pub(crate) fn hears_global_place(property: &FerroProperty) -> bool {
+    let global = GLOBAL_PLACES.load(Ordering::Relaxed);
+    global != 0 && property.is_direct() && (place_bit(property) & global) != 0
+}
+
+/// Whether [`placed_slot`] or a global place listener has something to tell of a change of `property` on an object: what is not heard is not raised, and does not come there.
+pub(crate) fn hears_place(object: &FerroObject, property: &FerroProperty) -> bool {
+    if !property.is_direct() {
+        return false;
     }
+    let Some(record) = record_of(object) else {
+        return false;
+    };
+    let hooks = record.hooks();
+    let global = GLOBAL_PLACES.load(Ordering::Relaxed);
+    if hooks & HOOK_PLACES == 0 && global == 0 {
+        return false;
+    }
+    let bit = place_bit(property);
+    bit != 0 && (hooks & HOOK_PLACES != 0 || (bit & global) != 0)
+}
+
+/// Tells .NET a change of a direct place property (`Parent`, `TemplatedParent`, `VisualParent`, `ContentPresenter.Child`).
+pub(crate) fn tell_place(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let property = change.property();
     if !property.is_direct() {
         return;
@@ -943,6 +988,18 @@ pub(crate) fn placed_slot(this: &FerroObject, change: &FerroPropertyChangedEvent
     let (old, new) = if is_top(this) { (known(old), known(new)) } else { (old, new) };
     if old != new {
         tell(this, PLACED + what, [old, new, std::ptr::null()]);
+    }
+}
+
+/// The slot of the changes for an object somebody hears about its place: its parents are properties, too.
+pub(crate) fn placed_slot(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
+    if class_of(this).is_some() {
+        crate::store::changed_slot(this, change);
+    } else {
+        crate::store::made_slot(this, change);
+    }
+    if !hears_global_place(change.property()) {
+        tell_place(this, change);
     }
 }
 

@@ -1000,3 +1000,25 @@ pub(crate) fn what_was_written_is_taken_by_the_call_that_looks() {
     child.release();
     panel.release();
 }
+
+/// Hearing one global place property tells only that property on elements without `HOOK_PLACES`, not the other place properties.
+pub(crate) fn a_global_place_listener_hears_only_its_property() {
+    start();
+    let prev = GLOBAL_PLACES.swap(0, Ordering::SeqCst);
+    let (panel, child, host) = (make(class("StackPanel", 0)), make(class("Border", 0)), make(class("Border", 0)));
+    ferro_avalonia_hear_place(2); // TemplatedParent only
+    TOLD.with(|told| told.borrow_mut().clear());
+    assert_eq!(change(panel.at(), PANEL_CHILDREN, 0, &[], &[child.at()]), FERRO_OK);
+    // Parent / VisualParent must NOT be told when only TemplatedParent is globally heard.
+    assert!(TOLD.with(|told| told.borrow().is_empty()), "unexpected place notification for Parent/VisualParent");
+    // TemplatedParent MUST be told even without HOOK_PLACES.
+    let styled: Ref<StyledElement> = child.object.cast().unwrap();
+    styled.set_templated_parent(Some(host.object.clone()));
+    assert!(TOLD.with(|told| told.borrow().iter().any(|&(of, what, [_, new, _])| of == child.data && what == PLACED + TEMPLATED_PARENT && new == host.data)));
+    styled.set_templated_parent(None);
+    assert_eq!(change(panel.at(), PANEL_CHILDREN, 0, &[child.at()], &[]), FERRO_OK);
+    GLOBAL_PLACES.store(prev, Ordering::SeqCst);
+    child.release();
+    host.release();
+    panel.release();
+}

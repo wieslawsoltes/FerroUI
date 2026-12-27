@@ -254,7 +254,7 @@ namespace Avalonia
         {
             if (_isHeard) return;
             _isHeard = true;
-            HeardOfAll |= Name switch { "Bounds" => FerroHooks.Bounds, "Parent" or "TemplatedParent" or "VisualParent" => FerroHooks.Places, _ => 0 };
+            if (Name == "Bounds") FerroClasses.HearAll(HeardOfAll |= FerroHooks.Bounds); else if ((Name switch { "Parent" => 1u, "TemplatedParent" => 2u, "VisualParent" => 4u, _ => 0u }) is not 0 and var place && FerroNative.IsAvailable) FerroImports.HearPlace(place);
             Interlocked.MemoryBarrier();
             var answers = _answers != null ? _answers : _place.Slot.Answers;
             if (answers != null) FerroImports.Heard(answers);

@@ -1,6 +1,6 @@
 {
   "total": {
-    "lines": 7923,
+    "lines": 7921,
     "imports": 0,
     "unsafe": 79
   },
@@ -51,7 +51,7 @@
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1319,
+      "lines": 1317,
       "imports": 0,
       "unsafe": 17
     }

@@ -29,11 +29,11 @@ namespace Avalonia
         private void Begin()
         {
             if (FerroHandle == 0) return;
+            if (NativeRecord != 0 && ((FerroRecord*)NativeRecord)->IsKnown && (((FerroRecord*)NativeRecord)->Hooks is var have) && (have & (uint)(FerroHooks.Defaults | FerroHooks.Children)) == 0 && ((uint)AvaloniaProperty.HeardOfAll & ~have) == 0) return;
             var hooks = IsMadeKnown ? (FerroHooks)((FerroRecord*)NativeRecord)->Hooks : _isOfFerro && FerroObjects.TakenHooks is >= 0 and var known ? (FerroHooks)known : FerroClasses.HooksOf(this) ?? Introduce(GetType());
             if (_isOfFerro && FerroObjects.TakenHooks < 0) FerroObjects.NoteTakenHooks(hooks);
             if ((hooks & FerroHooks.Defaults) != 0) AvaloniaProperty.SendDefaults(this, GetType());
-            var all = AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks);
-            if (Lacks(all, _isOfFerro ? FerroObjects.s_takenRecord : null)) Attach(all);
+            if (Lacks(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks), _isOfFerro ? FerroObjects.s_takenRecord : null)) Attach(AvaloniaProperty.HeardOfAll | (IsMadeKnown ? 0 : _isOfFerro ? hooks & (FerroHooks.Signals | FerroHooks.Trees | FerroHooks.Places) : hooks));
             if ((hooks & FerroHooks.Children) != 0) HearChildren();
         }
 

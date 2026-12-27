@@ -3765,6 +3765,11 @@ public static unsafe partial class FerroImports
         fixed (byte* __name = &MemoryMarshal.GetReference(name)) return Part(control, __name, name.Length);
     }
 
+    /// <summary>Somebody in .NET hears the changes of a direct place property on every object from now on
+    /// (bit 0 <c>Parent</c>, bit 1 <c>TemplatedParent</c>, bit 2 <c>VisualParent</c>). Any thread.</summary>
+    [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_hear_place")]
+    public static partial void HearPlace(uint which);
+
     /// <summary>Where .NET reads how many elements wait for its collector, and behind it how many may until
     /// it asks for a collection: it writes the largest number there once it did.</summary>
     [LibraryImport(FerroNative.LibraryName, EntryPoint = "ferro_avalonia_left")]

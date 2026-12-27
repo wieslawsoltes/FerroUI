@@ -371,6 +371,7 @@ mod tests {
             a_child_of_another_parent_leaves_it_or_stays();
             an_element_never_comes_below_itself();
             what_was_written_is_taken_by_the_call_that_looks();
+            a_global_place_listener_hears_only_its_property();
             a_root_of_net_in_a_host_knows_nobody_above();
             the_owner_is_the_nearest_element_of_net_around();
             a_list_that_follows_is_the_one_of_ferroui();
