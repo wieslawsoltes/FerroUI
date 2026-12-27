@@ -1231,7 +1231,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for Highest {
 #[test]
 fn a_change_is_told_to_the_classes_that_react_as_to_all_of_them() {
     let run = |hooks: Option<&'static Hooks>| {
-        HOOKS.with(|slot| slot.set(hooks));
+        tls().hooks.set(hooks);
         let element = instantiate(Highest { base: Passing { base: Lowest { base: Layoutable::construct() } } });
         let child = instantiate(Lowest { base: Layoutable::construct() });
         let as_object: &FerroObject = (**element).upcast();
@@ -1251,7 +1251,7 @@ fn a_change_is_told_to_the_classes_that_react_as_to_all_of_them() {
             element.clear_value(Layoutable::min_width_property());
         }
         drop((listener, hears.pop()));
-        HOOKS.with(|slot| slot.set(None));
+        tls().hooks.set(None);
         LAYERS_TOLD.with(RefCell::take)
     };
     static HOOKED: Hooks = Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| false, hearer: |_| Some((1, Marks { low: 0, high: 0 })), hears_on: |_, _| Hears::No, hears_inherited: |_, _| false, asks_inherited: |_, _| false, assets: |_, _| None, keys: |_, _| {} };

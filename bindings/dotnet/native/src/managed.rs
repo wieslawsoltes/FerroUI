@@ -365,7 +365,7 @@ fn data_context_end_slot(this: &StyledElement) {
 
 fn tell_data_context(this: &StyledElement, what: i32) {
     // The data context of FerroUI gets the same value, in an update of its own.
-    let property = crate::slots::DATA_CONTEXT_OF_NET.with(Cell::get);
+    let property = crate::store::tls().data_context_of_net.get();
     if property.is_some_and(|property| ferroui_base::language_binding::is_updating_data_context(this, property)) {
         tell(this.upcast(), what, [std::ptr::null(); 3]);
     }

@@ -614,6 +614,10 @@ impl<T: Clone> FerroList<T> {
             // Upstream `_inner.Clear()`: the storage is cleared in place and keeps its capacity. While a
             // snapshot is alive the storage is left to it (upstream `OnMutating` of the list that can be
             // enumerated while it changes).
+            enum Old<T> {
+                Owned(Vec<T>),
+                Shared(Rc<Vec<T>>),
+            }
             let old = {
                 // Before they go: what goes with the last of them may look.
                 self.show_changed(&[]);
@@ -622,12 +626,16 @@ impl<T: Clone> FerroList<T> {
                     Some(inner) => {
                         let old = if removed { inner.clone() } else { Vec::new() };
                         inner.clear();
-                        Rc::new(old)
+                        Old::Owned(old)
                     }
-                    None => std::mem::replace(&mut *items, Rc::new(Vec::new())),
+                    None => Old::Shared(std::mem::replace(&mut *items, Rc::new(Vec::new()))),
                 }
             };
             if subscribed {
+                let old_slice: &[T] = match &old {
+                    Old::Owned(v) => v,
+                    Old::Shared(r) => r,
+                };
                 match self.0.reset_behavior.get() {
                     ResetBehavior::Reset => self.notify(NotifyCollectionChangedEventArgs {
                         action: NotifyCollectionChangedAction::Reset,
@@ -639,7 +647,7 @@ impl<T: Clone> FerroList<T> {
                     ResetBehavior::Remove => self.notify(NotifyCollectionChangedEventArgs {
                         action: NotifyCollectionChangedAction::Remove,
                         new_items: &[],
-                        old_items: &old,
+                        old_items: old_slice,
                         new_starting_index: -1,
                         old_starting_index: 0,
                     }),
@@ -760,7 +768,15 @@ pub(super) fn raise_collection_changed<T>(
     untyped: &Event<CollectionChange>,
     e: &NotifyCollectionChangedEventArgs<'_, T>,
 ) {
-    if typed.is_empty() && !untyped.has_handlers() {
+    let has_untyped = untyped.has_handlers();
+    if typed.is_empty() && !has_untyped {
+        return;
+    }
+    if !has_untyped {
+        let typed = typed.snapshot();
+        for (_, handler) in typed.iter() {
+            handler(e);
+        }
         return;
     }
     let typed = typed.snapshot();

@@ -130,6 +130,27 @@ impl ManagedObject {
         }
     }
 
+    /// A copyable equality key for comparing two objects without cloning or dropping [`ManagedObject`].
+    #[inline]
+    pub(crate) fn identity_key(&self) -> (Form, u64, bool) {
+        match self.place() {
+            Some(place) => {
+                let beside = place.beside.get();
+                let is_marked = beside & IS_EQUAL != 0;
+                let form = place.form.get();
+                let serial = if is_marked { beside & !IS_EQUAL } else { form.serial };
+                (form, serial, is_marked)
+            }
+            None => (Form::default(), 0, false),
+        }
+    }
+
+    /// Whether two keys from [`identity_key`](Self::identity_key) represent equal [`ManagedObject`]s.
+    #[inline]
+    pub(crate) fn same_key(a: (Form, u64, bool), b: (Form, u64, bool)) -> bool {
+        a.0 == b.0 || (a.2 || b.2) && a.1 == b.1
+    }
+
     /// The serial that equal objects have in common, 0 for none.
     fn serial(&self) -> u64 {
         self.place().map_or(0, Place::serial)

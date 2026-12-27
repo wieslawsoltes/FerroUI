@@ -203,19 +203,67 @@ struct ValueStoreRareExt {
     below: OptionCell<Rc<inherited_record::InheritedRecord>>,
     /// Moves when a frame is added or removed.
     frames_changed: Cell<u32>,
-    /// A frame has an entry that gives its property a value and that nobody asked for it (`note_unasked`).
-    has_unasked: Cell<bool>,
-    /// Somebody ended an expression that a setter of a style gave the element (`note_ended`).
-    has_ended: Cell<bool>,
-    /// A value was set over the one of a style or a frame (`is_set_over`).
+    /// Moves when an inherited value is added to or removed from this store (`InheritedRecord::holds`).
     #[cfg(feature = "language-binding")]
-    has_set_over: Cell<bool>,
+    inherited_generation: Cell<u16>,
+    /// Bit flags: bit 0 `has_unasked`, bit 1 `has_ended`, bit 2 `has_set_over`.
+    rare_flags: Cell<u8>,
     /// What the element keeps beside its state, when its styles need it.
     style_extra: RefCell<Option<style_part::StyleExtra>>,
     /// The state of an element that has this part; without it the store has the state itself.
     style: OptionCell<crate::styling::engine::StateRef>,
     /// What a template gives an element that has this part; without it the store has that itself.
     template: OptionCell<template_part::PartBox>,
+}
+
+const RARE_FLAG_UNASKED: u8 = 1 << 0;
+const RARE_FLAG_ENDED: u8 = 1 << 1;
+#[cfg(feature = "language-binding")]
+const RARE_FLAG_SET_OVER: u8 = 1 << 2;
+
+impl ValueStoreRareExt {
+    #[inline(always)]
+    fn rare_flag(&self, bit: u8) -> bool {
+        (self.rare_flags.get() & bit) != 0
+    }
+
+    #[inline(always)]
+    fn set_rare_flag(&self, bit: u8, value: bool) {
+        let f = self.rare_flags.get();
+        self.rare_flags.set(if value { f | bit } else { f & !bit });
+    }
+
+    #[inline(always)]
+    pub(super) fn has_unasked(&self) -> bool {
+        self.rare_flag(RARE_FLAG_UNASKED)
+    }
+
+    #[inline(always)]
+    pub(super) fn set_has_unasked(&self, value: bool) {
+        self.set_rare_flag(RARE_FLAG_UNASKED, value);
+    }
+
+    #[inline(always)]
+    pub(super) fn has_ended(&self) -> bool {
+        self.rare_flag(RARE_FLAG_ENDED)
+    }
+
+    #[inline(always)]
+    pub(super) fn set_has_ended(&self, value: bool) {
+        self.set_rare_flag(RARE_FLAG_ENDED, value);
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[inline(always)]
+    pub(super) fn has_set_over(&self) -> bool {
+        self.rare_flag(RARE_FLAG_SET_OVER)
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[inline(always)]
+    pub(super) fn set_has_set_over(&self, value: bool) {
+        self.set_rare_flag(RARE_FLAG_SET_OVER, value);
+    }
 }
 
 // Bit layout of `ValueStore::packed`:
@@ -1280,7 +1328,7 @@ impl ValueStore {
     fn note_unasked(&self, property: &FerroProperty, priority: BindingPriority) {
         let is_given = |value: EffectiveValueRef| value.priority() <= priority || value.base_priority() <= priority;
         if !self.get_rare_effective_value(property).is_some_and(is_given) {
-            self.rare().has_unasked.set(true);
+            self.rare().set_has_unasked(true);
         }
     }
 
@@ -2769,7 +2817,7 @@ impl ValueStore {
             && !value.changes_by_a_look()
             && !property.has_coercion()
             && !self.waits_to_be_told(property.id())
-            && !self.rare.get().is_some_and(|rare| rare.has_ended.get())
+            && !self.rare.get().is_some_and(|rare| rare.has_ended())
     }
 
     /// An animation of a property that has the value `existing` ended: `entry`, or the one of a binding that is in its frame no more.
@@ -3069,6 +3117,31 @@ impl ValueStore {
         self.get_rare_effective_value(property).is_some_and(|value| value.is_overriden_current_value())
     }
 
+    /// Whether the object itself holds a value for `property` (local/style/template/animation or overridden current value),
+    /// without walking the inheritance chain.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn has_own_value(&self, property: &FerroProperty) -> bool {
+        let id = property.id();
+        if (self.bloom_mask.get() & bloom_bit(id)) == 0 {
+            return false;
+        }
+        if self.find_inline_index(id).is_some() {
+            return true;
+        }
+        if let Some(value) = self.get_rare_effective_value(property) {
+            return value.priority() < BindingPriority::Inherited || value.is_overriden_current_value();
+        }
+        self.given_value(id).is_some_and(|(_, p)| p < BindingPriority::Inherited)
+    }
+
+    /// Generation bumped only when an inherited property is added to or removed from this store.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(super) fn inherited_generation(&self) -> u16 {
+        self.rare.get().map_or(0, |rare| rare.inherited_generation.get())
+    }
+
     /// The priority the property's effective value currently has.
     pub fn get_priority(&self, property: &'static FerroProperty) -> BindingPriority {
         match self.get_direct_priority(property) {
@@ -3188,6 +3261,10 @@ impl ValueStore {
 
     fn on_inherited_value_added(&self, owner: &FerroObject, property: &FerroProperty) {
         self.advance_value_generation();
+        #[cfg(feature = "language-binding")]
+        if let Some(rare) = self.rare.get() {
+            rare.inherited_generation.set(rare.inherited_generation.get().wrapping_add(1));
+        }
         property.add_holder();
         inheritance_generation::advance();
         #[cfg(feature = "language-binding")]
@@ -3201,6 +3278,10 @@ impl ValueStore {
 
     fn on_inherited_value_removed(&self, owner: &FerroObject, property: &FerroProperty) {
         self.advance_value_generation();
+        #[cfg(feature = "language-binding")]
+        if let Some(rare) = self.rare.get() {
+            rare.inherited_generation.set(rare.inherited_generation.get().wrapping_add(1));
+        }
         property.remove_holder();
         inheritance_generation::advance();
         #[cfg(feature = "language-binding")]

@@ -79,11 +79,6 @@ pub(crate) const OPENED: i32 = 12;
 /// There is an element, and .NET has no object for it.
 const UNKNOWN: isize = 1;
 
-ferroui_base::ferro_thread_local! {
-    /// Whether an element that is no window is a root of its own.
-    static HAS_ROOTS: Cell<bool> = const { Cell::new(false) };
-}
-
 /// Where .NET reads how many elements wait for its collector, and behind it how many may until it asks for a collection: it writes the largest
 /// number there once it did.
 #[no_mangle]
@@ -107,7 +102,7 @@ pub(crate) fn is_of_net(object: &FerroObject) -> bool {
 
 /// An element of .NET is the root of the tree below it.
 pub(crate) fn make_root(object: &FerroObject) {
-    HAS_ROOTS.with(|roots| roots.set(true));
+    crate::store::tls().has_roots.set(true);
     if let Some(element) = object.downcast_ref::<StyledElement>() {
         element.become_logical_root();
     }
@@ -115,7 +110,7 @@ pub(crate) fn make_root(object: &FerroObject) {
 
 /// The root of the visual tree of an element: one of .NET in a window of FerroUI is the root of what is in it.
 pub(crate) fn visual_root(visual: &Visual) -> Option<Ref<Visual>> {
-    if HAS_ROOTS.with(Cell::get) {
+    if crate::store::tls().has_roots.get() {
         let mut at = Some(visual.to_ref());
         while let Some(visual) = at {
             if is_root((*visual).upcast()) {
@@ -900,7 +895,8 @@ fn detached_visual_slot(this: &Visual, e: &VisualTreeAttachmentEventArgs) {
 
 /// Whether [`placed_slot`] has something to tell of a change of `property` on an object: what is not heard is not raised, and does not come there.
 pub(crate) fn hears_place(object: &FerroObject, property: &FerroProperty) -> bool {
-    record_of(object).is_some_and(|record| record.hooks() & HOOK_PLACES != 0)
+    property.is_direct()
+        && record_of(object).is_some_and(|record| record.hooks() & HOOK_PLACES != 0)
         && [
             StyledElement::parent_property().as_property(),
             StyledElement::templated_parent_property().as_property(),
@@ -917,12 +913,15 @@ pub(crate) fn placed_slot(this: &FerroObject, change: &FerroPropertyChangedEvent
     } else {
         crate::store::made_slot(this, change);
     }
+    let property = change.property();
+    if !property.is_direct() {
+        return;
+    }
     fn parents<T: ObjectType + Upcast<FerroObject>>(change: &FerroPropertyChangedEventArgs<'_>) -> (*const FerroObject, *const FerroObject) {
         let old = change.old_value().and_then(|old| old.downcast_ref::<Option<Ref<T>>>());
         let new = change.new_value().downcast_ref::<Option<Ref<T>>>();
         (address(old.and_then(Option::as_ref)), address(new.and_then(Option::as_ref)))
     }
-    let property = change.property();
     let (what, (old, new)) = if property == StyledElement::parent_property().as_property() {
         (PARENT, parents::<StyledElement>(change))
     } else if property == StyledElement::templated_parent_property().as_property() {

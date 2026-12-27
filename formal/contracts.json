@@ -61238,7 +61238,7 @@
     {
       "id": "dotnet.values.waits_after_the_last_listener",
       "file": "bindings/dotnet/native/src/store.rs",
-      "pattern": "told\\.filter\\(\\|_\\| !is_direct && if kind == ELEMENT \\{[^}]*\\} else \\{ ends_with_binding\\(this, change\\.property\\(\\), has_write\\) \\}\\)",
+      "pattern": "told\\.filter\\(\\|_\\| !is_direct && if kind == ELEMENT \\{[^}]*\\} else \\{ ends_with_binding\\(this, change\\.property\\(\\), no_after\\) \\}\\)",
       "law": "FerroLean.Bindings.DotNet.AnswerRecords.waiting_is_no_difference"
     },
     {
@@ -61646,7 +61646,7 @@
     {
       "id": "base.inherited_record.same_holders_with_the_same_values",
       "file": "src/FerroUI.Base/property_store/inherited_record.rs",
-      "pattern": "!known\\.points_at\\(&holder\\) \\|\\| store\\.value_generation\\(\\) != \\*generation[\\s\\S]*?if at\\.is_some\\(\\) \\{\\s*return false;\\s*\\}\\s*self\\.seen\\.set\\(now\\);",
+      "pattern": "!known\\.points_at\\(&holder\\) \\|\\| store\\.inherited_generation\\(\\) != \\*generation[\\s\\S]*?if at\\.is_some\\(\\) \\{\\s*return false;\\s*\\}\\s*self\\.seen\\.set\\(now\\);",
       "law": "FerroLean.Src.FerroUIBase.InheritedRecord.what_is_told_is_what_a_walk_finds"
     },
     {

@@ -71,7 +71,7 @@ LOOKED_AT = frozenset("""
     object_of ferroui_capi::call parent visual_parent templated_parent inheritance_parent interactive_parent styling_parent visual_root presenter
     items_panel_root items_control template_calendar Application::current Visual::visual_children_snapshot StyledElement::logical_children_snapshot
     children snapshot opened_popups navigation_stack modal_stack language_binding::known_inlines language_binding::known_items language_binding::known_items_of_menu Span::inlines TextBlock::text_property bounds
-    render_scaling Marks::of value_priority is_animating is_set value_is_overridden with_value ThemeVariant::actual_theme_variant_property
+    render_scaling Marks::of value_priority has_own_value is_animating is_set value_is_overridden with_value ThemeVariant::actual_theme_variant_property
     language_binding::put_member_over language_binding::put_over language_binding::take_away as_styled finds_the_same may_have_resources resource_answers_version selected_index anchor_index single_select ranges_enabled is_selected
     node binding::selected selection_mode IndexRange::get_at IndexRange::get_count IndexRange::from_index binding::model_of as_internal_selection_model commit_select
     commit_deselect base_on_items_added ItemsView::window MarkupType::registered_types ferroui_skia_capi::ferro_skia_api_table class_parts::with_list

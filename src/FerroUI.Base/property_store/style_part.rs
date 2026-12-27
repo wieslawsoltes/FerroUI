@@ -1885,7 +1885,7 @@ impl ValueStore {
 
     /// Whether a frame of the element gives a value that nobody asked for yet.
     fn has_unasked(&self) -> bool {
-        self.has_frames() && self.rare.get().is_some_and(|rare| rare.has_unasked.get())
+        self.has_frames() && self.rare.get().is_some_and(|rare| rare.has_unasked())
     }
 
     /// The properties for which a look at every property, as every change of the rules has one, asks a frame of the element that nobody asked before, each
@@ -1895,7 +1895,7 @@ impl ValueStore {
         let mut unasked = Unasked::new();
         let has_rules = |state: Option<&StyleState>| state.is_some_and(|state| !state.set().rules.is_empty());
         let Some(rare) = self.rare.get().filter(|_| has_rules(from) || has_rules(to)) else { return unasked };
-        rare.has_unasked.set(false);
+        rare.set_has_unasked(false);
         let (frames, values) = (rare.frames.borrow(), rare.effective_values.borrow());
         for frame in frames.iter().rev().filter(|frame| frame.is_active()) {
             let priority = frame.base().priority();
@@ -2828,7 +2828,7 @@ impl ValueStore {
         self.has_rare_values()
             && self.rare.get().is_some_and(|rare| {
                 let values = rare.effective_values.borrow();
-                rare.has_ended.get() || values.iter().any(|(_, value)| value.changes_by_a_look())
+                rare.has_ended() || values.iter().any(|(_, value)| value.changes_by_a_look())
             })
     }
 
@@ -2836,7 +2836,7 @@ impl ValueStore {
     /// asks it, and finds what it would give now: the element goes from state to state by looks.
     pub(crate) fn note_ended(&self) {
         if let Some(rare) = self.rare.get() {
-            rare.has_ended.set(true);
+            rare.set_has_ended(true);
         }
     }
 
@@ -2847,7 +2847,7 @@ impl ValueStore {
         let Some(rare) = self.rare.get() else { return false };
         let values = rare.effective_values.borrow();
         let frames = rare.frames.borrow();
-        rare.has_ended.get()
+        rare.has_ended()
             || values.iter().any(|(id, value)| {
                 value.changes_by_a_look()
                     && (edge.changes.iter().any(|change| change.property.id() == *id) || self.is_changed_by_a_look(value, &frames, to))
@@ -3172,7 +3172,7 @@ impl ValueStore {
         if over <= BindingPriority::LocalValue || over >= BindingPriority::Inherited {
             return;
         }
-        self.rare().has_set_over.set(true);
+        self.rare().set_has_set_over(true);
         if let Some(state) = self.rare.state().filter(|state| state.set().may_find(property.id())) {
             self.keep_found_alone(owner, state);
         }
@@ -3181,7 +3181,7 @@ impl ValueStore {
     /// Whether the element has a value that was set over the one of a style or a frame, for a property that a setter of `set` gives a resource.
     #[cfg(feature = "language-binding")]
     fn has_set_over(&self, set: &StyleSet) -> bool {
-        self.rare.get().filter(|rare| rare.has_set_over.get()).is_some_and(|rare| {
+        self.rare.get().filter(|rare| rare.has_set_over()).is_some_and(|rare| {
             rare.effective_values.borrow().iter().any(|(id, value)| value.is_overriden_current_value() && set.may_find(*id))
         })
     }
@@ -3351,7 +3351,7 @@ impl ValueStore {
     ) {
         crate::perf_count!(FullValueReevaluations);
         if self.has_unasked() {
-            self.rare().has_unasked.set(false);
+            self.rare().set_has_unasked(false);
         }
         let generation = self.change_of_frames();
         for (rank, giver) in self.givers(None, true).into_iter().rev() {

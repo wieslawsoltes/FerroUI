@@ -511,7 +511,7 @@ unsafe fn register_as<T: Shared + StyledValue>(name: &str, owner: Option<&'stati
 fn registered(property: &'static FerroProperty, known: &OnceCell<&'static FerroProperty>, owner: Option<&'static TypeInfo>, flags: u32) -> &'static FerroProperty {
     let _ = known.set(property);
     if flags & DATA_CONTEXT != 0 {
-        DATA_CONTEXT_OF_NET.with(|known| known.set(Some(property)));
+        crate::store::tls().data_context_of_net.set(Some(property));
     }
     if let Some(owner) = owner {
         ferroui_base::language_binding::register_property(owner, property);
@@ -983,11 +983,6 @@ impl SlotProperty {
     fn of(property: &'static FerroProperty, kind: u32) -> Self {
         Self { address: property, id: property.id(), kind, seen: seen(property), answers: Answers::new() }
     }
-}
-
-ferroui_base::ferro_thread_local! {
-    /// The data context of .NET, which is beside the one of FerroUI.
-    pub(crate) static DATA_CONTEXT_OF_NET: Cell<Option<&'static FerroProperty>> = const { Cell::new(None) };
 }
 
 const INHERITS: u32 = 1;

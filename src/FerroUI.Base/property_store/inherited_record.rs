@@ -29,7 +29,7 @@ pub(super) struct InheritedRecord {
     seen: Cell<u64>,
     /// The holders the values are of, the nearest first, and the generations of their values. Only they can say that nothing changed: many holders are
     /// made and moved elsewhere while the items of a list come.
-    holders: SmallVec<[(WeakRef<FerroObject>, u32); 4]>,
+    holders: SmallVec<[(WeakRef<FerroObject>, u16); 4]>,
     /// The nearest value of each property, in the order they are told. A value goes with its holder: the record keeps none.
     values: Vec<(&'static FerroProperty, Weak<dyn EffectiveValueDyn>)>,
     /// The properties in the presence words of the stores.
@@ -81,7 +81,7 @@ impl InheritedRecord {
         for (known, generation) in &self.holders {
             let Some(holder) = at else { return false };
             let store = holder.values();
-            if !known.points_at(&holder) || store.value_generation() != *generation {
+            if !known.points_at(&holder) || store.inherited_generation() != *generation {
                 return false;
             }
             at = store.parent_ancestor_of(&holder);
@@ -103,7 +103,7 @@ impl InheritedRecord {
                     values.push((property, Rc::downgrade(value)));
                 }
             });
-            holders.push((holder.downgrade(), store.value_generation()));
+            holders.push((holder.downgrade(), store.inherited_generation()));
         });
         if values.len() > MOST {
             return None;

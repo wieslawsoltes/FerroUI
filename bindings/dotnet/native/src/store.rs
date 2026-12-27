@@ -20,7 +20,7 @@ use crate::shown::{self, Sides};
 use crate::slots::{give, is_of_kind, is_plain, kind_beside, kind_of, move_direct, register_direct, take_into, Counterpart, ELEMENT, OBJECT, Room};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::{BindingExpressionBase, BindingPriority, BindingValue};
-use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, current_of, default_value, ends_with_binding, is_coerced, may_have_where_current, GivenThere, GivenValue, GivenValues, Hears, Marks};
+use ferroui_base::language_binding::{after_handlers, boxed_value, concerns_classes, current_of, default_value, ends_with_binding, has_own_value, is_coerced, may_have_where_current, GivenThere, GivenValue, GivenValues, Hears, Marks};
 use ferroui_base::media::{Geometry, IBrush, ITransform};
 use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroObjectExtensions, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, Visual, WeakRef};
@@ -117,14 +117,58 @@ impl Sources {
     }
 }
 
+/// Hot per-thread Copy/Cell state shared across `store`, `shown`, `heirs`, `slots`, and `managed_trees`,
+/// kept in one TLS block so macOS/Linux need one `_tlv_get_addr` lookup instead of a dozen.
+pub(crate) struct FastTls {
+    pub(crate) learned: Cell<u32>,
+    pub(crate) taking_one: Cell<(*const FerroObject, u32)>,
+    pub(crate) taking_several_len: Cell<usize>,
+    pub(crate) written: Cell<Written>,
+    pub(crate) writes: Cell<(u32, bool)>,
+    pub(crate) has_roots: Cell<bool>,
+    pub(crate) data_context_of_net: Cell<Option<&'static FerroProperty>>,
+    pub(crate) shown_has_notes: Cell<bool>,
+    pub(crate) shown_is_telling: Cell<bool>,
+    pub(crate) shown_kept_count: Cell<usize>,
+    pub(crate) shown_mark: Cell<Option<crate::shown::Mark>>,
+}
+
 ferroui_base::ferro_thread_local! {
+    static FAST_TLS: FastTls = const {
+        FastTls {
+            learned: Cell::new(0),
+            taking_one: Cell::new((std::ptr::null(), 0)),
+            taking_several_len: Cell::new(0),
+            written: Cell::new(Written {
+                object: std::ptr::null(),
+                property: 0,
+                hearing: Hearing::Told,
+                outcome: Outcome { has_changed: false, is_sent: false, is_new: false },
+                told: std::ptr::null_mut(),
+                above: std::ptr::null(),
+            }),
+            writes: Cell::new((0, false)),
+            has_roots: Cell::new(false),
+            data_context_of_net: Cell::new(None),
+            shown_has_notes: Cell::new(false),
+            shown_is_telling: Cell::new(false),
+            shown_kept_count: Cell::new(0),
+            shown_mark: Cell::new(None),
+        }
+    };
     static SOURCES: RefCell<Sources> = RefCell::new(Sources::default());
     /// What is known of the properties .NET has numbers for, by their IDs.
     static KNOWN: RefCell<Vec<Known>> = const { RefCell::new(Vec::new()) };
     /// The properties beside the direct ones of .NET, by the numbers of these.
     static DIRECT: RefCell<Vec<Option<&'static FerroProperty>>> = const { RefCell::new(Vec::new()) };
-    /// How often that changed.
-    static LEARNED: Cell<u32> = const { Cell::new(0) };
+    /// Those a control of FerroUI gives values that .NET has beside them already ([`both`]).
+    static TAKING_SEVERAL: RefCell<Vec<(*const FerroObject, u32)>> = const { RefCell::new(Vec::new()) };
+}
+
+#[inline(always)]
+pub(crate) fn tls() -> &'static FastTls {
+    // SAFETY: `FastTls` has no `Drop` glue, so it lives as long as its thread, and references to `Cell` stay on this thread.
+    FAST_TLS.with(|tls| unsafe { &*std::ptr::from_ref(tls) })
 }
 
 /// A property as .NET knows it: a change of a value looks here once.
@@ -176,7 +220,8 @@ fn know(id: usize, change: impl FnOnce(&mut Known)) {
         }
         change(&mut known[id]);
     });
-    LEARNED.with(|learned| learned.set(learned.get().wrapping_add(1)));
+    let learned = &tls().learned;
+    learned.set(learned.get().wrapping_add(1));
 }
 
 /// Names the property `own` FerroUI has beside one of .NET with the same meaning and values of another form. A style that has a value for
@@ -204,74 +249,74 @@ fn is_told(own: &FerroProperty) -> bool {
     matches!(kind_beside(own), 3 | 8 | 11) || changing.contains(&own.property_type())
 }
 
-ferroui_base::ferro_thread_local! {
-    static TAKING: Taking = const { Taking { one: Cell::new((std::ptr::null(), 0)), several: RefCell::new(Vec::new()) } };
-}
-
-/// The properties that get the values of those beside them now, by their objects and IDs: what every change asks for, in one place.
-struct Taking {
-    /// That of the write that runs ([`taking`]).
-    one: Cell<(*const FerroObject, u32)>,
-    /// Those a control of FerroUI gives values that .NET has beside them already ([`both`]).
-    several: RefCell<Vec<(*const FerroObject, u32)>>,
-}
-
 /// Runs a write that gives a property of an object the value the one beside it has: its change does not go back there. Every write that sends on what .NET has is
 /// made in this or in [`both`], and one of what the binding needs there itself in [`shown::kept_there`]: any other one is a value of FerroUI, of which .NET is told.
 pub(crate) fn taking<T>(this: &FerroObject, property: &FerroProperty, write: impl FnOnce() -> T) -> T {
-    let above = TAKING.with(|taking| taking.one.replace((std::ptr::from_ref(this), property.id())));
+    let one = &tls().taking_one;
+    let above = one.replace((std::ptr::from_ref(this), property.id()));
     let answer = write();
-    TAKING.with(|taking| taking.one.set(above));
+    one.set(above);
     answer
 }
 
 /// Runs what tells .NET of a change: what a handler writes then is no part of the write the change is of, also where it is of the same property.
 pub(crate) fn telling<T>(tell: impl FnOnce() -> T) -> T {
-    let above = TAKING.with(|taking| taking.one.replace((std::ptr::null(), 0)));
+    let one = &tls().taking_one;
+    let above = one.replace((std::ptr::null(), 0));
     let answer = tell();
-    TAKING.with(|taking| taking.one.set(above));
+    one.set(above);
     answer
 }
 
 /// Runs a write that gives several properties of an object values .NET has beside them already: none of their changes goes back there.
 pub(crate) fn both<'a>(this: &FerroObject, properties: impl Iterator<Item = &'a FerroProperty>, write: impl FnOnce()) {
-    let count = TAKING.with(|taking| {
-        let mut both = taking.several.borrow_mut();
+    let count = TAKING_SEVERAL.with(|several| {
+        let mut both = several.borrow_mut();
         let count = both.len();
         both.extend(properties.map(|property| (std::ptr::from_ref(this), property.id())));
+        tls().taking_several_len.set(both.len());
         count
     });
     write();
-    TAKING.with(|taking| taking.several.borrow_mut().truncate(count));
+    TAKING_SEVERAL.with(|several| {
+        let mut both = several.borrow_mut();
+        both.truncate(count);
+        tls().taking_several_len.set(both.len());
+    });
 }
 
 /// Whether a property of an object gets the value of the one beside it now.
+#[inline]
 pub(crate) fn is_taking(this: &FerroObject, property: &FerroProperty) -> bool {
     let is = (std::ptr::from_ref(this), property.id());
-    TAKING.with(|taking| taking.one.get() == is || taking.several.borrow().contains(&is))
+    let tls = tls();
+    tls.taking_one.get() == is || tls.taking_several_len.get() != 0 && TAKING_SEVERAL.with(|several| several.borrow().contains(&is))
 }
 
 /// Whether a write gives an object the value of this property and of no other one ([`taking`] without [`both`]): .NET knows the value, and nobody asks what becomes of it.
+#[inline]
 pub(crate) fn is_taking_one(this: &FerroObject, property: &FerroProperty) -> bool {
     let is = (std::ptr::from_ref(this), property.id());
-    TAKING.with(|taking| taking.one.get() == is && !taking.several.borrow().contains(&is))
+    let tls = tls();
+    tls.taking_one.get() == is && (tls.taking_several_len.get() == 0 || !TAKING_SEVERAL.with(|several| several.borrow().contains(&is)))
 }
 
 /// Whether that is by a write of several properties ([`both`]).
+#[inline]
 pub(crate) fn is_given_beside(this: &FerroObject, property: &FerroProperty) -> bool {
-    TAKING.with(|taking| taking.several.borrow().contains(&(std::ptr::from_ref(this), property.id())))
+    tls().taking_several_len.get() != 0 && TAKING_SEVERAL.with(|several| several.borrow().contains(&(std::ptr::from_ref(this), property.id())))
 }
 
 /// Whether a change is that of such a write. The next one of [`taking`], which a handler of this one makes, is none.
+#[inline]
 fn takes(this: &FerroObject, property: &FerroProperty) -> bool {
     let is = (std::ptr::from_ref(this), property.id());
-    TAKING.with(|taking| {
-        let is_one = taking.one.get() == is;
-        if is_one {
-            taking.one.set((std::ptr::null(), 0));
-        }
-        is_one || taking.several.borrow().contains(&is)
-    })
+    let tls = tls();
+    let is_one = tls.taking_one.get() == is;
+    if is_one {
+        tls.taking_one.set((std::ptr::null(), 0));
+    }
+    is_one || tls.taking_several_len.get() != 0 && TAKING_SEVERAL.with(|several| several.borrow().contains(&is))
 }
 
 /// The property of FerroUI beside one of .NET.
@@ -484,8 +529,9 @@ pub(crate) fn both_cleared(this: &FerroObject, property: &'static FerroProperty,
 }
 
 /// Whether an object has a value for a property itself: one somebody gave it, or a current one, which has no giver.
+#[inline]
 pub(crate) fn has_own(this: &FerroObject, property: &'static FerroProperty) -> bool {
-    this.value_priority(property) < BindingPriority::Inherited || this.value_is_overridden(property)
+    has_own_value(this, property)
 }
 
 /// Whether the value of a property of .NET is the one of the property of FerroUI beside it: a theme of FerroUI, or a class, gave that one a value .NET
@@ -592,11 +638,6 @@ fn keep(entry: Entry) -> i64 {
     SOURCES.with(|sources| sources.borrow_mut().add(entry))
 }
 
-ferroui_base::ferro_thread_local! {
-    /// The value .NET writes, in the innermost of its writes.
-    static WRITTEN: Cell<Written> = const { Cell::new(Written { object: std::ptr::null(), property: 0, hearing: Hearing::Told, outcome: Outcome { has_changed: false, is_sent: false, is_new: false }, told: std::ptr::null_mut(), above: std::ptr::null() }) };
-}
-
 /// What came of a write of .NET.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Outcome {
@@ -610,7 +651,7 @@ pub(crate) struct Outcome {
 
 /// A write of .NET.
 #[derive(Clone, Copy)]
-struct Written {
+pub(crate) struct Written {
     object: *const FerroObject,
     /// The ID of the property.
     property: u32,
@@ -648,17 +689,16 @@ pub(crate) fn written(object: &FerroObject, property: &FerroProperty, hearing: H
         // SAFETY: .NET gives room for `TOLD_NUMBERS`, which lives through the call.
         unsafe { *told = 0 };
     }
-    WRITTEN.with(|written| {
-        let above = written.get();
-        written.set(Written { object, property: property.id(), hearing, outcome: Outcome::default(), told, above: &above });
-        if !above.object.is_null() {
-            // What .NET writes below another write, as in a handler of the property beside, is a value after the one that waits there.
-            deliver_all(object, property);
-        }
-        let status = write();
-        let outcome = written.replace(above).outcome;
-        (status, outcome)
-    })
+    let written = &tls().written;
+    let above = written.get();
+    written.set(Written { object, property: property.id(), hearing, outcome: Outcome::default(), told, above: &above });
+    if !above.object.is_null() {
+        // What .NET writes below another write, as in a handler of the property beside, is a value after the one that waits there.
+        deliver_all(object, property);
+    }
+    let status = write();
+    let outcome = written.replace(above).outcome;
+    (status, outcome)
 }
 
 /// Runs the other half of a write of two properties, which gives the one of FerroUI its value while the change of the one of .NET waits in `told`: what a class of
@@ -668,10 +708,11 @@ pub(crate) fn second_half(object: &FerroObject, property: &FerroProperty, told: 
         // SAFETY: as in `written`. The property beside has the value when .NET hears of it.
         unsafe { *told |= GIVEN };
     }
-    let above = WRITTEN.with(Cell::get);
-    WRITTEN.with(|written| written.set(Written { object, property: property.id(), hearing: Hearing::Beside, outcome: Outcome::default(), told, above: &above }));
+    let written = &tls().written;
+    let above = written.get();
+    written.set(Written { object, property: property.id(), hearing: Hearing::Beside, outcome: Outcome::default(), told, above: &above });
     let status = write();
-    WRITTEN.with(|written| written.set(above));
+    written.set(above);
     answered(object, property, status, told)
 }
 
@@ -717,7 +758,7 @@ pub(crate) unsafe fn take_coerced(this: &FerroObject, own: &Counterpart, told: *
 /// Whether a write of .NET is under way.
 #[inline]
 pub(crate) fn is_writing() -> bool {
-    WRITTEN.with(|written| !written.get().object.is_null())
+    !tls().written.get().object.is_null()
 }
 
 /// Whether a change waits in the room of a write.
@@ -729,7 +770,7 @@ pub(crate) fn waits(told: *mut u64) -> bool {
 /// Whether a change of the write that is under way waits: until that is over .NET is told nothing else. That of an element whose object .NET only keeps
 /// ([`KEPT`]) waits while the element comes into the trees, of which .NET may be told.
 pub(crate) fn is_waiting() -> bool {
-    let written = WRITTEN.with(Cell::get);
+    let written = tls().written.get();
     // SAFETY: as in `written`.
     written.hearing != Hearing::Beside && waits(written.told) && unsafe { *written.told } & KEPT == 0
 }
@@ -807,7 +848,7 @@ pub(crate) fn deliver(this: &FerroObject, property: &FerroProperty, told: *mut u
 /// Tells .NET what waits of the changes of a property in the writes that are under way, from the innermost to the outermost: the next change of
 /// it comes after them. Only the change of an element that is kept waits while other writes run.
 pub(crate) fn deliver_all(this: &FerroObject, property: &FerroProperty) {
-    let mut written = WRITTEN.with(Cell::get);
+    let mut written = tls().written.get();
     loop {
         if std::ptr::eq(written.object, this) && written.property == property.id() {
             deliver(this, property, written.told);
@@ -829,24 +870,22 @@ fn is_only_kept(this: &FerroObject, property: &'static FerroProperty) -> bool {
 
 /// The write a change is that of, which hears of it so.
 fn note_written(this: &FerroObject, changed: &FerroProperty, is_effective: bool) -> Option<Written> {
-    WRITTEN.with(|written| {
-        let mut one = written.get();
-        let is = std::ptr::eq(one.object, this) && one.property == changed.id();
-        let noted = if is_effective { &mut one.outcome.has_changed } else { &mut one.outcome.is_new };
-        if is && !std::mem::replace(noted, true) {
-            written.set(one);
-        }
-        is.then_some(one)
-    })
+    let written = &tls().written;
+    let mut one = written.get();
+    let is = std::ptr::eq(one.object, this) && one.property == changed.id();
+    let noted = if is_effective { &mut one.outcome.has_changed } else { &mut one.outcome.is_new };
+    if is && !std::mem::replace(noted, true) {
+        written.set(one);
+    }
+    is.then_some(one)
 }
 
 /// .NET is told the change of the innermost write now, which gives the property beside its value too: .NET does it when it hears of the change, before anybody
 /// else does.
 fn note_sent() {
-    WRITTEN.with(|written| {
-        let one = written.get();
-        written.set(Written { outcome: Outcome { is_sent: true, ..one.outcome }, ..one });
-    });
+    let written = &tls().written;
+    let one = written.get();
+    written.set(Written { outcome: Outcome { is_sent: true, ..one.outcome }, ..one });
 }
 
 /// Whether .NET has to be told a change of the value of a property that nobody in FerroUI hears: FerroUI asks this instead of raising the
@@ -864,7 +903,7 @@ pub(crate) fn hears(this: &FerroObject, property: &'static FerroProperty) -> boo
         return true;
     }
     // The property beside has to follow, unless the write gives it the value.
-    let is_followed = number != 0 && own.is_some() && WRITTEN.with(Cell::get).is_told(this, property);
+    let is_followed = number != 0 && own.is_some() && tls().written.get().is_told(this, property);
     if !is_followed {
         note_written(this, property, true);
     }
@@ -884,11 +923,12 @@ const NO_CLASS: u32 = u32::MAX;
 /// What the answers of [`hears`] go by ([`ferroui_base::language_binding::Hooks::hearer`]): the class of .NET, and how often FerroUI learned of a
 /// property. None for an object .NET has not told the class of, and for the one it writes a value of: the write hears of the change.
 pub(crate) fn hearer(this: &FerroObject) -> Option<(u64, Marks)> {
-    if WRITTEN.with(|written| std::ptr::eq(written.get().object, this)) {
+    let tls = tls();
+    if std::ptr::eq(tls.written.get().object, this) {
         return None;
     }
     let (class, heard) = record_of(this).map_or((NO_CLASS, Marks::default()), |record| (record.class(), record.heard()));
-    (class != 0).then(|| (u64::from(LEARNED.with(Cell::get)) << 32 | u64::from(class), heard))
+    (class != 0).then(|| (u64::from(tls.learned.get()) << 32 | u64::from(class), heard))
 }
 
 /// [`hears`] for all objects of the class in the number [`hearer`] gave.
@@ -921,11 +961,6 @@ fn stands_for(value: &dyn AnyValue, own: Option<&dyn AnyValue>) -> bool {
     value.as_any().downcast_ref::<ManagedObject>().is_some_and(|object| own.is_none_or(|own| object.native().is_some_and(|native| own.value_eq(&*native))))
 }
 
-ferroui_base::ferro_thread_local! {
-    /// The writes of .NET that are under way, and whether code of .NET threw below the last of them.
-    static WRITES: Cell<(u32, bool)> = Cell::new((0, false));
-}
-
 /// What a write returns when a handler of .NET threw: .NET has the exception, and throws it to who wrote the value.
 pub const FERRO_AVALONIA_THROWN: FerroStatus = -100;
 
@@ -937,29 +972,27 @@ pub const FERRO_AVALONIA_OUT_OF_RANGE: FerroStatus = -102;
 
 /// A write of .NET, which returns [`FERRO_AVALONIA_THROWN`] when a handler below it throws.
 pub(crate) fn call(write: impl FnOnce()) -> FerroStatus {
-    WRITES.with(|writes| {
-        let above = writes.get();
-        writes.set((above.0 + 1, false));
-        let status = ferroui_capi::call(write);
-        let (_, has_thrown) = writes.replace(above);
-        if has_thrown { FERRO_AVALONIA_THROWN } else { status }
-    })
+    let writes = &tls().writes;
+    let above = writes.get();
+    writes.set((above.0 + 1, false));
+    let status = ferroui_capi::call(write);
+    let (_, has_thrown) = writes.replace(above);
+    if has_thrown { FERRO_AVALONIA_THROWN } else { status }
 }
 
 /// Whether code of .NET threw below the call that is under way, which goes no further then.
 #[cfg(feature = "opengl")]
 pub(crate) fn has_thrown() -> bool {
-    WRITES.with(|writes| writes.get().1)
+    tls().writes.get().1
 }
 
 /// Code of .NET that FerroUI called threw: whether a write of .NET is under way, which returns that. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_avalonia_thrown() -> bool {
-    WRITES.with(|writes| {
-        let (depth, _) = writes.get();
-        writes.set((depth, depth > 0));
-        depth > 0
-    })
+    let writes = &tls().writes;
+    let (depth, _) = writes.get();
+    writes.set((depth, depth > 0));
+    depth > 0
 }
 
 /// Says on the standard error what became of code of .NET that FerroUI called while no call of .NET was under way and .NET had no dispatcher yet to throw it.
@@ -1454,7 +1487,8 @@ pub(crate) fn tell(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_
     let is_weaker = !is_given && change.is_effective_value_change() && own.is_some_and(|own| this.value_priority(own) > change.priority());
     let mut flags = i32::from(change.is_effective_value_change()) | i32::from(had) << 1 | i32::from(is_given) * GIVEN as i32 | i32::from(is_direct && has_new) * NEW | if is_weaker { WEAKER } else { 0 };
     // An element that was the value may be gone when the write is over. The new one is there: who writes it has it.
-    let told = told.filter(|_| !is_direct && if kind == ELEMENT { numbers[1] == 0 && is_only_kept(this, change.property()) } else { ends_with_binding(this, change.property(), has_write) });
+    let no_after = has_write || crate::heirs::is_quiet_data_leaf(this, change.property());
+    let told = told.filter(|_| !is_direct && if kind == ELEMENT { numbers[1] == 0 && is_only_kept(this, change.property()) } else { ends_with_binding(this, change.property(), no_after) });
     match &mut sides {
         Some(sides) if is_shown => flags |= sides.write(this, &mut numbers[1..], told.is_some()),
         Some(_) => {

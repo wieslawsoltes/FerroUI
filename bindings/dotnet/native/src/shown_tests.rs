@@ -827,7 +827,7 @@ fn an_equal_data_context_is_no_update(calls: &ManagedCallbacks) {
     ALL.take();
     all.iter().for_each(Element::release);
     both_at_once_are_one_after_the_other(&of);
-    crate::slots::DATA_CONTEXT_OF_NET.with(|known| known.set(None));
+    crate::store::tls().data_context_of_net.set(None);
 }
 
 /// What a data context of FerroUI is in the notes of a test.

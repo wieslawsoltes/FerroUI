@@ -1016,6 +1016,13 @@ impl Walk<'_> {
     }
 }
 
+/// Whether `this` is a leaf for `DataContext` whose `on_data_context_end_update` does nothing, so a write may buffer its
+/// change in `told` instead of invoking a reverse P/Invoke while `notifying` is still active.
+#[inline]
+pub(crate) fn is_quiet_data_leaf(this: &FerroObject, property: &FerroProperty) -> bool {
+    is_data_context(property) && !has_inheritance_children(this) && !has_updates(this)
+}
+
 /// Whether a class does something when the update of the data context of its object begins or ends: one of .NET, and those of FerroUI with a selection or a range.
 fn has_updates(object: &FerroObject) -> bool {
     record_of(object).is_some_and(|record| record.hooks() & HOOK_DATA_CONTEXT != 0) || waits_for_end(object)
@@ -1026,8 +1033,9 @@ fn waits_for_end(object: &FerroObject) -> bool {
     object.downcast_ref::<SelectingItemsControl>().is_some() || object.downcast_ref::<RangeBase>().is_some()
 }
 
+#[inline]
 fn is_data_context(net: &FerroProperty) -> bool {
-    crate::slots::DATA_CONTEXT_OF_NET.with(Cell::get).is_some_and(|property| property.id() == net.id())
+    crate::store::tls().data_context_of_net.get().is_some_and(|property| property.id() == net.id())
 }
 
 fn versions() -> (u64, u64) {
