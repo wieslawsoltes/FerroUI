@@ -723,7 +723,7 @@ mod leaving_tests {
     use super::{seeds, TestRoot, TestSource};
     use crate::layout::{ILayoutManager, Layoutable, LayoutableImpl, LayoutableImplExt};
     use crate::reactive::Subscription;
-    use crate::styling::{ControlTheme, Selectors, Setter, Style};
+    use crate::styling::{Selectors, Setter, Style};
     use crate::*;
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
@@ -1368,6 +1368,7 @@ mod leaving_tests {
     #[cfg(not(feature = "language-binding"))]
     #[test]
     fn what_inherits_from_an_element_that_leaves_twice_at_once_does_not_keep_its_styles() {
+        use crate::styling::ControlTheme;
         let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
         let min_width = |value: f64| [Setter::new(Layoutable::min_width_property(), value)];
         let changes: [fn(&Node); 3] = [|_| {}, |node| { node.classes().add("a"); }, |node| node.set_theme(Some(ControlTheme::for_type::<Node>()))];

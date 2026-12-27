@@ -640,43 +640,45 @@ fn a_theme_above_another_styling_parent_is_for_what_is_below_it_alone() {
 /// or the rule is in the list of every element with these facts.
 #[test]
 fn elements_a_rule_tells_apart_have_other_facts_or_a_list_that_is_not_empty() {
-    type Sets = fn(&Ref<TestPanel>, &Ref<Class1>);
-    let none: Sets = |_, _| ();
-    let name: Sets = |_, item| item.set_name(Some("one".into()));
-    let class: Sets = |_, item| item.classes().add("one");
-    let pseudo_class: Sets = |_, item| {
-        item.pseudo_classes().set(":one", true);
-    };
-    let value: Sets = |_, item| item.set_foo("one");
-    let class_above: Sets = |panel, _| panel.classes().add("one");
-    let name_above: Sets = |panel, _| panel.set_name(Some("one".into()));
-    let in_panel = |panel: Selector| panel.descendant().of_type::<Class1>();
-    let above = Selectors::of_type::<TestPanel>;
-    let rules: [(&str, Selector, Sets, bool); 9] = [
-        ("name", of().name("one"), name, true),
-        ("class", of().class("one"), class, false),
-        ("pseudo class", of().class(":one"), pseudo_class, false),
-        ("no class", of().not(Selectors::class(None, "one")), class, false),
-        ("value", of().property_equals(Class1::foo_property(), "one".to_string()), value, false),
-        ("place", of().nth_child(2, 1), none, false),
-        ("class above", in_panel(above().class("one")), class_above, false),
-        ("pseudo class above", in_panel(above().class(":one")), none, false),
-        ("name above", in_panel(above().name("one")), name_above, false),
-    ];
-    for (asked, rule, sets, is_fact) in rules {
-        use_new_engine(true);
-        let root = TestRoot::new();
-        root.styles().add(width(rule, 5.0));
-        let ((plain_panel, plain), (other_panel, other)) = (panel(1), panel(1));
-        sets(&other_panel, &other[0]);
-        set_child(&root, &other_panel);
-        set_child(&root, &plain_panel);
-        let (plain, other) = (super::facts(&plain[0]), super::facts(&other[0]));
-        assert_eq!(plain != other, is_fact, "{asked}: whether the facts differ");
-        let asks = super::Asks::of_lists(plain, 0, 0, &[super::list_number(&root.styles())]).expect("one host");
-        let list = super::last_found(&asks);
-        assert!(is_fact || list.is_some_and(|list| !list.items.is_empty()), "{asked}: the list of all elements with these facts has the rule");
-    }
+    crate::property_store::undisturbed(0, || {
+        type Sets = fn(&Ref<TestPanel>, &Ref<Class1>);
+        let none: Sets = |_, _| ();
+        let name: Sets = |_, item| item.set_name(Some("one".into()));
+        let class: Sets = |_, item| item.classes().add("one");
+        let pseudo_class: Sets = |_, item| {
+            item.pseudo_classes().set(":one", true);
+        };
+        let value: Sets = |_, item| item.set_foo("one");
+        let class_above: Sets = |panel, _| panel.classes().add("one");
+        let name_above: Sets = |panel, _| panel.set_name(Some("one".into()));
+        let in_panel = |panel: Selector| panel.descendant().of_type::<Class1>();
+        let above = Selectors::of_type::<TestPanel>;
+        let rules: [(&str, Selector, Sets, bool); 9] = [
+            ("name", of().name("one"), name, true),
+            ("class", of().class("one"), class, false),
+            ("pseudo class", of().class(":one"), pseudo_class, false),
+            ("no class", of().not(Selectors::class(None, "one")), class, false),
+            ("value", of().property_equals(Class1::foo_property(), "one".to_string()), value, false),
+            ("place", of().nth_child(2, 1), none, false),
+            ("class above", in_panel(above().class("one")), class_above, false),
+            ("pseudo class above", in_panel(above().class(":one")), none, false),
+            ("name above", in_panel(above().name("one")), name_above, false),
+        ];
+        for (asked, rule, sets, is_fact) in rules {
+            use_new_engine(true);
+            let root = TestRoot::new();
+            root.styles().add(width(rule, 5.0));
+            let ((plain_panel, plain), (other_panel, other)) = (panel(1), panel(1));
+            sets(&other_panel, &other[0]);
+            set_child(&root, &other_panel);
+            set_child(&root, &plain_panel);
+            let (plain, other) = (super::facts(&plain[0]), super::facts(&other[0]));
+            assert_eq!(plain != other, is_fact, "{asked}: whether the facts differ");
+            let asks = super::Asks::of_lists(plain, 0, 0, &[super::list_number(&root.styles())]).expect("one host");
+            let list = super::last_found(&asks);
+            assert!(is_fact || list.is_some_and(|list| !list.items.is_empty()), "{asked}: the list of all elements with these facts has the rule");
+        }
+    });
 }
 
 /// The lists of the hosts are looked up for the first element of a kind, not for each.

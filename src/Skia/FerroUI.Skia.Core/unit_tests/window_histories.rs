@@ -480,7 +480,7 @@ impl<'a> Window<'a> {
 
         let tiles = |part: &Ref<Part>, color: u32| {
             for at in 0..40u32 {
-                let tile = Part::filled(solid(color + at * 0x0004_0201), corner);
+                let tile = Part::filled(solid(color.wrapping_add(at * 0x0004_0201)), corner);
                 tile.set_bounds(Rect::new(4.0 + f64::from(at % 8) * 12.0, 20.0 + f64::from(at / 8) * 12.0, 10.0, 10.0));
                 part.add(&tile);
             }
