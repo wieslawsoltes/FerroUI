@@ -5,6 +5,7 @@
 //! matches an element. A value is in the form of its property (`slots.rs`); an object is kept by the setter of .NET
 //! (`managed_object.rs`), and what a template builds by the setter too.
 
+use crate::backend::cached_solid_brush;
 use crate::managed::{for_call, managed_of, template_numbered};
 use crate::managed_animations::StyleAnimation;
 use crate::managed_binding::{Followed, ManagedBinding, Reference};
@@ -17,6 +18,7 @@ use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::styling::{IStyleInstance, ITemplate, PropertyTest, Selector, Selectors, Setter, SetterBase, SetterInstance, SetterValue, StyleBase, StyleInstance};
 use ferroui_base::animation::IAnimation;
 use ferroui_base::controls::ResourceDictionary;
+use ferroui_base::media::IBrush;
 use ferroui_base::styling::{IStyle, Style, Styles};
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::{AnyValue, BoxedValue, FerroObject, FerroProperty, Ref, StyledElement, TypeInfo, Upcast};
@@ -59,7 +61,8 @@ pub struct KeptCalls {
 /// A setter: `what` is 0 for a value of the type of `kind` at `value`, 1 for a binding, 2 for a template, 3 for the setter itself when
 /// .NET keeps the property, and 5 for what the property follows without .NET, which
 /// [`crate::managed_binding::ferro_avalonia_follow`] made; the form of the object is there. `property` is null for 3. For an object
-/// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too, and 2 when it is that of a template.
+/// `fourth` is 1 when `third` is the handle of what it is for FerroUI, whose property beside this one gets it too, 2 when it is that of a template, and 3 when `third` is
+/// the color of a brush that does not change: .NET reads the brush of the application again where FerroUI gives that color back.
 #[repr(C)]
 pub struct SetterForm {
     pub property: *const FerroProperty,
@@ -161,9 +164,13 @@ pub unsafe extern "C" fn ferro_avalonia_style_setters(style: *const StyleBase, s
                 unsafe { add_following(style, property, given.value as *mut Reference) };
                 continue;
             }
-            if given.what == 0 && given.kind == 13 && given.fourth == 1 {
+            if given.what == 0 && given.kind == 13 && matches!(given.fourth, 1 | 3) {
                 if let Some(own) = own_beside(property) {
-                    let native = native_of(ferroui_base::type_names::value_type_of(own), given.third);
+                    let native = if given.fourth == 3 {
+                        own.as_styled::<Option<Rc<dyn IBrush>>>().map(|_| Rc::new(Some(cached_solid_brush(given.third as u32))) as BoxedValue)
+                    } else {
+                        native_of(ferroui_base::type_names::value_type_of(own), given.third)
+                    };
                     if let Some(native) = native {
                         // SAFETY: the form of an object lies there.
                         let form = unsafe { place.cast::<Form>().read() };

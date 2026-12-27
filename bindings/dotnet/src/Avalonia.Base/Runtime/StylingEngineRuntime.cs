@@ -82,8 +82,8 @@ namespace Avalonia.Styling
                 try { form->Kind = property.WriteGiven(style, Value, &form->Value); }
                 catch (ArgumentException e) { throw new InvalidCastException($"Setter value '{Value ?? "(null)"}' is not a valid value for property '{property}'.", e); }
                 // One object for both properties, where FerroUI has another one beside it.
-                bool isTemplate = property.Place.OwnKind == 9 && Value != null;
-                if (form->Kind == FerroSlots.Object && property.NeedsSync && (form->Third = isTemplate ? (ulong)FerroElementBridge.TemplateId(Value) : Media.NativeMedia.HandleOf(Value)) is var native && (native != 0 || Value is null)) form->Fourth = isTemplate ? 2UL : 1;
+                ulong what = property.Place.OwnKind == 9 && Value != null ? 2UL : Value is Media.ISolidColorBrush and not AvaloniaObject && property.PropertyType != typeof(object) ? 3UL : 1;
+                if (form->Kind == FerroSlots.Object && property.NeedsSync && (form->Third = what switch { 2 => (ulong)FerroElementBridge.TemplateId(Value), 3 => Media.NativeMedia.Known((Media.ISolidColorBrush)Value!), _ => Media.NativeMedia.HandleOf(Value) }) is var native && (native != 0 || what == 3 || Value is null)) form->Fourth = what;
             }
 
             void Put(object value) => *(FerroObjectForm*)&form->Value = style.KeepValue(value);

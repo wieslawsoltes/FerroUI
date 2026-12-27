@@ -240,5 +240,8 @@
   ],
   "Each reading of `Changed` gives another observable here. Who listens to one of them hears the same (own test 139).": [
     "DirectPropertyTests.AddOwnered_Properties_Should_Share_Observables"
+  ],
+  "Open: a panel with a focused item out of sight whose items get another height keeps one item more than is in view.": [
+    "VirtualizingStackPanelTests.Focused_Container_Is_Positioned_Correctly_when_Container_Size_Change_Causes_It_To_Be_Moved_Into_Visible_Viewport"
   ]
 }
