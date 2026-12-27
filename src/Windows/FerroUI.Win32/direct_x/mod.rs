@@ -18,6 +18,7 @@ mod dxgi_connection;
 mod dxgi_render_target;
 #[cfg(windows)]
 mod dxgi_swapchain_window;
+mod hdr_swapchain;
 mod i_direct3_d11_texture_platform_surface;
 
 #[allow(
@@ -47,4 +48,5 @@ pub use direct_x_unmanaged_methods::DirectXUnmanagedMethods;
 pub use directx::*;
 #[cfg(windows)]
 pub(crate) use dxgi_connection::DxgiConnection;
+pub use hdr_swapchain::*;
 pub use i_direct3_d11_texture_platform_surface::*;

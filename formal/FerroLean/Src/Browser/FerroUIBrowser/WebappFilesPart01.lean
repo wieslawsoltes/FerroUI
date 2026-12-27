@@ -98,6 +98,17 @@ theorem webapp_modules_ferroui_gamepad_tick_press_threshold_const_bound (x : Nat
     FerroLean.Core.Models.FileInvariants.clampNat 0 400 (FerroLean.Core.Models.FileInvariants.clampNat 0 400 x) = FerroLean.Core.Models.FileInvariants.clampNat 0 400 x :=
   ⟨FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega), FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
 
+/-- `src/Browser/FerroUI.Browser/webapp/modules/ferroui/gamepad.ts` (L168-L276): `pollAnalogSnapshots`
+    clamps deadzone percentage into `[0, 95]` and `triggerGamepadHaptics` clamps duration into `[0, 5000]` ms. -/
+theorem webapp_modules_ferroui_gamepad_analog_haptics_bounds (dz dur : Nat) :
+    FerroLean.Core.Models.FileInvariants.clampNat 0 95 dz ≤ 95 ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 5000 dur ≤ 5000 ∧
+    FerroLean.Core.Models.FileInvariants.clampNat 0 5000 (FerroLean.Core.Models.FileInvariants.clampNat 0 5000 dur) =
+      FerroLean.Core.Models.FileInvariants.clampNat 0 5000 dur :=
+  ⟨(FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)).2,
+   (FerroLean.Core.Models.FileInvariants.clamp_nat_bounds (by omega)).2,
+   FerroLean.Core.Models.FileInvariants.clamp_nat_idempotent (by omega)⟩
+
 /-- `src/Browser/FerroUI.Browser/webapp/modules/ferroui/input.ts` (L12-L30): input.ts (`RawInputModifiers`): 13 enum discriminants are pairwise distinct and clamping raw tags into [0, 2048] is bounded & idempotent. -/
 theorem webapp_modules_ferroui_input_raw_input_modifiers_discriminants_valid (raw : Nat) :
     FerroLean.Core.Models.FileInvariants.allDistinctNat [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048] = true ∧

@@ -70,11 +70,13 @@ private def fcbChunk2 : List CodebaseUnit := [
 private def fcbChunk3 : List CodebaseUnit := [
   ⟨"src/FerroUI.Accessibility.Contracts", .coreFramework, 1, "FerroLean.Src.FerroUIAccessibilityContracts.Root.accessibility_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.AnimatedVisuals", .coreFramework, 29, "FerroLean.Src.FerroUIAnimatedVisuals.Root.anim_visuals_clock_bounded"⟩,
+  ⟨"src/FerroUI.Audio", .mediaAndCamera, 4, "FerroLean.Src.FerroUIAudio.Root.audio_player_mode_and_seven_cues_sound"⟩,
+  ⟨"src/FerroUI.Audio.Windows", .mediaAndCamera, 3, "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_xaudio2_pool_and_latency_bounds"⟩,
   ⟨"src/FerroUI.Automation", .designerAndDevTools, 30, "FerroLean.Src.FerroUIAutomation.W3cWebDriverErrors.w3c_error_code_count_exact"⟩,
   ⟨"src/FerroUI.Base", .coreFramework, 1933, "FerroLean.Src.FerroUIBase.Threading.base_dispatcher_priority_monotone"⟩,
   ⟨"src/FerroUI.Build.Scan", .coreFramework, 56, "FerroLean.Src.FerroUIBuildScan.Root.build_scan_names_collide_refl_symm"⟩,
   ⟨"src/FerroUI.Build.Tasks", .coreFramework, 20, "FerroLean.Src.FerroUIBuildTasks.Root.build_tasks_deterministic_ids_distinct_mod_u32"⟩,
-  ⟨"src/FerroUI.CApi", .dataReactiveDi, 104, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
+  ⟨"src/FerroUI.CApi", .dataReactiveDi, 107, "FerroLean.Src.FerroUICApi.Root.capi_handle_nonzero_and_roundtrip"⟩,
   ⟨"src/FerroUI.CApi.App", .dataReactiveDi, 1, "FerroLean.Src.FerroUICApiApp.Root.capi_app_feature_gated_pay_for_use"⟩,
   ⟨"src/FerroUI.CApi.Base", .dataReactiveDi, 10, "FerroLean.Src.FerroUICApiBase.Root.capi_base_slice_token_bijection_and_double_release_rejected"⟩,
   ⟨"src/FerroUI.CApi.Controls", .dataReactiveDi, 7, "FerroLean.Src.FerroUICApiControls.Root.capi_controls_generated_enum_conversion_sound"⟩,
@@ -135,6 +137,13 @@ private def fcbChunk6 : List CodebaseUnit := [
   ⟨"src/FerroUI.Fonts.Web", .textAndEdit, 20, "FerroLean.Src.FerroUIFontsWeb.Root.fonts_web_stream_read_bounds_and_conservation"⟩,
   ⟨"src/FerroUI.Fonts.Web.Core", .textAndEdit, 38, "FerroLean.Src.FerroUIFontsWebCore.Root.checked_add_u32_no_wrap"⟩,
   ⟨"src/FerroUI.FreeDesktop", .platformOs, 79, "FerroLean.Src.FerroUIFreeDesktop.RootPart01.freedesktop_relative_to_preserves_size"⟩,
+  ⟨"src/FerroUI.Gaming.Bevy", .coreFramework, 3, "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_plugin_hdr_and_schedule_sound"⟩,
+  ⟨"src/FerroUI.Gaming.Console", .coreFramework, 3, "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_safe_area_and_xag_bounds"⟩,
+  ⟨"src/FerroUI.Gaming.Handheld", .coreFramework, 2, "FerroLean.Src.FerroUIGamingHandheld.Root.gaming_handheld_profile_and_idle_governor_sound"⟩,
+  ⟨"src/FerroUI.Gaming.Input", .coreFramework, 9, "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_slot_glyph_haptics_cursor_sound"⟩,
+  ⟨"src/FerroUI.Gaming.PartnerSpi", .coreFramework, 3, "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_conformance_gate_sound"⟩,
+  ⟨"src/FerroUI.Gaming.Steam", .coreFramework, 2, "FerroLean.Src.FerroUIGamingSteam.Root.gaming_steam_deck_glyphs_and_osk_bounds"⟩,
+  ⟨"src/FerroUI.Gaming.Xbox", .coreFramework, 3, "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_live_toast_and_progress_bounds"⟩,
   ⟨"src/FerroUI.Geometry", .coreFramework, 24, "FerroLean.Src.FerroUIGeometry.Root.aff_mat_mul_assoc"⟩,
   ⟨"src/FerroUI.Graphics.Contracts", .graphicsAndGpu, 1, "FerroLean.Src.FerroUIGraphicsContracts.Root.graphics_contracts_exports_contract"⟩,
   ⟨"src/FerroUI.HotPatch", .markupAndReload, 6, "FerroLean.Src.FerroUIHotPatch.Root.hotpatch_revision_monotone_and_latch_absorbing"⟩,
@@ -208,6 +217,7 @@ private def fcbChunk9 : List CodebaseUnit := [
   ⟨"src/FerroUI.System", .dataReactiveDi, 60, "FerroLean.Src.FerroUISystem.RootPart01.system_slot_order_map_conservation"⟩,
   ⟨"src/FerroUI.TextMate", .textAndEdit, 28, "FerroLean.Src.FerroUITextMate.Root.textmate_encoded_attrs_pack_unpack_bijection"⟩,
   ⟨"src/FerroUI.TextMate.Grammars", .textAndEdit, 2, "FerroLean.Src.FerroUITextMateGrammars.Root.textmate_grammars_full_catalog_dominates_demo"⟩,
+  ⟨"src/FerroUI.Themes.Console", .controlsAndThemes, 2, "FerroLean.Src.FerroUIThemesConsole.Root.themes_console_variants_and_typography_monotone"⟩,
   ⟨"src/FerroUI.Themes.Fluent", .controlsAndThemes, 28, "FerroLean.Src.FerroUIThemesFluent.RootPart01.themes_fluent_7shade_lightness_monotone"⟩
 ]
 
@@ -240,8 +250,8 @@ private def fcbChunk11 : List CodebaseUnit := [
   ⟨"src/Pretext/FerroUI.Pretext.Contracts", .textAndEdit, 4, "FerroLean.Src.Pretext.FerroUIPretextContracts.Root.pretext_contracts_default_family_nonempty"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Layout", .textAndEdit, 7, "FerroLean.Src.Pretext.FerroUIPretextLayout.Root.pretext_layout_carved_slots_meet_min_width"⟩,
   ⟨"src/Pretext/FerroUI.Pretext.Media", .textAndEdit, 5, "FerroLean.Src.Pretext.FerroUIPretextMedia.Root.pretext_media_bidi_parity_partition"⟩,
-  ⟨"src/ProGPU/FerroUI.ProGPU", .graphicsAndGpu, 55, "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"⟩,
-  ⟨"src/ProGPU/FerroUI.ProGPU.Rust", .graphicsAndGpu, 46, "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"⟩,
+  ⟨"src/ProGPU/FerroUI.ProGPU", .graphicsAndGpu, 56, "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_band_count_valid"⟩,
+  ⟨"src/ProGPU/FerroUI.ProGPU.Rust", .graphicsAndGpu, 47, "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_bitmap_row_copy_in_bounds"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate", .markupAndReload, 11, "FerroLean.Src.ProTranslate.FerroUIProTranslate.Root.protranslate_binding_not_found_returns_unset"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate.Build", .markupAndReload, 4, "FerroLean.Src.ProTranslate.FerroUIProTranslateBuild.Root.protranslate_build_arity_exceeds_last"⟩,
   ⟨"src/ProTranslate/FerroUI.ProTranslate.Core", .markupAndReload, 18, "FerroLean.Src.ProTranslate.FerroUIProTranslateCore.Root.protranslate_bcp47_parent_terminates"⟩,
@@ -264,7 +274,7 @@ private def fcbChunk12 : List CodebaseUnit := [
   ⟨"src/TreeDataGrid/FerroUI.TreeDataGrid.Core", .dockAndGrid, 50, "FerroLean.Src.TreeDataGrid.FerroUITreeDataGridCore.Root.tdg_index_path_inline_roundtrip"⟩,
   ⟨"src/Vello/FerroUI.Vello", .graphicsAndGpu, 129, "FerroLean.Src.Vello.FerroUIVello.Helpers.vello_premul_le_alpha"⟩,
   ⟨"src/Windows/FerroUI.Direct2D", .graphicsAndGpu, 25, "FerroLean.Src.Windows.FerroUIDirect2D.Root.direct2d_scene_fits_symmetric"⟩,
-  ⟨"src/Windows/FerroUI.Win32", .platformOs, 177, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
+  ⟨"src/Windows/FerroUI.Win32", .platformOs, 180, "FerroLean.Src.Windows.FerroUIWin32.Root.win32_fb_dims_positive"⟩,
   ⟨"src/Windows/FerroUI.WinUI", .platformOs, 38, "FerroLean.Src.Windows.FerroUIWinUI.Root.winui_surrogate_pair_in_astral_range"⟩,
   ⟨"src/iOS/FerroUI.iOS", .platformOs, 64, "FerroLean.Src.IOS.FerroUIIOS.Root.ios_screen_bounds_preserves_area"⟩,
   ⟨"src/tools/FerroUI.CApi.Generator", .designerAndDevTools, 14, "FerroLean.Src.Tools.FerroUICApiGenerator.Root.capi_gen_ids_20bit_pack_bijection"⟩,
@@ -452,8 +462,8 @@ private theorem fcb_prefix12_sorted : strictlySorted ((fcbChunk0 ++ fcbChunk1 ++
     rw [hhead] at hb; injection hb with h; exact h.symm
   subst ha_eq; subst hb_eq; decide
 
-/-- Exact count of ALL cataloged FerroUI codebase crates (204 crates across 10 domains). -/
-theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 204 := by
+/-- Exact count of ALL cataloged FerroUI codebase crates (214 crates across 10 domains). -/
+theorem ferroui_codebase_catalog_count : allFerroCodebaseUnits.length = 214 := by
   unfold allFerroCodebaseUnits
   simp only [List.length_append]
   decide

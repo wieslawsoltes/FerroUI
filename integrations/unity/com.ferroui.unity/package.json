@@ -1,0 +1,12 @@
+{
+  "name": "com.ferroui.unity",
+  "version": "0.7.0-preview.1",
+  "displayName": "FerroUI for Unity (ProGPU DX12 / Vulkan / Metal)",
+  "description": "Zero-copy FerroUI HUD and diegetic 3D UI integration for Unity URP/HDRP via IUnityGraphicsD3D12v7 / Vulkan / Metal and bindings/csharp (Issue #1731 E4.5).",
+  "unity": "2022.3",
+  "keywords": ["ui", "xaml", "hud", "progpu", "dx12", "hdr", "fsr4", "xbox", "ferroui"],
+  "author": {
+    "name": "FerroUI Contributors",
+    "url": "https://github.com/wieslawsoltes/FerroUI"
+  }
+}

@@ -57,6 +57,56 @@ impl ferroui_media_controls::TextureFrameImporter for NativeGlTextureImporter {
         Ok(ferroui_media_controls::ImportedTextureFrame { image, producer_ready })
     }
 }
+/// Zero-copy Media Foundation D3D11/D3D12 shared NT-handle video descriptor for ProGPU
+/// NV12 (8-bit SDR) and P010 (10-bit BT.2020 ST.2084 PQ HDR10) sampling (Issue #1731, Epic E6.3).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WindowsProGpuVideoSurfaceInfo {
+    /// Source stream identifier.
+    pub resource_id: u64,
+    /// Monotonic frame sequence number.
+    pub generation: u64,
+    /// Shared D3D11/D3D12 NT `HANDLE` opened directly via `ID3D12Device::OpenSharedHandle`.
+    pub shared_nt_handle: usize,
+    /// Frame pixel format (`Nv12`, `P010`, `Bgra8`, or `Rgba8`).
+    pub format: FrameFormat,
+    /// Color primaries & transfer function (`Srgb`, `Rec709*`, or `Bt2020Pq*`).
+    pub color: FrameColor,
+    /// Luma plane width in pixels.
+    pub width: u32,
+    /// Luma plane height in pixels.
+    pub height: u32,
+    /// Optional HDR10 mastering luminance metadata (`MaxCLL` / `MaxFALL` in nits).
+    pub mastering: HdrMasteringMetadata,
+}
+
+impl WindowsProGpuVideoSurfaceInfo {
+    /// Extracts a zero-copy ProGPU video surface descriptor from a leased Media Foundation
+    /// shared-handle frame without touching CPU memory.
+    pub fn from_frame_lease(frame: &FrameLease, mastering: HdrMasteringMetadata) -> Option<Self> {
+        let shared = frame.resource::<frame_producer::SharedHandleFrame>()?;
+        let m = frame.metadata();
+        Some(Self {
+            resource_id: m.identity.source,
+            generation: m.identity.sequence,
+            shared_nt_handle: shared.0.handle() as usize,
+            format: m.format,
+            color: m.color,
+            width: m.width,
+            height: m.height,
+            mastering,
+        })
+    }
+
+    /// Returns true if this frame carries 10-bit HDR10 BT.2020 PQ content.
+    pub const fn is_hdr10(&self) -> bool {
+        matches!(self.format, FrameFormat::P010)
+            || matches!(
+                self.color,
+                FrameColor::Bt2020PqLimited | FrameColor::Bt2020PqFull
+            )
+    }
+}
+
 pub use native::{
     EncodedRecording, NativeDevice, NativeFrame, NativeRecording, NativeSession, NativeState,
 };

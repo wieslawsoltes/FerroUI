@@ -37,7 +37,7 @@ type-tables = ["ferroui-base/full-reflection", "ferroui-desktop?/image-fetcher",
 # The areas of the ABI beyond the core (docs/c-abi.md, section 17; #2081): each a feature, all of
 # them on by default. A library built by use (`--no-default-features --features desktop`) names
 # the areas it needs, so that a C program that does not use an area links nothing of it.
-areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes", "assets", "host-frames", "compiled-markup", "images", "drawing", "input", "accessibility", "animations", "transitions", "composition-animations", "app-name", "native-menus"]
+areas = ["operations", "services", "collections", "theming", "system", "diagnostics", "values", "api-table", "lifetimes", "assets", "host-frames", "compiled-markup", "images", "drawing", "input", "engine-host", "accessibility", "animations", "transitions", "composition-animations", "app-name", "native-menus"]
 # `ferro_app_set_name`: the name of the application (section 5).
 app-name = []
 # The items of a native menu as children of a `NativeMenu` in `ferro_add_child` and `ferro_remove_child`
@@ -67,6 +67,9 @@ drawing = []
 # The data of input events for handlers and controls written in another language, routes and
 # the handled flag, pointer capture, focus moves and text input from an input method (section 34).
 input = []
+# Windowless split-thread game engine host API (#1731 Epics E4.1 & E4.2): external DX12/Vulkan/
+# Metal/wgpu/offscreen views, atomic frame tokens, and consumed-bitmask input injection.
+engine-host = ["input"]
 # The automation peers of controls written in another language: names, roles, patterns, change
 # notifications and announcements for screen readers (section 35).
 accessibility = []

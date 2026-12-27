@@ -5,6 +5,8 @@ import FerroLean.Src.Dock
 import FerroLean.Src.FerroUI
 import FerroLean.Src.FerroUIAccessibilityContracts
 import FerroLean.Src.FerroUIAnimatedVisuals
+import FerroLean.Src.FerroUIAudio
+import FerroLean.Src.FerroUIAudioWindows
 import FerroLean.Src.FerroUIAutomation
 import FerroLean.Src.FerroUIBase
 import FerroLean.Src.FerroUIBuildScan
@@ -63,6 +65,13 @@ import FerroLean.Src.FerroUIFontsWebCore
 import FerroLean.Src.FerroUIFreeDesktop
 import FerroLean.Src.FerroUIGeometry
 import FerroLean.Src.FerroUIGraphicsContracts
+import FerroLean.Src.FerroUIGamingBevy
+import FerroLean.Src.FerroUIGamingConsole
+import FerroLean.Src.FerroUIGamingHandheld
+import FerroLean.Src.FerroUIGamingInput
+import FerroLean.Src.FerroUIGamingPartnerSpi
+import FerroLean.Src.FerroUIGamingSteam
+import FerroLean.Src.FerroUIGamingXbox
 import FerroLean.Src.FerroUIHotPatch
 import FerroLean.Src.FerroUIHotReload
 import FerroLean.Src.FerroUIIdentMacros
@@ -125,6 +134,7 @@ import FerroLean.Src.FerroUISvg
 import FerroLean.Src.FerroUISystem
 import FerroLean.Src.FerroUITextMate
 import FerroLean.Src.FerroUITextMateGrammars
+import FerroLean.Src.FerroUIThemesConsole
 import FerroLean.Src.FerroUIThemesFluent
 import FerroLean.Src.FerroUIThemesMacOS
 import FerroLean.Src.FerroUIThemesMaterial

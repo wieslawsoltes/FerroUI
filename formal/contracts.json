@@ -66308,6 +66308,377 @@
       "file": "src/ProGPU/FerroUI.ProGPU/device.rs",
       "law": "FerroLean.Src.ProGPU.FerroUIProGPU.RootFilesPart01.device_pro_gpu_device_error_discriminants_valid",
       "pattern": "crate::targets::browser_sync_capabilities\\(\\);"
+    },
+    {
+      "id": "src.ferro_ui_base.media_scrgb_color_contract",
+      "file": "src/FerroUI.Base/media/color.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaPart03.scrgb_paper_white_clamp_and_p010_plane_bounds",
+      "pattern": "pub struct ScRgbColor[\\s\\S]*?scaled_for_paper_white",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_base.frames_p010_hdr10_contract",
+      "file": "src/FerroUI.Base/rendering/composition/frames/metadata.rs",
+      "law": "FerroLean.Src.FerroUIBase.MediaPart03.scrgb_paper_white_clamp_and_p010_plane_bounds",
+      "pattern": "P010,[\\s\\S]*?Bt2020PqLimited",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu.gaming_hdr_fsr_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/gaming.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_hdr_target_format_and_hudless_skip_sound",
+      "pattern": "pub struct HdrOptions[\\s\\S]*?should_skip_hudless_frame",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_progpu_rust.gaming_hdr_memory_budget_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/gaming.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_hdr_and_memory_budget_sound",
+      "pattern": "pub fn set_hdr_options[\\s\\S]*?pub fn trim_for_suspend",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_win32.direct_x_hdr_swapchain_negotiation_contract",
+      "file": "src/Windows/FerroUI.Win32/direct_x/hdr_swapchain.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.DirectX.dxgi_hdr_swapchain_negotiation_sound",
+      "pattern": "pub fn negotiate_hdr_swapchain[\\s\\S]*?DisplayHdrStateTracker",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media_windows.p010_hdr10_surface_contract",
+      "file": "src/FerroUI.Media.Windows/lib.rs",
+      "law": "FerroLean.Src.FerroUIMediaWindows.Root.media_windows_p010_hdr10_classification",
+      "pattern": "pub struct WindowsProGpuVideoSurfaceInfo[\\s\\S]*?pub const fn is_hdr10",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Input/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_lib_exports_complete",
+      "pattern": "pub mod action_map;[\\s\\S]*?pub mod state;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.state_slots_and_deadzones_contract",
+      "file": "src/FerroUI.Gaming.Input/state.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_slot_glyph_haptics_cursor_sound",
+      "pattern": "pub const MAX_PLAYER_SLOTS: u8 = 8;[\\s\\S]*?classify_glyph_family",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.haptics_timeout_and_spi_contract",
+      "file": "src/FerroUI.Gaming.Input/haptics.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_haptics_timeout_expiry",
+      "pattern": "pub struct HapticMotorCommand[\\s\\S]*?pub struct HapticTimeoutScheduler",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.action_map_rebinding_contract",
+      "file": "src/FerroUI.Gaming.Input/action_map.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_action_map_conflict_symmetric",
+      "pattern": "pub struct InputActionMap[\\s\\S]*?pub fn detect_conflicts",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.glyphs_tracker_and_control_contract",
+      "file": "src/FerroUI.Gaming.Input/glyphs.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_glyph_tracker_monotone",
+      "pattern": "pub struct ActiveInputDeviceTracker[\\s\\S]*?pub struct InputGlyphControl",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.focus_and_virtual_cursor_contract",
+      "file": "src/FerroUI.Gaming.Input/focus_and_cursor.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_virtual_cursor_and_pointer_lock",
+      "pattern": "pub struct VirtualGamepadCursor[\\s\\S]*?pub struct PointerLockController",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.drivers_mod_selector_contract",
+      "file": "src/FerroUI.Gaming.Input/drivers/mod.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_drivers_mod_exports_distinct",
+      "pattern": "pub fn create_default_platform_gamepad_backend",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.drivers_linux_evdev_contract",
+      "file": "src/FerroUI.Gaming.Input/drivers/linux_evdev.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_linux_evdev_rumble_bounds",
+      "pattern": "pub struct SdlControllerMapping[\\s\\S]*?pub struct LinuxEvdevGamepadBackend",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_input.drivers_apple_gc_contract",
+      "file": "src/FerroUI.Gaming.Input/drivers/apple_gc.rs",
+      "law": "FerroLean.Src.FerroUIGamingInput.Root.gaming_input_apple_gc_trigger_and_locality_bounds",
+      "pattern": "pub struct GcExtendedGamepadSnapshot[\\s\\S]*?pub struct AppleGcControllerBackend",
+      "dotall": true
+    },
+    {
+      "id": "src.windows.ferro_ui_win32.input_game_input_contract",
+      "file": "src/Windows/FerroUI.Win32/input/game_input.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.InputFiles.input_game_input_buttons_disjoint_and_rumble_clamped",
+      "pattern": "pub enum GameInputBackendKind[\\s\\S]*?pub mod game_input_buttons",
+      "dotall": true
+    },
+    {
+      "id": "src.windows.ferro_ui_win32.input_xbox_osk_contract",
+      "file": "src/Windows/FerroUI.Win32/input/xbox_osk.rs",
+      "law": "FerroLean.Src.Windows.FerroUIWin32.InputFiles.input_xbox_osk_scopes_distinct_and_constrained_closes",
+      "pattern": "pub enum XGameUiTextEntryInputScope[\\s\\S]*?pub struct XboxTextInputMethod",
+      "dotall": true
+    },
+    {
+      "id": "src.browser.ferro_ui_browser.gamepad_analog_haptics_contract",
+      "file": "src/Browser/FerroUI.Browser/webapp/modules/ferroui/gamepad.ts",
+      "law": "FerroLean.Src.Browser.FerroUIBrowser.WebappFilesPart01.webapp_modules_ferroui_gamepad_analog_haptics_bounds",
+      "pattern": "public pollAnalogSnapshots[\\s\\S]*?export function triggerGamepadHaptics",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi.engine_host_types_contract",
+      "file": "src/FerroUI.CApi/engine_host_types.rs",
+      "law": "FerroLean.Src.FerroUICApi.Root.capi_engine_host_types_backends_and_masks_disjoint",
+      "pattern": "pub const FERRO_ENGINE_BACKEND_DX12[\\s\\S]*?pub struct FerroEngineFrameToken",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi.engine_host_split_thread_contract",
+      "file": "src/FerroUI.CApi/engine_host.rs",
+      "law": "FerroLean.Src.FerroUICApi.Root.capi_engine_host_handle_and_offscreen_stride_safe",
+      "pattern": "pub unsafe extern \"C\" fn ferro_view_create_external_dx12[\\s\\S]*?pub extern \"C\" fn ferro_view_inject_ray3d",
+      "dotall": true
+    },
+    {
+      "id": "src.skia.ferro_ui_skia_ganesh.dma_buf_frames_p010_contract",
+      "file": "src/Skia/FerroUI.Skia.Ganesh/vulkan/dma_buf_frames.rs",
+      "law": "FerroLean.Src.Skia.FerroUISkiaGanesh.VulkanFiles.vulkan_dma_buf_frames_p010_rejected_fail_closed",
+      "pattern": "FrameFormat::P010 => false,",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_base.p010_bt2020_enum_contract",
+      "file": "src/FerroUI.CApi.Base/generated.rs",
+      "law": "FerroLean.Src.FerroUICApiBase.Root.capi_base_p010_and_bt2020_discriminants_valid",
+      "pattern": "FrameFormat::P010",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_platform.win32_game_input_contract",
+      "file": "src/FerroUI.CApi.Platform/generated/win32.rs",
+      "law": "FerroLean.Src.FerroUICApiPlatform.Root.capi_platform_win32_gameinput_and_media_p010_discriminants_valid",
+      "pattern": "GameInputBackendKind",
+      "dotall": true
+    },
+    {
+      "id": "bindings.lua.ffi_abi_version_and_engine_view_contract",
+      "file": "bindings/lua/full/ferroui.lua",
+      "law": "FerroLean.Bindings.CrossLanguageAbi.lua_binding_ffi_abi_version_and_engine_view_guard",
+      "pattern": "M\\.ABI_VERSION = 1[\\s\\S]*?M\\.EngineView = EngineView",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_bevy.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Bevy/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_lib_exports_complete",
+      "pattern": "pub mod plugin;[\\s\\S]*?pub mod surface;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_bevy.plugin_hdr_and_schedule_contract",
+      "file": "src/FerroUI.Gaming.Bevy/plugin.rs",
+      "law": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_plugin_hdr_and_schedule_sound",
+      "pattern": "paper_white_nits\\.clamp\\(80\\.0, 1000\\.0\\)[\\s\\S]*?pub enum FerroUiEcsSchedule",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_bevy.surface_input_and_uv_contract",
+      "file": "src/FerroUI.Gaming.Bevy/surface.rs",
+      "law": "FerroLean.Src.FerroUIGamingBevy.Root.gaming_bevy_surface_input_flags_and_uv_bounds",
+      "pattern": "pub struct InputConsumption[\\s\\S]*?pub struct FerroUiDiegeticSurface",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio.lib_exports_contract",
+      "file": "src/FerroUI.Audio/lib.rs",
+      "law": "FerroLean.Src.FerroUIAudio.Root.audio_lib_exports_complete",
+      "pattern": "pub mod backends;[\\s\\S]*?pub mod synth_bank;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio.player_mode_and_cues_contract",
+      "file": "src/FerroUI.Audio/player.rs",
+      "law": "FerroLean.Src.FerroUIAudio.Root.audio_player_mode_and_seven_cues_sound",
+      "pattern": "pub enum ElementSoundKind[\\s\\S]*?pub trait IAudioFeedbackSink",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio.synth_bank_sample_rate_contract",
+      "file": "src/FerroUI.Audio/synth_bank.rs",
+      "law": "FerroLean.Src.FerroUIAudio.Root.audio_synth_bank_sample_rate_clamped",
+      "pattern": "sample_rate_hz\\.clamp\\(8_000, 192_000\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio.backends_sinks_contract",
+      "file": "src/FerroUI.Audio/backends.rs",
+      "law": "FerroLean.Src.FerroUIAudio.Root.audio_backends_distinct_and_volume_bounded",
+      "pattern": "pub struct CoreAudioSink[\\s\\S]*?pub struct WebAudioSink",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio_windows.lib_exports_contract",
+      "file": "src/FerroUI.Audio.Windows/lib.rs",
+      "law": "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_lib_exports_complete",
+      "pattern": "pub mod spatial;[\\s\\S]*?pub mod xaudio2;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio_windows.spatial_profiles_contract",
+      "file": "src/FerroUI.Audio.Windows/spatial.rs",
+      "law": "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_spatial_profiles_valid",
+      "pattern": "pub enum SpatialAudioProfile[\\s\\S]*?pub fn compute_x3daudio_matrix",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_audio_windows.xaudio2_pool_latency_contract",
+      "file": "src/FerroUI.Audio.Windows/xaudio2.rs",
+      "law": "FerroLean.Src.FerroUIAudioWindows.Root.audio_windows_xaudio2_pool_and_latency_bounds",
+      "pattern": "max_voices\\.clamp\\(4, 64\\)[\\s\\S]*?quantum_frames\\.clamp\\(32, 240\\)",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_media3d.viewport_2d_visual_3d_contract",
+      "file": "src/FerroUI.Media3D/viewport_2d_visual_3d.rs",
+      "law": "FerroLean.Src.FerroUIMedia3D.Root.media3d_viewport2d_uv_and_curved_mesh_sound",
+      "pattern": "pub struct Viewport2DVisual3D[\\s\\S]*?pub fn create_curved_panel_mesh",
+      "dotall": true
+    },
+    {
+      "id": "src.progpu.ferro_ui_progpu.scene3d_hdr16f_depth_interop_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU/scene3d.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPU.Root.progpu_scene3d_hdr16f_depth_and_video_brush_sound",
+      "pattern": "const HDR_COLOR_FORMAT: WGPUTextureFormat = WGPUTextureFormat_RGBA16Float;[\\s\\S]*?pub struct Scene3DHostDepthInterop",
+      "dotall": true
+    },
+    {
+      "id": "src.progpu.ferro_ui_progpu_rust.scene3d_hdr16f_video_brush_contract",
+      "file": "src/ProGPU/FerroUI.ProGPU.Rust/scene3d.rs",
+      "law": "FerroLean.Src.ProGPU.FerroUIProGPURust.Root.progpu_rust_scene3d_hdr16f_depth_and_video_brush_sound",
+      "pattern": "pub enum Scene3DOutputFormat[\\s\\S]*?pub struct Scene3DVideoBrushBinding",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_capi_controls_extra.media3d_viewport2d_contract",
+      "file": "src/FerroUI.CApi.Controls.Extra/generated/media3d.rs",
+      "law": "FerroLean.Src.FerroUICApiControlsExtra.Root.capi_controls_extra_media3d_diegetic_pointer_discriminants_sound",
+      "pattern": "DiegeticPointerKind",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_console.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Console/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_lib_exports_complete",
+      "pattern": "pub mod lifecycle_and_narration;[\\s\\S]*?pub mod safe_area_and_xag;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_console.safe_area_and_xag_contract",
+      "file": "src/FerroUI.Gaming.Console/safe_area_and_xag.rs",
+      "law": "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_safe_area_and_xag_bounds",
+      "pattern": "pub struct ConsoleInsetsManager[\\s\\S]*?pub fn audit_xag_text_size",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_console.lifecycle_and_narration_contract",
+      "file": "src/FerroUI.Gaming.Console/lifecycle_and_narration.rs",
+      "law": "FerroLean.Src.FerroUIGamingConsole.Root.gaming_console_lifecycle_and_narration_bounds",
+      "pattern": "pub enum ConsoleAppState[\\s\\S]*?pub struct ClosedCaptionOverlayState",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_themes_console.lib_exports_contract",
+      "file": "src/FerroUI.Themes.Console/lib.rs",
+      "law": "FerroLean.Src.FerroUIThemesConsole.Root.themes_console_lib_exports_complete",
+      "pattern": "pub mod console_theme;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_themes_console.theme_typography_contract",
+      "file": "src/FerroUI.Themes.Console/console_theme.rs",
+      "law": "FerroLean.Src.FerroUIThemesConsole.Root.themes_console_variants_and_typography_monotone",
+      "pattern": "pub enum ConsoleThemeVariant[\\s\\S]*?pub struct ConsoleTheme",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_xbox.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Xbox/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_lib_exports_complete",
+      "pattern": "pub mod playfab;[\\s\\S]*?pub mod xbox_live;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_xbox.xbox_live_contract",
+      "file": "src/FerroUI.Gaming.Xbox/xbox_live.rs",
+      "law": "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_live_toast_and_progress_bounds",
+      "pattern": "pub struct XboxUserService[\\s\\S]*?pub struct AchievementToastHost",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_xbox.playfab_contract",
+      "file": "src/FerroUI.Gaming.Xbox/playfab.rs",
+      "law": "FerroLean.Src.FerroUIGamingXbox.Root.gaming_xbox_playfab_purchase_conservation",
+      "pattern": "pub struct PlayFabFoundationAdapter[\\s\\S]*?pub fn purchase_item",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_handheld.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Handheld/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingHandheld.Root.gaming_handheld_lib_exports_complete",
+      "pattern": "pub mod profile;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_handheld.profile_and_governor_contract",
+      "file": "src/FerroUI.Gaming.Handheld/profile.rs",
+      "law": "FerroLean.Src.FerroUIGamingHandheld.Root.gaming_handheld_profile_and_idle_governor_sound",
+      "pattern": "pub enum HandheldFormFactor[\\s\\S]*?pub struct IdlePowerGovernor",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_steam.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.Steam/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingSteam.Root.gaming_steam_lib_exports_complete",
+      "pattern": "pub mod steam_deck;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_steam.steam_deck_contract",
+      "file": "src/FerroUI.Gaming.Steam/steam_deck.rs",
+      "law": "FerroLean.Src.FerroUIGamingSteam.Root.gaming_steam_deck_glyphs_and_osk_bounds",
+      "pattern": "pub enum SteamInputOriginGlyph[\\s\\S]*?pub struct SteamGamepadTextInputAdapter",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_partner_spi.lib_exports_contract",
+      "file": "src/FerroUI.Gaming.PartnerSpi/lib.rs",
+      "law": "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_lib_exports_complete",
+      "pattern": "pub mod conformance;[\\s\\S]*?pub mod spi;",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_partner_spi.spi_contract",
+      "file": "src/FerroUI.Gaming.PartnerSpi/spi.rs",
+      "law": "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_version_and_targets_valid",
+      "pattern": "pub const PARTNER_SPI_ABI_VERSION: u32 = 1;[\\s\\S]*?pub trait IConsolePlatformServices",
+      "dotall": true
+    },
+    {
+      "id": "src.ferro_ui_gaming_partner_spi.conformance_contract",
+      "file": "src/FerroUI.Gaming.PartnerSpi/conformance.rs",
+      "law": "FerroLean.Src.FerroUIGamingPartnerSpi.Root.gaming_partner_spi_conformance_gate_sound",
+      "pattern": "pub struct PartnerConformanceReport[\\s\\S]*?pub fn run_partner_spi_conformance_suite",
+      "dotall": true
     }
   ]
 }

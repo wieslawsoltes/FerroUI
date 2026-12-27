@@ -109,6 +109,46 @@
     {
       "crate": "ferroui_automation",
       "reason": "Opt-in cross-platform UI automation, input simulation, annotation, video recording, and test-driver crate; consumed from Rust tests, the standalone CLI, or the JSON wire protocol rather than the C ABI."
+    },
+    {
+      "crate": "ferroui_gaming_input",
+      "reason": "Opt-in gaming input subsystem (analog gamepads, 4-channel Impulse Trigger haptics, action maps, vector glyphs, virtual cursor) added for #1731; foreign game engines inject gamepad state through FerroUI.CApi engine_host APIs."
+    },
+    {
+      "crate": "ferroui_gaming_bevy",
+      "reason": "Zero-FFI native Rust Bevy ECS / Render-World adapter crate added for #1731 (Epic E4.5); consumed directly from Rust Bevy apps rather than across the C ABI."
+    },
+    {
+      "crate": "ferroui_audio",
+      "reason": "Opt-in cross-platform UI spatial audio subsystem (ElementSoundPlayer, Wwise/FMOD sink, procedural PCM bank) added for #1731 (Epic E6.1); tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_audio_windows",
+      "reason": "Opt-in Windows/Xbox XAudio2 + X3DAudio spatial UI audio backend crate added for #1731 (Epic E6.2); plugs into ferroui_audio::IAudioFeedbackSink."
+    },
+    {
+      "crate": "ferroui_gaming_console",
+      "reason": "Opt-in console XR compliance & XAG accessibility kit (ConsoleInsetsManager, WCAG contrast/text-size auditor, TTS/STT captions, GDK suspend lifecycle) added for #1731 (Epic E8.1)."
+    },
+    {
+      "crate": "ferroui_themes_console",
+      "reason": "Opt-in 10-foot TV/console XAG theme preset crate added for #1731 (Epic E8.1); typed Rust palette & typography scale with zero runtime URI loads."
+    },
+    {
+      "crate": "ferroui_gaming_xbox",
+      "reason": "Strictly optional Xbox Live (XUser, Achievements) & PlayFab Foundation Mode MVVM adapter crate added for #1731 (Epic E8.2); zero core binary-size footprint."
+    },
+    {
+      "crate": "ferroui_gaming_handheld",
+      "reason": "Opt-in Windows handheld optimization profile (ROG Xbox Ally / Legion Go / Claw, FSR 4.1.2 Lite + PSDB, idle power governor) added for #1731 (Epic E9.1)."
+    },
+    {
+      "crate": "ferroui_gaming_steam",
+      "reason": "Opt-in SteamOS / Steam Deck integration crate (Gamescope HDR + Vulkan profile, Steam Input action/glyph bridge, ShowGamepadTextInput OSK) added for #1731 (Epic E9.2)."
+    },
+    {
+      "crate": "ferroui_gaming_partner_spi",
+      "reason": "NDA-free closed-console Partner Service Provider Interface (IConsoleRhiPartner, IConsolePlatformServices, conformance suite for PS5/Switch partners) added for #1731 (Epic E9.3)."
     }
   ],
   "rules": [
@@ -5159,6 +5199,16 @@
       "kind": "trait_method",
       "path": "ferroui_skia::gpu::ISkiaGrContext::undisturbed",
       "reason": "Internal hold of a GPU context (hidden from the documentation) that keeps its pipelines from compiling while a Rust drawing context brings effects nobody told it of; it lasts as long as the Rust value."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_media3d::Viewport2DVisual3D::construct",
+      "reason": "Rust-only #[repr(C)] subclass construction hook for ferroui_base::instantiate (#1731 E7.1); C ABI exposes ferro_viewport2d_visual3d_new."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media3d::Viewport2DVisual3D::on_projected_pointer",
+      "reason": "Rust closure subscription helper taking `impl Fn(DiegeticPointerKind, Point, Point) + 'static` (#1731 E7.1); foreign hosts dispatch projected UV hits via ferro_view_inject_ray3d and ferro_viewport2d_visual3d_dispatch_projected_pointer."
     }
   ]
 }

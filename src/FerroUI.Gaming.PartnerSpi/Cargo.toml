@@ -1,0 +1,23 @@
+[package]
+name = "ferroui-gaming-partner-spi"
+description = "NDA-free Closed-Console Partner Service Provider Interface (IConsoleRhiPartner matching progpu_rhi_custom, IConsolePlatformServices, MockPartnerBackend, and automated conformance suite for PS5 AGC/DualSense & Switch NVN/Joy-Con) (Issue #1731 E9.3)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-gaming-console = { workspace = true }
+ferroui-gaming-input = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+
+[package.metadata.release]
+group = "platforms"

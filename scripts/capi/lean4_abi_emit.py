@@ -67,6 +67,7 @@ AREA_META: dict[str, tuple[str, str]] = {
     "capture": ("Capture", "capture"),
     "app-name": ("AppName", "app_name"),
     "markup": ("Markup", "markup"),
+    "engine-host": ("EngineHost", "engine_host"),
 }
 
 LEAN_RESERVED_PARAMS = {
