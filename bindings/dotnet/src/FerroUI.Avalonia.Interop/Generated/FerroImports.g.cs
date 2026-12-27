@@ -910,8 +910,9 @@ public unsafe partial struct KeptCalls
 /// binding, 2 for a template, 3 for the setter itself when .NET keeps the property, and 5 for what the
 /// property follows without .NET, which <c>crate::managed_binding::ferro_avalonia_follow</c> made; the form
 /// of the object is there. <c>property</c> is null for 3. For an object <c>fourth</c> is 1 when <c>third</c>
-/// is the handle of what it is for FerroUI, whose property beside this one gets it too, and 2 when it is
-/// that of a template.</summary>
+/// is the handle of what it is for FerroUI, whose property beside this one gets it too, 2 when it is that of
+/// a template, and 3 when <c>third</c> is the color of a brush that does not change: .NET reads the brush of
+/// the application again where FerroUI gives that color back.</summary>
 public unsafe partial struct SetterForm
 {
     public void* Property;
