@@ -2335,9 +2335,11 @@ impl StyledElement {
 
                 if let Some(children) = self.logical_children.get() {
                     let this: &FerroObject = self;
+                    // One with a data context of its own is in no update of those above, also where that is in the other property than `property`, which a language
+                    // binding has for it.
+                    let own = Self::data_context_property().as_property();
                     for child in children.snapshot().iter() {
-                        if child.is_inheritance_parent(this) && !child.is_set(property) && !child.has_data_context_beside(property)
-                        {
+                        if child.is_inheritance_parent(this) && child.values().has_neither(property, own) {
                             child.data_context_notifying_core(property, update_started);
                         }
                     }
@@ -2346,18 +2348,6 @@ impl StyledElement {
         } else if self.data_context_updating.get() == number {
             self.on_data_context_end_update();
             self.data_context_updating.set(0);
-        }
-    }
-
-    /// Whether the element has a data context of its own that is in another property than `property`, which a language binding has for it.
-    #[inline]
-    fn has_data_context_beside(&self, property: &'static FerroProperty) -> bool {
-        #[cfg(feature = "language-binding")]
-        return property.id() != Self::data_context_property().as_property().id() && self.is_set(Self::data_context_property());
-        #[cfg(not(feature = "language-binding"))]
-        {
-            let _ = property;
-            false
         }
     }
 

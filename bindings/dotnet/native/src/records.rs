@@ -229,11 +229,14 @@ pub(crate) fn record_of(object: &FerroObject) -> Option<&'static Record> {
 /// The record with the number of an object of this thread, none for one .NET has no object for.
 #[inline]
 pub(crate) fn numbered(number: u32) -> Option<&'static Record> {
-    if number == 0 {
-        return None;
-    }
-    let record = place_of(number as usize)?;
-    (!record.object.get().is_null()).then_some(record)
+    if number == 0 { None } else { blocks().numbered(number) }
+}
+
+/// The records of this thread, for who asks for several.
+#[inline]
+pub(crate) fn blocks() -> &'static RecordBlocks {
+    // SAFETY: it has nothing to drop, so it is there as long as its thread, and a reference to cells goes to no other one.
+    BLOCKS.with(|blocks| unsafe { &*std::ptr::from_ref(blocks) })
 }
 
 /// The record with a number, whoever has it, where there is a block with it.
@@ -243,6 +246,15 @@ fn place_of(number: usize) -> Option<&'static Record> {
 }
 
 impl RecordBlocks {
+    /// As [`numbered`].
+    #[inline]
+    pub(crate) fn numbered(&self, number: u32) -> Option<&'static Record> {
+        if number == 0 {
+            return None;
+        }
+        self.place_of(number as usize).filter(|record| !record.object.get().is_null())
+    }
+
     #[inline]
     fn place_of(&self, number: usize) -> Option<&'static Record> {
         // SAFETY: `first` are the `count` blocks of this thread, set whenever they move, and none is given back.

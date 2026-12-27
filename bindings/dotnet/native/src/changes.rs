@@ -93,6 +93,7 @@ pub extern "C" fn ferro_avalonia_hearing_version() -> *const AtomicU32 {
 pub(crate) fn listen() {
     ferroui_base::language_binding::set_asset_scheme("avares");
     ferroui_base::language_binding::set_moved(crate::managed_trees::moved);
+    ferroui_base::language_binding::take_inherited(Some(crate::heirs::takes));
     set_hooks(&Hooks { watch, look: take, is_own: is_managed, hears: crate::store::hears, hearer: crate::store::hearer, hears_on: crate::store::hears_on, hears_inherited: crate::store::hears_inherited, asks_inherited: crate::store::asks_inherited, assets: crate::managed_fonts::asset, keys: crate::managed_input::run_key_bindings });
 }
 

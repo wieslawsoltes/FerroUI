@@ -851,7 +851,7 @@ pub(crate) fn hears(this: &FerroObject, property: &'static FerroProperty) -> boo
         return false;
     }
     let (number, own, is_unheard) = hearing(this, property);
-    if number != 0 && !is_unheard || number == 0 && shown::concerns_net(this, property) {
+    if number != 0 && !is_unheard || number == 0 && !shown::is_written_by_net(this, property) && shown::concerns_net(this, property) {
         return true;
     }
     if property.is_direct() && crate::managed_trees::hears_place(this, property) {
@@ -1359,9 +1359,9 @@ pub(crate) fn hearing(this: &FerroObject, property: &FerroProperty) -> (i32, Opt
     })
 }
 
-/// What [`hearing`] says of all objects of a class .NET has told, but for those somebody listens to.
-pub(crate) fn is_unheard_in(class: u32, property: &FerroProperty) -> bool {
-    KNOWN.with(|known| known.borrow().get(property.id() as usize).is_none_or(|known| class != 0 && known.answers.is_some_and(|answers| answers.is_unheard_by(class))))
+/// Who in .NET hears a property, by the classes, but for those who listen to one object: none for a property .NET does not know.
+pub(crate) fn answers(property: &FerroProperty) -> Option<&'static Answers> {
+    KNOWN.with(|known| known.borrow().get(property.id() as usize).and_then(|known| known.answers))
 }
 
 /// Whether .NET has to be told that an object inherits another value: where it hears it, and where the property of FerroUI beside the one of .NET

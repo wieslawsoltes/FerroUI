@@ -2191,6 +2191,12 @@ impl ValueStore {
         (self.bloom_mask.get() & bloom_bit(id)) != 0 && self.holds(id)
     }
 
+    /// Whether the object has no value of its own for either of two properties: for most objects two bits say that.
+    #[inline]
+    pub(crate) fn has_neither(&self, one: &FerroProperty, other: &FerroProperty) -> bool {
+        self.bloom_mask.get() & (bloom_bit(one.id()) | bloom_bit(other.id())) == 0 || !self.is_set(one) && !self.is_set(other)
+    }
+
     fn holds(&self, id: u32) -> bool {
         self.find_inline_index(id).is_some() || self.has_rare_value_for(id) || self.with_given(id, |_| ()).is_some()
     }

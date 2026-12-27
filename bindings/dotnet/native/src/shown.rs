@@ -536,12 +536,18 @@ pub(crate) fn concerns_net(this: &FerroObject, own: &'static FerroProperty) -> b
     is_heard(this, net, own) || is_asked() && (goes_back(this, own, back).is_some() || is_over(this, net, own))
 }
 
+/// Whether .NET gives FerroUI's property the value that is written there now, and tells of it itself.
+#[inline]
+pub(crate) fn is_written_by_net(this: &FerroObject, own: &FerroProperty) -> bool {
+    is_taking_one(this, own) && !is_alone(this, own)
+}
+
 /// FerroUI's property beside one of .NET changed: tells .NET, where somebody hears that one, what it shows now. A change of .NET's own property follows or came
 /// before where a giver of .NET has given both.
 pub(crate) fn own_changed(this: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) {
     let own = change.property();
     // What .NET writes there itself it knows. Most of what comes here is that, and is asked nothing else.
-    let is_known = if change.is_inherited_value_change() { crate::heirs::is_told_later(this, own) } else { is_taking_one(this, own) && !is_alone(this, own) };
+    let is_known = if change.is_inherited_value_change() { crate::heirs::is_told_later(this, own) } else { is_written_by_net(this, own) };
     if is_known {
         return;
     }

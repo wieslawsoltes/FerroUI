@@ -196,6 +196,9 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
                 if let Some(property) = property.as_styled::<Option<Rc<dyn IBrush>>>() {
                     return giving.set(property, None);
                 }
+                if let Some(property) = property.as_styled::<Option<BoxedValue>>() {
+                    return giving.set(property, None);
+                }
                 // That a page has no list of others is said with the list (`managed_lists.rs`).
                 if property.as_styled::<Option<PageList>>().is_some() {
                     return;
