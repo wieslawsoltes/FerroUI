@@ -226,12 +226,17 @@ impl IBitmapImpl for ProGpuLayer {
             return Err(io::Error::new(io::ErrorKind::Unsupported, "a layer without a device has no content to encode"));
         };
         let (width, height) = (texture.width(), texture.height());
+        if matches!(self.inner.format, TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm) {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "CPU 8-bit bitmap encoding is unsupported for HDR16F/RGB10A2 layers",
+            ));
+        }
         #[cfg(target_os = "emscripten")]
         let format = match self.inner.format {
-            TargetFormat::Rgba8 | TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => {
-                PixelFormat::RGBA8888
-            }
+            TargetFormat::Rgba8 => PixelFormat::RGBA8888,
             TargetFormat::Bgra8 => PixelFormat::BGRA8888,
+            TargetFormat::Rgba16Float | TargetFormat::Rgb10A2Unorm => unreachable!(),
         };
         #[cfg(not(target_os = "emscripten"))]
         let format = PixelFormat::RGBA8888;

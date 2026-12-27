@@ -2620,6 +2620,171 @@ typedef struct {
                                  int32_t modifiers);
 } FerroApi;
 
+// HDR compositing configuration passed to windowless engine views and render passes.
+typedef struct {
+    // Whether HDR output is enabled (`0` = SDR sRGB/RGBA8, non-zero = HDR).
+    uint8_t enabled;
+    // Target UI paper-white luminance in nits (clamped to `[80.0, 1000.0]`, default `200.0`).
+    double paper_white_nits;
+    // Peak emissive luminance in nits (default `1000.0`).
+    double max_luminance_nits;
+    // `0` = Post-tonemap HUD (default); non-zero = Pre-tonemap linear scene-referred emissive.
+    uint8_t pre_tonemap_emissive;
+    // Target texture format (`0` = RGBA8Unorm, `1` = RGBA16Float scRGB, `2` = RGB10A2Unorm HDR10 PQ).
+    uint32_t format;
+} FerroEngineHdrConfig;
+
+// AMD FSR 4.1.2 / Lite & frame-generation HUD compositing configuration.
+typedef struct {
+    // `0` = Post-upscale native-res HUD (default), `1` = Frame-gen HUD-less transparent overlay,
+    // `2` = Pre-upscale diegetic with optional reactive mask.
+    uint32_t mode;
+    // Emit companion `R8_UNORM` reactive mask via MRT when rendering pre-upscale diegetic UI (`0` = off, non-zero = on).
+    uint8_t emit_reactive_mask;
+    // Reactive mask alpha multiplier clamped to `[0.0, 1.0]`.
+    double reactive_scale;
+    // Clear target to transparent `(0,0,0,0)` for frame-generation HUD-less composition (`0` = off, non-zero = on).
+    uint8_t hud_less_overlay;
+} FerroEngineUpscaleConfig;
+
+// ProGPU accessibility color-vision daltonization / simulation configuration.
+typedef struct {
+    // `0` = None, `1` = Protanopia, `2` = Deuteranopia, `3` = Tritanopia.
+    uint32_t mode;
+    // Correction/simulation intensity clamped to `[0.0, 1.0]`.
+    double strength;
+    // `0` = daltonize (correct); non-zero = simulate (developer preview).
+    uint8_t simulate_only;
+} FerroEngineColorVisionConfig;
+
+// Output frame token written by [`ferro_view_update`](crate::ferro_view_update) on the Game/UI thread
+// and passed to the Render thread to decide whether UI re-rendering can be skipped.
+typedef struct {
+    // Monotonically increasing frame counter for this view.
+    uint64_t frame_index;
+    // Non-zero (`1`) if visual state, layout, animations, or viewport changed since the previous render.
+    uint8_t dirty;
+    // Dirty rectangle X in physical pixels.
+    double dirty_x;
+    // Dirty rectangle Y in physical pixels.
+    double dirty_y;
+    // Dirty rectangle width in physical pixels.
+    double dirty_width;
+    // Dirty rectangle height in physical pixels.
+    double dirty_height;
+    // Current viewport width in physical pixels.
+    uint32_t width_px;
+    // Current viewport height in physical pixels.
+    uint32_t height_px;
+    // Current DPI scaling factor (`>= 0.25`).
+    double dpi_scale;
+    // Monotonic retained scene snapshot revision consumed by the render thread.
+    uint64_t scene_revision;
+} FerroEngineFrameToken;
+
+// Normalized host gamepad snapshot injected into a windowless engine view via
+// [`ferro_view_inject_gamepad_state`](crate::ferro_view_inject_gamepad_state).
+typedef struct {
+    // Local player slot `[0, 7]`.
+    uint32_t player_index;
+    // Opaque stable controller device ID.
+    uint64_t device_id;
+    // 64-bit button bitmask (`GamepadButtons` layout).
+    uint64_t buttons_mask;
+    // Left analog stick X in `[-1.0, 1.0]`.
+    double left_stick_x;
+    // Left analog stick Y in `[-1.0, 1.0]`.
+    double left_stick_y;
+    // Right analog stick X in `[-1.0, 1.0]`.
+    double right_stick_x;
+    // Right analog stick Y in `[-1.0, 1.0]`.
+    double right_stick_y;
+    // Left analog trigger in `[0.0, 1.0]`.
+    double left_trigger;
+    // Right analog trigger in `[0.0, 1.0]`.
+    double right_trigger;
+} FerroGamepadInputPacket;
+
+// DirectX 12 per-frame inline command-list render parameters.
+typedef struct {
+    // Host `ID3D12GraphicsCommandList *` (non-null).
+    void *command_list;
+    // CPU descriptor handle (`D3D12_CPU_DESCRIPTOR_HANDLE.ptr`) of the color render target view.
+    uint64_t render_target_view;
+    // Optional host `ID3D12Resource *` backing the color render target.
+    void *render_target_resource;
+    // Optional CPU descriptor handle (`ptr`) of an `R8_UNORM` FSR reactive mask RTV (`0` = disabled).
+    uint64_t reactive_mask_rtv;
+    // Optional CPU descriptor handle (`ptr`) of a host depth-stencil view for diegetic occlusion (`0` = disabled).
+    uint64_t depth_stencil_view;
+    // Non-zero = clear color target to transparent `(0,0,0,0)`; `0` = `LoadOp::Load` preserve 3D scene.
+    uint8_t clear_before_draw;
+    // HDR compositing overrides for this pass.
+    FerroEngineHdrConfig hdr;
+    // Upscaler / frame-gen compositing overrides for this pass.
+    FerroEngineUpscaleConfig upscale;
+    // Accessibility color-vision filter overrides for this pass.
+    FerroEngineColorVisionConfig color_vision;
+} FerroDx12RenderParams;
+
+// Vulkan per-frame inline command-buffer render parameters.
+typedef struct {
+    // Host `VkCommandBuffer` (non-null).
+    void *command_buffer;
+    // Host `VkImageView` for color target.
+    void *image_view;
+    // Optional host `VkImage` handle.
+    void *image;
+    // Optional `VkImageView` for `R8_UNORM` reactive mask (`NULL` = disabled).
+    void *reactive_mask_view;
+    // Non-zero = clear to transparent; `0` = preserve existing 3D scene contents.
+    uint8_t clear_before_draw;
+    // HDR compositing overrides for this pass.
+    FerroEngineHdrConfig hdr;
+    // Upscaler / frame-gen compositing overrides for this pass.
+    FerroEngineUpscaleConfig upscale;
+    // Accessibility color-vision filter overrides for this pass.
+    FerroEngineColorVisionConfig color_vision;
+} FerroVulkanRenderParams;
+
+// Metal per-frame inline command-buffer render parameters.
+typedef struct {
+    // Host `id<MTLCommandBuffer>` (non-null).
+    void *command_buffer;
+    // Host `id<MTLTexture>` color render target.
+    void *drawable_texture;
+    // Optional `id<MTLTexture>` reactive mask (`NULL` = disabled).
+    void *reactive_mask_texture;
+    // Non-zero = clear to transparent; `0` = preserve existing 3D scene contents.
+    uint8_t clear_before_draw;
+    // HDR compositing overrides for this pass.
+    FerroEngineHdrConfig hdr;
+    // Upscaler / frame-gen compositing overrides for this pass.
+    FerroEngineUpscaleConfig upscale;
+    // Accessibility color-vision filter overrides for this pass.
+    FerroEngineColorVisionConfig color_vision;
+} FerroMetalRenderParams;
+
+// Shared `wgpu` per-frame render parameters.
+typedef struct {
+    // Host `WGPUDevice` / `wgpu::Device` pointer (non-null).
+    void *device;
+    // Host `WGPUQueue` / `wgpu::Queue` pointer.
+    void *queue;
+    // Host `WGPUTextureView` color target pointer.
+    void *target_view;
+    // Optional `WGPUTextureView` reactive mask pointer (`NULL` = disabled).
+    void *reactive_mask_view;
+    // Non-zero = clear to transparent; `0` = preserve existing 3D scene contents.
+    uint8_t clear_before_draw;
+    // HDR compositing overrides for this pass.
+    FerroEngineHdrConfig hdr;
+    // Upscaler / frame-gen compositing overrides for this pass.
+    FerroEngineUpscaleConfig upscale;
+    // Accessibility color-vision filter overrides for this pass.
+    FerroEngineColorVisionConfig color_vision;
+} FerroWgpuRenderParams;
+
 // The call succeeded.
 #define FERRO_OK 0
 

@@ -252,6 +252,12 @@ if [ "$strip" = 1 ]; then
 else
     cp "$built" "$work/stage/lib/$abi/lib$library.so"
 fi
+# Guardrail (#2487): never bundle Google VROOOM inside a retail Android APK (Android 12+
+# untrusted_app SELinux policies reject mmap/mprotect(PROT_EXEC) anonymous JIT pages).
+if find "$work/stage/lib" -type f \( -name 'vulkan.vrooom.so' -o -name 'libvulkan_vrooom.so' \) | grep -q .; then
+    echo "error: refusing to bundle vulkan.vrooom.so / libvulkan_vrooom.so inside a retail Android APK (SELinux execmem; use AOSP /vendor/lib64/hw/vulkan.vrooom.so SP-HAL only)" >&2
+    exit 1
+fi
 # The application library needs only Android system libraries.
 needed="$("$FERROUI_ANDROID_TOOLCHAIN/llvm-readelf" -d "$work/stage/lib/$abi/lib$library.so" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p' | tr '\n' ' ')"
 for needed_library in $needed; do

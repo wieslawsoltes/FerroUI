@@ -42,14 +42,14 @@ pub const FERRO_ENGINE_POINTER_EXIT: i32 = 4;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FerroEngineHdrConfig {
-    /// Whether HDR output is enabled (`false` = SDR sRGB/RGBA8).
-    pub enabled: bool,
+    /// Whether HDR output is enabled (`0` = SDR sRGB/RGBA8, non-zero = HDR).
+    pub enabled: u8,
     /// Target UI paper-white luminance in nits (clamped to `[80.0, 1000.0]`, default `200.0`).
     pub paper_white_nits: f64,
     /// Peak emissive luminance in nits (default `1000.0`).
     pub max_luminance_nits: f64,
-    /// `false` = Post-tonemap HUD (default); `true` = Pre-tonemap linear scene-referred emissive.
-    pub pre_tonemap_emissive: bool,
+    /// `0` = Post-tonemap HUD (default); non-zero = Pre-tonemap linear scene-referred emissive.
+    pub pre_tonemap_emissive: u8,
     /// Target texture format (`0` = RGBA8Unorm, `1` = RGBA16Float scRGB, `2` = RGB10A2Unorm HDR10 PQ).
     pub format: u32,
 }
@@ -57,10 +57,10 @@ pub struct FerroEngineHdrConfig {
 impl Default for FerroEngineHdrConfig {
     fn default() -> Self {
         Self {
-            enabled: false,
+            enabled: 0,
             paper_white_nits: 200.0,
             max_luminance_nits: 1000.0,
-            pre_tonemap_emissive: false,
+            pre_tonemap_emissive: 0,
             format: 0,
         }
     }
@@ -73,21 +73,21 @@ pub struct FerroEngineUpscaleConfig {
     /// `0` = Post-upscale native-res HUD (default), `1` = Frame-gen HUD-less transparent overlay,
     /// `2` = Pre-upscale diegetic with optional reactive mask.
     pub mode: u32,
-    /// Emit companion `R8_UNORM` reactive mask via MRT when rendering pre-upscale diegetic UI.
-    pub emit_reactive_mask: bool,
+    /// Emit companion `R8_UNORM` reactive mask via MRT when rendering pre-upscale diegetic UI (`0` = off, non-zero = on).
+    pub emit_reactive_mask: u8,
     /// Reactive mask alpha multiplier clamped to `[0.0, 1.0]`.
     pub reactive_scale: f64,
-    /// Clear target to transparent `(0,0,0,0)` for frame-generation HUD-less composition.
-    pub hud_less_overlay: bool,
+    /// Clear target to transparent `(0,0,0,0)` for frame-generation HUD-less composition (`0` = off, non-zero = on).
+    pub hud_less_overlay: u8,
 }
 
 impl Default for FerroEngineUpscaleConfig {
     fn default() -> Self {
         Self {
             mode: 0,
-            emit_reactive_mask: false,
+            emit_reactive_mask: 0,
             reactive_scale: 0.9,
-            hud_less_overlay: false,
+            hud_less_overlay: 0,
         }
     }
 }
@@ -100,8 +100,8 @@ pub struct FerroEngineColorVisionConfig {
     pub mode: u32,
     /// Correction/simulation intensity clamped to `[0.0, 1.0]`.
     pub strength: f64,
-    /// `false` = daltonize (correct); `true` = simulate (developer preview).
-    pub simulate_only: bool,
+    /// `0` = daltonize (correct); non-zero = simulate (developer preview).
+    pub simulate_only: u8,
 }
 
 impl Default for FerroEngineColorVisionConfig {
@@ -109,7 +109,7 @@ impl Default for FerroEngineColorVisionConfig {
         Self {
             mode: 0,
             strength: 1.0,
-            simulate_only: false,
+            simulate_only: 0,
         }
     }
 }
@@ -121,8 +121,8 @@ impl Default for FerroEngineColorVisionConfig {
 pub struct FerroEngineFrameToken {
     /// Monotonically increasing frame counter for this view.
     pub frame_index: u64,
-    /// `true` if visual state, layout, animations, or viewport changed since the previous render.
-    pub dirty: bool,
+    /// Non-zero (`1`) if visual state, layout, animations, or viewport changed since the previous render.
+    pub dirty: u8,
     /// Dirty rectangle X in physical pixels.
     pub dirty_x: f64,
     /// Dirty rectangle Y in physical pixels.
@@ -155,8 +155,8 @@ pub struct FerroDx12RenderParams {
     pub reactive_mask_rtv: u64,
     /// Optional CPU descriptor handle (`ptr`) of a host depth-stencil view for diegetic occlusion (`0` = disabled).
     pub depth_stencil_view: u64,
-    /// `true` = clear color target to transparent `(0,0,0,0)`; `false` = `LoadOp::Load` preserve 3D scene.
-    pub clear_before_draw: bool,
+    /// Non-zero = clear color target to transparent `(0,0,0,0)`; `0` = `LoadOp::Load` preserve 3D scene.
+    pub clear_before_draw: u8,
     /// HDR compositing overrides for this pass.
     pub hdr: FerroEngineHdrConfig,
     /// Upscaler / frame-gen compositing overrides for this pass.
@@ -177,8 +177,8 @@ pub struct FerroVulkanRenderParams {
     pub image: *mut c_void,
     /// Optional `VkImageView` for `R8_UNORM` reactive mask (`NULL` = disabled).
     pub reactive_mask_view: *mut c_void,
-    /// `true` = clear to transparent; `false` = preserve existing 3D scene contents.
-    pub clear_before_draw: bool,
+    /// Non-zero = clear to transparent; `0` = preserve existing 3D scene contents.
+    pub clear_before_draw: u8,
     /// HDR compositing overrides for this pass.
     pub hdr: FerroEngineHdrConfig,
     /// Upscaler / frame-gen compositing overrides for this pass.
@@ -197,8 +197,8 @@ pub struct FerroMetalRenderParams {
     pub drawable_texture: *mut c_void,
     /// Optional `id<MTLTexture>` reactive mask (`NULL` = disabled).
     pub reactive_mask_texture: *mut c_void,
-    /// `true` = clear to transparent; `false` = preserve existing 3D scene contents.
-    pub clear_before_draw: bool,
+    /// Non-zero = clear to transparent; `0` = preserve existing 3D scene contents.
+    pub clear_before_draw: u8,
     /// HDR compositing overrides for this pass.
     pub hdr: FerroEngineHdrConfig,
     /// Upscaler / frame-gen compositing overrides for this pass.
@@ -219,8 +219,8 @@ pub struct FerroWgpuRenderParams {
     pub target_view: *mut c_void,
     /// Optional `WGPUTextureView` reactive mask pointer (`NULL` = disabled).
     pub reactive_mask_view: *mut c_void,
-    /// `true` = clear to transparent; `false` = preserve existing 3D scene contents.
-    pub clear_before_draw: bool,
+    /// Non-zero = clear to transparent; `0` = preserve existing 3D scene contents.
+    pub clear_before_draw: u8,
     /// HDR compositing overrides for this pass.
     pub hdr: FerroEngineHdrConfig,
     /// Upscaler / frame-gen compositing overrides for this pass.

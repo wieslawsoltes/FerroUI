@@ -1417,18 +1417,20 @@ class LuaTests(unittest.TestCase):
 
     def test_full_lua_bindings_expose_classes_and_engine_view(self):
         self.assertIn("ferro_view_create_external_dx12", self.lua_text)
+        self.assertIn("ferro_view_render_wgpu", self.lua_text)
         self.assertIn("ferro_view_update", self.lua_text)
         self.assertIn("ferro_view_inject_ray3d", self.lua_text)
+        self.assertIn("FerroHandle ferro_create(int64_t type_id);", self.lua_text)
         self.assertIn("M.EngineView = EngineView", self.lua_text)
-        self.assertIn("M.Button = Button", self.lua_text)
+        self.assertIn("M.Button = cls", self.lua_text)
         self.assertIn("--!strict", self.luau_text)
         self.assertIn("export type EngineView =", self.luau_text)
         self.assertIn("luaopen_ferroui_native", self.c_text)
 
     def test_lua_selection_narrows_classes(self):
         sel = LUA.generate(self.model, {"classes": ["Button"]})
-        self.assertIn("M.Button = Button", sel)
-        self.assertNotIn("M.DataGrid = DataGrid", sel)
+        self.assertIn("M.Button = cls", sel)
+        self.assertNotIn("M.DataGrid = cls", sel)
 
     def test_generated_lua_bindings_are_up_to_date(self):
         out_lua = os.path.join(LUA.OUT, LUA.FILE)

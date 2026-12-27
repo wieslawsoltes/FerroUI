@@ -64,6 +64,7 @@ mod win32_print_ui;
 mod win32_share;
 mod tray_icon_impl;
 mod win32_native_control_host;
+pub mod win32_overlay_surface_provider;
 mod win32_storage_provider;
 mod windows_mounted_volume_info_listener;
 #[cfg(windows)]
@@ -131,6 +132,10 @@ pub use win32_platform_options::{Win32CompositionMode, Win32DpiAwareness, Win32P
 pub use win32_top_level_scene_info::Win32TopLevelSceneInfo;
 pub use win32_type_extensions::Win32TypeExtensions;
 pub use swap_chain_top_level_impl::SwapChainTopLevelImpl;
+pub use win32_overlay_surface_provider::{
+    Win32OverlaySurfaceKind, Win32OverlaySurfaceProvider, Win32OverlayTile,
+    Win32OverlayVisualPlacement, WIN32_HTCLIENT, WIN32_HTTRANSPARENT,
+};
 #[cfg(feature = "dawn")]
 pub use dawn::{
     Win32DawnCompositionBinding, Win32DawnPlatformGraphics, Win32DawnSupport, Win32DawnSurface,
