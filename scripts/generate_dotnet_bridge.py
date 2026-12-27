@@ -2979,8 +2979,11 @@ def csharp_lists(table: dict, crate: str) -> str:
                 out += [f"        private readonly System.Collections.ObjectModel.ObservableCollection<{of}> {filled} = new();", f"        public System.Collections.ObjectModel.ReadOnlyObservableCollection<{of}> {member} => field ??= new({filled});", ""]
                 continue
             if "refuses" in entry:
-                out += ["        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)", "        {", "            try { base.OnOwnPropertyChanged(change); }",
-                        f"            catch when (change.Property == {member}Property && change.NewValue != null)", "            {", f"                SetCurrentValue({member}Property, change.OldValue);", "                throw;", "            }", "        }", "",
+                out += ["        private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)", "        {",
+                        "            // The one it had is there again, which FerroUI knows.", f"            if (change.Property == {member}Property && ReferenceEquals(change.NewValue, GivenItems)) return;",
+                        "            try { base.OnOwnPropertyChanged(change); }", f"            catch when (change.Property == {member}Property)", "            {",
+                        f"                if (change.NewValue is INotifyCollectionChanged refused) refused.CollectionChanged -= Give{member};",
+                        f"                SetCurrentValue({member}Property, GivenItems);", "                throw;", "            }", "        }", "",
                         f"        internal override System.Collections.IEnumerable? GivenItems => field ??= Newest();", "", f"        private IEnumerable<{entry['of']}> Newest()", "        {",
                         f"            foreach (var one in Enumerable.Reverse({entry['reversed']})) yield return one;", "        }", ""]
                 continue
@@ -3013,7 +3016,7 @@ def csharp_lists(table: dict, crate: str) -> str:
             if "changes" in entry:
                 gives, given = f"Give{member}", f"_{camel(snake(member))}Change"
                 out += [f"        /// <summary>What {entry['changes']} has: FerroUI raises it while it is given the change.</summary>", f"        private NotifyCollectionChangedEventArgs? {given};", "",
-                        f"        private void {gives}(object? sender, NotifyCollectionChangedEventArgs? e)", "        {", f"            var (all, before) = (GetValue({member}Property), {given});", f"            {given} = e;",
+                        f"        private protected void {gives}(object? sender, NotifyCollectionChangedEventArgs? e)", "        {", f"            var (all, before) = (GetValue({member}Property), {given});", f"            {given} = e;",
                         "            try", "            {",
                         "                // Where the change is, or -1 for all, -2 for another list and -3 for none (managed_lists.rs).",
                         f"                if (e is null) ChangeBelow({which}, all is null ? -3 : -2, null, all?.ToArray());",

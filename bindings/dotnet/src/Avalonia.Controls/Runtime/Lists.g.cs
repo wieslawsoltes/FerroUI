@@ -168,7 +168,7 @@ namespace Avalonia.Controls
         /// <summary>What PagesChanged has: FerroUI raises it while it is given the change.</summary>
         private NotifyCollectionChangedEventArgs? _pagesChange;
 
-        private void GivePages(object? sender, NotifyCollectionChangedEventArgs? e)
+        private protected void GivePages(object? sender, NotifyCollectionChangedEventArgs? e)
         {
             var (all, before) = (GetValue(PagesProperty), _pagesChange);
             _pagesChange = e;
@@ -220,10 +220,13 @@ namespace Avalonia.Controls
     {
         private protected override void OnOwnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
+            // The one it had is there again, which FerroUI knows.
+            if (change.Property == PagesProperty && ReferenceEquals(change.NewValue, GivenItems)) return;
             try { base.OnOwnPropertyChanged(change); }
-            catch when (change.Property == PagesProperty && change.NewValue != null)
+            catch when (change.Property == PagesProperty)
             {
-                SetCurrentValue(PagesProperty, change.OldValue);
+                if (change.NewValue is INotifyCollectionChanged refused) refused.CollectionChanged -= GivePages;
+                SetCurrentValue(PagesProperty, GivenItems);
                 throw;
             }
         }

@@ -123,9 +123,9 @@ impl ChildList for GivenPages<'_> {
         let Self(page) = self;
         let place = MultiPage::pages_property();
         let give = |pages| Ok(status_of(|| taking(object, place.as_property(), || page.set_current_value(place, pages))));
-        // A navigation page has the pages of its stack, and refuses others: .NET takes its list back then, for none.
+        // A navigation page has the pages of its stack, and refuses others and none: .NET takes its list back then.
         if object.is::<NavigationPage>() {
-            return if at == NO_LIST { Ok(FERRO_OK) } else { give(Some(PageList::from_items(Vec::new()))) };
+            return give(Some(PageList::from_items(Vec::new())));
         }
         match page.pages() {
             _ if at == NO_LIST => give(None),

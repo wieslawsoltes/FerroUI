@@ -469,8 +469,8 @@ pub(crate) fn unheard_beside(this: &FerroObject, property: &'static FerroPropert
 
 /// Takes the values of both properties away: as nobody in .NET hears it, no change is told to find out what the one of FerroUI has to do.
 pub(crate) fn both_cleared(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, clear_net: impl FnOnce() -> FerroStatus) -> FerroStatus {
-    // FerroUI's first: what .NET is told next may be what a template brings there.
-    let status = call(|| taking(this, own, || shown::silently(this, own, || clear(this, own, true))));
+    // FerroUI's first: what .NET is told next may be what a template brings there. What the binding keeps there is nothing of .NET's property.
+    let status = if shown::is_kept(this, own) { FERRO_OK } else { call(|| taking(this, own, || shown::silently(this, own, || clear(this, own, true)))) };
     if status != FERRO_OK {
         return status;
     }
@@ -496,6 +496,10 @@ pub(crate) fn is_beside(this: &FerroObject, property: &'static FerroProperty) ->
 }
 
 fn follow(this: &FerroObject, property: &'static FerroProperty, own: &'static FerroProperty, had: bool, is_new: bool) -> FerroStatus {
+    // What the binding keeps there is nothing of .NET's property, and stays as long as that is as it was.
+    if shown::is_kept(this, own) {
+        return FERRO_OK;
+    }
     if !has_own(this, property) || shown::has_none_of_template(this, property) {
         return if had { call(|| clear(this, own, true)) } else { FERRO_OK };
     }

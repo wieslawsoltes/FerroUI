@@ -31,7 +31,7 @@ use ferroui_capi::{
 use ferroui_capi_base::{memory, opaque, FerroBasePoint, FerroSlice};
 use ferroui_controls::chrome::IWindowDrawnDecorationsTemplate;
 use ferroui_controls::templates::{IControlTemplate, IDataTemplate, ITemplateOf};
-use ferroui_controls::{AssignedBinding, Control, Panel, TickList, WindowIcon};
+use ferroui_controls::{AssignedBinding, Control, PageList, Panel, TickList, WindowIcon};
 use std::any::{Any, TypeId};
 use std::ffi::c_char;
 use std::rc::Rc;
@@ -195,6 +195,10 @@ pub(crate) unsafe fn give_counterpart(object: &FerroObject, own: &Counterpart, g
             (2, Some(property)) if own.value == 0 => {
                 if let Some(property) = property.as_styled::<Option<Rc<dyn IBrush>>>() {
                     return giving.set(property, None);
+                }
+                // That a page has no list of others is said with the list (`managed_lists.rs`).
+                if property.as_styled::<Option<PageList>>().is_some() {
+                    return;
                 }
             }
             (3, Some(property)) => {

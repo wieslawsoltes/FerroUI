@@ -1319,8 +1319,10 @@ unsafe fn write_two(object: &FerroObject, property: &'static FerroProperty, valu
         let is_same = || if is_current { !outcome.is_new } else { unsafe { crate::values::has_given(object, beside, own) } };
         !(has(beside) && (outcome.is_sent || is_same())) && has(property)
     };
+    // What the binding keeps there stays as long as .NET's property is as it was.
+    let is_kept = || !outcome.has_changed && crate::shown::is_kept(object, beside);
     // A change after one that was sent on is another one's, which .NET sends on too.
-    if status != FERRO_OK || !is_left || outcome.is_sent && waits(told) {
+    if status != FERRO_OK || !is_left || outcome.is_sent && waits(told) || is_kept() {
         return answered(object, property, status, told);
     }
     // A class of .NET may have made another object of it (`CoerceValue`): what that one is for FerroUI .NET says itself. Below an animation nobody sees which one it is, but a current

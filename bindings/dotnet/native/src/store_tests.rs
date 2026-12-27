@@ -650,8 +650,19 @@ pub(crate) fn what_a_theme_changes_is_told_once() {
     theme.unwrap().dispose();
     assert_eq!(told(), one([Ferro(green), Nothing]));
     keep(Some(red));
+    // None where .NET's property has none already takes nothing from there, however it is written, and neither does taking that none away.
+    let kept: BoxedValue = std::rc::Rc::new(brush(red));
+    let is_there = || element.object.get_value_untyped(own.as_property()).value_eq(&*kept);
+    give(&element, &line, own.as_property(), None);
+    assert!(is_there(), "written to both");
+    let none = [0_u64; 4];
+    // SAFETY: the addresses are those of an object, its property and a form.
+    assert_eq!(unsafe { ferro_avalonia_slot_write(element.at(), line.address, OBJECT, none.as_ptr().cast(), EQUAL, std::ptr::null_mut()) }, FERRO_OK);
+    assert!(is_there(), "found equal to the one there");
+    clear(&element, &line);
+    assert!(is_there(), "taken away");
     keep(None);
-    assert!(told().is_empty());
+    assert!(told().is_empty() && !is_there());
 
     let text = place_of("Avalonia.Controls.Documents.TextElement", "Foreground", 1 | 8 | 32, 92);
     let own = TextElement::foreground_property();

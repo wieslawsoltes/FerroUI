@@ -25,7 +25,7 @@ namespace Avalonia.Controls
         private void OnItemTemplateChanged(bool isTemplate)
         {
             if (ItemTemplate != null && DisplayMemberBinding != null) throw new InvalidOperationException("Cannot set both DisplayMemberBinding and ItemTemplate.");
-            if (isTemplate) return;
+            if (isTemplate && DisplayMemberBinding is null) return;
             _displayMemberItemTemplate = null;
             var template = GetEffectiveItemTemplate();
             FerroCalls.MemberTemplate(NativeAddress, FerroElementBridge.TemplateId(template), KeepValue(template));

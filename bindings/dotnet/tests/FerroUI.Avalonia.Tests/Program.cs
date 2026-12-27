@@ -235,6 +235,7 @@ internal static partial class Program
         Run("176. The Collector Knows the Pixels of Bitmaps", TestPixelsAreTold);
         Run("177. The Dialog about the Package", static () => TestInProcesses("dialog"));
         Run("178. The Variants of a Theme Are Told", static () => Assert(GivenVariants.Say() == GivenVariants.Expected, $"The elements say {GivenVariants.Say()}"));
+        Run("179. What a Control Has by Another Property Stays", static () => Assert(GivenKept.Say() == GivenKept.Expected, $"The controls say {GivenKept.Say()}"));
         Run("180. A Comparison That Moves Other Values", TestAComparisonMovesOtherValues);
 
         Console.WriteLine("========================================================================");
