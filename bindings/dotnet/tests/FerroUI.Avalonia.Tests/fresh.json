@@ -3361,8 +3361,7 @@
   },
   "Avalonia.Platform.DefaultPlatformSettings": {
     "HoldWaitDuration": "00:00:00.3000000",
-    "HotkeyConfiguration": "PlatformHotkeyConfiguration",
-    "PreferredApplicationLanguage": "\"en-PL\""
+    "HotkeyConfiguration": "PlatformHotkeyConfiguration"
   },
   "Avalonia.Platform.PlatformColorValues": {
     "AccentColor1": "#ff0078d7",

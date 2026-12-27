@@ -36,8 +36,8 @@ internal static class Fresh
                 continue;
             }
             foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static one => one.GetMethod is { IsPublic: true } && one.GetIndexParameters().Length == 0 && !one.PropertyType.IsByRefLike
-                // The number of an object in FerroUI, which no two have the same.
-                && one.Name != "FerroHandle"))
+                // The number of an object in FerroUI, which no two have the same, and the language of the machine.
+                && one.Name is not ("FerroHandle" or "PreferredApplicationLanguage")))
             {
                 try { answers[property.Name] = Said(property.GetValue(made)); }
                 catch (Exception e) { answers[property.Name] = Name(e); }

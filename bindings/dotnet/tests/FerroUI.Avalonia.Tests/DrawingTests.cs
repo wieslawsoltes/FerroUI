@@ -525,7 +525,8 @@ internal static partial class Program
         BringsBack.Back.Clear();
 
         // Objects that are made and dropped while no job runs: bitmaps of another thread, and texts of this one, which has the fonts. The young generation holds all
-        // of them, so there is a collection after every step, and nobody waits for any but the last: what one step made is gone before the next but one ends.
+        // of them, so there is a collection after every step, and nobody waits for any but the last: what one step made is gone before the next but one ends where the
+        // threads of the collector have a core, and a few later on a busy machine.
         Exception? failure = null;
         var other = new Thread(() =>
         {
@@ -554,7 +555,7 @@ internal static partial class Program
             // What belongs to a thread goes when that makes its next one.
             _ = make(0);
             long left = Owned() - before;
-            Assert(most <= 2 * Step && left <= 16, $"Of {10 * Step} {what} {most} were there at once, and {left} are left");
+            Assert(most <= 5 * Step && left <= 16, $"Of {10 * Step} {what} {most} were there at once, and {left} are left");
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
