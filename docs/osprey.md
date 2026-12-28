@@ -70,9 +70,11 @@ entry = "src/main.osp"
 allow_wildcard_imports = true   # for `import ferroui::*` in the application only
 ```
 
-The bindings import by name (`import ferroui::{ferro_set_f64, orientationName}`, written by
+The bindings import by name (`import ferroui::{ferro_set_f64, orientationValue}`, written by
 the generator from what each file uses), so they build with the default `[modules]` settings;
 an application that imports them by wildcard allows wildcard imports for its own files.
+For Osprey Cranpose benchmarks and integer enum optimization results, see
+[docs/osprey-cranpose-benchmarks.md](osprey-cranpose-benchmarks.md).
 
 Generate the bindings again after a change of the framework, the ABI or a manifest:
 
