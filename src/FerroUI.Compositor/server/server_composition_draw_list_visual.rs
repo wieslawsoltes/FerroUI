@@ -45,6 +45,20 @@ impl ServerCompositionDrawListVisual {
         self.render_commands.borrow().clone()
     }
 
+    /// Whether an application draws by itself in what the visual draws, or in one of its drawing items.
+    pub(crate) fn has_application_drawing(&self) -> bool {
+        let is_own = |commands: &Rc<ServerCompositionRenderData>| commands.has_application_drawing();
+        self.render_commands.borrow().as_ref().is_some_and(is_own)
+            || self.draw_items().is_some_and(|items| {
+                let mut has = false;
+                items.visit_in(0..items.count(), LtrbRect::INFINITE, &mut |item| {
+                    has = item.data.has_application_drawing();
+                    !has
+                });
+                has
+            })
+    }
+
     /// The drawing items of the visual, when it has had any.
     pub fn draw_items(&self) -> Option<&ServerDrawItems> {
         self.items.get().map(|items| &**items)

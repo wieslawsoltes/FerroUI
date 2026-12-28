@@ -6978,3 +6978,10 @@
 6977	method ferroui_controls::automation::AccessibilityPropertyChangedEventArgs::old_value
 6978	method ferroui_controls::automation::AccessibilityPropertyChangedEventArgs::new_value
 6979	constructor ferroui_controls::automation::AutomationProperty::value_default
+6980	trait ferroui_controls::templates::IContentOnDemand
+6981	trait_method ferroui_controls::templates::IContentOnDemand::withdraw_content
+6982	struct ferroui_controls::templates::ContentOnDemand
+6983	struct ferroui_controls::templates::ContentOwner
+6984	constructor ferroui_controls::templates::ContentOnDemand::new
+6985	method ferroui_controls::templates::ContentOnDemand::is_waiting
+6986	trait_method ferroui_controls::documents::IInlineHost::invalidate_styles

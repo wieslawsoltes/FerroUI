@@ -141,6 +141,46 @@
     {
       "crate": "ferroui_compositor",
       "reason": "Layer 2 standalone retained-mode compositor crate split from `ferroui-base` (#1775); items re-exported by `ferroui-base` keep their canonical `ferroui_base` C ABI surface, while standalone-only Rust decoupling hooks (`ensure_compositor_hooks`, `register_opaque_owner_hooks`, `MutableResourceHooks`, `HitPass`, `CompositionDrawListVisual::new_standalone`) are Rust backend contracts and foreign standalone hosts consume `ferroui-host-capi` (`include/ferroui_host.h`)."
+    },
+    {
+      "crate": "ferroui_gaming_input",
+      "reason": "Opt-in gaming input subsystem (analog gamepads, 4-channel Impulse Trigger haptics, action maps, vector glyphs, virtual cursor) added for #1731; foreign game engines inject gamepad state through FerroUI.CApi engine_host APIs."
+    },
+    {
+      "crate": "ferroui_gaming_bevy",
+      "reason": "Zero-FFI native Rust Bevy ECS / Render-World adapter crate added for #1731 (Epic E4.5); consumed directly from Rust Bevy apps rather than across the C ABI."
+    },
+    {
+      "crate": "ferroui_audio",
+      "reason": "Opt-in cross-platform UI spatial audio subsystem (ElementSoundPlayer, Wwise/FMOD sink, procedural PCM bank) added for #1731 (Epic E6.1); tracked for its own pay-for-use C ABI area in a follow-up."
+    },
+    {
+      "crate": "ferroui_audio_windows",
+      "reason": "Opt-in Windows/Xbox XAudio2 + X3DAudio spatial UI audio backend crate added for #1731 (Epic E6.2); plugs into ferroui_audio::IAudioFeedbackSink."
+    },
+    {
+      "crate": "ferroui_gaming_console",
+      "reason": "Opt-in console XR compliance & XAG accessibility kit (ConsoleInsetsManager, WCAG contrast/text-size auditor, TTS/STT captions, GDK suspend lifecycle) added for #1731 (Epic E8.1)."
+    },
+    {
+      "crate": "ferroui_themes_console",
+      "reason": "Opt-in 10-foot TV/console XAG theme preset crate added for #1731 (Epic E8.1); typed Rust palette & typography scale with zero runtime URI loads."
+    },
+    {
+      "crate": "ferroui_gaming_xbox",
+      "reason": "Strictly optional Xbox Live (XUser, Achievements) & PlayFab Foundation Mode MVVM adapter crate added for #1731 (Epic E8.2); zero core binary-size footprint."
+    },
+    {
+      "crate": "ferroui_gaming_handheld",
+      "reason": "Opt-in Windows handheld optimization profile (ROG Xbox Ally / Legion Go / Claw, FSR 4.1.2 Lite + PSDB, idle power governor) added for #1731 (Epic E9.1)."
+    },
+    {
+      "crate": "ferroui_gaming_steam",
+      "reason": "Opt-in SteamOS / Steam Deck integration crate (Gamescope HDR + Vulkan profile, Steam Input action/glyph bridge, ShowGamepadTextInput OSK) added for #1731 (Epic E9.2)."
+    },
+    {
+      "crate": "ferroui_gaming_partner_spi",
+      "reason": "NDA-free closed-console Partner Service Provider Interface (IConsoleRhiPartner, IConsolePlatformServices, conformance suite for PS5/Switch partners) added for #1731 (Epic E9.3)."
     }
   ],
   "rules": [
@@ -185,7 +225,7 @@
       "match": {
         "has_cfg": true
       },
-      "max_items": 2223,
+      "max_items": 2229,
       "reason": "Conditionally compiled behind item- or module-level #[cfg(...)] predicates (test helpers, target-specific FFI hooks, or internal feature flags) not unconditionally reachable from the unified C header."
     },
     {
@@ -290,7 +330,7 @@
         ],
         "reason_prefix": "not generated yet:"
       },
-      "max_items": 1378,
+      "max_items": 1379,
       "reason": "Exportable item using a parameter, optional, sequence, error, or view shape not yet emitted by the code generator."
     },
     {
@@ -388,9 +428,29 @@
   ],
   "items": [
     {
+      "path": "ferroui_system::StyledValue::into_storage_unless",
+      "kind": "trait_method",
+      "reason": "How the property store takes a value without memory of its own for it, one step of setting a value; a C program sets it with the setter of its property."
+    },
+    {
+      "path": "ferroui_base::data::BindingBase::resolve_resource",
+      "kind": "trait_method",
+      "reason": "How the style engine asks a binding of a resource for its value without an expression; a C program finds one with `ferro_styled_element_find_resource`."
+    },
+    {
+      "path": "ferroui_base::data::ResourceFound",
+      "kind": "struct",
+      "reason": "What `BindingBase::resolve_resource` remembers between two questions of the style engine."
+    },
+    {
       "path": "ferroui_base::media::IDrawingContextCore::draw_glyph_run_at",
       "kind": "trait_method",
       "reason": "Draws a glyph run at a place that is not that of the run, without a run of its own for each place; a C program draws a run at its place with `ferro_i_drawing_context_core_draw_glyph_run`."
+    },
+    {
+      "path": "ferroui_base::platform::IReadableBitmapImpl::held_pixels",
+      "kind": "trait_method",
+      "reason": "The place in memory where a language binding locks the pixels of a bitmap itself; a C program locks them with `lock`."
     },
     {
       "path": "ferroui_base::media::text_formatting::ITextDrawingSink::draw_glyph_run_at",
@@ -1751,6 +1811,11 @@
       "path": "ferroui_headless::FerroHeadlessPlatform::vulkan_graphics",
       "kind": "static_method",
       "reason": "Headless optional Vulkan surface extension (#2412) (result: ferroui_vulkan::offscreen::OffscreenVulkanGraphics is an opaque struct: it needs a handle of its own); not part of the cross-platform C ABI."
+    },
+    {
+      "path": "ferroui_headless::FerroHeadlessPlatform::metal_graphics",
+      "kind": "static_method",
+      "reason": "Headless optional macOS Metal surface extension (#2529) (result: OffscreenMetalGraphics is an opaque struct); not part of the cross-platform C ABI."
     },
     {
       "path": "ferroui_linuxframebuffer::output::VulkanDrmOutput",
@@ -5464,8 +5529,73 @@
     },
     {
       "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionDrawItem::owner",
+      "reason": "Cross-crate 8-byte `OpaqueOwnerSlot` accessor decoupling `ferroui-compositor` draw items from `ferroui-base::Visual` (#1775); Rust-only zero-overhead owner seam."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::server::ServerCompositionTarget::kept_surfaces",
+      "reason": "Cross-crate kept-surface pool accessor (`&KeptSurfacePool`) exposed for `ferroui-compositor` extraction and server diagnostics (#1775); Rust-only internal seam."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionHitTarget::owner",
+      "reason": "Cross-crate optional `OpaqueOwnerSlot` accessor decoupling `ferroui-compositor` hit targets from `ferroui-base::Visual` (#1775); Rust-only zero-overhead owner seam."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::CompositionVisual::draw_items",
+      "reason": "Cross-crate optional `DrawItemList` accessor between `ferroui-base` `CompositingRenderer` and `ferroui-compositor` (#1775); Rust-only compositor seam."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::ItemClip::rect",
+      "reason": "Cross-crate draw-item clip geometry helper taking `(f64, f64)` between `ferroui-base` and `ferroui-compositor` (#1775); Rust-only internal seam."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::drawing::RenderDataDrawingContext::compositor",
+      "reason": "Cross-crate optional `&Rc<Compositor>` accessor between `ferroui-base` `ui_bridge` and `ferroui-compositor` (#1775); Rust-only internal seam."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_base::rendering::composition::drawing::RenderDataDrawingContext::draw_glyph_run_at",
+      "reason": "Cross-crate lazy glyph-run recording hook taking `&impl Fn()` between `ferroui-base` `ui_bridge` and `ferroui-compositor` (#1775); Rust-only internal seam."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_base::rendering::composition::drawing::brush_get_server_resource",
+      "reason": "Cross-crate server-brush batch-resource resolver returning `BatchResource` between `ferroui-base` and `ferroui-compositor` (#1775); Rust-only transport helper."
+    },
+    {
+      "kind": "function",
+      "path": "ferroui_base::rendering::composition::drawing::transform_get_server",
+      "reason": "Cross-crate server-transform batch-resource resolver returning `BatchResource` between `ferroui-base` and `ferroui-compositor` (#1775); Rust-only transport helper."
+    },
+    {
+      "kind": "method",
       "path": "ferroui_base::rendering::composition::CompositionVisual::draw_list_owner",
       "reason": "Cross-crate 8-byte `OpaqueOwnerSlot` accessor decoupling `ferroui-compositor` visuals from `ferroui-base::Visual` (#1775); Rust-only zero-overhead owner seam."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_skia_core::gpu::ISkiaGrContext::undisturbed",
+      "reason": "Internal hold of a GPU context (hidden from the documentation) that keeps its pipelines from compiling while a Rust drawing context brings effects nobody told it of; it lasts as long as the Rust value."
+    },
+    {
+      "kind": "trait_method",
+      "path": "ferroui_skia::gpu::ISkiaGrContext::undisturbed",
+      "reason": "Internal hold of a GPU context (hidden from the documentation) that keeps its pipelines from compiling while a Rust drawing context brings effects nobody told it of; it lasts as long as the Rust value."
+    },
+    {
+      "kind": "constructor",
+      "path": "ferroui_media3d::Viewport2DVisual3D::construct",
+      "reason": "Rust-only #[repr(C)] subclass construction hook for ferroui_base::instantiate (#1731 E7.1); C ABI exposes ferro_viewport2d_visual3d_new."
+    },
+    {
+      "kind": "method",
+      "path": "ferroui_media3d::Viewport2DVisual3D::on_projected_pointer",
+      "reason": "Rust closure subscription helper taking `impl Fn(DiegeticPointerKind, Point, Point) + 'static` (#1731 E7.1); foreign hosts dispatch projected UV hits via ferro_view_inject_ray3d and ferro_viewport2d_visual3d_dispatch_projected_pointer."
     }
   ]
 }

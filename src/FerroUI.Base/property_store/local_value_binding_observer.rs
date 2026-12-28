@@ -1,6 +1,6 @@
 use crate::data::{BindingError, BindingNotification, BindingValue, BindingValueType};
 use crate::ferro_object::PropertyListener;
-use crate::ferro_property::BoxedPayloadSlot;
+use crate::ferro_property::{value_equals, BoxedPayloadSlot};
 use crate::reactive::{IDisposable, IObservable, IObserver, ObservableError, Subscription};
 use crate::utilities::OptionCell;
 use crate::{
@@ -229,7 +229,7 @@ impl<T: StyledValue> OwnPropertyBinding<T> {
 impl<T: StyledValue> PropertyListener for OwnPropertyBinding<T> {
     fn told(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let value = (self.read)(e.sender());
-        if self.given.with(|given| given == Some(&value)) {
+        if self.given.with(|given| given.is_some_and(|given| value_equals(given, &value))) {
             return;
         }
         self.given.set(Some(value.clone()));
@@ -369,9 +369,8 @@ impl DirectBoxedBindingObserver {
     fn resolve(&self, value: &BoxedValue) -> BindingValue<BoxedValue> {
         use crate::{DoNothingType, UnsetValueType};
         let property = self.property;
-        let any = value.as_any();
-        if any.type_id() == property.property_type() {
-            BindingValue::new(crate::ferro_property::own_box(property, value, any))
+        if let Some(value) = crate::ferro_property::own_box(property, value) {
+            BindingValue::new(value)
         } else if value.is::<UnsetValueType>() {
             BindingValue::unset()
         } else if value.is::<DoNothingType>() {

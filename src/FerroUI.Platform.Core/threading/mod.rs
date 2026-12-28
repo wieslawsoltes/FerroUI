@@ -2,6 +2,7 @@
 //! runs on, and the one place where other threads can hand work to a UI
 //! thread.
 
+mod awaited;
 mod dispatcher;
 mod dispatcher_event_args;
 mod dispatcher_exceptions;
@@ -29,6 +30,8 @@ pub mod task_wake;
 #[cfg(feature = "language-binding")]
 mod turn_host;
 
+#[doc(hidden)]
+pub use awaited::Awaited;
 pub use ferroui_system::task::Canceled;
 // The handle of a task of the dispatcher (`Dispatcher::spawn_local`, `spawn`, `start_local`,
 // `spawn_background`) and executor types of `ferroui-system`.

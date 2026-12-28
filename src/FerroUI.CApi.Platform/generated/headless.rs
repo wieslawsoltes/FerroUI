@@ -320,6 +320,20 @@ pub unsafe extern "C" fn ferro_headless_window_impl_last_frame(this: FerroHandle
     })
 }
 
+/// Calls `ferroui_headless::HeadlessWindowImpl::frame_number` (generated; see `include/ferroui_headless.h`). Any thread.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_headless_window_impl_frame_number(this: FerroHandle, out: *mut u64) -> FerroStatus {
+    shim::run(|| {
+        let out = unsafe { shim::out(out) }?;
+        ::ferroui_capi_base::opaque::with::<::ferroui_headless::HeadlessWindowImpl, _>(this, |receiver| {
+            let result = ::ferroui_headless::HeadlessWindowImpl::frame_number(receiver);
+            out.set(result);
+            Ok(())
+        })?;
+        Ok(())
+    })
+}
+
 /// Calls `ferroui_headless::HeadlessWindowImpl::key_press` (generated; see `include/ferroui_headless.h`). Any thread.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_headless_window_impl_key_press(this: FerroHandle, key: i32, modifiers: i32, physical_key: i32, has_key_symbol: bool, key_symbol: *const c_char, key_symbol_length: i64) -> FerroStatus {

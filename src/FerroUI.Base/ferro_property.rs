@@ -20,9 +20,10 @@ use std::fmt;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
 use std::marker::PhantomData;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 pub use ferroui_platform_core::{value_equals, AnyValue, BoxedValue, PropertyValue};
+#[cfg(test)]
+pub(crate) use ferroui_platform_core::{Parts, PLACES_ASKED};
 
 /// A member of an enumeration as an untyped value: the member at `index` of the table of the
 /// enumeration ([`EnumMembers`]), the static values of its type. Boxing a member from its numeric
@@ -145,25 +146,25 @@ impl BoxedPayloadSlot {
     }
 }
 
-/// `value`, a value of the value type of `property` (`any` is its [`as_any`](dyn AnyValue::as_any)),
-/// in a box that holds the value itself: the box as it is, or, for a value the box holds elsewhere
-/// (the static member of an enumeration made from its numeric value, `EnumMemberValue`), a copy in
-/// a box of the value type. What hands a box on to [`take_boxed_value`] calls it, compiled once: a
-/// box that holds its value itself is the box of the value's type. A styled property of an
-/// enumeration reads the member wherever it is.
+/// `value` in a box that holds the value itself, if it is a value of the value type of `property`: the box as it is, or, for a value the
+/// box holds elsewhere (the static member of an enumeration made from its numeric value, `EnumMemberValue`), a copy in a box of the value
+/// type. What hands a box on to [`take_boxed_value`] calls it, compiled once. The type of the box itself is asked first, which is that of
+/// the property for nearly every value: one call through its table.
 #[inline]
-pub(crate) fn own_box(property: &FerroProperty, value: &BoxedValue, any: &dyn Any) -> BoxedValue {
-    if std::ptr::addr_eq(any, Rc::as_ptr(value)) || (property.members.is_some() && !property.is_direct) {
-        value.clone()
-    } else {
-        copy_held_value(property, value)
-    }
+pub(crate) fn own_box(property: &FerroProperty, value: &BoxedValue) -> Option<BoxedValue> {
+    let own: &dyn Any = &**value;
+    if own.type_id() == property.property_type { Some(value.clone()) } else { copy_held_value(property, value) }
 }
 
-#[cold]
+// A styled property of an enumeration reads the member wherever it is.
 #[inline(never)]
-fn copy_held_value(property: &FerroProperty, value: &BoxedValue) -> BoxedValue {
-    property.routes().route_box_value(value.as_any()).unwrap_or_else(|| value.clone())
+fn copy_held_value(property: &FerroProperty, value: &BoxedValue) -> Option<BoxedValue> {
+    // Asked of the value and not of its handle, which is a value as well and stands for none.
+    let held = (**value).any_value_held().filter(|held| (**held).type_id() == property.property_type)?;
+    if property.members.is_some() && !property.is_direct {
+        return Some(value.clone());
+    }
+    Some(property.routes().route_box_value(held).unwrap_or_else(|| value.clone()))
 }
 
 /// The value of `value` if it holds exactly a `T`: moved out of the box when
@@ -258,19 +259,11 @@ type ChangedHandler = dyn for<'a, 'b> Call1<&'a FerroPropertyChangedEventArgs<'b
 
 /// The stream of change notifications of a property across all objects.
 pub struct PropertyChangedObservable {
-    handlers: HandlerList<ChangedHandler>,
-    /// The class each handler is for, `None` for one that hears every object.
-    targets: RefCell<smallvec::SmallVec<[(u64, Option<&'static TypeIdentity>); 4]>>,
-    /// Change routes: for a class of the objects that changed, the handlers that are for it, in their order. Made the
-    /// first time an object of the class changes and kept until a handler comes or goes. An addition (FerroUI, a
-    /// deviation of cost only): the reference asks every handler whether the object is of its class.
-    routes: ByClass<Rc<[Rc<ChangedHandler>]>>,
+    /// The handlers, made with the first one: a thread has every property of the types it uses, and most of them never have a handler.
+    known: OnceCell<Box<PropertyHandlers>>,
     /// Who hears a change of the property that reaches an object from an ancestor: kept for a
     /// property that inherits only.
     hearing: Option<Box<Hearing>>,
-    /// The handlers by their tokens, the class each is for and what it does, 0 where that is not known.
-    #[cfg(feature = "language-binding")]
-    effects: RefCell<Vec<(u64, Option<&'static TypeIdentity>, u8)>>,
     /// What a change does to the objects of a class, `None` where somebody hears it: kept as the routes are.
     #[cfg(feature = "language-binding")]
     settled: ByClass<Option<Settled>>,
@@ -278,6 +271,20 @@ pub struct PropertyChangedObservable {
     /// not settled.
     #[cfg(feature = "language-binding")]
     layers: ByClass<Option<Rc<[crate::language_binding::Handler]>>>,
+}
+
+/// The handlers of a property that has any, or had.
+struct PropertyHandlers {
+    handlers: HandlerList<ChangedHandler>,
+    /// The class each handler is for, `None` for one that hears every object.
+    targets: RefCell<smallvec::SmallVec<[(u64, Option<&'static TypeIdentity>); 4]>>,
+    /// Change routes: for a class of the objects that changed, the handlers that are for it, in their order. Made the
+    /// first time an object of the class changes and kept until a handler comes or goes. An addition (FerroUI, a
+    /// deviation of cost only): the reference asks every handler whether the object is of its class.
+    routes: ByClass<Rc<[Rc<ChangedHandler>]>>,
+    /// The handlers by their tokens, the class each is for and what it does, 0 where that is not known.
+    #[cfg(feature = "language-binding")]
+    effects: RefCell<Vec<(u64, Option<&'static TypeIdentity>, u8)>>,
 }
 
 #[cfg(test)]
@@ -414,7 +421,7 @@ impl Place {
 pub(crate) type Question = fn(&FerroObject, &'static FerroProperty) -> bool;
 
 /// The questions kept for a class: more than these are answered with yes.
-type Questions = [Option<Question>; 3];
+pub(crate) type Questions = [Option<Question>; 3];
 
 /// What is known of who hears a change of an inherited property (FerroUI deviation,
 /// desktop-performance.md section 9.101). The answers are for a class; they are made when a
@@ -715,12 +722,8 @@ impl Hearing {
 impl PropertyChangedObservable {
     fn new(inherits: bool) -> Self {
         Self {
-            handlers: HandlerList::new(),
-            targets: RefCell::new(smallvec::SmallVec::new()),
-            routes: ByClass::new(),
+            known: OnceCell::new(),
             hearing: inherits.then(|| Box::new(Hearing::new())),
-            #[cfg(feature = "language-binding")]
-            effects: RefCell::new(Vec::new()),
             #[cfg(feature = "language-binding")]
             settled: ByClass::new(),
             #[cfg(feature = "language-binding")]
@@ -750,12 +753,18 @@ impl PropertyChangedObservable {
     /// has to be asked it.
     #[cfg(feature = "language-binding")]
     pub(crate) fn may_hear_inherited(&self, class: &'static TypeInfo, property: &'static FerroProperty, asks: impl Fn(Question) -> bool) -> bool {
-        let Some(hearing) = &self.hearing else { return true };
+        self.questions_to(class, property).is_none_or(|questions| questions.into_iter().flatten().any(asks))
+    }
+
+    /// The questions to an object of `class` that say whether it hears such a change, one of which is enough; `None` where it hears it in any case.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn questions_to(&self, class: &'static TypeInfo, property: &'static FerroProperty) -> Option<Questions> {
+        let hearing = self.hearing.as_ref()?;
         match hearing.of_class(class, property) {
-            Heard::Yes => true,
-            Heard::No => false,
-            Heard::One(question) => asks(question),
-            Heard::While(questions) => hearing.asked.borrow()[usize::from(questions)].iter().flatten().any(|question| asks(*question)),
+            Heard::Yes => None,
+            Heard::No => Some(Questions::default()),
+            Heard::One(question) => Some([Some(question), None, None]),
+            Heard::While(questions) => Some(hearing.asked.borrow()[usize::from(questions)]),
         }
     }
 
@@ -765,25 +774,20 @@ impl PropertyChangedObservable {
         question: Option<Question>,
         handler: Rc<ChangedHandler>,
     ) -> Subscription {
-        let token = self.handlers.add(handler);
-        self.targets.borrow_mut().push((token, target));
-        self.routes.clear();
+        let known = self.known.get_or_init(PropertyHandlers::none);
+        let token = known.add(target, handler);
         if let Some(hearing) = &self.hearing {
             hearing.handler_added(token, target, question);
         }
         #[cfg(feature = "language-binding")]
         {
-            self.effects.borrow_mut().push((token, target, 0));
             self.settled.clear();
             crate::language_binding::advance_hearing();
         }
         Subscription::new(Disposable::create(move || {
-            self.handlers.remove(token);
-            self.targets.borrow_mut().retain(|(candidate, _)| *candidate != token);
-            self.routes.clear();
+            known.remove(token);
             #[cfg(feature = "language-binding")]
             {
-                self.effects.borrow_mut().retain(|(candidate, _, _)| *candidate != token);
                 self.settled.clear();
                 crate::language_binding::advance_hearing();
             }
@@ -797,7 +801,13 @@ impl PropertyChangedObservable {
     /// computed values can avoid materializing notification values when no
     /// object or property observer exists.
     pub fn has_observers(&self) -> bool {
-        !self.handlers.is_empty()
+        self.known.get().is_some_and(|known| !known.handlers.is_empty())
+    }
+
+    /// Whether a handler ever came.
+    #[cfg(test)]
+    pub(crate) fn has_room_for_handlers(&self) -> bool {
+        self.known.get().is_some()
     }
 
     /// Subscribes to changes of the property on any object.
@@ -840,8 +850,7 @@ impl PropertyChangedObservable {
     ) -> Subscription {
         let added = self.add_class_handler::<TTarget>(handler);
         #[cfg(feature = "language-binding")]
-        if let Some(last) = self.effects.borrow_mut().last_mut() {
-            last.2 = effect;
+        if self.state_effect(effect) {
             self.settled.clear();
         }
         #[cfg(not(feature = "language-binding"))]
@@ -865,17 +874,22 @@ impl PropertyChangedObservable {
                 }
             }),
         );
-        if let Some(last) = self.effects.borrow_mut().last_mut() {
-            last.2 = effect;
-        }
+        self.state_effect(effect);
         added
+    }
+
+    /// Notes what the handler that came last has an effect on. Whether there is one.
+    #[cfg(feature = "language-binding")]
+    fn state_effect(&self, effect: u8) -> bool {
+        self.known.get().is_some_and(|known| known.effects.borrow_mut().last_mut().map(|last| last.2 = effect).is_some())
     }
 
     /// What the handlers of the property make invalid on an object of a class, `None` where one of them may do anything else.
     #[cfg(feature = "language-binding")]
     pub(crate) fn effects_on(&self, class: &'static TypeInfo) -> Option<u8> {
         let mut effects = 0;
-        for (_, target, effect) in self.effects.borrow().iter() {
+        let Some(known) = self.known.get() else { return Some(effects) };
+        for (_, target, effect) in known.effects.borrow().iter() {
             if target.is_none_or(|target| class.derives_from(target)) {
                 if *effect == 0 {
                     return None;
@@ -945,8 +959,47 @@ impl PropertyChangedObservable {
         )
     }
 
-    #[inline]
+    /// Runs the handlers of the property.
+    #[inline(always)]
     pub(crate) fn notify(&self, e: &FerroPropertyChangedEventArgs<'_>) {
+        if let Some(known) = self.known.get() {
+            known.run_handlers(e);
+        }
+    }
+}
+
+impl PropertyHandlers {
+    /// By itself, because a handler is added in many places.
+    #[inline(never)]
+    fn none() -> Box<Self> {
+        Box::new(Self {
+            handlers: HandlerList::new(),
+            targets: RefCell::new(smallvec::SmallVec::new()),
+            routes: ByClass::new(),
+            #[cfg(feature = "language-binding")]
+            effects: RefCell::new(Vec::new()),
+        })
+    }
+
+    fn add(&self, target: Option<&'static TypeIdentity>, handler: Rc<ChangedHandler>) -> u64 {
+        let token = self.handlers.add(handler);
+        self.targets.borrow_mut().push((token, target));
+        self.routes.clear();
+        #[cfg(feature = "language-binding")]
+        self.effects.borrow_mut().push((token, target, 0));
+        token
+    }
+
+    fn remove(&self, token: u64) {
+        self.handlers.remove(token);
+        self.targets.borrow_mut().retain(|(candidate, _)| *candidate != token);
+        self.routes.clear();
+        #[cfg(feature = "language-binding")]
+        self.effects.borrow_mut().retain(|(candidate, _, _)| *candidate != token);
+    }
+
+    #[inline(never)]
+    fn run_handlers(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         if self.handlers.is_empty() {
             return;
         }
@@ -980,7 +1033,30 @@ impl PropertyChangedObservable {
     }
 }
 
-static NEXT_ID: AtomicU32 = AtomicU32::new(0);
+crate::ferro_thread_local! {
+    static NEXT_ID: Cell<u32> = const { Cell::new(0) };
+}
+
+/// The number of a new property. A property cannot leave the thread it is registered on, so each thread numbers its own from the start: the store of an
+/// object has 16 bits for the number of a property with a slot, and one counter for a process ran out of them where many threads had registered theirs.
+/// All crates of the framework together declare about 3,700.
+///
+/// The binding of .NET keeps these numbers once for a program (`PropertyPlace` in `bindings/dotnet/native/src/slots.rs`), not for each thread. That is
+/// sound because a process has one UI thread for the library, which is set once (`UI_THREAD` in `src/FerroUI.CApi/thread.rs`), and every other thread is
+/// refused. If the library ever gets a second UI thread, those places must not be shared between the two: two properties could have one number, and a slot
+/// would be read as a value of another type. With one counter for the process the number of another thread matched no property, and nothing was read.
+fn next_id() -> u32 {
+    let id = NEXT_ID.get();
+    debug_assert!(id < u32::from(u16::MAX), "a thread has more properties than the slots of an object tell apart");
+    NEXT_ID.set(id + 1);
+    id
+}
+
+/// As if the thread had registered `count` properties more.
+#[cfg(test)]
+pub(crate) fn skip_ids(count: u32) {
+    NEXT_ID.set(NEXT_ID.get() + count);
+}
 
 /// The state of a property that the properties added to other owners share with it.
 struct SharedState {
@@ -1068,7 +1144,7 @@ impl FerroProperty {
             property_type,
             property_type_name,
             owner_type,
-            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            id: next_id(),
             inherits: init.inherits,
             inherited_value_changed: Cell::new(None),
             shared: Rc::new(SharedState { holders: Cell::new(0), change_handlers: Cell::new(0) }),
@@ -1229,6 +1305,16 @@ impl FerroProperty {
         &self.name
     }
 
+    /// The name of the property in a text for people. A binding of another language keeps some of its properties beside one of FerroUI that has
+    /// the name already, and names them after their class: `Class:Name`.
+    pub(crate) fn shown_name(&self) -> &str {
+        #[cfg(feature = "language-binding")]
+        let name = self.name.rsplit(':').next().unwrap_or_default();
+        #[cfg(not(feature = "language-binding"))]
+        let name = self.name();
+        name
+    }
+
     /// The type of the property's value.
     #[inline]
     pub fn property_type(&self) -> TypeId {
@@ -1302,6 +1388,20 @@ impl FerroProperty {
     /// Above the bits of the classes.
     #[cfg(feature = "language-binding")]
     const FOREIGN: u32 = 1 << 31;
+
+    /// Says that a selector asks what the property is.
+    pub(crate) fn mark_tested(&self) {
+        self.add_change_handlers(Self::TESTED);
+    }
+
+    /// Whether a selector asks what the property is: while a change of it is told, some who hear of it know the value of before.
+    #[inline]
+    pub(crate) fn is_tested(&self) -> bool {
+        self.change_handlers() & Self::TESTED != 0
+    }
+
+    /// Above the bits of the classes too.
+    const TESTED: u32 = 1 << 30;
 
     pub(crate) fn add_holder(&self) {
         self.shared.holders.set(self.shared.holders.get() + 1);
@@ -1432,6 +1532,13 @@ impl FerroProperty {
             return value.type_id() == self.property_type;
         }
         self.styled_codec().is_valid_value(value)
+    }
+
+    /// Whether the validation of the property accepts `value`, a value of its value type: for one whose type is known already
+    /// ([`is_valid_value`](Self::is_valid_value) checks it too).
+    #[inline]
+    pub(crate) fn accepts(&self, value: &BoxedValue) -> bool {
+        !self.validates || self.styled_codec().is_valid_value(value.as_any())
     }
 
     /// The property as a styled (or attached) property with value type `T`:
@@ -1618,7 +1725,7 @@ impl fmt::Debug for FerroProperty {
 
 impl fmt::Display for FerroProperty {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.name)
+        f.write_str(self.shown_name())
     }
 }
 
@@ -1755,8 +1862,25 @@ mod boxed_equality_tests {
         Rc::new(value)
     }
 
+    /// Whether two values are equal, by each way to ask: the last one does not look at the tables of operations, as for a type whose table is
+    /// there more than once.
     fn equal(a: &BoxedValue, b: &BoxedValue) -> bool {
-        a.value_eq(&**b)
+        let equal = a.value_eq(&**b);
+        assert_eq!(equal, **a == **b);
+        assert_eq!(equal, (**a).any_value_eq(&**b));
+        equal
+    }
+
+    #[test]
+    fn the_parts_of_a_value_are_its_place_and_its_operations() {
+        let (a, b, c) = (1i32, 2i32, 3u32);
+        let of = |value: &dyn AnyValue| Parts::of(value);
+        assert_eq!(of(&a).place, std::ptr::from_ref(&a).cast());
+        assert_eq!(of(&c).place, std::ptr::from_ref(&c).cast());
+        assert_ne!(of(&a).operations, of(&c).operations);
+        // SAFETY: the operations of one number for another one.
+        let whole = unsafe { Parts { place: of(&b).place, ..of(&a) }.whole() };
+        assert_eq!(whole.downcast_ref::<i32>(), Some(&2));
     }
 
     #[test]
@@ -1790,6 +1914,35 @@ mod boxed_equality_tests {
         assert!(equal(&boxed(None::<f64>), &boxed(None::<f64>)));
         assert!(!equal(&boxed(Some(f64::NAN)), &boxed(None::<f64>)));
         assert!(!equal(&boxed(Some(1.0f64)), &boxed(Some(2.0f64))));
+    }
+
+    /// Only a number by itself and a nullable one are looked at; what a structure has in it is compared as the structure says.
+    #[test]
+    fn a_structure_with_a_value_that_is_not_a_number_equals_none() {
+        #[derive(PartialEq)]
+        struct Both(f64, f32);
+        assert!(!equal(&boxed(Both(f64::NAN, 1.0)), &boxed(Both(f64::NAN, 1.0))));
+        assert!(!equal(&boxed(Both(1.0, f32::NAN)), &boxed(Both(1.0, f32::NAN))));
+        assert!(equal(&boxed(Both(1.0, -0.0)), &boxed(Both(1.0, 0.0))));
+        assert!(!equal(&boxed((f64::NAN, 1i32)), &boxed((f64::NAN, 1i32))));
+        assert!(equal(&boxed(Some(f32::NAN)), &boxed(Some(f32::NAN))));
+        assert!(!equal(&boxed(Some(Some(f64::NAN))), &boxed(Some(Some(f64::NAN)))));
+    }
+
+    /// The value on the left is asked, whose comparison need not be that of the other one.
+    #[test]
+    fn a_comparison_that_is_not_symmetric_is_that_of_the_value_on_the_left() {
+        struct AtMost(i32);
+        impl PartialEq for AtMost {
+            fn eq(&self, other: &Self) -> bool {
+                self.0 <= other.0
+            }
+        }
+        let (one, two) = (boxed(AtMost(1)), boxed(AtMost(2)));
+        assert!(equal(&one, &two) && !equal(&two, &one) && equal(&one, &one));
+        // Also where the other one is held elsewhere.
+        let probe = |of: &BoxedValue| -> BoxedValue { Rc::new(Probe(of.clone())) };
+        assert!(equal(&one, &probe(&two)) && !equal(&two, &probe(&one)));
     }
 
     #[test]
@@ -1839,6 +1992,25 @@ mod boxed_equality_tests {
         assert!(!probe.value_eq(&*boxed(5i32)));
         // The other way round the typed comparison reads the value the probe holds.
         assert!(held.value_eq(&*probe));
+    }
+
+    #[test]
+    fn values_that_stand_for_others_are_compared_from_both_sides() {
+        let held = boxed(5i32);
+        let (probe, other): (BoxedValue, BoxedValue) = (Rc::new(Probe(held.clone())), Rc::new(Probe(boxed(5i32))));
+        // A number on the left reads what the other one stands for, if that is of its type.
+        assert!(equal(&held, &probe) && equal(&held, &other) && equal(&boxed(5i32), &probe));
+        assert!(!equal(&boxed(6i32), &probe) && !equal(&boxed(5i64), &probe) && !equal(&boxed(Some(5i32)), &probe));
+        // One that stands for another on the left decides by itself, also against one with the same table of operations.
+        assert!(equal(&probe, &held) && !equal(&probe, &boxed(5i32)) && !equal(&other, &held));
+        assert!(equal(&probe, &probe) && !equal(&probe, &other));
+        // An enumeration's member that was made from its number.
+        let members = <crate::layout::HorizontalAlignment as StyledValue>::members().expect("an enumeration");
+        let member = box_enum_member(members, 1).expect("a member");
+        let same = boxed(*member.downcast_ref::<crate::layout::HorizontalAlignment>().expect("a value of the enumeration"));
+        let next = box_enum_member(members, 2).expect("a member");
+        assert!(equal(&member, &same) && equal(&same, &member) && equal(&member, &member));
+        assert!(!equal(&next, &same) && !equal(&same, &next) && !equal(&member, &next) && !equal(&member, &boxed(1i32)));
     }
 
     #[test]

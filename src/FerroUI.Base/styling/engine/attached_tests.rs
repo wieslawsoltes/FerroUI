@@ -325,6 +325,83 @@ fn the_styles_of_one_branch_are_for_the_elements_of_that_branch() {
     assert_eq!(seen, at_once(&[0.0, 0.0, 5.0, 5.0, 8.0, 0.0, 6.0, 6.0, 5.0, 0.0]));
 }
 
+/// The styles of an element are for what is below it, most of the time: it has the rules of those like it then, and nothing is made of its list for it.
+#[test]
+fn an_element_whose_own_styles_are_for_others_is_styled_as_one_without_them() {
+    let below = || width(Selectors::of_type::<Class3>(), 7.0);
+    let seen = at_both(|| {
+        let (root, (panel, items)) = (root(), panel(3));
+        root.styles().add(width(of(), 5.0));
+        items[1].styles().add(below());
+        set_child(&root, &panel);
+        let mut seen = widths(&items);
+        // A style for the element itself comes to its list and goes.
+        let own = width(of(), 9.0);
+        items[1].styles().add(own.clone());
+        items[1].apply_styling();
+        seen.push(items[1].min_width());
+        assert!(items[1].styles().remove(own));
+        items[1].apply_styling();
+        seen.push(items[1].min_width());
+        seen
+    });
+    assert_eq!(seen, [at_once(&[5.0; 3]), vec![9.0, 5.0]].concat());
+
+    let (root, (panel, items)) = (root(), panel(3));
+    root.styles().add(width(of(), 5.0));
+    items[1].styles().add(below());
+    set_child(&root, &panel);
+    assert_eq!(widths(&items), at_once(&[5.0; 3]));
+    let number = |item: &Ref<Class1>| item.styles().known().number.get();
+    assert_eq!(number(&items[1]), 0, "nobody asked the list");
+    super::LOOKED_FOR.set(0);
+    let more = below();
+    items[1].styles().add(more.clone());
+    assert!(items[1].styles().remove(more));
+    items[1].apply_styling();
+    assert_eq!((number(&items[1]), super::LOOKED_FOR.get(), items[1].min_width()), (0, 0, 5.0));
+}
+
+/// A host that begins to have styles, or has none any more, concerns those below it that know what is above them, and nobody else.
+#[cfg(not(feature = "language-binding"))]
+#[test]
+fn the_scopes_stay_where_nobody_below_the_host_has_one() {
+    // One that somebody asked for: it is none any more as soon as the scopes are thrown away.
+    let scope = || super::scope_of(&[]).expect("a scope");
+    let (root, outer, (inner, items)) = (root(), TestPanel::new(), panel(3));
+    let beside = TestPanel::new();
+    set_child(&outer, &inner);
+    outer.add_child(&beside);
+    set_child(&root, &outer);
+    let before = scope();
+    let rule = width(of(), 5.0);
+    beside.styles().add(rule.clone());
+    assert!(beside.styles().remove(rule.clone()));
+    assert!(super::is_scope(before), "nobody is below it");
+    // What comes there later has the styles that came meanwhile.
+    beside.styles().add(rule.clone());
+    let late = Class1::new();
+    beside.add_child(&late);
+    late.apply_styling();
+    assert_eq!(late.min_width(), 5.0);
+    assert!(beside.styles().remove(rule.clone()));
+    late.apply_styling();
+    assert_eq!(late.min_width(), 0.0);
+    for host in [&inner, &outer] {
+        // The elements below it know what is above them once they looked at their rules anew: nobody has asked since the last change.
+        items.iter().for_each(|item| item.invalidate_styles(false));
+        assert_eq!(widths(&items)[3..], [0.0; 3]);
+        let before = scope();
+        host.styles().add(rule.clone());
+        assert_eq!(widths(&items)[3..], [5.0; 3]);
+        assert!(!super::is_scope(before));
+        let before = scope();
+        assert!(host.styles().remove(rule.clone()));
+        assert_eq!(widths(&items)[3..], [0.0; 3]);
+        assert!(!super::is_scope(before));
+    }
+}
+
 #[test]
 fn elements_of_one_kind_that_differ_in_what_a_rule_asks_for() {
     type Sets = fn(&Ref<Class1>);
@@ -563,87 +640,165 @@ fn a_theme_above_another_styling_parent_is_for_what_is_below_it_alone() {
 /// or the rule is in the list of every element with these facts.
 #[test]
 fn elements_a_rule_tells_apart_have_other_facts_or_a_list_that_is_not_empty() {
-    type Sets = fn(&Ref<TestPanel>, &Ref<Class1>);
-    let none: Sets = |_, _| ();
-    let name: Sets = |_, item| item.set_name(Some("one".into()));
-    let class: Sets = |_, item| item.classes().add("one");
-    let pseudo_class: Sets = |_, item| {
-        item.pseudo_classes().set(":one", true);
-    };
-    let value: Sets = |_, item| item.set_foo("one");
-    let class_above: Sets = |panel, _| panel.classes().add("one");
-    let name_above: Sets = |panel, _| panel.set_name(Some("one".into()));
-    let in_panel = |panel: Selector| panel.descendant().of_type::<Class1>();
-    let above = Selectors::of_type::<TestPanel>;
-    let rules: [(&str, Selector, Sets, bool); 9] = [
-        ("name", of().name("one"), name, true),
-        ("class", of().class("one"), class, false),
-        ("pseudo class", of().class(":one"), pseudo_class, false),
-        ("no class", of().not(Selectors::class(None, "one")), class, false),
-        ("value", of().property_equals(Class1::foo_property(), "one".to_string()), value, false),
-        ("place", of().nth_child(2, 1), none, false),
-        ("class above", in_panel(above().class("one")), class_above, false),
-        ("pseudo class above", in_panel(above().class(":one")), none, false),
-        ("name above", in_panel(above().name("one")), name_above, false),
-    ];
-    for (asked, rule, sets, is_fact) in rules {
-        use_new_engine(true);
-        let root = TestRoot::new();
-        root.styles().add(width(rule, 5.0));
-        let ((plain_panel, plain), (other_panel, other)) = (panel(1), panel(1));
-        sets(&other_panel, &other[0]);
-        set_child(&root, &other_panel);
-        set_child(&root, &plain_panel);
-        let (plain, other) = (super::facts(&plain[0]), super::facts(&other[0]));
-        assert_eq!(plain != other, is_fact, "{asked}: whether the facts differ");
-        let asks = super::Asks::of_lists(plain, 0, 0, &[super::list_number(&root.styles())]).expect("one host");
-        let list = super::last_found(&asks);
-        assert!(is_fact || list.is_some_and(|list| !list.items.is_empty()), "{asked}: the list of all elements with these facts has the rule");
-    }
+    crate::property_store::undisturbed(0, || {
+        type Sets = fn(&Ref<TestPanel>, &Ref<Class1>);
+        let none: Sets = |_, _| ();
+        let name: Sets = |_, item| item.set_name(Some("one".into()));
+        let class: Sets = |_, item| item.classes().add("one");
+        let pseudo_class: Sets = |_, item| {
+            item.pseudo_classes().set(":one", true);
+        };
+        let value: Sets = |_, item| item.set_foo("one");
+        let class_above: Sets = |panel, _| panel.classes().add("one");
+        let name_above: Sets = |panel, _| panel.set_name(Some("one".into()));
+        let in_panel = |panel: Selector| panel.descendant().of_type::<Class1>();
+        let above = Selectors::of_type::<TestPanel>;
+        let rules: [(&str, Selector, Sets, bool); 9] = [
+            ("name", of().name("one"), name, true),
+            ("class", of().class("one"), class, false),
+            ("pseudo class", of().class(":one"), pseudo_class, false),
+            ("no class", of().not(Selectors::class(None, "one")), class, false),
+            ("value", of().property_equals(Class1::foo_property(), "one".to_string()), value, false),
+            ("place", of().nth_child(2, 1), none, false),
+            ("class above", in_panel(above().class("one")), class_above, false),
+            ("pseudo class above", in_panel(above().class(":one")), none, false),
+            ("name above", in_panel(above().name("one")), name_above, false),
+        ];
+        for (asked, rule, sets, is_fact) in rules {
+            use_new_engine(true);
+            let root = TestRoot::new();
+            root.styles().add(width(rule, 5.0));
+            let ((plain_panel, plain), (other_panel, other)) = (panel(1), panel(1));
+            sets(&other_panel, &other[0]);
+            set_child(&root, &other_panel);
+            set_child(&root, &plain_panel);
+            let (plain, other) = (super::facts(&plain[0]), super::facts(&other[0]));
+            assert_eq!(plain != other, is_fact, "{asked}: whether the facts differ");
+            let asks = super::Asks::of_lists(plain, 0, 0, &[super::list_number(&root.styles())]).expect("one host");
+            let list = super::last_found(&asks);
+            assert!(is_fact || list.is_some_and(|list| !list.items.is_empty()), "{asked}: the list of all elements with these facts has the rule");
+        }
+    });
 }
 
 /// The lists of the hosts are looked up for the first element of a kind, not for each.
 #[cfg(not(feature = "language-binding"))]
 #[test]
 fn the_lists_are_looked_up_once_for_elements_of_one_kind() {
-    use_new_engine(true);
-    let looks = |count: usize| {
-        let (root, (panel, _items)) = (root(), panel(count));
-        super::LOOKS.set(0);
-        set_child(&root, &panel);
-        super::LOOKS.get()
-    };
-    let few = looks(3);
-    assert_ne!(few, 0);
-    assert_eq!(looks(300), few);
+    crate::property_store::undisturbed(0, || {
+        use_new_engine(true);
+        let looks = |count: usize| {
+            let (root, (panel, _items)) = (root(), panel(count));
+            super::LOOKS.set(0);
+            set_child(&root, &panel);
+            super::LOOKS.get()
+        };
+        let few = looks(3);
+        assert_ne!(few, 0);
+        assert_eq!(looks(300), few);
+    });
 }
 
 /// The same for each kind of a deep subtree, whatever is between two elements of a kind.
 #[cfg(not(feature = "language-binding"))]
 #[test]
 fn the_lists_are_looked_up_once_for_each_kind_of_a_deep_subtree() {
-    use_new_engine(true);
-    let looks = |count: usize| {
-        let (root, outer) = (root(), TestPanel::new());
-        for _ in 0..count {
-            let (tile, inner) = (TestPanel::new(), TestPanel::new());
-            inner.set_name(Some("inner".into()));
-            let named = Class1::new();
-            named.set_name(Some("named".into()));
-            set_child(&tile, &Class1::new());
-            set_child(&tile, &inner);
-            set_child(&inner, &Class3::new());
-            set_child(&inner, &named);
-            set_child(&inner, &Class1::new());
-            set_child(&outer, &tile);
+    crate::property_store::undisturbed(0, || {
+        use_new_engine(true);
+        let looks = |count: usize| {
+            let (root, outer) = (root(), TestPanel::new());
+            for _ in 0..count {
+                let (tile, inner) = (TestPanel::new(), TestPanel::new());
+                inner.set_name(Some("inner".into()));
+                let named = Class1::new();
+                named.set_name(Some("named".into()));
+                set_child(&tile, &Class1::new());
+                set_child(&tile, &inner);
+                set_child(&inner, &Class3::new());
+                set_child(&inner, &named);
+                set_child(&inner, &Class1::new());
+                set_child(&outer, &tile);
+            }
+            // Each time from the same: nothing is there that the other one asked.
+            super::forget_last();
+            super::LOOKS.set(0);
+            set_child(&root, &outer);
+            super::LOOKS.get()
+        };
+        let few = looks(2);
+        assert_ne!(few, 0);
+        assert_eq!(looks(200), few);
+    });
+}
+
+/// Two kinds of elements in turn, both with a rule, whose questions have the same place: neither has the lists looked up again for the other. Which types
+/// share a place follows from their addresses, so these are names, and the test looks for two that do.
+#[cfg(not(feature = "language-binding"))]
+#[test]
+fn kinds_that_share_a_place_are_looked_up_once_each() {
+    crate::property_store::undisturbed(0, || {
+        use super::Question;
+        use_new_engine(true);
+        let root = TestRoot::new();
+        // More than there are places.
+        let names: Vec<String> = (0..=super::PLACES).map(|index| format!("kind-{index}")).collect();
+        names.iter().for_each(|name| root.styles().add(width(of().name(name), 5.0)));
+        let named = |name: &str| {
+            let item = Class1::new();
+            item.set_name(Some(name.into()));
+            item
+        };
+        // The names have numbers once the rules were asked for.
+        set_child(&root, &named(&names[0]));
+        let scope = super::scope_of(&[super::list_number(&root.styles())]).expect("the number of the styles above");
+        let like = |name: &str| super::Like { facts: super::facts(&named(name)), theme: 0, parent_theme: 0, scope };
+        let mut first = vec![None; super::PLACES];
+        let (one, other) = names.iter().find_map(|name| first[like(name).place()].replace(name).map(|known| (known, name))).expect("two of one place");
+        let looks = |count: usize| {
+            let (panel, items): (_, Vec<_>) = (TestPanel::new(), (0..count).flat_map(|_| [named(one), named(other)]).collect());
+            items.iter().for_each(|item| set_child(&panel, item));
+            super::forget_last();
+            super::LOOKS.set(0);
+            set_child(&root, &panel);
+            let looks = super::LOOKS.get();
+            assert!(items.iter().all(|item| item.min_width() == 5.0));
+            // The place of the question that is there for an element like this one.
+            let kept = |item: &Ref<Class1>| {
+                let facts = super::facts(item);
+                super::LAST.with(|last| last.borrow().likes.all.iter().flatten().find(|(like, _)| like.facts == facts).map(|(like, _)| like.place()))
+            };
+            let (one, other) = (kept(&items[0]), kept(&items[1]));
+            assert!(one.is_some() && one == other, "both were asked for with one place, and are beside each other: {one:?}, {other:?}");
+            looks
+        };
+        let few = looks(3);
+        assert_ne!(few, 0);
+        assert_eq!(looks(100), few);
+    });
+}
+
+/// Answers whose questions have one place are kept beside each other, the last place before the first.
+#[test]
+fn questions_of_one_place_do_not_take_it_from_each_other() {
+    use super::{Question, Table, NEAR, PLACES};
+    #[derive(Clone, Copy, PartialEq, Debug)]
+    struct Asked(usize);
+    impl Question for Asked {
+        fn place(&self) -> usize {
+            PLACES - 1
         }
-        super::LOOKS.set(0);
-        set_child(&root, &outer);
-        super::LOOKS.get()
-    };
-    let few = looks(2);
-    assert_ne!(few, 0);
-    assert_eq!(looks(200), few);
+    }
+    let mut table = Table::<Asked, usize>::default();
+    assert_eq!(table.get(&Asked(0)), None);
+    (0..NEAR).for_each(|one| assert_eq!(table.put(Asked(one), one), ((PLACES - 1 + one) % PLACES, None)));
+    (0..NEAR).for_each(|one| assert_eq!(table.get(&Asked(one)), Some(&one)));
+    // The same question has one answer.
+    assert_eq!(table.put(Asked(2), 7), (1, Some((Asked(2), 2))));
+    assert_eq!(table.get(&Asked(2)), Some(&7));
+    // One that finds all places taken takes that of one other.
+    assert!(table.put(Asked(NEAR), NEAR).1.is_some());
+    assert_eq!((0..NEAR).filter(|one| table.get(&Asked(*one)).is_some()).count(), NEAR - 1);
+    assert_eq!(table.get(&Asked(NEAR)), Some(&NEAR));
 }
 
 /// An element is found to be like the last one, and then changes itself where it is told: what is below it has what is there after that.

@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace Avalonia.Interactivity
 {
     public unsafe partial class RoutedEvent
@@ -19,7 +17,7 @@ namespace Avalonia.Interactivity
         private FerroRoutedEvent* Find()
         {
             _arguments = OwnAssemblies.Contains(OwnerType) ? InputArguments.Of(EventArgsType, Name) : null;
-            FerroNative.EnsureUiInitialized();
+            ElementReceivers.Start(); FerroNative.EnsureUiInitialized();
             _event = FerroImports.EventOf(Encoding.UTF8.GetBytes(_arguments != null ? OwnerType.Name : ""), Encoding.UTF8.GetBytes(Name), (int)RoutingStrategies);
             _event->Object = (void*)GCHandle.ToIntPtr(GCHandle.Alloc(this));
             return _event;
@@ -30,7 +28,7 @@ namespace Avalonia.Interactivity
         internal bool IsFerro => Event != null && _arguments != null;
 
         /// <summary>How the arguments of the event go to FerroUI and come from it.</summary>
-        internal InputArguments Arguments => _arguments ?? InputArguments.Plain;
+        internal InputArguments Arguments => _arguments ?? InputArguments.OfApplication.Plain;
 
         /// <summary>The event FerroUI routes. It calls an override of one nobody asked for yet, too.</summary>
         internal static RoutedEvent Of(in FerroInputEvent input)

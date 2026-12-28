@@ -39,14 +39,14 @@ impl FerroObjectImpl for TreeViewItemAutomationPeer {
             .detach();
     }
 }
-impl ControlAutomationPeerImpl for TreeViewItemAutomationPeer {}
-impl ItemsControlAutomationPeerImpl for TreeViewItemAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TreeViewItemAutomationPeer: ControlAutomationPeerImpl);
+ferroui_base::ferro_impl_classes!(TreeViewItemAutomationPeer: ItemsControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TreeViewItemAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TreeViewItemAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::TreeItem
     }
-}
+} }
 
 impl ISelectionItemProvider for ProviderAdapter<TreeViewItemAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

@@ -253,6 +253,7 @@ jobs:
           python3 scripts/generate_dotnet_bridge.py --check
           python3 scripts/dotnet_leaves.py --check
           python3 scripts/generate_lean4_bindings.py --check
+          python3 scripts/generate_blood_bindings.py --check
       - name: Elements are made where they stay
         run: |
           python3 scripts/check_constructors.py

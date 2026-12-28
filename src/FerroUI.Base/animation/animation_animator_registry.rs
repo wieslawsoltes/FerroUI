@@ -22,11 +22,11 @@ struct BuiltInEntry {
     factory: AnimatorFactory,
 }
 
-struct Registry {
+/// What an application registered.
+#[derive(Clone)]
+pub(crate) struct Registry {
     /// User-registered custom animators, most recently registered first.
     custom_animators: Vec<Registration>,
-    /// Built-in animator entries built lazily on first animation of each value type.
-    built_in_cache: Vec<BuiltInEntry>,
     /// The animators assigned to individual setters.
     setter_animators: Vec<(Weak<dyn IAnimationSetter>, TypeId, AnimatorFactory)>,
 }
@@ -150,24 +150,74 @@ impl Registry {
     const fn new() -> Self {
         Self {
             custom_animators: Vec::new(),
-            built_in_cache: Vec::new(),
             setter_animators: Vec::new(),
         }
     }
 }
 
 crate::ferro_thread_local! {
-    static REGISTRY: RefCell<Registry> = const { RefCell::new(Registry::new()) };
+    /// What is registered now, `None` until something is: another object as soon as that changes, for who holds this one.
+    static REGISTRY: RefCell<Option<Rc<Registry>>> = const { RefCell::new(None) };
+    /// Built-in animator entries built lazily on first animation of each value type. No part of what is registered: one more changes nothing.
+    static BUILT_IN: RefCell<Vec<BuiltInEntry>> = const { RefCell::new(Vec::new()) };
+}
+
+impl Registry {
+    pub(crate) fn now() -> Option<Rc<Registry>> {
+        REGISTRY.with(|registry| registry.borrow().clone())
+    }
+
+    /// Whether `registered` is what is registered now.
+    pub(crate) fn is_now(registered: &Option<Rc<Registry>>) -> bool {
+        REGISTRY.with(|registry| registry.borrow().as_ref().map(Rc::as_ptr) == registered.as_ref().map(Rc::as_ptr))
+    }
+
+    fn change(change: impl FnOnce(&mut Registry)) {
+        REGISTRY.with(|registry| change(Rc::make_mut(registry.borrow_mut().get_or_insert_with(|| Rc::new(Registry::new())))));
+    }
+
+    /// The animator for `property` of a setter, and whether it is one of an application: of those that are `registered`.
+    pub(crate) fn animator_of(
+        registered: &Option<Rc<Registry>>,
+        setter: &Rc<dyn IAnimationSetter>,
+        property: &'static FerroProperty,
+    ) -> Option<(TypeId, AnimatorFactory, bool)> {
+        let custom = registered.as_ref().and_then(|this| this.setter_animator(setter).or_else(|| this.custom_animator(property)));
+        match custom {
+            Some((type_, factory)) => Some((type_, factory, true)),
+            None => built_in_animator(property).map(|(type_, factory)| (type_, factory, false)),
+        }
+    }
+
+    fn setter_animator(&self, setter: &Rc<dyn IAnimationSetter>) -> Option<(TypeId, AnimatorFactory)> {
+        let of_setter = |(key, _, _): &&(Weak<dyn IAnimationSetter>, _, _)| key.upgrade().is_some_and(|key| same_setter(&key, setter));
+        self.setter_animators.iter().find(of_setter).map(|(_, type_, factory)| (*type_, factory.clone()))
+    }
+
+    fn custom_animator(&self, property: &'static FerroProperty) -> Option<(TypeId, AnimatorFactory)> {
+        let value_type = property.property_type();
+        self.custom_animators.iter().find(|entry| entry.value_type == value_type).map(|entry| (entry.type_, entry.factory.clone()))
+    }
+}
+
+/// The animator FerroUI has for `property`, built with the first animation of its value type.
+fn built_in_animator(property: &'static FerroProperty) -> Option<(TypeId, AnimatorFactory)> {
+    let value_type = property.property_type();
+    let is_transform = is_transform_component(property);
+    let is_it = |entry: &&BuiltInEntry| entry.value_type == value_type && entry.is_transform == is_transform;
+    let known = BUILT_IN.with(|cache| cache.borrow().iter().find(is_it).map(|entry| (entry.type_, entry.factory.clone())));
+    if known.is_some() {
+        return known;
+    }
+    let (type_, factory) = build_built_in_animator(value_type, is_transform)?;
+    BUILT_IN.with(|cache| cache.borrow_mut().push(BuiltInEntry { value_type, is_transform, type_, factory: factory.clone() }));
+    Some((type_, factory))
 }
 
 fn has_custom_animator(property: &'static FerroProperty) -> bool {
     let value_type = property.property_type();
     REGISTRY.with(|registry| {
-        registry
-            .borrow()
-            .custom_animators
-            .iter()
-            .any(|entry| entry.value_type == value_type)
+        registry.borrow().as_ref().is_some_and(|registry| registry.custom_animators.iter().any(|entry| entry.value_type == value_type))
     })
 }
 
@@ -178,8 +228,7 @@ impl Animation {
     pub fn set_animator(setter: &Rc<dyn IAnimationSetter>, value: Rc<dyn ICustomAnimator>) {
         let type_ = value.wrapper_type();
         let factory: AnimatorFactory = Rc::new(move || value.clone().create_wrapper());
-        REGISTRY.with(|registry| {
-            let mut registry = registry.borrow_mut();
+        Registry::change(|registry| {
             registry.setter_animators.retain(|(key, _, _)| key.upgrade().is_some_and(|key| !same_setter(&key, setter)));
             registry.setter_animators.push((Rc::downgrade(setter), type_, factory));
         });
@@ -187,14 +236,7 @@ impl Animation {
 
     /// The animator assigned to `setter` with [`set_animator`](Self::set_animator).
     pub(crate) fn get_animator(setter: &Rc<dyn IAnimationSetter>) -> Option<(TypeId, AnimatorFactory)> {
-        REGISTRY.with(|registry| {
-            registry
-                .borrow()
-                .setter_animators
-                .iter()
-                .find(|(key, _, _)| key.upgrade().is_some_and(|key| same_setter(&key, setter)))
-                .map(|(_, type_, factory)| (*type_, factory.clone()))
-        })
+        Registry::now()?.setter_animator(setter)
     }
 
     /// Registers a user-provided animator for properties of its value type.
@@ -206,11 +248,8 @@ impl Animation {
             let animator: Rc<dyn ICustomAnimator> = Rc::new(TAnimator::default());
             animator.create_wrapper()
         });
-        REGISTRY.with(|registry| {
-            registry.borrow_mut().custom_animators.insert(
-                0,
-                Registration { value_type, type_, factory },
-            );
+        Registry::change(|registry| {
+            registry.custom_animators.insert(0, Registration { value_type, type_, factory });
         });
     }
 
@@ -247,43 +286,7 @@ impl Animation {
     /// Selects the animator for a property: custom registrations take precedence
     /// over built-ins, and built-in factories are built lazily and cached per value type.
     pub(crate) fn get_animator_type(property: &'static FerroProperty) -> Option<(TypeId, AnimatorFactory)> {
-        let value_type = property.property_type();
-        let is_transform = is_transform_component(property);
-        let cached = REGISTRY.with(|registry| {
-            let registry = registry.borrow();
-            if let Some(entry) = registry
-                .custom_animators
-                .iter()
-                .find(|entry| entry.value_type == value_type)
-            {
-                return Some((entry.type_, entry.factory.clone()));
-            }
-            registry
-                .built_in_cache
-                .iter()
-                .find(|entry| entry.value_type == value_type && entry.is_transform == is_transform)
-                .map(|entry| (entry.type_, entry.factory.clone()))
-        });
-        if cached.is_some() {
-            return cached;
-        }
-        let (type_, factory) = build_built_in_animator(value_type, is_transform)?;
-        REGISTRY.with(|registry| {
-            let mut registry = registry.borrow_mut();
-            if !registry
-                .built_in_cache
-                .iter()
-                .any(|entry| entry.value_type == value_type && entry.is_transform == is_transform)
-            {
-                registry.built_in_cache.push(BuiltInEntry {
-                    value_type,
-                    is_transform,
-                    type_,
-                    factory: factory.clone(),
-                });
-            }
-        });
-        Some((type_, factory))
+        Registry::now().and_then(|registry| registry.custom_animator(property)).or_else(|| built_in_animator(property))
     }
 
     /// Whether a styled property has a native or application-registered animator.
@@ -296,14 +299,14 @@ impl Animation {
     #[cfg(any(test, feature = "testing"))]
     #[doc(hidden)]
     pub fn reset_built_in_animator_cache_for_tests() {
-        REGISTRY.with(|registry| registry.borrow_mut().built_in_cache.clear());
+        BUILT_IN.with(|cache| cache.borrow_mut().clear());
     }
 
     /// Number of built-in animator entries currently cached on this thread (tests only).
     #[cfg(any(test, feature = "testing"))]
     #[doc(hidden)]
     pub fn built_in_animator_cache_len_for_tests() -> usize {
-        REGISTRY.with(|registry| registry.borrow().built_in_cache.len())
+        BUILT_IN.with(|cache| cache.borrow().len())
     }
 }
 

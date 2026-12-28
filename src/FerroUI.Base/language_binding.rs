@@ -6,16 +6,18 @@
 //! A binding writes the values of those into the slots ([`StoreLayout`](crate::property_store::StoreLayout)) and gives the effects
 //! in bulk ([`apply_effects`]), before anything looks ([`set_hooks`]).
 
+use crate::animation::Animatable;
 use crate::data::BindingPriority;
 pub use crate::ferro_locator::set_stand_ins;
-use crate::ferro_property::Settled;
+use crate::ferro_property::{Question, Settled};
 use crate::input::{input_extensions, InputElement, KeyEventArgs};
 pub use crate::layout::own_layout::{lay_out_with, source_within};
 use crate::layout::Layoutable;
-use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry};
+use crate::property_store::{BoxedBindingEntry, BoxedSource, IValueEntry, ImmediateValueFrame, ValueFrame};
 use crate::styling::engine::Change;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
-use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, Ref, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use crate::{AnyValue, BoxedValue, FerroObject, FerroProperty, FerroPropertyChangedEventArgs, ObjectType, Ref, StyledElement, StyledProperty, StyledValue, TypeInfo, Upcast, Visual};
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -99,6 +101,25 @@ pub(crate) fn text_of(value: &dyn AnyValue) -> Option<String> {
     TEXT_OF.get().and_then(|text_of| text_of(value))
 }
 
+/// Hears that another element is above an element, or none.
+static MOVED_ABOVE: OnceLock<fn(&StyledElement)> = OnceLock::new();
+
+/// Sets what hears that another element is above an element in one of the two trees, or none, of which the binding knew what was there
+/// ([`TreePlaces::ABOVE_KNOWN`]). It is told at once, before anybody hears of the change.
+pub fn set_moved(moved: fn(&StyledElement)) {
+    let _ = MOVED_ABOVE.set(moved);
+}
+
+/// Another element is above an element from now on, or none.
+#[inline]
+pub(crate) fn moved(element: &StyledElement) {
+    if element.place.take_above_known() {
+        if let Some(moved) = MOVED_ABOVE.get() {
+            moved(element);
+        }
+    }
+}
+
 static HEARING: AtomicU32 = AtomicU32::new(1);
 
 /// The address of a number that changes whenever an answer of [`effects_on`] may: a handler of a property was added, or the
@@ -151,9 +172,17 @@ pub struct TreePlaces {
     pub is_focused: u32,
     pub is_keyboard_focus_within: u32,
     pub is_pointer_over: u32,
+    /// A byte with the bits [`TreePlaces::ABOVE_KNOWN`] and [`TreePlaces::ROOT`], among others that are FerroUI's own.
+    pub tree_marks: u32,
 }
 
 impl TreePlaces {
+    /// The binding has a reference of its own to what is above the element in one of the two trees, which it takes without a look at the words from then on, and
+    /// has set the bit. FerroUI takes it away when either is another one, and says so ([`set_moved`]).
+    pub const ABOVE_KNOWN: u8 = 1 << 2;
+    /// The element is the root of what is below it, which it stays when it is closed.
+    pub const ROOT: u8 = 1 << 3;
+
     /// Those every object has. The classes add theirs, each those of its own fields.
     pub(crate) const OF_OBJECT: Self = Self {
         object: COUNTS as u32,
@@ -329,38 +358,64 @@ pub fn log_message(area: &str, template: &str, values: Option<&[&dyn std::fmt::D
     crate::logging::StringLogSink::format_message(area, template, values)
 }
 
+/// Hot per-thread binding hooks and traversal state kept together so macOS/Linux TLS needs one lookup instead of many.
+struct BindingTls {
+    hooks: Cell<Option<&'static Hooks>>,
+    after_handlers: Cell<Option<Handler>>,
+    above: Cell<*const FerroObject>,
+    moves: Cell<Option<Moved>>,
+    takes: Cell<Option<TakesInherited>>,
+    waits: Cell<Option<fn(usize)>>,
+    looks: Cell<usize>,
+}
+
+crate::ferro_thread_local! {
+    static TLS: BindingTls = const {
+        BindingTls {
+            hooks: Cell::new(None),
+            after_handlers: Cell::new(None),
+            above: Cell::new(std::ptr::null()),
+            moves: Cell::new(None),
+            takes: Cell::new(None),
+            waits: Cell::new(None),
+            looks: Cell::new(0),
+        }
+    };
+}
+
+#[inline(always)]
+fn tls() -> &'static BindingTls {
+    // SAFETY: `BindingTls` has no `Drop` glue, so it lives as long as its thread, and references to `Cell` stay on this thread.
+    TLS.with(|tls| unsafe { &*std::ptr::from_ref(tls) })
+}
+
 /// What the binding has at an address ([`Hooks::assets`]).
 pub(crate) fn asset(uri: &url::Url, is_folder: bool) -> Option<Vec<u8>> {
     if !is_asset_scheme(uri.scheme()) && uri.scheme() != "resm" {
         return None;
     }
-    HOOKS.with(Cell::get).and_then(|hooks| (hooks.assets)(uri, is_folder))
+    tls().hooks.get().and_then(|hooks| (hooks.assets)(uri, is_folder))
 }
 
 /// Has the binding run its key bindings ([`Hooks::keys`]).
 pub(crate) fn run_key_bindings(element: &Ref<InputElement>, args: &KeyEventArgs) {
-    if let Some(hooks) = HOOKS.with(Cell::get) {
+    if let Some(hooks) = tls().hooks.get() {
         (hooks.keys)(element, args);
     }
 }
 
-crate::ferro_thread_local! {
-    static HOOKS: Cell<Option<&'static Hooks>> = const { Cell::new(None) };
-    /// What the binding does after the handlers of the property whose change is raised now ([`after_handlers`]).
-    static AFTER_HANDLERS: Cell<Option<Handler>> = const { Cell::new(None) };
-}
 
 /// Has `tell` run after the handlers of the property whose change is raised now, and before those who listen to the object. Upstream the handlers a class
 /// adds to its properties are there before anybody else's, so who listens finds done what they do. It is the last thing a change handler of a class of
 /// the binding does, for a property that has handlers (`has_observers`).
 pub fn after_handlers(tell: fn(&FerroObject, &FerroPropertyChangedEventArgs<'_>)) {
-    AFTER_HANDLERS.with(|after| after.set(Some(tell)));
+    tls().after_handlers.set(Some(tell));
 }
 
 /// What [`after_handlers`] was given, once.
 #[inline]
 pub(crate) fn take_after_handlers(property: &'static FerroProperty) -> Option<Handler> {
-    if property.changed().has_observers() { AFTER_HANDLERS.with(Cell::take) } else { None }
+    if property.changed().has_observers() { tls().after_handlers.take() } else { None }
 }
 
 pub use ferroui_platform_core::threading::task_wake::{go_on, start_at_once};
@@ -368,12 +423,19 @@ pub use ferroui_platform_core::threading::task_wake::{go_on, start_at_once};
 /// Sets the functions of the binding of this thread.
 pub fn set_hooks(hooks: &'static Hooks) {
     crate::ensure_platform_core_hooks();
-    HOOKS.with(|slot| slot.set(Some(hooks)));
+    tls().hooks.set(Some(hooks));
+}
+
+/// Whether another language has the classes of the program. The answer is for the calling thread: the hooks are those of the UI thread, and any other
+/// thread hears no.
+#[inline]
+pub(crate) fn is_there() -> bool {
+    tls().hooks.get().is_some()
 }
 
 /// Whether an object is of a class of the binding.
 pub fn is_own(object: &FerroObject) -> bool {
-    HOOKS.with(Cell::get).is_some_and(|hooks| (hooks.is_own)(object.get_type()))
+    tls().hooks.get().is_some_and(|hooks| (hooks.is_own)(object.get_type()))
 }
 
 /// Tells a change of the value of a property to those who do something with it. Whether that was done. If not, the change has to be raised.
@@ -385,7 +447,7 @@ pub fn is_own(object: &FerroObject) -> bool {
 /// ([`find_layers`]), and then the handlers of the property. Those who listen to the object are told last, as ever.
 #[inline]
 pub(crate) fn settle(object: &FerroObject, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
-    let Some(hooks) = HOOKS.with(Cell::get) else { return false };
+    let Some(hooks) = tls().hooks.get() else { return false };
     let (class, property) = (object.get_type(), change.property());
     let known = property.changed();
     let settled = known.settled_on_class(class, property, hooks.is_own).filter(|settled| !settled.unless.is_some_and(|reacts| reacts(object, property)));
@@ -469,18 +531,49 @@ fn follow(object: &FerroObject, property: &'static FerroProperty, value: &dyn st
 
 /// Whether the binding is the last one that hears of a change of `property` on an object, and nothing is done about it after that: what
 /// [`settle`] asks, and that the change has no effect. The binding may tell it when the write that made it is over then. Who is told that the change begins
-/// and ends has it between the two, and an object hears it before those that inherit the value.
-pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty) -> bool {
-    HOOKS.with(Cell::get).is_some_and(|hooks| property.changed().effects_on_class(object.get_type(), property, hooks.is_own) == Some(0))
+/// and ends has it between the two, and an object hears it before those that inherit the value, unless the binding sees to both (`has_heirs`).
+pub fn ends_with_binding(object: &FerroObject, property: &'static FerroProperty, has_heirs: bool) -> bool {
+    let class = object.get_type();
+    let unheard = tls().hooks.get().is_some_and(|hooks| {
+        if has_heirs && property.notifying().is_some() && !has_inheritance_children(object) {
+            property.changed().effects_on(class) == Some(0)
+                && !property.coerces(|| class)
+                && property.changed().layers_on_class(class, property, hooks.is_own).is_some_and(|layers| layers.is_empty())
+        } else {
+            property.changed().effects_on_class(class, property, hooks.is_own) == Some(0)
+        }
+    });
+    unheard
         && !object.is_listened_to(property)
         && !starts_transition(object, property)
-        && property.notifying().is_none()
-        && !(property.inherits() && has_inheritance_children(object))
+        && (has_heirs || property.notifying().is_none() && !(property.inherits() && has_inheritance_children(object)))
+}
+
+/// Whether `object` itself holds a value for `property` (at higher priority than `Inherited`, or as an overridden current value),
+/// without walking its inheritance chain.
+#[inline]
+pub fn has_own_value(object: &FerroObject, property: &FerroProperty) -> bool {
+    object.values().has_own_value(property)
 }
 
 /// The priority of the expression that gives a property its value, or of the setter of a style that gives it a resource.
 pub fn expression_priority(object: &FerroObject, property: &'static FerroProperty) -> Option<BindingPriority> {
     object.values().expression(object, property, false).map(|expression| expression.priority())
+}
+
+/// The binding of an object it has something for though its class is none of the binding's, as an element FerroUI made: such a class does not say that the binding hears its objects.
+#[inline]
+fn beside_class(object: &FerroObject) -> Option<&'static Hooks> {
+    if object.record_number() == 0 {
+        return None;
+    }
+    tls().hooks.get().filter(|hooks| !(hooks.is_own)(object.get_type()))
+}
+
+/// Whether the binding hears that an object inherits another value of a property, where its class does not say so.
+#[inline]
+pub(crate) fn hears_beside_class(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    beside_class(object).is_some_and(|hooks| (hooks.hears_inherited)(object, property))
 }
 
 /// What the answers for all objects of a class go by ([`InheritedHearing::of`]).
@@ -496,7 +589,7 @@ impl InheritedHearing {
     /// That of an object, with the properties that are heard on the object itself. `None` where it has to be asked for each property.
     #[inline]
     pub fn of(object: &FerroObject) -> Option<(Self, Marks)> {
-        let (number, mut own) = match HOOKS.with(Cell::get) {
+        let (number, mut own) = match tls().hooks.get() {
             Some(hooks) => (hooks.hearer)(object)?,
             None => (0, Marks::default()),
         };
@@ -512,12 +605,13 @@ impl InheritedHearing {
     /// Whether an object like `object`, whose class it is, may hear that it inherits another value of a property: it is asked then
     /// (`FerroObject::hears_inherited`).
     pub fn may_hear(&self, object: &FerroObject, property: &'static FerroProperty) -> bool {
-        let hooks = HOOKS.with(Cell::get);
-        property.changed().may_hear_inherited(object.get_type(), property, |question| {
+        let hooks = tls().hooks.get();
+        let may_class_hear = property.changed().may_hear_inherited(object.get_type(), property, |question| {
             // The properties of its transitions are among those that are heard on the object itself.
             !std::ptr::fn_addr_eq(question, crate::animation::Animatable::FOLLOWS)
                 && hooks.is_none_or(|hooks| !std::ptr::fn_addr_eq(question, hooks.hears_inherited) || (hooks.asks_inherited)(self.number, property))
-        })
+        });
+        may_class_hear || beside_class(object).is_some_and(|hooks| (hooks.asks_inherited)(self.number, property))
     }
 }
 
@@ -546,15 +640,15 @@ pub(crate) struct KnownQuiet {
 }
 
 impl KnownQuiet {
-    /// Which of the changes nobody hears on `object`, whose class is `class`, but for the properties that are heard on the object itself: `None` for
-    /// none of them.
+    /// Which of the changes nobody hears on the element `object`, whose class is `class`, but for the properties that are heard on the element itself:
+    /// `None` for none of them.
     pub fn on(&self, object: &FerroObject, class: &'static TypeInfo, changes: &[Change]) -> Option<(Rc<Quiet>, Marks)> {
-        let hooks = HOOKS.with(Cell::get)?;
+        let hooks = tls().hooks.get()?;
         let (number, heard) = (hooks.hearer)(object)?;
         let of = (number, HEARING.load(Ordering::Relaxed));
         let known = self.known.borrow().as_ref().filter(|known| known.of == of).cloned();
         let quiet = known.unwrap_or_else(|| self.find(hooks, of, class, changes));
-        (quiet.marks.low != 0).then(|| (quiet, heard.and(watched_by(object))))
+        (quiet.marks.low != 0).then(|| (quiet, heard.and(watched_by_element(object))))
     }
 
     #[cold]
@@ -642,25 +736,61 @@ impl Quiet {
 #[inline(never)]
 pub(crate) fn listener_added(object: &FerroObject) {
     if object.record_number() != 0 {
-        if let Some(hooks) = HOOKS.with(Cell::get) {
+        if let Some(hooks) = tls().hooks.get() {
             (hooks.watch)(object, watched_by(object));
         }
     }
 }
 
+/// Tells the binding that every change of a brush, a pen or a transform concerns somebody from now on ([`crate::media::used`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn use_begins(object: &FerroObject) {
+    if object.record_number() != 0 {
+        if let Some(hooks) = tls().hooks.get() {
+            (hooks.watch)(object, Marks::ALL);
+        }
+    }
+}
+
+/// Whether nothing happens with the values of an object of a class before something is drawn with it, or listens to it: the binding may have some that
+/// nobody has asked for yet.
+pub fn is_idle_until_used(class: &TypeInfo) -> bool {
+    [crate::media::Brush::IDENTITY, crate::media::Pen::IDENTITY, crate::media::Transform::IDENTITY].iter().any(|known| class.derives_from(*known))
+}
+
 /// Has the binding give the effects of what it wrote.
 #[inline]
 pub(crate) fn look() {
-    if let Some(hooks) = HOOKS.with(Cell::get) {
+    if let Some(hooks) = tls().hooks.get() {
         (hooks.look)();
     }
 }
 
 /// The properties whose changes the object itself hears at once: those its listeners were added for (all of them with a listener for every property),
-/// and those a change of which starts a transition.
+/// those a change of which starts a transition, and all of a brush, a pen or a transform that is used ([`crate::media::used`]).
 pub fn watched_by(object: &FerroObject) -> Marks {
+    // No element is one of the three, and the class says in one look that it is one.
+    if !object.is::<StyledElement>() && crate::media::used::is_used(object) {
+        return Marks::ALL;
+    }
+    watched_by_element(object)
+}
+
+/// [`watched_by`] for an element, which is no brush, no pen and no transform.
+fn watched_by_element(object: &FerroObject) -> Marks {
+    debug_assert!(object.is::<StyledElement>() || !crate::media::used::is_used(object));
     let listened = watched_when_made(object);
-    object.downcast_ref::<crate::animation::Animatable>().map_or(listened, |animatable| listened.and(animatable.transition_marks()))
+    animatable(object).map_or(listened, |animatable| listened.and(animatable.transition_marks()))
+}
+
+/// What may have transitions: every element, which its class says in one look, and of the others those that derive from it.
+#[inline]
+fn animatable(object: &FerroObject) -> Option<&Animatable> {
+    match object.downcast_ref::<StyledElement>() {
+        Some(element) => Some(element.upcast()),
+        None => object.downcast_ref::<Animatable>(),
+    }
 }
 
 /// [`watched_by`] for an object that was made just now, which has no transitions yet.
@@ -683,7 +813,7 @@ pub fn concerns_classes(object: &FerroObject, property: &FerroProperty) -> bool 
 
 /// Whether a change of `property` on the object may start a transition.
 fn starts_transition(object: &FerroObject, property: &FerroProperty) -> bool {
-    object.downcast_ref::<crate::animation::Animatable>().is_some_and(|animatable| animatable.starts_transition(property))
+    animatable(object).is_some_and(|animatable| animatable.starts_transition(property))
 }
 
 /// What a change of `property` on an object of the class of `object` has an effect on ([`MEASURE`], [`ARRANGE`], [`RENDER`], none of
@@ -705,16 +835,14 @@ pub fn may_wait<T: StyledValue>(object: &FerroObject, property: &'static StyledP
     !property.as_property().coerces(|| object.get_type()) && !MOVED.load(Ordering::Relaxed) && find_settled(object.get_type(), property.as_property(), is_own).is_some_and(is_settled)
 }
 
+/// The effects by the class. That a brush, a pen or a transform reacts while it is used only is in the marks of the object ([`watched_by`]).
 fn effects_of(object: &FerroObject, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    find_effects(object.get_type(), plain, is_own)
+    let mut settled = find_settled(object.get_type(), plain, is_own)?;
+    settled.unless = settled.unless.filter(|question| !std::ptr::fn_addr_eq(*question, crate::media::used::reacts as Question));
+    settled.plain_effects()
 }
 
-/// [`effects_on`] for the objects of a class, whatever the values are.
-pub(crate) fn find_effects(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<u8> {
-    find_settled(class, plain, is_own).and_then(Settled::plain_effects)
-}
-
-/// [`find_effects`], also where a handler looks at the value, or a class at the object.
+/// [`effects_on`] for the objects of a class, whatever the values are, also where a handler looks at the value, or a class at the object.
 pub(crate) fn find_settled(class: &'static TypeInfo, plain: &'static FerroProperty, is_own: fn(&TypeInfo) -> bool) -> Option<Settled> {
     if plain.notifying().is_some() {
         return None;
@@ -761,6 +889,46 @@ pub fn put_over<T: StyledValue>(object: &FerroObject, property: &'static StyledP
     Some((unsafe { T::from_storage_trusted(before) }, is_other))
 }
 
+/// Gives an object other local values of two properties in the place of those it has: the values before. It is for properties nobody hears on the object, neither
+/// its class ([`is_unheard_by_class`]) nor somebody who listens to it, and for values that are other ones: nobody is told, and who writes tells those that inherit them. `None`, with
+/// nothing done and `values` not called, where one of the two has no local value that is all the object has for it, or checks its values: then [`FerroObject::set_value`] does it.
+pub fn exchange<T: StyledValue, U: StyledValue>(object: &FerroObject, one: &'static StyledProperty<T>, other: &'static StyledProperty<U>, values: impl FnOnce() -> (T, U)) -> Option<(T, U)> {
+    let (first, second) = (one.as_property(), other.as_property());
+    if one.stored().is_checked() || other.stored().is_checked() {
+        return None;
+    }
+    let stored = || {
+        let (value, other) = values();
+        (value.into_storage(), other.into_storage())
+    };
+    let (value, other) = object.values().exchange(first, second, stored)?;
+    if first.inherits() || second.inherits() {
+        crate::property_store::inherited_value_changes();
+    }
+    // SAFETY: the store has values of a property in its storage type.
+    Some(unsafe { (T::from_storage_trusted(value), U::from_storage_trusted(other)) })
+}
+
+/// Whether [`exchange`] finds a local value of each of two properties in its place.
+#[inline]
+pub fn has_both(object: &FerroObject, one: &FerroProperty, other: &FerroProperty) -> bool {
+    object.values().slots_of(one, other).is_some()
+}
+
+/// Whether no class of an object changes its values of a property or reacts to a change of one itself. Those of the binding are not asked, and neither are the handlers of the property
+/// ([`OthersInClass`]), nor who listens to the object. The answer is that for all objects of the class, for as long as the [`hearing_version`] stays.
+pub fn is_unheard_by_class(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    let class = object.get_type();
+    let layers = tls().hooks.get().and_then(|hooks| property.changed().layers_on_class(class, property, hooks.is_own));
+    !property.coerces(|| class) && layers.is_some_and(|layers| layers.is_empty())
+}
+
+/// Takes the local value of a property away and tells nobody, as [`put_over`] gives it: what a style gives, or the default, is there again. False, with nothing done, where
+/// [`FerroObject::clear_value_untyped`] has to do it.
+pub fn take_away(object: &FerroObject, property: &'static FerroProperty) -> bool {
+    !property.coerces(|| object.get_type()) && object.values().take_local_away(object, property)
+}
+
 /// [`put_over`] for a property [`member_slot`] has an answer for, with the numbers of its members.
 pub fn put_member_over(object: &FerroObject, property: &'static FerroProperty, number: i64) -> Option<(i64, bool)> {
     // The store has numbers of members only.
@@ -797,6 +965,83 @@ impl GivenValues {
     }
 }
 
+/// One value of a property at a priority other than that of local values, in a box nobody else has.
+pub struct GivenValue {
+    frame: Weak<ImmediateValueFrame>,
+    entry: Weak<crate::property_store::FixedValueEntry>,
+    property: &'static FerroProperty,
+}
+
+impl GivenValue {
+    /// Gives an object the value, `None` for the default value of the property: the strongest one counts at once. Nothing is done, and the argument refused, as
+    /// with [`GivenValues::new`] and for a value the property does not take.
+    pub fn new(object: &FerroObject, property: &'static FerroProperty, value: Option<BoxedValue>, priority: BindingPriority) -> Option<Self> {
+        if property.is_direct() || priority == BindingPriority::LocalValue {
+            crate::refuse!(Argument, return None, "The property '{}' has no value at the priority {priority:?}.", property.name());
+        }
+        crate::unless_refused!(FerroObject::validate_priority(priority), return None);
+        if value.as_ref().is_some_and(|value| !property.is_valid_value((**value).as_any())) {
+            property.value_not_valid();
+            return None;
+        }
+        let value = value.unwrap_or_else(|| property.routes().route_get_default_value(object.get_type()));
+        let (frame, entry) = object.values().set_boxed_value(object, property, value, priority);
+        Some(Self { frame, entry, property })
+    }
+
+    /// Whether the store has the value no more, as the object is gone.
+    pub fn is_gone(&self) -> bool {
+        self.frame.strong_count() == 0
+    }
+
+    /// The object that has the value.
+    pub fn object(&self) -> Option<Ref<FerroObject>> {
+        self.frame.upgrade()?.base().owner()
+    }
+
+    /// The property it is for.
+    pub fn property(&self) -> &'static FerroProperty {
+        self.property
+    }
+
+    /// Takes the value back: the property is as it was without it. Returns the boxed value if no other owner holds it so the caller can reuse the allocation.
+    pub fn end(self) -> Option<BoxedValue> {
+        let frame = self.frame.upgrade()?;
+        let entry = self.entry.upgrade();
+        let property = self.property;
+        drop(self);
+        frame.on_entry_disposed(property);
+        ImmediateValueFrame::recycle(frame);
+        entry.and_then(|entry| crate::property_store::FixedValueEntry::recycle(entry, property))
+    }
+}
+
+static ASK: OnceLock<fn(i64, bool)> = OnceLock::new();
+
+/// Gives what the store calls with the number of a source ([`GivenThere::follow`]) when it wants the values of that, which are given before the call ends,
+/// and with `false` when it does not any more. The first one stays. UI thread only.
+pub fn ask_by(ask: fn(i64, bool)) {
+    let _ = ASK.set(ask);
+}
+
+pub(crate) fn ask(number: i64, is_wanted: bool) {
+    if let Some(ask) = ASK.get() {
+        ask(number, is_wanted);
+    }
+}
+
+static IS_SAME: OnceLock<fn(&dyn AnyValue, &dyn AnyValue) -> bool> = OnceLock::new();
+
+/// Gives what says whether two values are one object of the other language, which nothing here can tell. The first one stays.
+pub fn compare_by(is_same: fn(&dyn AnyValue, &dyn AnyValue) -> bool) {
+    let _ = IS_SAME.set(is_same);
+}
+
+/// Whether two values are one object of the other language ([`compare_by`]).
+pub fn is_same(one: &dyn AnyValue, other: &dyn AnyValue) -> bool {
+    IS_SAME.get().is_some_and(|is_same| is_same(one, other))
+}
+
 /// [`GivenValues`] the store has.
 pub struct GivenThere {
     object: Ref<FerroObject>,
@@ -814,10 +1059,21 @@ impl GivenThere {
         self.entry.property()
     }
 
+    /// Whether the store looks for the value right now: it tells what becomes of that when it has it.
+    pub fn is_asked(&self) -> bool {
+        self.entry.is_asked()
+    }
+
     /// The next value, in a box nobody else has; `None` for the default value of the property, which a value has too that the property does not
     /// take. A box comes back that is not used any more, with the value before, or with this one where they are the same.
     pub fn give(&self, value: Option<BoxedValue>) -> Option<BoxedValue> {
         self.entry.give(value)
+    }
+
+    /// Has the store ask for the values by `number` from now on, with [`ask_by`]: whether it wants them now. It asks when a stronger value goes that hid
+    /// them, and says so when one comes.
+    pub fn follow(&self, number: i64) -> bool {
+        self.entry.follow(number)
     }
 
     /// There are no more, and the property is as it was without them.
@@ -842,6 +1098,19 @@ pub fn notify_data_context(object: &FerroObject, property: &'static FerroPropert
     if let Some(element) = object.downcast_ref::<crate::StyledElement>() {
         element.data_context_notifying_core(property, update_started);
     }
+}
+
+/// As [`notify_data_context`] for an object whose class does nothing when an update begins or ends: it is noted, and those below are left to who knows them. False, with nothing done:
+/// it was in an update already, or is in none.
+#[inline]
+pub fn note_updating(object: &FerroObject, property: &'static FerroProperty, is_updating: bool) -> bool {
+    object.downcast_ref::<crate::StyledElement>().is_some_and(|element| element.note_updating(property, is_updating))
+}
+
+/// Whether an object is one of the logical children of the one it inherits from, which are in an update of the data context with it.
+#[inline]
+pub fn is_updated_with(object: &FerroObject, above: &FerroObject) -> bool {
+    object.downcast_ref::<crate::StyledElement>().is_some_and(|element| element.is_logical_parent(above))
 }
 
 /// Whether the update of the data context of an element that is running is the one of `property`.
@@ -900,11 +1169,30 @@ pub fn holders(object: &FerroObject, property: &'static FerroProperty) -> impl I
     std::iter::successors(nearest, |holder| holder.values().holder_above(holder))
 }
 
-crate::ferro_thread_local! {
-    /// The object with the inherited value whose change is told below it.
-    static ABOVE: Cell<*const FerroObject> = const { Cell::new(std::ptr::null()) };
-    /// Who waits for the end of a change of state ([`wait_for_state`]).
-    static WAITS: Cell<Option<fn(usize)>> = const { Cell::new(None) };
+/// Says for as long as it is there that a store looks at all its values, as when the last style goes: a change of state too, whose values come and go one after the other.
+pub(crate) struct Looks(());
+
+impl Looks {
+    #[inline]
+    pub fn begin() -> Self {
+        let looks = &tls().looks;
+        looks.set(looks.get() + 1);
+        Self(())
+    }
+
+    #[inline]
+    pub fn is_one_going() -> bool {
+        tls().looks.get() > 0
+    }
+}
+
+impl Drop for Looks {
+    #[inline]
+    fn drop(&mut self) {
+        let looks = &tls().looks;
+        looks.set(looks.get() - 1);
+        state_told();
+    }
 }
 
 /// Says for as long as it is there of which object an inherited value is whose change is told below it.
@@ -913,48 +1201,234 @@ pub(crate) struct Below(*const FerroObject);
 impl Below {
     #[inline]
     pub fn of(holder: &FerroObject) -> Self {
-        Self(ABOVE.replace(holder))
+        Self(tls().above.replace(holder))
     }
 }
 
 impl Drop for Below {
     #[inline]
     fn drop(&mut self) {
-        ABOVE.set(self.0);
+        tls().above.set(self.0);
     }
+}
+
+/// Has the current thread call `ask` before anything formats or reads with its culture ([`current_formatting`](crate::utilities::CultureInfo::current_formatting)):
+/// where the program sets the culture in another language, it may be another one since that language told of it, and `ask` sets that one here then. The locale of
+/// the thread is not asked for: the layout of every text reads [`current_locale`](fn@crate::utilities::current_locale), which stays the one that was told.
+pub use ferroui_platform_core::utilities::ask_before_formatting;
+
+/// The change of a value that others inherit, on its way down to them.
+pub struct InheritedChange<'a> {
+    holder: &'a FerroObject,
+    property: &'static FerroProperty,
+    old_value: &'a dyn Any,
+    new_value: &'a dyn Any,
+}
+
+impl<'a> InheritedChange<'a> {
+    pub fn new(holder: &'a FerroObject, property: &'static FerroProperty, old_value: &'a dyn Any, new_value: &'a dyn Any) -> Self {
+        Self { holder, property, old_value, new_value }
+    }
+
+    /// The object that has the value.
+    pub fn holder(&self) -> &FerroObject {
+        self.holder
+    }
+
+    pub fn property(&self) -> &'static FerroProperty {
+        self.property
+    }
+
+    /// The value before, as one of its type.
+    pub fn old_value<T: 'static>(&self) -> Option<&T> {
+        self.old_value.downcast_ref()
+    }
+
+    pub fn new_value<T: 'static>(&self) -> Option<&T> {
+        self.new_value.downcast_ref()
+    }
+
+    /// Tells an object that it inherits the new value, if somebody hears that there, as the engine does on its own way down.
+    pub fn tell(&self, object: &FerroObject) {
+        if object.hears_inherited(self.property) {
+            object.raise_inherited_property_changed(self.property, self.old_value, self.new_value, BindingPriority::Inherited);
+        }
+    }
+
+    /// As [`tell`](Self::tell) for an object of the class `others` is for, where the binding itself has nothing to hear of the change now. Gives whether something was run.
+    pub fn tell_others(&self, object: &FerroObject, others: OthersInClass) -> bool {
+        let is_heard = others.are_told(object, self.property);
+        if is_heard {
+            object.raise_inherited_property_changed(self.property, self.old_value, self.new_value, BindingPriority::Inherited);
+        }
+        is_heard
+    }
+
+    /// The changes that are told until this is dropped come from the holder ([`told_from`]).
+    #[must_use]
+    pub fn below(&self) -> impl Drop {
+        Below::of(self.holder)
+    }
+}
+
+/// Who beside the binding hears an [`InheritedChange`] on the objects of one class: asked once for all of them. It holds as long as the [`hearing_version`] does.
+#[derive(Clone, Copy)]
+pub struct OthersInClass {
+    hears: Heard,
+    /// It may start a transition of the object.
+    follows: bool,
+}
+
+#[derive(Clone, Copy)]
+enum Heard {
+    No,
+    Yes,
+    /// Where this says so of the object.
+    One(Question),
+    /// The object is asked all there is to ask.
+    Asked,
+}
+
+impl OthersInClass {
+    /// For a class nothing is known of: each object is asked.
+    pub const ASKED: Self = Self { hears: Heard::Asked, follows: false };
+
+    /// Who hears a change of `property` on the objects of the class of `object`.
+    pub fn of(object: &FerroObject, property: &'static FerroProperty) -> Self {
+        let Some(questions) = property.changed().questions_to(object.get_type(), property) else { return Self { hears: Heard::Yes, follows: false } };
+        let is_follows = |question: &Question| std::ptr::fn_addr_eq(*question, Animatable::FOLLOWS);
+        let is_binding = |question: &Question| tls().hooks.get().is_some_and(|hooks| std::ptr::fn_addr_eq(*question, hooks.hears_inherited));
+        let follows = questions.iter().flatten().any(is_follows);
+        let mut asked = questions.into_iter().flatten().filter(|question| !is_follows(question) && !is_binding(question));
+        let hears = match (asked.next(), asked.next()) {
+            (None, _) => Heard::No,
+            (Some(question), None) => Heard::One(question),
+            _ => Heard::Asked,
+        };
+        Self { hears, follows }
+    }
+
+    /// Whether somebody beside the binding hears a change of `property` that reaches an object of this class.
+    #[inline]
+    pub fn are_told(&self, object: &FerroObject, property: &'static FerroProperty) -> bool {
+        let hears = match self.hears {
+            Heard::No => false,
+            Heard::Yes => true,
+            Heard::One(question) => question(object, property),
+            Heard::Asked => object.hears_inherited(property),
+        };
+        // SAFETY: the question is one to the class, whose objects have an `Animatable` at offset zero.
+        hears || object.is_listened_to(property) || self.follows && unsafe { crate::cast_this::<FerroObject, Animatable>(object) }.starts_transition(property)
+    }
+}
+
+type TakesInherited = fn(&InheritedChange<'_>) -> bool;
+
+/// Has a binding asked first when the change of a value that others inherit is about to go down from its object, or nobody: where the answer is yes, the binding tells those
+/// below itself. Gives what was asked before.
+pub fn take_inherited(takes: Option<TakesInherited>) -> Option<TakesInherited> {
+    tls().takes.replace(takes)
+}
+
+#[inline]
+pub(crate) fn takes_inherited(holder: &FerroObject, property: &'static FerroProperty, old_value: &dyn Any, new_value: &dyn Any) -> bool {
+    tls().takes.get().is_some_and(|takes| takes(&InheritedChange::new(holder, property, old_value, new_value)))
+}
+
+type Moved = (*const FerroObject, *const Option<Ref<FerroObject>>);
+
+/// Says for as long as it is there which object moves, and what it inherited from: it, and what is below it, is told what it inherits now.
+pub(crate) struct Moves<'a>(*const FerroObject, Option<Moved>, std::marker::PhantomData<&'a FerroObject>);
+
+impl<'a> Moves<'a> {
+    #[inline]
+    pub fn of(object: &'a FerroObject, old: &'a Option<Ref<FerroObject>>) -> Self {
+        let tls = tls();
+        Self(tls.above.replace(std::ptr::null()), tls.moves.replace(Some((object, old))), std::marker::PhantomData)
+    }
+}
+
+impl Drop for Moves<'_> {
+    #[inline]
+    fn drop(&mut self) {
+        let tls = tls();
+        tls.above.set(self.0);
+        tls.moves.set(self.1);
+    }
+}
+
+/// The object that moves, and the one above it before if there was one, where a change is told that comes from no object above ([`told_from`]).
+pub fn who_moves() -> Option<(Ref<FerroObject>, Option<Ref<FerroObject>>)> {
+    // SAFETY: the frame both lie in is there as long as they are set.
+    tls().moves.get().map(|(object, old)| unsafe { ((*object).to_ref(), (*old).clone()) })
 }
 
 /// The object with the value whose change `object` hears because it inherits it. None where it moved, and inherits from another one.
 pub fn told_from(object: &FerroObject) -> Option<Ref<FerroObject>> {
-    let from = ABOVE.get();
+    let from = tls().above.get();
+    if from.is_null() {
+        return None;
+    }
     std::iter::successors(object.inheritance_parent(), |above| above.inheritance_parent()).find(|above| std::ptr::eq(&**above, from))
 }
 
+/// Whether the inherited value whose change is told now is one of this object, which may be gone.
+#[inline]
+pub fn is_told_from(holder: *const FerroObject) -> bool {
+    std::ptr::eq(tls().above.get(), holder)
+}
+
 /// Whether an object inherits from this one.
+#[inline]
 pub fn has_inheritance_children(object: &FerroObject) -> bool {
     object.has_inheritance_children()
 }
 
+/// Whether an object has no value of its own for either of two properties.
+#[inline]
+pub fn has_neither(object: &FerroObject, one: &FerroProperty, other: &FerroProperty) -> bool {
+    object.values().has_neither(one, other)
+}
+
+/// Whether `f` is true for all objects that inherit from this one, asked in the order in which they are told of an inherited value, up to the first it is false for.
+pub fn all_inheritance_children(object: &FerroObject, f: impl FnMut(&Ref<FerroObject>) -> bool) -> bool {
+    object.all_inheritance_children(f)
+}
+
 /// Whether the change of state an object is told of gives `property` another value after the one that is told now. Where the values are told by looks that is not
-/// known before: then it may.
+/// known before: then it may, where something gives the property a value, or gave it the one it has.
 pub fn is_to_come(object: &FerroObject, property: &FerroProperty) -> bool {
     object.values().is_to_come(property)
 }
 
+/// Which of the two properties a binding has for one thing has a value that was set by `set_current_value`: whether it is the first one, which is asked first.
+/// `None` where neither has, and where the second one has no value at all, so that nothing of it is over or in the way: for most objects two bits say that.
+#[inline]
+pub fn current_of(object: &FerroObject, first: &FerroProperty, second: &FerroProperty) -> Option<bool> {
+    object.values().current_of(first, second)
+}
+
+/// Whether an object may have a value of a property, and one that was set by `set_current_value`, of this property or of another one. For most objects the
+/// answer is no, which two bits say: what stands before a question that costs more than that.
+#[inline]
+pub fn may_have_where_current(object: &FerroObject, property: &FerroProperty) -> bool {
+    object.values().may_have_where_current(property)
+}
+
 /// How many changes of state are told now, each in a handler of the one before.
 pub fn states_going() -> usize {
-    crate::property_store::states_going()
+    crate::property_store::states_going() + tls().looks.get()
 }
 
 /// Calls `then` whenever a change of state is told, with how many still are. `None`: nobody waits any more.
 pub fn wait_for_state(then: Option<fn(usize)>) {
-    WAITS.set(then);
+    tls().waits.set(then);
 }
 
 /// A change of state is told.
 #[inline]
 pub(crate) fn state_told() {
-    if let Some(then) = WAITS.get() {
+    if let Some(then) = tls().waits.get() {
         then(states_going());
     }
 }

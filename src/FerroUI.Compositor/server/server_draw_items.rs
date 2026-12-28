@@ -51,6 +51,18 @@ const RANGE: usize = 64;
 /// 60,000 items is 15 questions where nothing changed and nothing is drawn, not 900.
 const BLOCK: usize = 64;
 
+#[cfg(any(test, feature = "testing"))]
+crate::ferro_thread_local! {
+    /// How many ranges of items the render walk looked through for what is to be drawn.
+    static RANGES_DRAWN: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many ranges of items the render walk looked through since the last call.
+#[cfg(any(test, feature = "testing"))]
+pub fn take_item_ranges_drawn() -> usize {
+    RANGES_DRAWN.with(|ranges| ranges.replace(0))
+}
+
 /// What is kept of a range of [`RANGE`] items, and of a block of [`BLOCK`] ranges.
 #[derive(Clone, Copy)]
 struct ItemRange {
@@ -96,6 +108,16 @@ fn moved((x, y): (f64, f64), transform: Matrix) -> Matrix {
         m32: x * transform.m12 + y * transform.m22 + transform.m32,
         m33: x * transform.m13 + y * transform.m23 + transform.m33,
         ..transform
+    }
+}
+
+/// Clips `canvas`, whose transform is that of an item, to the clip of the item.
+fn push_clip(clip: &ItemClip, canvas: &mut dyn IDrawingContextImpl) {
+    let rect = Rect::new(0.0, 0.0, clip.size.0, clip.size.1);
+    if clip.corners == CornerRadius::default() {
+        canvas.push_clip(rect);
+    } else {
+        canvas.push_clip_rounded(RoundedRect::from_corner_radius(rect, clip.corners));
     }
 }
 
@@ -350,19 +372,10 @@ impl ServerDrawItem {
         moved(self.at(items), holder)
     }
 
-    /// Clips `canvas`, whose transform is that of the item, to the clip of the item, if it has
-    /// one. Whether it has.
-    fn push_clip(&self, canvas: &mut dyn IDrawingContextImpl) -> bool {
-        self.clip.with(|clip| {
-            let Some(ItemClip { size: (width, height), corners }) = clip.map(|clip| clip.clip) else { return false };
-            let rect = Rect::new(0.0, 0.0, width, height);
-            if corners == CornerRadius::default() {
-                canvas.push_clip(rect);
-            } else {
-                canvas.push_clip_rounded(RoundedRect::from_corner_radius(rect, corners));
-            }
-            true
-        })
+    /// The clip of the item, if it has one, and how many of the items after it that cuts.
+    #[inline]
+    fn own_clip(&self) -> Option<(ItemClip, u32)> {
+        self.clip.with(|clip| clip.map(|clip| (clip.clip, clip.below.get())))
     }
 
     pub fn data(&self) -> Option<Rc<ServerCompositionRenderData>> {
@@ -605,6 +618,11 @@ impl ServerDrawItems {
         visual.content_items_changed();
     }
 
+    /// Whether an item is, or was until the batch that is being read, painted after a child visual.
+    pub(super) fn are_between_children(&self) -> bool {
+        !self.child_positions.borrow().is_empty() || self.order.borrow().as_ref().is_some_and(|order| order.changed.is_some())
+    }
+
     /// Settles what a batch changed of the order, when it is read to its end. `children` are the child visuals where their list was read again and is
     /// another one. Whether something is drawn again for it.
     pub(super) fn settle_order(&self, children: Option<&ChildOrder>) -> bool {
@@ -630,17 +648,12 @@ impl ServerDrawItems {
         let ChangedItems { positions_before, replaced, runs } = changed;
         let positions_before = positions_before.as_deref().unwrap_or(&positions);
         // The child visuals that stay in the order they had have the same places in it before and now; only these are looked at.
+        let numbers = |place: usize| children.map_or((place as u32, place as u32), |children| children.numbers(place));
         let position = |positions: &[u32], child: u32| positions.get(child as usize).copied().unwrap_or(u32::MAX);
-        let in_order = children.map(|children| -> (Vec<u32>, Vec<u32>) {
-            let numbers = (0..children.count()).map(|place| children.numbers(place));
-            numbers.map(|(before, now)| (position(positions_before, before), position(&positions, now))).unzip()
-        });
-        let (before, now) = match &in_order {
-            Some((before, now)) => (before.as_slice(), now.as_slice()),
-            None => (positions_before, positions.as_slice()),
-        };
-        let number = |place: usize| children.map_or(place as u32, |children| children.numbers(place).1);
-        let children = before.len().max(now.len());
+        let was_at = |place: usize| position(positions_before, numbers(place).0);
+        let is_at = |place: usize| position(&positions, numbers(place).1);
+        let number = |place: usize| numbers(place).1;
+        let children = children.map_or(positions_before.len().max(positions.len()), ChildOrder::count);
         if children == 0 {
             return;
         }
@@ -669,20 +682,31 @@ impl ServerDrawItems {
         let end = replaced.start + count;
         let (len_before, len) = (items.len() + replaced.len() - count, items.len());
         let mut is_few = (0..children).all(|child| {
-            let was = before.get(child).map_or(len_before, |position| (*position as usize).min(len_before));
-            let is = now.get(child).map_or(len, |position| (*position as usize).min(len));
+            let (was, is) = ((was_at(child) as usize).min(len_before), (is_at(child) as usize).min(len));
             let (first, other) = (was.min(replaced.start), is.min(replaced.start));
             let (last, other_last) = (was.max(replaced.end) - replaced.end + end, is.max(end));
+            if first == other && last == other_last {
+                return true;
+            }
             pass(child..child + 1, &items[first.min(other)..first.max(other)])
                 && pass(child..child + 1, &items[last.min(other_last)..last.max(other_last)])
         });
         // The items of the range that stay.
-        let children_before =
-            |positions: &[u32], index: usize| positions.partition_point(|position| *position as usize <= index);
+        let children_before = |position: &dyn Fn(usize) -> u32, index: usize| {
+            let (mut first, mut end) = (0, children);
+            while first < end {
+                let middle = first.midpoint(end);
+                match position(middle) as usize <= index {
+                    true => first = middle + 1,
+                    false => end = middle,
+                }
+            }
+            first
+        };
         let mut at = replaced.start;
         for run in &runs {
             for (index, was) in (at..).zip(run.kept().unwrap_or_default()) {
-                let (was, is) = (children_before(before, was), children_before(now, index));
+                let (was, is) = (children_before(&was_at, was), children_before(&is_at, index));
                 is_few = is_few && pass(was.min(is)..was.max(is), &items[index..=index]);
             }
             at += run.len();
@@ -883,9 +907,14 @@ impl ServerDrawItems {
 
     /// The items painted just before the child visual `child`: after the child before it.
     pub(super) fn range_before_child(&self, child: usize) -> Range<usize> {
+        self.range_before_children(child..child + 1)
+    }
+
+    /// The items painted before the child visuals `children`, at least one, that follow each other: after the child before them.
+    pub(super) fn range_before_children(&self, children: Range<usize>) -> Range<usize> {
         let count = self.count();
-        let end = self.position(child, count);
-        let start = if child == 0 { 0 } else { self.position(child - 1, count).min(end) };
+        let end = self.position(children.end - 1, count);
+        let start = if children.start == 0 { 0 } else { self.position(children.start - 1, count).min(end) };
         start..end
     }
 
@@ -910,6 +939,8 @@ impl ServerDrawItems {
         places: Option<InPlaces<'_>>,
         mut batch_accumulator: Option<&mut super::PrimitiveBatchAccumulator>,
     ) -> (bool, u32, u32) {
+        #[cfg(any(test, feature = "testing"))]
+        RANGES_DRAWN.with(|ranges| ranges.set(ranges.get() + 1));
         let items = self.items.borrow();
         let meets = |bounds: LtrbRect| {
             if near.is_some_and(|near| !near.intersects(bounds)) {
@@ -927,6 +958,7 @@ impl ServerDrawItems {
         let mut moved = false;
         // The items whose clips are pushed now, from the outermost.
         let mut open: SmallVec<[u32; 8]> = SmallVec::new();
+        let mut innermost = NO_SCOPE;
         let (mut drawn, mut cuts) = (0u32, 0u32);
         let mut next = range.start.min(range.end);
         // The items before this one are of a block that meets both.
@@ -956,22 +988,24 @@ impl ServerDrawItems {
                 crate::perf_count!(RenderItemsDrawn);
                 drawn = drawn.saturating_add(1);
                 // The clip of an item that cuts others is pushed for them all.
-                let clips_others = item.below() != 0;
+                let clip_and_below = item.own_clip();
+                let clips_others = clip_and_below.is_some_and(|(_, below)| below != 0);
+                let own_clip = clip_and_below.filter(|_| !clips_others).map(|(clip, _)| clip);
                 let scope = if clips_others { index as u32 } else { item.scope.get() };
-                if open.last().copied().unwrap_or(NO_SCOPE) != scope {
+                if innermost != scope {
                     if let Some(acc) = batch_accumulator.as_deref_mut().filter(|acc| !acc.is_empty()) {
                         acc.flush_to(canvas);
                     }
                     Self::change_scope(&items, &mut open, scope, canvas, transform);
-                    moved = true;
+                    (innermost, moved) = (scope, true);
                 }
                 let item_transform = item.transform(&items, transform);
-                let has_corners = !clips_others
-                    && item.clip.with(|clip| clip.is_some_and(|clip| clip.clip.corners != CornerRadius::default()));
 
-                if use_batches && !has_corners && item.fragment.get().is_none() {
-                    let item_clip = item.clip().filter(|_| !clips_others);
-                    let item_clip = item_clip.map(|(width, height)| Rect::new(0.0, 0.0, width, height));
+                if use_batches
+                    && own_clip.is_none_or(|clip| clip.corners == CornerRadius::default())
+                    && !item.fragment.is_some()
+                {
+                    let item_clip = own_clip.map(|clip| Rect::new(0.0, 0.0, clip.size.0, clip.size.1));
                     if let Some(acc) = batch_accumulator.as_deref_mut() {
                         let batched = data
                             .with_stream(|stream| acc.try_accumulate_stream(stream, item_transform, item_clip, clip))
@@ -987,13 +1021,15 @@ impl ServerDrawItems {
 
                 let draw = |canvas: &mut dyn IDrawingContextImpl| {
                     canvas.set_transform(item_transform);
-                    let is_clipped = !clips_others && item.push_clip(canvas);
+                    if let Some(clip) = &own_clip {
+                        push_clip(clip, canvas);
+                    }
                     super::unchanged_drawings::replay(
                         item.changed.get(),
                         || data.recorded_bytes(),
                         || draw_with_fragment(&data, &item.fragment, canvas),
                     );
-                    if is_clipped {
+                    if own_clip.is_some() {
                         canvas.pop_clip();
                     }
                 };
@@ -1045,7 +1081,9 @@ impl ServerDrawItems {
         for index in &open[pushed..] {
             let item = &items[*index as usize];
             canvas.set_transform(item.transform(items, transform));
-            item.push_clip(canvas);
+            if let Some((clip, _)) = item.own_clip() {
+                push_clip(&clip, canvas);
+            }
         }
     }
 

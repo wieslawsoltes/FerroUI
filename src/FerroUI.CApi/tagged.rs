@@ -84,28 +84,45 @@ ferroui_base::ferro_thread_local! {
 
 // ---- writes ----------------------------------------------------------------------------------
 
-/// The object of the last record, looked up again only when the next record names another
-/// object, or when the handle stopped being the handle of the object (a handler of a property
-/// change released it).
+/// The object and resolved property of the last record, looked up again only when the next record
+/// names another object or another `(class, property)` pair, or when the handle stopped being the
+/// handle of the object (a handler of a property change released it). Caller must have verified
+/// [`thread::check`].
 #[derive(Default)]
 struct Target {
     handle: FerroHandle,
     object: Option<Ref<FerroObject>>,
+    type_key: usize,
+    property_id: i64,
+    property: Option<Property>,
 }
 
 impl Target {
     #[inline]
-    fn object(&mut self, handle: FerroHandle) -> Result<&Ref<FerroObject>> {
+    fn resolve(&mut self, handle: FerroHandle, property_id: i64) -> Result<(&Ref<FerroObject>, Property)> {
         let hit = self
             .object
             .as_ref()
-            .is_some_and(|object| self.handle == handle && handles::is_handle_of(handle, handles::address(object)));
+            .is_some_and(|object| self.handle == handle && handles::is_handle_of_checked(handle, handles::address(object)));
         if !hit {
             self.object = None;
-            self.object = Some(handles::get(handle)?);
+            self.object = Some(handles::get_checked(handle)?);
             self.handle = handle;
         }
-        self.object.as_ref().ok_or_else(|| Error::new(crate::FERRO_BAD_HANDLE, "the handle was released"))
+        let object = self.object.as_ref().ok_or_else(|| Error::new(crate::FERRO_BAD_HANDLE, "the handle was released"))?;
+        let type_ = object.get_type();
+        let type_key = type_ as *const ferroui_base::TypeInfo as usize;
+        let property = match self.property {
+            Some(property) if self.type_key == type_key && self.property_id == property_id => property,
+            _ => {
+                let property = ids::property_checked(type_, property_id)?;
+                self.type_key = type_key;
+                self.property_id = property_id;
+                self.property = Some(property);
+                property
+            }
+        };
+        Ok((object, property))
     }
 }
 
@@ -216,8 +233,7 @@ pub unsafe extern "C" fn ferro_set_values(records: *mut FerroValueRecord, count:
         for record in records.iter_mut() {
             let value = record.value;
             let written = target
-                .object(record.object)
-                .and_then(|object| Ok((object, ids::property(object.get_type(), record.property)?)))
+                .resolve(record.object, record.property)
                 .and_then(|(object, property)| write(object, property, &value));
             record.status = match written {
                 Ok(()) => FERRO_OK,
@@ -425,8 +441,7 @@ pub unsafe extern "C" fn ferro_get_values(records: *mut FerroValueRecord, count:
             for record in records.iter_mut() {
                 let kind = record.value.kind;
                 let outcome = target
-                    .object(record.object)
-                    .and_then(|object| Ok((object, ids::property(object.get_type(), record.property)?)))
+                    .resolve(record.object, record.property)
                     .and_then(|(object, property)| read(object, property, kind, texts));
                 match outcome {
                     Ok(value) => {
@@ -464,8 +479,8 @@ pub unsafe extern "C" fn ferro_get_value(
             return Err(Error::new(FERRO_NULL_POINTER, "the pointer for the value is NULL"));
         }
         thread::check()?;
-        let object = handles::get(object)?;
-        let property = ids::property(object.get_type(), property)?;
+        let object = handles::get_checked(object)?;
+        let property = ids::property_checked(object.get_type(), property)?;
         let outcome = with_texts(|texts| {
             let mut outcome = read(&object, property, kind, texts)?;
             fix_texts(std::iter::once(&mut outcome), texts);

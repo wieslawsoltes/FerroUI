@@ -49,8 +49,11 @@ impl std::fmt::Debug for StyleChildren {
 }
 
 impl StyleChildren {
-    pub(crate) fn new(owner: WeakRef<StyleBase>) -> Self {
-        Self(Rc::new(StyleChildrenData { owner, items: RefCell::new(Rc::new(Vec::new())), candidates: Default::default() }))
+    /// The styles nested in `owner`, which know that they are.
+    pub(crate) fn with(owner: WeakRef<StyleBase>, items: Vec<Rc<dyn IStyle>>) -> Self {
+        let candidates = super::selector_candidates::CandidateCache::default();
+        items.iter().for_each(|item| candidates.added(item));
+        Self(Rc::new(StyleChildrenData { owner, items: RefCell::new(Rc::new(items)), candidates }))
     }
 
     /// The number of child styles.

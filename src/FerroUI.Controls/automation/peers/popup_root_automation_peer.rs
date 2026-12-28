@@ -45,9 +45,9 @@ impl FerroObjectImpl for PopupRootAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for PopupRootAutomationPeer {}
+ferroui_base::ferro_impl_classes!(PopupRootAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for PopupRootAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for PopupRootAutomationPeer {
     fn is_content_element_core(_this: &Self) -> bool {
         false
     }
@@ -60,7 +60,7 @@ impl AutomationPeerImpl for PopupRootAutomationPeer {
         let parent = Self::parent_get_parent_core(this);
         parent
     }
-}
+} }
 
 impl PopupRootAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

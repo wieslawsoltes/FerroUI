@@ -20,13 +20,13 @@ ferroui_base::ferro_class_info!(TimePickerAutomationPeer {
 });
 
 impl FerroObjectImpl for TimePickerAutomationPeer {}
-impl ControlAutomationPeerImpl for TimePickerAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TimePickerAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TimePickerAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TimePickerAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Custom
     }
-}
+} }
 
 impl IValueProvider for ProviderAdapter<TimePickerAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

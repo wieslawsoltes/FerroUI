@@ -22,14 +22,18 @@ use std::rc::{Rc, Weak};
 
 use smallvec::SmallVec;
 
-use ferroui_base::controls::INameScope;
+use ferroui_base::controls::{INameScope, ResourceKey, ResourceValue};
 use ferroui_base::metadata::{service, IServiceProvider, MarkupValue};
 use ferroui_base::{BoxedValue, FerroObject, Ref};
+use ferroui_controls::Control;
 
 use crate::converters::ITypeDescriptorContext;
-use crate::{IProvideValueTarget, IRootObjectProvider, IUriContext, ServiceProviderExtensions};
+use crate::data::HeldAnchor;
+use crate::markup_extensions::{StaticResourceExtension, VariantPlace};
+use crate::object_casts::{Around, Look, NodeKind};
+use crate::{EagerParentStackEnumerator, IProvideValueTarget, IRootObjectProvider, IUriContext, ServiceProviderExtensions, XamlLoadError};
 
-use super::xaml_il_runtime_helpers::DeferredCapture;
+use super::xaml_il_runtime_helpers::{service_missing, CapturedResourceNodes, DeferredCapture, DeferredParentServiceProvider, HeldNodes};
 use super::{
     IFerroXamlIlEagerParentStackProvider, IFerroXamlIlParentStackProvider, XamlIlRuntimeHelpers,
 };
@@ -157,9 +161,8 @@ struct Parent {
     /// Given when it is pushed: an id names the stack up to and including its entry, which cannot
     /// change while the entry is on the stack.
     id: u64,
-    /// For each kind of [`XamlIlContext::for_stack`] whether the entry is one that kind looks at,
-    /// found the first time it is asked.
-    kinds: [Cell<Option<bool>>; STACK_KINDS],
+    /// What the entry is for the look-ups of resources, found the first time it is asked: a parent does not change its type.
+    kind: Cell<Option<NodeKind>>,
     /// An object that is not in a box until somebody asks for the entry: nobody does for most
     /// elements of a template.
     element: Option<Ref<FerroObject>>,
@@ -173,6 +176,33 @@ impl Parent {
 
     fn is_null(&self) -> bool {
         self.element.is_none() && self.value().is_none()
+    }
+
+    /// The entry, if it is not null.
+    fn around(&self) -> Option<Around> {
+        match &self.element {
+            Some(element) => Some(Around::Object(element.clone(), self.kind.get(), None)),
+            None => self.value().clone().map(Around::of),
+        }
+    }
+
+    /// Whether the entry is one that `look` is for.
+    fn is(&self, look: Look) -> bool {
+        look.takes(self.kind.get().unwrap_or_else(|| self.find_kind()), self.element.as_ref())
+    }
+
+    #[inline(never)]
+    fn find_kind(&self) -> NodeKind {
+        let kind = self.around().map_or(NodeKind::NoNode, |parent| parent.kind());
+        self.kind.set(Some(kind));
+        kind
+    }
+
+    fn control(&self) -> Option<Ref<FerroObject>> {
+        match self.around()? {
+            Around::Object(object, ..) if object.is::<Control>() => Some(object),
+            _ => None,
+        }
     }
 }
 
@@ -194,6 +224,25 @@ enum Inner {
     /// when somebody asks for the one service it offers.
     Framework,
     Given(Rc<dyn IServiceProvider>),
+}
+
+/// What the parent service provider of a context is.
+struct Outer {
+    /// The nearest context above this one: its stack is part of the parents of this one.
+    context: Option<Weak<XamlIlContext>>,
+    /// The deferred content that this context builds, if it does.
+    content: Option<Rc<DeferredParentServiceProvider>>,
+}
+
+impl Outer {
+    #[inline(never)]
+    fn of(parent_service_provider: Option<&Rc<dyn IServiceProvider>>) -> Self {
+        let context = parent_service_provider.and_then(|parent| XamlIlContext::answered_by(&**parent));
+        Outer {
+            context: context.map(|context| Rc::downgrade(&context)),
+            content: parent_service_provider.and_then(DeferredParentServiceProvider::of),
+        }
+    }
 }
 
 /// The run-time context: the state of one `Build`, `Populate` or deferred
@@ -229,25 +278,28 @@ pub struct XamlIlContext {
     /// dynamic resource (`for_stack`) and the capture of deferred content
     /// (`capture_generation`) are both keyed on them.
     services_generation: Cell<u64>,
-    /// The nearest context above this one through the parent service provider, found once
-    /// (the parent service provider does not change): its stack is part of the parents of this
-    /// one.
-    outer_context: OnceCell<Option<Weak<XamlIlContext>>>,
-    /// What [`for_stack`](Self::for_stack) computed last for each kind, with the stack it was
-    /// computed at.
-    stack_values: RefCell<[Option<(StackKey, Rc<dyn Any>)>; STACK_KINDS]>,
+    /// Found once somebody asks for it.
+    outer: OnceCell<Outer>,
+    /// What deferred content captured last of the parents, with the id of the nearest entry that is a resource node.
+    captured_nodes: RefCell<Option<(u64, Rc<CapturedResourceNodes>)>>,
+    /// What a dynamic resource takes from the theme dictionaries of its place ([`for_stack`](Self::for_stack)).
+    pub(crate) variant_place: RefCell<Kept<Rc<VariantPlace>>>,
+    /// The anchor of a dynamic resource whose target is not an element.
+    pub(crate) anchor_place: RefCell<Kept<Option<HeldAnchor>>>,
+    /// Whether the content of a control template is built, and the state of the services it was asked at.
+    in_control_template: Cell<Option<((u64, u64), bool)>>,
     /// The last capture of deferred content declared in the context, with the
     /// [`capture_generation`](Self::capture_generation) it was taken at: what the next
     /// declaration takes while the generation is the same (#1519).
     deferred_capture: RefCell<Option<(u64, DeferredCapture)>>,
 }
 
-/// The kinds of values [`XamlIlContext::for_stack`] keeps, each with the parents it looks at.
-pub(crate) const STACK_KINDS: usize = 2;
+/// What [`XamlIlContext::for_stack`] computed last for a kind of value, with the stack it was computed at.
+pub(crate) type Kept<T> = Option<(StackKey, T)>;
 
 /// The stack a value of [`XamlIlContext::for_stack`] was computed at.
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct StackKey {
+pub(crate) struct StackKey {
     /// The id of the entry the stack ends at (0 for none).
     entry: u64,
     services: u64,
@@ -300,8 +352,11 @@ impl XamlIlContext {
             last_parent_id: Cell::new(0),
             pops: Cell::new(0),
             services_generation: Cell::new(0),
-            outer_context: OnceCell::new(),
-            stack_values: RefCell::default(),
+            outer: OnceCell::new(),
+            captured_nodes: RefCell::new(None),
+            variant_place: RefCell::new(None),
+            anchor_place: RefCell::new(None),
+            in_control_template: Cell::new(None),
             deferred_capture: RefCell::new(None),
         })
     }
@@ -316,10 +371,10 @@ impl XamlIlContext {
 
     /// The context a service provider answers the service of the context type with: the
     /// provider itself when it is a context, or the context it forwards to. One function for
-    /// [`of`](Self::of) and the context above this one.
+    /// [`of`](Self::of) and the context above this one. The answer is the context itself, not a handle in a box.
     #[inline(never)]
     fn answered_by(service_provider: &dyn IServiceProvider) -> Option<Rc<XamlIlContext>> {
-        service_provider.get_service_of::<Rc<XamlIlContext>>()
+        service_provider.get_service(TypeId::of::<XamlIlContext>())?.downcast().ok()
     }
 
     fn services_changed(&self) {
@@ -332,82 +387,45 @@ impl XamlIlContext {
         self.capture_generation() + self.outer_change_count()
     }
 
+    fn outer(&self) -> &Outer {
+        self.outer.get_or_init(|| Outer::of(self.parent_service_provider.as_ref()))
+    }
+
     fn outer_change_count(&self) -> u64 {
-        self.outer_context
-            .get_or_init(|| {
-                let parent = self.parent_service_provider.as_ref()?;
-                Some(Rc::downgrade(&Self::answered_by(&**parent)?))
-            })
-            .as_ref()
-            .and_then(Weak::upgrade)
-            .map_or(0, |outer| outer.change_count())
+        self.outer().context.as_ref().and_then(Weak::upgrade).map_or(0, |outer| outer.change_count())
     }
 
     /// What `compute` makes of the parents and services of this context, made once for each state
     /// of them that it can see: the members of one control theme or template share it.
     ///
-    /// `looks_at` tells the parents `compute` can take something from. The value is kept for the
+    /// `look` tells the parents `compute` can take something from. The value is kept for the
     /// stack up to the nearest such parent of this context: the entries above it (the setters,
-    /// the elements of a template) are pushed and popped without changing it. Whether a parent
-    /// is one is asked once per entry and `kind` (a parent does not change its type). The value
-    /// of each kind is kept for one stack at a time.
-    pub(crate) fn for_stack<T: 'static>(
-        &self,
-        kind: usize,
-        looks_at: fn(&BoxedValue) -> bool,
-        compute: impl FnOnce() -> T,
-    ) -> Rc<T> {
-        let mut compute = Some(compute);
-        let value = self.kept_for_stack(kind, looks_at, TypeId::of::<T>(), &mut || {
-            Rc::new(compute.take().expect("a value is computed once")()) as Rc<dyn Any>
-        });
-        value.downcast::<T>().ok().expect("the value of a kind has the type it was asked with")
-    }
-
-    /// The value of `kind` for the current stack ([`stack_key`](Self::stack_key)) when it was
-    /// kept with the type `type_id`, or else the one `compute` makes, then kept. Not generic:
-    /// one function for every kind.
-    #[inline(never)]
-    fn kept_for_stack(
-        &self,
-        kind: usize,
-        looks_at: fn(&BoxedValue) -> bool,
-        type_id: TypeId,
-        compute: &mut dyn FnMut() -> Rc<dyn Any>,
-    ) -> Rc<dyn Any> {
-        let key = self.stack_key(kind, looks_at);
-        let kept = self.stack_values.borrow()[kind]
-            .as_ref()
-            .filter(|(at, value)| *at == key && (**value).type_id() == type_id)
-            .map(|(_, value)| value.clone());
-        if let Some(value) = kept {
-            return value;
+    /// the elements of a template) are pushed and popped without changing it. `kept` has the
+    /// value for one stack at a time.
+    pub(crate) fn for_stack<T: Clone>(&self, look: Look, kept: &RefCell<Kept<T>>, compute: impl FnOnce() -> T) -> T {
+        let key = self.stack_key(look);
+        if let Some((_, value)) = kept.borrow().as_ref().filter(|(at, _)| *at == key) {
+            return value.clone();
         }
         let value = compute();
-        self.stack_values.borrow_mut()[kind] = Some((key, value.clone()));
+        drop(kept.replace(Some((key, value.clone()))));
         value
     }
 
-    /// The stack a value of `kind` of [`for_stack`](Self::for_stack) is kept for: the nearest
-    /// entry `looks_at` takes, the services and the changes of the context above. Not generic,
-    /// so that the walk is one function for every kind.
-    fn stack_key(&self, kind: usize, looks_at: fn(&BoxedValue) -> bool) -> StackKey {
-        let entry = {
-            let parents = self.parents.borrow();
-            parents
-                .iter()
-                .rev()
-                .find(|parent| {
-                    let known = parent.kinds[kind].get();
-                    known.unwrap_or_else(|| {
-                        let answer = parent.value().as_ref().is_some_and(looks_at);
-                        parent.kinds[kind].set(Some(answer));
-                        answer
-                    })
-                })
-                .map_or(0, |parent| parent.id)
-        };
-        StackKey { entry, services: self.services_generation.get(), outer: self.outer_change_count() }
+    /// The stack a value of [`for_stack`](Self::for_stack) is kept for: the nearest entry that
+    /// `look` is for, the services and the changes of the context above. Not generic, so that
+    /// the walk is one function for every value.
+    fn stack_key(&self, look: Look) -> StackKey {
+        StackKey {
+            entry: self.nearest_parent(look),
+            services: self.services_generation.get(),
+            outer: self.outer_change_count(),
+        }
+    }
+
+    /// The id of the nearest entry that `look` is for, 0 for none.
+    fn nearest_parent(&self, look: Look) -> u64 {
+        self.parents.borrow().iter().rev().find(|parent| parent.is(look)).map_or(0, |parent| parent.id)
     }
 
     pub fn definition(&self) -> XamlIlContextDefinition {
@@ -492,7 +510,7 @@ impl XamlIlContext {
     fn push(&self, element: Option<Ref<FerroObject>>, value: OnceCell<MarkupValue>) {
         let id = self.last_parent_id.get() + 1;
         self.last_parent_id.set(id);
-        self.parents.borrow_mut().push(Parent { id, kinds: Default::default(), element, value });
+        self.parents.borrow_mut().push(Parent { id, kind: Cell::new(None), element, value });
         self.follow_parents();
     }
 
@@ -526,6 +544,73 @@ impl XamlIlContext {
     /// `ParentsStack` field).
     pub fn parents_stack(&self) -> Vec<MarkupValue> {
         self.parents.borrow().iter().map(|parent| parent.value().clone()).collect()
+    }
+
+    /// The resource `key` that `{StaticResource}` finds among the parents of this context alone, without those of the parent
+    /// service provider: the objects of the content that is built around the place.
+    pub(crate) fn resource_of_own_parents(&self, key: &str) -> Option<ResourceValue> {
+        if self.nearest_parent(Look::Resources) == 0 {
+            return None;
+        }
+        let place = Surroundings::Context(self);
+        let theme_variant = place.target().and_then(|target| target.actual_theme_variant());
+        let theme_variant = theme_variant.or_else(|| StaticResourceExtension::dictionary_variant(place));
+        let key = ResourceKey::from(key);
+        let mut left = self.parent_count();
+        std::iter::from_fn(|| self.next_parent(&mut left, Look::Resources)).find_map(|parent| parent.try_get_resource(&key, theme_variant.as_ref()))
+    }
+
+    /// The number of parents that somebody asked for, so that they are in a box.
+    #[cfg(all(test, not(all(feature = "hot-reload", debug_assertions))))]
+    pub(crate) fn parents_in_boxes(&self) -> usize {
+        self.parents.borrow().iter().filter(|parent| parent.value.get().is_some()).count()
+    }
+
+    /// Whether this context itself answers for a service that it has (`mapped`), as it does unless it was given an inner service
+    /// provider, which may answer for it.
+    fn answers(&self, mapped: bool) -> bool {
+        mapped && !matches!(*self.inner_service_provider.borrow(), Inner::Given(_))
+    }
+
+    /// The nearest of the parents below the index `left` that `look` is for. `left` is its index then.
+    #[inline(never)]
+    fn next_parent(&self, left: &mut usize, look: Look) -> Option<Around> {
+        let parents = self.parents.borrow();
+        let below = (*left).min(parents.len());
+        let next = parents[..below].iter().rposition(|parent| parent.is(look));
+        *left = next.unwrap_or(0);
+        parents[next?].around()
+    }
+
+    fn parent_count(&self) -> usize {
+        self.parents.borrow().len()
+    }
+
+    /// The anchor of a binding that is declared now, as [`ServiceProviderExtensions::get_default_anchor`] finds it: the
+    /// nearest control among the parents, without a box for each. The services are asked where there is none.
+    pub(crate) fn default_anchor(self: &Rc<Self>) -> Option<Ref<FerroObject>> {
+        let nearest = || self.parents.borrow().iter().rev().find_map(Parent::control);
+        self.answers(self.definition.parent_stack_provider).then(nearest).flatten().or_else(|| (&**self as &dyn IServiceProvider).get_default_anchor())
+    }
+
+    /// The resource nodes that content declared now captures: those of the content that is built, and the parents of this
+    /// context that are nodes. Content that is declared under the same nodes shares them.
+    fn resource_nodes_now(&self) -> Rc<CapturedResourceNodes> {
+        let nearest = self.nearest_parent(Look::Nodes);
+        let is_known = self.answers(self.definition.parent_stack_provider);
+        if is_known {
+            if let Some(nodes) = self.outer().content.as_ref().filter(|_| nearest == 0).and_then(|content| content.all_nodes()) {
+                return nodes;
+            }
+            if let Some((_, known)) = self.captured_nodes.borrow().as_ref().filter(|(at, _)| *at == nearest) {
+                return known.clone();
+            }
+        }
+        let nodes = CapturedResourceNodes::around(Surroundings::Context(self));
+        if is_known {
+            *self.captured_nodes.borrow_mut() = Some((nearest, nodes.clone()));
+        }
+        nodes
     }
 
     fn shared_direct_parents(&self) -> Rc<Vec<BoxedValue>> {
@@ -590,15 +675,29 @@ impl XamlIlContext {
         Rc::new(WeakContextServiceProvider(self.this.clone()))
     }
 
+    /// The provide-value target object that was set, which may be null.
+    fn given_target(&self) -> Option<MarkupValue> {
+        self.target_object.borrow().clone()
+    }
+
     /// The `ProvideTargetObject` field.
     pub fn target_object(&self) -> MarkupValue {
-        if let Some(target) = &*self.target_object.borrow() {
-            return target.clone();
+        if let Some(target) = self.given_target() {
+            return target;
         }
         if !self.definition.provide_value_target {
             return None;
         }
         self.parents.borrow().last().and_then(|parent| parent.value().clone())
+    }
+
+    /// Whether the content of a control template is built: asked once for each state of the services of the context.
+    pub(crate) fn is_in_control_template(&self) -> bool {
+        let services = (self.services_generation.get(), self.outer_change_count());
+        let known = self.in_control_template.get().filter(|(at, _)| *at == services);
+        let is_in = known.map_or_else(|| (self as &dyn IServiceProvider).is_in_control_template(), |(_, is_in)| is_in);
+        self.in_control_template.set(Some((services, is_in)));
+        is_in
     }
 
     pub fn set_target_object(&self, value: MarkupValue) {
@@ -673,15 +772,23 @@ impl XamlIlContext {
     /// capture (#1519); the first one after a change takes it again. The parent service provider
     /// is fixed when the context is created; what it answers belongs to a build that is
     /// suspended while this one runs.
-    pub(crate) fn deferred_capture(self: &Rc<Self>) -> Result<DeferredCapture, crate::XamlLoadError> {
+    pub(crate) fn deferred_capture(&self) -> Result<DeferredCapture, XamlLoadError> {
         let generation = self.capture_generation();
         if let Some((taken_at, capture)) = &*self.deferred_capture.borrow() {
             if *taken_at == generation {
                 return Ok(capture.clone());
             }
         }
-        let provider: Rc<dyn IServiceProvider> = self.clone();
-        let capture = DeferredCapture::capture(&provider)?;
+        // The services may be those of another provider: of the inner one, or of the parent one where this context has none.
+        let provider: &dyn IServiceProvider = self;
+        if !self.answers(self.definition.parent_stack_provider) {
+            provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>().ok_or_else(|| service_missing("IFerroXamlIlParentStackProvider"))?;
+        }
+        let root = match self.answers(self.definition.root_object_provider) {
+            true => self.root_object(),
+            false => provider.get_service_of::<Rc<dyn IRootObjectProvider>>().ok_or_else(|| service_missing("IRootObjectProvider"))?.root_object(),
+        };
+        let capture = DeferredCapture::new(self.resource_nodes_now(), root, provider.get_name_scope());
         *self.deferred_capture.borrow_mut() = Some((generation, capture.clone()));
         Ok(capture)
     }
@@ -697,8 +804,8 @@ impl XamlIlContext {
     /// provider: what the inner service provider itself is built on.
     pub fn get_service_below_inner(&self, service_type: TypeId) -> Option<Rc<dyn Any>> {
         // The context itself ([`XamlIlContext::of`]).
-        if service_type == TypeId::of::<Rc<XamlIlContext>>() {
-            return self.this.upgrade().map(|this| Rc::new(this) as Rc<dyn Any>);
+        if service_type == TypeId::of::<XamlIlContext>() {
+            return self.this.upgrade().map(|this| this as Rc<dyn Any>);
         }
         #[cfg(all(feature = "hot-reload", debug_assertions))]
         if let Some(generation) = self.extension::<crate::reload_events::EventGeneration>() {
@@ -752,6 +859,115 @@ impl IServiceProvider for XamlIlContext {
             }
         }
         self.get_service_below_inner(service_type)
+    }
+}
+
+/// A place of markup, by who knows what is around it.
+///
+/// The context of a build knows it, and so does the content that is built, and both show it as it is. Any other service provider
+/// is asked for its services.
+#[derive(Clone, Copy)]
+pub(crate) enum Surroundings<'a> {
+    Context(&'a XamlIlContext),
+    /// The place of content that is built.
+    Content(&'a DeferredParentServiceProvider),
+    /// The place of content that is declared where these nodes were captured.
+    Nodes(&'a HeldNodes),
+    Services(&'a dyn IServiceProvider),
+}
+
+impl<'a> Surroundings<'a> {
+    /// The objects around the place that `look` is for, the nearest first. Where the services are asked there may be others too.
+    pub fn parents(self, look: Look) -> ParentsAround<'a> {
+        ParentsAround { look, next: Next::Of(self) }
+    }
+
+    /// The services that are asked at the place where nobody shows what is around it.
+    fn services(self) -> Option<&'a dyn IServiceProvider> {
+        match self {
+            Surroundings::Context(context) => Some(context),
+            Surroundings::Services(services) => Some(services),
+            Surroundings::Content(_) | Surroundings::Nodes(_) => None,
+        }
+    }
+
+    /// The object that a value is for at the place, if there is one.
+    pub fn target(self) -> Option<Around> {
+        match self {
+            Surroundings::Context(context) if context.answers(context.definition.provide_value_target) => {
+                match context.given_target() {
+                    Some(target) => target.map(Around::of),
+                    None => context.parents.borrow().last()?.around(),
+                }
+            }
+            _ => self.services()?.get_service_of::<Rc<dyn IProvideValueTarget>>()?.target_object().map(Around::of),
+        }
+    }
+}
+
+/// The walk of [`Surroundings::parents`].
+pub(crate) struct ParentsAround<'a> {
+    look: Look,
+    next: Next<'a>,
+}
+
+enum Next<'a> {
+    /// All that is around the place.
+    Of(Surroundings<'a>),
+    /// The parents of a context below this index, then what is around the context.
+    Context(&'a XamlIlContext, usize),
+    /// The nodes below this index, then the parents that the service provider has.
+    Nodes(&'a HeldNodes, usize, Option<&'a dyn IServiceProvider>),
+    Stack(EagerParentStackEnumerator),
+    List(std::vec::IntoIter<BoxedValue>),
+}
+
+impl Iterator for ParentsAround<'_> {
+    type Item = Around;
+
+    #[inline(never)]
+    fn next(&mut self) -> Option<Around> {
+        loop {
+            self.next = match &mut self.next {
+                Next::Of(Surroundings::Context(context)) if context.answers(context.definition.parent_stack_provider) => {
+                    Next::Context(context, context.parent_count())
+                }
+                Next::Of(Surroundings::Content(content)) => {
+                    let content = *content;
+                    self.next = Next::Nodes(&content.held, content.held.len(), content.parent_provider.as_deref());
+                    match content.declared_variant.get() {
+                        Some(declared) => return Some(Around::DeclaredVariant(declared.clone())),
+                        None => continue,
+                    }
+                }
+                Next::Of(Surroundings::Nodes(nodes)) => Next::Nodes(nodes, nodes.len(), None),
+                // The walk of [`get_first_parent`](crate::ServiceProviderExtensions::get_first_parent).
+                Next::Of(place) => {
+                    let stack = place.services()?.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>()?;
+                    match stack.clone().as_eager_parent_stack_provider() {
+                        Some(eager) => Next::Stack(EagerParentStackEnumerator::new(Some(eager))),
+                        None => Next::List(stack.parents().into_iter()),
+                    }
+                }
+                Next::Context(context, left) => {
+                    if let Some(parent) = context.next_parent(left, self.look) {
+                        return Some(parent);
+                    }
+                    Next::Of(match &context.outer().content {
+                        Some(content) => Surroundings::Content(content),
+                        None => Surroundings::Services(context.parent_service_provider.as_deref()?),
+                    })
+                }
+                Next::Nodes(nodes, left, outer) => {
+                    if let Some(node) = nodes.next(left, self.look) {
+                        return Some(node);
+                    }
+                    Next::Of(Surroundings::Services((*outer)?))
+                }
+                Next::Stack(stack) => return stack.try_get_next().map(Around::of),
+                Next::List(list) => return list.next().map(Around::of),
+            };
+        }
     }
 }
 

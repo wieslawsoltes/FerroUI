@@ -39,7 +39,9 @@ pub(crate) struct UnicodeTrieBuilder {
     index2_length: i32,
     /// The serialized trie produced by [`UnicodeTrieBuilder::freeze`]; the
     /// returned trie borrows it.
-    frozen: Vec<u32>,
+    frozen: Vec<u16>,
+    /// The values the data of `frozen` has the numbers of.
+    values: Vec<u32>,
 }
 
 #[inline(always)]
@@ -80,6 +82,7 @@ impl UnicodeTrieBuilder {
             index2_null_offset: 0,
             index2_length: 0,
             frozen: Vec::new(),
+            values: Vec::new(),
         };
 
         let mut i: i32 = 0;
@@ -363,7 +366,11 @@ impl UnicodeTrieBuilder {
         // write the index-2 array values shifted right by INDEX_SHIFT, after adding dataMove
         let mut i: i32 = 0;
         while i < INDEX_2_BMP_LENGTH {
-            data.push(((self.index2[ix(i)] + data_move) >> INDEX_SHIFT) as u32);
+            // Upstream has the code units of the lead surrogates here, and their code points in the section after the BMP. `get` asks for
+            // code points alone: they are at their own place.
+            let is_lead = (0xd800 >> SHIFT_2..0xdc00 >> SHIFT_2).contains(&i);
+            let from = if is_lead { LSCP_INDEX_2_OFFSET - (0xd800 >> SHIFT_2) + i } else { i };
+            data.push(((self.index2[ix(from)] + data_move) >> INDEX_SHIFT) as u32);
             i += 1;
         }
 
@@ -401,14 +408,19 @@ impl UnicodeTrieBuilder {
             }
         }
 
-        // write 16-bit data values
-        data.extend_from_slice(&self.data[..ix(self.data_length)]);
+        // Upstream writes the values; here the data has their numbers (`scripts/convert-unicode-tries.py`).
+        let place = data.len();
+        self.values.clear();
+        for value in &self.data[..ix(self.data_length)] {
+            let number = self.values.iter().position(|known| known == value).unwrap_or_else(|| {
+                self.values.push(*value);
+                self.values.len() - 1
+            });
+            data.push(number as u32);
+        }
 
-        // Upstream allocates exactly `index_length` entries.
-        data.resize(ix(index_length), 0);
-
-        self.frozen = data;
-        UnicodeTrie::new(&self.frozen, self.high_start, self.error_value)
+        self.frozen = data.into_iter().map(|entry| u16::try_from(entry).expect("a trie of 16 bits")).collect();
+        UnicodeTrie::new(&self.frozen, place, &self.values, self.high_start, self.error_value)
     }
 
     fn is_in_null_block(&self, c: i32, for_lscp: bool) -> bool {
@@ -845,9 +857,9 @@ impl UnicodeTrieBuilder {
         // (so that dataMove will be down-shiftable),
         // and 2-aligned for uint32_t data.
 
-        // Arbitrary value: 0x3fffc not possible for real data.
+        // Nothing reads these places. Upstream writes 0x3fffc, which no data has; an entry has 16 bits here, so they lead to the block without values.
         while (new_start & ((DATA_GRANULARITY - 1) | 1)) != 0 {
-            self.index2[ix(new_start)] = 0x0000ffff << INDEX_SHIFT;
+            self.index2[ix(new_start)] = self.data_null_offset;
             new_start += 1;
         }
 

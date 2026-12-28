@@ -74,6 +74,9 @@ pub use cancel_event_args::CancelEventArgs;
 pub use compare_info::{CompareInfo, CompareOptions, ICompareRules, StringComparison};
 pub use composite_format_error::FormatError as CompositeFormatError;
 pub use culture_info::{parent_locale, CultureInfo, CultureTypes};
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use current_locale::ask_before_formatting;
 pub use current_locale::{current_locale, current_ui_locale, set_current_locale, set_current_ui_locale};
 pub use date_time::{system_time_now, DateTime, SystemTimeRangeError, UtcNowProvider};
 pub use date_time_format_info::{CalendarWeekRule, DateTimeFormatInfo, DateTimeFormatInfoRef, DateTimeFormatProvider};
@@ -92,7 +95,10 @@ pub use math_utilities::MathUtilities;
 pub use number_format::NumberParseError;
 pub use number_format_info::NumberFormatInfo;
 pub use number_styles::NumberStyles;
-pub use option_cell::{OptionCell, WeakOptionCellValue};
+#[cfg(any(test, feature = "testing"))]
+#[doc(hidden)]
+pub use option_cell::READ_BY_TAKING;
+pub use option_cell::{CountedHandle, OptionCell, RareCell, WeakOptionCellValue};
 pub use read_only_memory::ReadOnlyMemory;
 pub use ref_countable::{RefCountable, RefCounted, WeakRefCounted};
 pub use release_excess::{clear_items, ReleaseExcess, RETAINED_BUFFER_BYTES};

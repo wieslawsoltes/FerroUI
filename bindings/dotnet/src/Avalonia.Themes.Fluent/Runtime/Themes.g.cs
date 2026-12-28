@@ -8,7 +8,11 @@ namespace Avalonia.Themes.Fluent
     /// <summary>The Fluent theme of FerroUI, with its palettes and its density.</summary>
     public partial class FluentTheme
     {
-        static FluentTheme() => _ = FerroThemes.Fluent;
+        static FluentTheme()
+        {
+            _ = FerroThemes.Fluent;
+            global::Avalonia.Controls.InputArgumentsOfControls.Give();
+        }
 
         public FluentTheme(IServiceProvider? sp = null) { }
     }

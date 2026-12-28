@@ -35,6 +35,8 @@ internal sealed partial class AbiModel
     public Dictionary<string, List<AbiType>> TypesByName { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, List<AbiItem>> Members { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, AbiParameter[]> Functions { get; } = new(StringComparer.Ordinal);
+    /// <summary>The functions that answer with a constant.</summary>
+    public HashSet<string> Constants { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, (string Type, string Name)[]> Structs { get; } = new(StringComparer.Ordinal);
     /// <summary>The structs of the library .NET fills, with the types of Rust.</summary>
     public Dictionary<string, (string Type, string Name)[]> Sent { get; } = new(StringComparer.Ordinal);
@@ -88,13 +90,15 @@ internal sealed partial class AbiModel
                     break;
                 case "assoc_const" when Text(item, "c_function") != null:
                     Add(new AbiItem(kind, Snake(name), full[..full.LastIndexOf("::", StringComparison.Ordinal)], full, Text(item, "c_function"), null, [], ShapeOf(item), Text(item, "c_by_value")));
+                    Constants.UnionWith(new[] { Text(item, "c_function"), Text(item, "c_by_value") }.OfType<string>());
                     break;
             }
         }
     }
 
     /// <summary>A name of Rust as the names of C# read: a number belongs to the word before it.</summary>
-    private static string Named(string name) => NumberPattern().Replace(name.TrimEnd('_'), "$1");
+    /// <summary>A name of FerroUI as it is compared with one of .NET: `type_` is `type` there.</summary>
+    public static string Named(string name) => NumberPattern().Replace(name.TrimEnd('_'), "$1");
 
     private void Add(AbiItem item)
     {

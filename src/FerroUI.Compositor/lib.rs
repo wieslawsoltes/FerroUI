@@ -147,7 +147,7 @@ pub use composition_cache_mode::{CompositionBitmapCache, CompositionCacheMode};
 pub use composition_clip::{CompositionClip, GeometricClip, InsetClip, RectangleClip};
 pub use composition_custom_visual::CompositionCustomVisual;
 pub use composition_custom_visual_handler::{CompositionCustomVisualHandler, ICompositionCustomVisualHandler};
-pub use composition_draw_item::{CompositionDrawItem, DrawItemList, HitPass, NotedChanges, ReplacedItems};
+pub use composition_draw_item::{CompositionDrawItem, DrawItemList, HitPass, NotedChanges, ReplacedEntries};
 pub use composition_draw_list_visual::{CompositionDrawListVisual, ICompositionDrawListVisualExtension};
 pub use composition_drawing_surface::CompositionDrawingSurface;
 pub use composition_experimental_acrylic_visual::CompositionExperimentalAcrylicVisual;
@@ -208,6 +208,8 @@ pub use i_composition_target_debug_events::ICompositionTargetDebugEvents;
 pub use i_compositor_serializable::ICompositorSerializable;
 pub use item_scopes::{ItemClip, ScopedItem, NO_SCOPE};
 #[cfg(any(test, feature = "testing"))]
+pub use compositor::WRITTEN_FOR_TESTS;
+#[cfg(any(test, feature = "testing"))]
 pub use container_visual::HIT_TEST_AABB_TREE_THRESHOLD;
 pub use layer_visual::LayerVisual;
 pub use loaded_image_surface::{LoadedImageSourceLoadStatus, LoadedImageSurface};
@@ -224,6 +226,8 @@ pub use render_interface_feature::RenderInterfaceFeature;
 pub use resource_hooks::{
     register_mutable_resource_hooks, BrushCompositionExt, GradientStopCompositionExt, MutableResourceHooks,
 };
+#[doc(hidden)]
+pub use server::AdornedPlace;
 pub use server::RenderSurfaces;
 pub use shape_visual::ShapeVisual;
 pub use simulation::{

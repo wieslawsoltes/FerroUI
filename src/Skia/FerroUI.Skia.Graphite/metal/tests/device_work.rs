@@ -9,6 +9,7 @@
 use super::{sel, send, Id, Sel, TestMetalDevice};
 use std::cell::Cell;
 use std::ffi::c_void;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, Once, PoisonError};
 
@@ -160,7 +161,9 @@ unsafe extern "C" fn commit(this: Id, selector: Sel) {
 }
 
 fn made(note: impl FnOnce(&mut Vec<(usize, usize)>, &mut Vec<usize>)) {
-    MADE.with(|made| {
+    // The methods are replaced for every thread, also for one that is ending: a compositor that a thread keeps until
+    // then draws what it holds once more, when the values of the thread are partly gone. Such a thread counts nothing.
+    let _ = MADE.try_with(|made| {
         if let Some((mut textures, mut buffers)) = made.take() {
             note(&mut textures, &mut buffers);
             made.set(Some((textures, buffers)));
@@ -254,4 +257,46 @@ pub(super) fn count(device: &TestMetalDevice, work: impl FnOnce()) -> Work {
         buffers,
         gpu_seconds: finish(&watched.committed),
     }
+}
+
+/// Asks its device for a buffer when it goes.
+struct LastBuffer {
+    device: Rc<TestMetalDevice>,
+    made: std::sync::mpsc::Sender<bool>,
+}
+
+impl Drop for LastBuffer {
+    fn drop(&mut self) {
+        // SAFETY: the device is held; the method is called with its signature, and the reference to the buffer is given
+        // back.
+        unsafe {
+            let make: unsafe extern "C" fn(Id, Sel, usize, usize) -> Id =
+                std::mem::transmute(super::objc_msgSend as unsafe extern "C" fn());
+            let buffer = make(self.device.device, sel(b"newBufferWithLength:options:\0"), 16, 0);
+            self.made.send(!buffer.is_null()).expect("the test waits for it");
+            send(buffer, sel(b"release\0"));
+        }
+    }
+}
+
+#[test]
+fn a_thread_that_counted_uses_the_device_while_it_ends() {
+    ferroui_base::ferro_thread_local! {
+        static LAST: Cell<Option<LastBuffer>> = const { Cell::new(None) };
+    }
+    let (sender, made) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let Some(device) = TestMetalDevice::try_new() else {
+            eprintln!("skipped: no Metal device available");
+            return;
+        };
+        // The values of a thread go in the order opposite to the one in which they were first used: this one goes after
+        // the counts.
+        LAST.set(Some(LastBuffer { device: device.clone(), made: sender }));
+        let work = count(&device, || ());
+        assert!(work.buffers.is_empty());
+    })
+    .join()
+    .expect("the thread ends");
+    assert_ne!(made.recv(), Ok(false), "the device made the buffer");
 }

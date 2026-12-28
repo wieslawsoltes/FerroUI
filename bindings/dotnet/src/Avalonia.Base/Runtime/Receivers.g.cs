@@ -128,9 +128,9 @@ namespace Avalonia.Data
         /// <summary>FerroUI has the functions of the class from now on.</summary>
         internal static void Start() { }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, long p3, Followed* p4)
+        private static void FollowCalled(FerroObjectForm* p0, void* p1, int p2, Followed* p3)
         {
-            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Follow(o0, o1, p2, p3, p4); }
+            try { if (default(FerroHeld).Read(in *p0, 0) is BindingBase o0 && FerroReceivers.At((nint)p1) is AvaloniaObject o1) Follow(o0, o1, p2, p3); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -146,9 +146,9 @@ namespace Avalonia.Data
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-        private static byte ConvertCalled(FerroObjectForm* p0, byte p1, ValueForm* p2, byte p3)
+        private static byte ConvertCalled(FerroObjectForm* p0, byte p1, ValueForm* p2, int p3)
         {
-            try { return default(FerroHeld).Read(in *p0, 0) is Converters.IValueConverter o0 ? (Convert(o0, p1 != 0, p2, p3 != 0) ? (byte)1 : (byte)0) : default; }
+            try { return default(FerroHeld).Read(in *p0, 0) is Converters.IValueConverter o0 ? (Convert(o0, p1 != 0, p2, p3) ? (byte)1 : (byte)0) : default; }
             catch (Exception) { return default; }
         }
     }
@@ -630,7 +630,7 @@ namespace Avalonia.Controls
     {
         static NativeResources()
         {
-            var calls = new ResourceCalls { Has = &HasResourcesCalled, Find = &TryGetResourceCalled, Owned = &OwnedCalled, Build = &BuildCalled, Native = &NativeCalled, Adapt = &AdaptCalled, Told = &ToldCalled, OwnerTold = &NotifyHostedResourcesChangedCalled };
+            var calls = new ResourceCalls { Has = &HasResourcesCalled, Find = &TryGetResourceCalled, Owned = &OwnedCalled, Build = &BuildCalled, Native = &NativeCalled, Adapt = &AdaptCalled, Told = &ToldCalled, OwnerTold = &NotifyHostedResourcesChangedCalled, Each = &EachCalled };
             FerroImports.ResourceCalls(&calls);
             Started();
         }
@@ -685,6 +685,12 @@ namespace Avalonia.Controls
             try { if (default(FerroHeld).Read(in *p0, 0) is IResourceHost o0) o0.NotifyHostedResourcesChanged(new ResourcesChangedEventArgs(p1)); }
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static int EachCalled(FerroObjectForm* p0, FerroObjectForm* p1, int p2)
+        {
+            try { return Each(p0, p1, p2); }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
     }
 }
 
@@ -694,7 +700,7 @@ namespace Avalonia.Styling
     {
         static NativeStyles()
         {
-            var calls = new StyleCalls { Setters = &GiveCalled, Build = &BuildCalled, Apply = &ApplyToCalled };
+            var calls = new StyleCalls { Setters = &GiveCalled, HasAny = &HasSettersOrAnimationsCalled, Build = &BuildCalled, Apply = &ApplyToCalled };
             FerroImports.StyleCalls(&calls);
             Started();
         }
@@ -705,6 +711,12 @@ namespace Avalonia.Styling
         private static byte GiveCalled(void* p0, void* p1)
         {
             try { return FerroReceivers.At((nint)p0) is StyleBase o0 ? (o0.Give(p1) ? (byte)1 : (byte)0) : default; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte HasSettersOrAnimationsCalled(void* p0)
+        {
+            try { return FerroReceivers.At((nint)p0) is StyleBase o0 ? (o0.HasSettersOrAnimations ? (byte)1 : (byte)0) : default; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
@@ -728,7 +740,7 @@ namespace Avalonia
     {
         static KeptValues()
         {
-            var calls = new KeptCalls { Known = &KnownCalled, Equal = &IsEqualCalled };
+            var calls = new KeptCalls { Known = &KnownCalled, Go = &GoCalled, Equal = &IsEqualCalled, Same = &ReferenceEqualsCalled };
             FerroImports.KeptCalls(&calls);
             Started();
         }
@@ -742,9 +754,21 @@ namespace Avalonia
             catch (Exception e) { FerroElementBridge.Failed(e); }
         }
         [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static void GoCalled(FerroObjectForm* p0, Followed* p1)
+        {
+            try { if (default(FerroHeld).Read(in *p0, 0) is object o0) Go(o0, p1); }
+            catch (Exception e) { FerroElementBridge.Failed(e); }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
         private static byte IsEqualCalled(FerroObjectForm* p0, FerroObjectForm* p1, void* p2, int p3)
         {
             try { return IsEqual(default(FerroHeld).Read(in *p0, 0) as object, default(FerroHeld).Read(in *p1, 0) as object, FerroReceivers.At((nint)p2) as AvaloniaObject, p3) ? (byte)1 : (byte)0; }
+            catch (Exception e) { FerroElementBridge.Failed(e); return default; }
+        }
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+        private static byte ReferenceEqualsCalled(FerroObjectForm* p0, FerroObjectForm* p1)
+        {
+            try { return ReferenceEquals(default(FerroHeld).Read(in *p0, 0) as object, default(FerroHeld).Read(in *p1, 0) as object) ? (byte)1 : (byte)0; }
             catch (Exception e) { FerroElementBridge.Failed(e); return default; }
         }
     }

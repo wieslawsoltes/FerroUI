@@ -15,4 +15,7 @@ pub use batch_stream_array_pool::{
     BatchStreamMemoryPool, BatchStreamMemoryPoolItems, BatchStreamObjectPool, BatchStreamObjectPoolItems,
     BatchStreamPoolBase, BatchStreamPoolStartTimer, IBatchStreamPoolItems,
 };
+pub(crate) use server_list_proxy_helper::ListEdit;
+#[cfg(any(test, feature = "testing"))]
+pub use server_list_proxy_helper::ITEMS_WRITTEN_FOR_TESTS;
 pub use server_list_proxy_helper::{IRegisterForSerialization, ServerListProxyHelper};

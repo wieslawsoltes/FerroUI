@@ -5,6 +5,7 @@
 //! conversion extensions of the root namespace, as inherent methods of
 //! [`Visual`].
 
+use ferroui_system::collections::SharedSort;
 use super::TransformedBounds;
 use crate::input::IInputRoot;
 use crate::layout::{ILayoutManager, ILayoutRoot};
@@ -535,7 +536,7 @@ impl Visual {
     pub fn sort_by_z_index(elements: &[Ref<Visual>]) -> Vec<Ref<Visual>> {
         let mut indexed: Vec<(i32, usize)> =
             elements.iter().enumerate().map(|(index, element)| (element.z_index(), index)).collect();
-        indexed.sort_by(|x, y| y.0.cmp(&x.0).then(y.1.cmp(&x.1)));
+        indexed.sort_shared_by(|x, y| y.0.cmp(&x.0).then(y.1.cmp(&x.1)));
         indexed.into_iter().map(|(_, index)| elements[index].clone()).collect()
     }
 

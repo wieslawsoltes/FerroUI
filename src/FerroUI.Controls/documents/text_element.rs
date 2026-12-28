@@ -11,7 +11,7 @@ use ferroui_base::reactive::Subscription;
 use ferroui_base::utilities::Locale;
 use ferroui_base::{
     ferro_class, ferro_property, AttachedProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt, Ref,
-    FerroProperty, FerroPropertyChangedEventArgs, StyledElement, StyledElementImpl, StyledProperty,
+    FerroProperty, FerroPropertyChangedEventArgs, StyledElement, StyledElementImpl, StyledElementImplExt, StyledProperty,
     StyledPropertyOptions,
 };
 use std::cell::RefCell;
@@ -46,7 +46,20 @@ ferro_class! {
     }
 }
 
-ferroui_base::ferro_impl_classes!(TextElement: StyledElementImpl);
+ferroui_base::ferro_overrides! { impl StyledElementImpl for TextElement {
+    fn invalidate_styles(this: &Self, recurse: bool) {
+        Self::parent_invalidate_styles(this, recurse);
+
+        // A style that is added to the element itself, or to a span around it, takes the styles of
+        // that part of the text only, so nothing else tells the host. An element that leaves the
+        // tree gets its styles when it is attached again.
+        if this.is_attached_to_logical_tree() {
+            if let Some(host) = this.inline_host() {
+                host.invalidate_styles();
+            }
+        }
+    }
+} }
 
 impl FerroObjectImpl for TextElement {
     fn constructed(this: &Self) {
@@ -289,6 +302,18 @@ impl TextElement {
             current = parent;
         }
         None
+    }
+
+    /// Applies the styles of the elements of a text below a control or an element, the outer ones
+    /// first. A detached element finds no styles and would be marked as styled: attaching applies them.
+    pub(crate) fn apply_styles_below(element: &StyledElement) {
+        let Some(children) = element.logical_children_snapshot() else { return };
+        for child in children.iter().filter_map(|child| child.downcast_ref::<TextElement>()) {
+            if child.is_attached_to_logical_tree() {
+                child.apply_styling();
+                Self::apply_styles_below(child);
+            }
+        }
     }
 
     pub(crate) fn invalidate_format_change(&self, change: &FerroPropertyChangedEventArgs<'_>) {

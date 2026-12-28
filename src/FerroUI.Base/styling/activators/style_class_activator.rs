@@ -14,17 +14,8 @@ pub(crate) struct ClassMatch {
     /// The bits of the names and the epoch of the numbers they are of; none where a name has no bit or is there twice
     /// (the original counts, so the element has to have it twice).
     want: Cell<(Mask, u32)>,
-    /// What the style engine compiles of the names: given once, as the number of a class never changes.
-    numbers: OnceCell<ClassNumbers>,
-}
-
-/// The bits of the names, the numbers of those without one, and whether a name is there twice
-/// (`styling::engine::compile::ClassTest`).
-#[derive(Clone)]
-pub(crate) struct ClassNumbers {
-    pub mask: Mask,
-    pub high: SmallVec<[u32; 2]>,
-    pub is_twice: bool,
+    /// The numbers the style engine has for the names: given once, as the number of a class never changes.
+    numbers: OnceCell<SmallVec<[u32; 2]>>,
 }
 
 impl ClassMatch {
@@ -32,9 +23,9 @@ impl ClassMatch {
         Rc::new(Self { names, want: Cell::new((0, 0)), numbers: OnceCell::new() })
     }
 
-    /// The numbers of the names, made by `make` the first time.
-    pub(crate) fn numbers(&self, make: impl FnOnce(&[String]) -> ClassNumbers) -> &ClassNumbers {
-        self.numbers.get_or_init(|| make(&self.names))
+    /// The numbers of the names, given by `number` the first time.
+    pub(crate) fn numbers(&self, number: fn(&str) -> u32) -> &[u32] {
+        self.numbers.get_or_init(|| self.names.iter().map(|name| number(name)).collect())
     }
 
     pub(crate) fn names(&self) -> &Rc<[String]> {
@@ -134,7 +125,7 @@ impl StyleActivator for StyleClassActivator {
 
     fn evaluate_is_active(&self) -> bool {
         match self.control.upgrade() {
-            Some(control) => self.match_.is_matched_by(&control.classes()),
+            Some(control) => self.match_.is_matched_by(control.classes_ref()),
             None => false,
         }
     }

@@ -18,7 +18,14 @@ namespace FerroUI.Avalonia.Budgets;
 /// <summary>Something an application does to <c>n</c> things. The same operation is counted for the budgets and timed for the benchmarks.</summary>
 /// <param name="Make">Makes what it is done to: the action, which may run many times, and what ends it.</param>
 /// <param name="Per">How many times the thing is done for each of the <c>n</c>.</param>
-internal sealed record Operation(string Name, Func<int, Case> Make, double Per = 1);
+internal sealed record Operation(string Name, Func<int, Case> Make, double Per = 1)
+{
+    /// <summary>Whether it is done with Skia (<c>--drawn</c>). The renderer of the headless platform makes no pixels, neither here nor in the official packages.</summary>
+    public bool IsDrawn { get; init; }
+
+    /// <summary>Whether it is timed in a process of its own (<c>--alone</c>), because it changes what later ones take: after a window of 100,000 elements every frame of the official packages takes longer.</summary>
+    public bool IsAlone { get; init; }
+}
 
 /// <summary>What is counted and timed, and what ends it.</summary>
 internal sealed record Case(Action Run, Action End)
@@ -82,6 +89,44 @@ internal static partial class Operations
         }
     }
 
+    /// <summary>A cell as an application writes one, whose class hears all of its properties.</summary>
+    private sealed class Cell : Border
+    {
+        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+        {
+            base.OnPropertyChanged(change);
+            if (change.Property == DataContextProperty) s_sink++;
+        }
+    }
+
+    /// <summary>What an application shows in a row.</summary>
+    private sealed record Named(string Name);
+
+    /// <summary>Rows of cells that get another model, each row its own. One that is used again has none in between.</summary>
+    private static Case Rows(int n, int cells, bool isUsedAgain, params object[] models)
+    {
+        var rows = Enumerable.Range(0, n / cells).Select(static _ => new StackPanel { Orientation = Orientation.Horizontal }).ToArray();
+        foreach (var row in rows)
+            for (int i = 0; i < cells; i++) row.Children.Add(new Cell { Width = 10, Height = 5 });
+        var (window, _) = Show(rows);
+        return new(() =>
+        {
+            s_value++;
+            foreach (var row in rows)
+            {
+                if (isUsedAgain) row.DataContext = null;
+                row.DataContext = models[s_value & 1];
+            }
+        }, window.Close);
+    }
+
+    private static Case Texts(int n, Action<TextBlock, string> set)
+    {
+        var texts = Enumerable.Range(0, n).Select(static _ => new TextBlock { Width = 10, Height = 5 }).ToArray();
+        var (window, _) = Show(texts);
+        return new(() => { s_value++; foreach (var text in texts) set(text, (s_value & 1) == 0 ? "one" : "two"); }, window.Close);
+    }
+
     private static (Action, Action) InWindow(int n, Func<Window, StackPanel, Border[], Action> run)
     {
         var borders = Borders(n);
@@ -123,6 +168,8 @@ internal static partial class Operations
     public static readonly Operation[] All =
     [
         new("make an element", static n => { var made = new Border[n]; return (() => { for (int i = 0; i < n; i++) made[i] = new Border(); }, () => Array.Clear(made)); }),
+        new("make a brush", static n => { var made = new SolidColorBrush[n]; return (() => { for (int i = 0; i < n; i++) made[i] = new SolidColorBrush(Colors.Red); }, () => Array.Clear(made)); }),
+        new("make a panel of so many elements, and let go of it", static n => { StackPanel? panel = null; return (() => { panel = new StackPanel(); for (int i = 0; i < n; i++) panel.Children.Add(new Border()); }, () => panel = null); }),
         new("make an element with five values", static n =>
         {
             var made = new Border[n];
@@ -137,11 +184,44 @@ internal static partial class Operations
         })),
         new("set an enumeration", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.HorizontalAlignment = (s_value & 1) == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right; })),
         new("set a brush", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.Background = (s_value & 1) == 0 ? Brushes.Red : Brushes.Blue; })),
+        new("set a text", static n => Texts(n, static (text, value) => text.Text = value)),
+        new("set a value, and take it away", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) { b.MinWidth = 1; b.ClearValue(Layoutable.MinWidthProperty); } })),
+        new("set a brush, and take it away", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) { b.Background = Brushes.Red; b.ClearValue(Border.BackgroundProperty); } })),
+        new("set a text, and take it away", static n => Texts(n, static (text, value) => { text.Text = value; text.ClearValue(TextBlock.TextProperty); })),
+        new("set a brush as a current value", static n => InWindow(n, static (_, _, borders) => () => { s_value++; foreach (var b in borders) b.SetCurrentValue(Border.BackgroundProperty, (s_value & 1) == 0 ? Brushes.Red : Brushes.Blue); })),
+        new("a state of the theme, where the application has set the value it gives", static n =>
+        {
+            var buttons = Enumerable.Range(0, n).Select(static _ => new Button { Width = 10, Height = 5, RenderTransform = new ScaleTransform(1, 1) }).ToArray();
+            var (window, _) = Show(buttons);
+            foreach (var b in buttons) b.PropertyChanged += static (_, _) => s_sink++;
+            return (() => { s_value++; foreach (var b in buttons) ((IPseudoClasses)b.Classes).Set(":pressed", (s_value & 1) == 0); }, window.Close);
+        }),
         new("read a value that is set", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.Width; })),
         new("read a value that is not set", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.MinHeight; })),
         new("read a value that is inherited", static n => InWindow(n, static (window, _, borders) => { window.FontSize = 15; return () => { foreach (var b in borders) s_sink += TextElement.GetFontSize(b); }; })),
         new("read the bounds", static n => InWindow(n, static (_, _, borders) => () => { foreach (var b in borders) s_sink += b.Bounds.Width; })),
         new("inherit a value", static n => InWindow(n, static (window, _, _) => () => { s_value++; window.FontSize = 12 + s_value % 20; })),
+        new("an item more in a row of a tree, where as many others are selected", static n =>
+        {
+            var (selected, other) = (new TreeViewItem { ItemsSource = Enumerable.Range(0, n).Select(static i => $"{i}").ToArray(), IsExpanded = true }, new TreeViewItem());
+            var tree = new TreeView { SelectionMode = SelectionMode.Multiple, Items = { selected, other } };
+            var (window, _) = Show([tree]);
+            foreach (var one in selected.ItemsSource!) tree.SelectedItems.Add(one);
+            var items = new System.Collections.ObjectModel.ObservableCollection<string>();
+            other.ItemsSource = items;
+            return new(() => { for (int i = 0; i < n; i++) items.Add("more"); }, window.Close) { Before = items.Clear };
+        }),
+        new("an item more that a tree selects, where as many others are selected", static n =>
+        {
+            var all = Enumerable.Range(0, 2 * n).Select(static i => $"{i}").ToArray();
+            var tree = new TreeView { SelectionMode = SelectionMode.Multiple, Items = { new TreeViewItem { ItemsSource = all, IsExpanded = true } } };
+            var (window, _) = Show([tree]);
+            void Select(int from) { for (int i = from; i < from + n; i++) tree.SelectedItems.Add(all[i]); }
+            return new(() => Select(n), window.Close) { Before = () => { tree.SelectedItems.Clear(); Select(0); } };
+        }),
+        new("use a row again, for each of its cells", static n => Rows(n, 10, true, new Named("one"), new Named("other"))),
+        new("another data context, for each who hears it", static n => Rows(n, n, false, new Named("one"), new Named("other"))),
+        new("a text as another data context, for each who hears it", static n => Rows(n, n, false, "one", "other")),
         new("a class that turns three values on or off", static n => InWindow(n, static (window, _, borders) =>
         {
             window.Styles.Add(new Style(static x => x.OfType<Border>().Class("big")) { Setters = { new Setter(Layoutable.MinWidthProperty, 20d), new Setter(Layoutable.MinHeightProperty, 20d), new Setter(Visual.OpacityProperty, .5) } });
@@ -249,7 +329,7 @@ internal static partial class Operations
                 });
                 (shown, _) = Show(rows);
             }, () => shown?.Close()) { Before = () => { shown?.Close(); shown = null; Dispatcher.UIThread.RunJobs(); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); } };
-        }, 100),
+        }, 100) { IsAlone = true },
         new("show a window and close it", static n =>
         {
             return (() => { for (int i = 0; i < n / 10; i++) { var (window, _) = Show(Borders(10)); window.Close(); Dispatcher.UIThread.RunJobs(); } }, static () => { });

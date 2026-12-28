@@ -5,6 +5,12 @@ ferroui_rendering_contracts::ferro_thread_local! {
     static SHARED: SkCacheBase<Paint> = const { SkCacheBase::new() };
 }
 
+#[cfg(test)]
+ferroui_base::ferro_thread_local! {
+    /// How many paints were taken from the cache.
+    pub(crate) static TAKEN: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 /// Cache of paints that can be shared.
 ///
 /// A paint is taken with [`get`](Self::get) and handed back with
@@ -15,6 +21,8 @@ pub struct SkPaintCache;
 impl SkPaintCache {
     /// Gets a cached paint for usage.
     pub fn get() -> Paint {
+        #[cfg(test)]
+        TAKEN.with(|taken| taken.set(taken.get() + 1));
         SHARED.with(|cache| cache.get())
     }
 

@@ -17,6 +17,7 @@ use ferroui_base::interactivity::{
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::styling::{ISetterValue, Setter};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+use ferroui_base::utilities::RareCell;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, ferro_routed_event, instantiate, AnyValue, BoxedValue,
     FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, IntoRef, Nullable,
@@ -152,7 +153,7 @@ pub struct Control {
     /// What few controls have (`RareState`), made with the first of it.
     // Not upstream (docs/porting/desktop-performance.md, section 9.68): the four fields were 120
     // bytes of every control, and an element is kept in the block its size falls into.
-    rare: OnceCell<Box<RareState>>,
+    rare: RareCell<RareState>,
 }
 
 /// The state of a control that few controls have: the focus adorner of one that has the keyboard
@@ -226,14 +227,14 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
     .for_every_property();
 
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
-        Self::parent_on_property_changed(this, change);
-
         const HANDLER: PropertyChangeHandler = PropertyChangeHandler::Control;
-        if !change.reaches(HANDLER) {
+        // Most changes are for none of the handlers from `StyledElement` to this one.
+        if !change.reaches_up_to(HANDLER) {
             return;
         }
+        Self::parent_on_property_changed(this, change);
 
-        if change.is_for(HANDLER, Visual::bounds_property().as_property()) {
+        if change.reaches(HANDLER) && change.is_for(HANDLER, Visual::bounds_property().as_property()) {
             let (old_value, new_value) = change.get_old_and_new_value::<Rect>();
 
             // Bounds is a rect with a position as well as a height and width.
@@ -242,14 +243,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Control {
             // and raise an event only when that size has changed.
             if new_value.size() != old_value.size() {
                 if this.hears_new_size() {
-                    let size_changed_event_args = SizeChangedEventArgs::new(
-                        Self::size_changed_event(),
-                        this.to_ref(),
-                        Size::new(old_value.width, old_value.height),
-                        Size::new(new_value.width, new_value.height),
-                    );
-
-                    this.on_size_changed(&size_changed_event_args);
+                    this.raise_size_changed(old_value.size(), new_value.size());
                 }
             }
         }
@@ -336,14 +330,7 @@ impl InputElementImpl for Control {
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_lost_focus(this, e);
 
-        let target = this.get_template_focus_target();
-        crate::media::on_control_lost_focus(
-            this,
-            target.as_ref().map(|target| {
-                let visual: &ferroui_base::Visual = target;
-                visual
-            }),
-        );
+        crate::media::on_control_lost_focus(this);
 
         if let Some(focus_adorner) = this.focus_adorner_element() {
             if let Some(adorner_layer) = focus_adorner.parent().and_then(|parent| parent.cast::<Panel>()) {
@@ -464,6 +451,13 @@ impl Control {
         PropertyChangeHandler::Control.reacts_to(&[Visual::bounds_property().as_property()]);
     }
 
+    /// Raises `SizeChanged` where somebody hears it ([`hears_new_size`](Self::hears_new_size)).
+    #[inline(never)]
+    fn raise_size_changed(&self, previous: Size, new: Size) {
+        let size_changed_event_args = SizeChangedEventArgs::new(Self::size_changed_event(), self.to_ref(), previous, new);
+        self.on_size_changed(&size_changed_event_args);
+    }
+
     /// Whether anybody is told of a new size of the control: its class, or a listener of the event.
     fn hears_new_size(&self) -> bool {
         let event = Self::size_changed_event();
@@ -504,7 +498,7 @@ impl Control {
         base: InputElement::construct(),
         load_state: Cell::new(LoadState::Unloaded),
         loaded_queue_slot: Cell::new(NOT_QUEUED),
-        rare: OnceCell::new(),
+        rare: RareCell::new(),
     });
 
     pub fn new() -> Ref<Self> {

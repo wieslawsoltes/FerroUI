@@ -37,14 +37,50 @@ pub trait AnyValue: Any {
 
 impl<T: PartialEq + 'static> AnyValue for T {
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        // SAFETY: `same_value` compares values of the type of `self`.
-        unsafe { equals_of_one_type(self, other, same_value::<T>) }
+        // SAFETY: the operations are those of `self`, the comparison is that of its type, and the implementation is this one.
+        unsafe { equals_of_one_type(std::ptr::from_ref(self).cast(), other, Parts::of(self).operations, same_value::<T>) }
     }
 
     fn any_value_type_name(&self) -> &'static str {
         crate::type_names::stored_name::<T>()
     }
 }
+
+/// An untyped value in its two parts, as a pointer to one has them: where it is, and its table of operations. Two values with one table are of
+/// one type; one type may have its table more than once.
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct Parts {
+    pub place: *const (),
+    pub operations: *const (),
+}
+
+impl Parts {
+    #[doc(hidden)]
+    #[inline(always)]
+    pub const fn of(value: &dyn AnyValue) -> Self {
+        // SAFETY: the two words of the pointer, in this order, which the constant below makes sure of.
+        unsafe { std::mem::transmute::<*const dyn AnyValue, Parts>(value) }
+    }
+
+    /// # Safety
+    /// The operations are those of the value at `place`, which lives for `'a`.
+    #[doc(hidden)]
+    #[inline(always)]
+    pub unsafe fn whole<'a>(self) -> &'a dyn AnyValue {
+        // SAFETY: the caller's, and as in `of`.
+        unsafe { &*std::mem::transmute::<Parts, *const dyn AnyValue>(self) }
+    }
+}
+
+/// The language does not say which of the two words of such a pointer comes first. With a compiler that has them the other way round this does not
+/// build: a value is read here from the word that is its place, and the compiler reads no value from a table of operations.
+const _: () = {
+    const KNOWN: u64 = 0x0123_4567_89ab_cdef;
+    // SAFETY: the place of a value that is there for the whole program.
+    assert!(unsafe { *Parts::of(&KNOWN).place.cast::<u64>() } == KNOWN);
+};
 
 /// The comparison of two values of the type `T`: all that is left of
 /// [`AnyValue::any_value_eq`] for each type.
@@ -56,30 +92,43 @@ unsafe fn same_value<T: PartialEq + 'static>(value: *const (), other: *const ())
     unsafe { value_equals(&*value.cast::<T>(), &*other.cast::<T>()) }
 }
 
-/// Whether `other` has a value of the type of `value` that equals it: the type check of
-/// [`AnyValue::any_value_eq`], out of line, so that each of its copies is this call (#566).
+/// Whether `other` holds a value of the type of the value at `place` that equals it: the type check of [`AnyValue::any_value_eq`], out of
+/// line, so that each of its copies is this call (#566). Nearly all are of one type, which their table of operations says. Otherwise `other` is of
+/// another type, or of the same one with a table that is there more than once, or stands for a value elsewhere (`EnumMemberValue`), which is asked last.
 ///
 /// # Safety
-/// `same` compares values of the type of `value`, and the implementation of [`AnyValue`] of
-/// `value` is the one of every `PartialEq` type, which is the value itself.
+/// The operations are those of the value at `place`, by the implementation for every `PartialEq` type, which is the value itself. `same` compares
+/// two values of its type.
 #[inline(never)]
-unsafe fn equals_of_one_type(
-    value: &dyn AnyValue,
-    other: &dyn AnyValue,
-    same: unsafe fn(*const (), *const ()) -> bool,
-) -> bool {
-    let (data, table): (*const (), _) = ((value as *const dyn AnyValue).cast(), value as *const dyn AnyValue);
-    let other_data: *const () = (other as *const dyn AnyValue).cast();
-    let as_other = table.wrapping_byte_offset((other_data as isize).wrapping_sub(data as isize));
-    #[allow(ambiguous_wide_pointer_comparisons)]
-    if std::ptr::eq(as_other, other) {
-        // SAFETY: a value of the type of `value`; the caller's.
-        return unsafe { same(data, other_data) };
+unsafe fn equals_of_one_type(place: *const (), other: &dyn AnyValue, operations: *const (), same: unsafe fn(*const (), *const ()) -> bool) -> bool {
+    let others = Parts::of(other);
+    if others.operations == operations {
+        // SAFETY: one table of operations, and so one type.
+        return unsafe { same(place, others.place) };
     }
-    let value: &dyn Any = value;
-    let other = other.as_any();
-    // SAFETY: as above, after the check of the type.
-    value.type_id() == other.type_id() && unsafe { same(data, (other as *const dyn Any).cast()) }
+    // SAFETY: the caller's.
+    let own: &dyn Any = unsafe { Parts { place, operations }.whole() };
+    let id = own.type_id();
+    if (other as &dyn Any).type_id() == id {
+        // SAFETY: of the type of the value.
+        return unsafe { same(place, others.place) };
+    }
+    match other.any_value_held() {
+        // SAFETY: the caller's.
+        Some(held) => unsafe { equals_what_is_held(place, held, &id, same) },
+        None => false,
+    }
+}
+
+/// [`equals_of_one_type`] with the value that the other one stands for. By itself, so that nothing is kept for it where there is none.
+///
+/// # Safety
+/// `id` is the type of the value at `place`, and `same` compares two values of it.
+#[cold]
+#[inline(never)]
+unsafe fn equals_what_is_held(place: *const (), held: &dyn Any, id: &TypeId, same: unsafe fn(*const (), *const ()) -> bool) -> bool {
+    // SAFETY: the caller's, and what is held is of this type.
+    held.type_id() == *id && unsafe { same(place, std::ptr::from_ref(held).cast()) }
 }
 
 /// Deviation (DEVIATIONS.md, Property system): the comparer of the reference
@@ -119,6 +168,13 @@ fn both_not_a_number<T: 'static>(a: &T, b: &T) -> bool {
     false
 }
 
+#[cfg(any(test, feature = "testing"))]
+crate::ferro_thread_local! {
+    /// How often a value was asked where it has one of a type.
+    #[doc(hidden)]
+    pub static PLACES_ASKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
 impl dyn AnyValue {
     /// The contained value as [`Any`], for downcasting.
     #[inline]
@@ -129,9 +185,14 @@ impl dyn AnyValue {
         }
     }
 
-    /// Where the contained value is if it is of the type `id`, or null.
+    /// Where the contained value is if it is of the type `id`, or null: the one body of
+    /// [`is`](Self::is) and [`downcast_ref`](Self::downcast_ref) for every type. The type of the
+    /// value itself is asked first, so a value of the type is found with one call through its table.
     #[inline(never)]
-    fn place_of(&self, id: TypeId) -> *const () {
+    #[doc(hidden)]
+    pub fn place_of(&self, id: TypeId) -> *const () {
+        #[cfg(any(test, feature = "testing"))]
+        PLACES_ASKED.set(PLACES_ASKED.get() + 1);
         let own: &dyn Any = self;
         if own.type_id() == id {
             return std::ptr::from_ref(own).cast();

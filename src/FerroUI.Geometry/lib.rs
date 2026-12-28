@@ -50,7 +50,8 @@ pub use vector3d::Vector3D;
 mod styled_value_impls {
     use super::*;
 
-    ferroui_system::styled_value!(
+    // SAFETY: the clone and the comparison are derived, and all fields are numbers.
+    ferroui_system::styled_value!(unsafe stated_with_comparison
         Point, Rect, Size, Vector, Thickness, CornerRadius, Matrix, RelativePoint, Vector3D,
     );
     ferroui_system::styled_value!(shared

@@ -377,11 +377,8 @@ impl AdornerLayer {
     }
 
     fn update_adorned_element(&self, adorner: &Visual, adorned: Option<Ref<Visual>>) {
-        if let Some(composition_visual) = adorner.composition_visual() {
-            let adorned_visual = adorned.as_ref().and_then(|adorned| adorned.composition_visual());
-            composition_visual.set_adorned_visual(adorned_visual.map(|visual| (*visual).clone()));
-            composition_visual.set_adorner_is_clipped(Self::get_is_clip_enabled(adorner));
-        }
+        // The render thread shows the adorner where the adorned visual is.
+        adorner.adorn(adorned.as_deref(), Self::get_is_clip_enabled(adorner));
 
         let mut info = adorner.get_value(Self::adorned_element_info_property());
 

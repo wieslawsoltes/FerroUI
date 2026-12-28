@@ -22,6 +22,17 @@ usize_is_size_t = true
 
 [export]
 item_types = ["constants", "typedefs", "structs", "unions", "functions"]
+include = [
+    "FerroEngineHdrConfig",
+    "FerroEngineUpscaleConfig",
+    "FerroEngineColorVisionConfig",
+    "FerroEngineFrameToken",
+    "FerroGamepadInputPacket",
+    "FerroDx12RenderParams",
+    "FerroVulkanRenderParams",
+    "FerroMetalRenderParams",
+    "FerroWgpuRenderParams",
+]
 # The Objective-C runtime functions the views of macOS call (hosted.rs): imports of the library, not
 # part of the ABI.
 exclude = ["sel_registerName", "objc_msgSend", "RELEASED_AT_ONCE"]

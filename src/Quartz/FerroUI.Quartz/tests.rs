@@ -782,3 +782,223 @@ fn newline_and_carriage_return_never_emit_notdef_in_monospace_shaping() {
         }
     }
 }
+
+#[cfg(not(feature = "metal"))]
+#[test]
+fn zero_copy_target_wraps_rgba_and_bgra_framebuffers() {
+    use ferroui_base::media::Color;
+    use ferroui_base::platform::RetainedFramebuffer;
+    use ferroui_base::rendering::composition::CompositionTransparencyLevel;
+    for (format, expected) in [
+        (PixelFormat::RGBA8888, [255u8, 0, 0, 255]),
+        (PixelFormat::BGRA8888, [0u8, 0, 255, 255]),
+    ] {
+        let size = PixelSize::new(19, 7);
+        let fb = RetainedFramebuffer::new(size, format, AlphaFormat::Premul);
+        let fb_clone = fb.clone();
+        struct SingleTarget(Rc<RetainedFramebuffer>);
+        impl IPlatformRenderSurfaceRenderTarget for SingleTarget {}
+        impl IFramebufferRenderTarget for SingleTarget {
+            fn lock(
+                &self,
+                _: &RenderTargetSceneInfo,
+            ) -> (Rc<dyn ILockedFramebuffer>, FramebufferLockProperties) {
+                (
+                    self.0.lock(Vector::new(96., 96.), |_| {}),
+                    FramebufferLockProperties::default(),
+                )
+            }
+            fn dispose(&self) {}
+        }
+        let target = Target(Rc::new(SingleTarget(fb_clone)));
+        let scene = RenderTargetSceneInfo::new(size, 1.0, CompositionTransparencyLevel::None);
+        let (mut ctx, _) = target.create_drawing_context(&scene);
+        ctx.clear(Colors::TRANSPARENT);
+        ctx.draw_rectangle(
+            Some(&ImmutableSolidColorBrush::new(Color::from_argb(255, 255, 0, 0))),
+            None,
+            RoundedRect::from_rect(Rect::new(0., 0., 19., 7.)),
+            &Default::default(),
+        );
+        ctx.dispose();
+        let locked = fb.lock(Vector::new(96., 96.), |_| {});
+        locked.with_data(&mut |bytes| {
+            let stride = locked.row_bytes() as usize;
+            for y in 0..7 {
+                for x in 0..19 {
+                    assert_eq!(&bytes[y * stride + x * 4..][..4], &expected, "format={format:?} ({x},{y})");
+                }
+            }
+        });
+        locked.dispose();
+    }
+}
+
+#[cfg(not(feature = "metal"))]
+#[test]
+fn blit_replacing_copies_same_and_swizzled_formats_and_respects_clips() {
+    use ferroui_base::media::Color;
+    let size = PixelSize::new(19, 7);
+    let src = Bitmap::new(size, Vector::new(96., 96.));
+    {
+        let mut ctx = src.drawing(false, None);
+        ctx.clear(Colors::TRANSPARENT);
+        ctx.draw_rectangle(
+            Some(&ImmutableSolidColorBrush::new(Color::from_argb(255, 10, 80, 210))),
+            None,
+            RoundedRect::from_rect(Rect::new(0., 0., 19., 7.)),
+            &Default::default(),
+        );
+        ctx.dispose();
+    }
+
+    // Same format (BGRA -> BGRA)
+    let dst_bgra = Bitmap::new(size, Vector::new(96., 96.));
+    {
+        let mut ctx = dst_bgra.drawing(false, None);
+        assert!(src.blit_replacing(&mut ctx));
+        // Clipped or transformed context must refuse direct replace.
+        ctx.push_clip(Rect::new(0., 0., 5., 5.));
+        assert!(!src.blit_replacing(&mut ctx));
+        ctx.pop_clip();
+        ctx.set_transform(Matrix::create_translation(1., 0.));
+        assert!(!src.blit_replacing(&mut ctx));
+        ctx.set_transform(Matrix::IDENTITY);
+        ctx.dispose();
+    }
+    assert_eq!(dst_bgra.pixels(), src.pixels());
+
+    // Cross format (BGRA -> wrapped RGBA with extra row padding stride)
+    let stride = 19 * 4 + 16;
+    let mut rgba_buf = vec![0xAAu8; stride * 7];
+    let dst_rgba = unsafe {
+        Bitmap::try_wrap_pixels(rgba_buf.as_mut_ptr(), size, stride, Vector::new(96., 96.), true)
+    }
+    .expect("wrap RGBA8888 buffer");
+    {
+        let mut ctx = dst_rgba.drawing(false, None);
+        assert!(src.blit_replacing(&mut ctx));
+        ctx.dispose();
+    }
+    dst_rgba.dispose();
+    for y in 0..7 {
+        for x in 0..19 {
+            assert_eq!(&rgba_buf[y * stride + x * 4..][..4], &[10, 80, 210, 255], "pixel ({x},{y})");
+        }
+    }
+}
+
+#[cfg(not(feature = "metal"))]
+#[test]
+fn cpu_bounded_transparency_layer_and_fast_rect_match_path_rendering() {
+    use ferroui_base::media::immutable::ImmutablePen;
+    use ferroui_base::media::Color;
+    let size = PixelSize::new(32, 32);
+    let fast = Bitmap::new(size, Vector::new(96., 96.));
+    let path = Bitmap::new(size, Vector::new(96., 96.));
+    let fill = ImmutableSolidColorBrush::new(Color::from_argb(255, 30, 120, 220));
+    let stroke = ImmutablePen::new(
+        Some(Rc::new(ImmutableSolidColorBrush::new(Color::from_argb(255, 220, 40, 20)))),
+        2.0,
+        None,
+        Default::default(),
+        Default::default(),
+        10.0,
+    );
+    let rect = Rect::new(4., 5., 20., 18.);
+
+    {
+        let mut ctx = fast.drawing(false, None);
+        ctx.clear(Colors::WHITE);
+        ctx.draw_rectangle(Some(&fill), Some(&stroke), RoundedRect::from_rect(rect), &Default::default());
+        ctx.dispose();
+    }
+    {
+        let mut ctx = path.drawing(false, None);
+        ctx.clear(Colors::WHITE);
+        let g = Geometry::rectangle(rect);
+        ctx.draw_geometry(Some(&fill), Some(&stroke), &*g);
+        ctx.dispose();
+    }
+    assert_eq!(fast.pixels(), path.pixels());
+
+    // Bounded transparency layer clips to the supplied rect while blending at 0.5 alpha.
+    let layered = Bitmap::new(size, Vector::new(96., 96.));
+    {
+        let mut ctx = layered.drawing(false, None);
+        ctx.clear(Colors::WHITE);
+        ctx.push_opacity(0.5, Some(Rect::new(4., 4., 12., 12.)));
+        ctx.draw_rectangle(
+            Some(&ImmutableSolidColorBrush::new(Colors::RED)),
+            None,
+            RoundedRect::from_rect(Rect::new(0., 0., 32., 32.)),
+            &Default::default(),
+        );
+        ctx.pop_opacity();
+        ctx.dispose();
+    }
+    let px = layered.pixels();
+    let inside = &px[(8 * 32 + 8) * 4..][..4];
+    let outside = &px[(24 * 32 + 24) * 4..][..4];
+    assert!(inside[0] > 110 && inside[0] < 145 && inside[2] == 255, "inside={inside:?}");
+    assert_eq!(outside, &[255, 255, 255, 255], "outside={outside:?}");
+}
+
+#[cfg(not(feature = "metal"))]
+#[test]
+fn cpu_gradient_glyph_run_uses_clip_mask_with_visible_gradient_pixels() {
+    use ferroui_base::media::immutable::{ImmutableGradientStop, ImmutableLinearGradientBrush};
+    use ferroui_base::media::GradientSpreadMethod;
+    use ferroui_base::{RelativePoint, RelativeUnit};
+
+    let shaper = fonts::TextShaper;
+    let f = face();
+    let text = ReadOnlyMemory::from_str("HHMM");
+    let shaped = shaper.shape_text(
+        &text,
+        &TextShaperOptions::with_all(f.clone(), 28., 0, None, 0., 0., None),
+    );
+    let run = GlyphRun::new(&f, 28., &shaped.glyph_infos(), Point::new(8., 34.));
+    let stops = [
+        ImmutableGradientStop::new(0.0, Colors::RED),
+        ImmutableGradientStop::new(1.0, Colors::BLUE),
+    ];
+    let gradient = ImmutableLinearGradientBrush::new(
+        &stops,
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.0, 0.5, RelativeUnit::Relative)),
+        Some(RelativePoint::new(1.0, 0.5, RelativeUnit::Relative)),
+        None,
+    );
+
+    let bitmap = Bitmap::new(PixelSize::new(120, 48), Vector::new(96., 96.));
+    {
+        let mut ctx = bitmap.drawing(false, None);
+        ctx.clear(Colors::WHITE);
+        ctx.draw_glyph_run(Some(&gradient), &run);
+        ctx.dispose();
+    }
+    let pixels = bitmap.pixels();
+    // BGRA premul: red-dominant glyph ink on the left, blue-dominant glyph ink on the right.
+    let mut left_red = 0usize;
+    let mut right_blue = 0usize;
+    for y in 4..44 {
+        for x in 8..112 {
+            let p = &pixels[(y * 120 + x) * 4..][..4];
+            if p[0] < 240 || p[1] < 240 || p[2] < 240 {
+                if x < 40 && p[2] > p[0].saturating_add(40) {
+                    left_red += 1;
+                } else if x > 65 && p[0] > p[2].saturating_add(40) {
+                    right_blue += 1;
+                }
+            }
+        }
+    }
+    assert!(left_red > 10, "expected red-tinted gradient glyphs on left, got {left_red}");
+    assert!(right_blue > 10, "expected blue-tinted gradient glyphs on right, got {right_blue}");
+    // Top-left corner outside glyph bounds remains untouched white.
+    assert_eq!(&pixels[0..4], &[255, 255, 255, 255]);
+}

@@ -549,3 +549,135 @@ fn property_changed_for_filters_and_preserves_interleaved_order_and_hears_inheri
     sub_foo2.dispose();
     sub_baz.dispose();
 }
+
+/// What an object has is released once each when it ends: values in its places and beyond them, handlers of a few and of many, an object kept for it, alone
+/// and together, and also where the drop of one writes to the object, ends another object, or both. An object without any of it looks for nothing.
+#[test]
+fn what_an_object_has_is_released_once_when_it_ends() {
+    use crate::property_store::LOOKED_FOR;
+    use std::rc::Weak;
+
+    /// Something that counts how often it was released, and does what a program does as it goes.
+    struct Held {
+        index: usize,
+        released: Rc<RefCell<Vec<u32>>>,
+        does: RefCell<Option<Box<dyn FnOnce()>>>,
+    }
+    impl PartialEq for Held {
+        fn eq(&self, other: &Self) -> bool {
+            std::ptr::eq(self, other)
+        }
+    }
+    impl std::fmt::Debug for Held {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            self.index.fmt(f)
+        }
+    }
+    impl Drop for Held {
+        fn drop(&mut self) {
+            if let Some(does) = self.does.take() {
+                does();
+            }
+            self.released.borrow_mut()[self.index] += 1;
+        }
+    }
+    type Value = Option<Rc<Held>>;
+
+    #[repr(C)]
+    struct Owner {
+        base: StyledElement,
+    }
+    ferro_class!(Owner: StyledElement);
+    ferro_impl_classes!(Owner: FerroObjectImpl, StyledElementImpl);
+    impl Owner {
+        fn new() -> Ref<Self> {
+            instantiate(Self { base: StyledElement::construct() })
+        }
+    }
+    // More than an object has places for; the first ones are inherited.
+    const NAMES: [&str; 12] = ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11"];
+    let properties: Vec<&'static StyledProperty<Value>> = NAMES
+        .iter()
+        .enumerate()
+        .map(|(index, name)| FerroProperty::register_with::<Owner, Value>(name, StyledPropertyOptions::new(None).inherits(index < 3)))
+        .collect();
+    let holders = |properties: &[&'static StyledProperty<Value>]| properties.iter().map(|property| property.as_property().holders()).sum::<u32>();
+
+    let released: Rc<RefCell<Vec<u32>>> = Rc::default();
+    let held = |does: Option<Box<dyn FnOnce()>>| {
+        let index = released.borrow().len();
+        released.borrow_mut().push(0);
+        Rc::new(Held { index, released: released.clone(), does: RefCell::new(does) })
+    };
+
+    drop(Owner::new());
+    LOOKED_FOR.set(0);
+    drop(Owner::new());
+    assert_eq!(LOOKED_FOR.get(), 0, "it has no value, no state of styles and nothing from a template");
+
+    let mut random = 0x2545_f491_4f6c_dd1d_u64;
+    let mut below = move |end: usize| {
+        random ^= random << 13;
+        random ^= random >> 7;
+        random ^= random << 17;
+        (random >> 16) as usize % end
+    };
+    let (mut writes, mut ended_with_all) = (0, 0);
+    for round in 0..3_000 {
+        let owner = Owner::new();
+        let mut set: Vec<Option<Weak<Held>>> = vec![None; properties.len()];
+        let mut handlers: Vec<(u64, Weak<Held>)> = Vec::new();
+        // None, values alone, handlers alone, both, and with an object that is kept for it.
+        let (has_values, has_handlers, has_kept) = (round & 1 != 0, round & 2 != 0, round & 4 != 0);
+        let many = below(8) == 0;
+        for _ in 0..below(if many { 120 } else { 14 }) {
+            // What one does as it goes: it writes another value to the object or takes one away, removes a handler, or ends an object with values.
+            let does = (below(4) == 0).then(|| {
+                let (weak, property, what) = (owner.downgrade(), properties[below(properties.len())], below(4));
+                let (inner, token) = (held(None), handlers.first().map(|(token, _)| *token));
+                Box::new(move || match (weak.upgrade(), what) {
+                    (Some(owner), 0) => owner.set_value(property, Some(inner)),
+                    (Some(owner), 1) => owner.clear_value(property),
+                    (Some(owner), 2) => drop(token.map(|token| owner.remove_resources_changed_handler(token))),
+                    _ => {
+                        let other = Owner::new();
+                        other.set_value(property, Some(inner.clone()));
+                        other.add_resources_changed_handler(Rc::new(move |_| _ = &inner));
+                    }
+                }) as Box<dyn FnOnce()>
+            });
+            writes += usize::from(does.is_some());
+            match below(5) {
+                0 | 1 if has_values => {
+                    let at = below(properties.len());
+                    let value = held(does);
+                    set[at] = Some(Rc::downgrade(&value));
+                    owner.set_value(properties[at], Some(value));
+                }
+                2 if has_values => owner.clear_value(properties[below(properties.len())]),
+                3 if has_handlers => {
+                    let value = held(does);
+                    handlers.push((0, Rc::downgrade(&value)));
+                    let token = owner.add_resources_changed_handler(Rc::new(move |_| _ = &value));
+                    handlers.last_mut().expect("just added").0 = token;
+                }
+                4 if has_handlers && !handlers.is_empty() => {
+                    let (token, _) = handlers.swap_remove(below(handlers.len()));
+                    owner.remove_resources_changed_handler(token);
+                }
+                _ => {}
+            }
+        }
+        if has_kept {
+            owner.set_instance_data(Some(held(None)));
+        }
+        assert!(released.borrow().iter().all(|count| *count < 2));
+        let there = set.iter().flatten().chain(handlers.iter().map(|(_, value)| value)).filter(|value| value.strong_count() > 0).count();
+        ended_with_all += usize::from(there > 1 && has_values && has_handlers && has_kept);
+        drop(owner);
+        assert!(released.borrow().iter().all(|count| *count == 1), "round {round}: {:?}", released.borrow());
+        assert_eq!(holders(&properties), 0, "round {round}");
+        released.borrow_mut().clear();
+    }
+    assert!(writes > 1_000 && ended_with_all > 100, "{writes}, {ended_with_all}");
+}

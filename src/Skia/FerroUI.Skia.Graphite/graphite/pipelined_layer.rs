@@ -93,10 +93,11 @@
 //! having them never begins to pipeline.
 
 use super::graphite_gr_context::{GraphiteGrContext, SharedContext};
+use super::pipeline_gate::Gate;
 use super::AutoReleasePool;
 use ferroui_rendering_contracts::platform::MovedPixels;
 use ferroui_rendering_contracts::PixelSize;
-use ferroui_skia_core::gpu::ISkiaSurface;
+use ferroui_skia_core::gpu::{ISkiaGrContext, ISkiaSurface};
 use ferroui_skia_core::{
     CanvasSource, RecordedLeases, SkiaFramePipelining, MAX_FRAME_PIPELINING_BANDS,
 };
@@ -140,6 +141,18 @@ pub(crate) fn band_count(height: i32, asked: usize) -> Option<usize> {
 /// that the first of them did not cost: a frame that takes longer than
 /// this to draw is not a pause, it is the frame the policy is there for.
 const STREAM_GAP: Duration = Duration::from_millis(100);
+
+/// How long the bands of a frame lie in the context, from the beginning of the next frame to its flush, before they are
+/// sent to the GPU in a command buffer of their own: a quarter of a frame at 60 Hz. The GPU begins with them so much
+/// sooner, which a frame that is recorded sooner than that does not need: its own command buffer takes them along.
+pub(crate) const LONG_RECORDING: Duration = Duration::from_millis(4);
+
+/// Whether the bands that were inserted since the last flush are sent when a frame begins: `last` is how long the frame
+/// before took from its beginning to its flush, `None` when that is not known. While the frames wait for the GPU, each moment
+/// that it begins later with the bands is one that the next frame waits longer.
+fn sends_bands_first(last: Option<Duration>, is_gpu_behind: impl FnOnce() -> bool) -> bool {
+    last.is_none_or(|last| last >= LONG_RECORDING) || is_gpu_behind()
+}
 
 /// A frame that cost less than this is never late, whatever the period.
 const MIN_LATE_COST: Duration = Duration::from_millis(8);
@@ -1068,9 +1081,15 @@ fn draw_band(canvas: &Canvas, picture: &Picture, clip: IRect) {
     canvas.restore();
 }
 
-fn insert(context: &mut graphite::Context, recording: &mut graphite::Recording) -> bool {
+/// Inserts a recording into the context, which compiles what no thread has begun to compile.
+fn insert(context: &SharedContext, recording: &mut graphite::Recording) -> bool {
     let info = InsertRecordingInfo::new(recording);
-    context.insert_recording(&info) == graphite::InsertStatus::Success
+    context.gate().compiling(|| context.lock().insert_recording(&info) == graphite::InsertStatus::Success)
+}
+
+/// Snaps a recorder of `context`, which compiles the pipelines itself where the context has no threads for them.
+fn snap(context: &SharedContext, recorder: &mut graphite::Recorder) -> Option<graphite::Recording> {
+    context.gate().compiling(|| recorder.snap())
 }
 
 /// Why a frame was not handed to the threads.
@@ -1108,15 +1127,19 @@ struct Band {
     /// The place of the recording of the band among the recordings of the
     /// threads ([`InsertOrder`]).
     turn: u64,
+    /// A picture of the frame before, which nobody plays any more: the thread
+    /// destroys it when it has inserted the band.
+    spent: Option<Picture>,
 }
 
 // SAFETY: a band is made on the render thread and used by the one thread it
-// is sent to. Its picture is immutable once recorded and reference counted
+// is sent to. Its pictures are immutable once recorded and reference counted
 // atomically, as every Skia object a picture holds is: Skia plays one
-// picture from several threads at once. The render thread keeps a reference
-// to the picture until the thread has answered (`PendingFrame`), so the
-// reference dropped here is not the last one and what the picture holds is
-// released on the render thread. The surface properties are plain values.
+// picture from several threads at once, and any thread may let go of the last
+// reference (`Resource.h` of Graphite: "deleted from any thread safely"; a
+// texture goes back to its cache through a queue with a lock). A picture
+// holds nothing but objects of Skia, and none of them calls the renderer when
+// it is destroyed. The surface properties are plain values.
 unsafe impl Send for Band {}
 
 enum BandJob {
@@ -1157,6 +1180,8 @@ struct Held {
     /// The recording was drawn on the shared texture of the layer ([`BandInsert::Direct`]) and goes in
     /// as it is.
     direct: bool,
+    /// [`Band::spent`].
+    spent: Option<Picture>,
 }
 
 /// How the threads insert the recordings of the bands of a frame (#1363, a prototype: the order
@@ -1309,23 +1334,20 @@ impl BandWorker {
                     // go in. The direct path draws on the shared texture of the layer.
                     let recording = catch_unwind(AssertUnwindSafe(|| {
                         if direct {
-                            play(&mut recorder, &mut surfaces, &band)
+                            play(&context, &mut recorder, &mut surfaces, &band)
                         } else {
-                            play_deferred(&mut recorder, &mut surfaces, &band)
+                            play_deferred(&context, &mut recorder, &mut surfaces, &band)
                         }
                     }))
                     .unwrap_or(None);
                     let busy = started.elapsed();
                     let (layer, index, clip) = (band.layer, band.index, band.clip);
-                    held.push(Held { layer, index, recording, busy, turn, clip, direct });
-                    // The reference of the render thread outlives this one
-                    // (see `Band`).
-                    drop(band);
+                    held.push(Held { layer, index, recording, busy, turn, clip, direct, spent: band.spent });
                 }
                 BandJob::Forget { layer } => surfaces.retain(|(id, ..)| *id != layer),
                 BandJob::Insert => {
                     let mut gone = false;
-                    for Held { layer, index, recording, busy, turn, clip, direct } in held.drain(..) {
+                    for Held { layer, index, recording, busy, turn, clip, direct, spent } in held.drain(..) {
                         let recorded = recording.is_some();
                         if let Some(turn) = &turn {
                             drop(turn.wait());
@@ -1333,8 +1355,8 @@ impl BandWorker {
                         let target = surfaces.iter().find(|(id, ..)| *id == layer).map(|(_, surface, _)| surface);
                         let inserted = recording.is_some_and(|mut recording| {
                             catch_unwind(AssertUnwindSafe(|| match (direct, target) {
-                                (true, _) => insert(&mut context.lock(), &mut recording),
-                                (false, Some(target)) => insert_at(&mut context.lock(), &mut recording, target, clip),
+                                (true, _) => insert(&context, &mut recording),
+                                (false, Some(target)) => insert_at(&context, &mut recording, target, clip),
                                 (false, None) => false,
                             }))
                             .unwrap_or(false)
@@ -1344,6 +1366,8 @@ impl BandWorker {
                         }
                         drop(turn);
                         gone |= results.send(BandOutput { layer, index, recorded, inserted, busy }).is_err();
+                        // The render thread, which waits for the answer, does not wait for this.
+                        drop(spent);
                     }
                     insert_count += 1;
                     if insert_count % super::graphite_gr_context::DEFERRED_CLEANUP_INTERVAL == 0 {
@@ -1380,6 +1404,7 @@ type BandSurfaces = Vec<(u64, Surface, Arc<LayerTexture>)>;
 /// Plays a band on the shared texture of the layer, under the clip of the band alone, on the recorder of its
 /// thread and snaps the recorder ([`BandInsert::Direct`], the path before the bands were bounded to their rows).
 fn play(
+    context: &SharedContext,
     recorder: &mut graphite::Recorder,
     surfaces: &mut BandSurfaces,
     band: &Band,
@@ -1393,7 +1418,7 @@ fn play(
         }
     };
     draw_band(surfaces[position].1.canvas(), &band.picture, band.clip);
-    recorder.snap()
+    snap(context, recorder)
 }
 
 /// Plays a band on a deferred canvas of the layer's size under the clip of the band, as the band of an
@@ -1408,6 +1433,7 @@ fn play(
 /// has no edge, matched the ordinary layer exactly. The canvas only records: no texture of the layer's size
 /// is made for it.
 fn play_deferred(
+    context: &SharedContext,
     recorder: &mut graphite::Recorder,
     surfaces: &mut BandSurfaces,
     band: &Band,
@@ -1423,7 +1449,7 @@ fn play_deferred(
         canvas.clip_rect(Rect::from(band.clip), ClipOp::Intersect, false);
         canvas.draw_picture(&band.picture, None, None);
     }
-    recorder.snap()
+    snap(context, recorder)
 }
 
 /// Inserts a recording of a deferred canvas onto `target`, bounded to the band's rows `clip` (`fTargetSurface`,
@@ -1435,7 +1461,7 @@ fn play_deferred(
 /// band whose draws combined it with an antialiased rounded clip wrote one pixel into the first row of the band
 /// next to it, so the band inserted last won that pixel and the frame depended on the order of the insertions.
 fn insert_at(
-    context: &mut graphite::Context,
+    context: &SharedContext,
     recording: &mut graphite::Recording,
     target: &Surface,
     clip: IRect,
@@ -1457,7 +1483,7 @@ fn insert_at(
         (*native).fTargetClip =
             skia_bindings::SkIRect { fLeft: clip.left, fTop: clip.top, fRight: clip.right, fBottom: clip.bottom };
     }
-    context.insert_recording(&info) == graphite::InsertStatus::Success
+    context.gate().compiling(|| context.lock().insert_recording(&info) == graphite::InsertStatus::Success)
 }
 
 struct WorkerHandle {
@@ -1529,6 +1555,8 @@ pub(super) struct BandPool {
     /// The recorders of the threads may not draw on one target at the same time (Graphite on
     /// Vulkan): see [`BandInsert::with_shared_target`].
     no_shared_target: bool,
+    /// The gate of the context the threads insert into.
+    gate: Option<&'static Gate>,
 }
 
 impl BandPool {
@@ -1574,6 +1602,7 @@ impl BandPool {
         #[cfg(not(any(target_os = "ios", target_os = "android")))]
         const BAND_RECORDER_BUDGET: usize = 16 * 1024 * 1024;
 
+        self.gate = Some(context.gate());
         // They draw text at the same time as each other and the render thread, and ask for its glyphs each time.
         ferroui_skia_core::__internal::keep_glyphs_by_thread();
         let (results_sender, results) = band_queue::channel();
@@ -1636,6 +1665,7 @@ impl BandPool {
         if let Some(position) = self.stash.iter().position(|output| output.layer == layer) {
             return Some(self.stash.swap_remove(position));
         }
+        let _others = self.gate.map(|gate| gate.let_others());
         loop {
             let output = self.results.as_ref()?.recv()?;
             self.released = self.released.saturating_sub(1);
@@ -1668,7 +1698,7 @@ impl BandPool {
         for mut held in self.moves.drain(..) {
             draw_moved_pixels(&mut held.surface, &held.moves);
         }
-        let inserted = recorder.snap().is_some_and(|mut moves| insert(&mut context.lock(), &mut moves));
+        let inserted = snap(context, recorder).is_some_and(|mut moves| insert(context, &mut moves));
         *recording_failed |= !inserted;
     }
 
@@ -1696,6 +1726,7 @@ impl BandPool {
     /// after this: what it draws may be what a frame in the threads sampled,
     /// drawn anew.
     pub(super) fn wait_for_released(&mut self) {
+        let _others = self.gate.map(|gate| gate.let_others());
         while self.released > 0 {
             let Some(output) = self.results.as_ref().and_then(|results| results.recv()) else {
                 self.released = 0;
@@ -1738,6 +1769,7 @@ impl BandPool {
             drop(jobs);
             thread
         }).collect();
+        let _others = self.gate.map(|gate| gate.let_others());
         for thread in threads {
             let _ = thread.join();
         }
@@ -1767,6 +1799,19 @@ enum PendingPictures {
     PerBand(Vec<(usize, IRect, Picture)>),
 }
 
+impl PendingPictures {
+    /// Takes one of the pictures of a frame that was received, for a thread to destroy ([`Band::spent`]).
+    fn take_spent(spent: &mut Option<Self>) -> Option<Picture> {
+        if let Some(Self::PerBand(pictures)) = spent {
+            return pictures.pop().map(|(.., picture)| picture);
+        }
+        match spent.take() {
+            Some(Self::Whole(picture)) => Some(picture),
+            _ => None,
+        }
+    }
+}
+
 /// A frame whose bands were sent and whose answers were not received yet.
 struct PendingFrame {
     /// The bands of the frame that were played: those the frame's dirty rows touch.
@@ -1779,8 +1824,7 @@ struct PendingFrame {
     /// The time since the frame before this one was handed to the threads, when the two follow each
     /// other.
     period: Option<Duration>,
-    /// Held until the bands have answered, so that what the pictures hold is
-    /// released on the render thread, and for the bands that fail.
+    /// Held until the bands have answered, for those that fail.
     pictures: PendingPictures,
 }
 
@@ -1911,6 +1955,8 @@ struct PipelinedLayer {
     /// How many bands it may be divided into when its frames cost more than
     /// `bands` of them record in time ([`most_bands`]).
     most: usize,
+    /// When the frame before began.
+    last_begun: Cell<Option<Instant>>,
     /// When the frame before was handed to the threads.
     last_played: Cell<Option<Instant>>,
     color_type: ColorType,
@@ -1990,9 +2036,14 @@ impl PipelinedLayer {
 
     /// The beginning of a frame. Returns whether it is pipelined.
     fn begin_frame(&self, now: Instant) -> bool {
-        // The bands of the frame before were inserted by the threads after the last flush; they go to the GPU now,
-        // while this frame is recorded, not with this frame's flush.
-        self.context.submit_inserted_bands();
+        // The bands of the frame before were inserted by the threads after the last flush. The flush of this frame
+        // sends them; when that is far, or the frames wait for the GPU, they go to it now, and it draws them while this
+        // frame is recorded.
+        let last_begun = self.last_begun.replace(Some(now));
+        let until_flush = last_begun.and_then(|begun| self.context.last_flush_end()?.checked_duration_since(begun));
+        if sends_bands_first(until_flush, || self.context.is_gpu_behind()) {
+            self.context.submit_inserted_bands();
+        }
         let previous_cost = match self.last_frame.get() {
             Some(LastFrame::Direct { begun }) => {
                 self.context.last_flush_end().and_then(|end| end.checked_duration_since(begun))
@@ -2047,6 +2098,8 @@ impl PipelinedLayer {
                     ferroui_skia_core::take_band_draw_rows(&mut self.draw_rows.borrow_mut());
                 }
                 self.receive_and_move();
+                // Nobody knows the effects the client of a lease drew.
+                let _alone = leases.used().then(|| self.context.undisturbed(true));
                 self.play_on_main(&picture, None);
                 if reason != Fallback::Disposed {
                     self.policy.borrow_mut().frame_needed_direct();
@@ -2059,18 +2112,20 @@ impl PipelinedLayer {
     /// Receives the frame the threads are playing, which waits until it is
     /// in the context: what is drawn or read next comes after it.
     fn flush_pending(&self) {
-        let Some(previous) = self.pending.borrow_mut().take() else {
-            return;
-        };
+        drop(self.receive_pending());
+    }
+
+    /// [`flush_pending`](Self::flush_pending), which gives the pictures of the frame: the threads that get the next
+    /// frame destroy them ([`Band::spent`]).
+    fn receive_pending(&self) -> Option<PendingPictures> {
+        let previous = self.pending.borrow_mut().take()?;
         let begun = Instant::now();
         let collected = self
             .context
             .with_band_parts(|parts| collect_bands(parts, self.id, &previous));
         let waited = begun.elapsed();
         // `None`: the context is gone, and the threads with it.
-        let Some((missing, busy)) = collected else {
-            return;
-        };
+        let (missing, busy) = collected?;
         self.busy.set(busy.as_slice().iter().sum());
         if !missing.is_empty() {
             match &previous.pictures {
@@ -2089,6 +2144,7 @@ impl PipelinedLayer {
         }
         // The vector of the bands goes back to the layer for the next frame.
         *self.clips_scratch.borrow_mut() = previous.clips;
+        Some(previous.pictures)
     }
 
     /// Receives the frame the threads are playing and moves the pixels the next one has moved, which the
@@ -2135,7 +2191,7 @@ impl PipelinedLayer {
 
         // The frame before this one is in the threads; its recordings come
         // before this frame's.
-        self.flush_pending();
+        let mut spent = self.receive_pending();
 
         // How far apart the frames are, when one follows the other: a
         // frame after a pause tells nothing.
@@ -2160,10 +2216,10 @@ impl PipelinedLayer {
             // other layers that were told to insert (`wait_for_released`).
             pool.wait_for_released();
             let _pool = AutoReleasePool::new();
-            let Some(mut pending) = recorder.snap() else {
+            let Some(mut pending) = snap(context, recorder) else {
                 return Err(Fallback::MainRecording);
             };
-            let inserted = insert(&mut context.lock(), &mut pending);
+            let inserted = insert(context, &mut pending);
             drop(pending);
             drop(_pool);
             if !inserted {
@@ -2184,6 +2240,7 @@ impl PipelinedLayer {
                     clip: *clip,
                     index: *index,
                     turn: 0,
+                    spent: PendingPictures::take_spent(&mut spent),
                 };
                 if pool.play(band) {
                     sent += 1;
@@ -2227,7 +2284,7 @@ impl PipelinedLayer {
         };
 
         // The frame before this one is in the threads; its recordings come before this frame's.
-        self.flush_pending();
+        let mut spent = self.receive_pending();
 
         let now = Instant::now();
         let period = self
@@ -2246,10 +2303,10 @@ impl PipelinedLayer {
 
             pool.wait_for_released();
             let _pool = AutoReleasePool::new();
-            let Some(mut pending) = recorder.snap() else {
+            let Some(mut pending) = snap(context, recorder) else {
                 return Err(Fallback::MainRecording);
             };
-            let inserted = insert(&mut context.lock(), &mut pending);
+            let inserted = insert(context, &mut pending);
             drop(pending);
             drop(_pool);
             if !inserted {
@@ -2274,6 +2331,7 @@ impl PipelinedLayer {
                     clip: *clip,
                     index: *index,
                     turn: 0,
+                    spent: PendingPictures::take_spent(&mut spent),
                 };
                 if pool.play(band) {
                     sent += 1;
@@ -2434,6 +2492,7 @@ impl PipelinedLayerSurface {
             size: (width, height),
             bands,
             most,
+            last_begun: Cell::new(None),
             last_played: Cell::new(None),
             color_type,
             props: *props,
@@ -2654,6 +2713,7 @@ impl ISkiaSurface for PipelinedLayerSurface {
             Err((reason, band_pictures)) => {
                 ferroui_rendering_contracts::perf_count!(SkiaPipelinedFramesPlayedDirectly);
                 layer.receive_and_move();
+                let _alone = leases.used().then(|| layer.context.undisturbed(true));
                 layer.play_band_pictures_on_main(&band_pictures);
                 if reason != Fallback::Disposed {
                     layer.policy.borrow_mut().frame_needed_direct();
@@ -2749,6 +2809,16 @@ mod tests {
         assert_eq!(BandInsert::Ordered.with_shared_target(false), BandInsert::Ordered);
         assert_eq!(BandInsert::Deferred.with_shared_target(false), BandInsert::Deferred);
         assert_eq!(BandInsert::Direct.with_shared_target(false), BandInsert::Ordered);
+    }
+
+    #[test]
+    fn bands_get_a_command_buffer_of_their_own_when_the_flush_that_would_take_them_is_far() {
+        let is_idle = || false;
+        assert!(sends_bands_first(None, is_idle), "nothing is known of the frame before");
+        assert!(!sends_bands_first(Some(Duration::ZERO), is_idle));
+        assert!(!sends_bands_first(Some(LONG_RECORDING / 2), is_idle));
+        assert!(sends_bands_first(Some(LONG_RECORDING), is_idle));
+        assert!(sends_bands_first(Some(Duration::ZERO), || true), "the frames wait for the GPU");
     }
 
     #[test]

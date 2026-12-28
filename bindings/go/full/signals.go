@@ -18,17 +18,18 @@ import (
 var batchDepth int
 
 // WithBatch coalesces signal writes so ferro_signals_apply runs once on outermost exit.
-func WithBatch(fn func() error) error {
+func WithBatch(fn func() error) (err error) {
 	batchDepth++
-	err := fn()
-	batchDepth--
-	if batchDepth == 0 {
-		applied := int64(C.ferro_signals_apply())
-		if err == nil && applied < 0 {
-			return &Error{Status: int32(applied), Message: C.GoString(C.ferro_last_error())}
+	defer func() {
+		batchDepth--
+		if batchDepth == 0 {
+			applied := int64(C.ferro_signals_apply())
+			if err == nil && applied < 0 {
+				err = &Error{Status: int32(applied), Message: C.GoString(C.ferro_last_error())}
+			}
 		}
-	}
-	return err
+	}()
+	return fn()
 }
 
 // Signal is a lock-free shared-memory signal slot (0 cgo calls per read/write; equality short-circuiting).
@@ -84,6 +85,22 @@ func (s Signal) SetBoolIfChanged(v bool) bool {
 	return s.writeBitsIfChanged(0)
 }
 
+func (s Signal) SetStr(v string) error {
+	data := &emptyText[0]
+	if len(v) > 0 {
+		data = (*C.char)(unsafe.Pointer(unsafe.StringData(v)))
+	}
+	return check(C.ferro_signal_set_str(C.int64_t(s.slot), data, C.int64_t(len(v))))
+}
+
+func (s Signal) SetStrBytes(v []byte) error {
+	data := &emptyText[0]
+	if len(v) > 0 {
+		data = (*C.char)(unsafe.Pointer(&v[0]))
+	}
+	return check(C.ferro_signal_set_str(C.int64_t(s.slot), data, C.int64_t(len(v))))
+}
+
 func (s Signal) Bind(element Wrapper, propertyID int64) (int64, error) {
 	binding := int64(C.ferro_signal_bind(C.int64_t(s.slot), C.FerroHandle(element.Handle()), C.int64_t(propertyID)))
 	if binding <= 0 {
@@ -120,11 +137,27 @@ func NewSignalTable(capacity int64) (SignalTable, error) {
 		return SignalTable{}, LastError()
 	}
 	capN := int(raw.capacity)
+	dirtyWords := (capN + 63) / 64
+	if dirtyWords < 1 {
+		dirtyWords = 1
+	}
 	return SignalTable{
 		values:   unsafe.Slice((*uint64)(unsafe.Pointer(raw.values)), capN),
-		dirty:    unsafe.Slice((*uint64)(unsafe.Pointer(raw.dirty)), capN/64),
+		dirty:    unsafe.Slice((*uint64)(unsafe.Pointer(raw.dirty)), dirtyWords),
 		Capacity: uint32(capN),
 	}, nil
+}
+
+func (t SignalTable) CreateText(initial string) (Signal, error) {
+	slot := int64(C.ferro_signal_new(5))
+	if slot < 0 {
+		return Signal{slot: -1}, &Error{Status: int32(slot), Message: C.GoString(C.ferro_last_error())}
+	}
+	s := Signal{values: t.values, dirty: t.dirty, slot: slot}
+	if err := s.SetStr(initial); err != nil {
+		return Signal{slot: -1}, err
+	}
+	return s, nil
 }
 
 func (t SignalTable) CreateF64(initial float64) (Signal, error) {
@@ -177,50 +210,141 @@ func NewFrameEncoder() *FrameEncoder { return &FrameEncoder{buf: make([]byte, 0,
 func (e *FrameEncoder) Reset()       { e.buf = e.buf[:0] }
 func (e *FrameEncoder) Len() int     { return len(e.buf) }
 
-func (e *FrameEncoder) appendU32(v uint32) { e.buf = binary.LittleEndian.AppendUint32(e.buf, v) }
-func (e *FrameEncoder) appendU64(v uint64) { e.buf = binary.LittleEndian.AppendUint64(e.buf, v) }
-func (e *FrameEncoder) appendI64(v int64)  { e.appendU64(uint64(v)) }
+func (e *FrameEncoder) grow(n int) []byte {
+	old := len(e.buf)
+	need := old + n
+	if need > cap(e.buf) {
+		nc := cap(e.buf) * 2
+		if nc < need {
+			nc = need
+		}
+		if nc < 4096 {
+			nc = 4096
+		}
+		next := make([]byte, need, nc)
+		copy(next, e.buf)
+		e.buf = next
+	} else {
+		e.buf = e.buf[:need]
+	}
+	return e.buf[old:need]
+}
 
 func (e *FrameEncoder) Open(typeID, key int64) *FrameEncoder {
-	e.appendU32(1); e.appendU32(24); e.appendI64(typeID); e.appendI64(key)
+	dst := e.grow(24)
+	binary.LittleEndian.PutUint32(dst[0:4], 1)
+	binary.LittleEndian.PutUint32(dst[4:8], 24)
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(typeID))
+	binary.LittleEndian.PutUint64(dst[16:24], uint64(key))
 	return e
 }
 func (e *FrameEncoder) Close() *FrameEncoder {
-	e.appendU32(2); e.appendU32(8)
+	dst := e.grow(8)
+	binary.LittleEndian.PutUint32(dst[0:4], 2)
+	binary.LittleEndian.PutUint32(dst[4:8], 8)
 	return e
 }
 func (e *FrameEncoder) Str(propID int64, value string) *FrameEncoder {
-	padded := (len(value) + 7) &^ 7
-	e.appendU32(3); e.appendU32(uint32(24 + padded)); e.appendI64(propID); e.appendI64(int64(len(value)))
-	e.buf = append(e.buf, value...)
-	for i := len(value); i < padded; i++ {
-		e.buf = append(e.buf, 0)
+	n := len(value)
+	padded := (n + 7) &^ 7
+	dst := e.grow(24 + padded)
+	binary.LittleEndian.PutUint32(dst[0:4], 3)
+	binary.LittleEndian.PutUint32(dst[4:8], uint32(24+padded))
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(propID))
+	binary.LittleEndian.PutUint64(dst[16:24], uint64(n))
+	copy(dst[24:], value)
+	if padded > n {
+		clear(dst[24+n:])
+	}
+	return e
+}
+func (e *FrameEncoder) StrBytes(propID int64, value []byte) *FrameEncoder {
+	n := len(value)
+	padded := (n + 7) &^ 7
+	dst := e.grow(24 + padded)
+	binary.LittleEndian.PutUint32(dst[0:4], 3)
+	binary.LittleEndian.PutUint32(dst[4:8], uint32(24+padded))
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(propID))
+	binary.LittleEndian.PutUint64(dst[16:24], uint64(n))
+	copy(dst[24:], value)
+	if padded > n {
+		clear(dst[24+n:])
+	}
+	return e
+}
+func (e *FrameEncoder) KeyStr(key string) *FrameEncoder {
+	n := len(key)
+	padded := (n + 7) &^ 7
+	dst := e.grow(16 + padded)
+	binary.LittleEndian.PutUint32(dst[0:4], 9)
+	binary.LittleEndian.PutUint32(dst[4:8], uint32(16+padded))
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(n))
+	copy(dst[16:], key)
+	if padded > n {
+		clear(dst[16+n:])
 	}
 	return e
 }
 func (e *FrameEncoder) F64(propID int64, value float64) *FrameEncoder {
-	e.appendU32(4); e.appendU32(24); e.appendI64(propID); e.appendU64(math.Float64bits(value))
+	dst := e.grow(24)
+	binary.LittleEndian.PutUint32(dst[0:4], 4)
+	binary.LittleEndian.PutUint32(dst[4:8], 24)
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(propID))
+	binary.LittleEndian.PutUint64(dst[16:24], math.Float64bits(value))
 	return e
 }
 func (e *FrameEncoder) I64(propID, value int64) *FrameEncoder {
-	e.appendU32(5); e.appendU32(24); e.appendI64(propID); e.appendI64(value)
+	dst := e.grow(24)
+	binary.LittleEndian.PutUint32(dst[0:4], 5)
+	binary.LittleEndian.PutUint32(dst[4:8], 24)
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(propID))
+	binary.LittleEndian.PutUint64(dst[16:24], uint64(value))
 	return e
 }
 func (e *FrameEncoder) Bool(propID int64, value bool) *FrameEncoder {
-	e.appendU32(6); e.appendU32(24); e.appendI64(propID)
+	dst := e.grow(24)
+	binary.LittleEndian.PutUint32(dst[0:4], 6)
+	binary.LittleEndian.PutUint32(dst[4:8], 24)
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(propID))
 	if value {
-		e.appendI64(1)
+		binary.LittleEndian.PutUint64(dst[16:24], 1)
 	} else {
-		e.appendI64(0)
+		binary.LittleEndian.PutUint64(dst[16:24], 0)
 	}
 	return e
 }
 func (e *FrameEncoder) On(eventID, tag, valueProp int64) *FrameEncoder {
-	e.appendU32(7); e.appendU32(32); e.appendI64(eventID); e.appendI64(tag); e.appendI64(valueProp)
+	dst := e.grow(32)
+	binary.LittleEndian.PutUint32(dst[0:4], 7)
+	binary.LittleEndian.PutUint32(dst[4:8], 32)
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(eventID))
+	binary.LittleEndian.PutUint64(dst[16:24], uint64(tag))
+	binary.LittleEndian.PutUint64(dst[24:32], uint64(valueProp))
+	return e
+}
+func (e *FrameEncoder) Memo(version, tagBase int64) *FrameEncoder {
+	dst := e.grow(24)
+	binary.LittleEndian.PutUint32(dst[0:4], 10)
+	binary.LittleEndian.PutUint32(dst[4:8], 24)
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(version))
+	binary.LittleEndian.PutUint64(dst[16:24], uint64(tagBase))
+	return e
+}
+func (e *FrameEncoder) Reuse(key, version, tagBase int64) *FrameEncoder {
+	dst := e.grow(32)
+	binary.LittleEndian.PutUint32(dst[0:4], 11)
+	binary.LittleEndian.PutUint32(dst[4:8], 32)
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(key))
+	binary.LittleEndian.PutUint64(dst[16:24], uint64(version))
+	binary.LittleEndian.PutUint64(dst[24:32], uint64(tagBase))
 	return e
 }
 func (e *FrameEncoder) Bind(propID, slot int64) *FrameEncoder {
-	e.appendU32(12); e.appendU32(24); e.appendI64(propID); e.appendI64(slot)
+	dst := e.grow(24)
+	binary.LittleEndian.PutUint32(dst[0:4], 12)
+	binary.LittleEndian.PutUint32(dst[4:8], 24)
+	binary.LittleEndian.PutUint64(dst[8:16], uint64(propID))
+	binary.LittleEndian.PutUint64(dst[16:24], uint64(slot))
 	return e
 }
 func (e *FrameEncoder) Commit(root Wrapper) error {

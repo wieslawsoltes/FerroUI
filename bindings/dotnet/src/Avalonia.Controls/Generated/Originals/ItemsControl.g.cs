@@ -10,15 +10,15 @@ namespace Avalonia.Controls
 {
     public partial class ItemsControl : IChildIndexProvider
     {
-        private protected readonly ItemCollection _items = new();
+        private readonly ItemCollection _itemsHere = new();
         public ItemsControl()
         {
-            _items.SourceChanged += (_, _) =>
+            _itemsHere.SourceChanged += (_, _) =>
             {
                 _isSourceNew = true;
                 OnItemsViewSourceChanged();
             };
-            _items.CollectionChanged += OnItemsViewCollectionChanged;
+            _itemsHere.CollectionChanged += OnItemsViewCollectionChanged;
         }
 
         public ItemContainerGenerator ItemContainerGenerator => _itemContainerGenerator ??= new ItemContainerGenerator(this);

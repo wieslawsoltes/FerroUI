@@ -31,6 +31,8 @@ pub enum RefusalKind {
     Range,
     /// The object has no such operation.
     NotSupported,
+    /// It cannot be done, for a reason that is none of the others: what is set does not go together.
+    Failure,
 }
 
 /// A refusal nobody has taken yet.

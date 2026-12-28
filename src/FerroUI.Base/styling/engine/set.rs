@@ -2,10 +2,12 @@
 
 use super::compile::{ClassTest, When};
 use super::names::Mask;
+use crate::controls::Classes;
 use crate::data::BindingPriority;
-use crate::property_store::{FramePriority, FrameType, IValueEntry};
+use crate::property_store::{FramePriority, FrameType, IValueEntry, TemplateShape};
 use crate::styling::{Setter, SetterBase, StyleBase, StyleInstance};
 use crate::{AnyValue, BoxedValue, FerroProperty, TypeInfo, WeakRef};
+use ferroui_system::collections::SharedSort;
 use smallvec::SmallVec;
 use std::cell::{Cell, RefCell};
 use std::ptr::NonNull;
@@ -40,13 +42,18 @@ pub(crate) struct RuleEntry {
 }
 
 pub(crate) enum EntryKind {
-    /// The setter is the entry of every element. `plain`: an element can have the value without an effective value.
-    Shared { entry: Rc<dyn IValueEntry>, value: BoxedValue, plain: bool },
+    /// The setter is the entry of every element.
+    Shared(Winner),
     /// A binding or a template: every element has an entry of its own, made when its value is asked for.
     Own(Rc<Setter>),
 }
 
 impl RuleEntry {
+    /// Whether the setter follows a resource.
+    pub fn follows_resource(&self) -> bool {
+        matches!(&self.kind, EntryKind::Own(setter) if setter.resource().is_some())
+    }
+
     /// The binding of a setter that follows a resource.
     pub fn resource(&self) -> Option<Rc<dyn crate::data::BindingBase>> {
         let EntryKind::Own(setter) = &self.kind else { return None };
@@ -75,18 +82,27 @@ pub(crate) struct Rule {
     pub animations: Option<Rc<[Rc<dyn crate::animation::IAnimation>]>>,
 }
 
-/// The value of a property that a state gives to every element that is in it.
+/// What a setter gives every element for which it wins. It is made once, with the rule or with the resource that was found, and all states where the setter
+/// wins point to it: two states of one set have the same values but for a few.
 #[derive(Clone)]
 pub(crate) struct Winner {
     pub property: &'static FerroProperty,
-    pub priority: BindingPriority,
     pub entry: Rc<dyn IValueEntry>,
     pub value: BoxedValue,
     /// The value itself, of the value type of the property.
     data: *const (),
+    pub priority: BindingPriority,
+    /// An element can have the value without an effective value.
+    pub is_plain: bool,
 }
 
 impl Winner {
+    pub fn new(property: &'static FerroProperty, entry: Rc<dyn IValueEntry>, value: BoxedValue, priority: BindingPriority, is_plain: bool) -> Self {
+        let given: &dyn AnyValue = &*value;
+        let data = given.as_any() as *const dyn std::any::Any as *const ();
+        Self { property, entry, value, data, priority, is_plain }
+    }
+
     /// Where the value is, of the value type of the property. The box of the winner keeps it there.
     #[inline(always)]
     pub fn data(&self) -> *const () {
@@ -109,12 +125,47 @@ pub(crate) struct Key {
 /// The mark of a class of the templated parent among those without a bit.
 const OF_PARENT: u32 = 1 << 31;
 
+/// What a [`Key`] says of an element whose set goes by classes ([`StyleSet::goes_by_classes`]): the classes that the rules ask for, a bit for each of
+/// [`StyleSet::high`] and a bit for each open rule.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct By {
+    own: Mask,
+    parent: Mask,
+    high: u64,
+    open: u64,
+}
+
+/// The classes of an element that the rules of a set ask for.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct AskedClasses {
+    /// Their bits, all bits when some have none.
+    pub bits: Mask,
+    /// The [marks](super::names::text_mark) of their texts.
+    pub marks: u64,
+}
+
+impl AskedClasses {
+    #[inline]
+    pub fn is_none(&self) -> bool {
+        self.bits == 0
+    }
+}
+
+/// The states of a set by what decides them. Nearly every set is [plain](StyleSet::is_plain): its states are looked for by one number, and a list of them is
+/// a sixth as long as one with whole keys.
+enum States {
+    ByOwn(Vec<(Mask, NonNull<StyleState>)>),
+    ByKey(Vec<(Key, NonNull<StyleState>)>),
+}
+
 /// The rules an element matches by its structure, weakest first. What is on is said by its states.
 pub(crate) struct StyleSet {
     pub rules: Box<[Rc<Rule>]>,
     /// The classes of the element that turn a rule on or off, and those of the templated parent.
     pub own: Mask,
     pub parent: Mask,
+    /// The [marks](super::names::text_mark) of all classes of the element that turn a rule on or off.
+    marks: u64,
     /// The classes the rules test that have no bit, by number; those of the templated parent have [`OF_PARENT`].
     high: Box<[u32]>,
     /// The rules that an activator of the element tells of.
@@ -134,7 +185,7 @@ pub(crate) struct StyleSet {
     /// The properties of which one look can become a look at all: a rule that turns has only this one, and another that
     /// turns has more.
     pub uncertain: Box<[u32]>,
-    states: RefCell<Vec<(Key, NonNull<StyleState>)>>,
+    states: RefCell<States>,
     all: RefCell<Vec<Box<StyleState>>>,
     /// The version of the setters that was looked at last, and whether one gives another value than the states have.
     looked_at: Cell<(u32, bool)>,
@@ -149,9 +200,10 @@ pub(crate) struct StyleSet {
     /// When the kinds of rules came, two bits for each: those of a lower number are told of a change of classes first.
     /// And the order in which the rules are told, where it is not from the strongest down.
     pub batches: u8,
-    /// The classes of the element, all of which have a bit, and what its activators say decide which rules are on: where a change of them leads is the
-    /// same for every element in a state ([`StyleState::turn`]), but for one that holds a value of a property of `uncertain`.
-    pub goes_by_own: bool,
+    /// The classes of the element and of its templated parent and what its activators say decide which rules are on, few enough to compare in one step
+    /// ([`By`]): where a change of them leads is the same for every element in a state ([`StyleState::turn`]), but for one that holds a value of a property
+    /// of `uncertain`.
+    pub goes_by_classes: bool,
     /// The classes of the element alone decide which rules are on, and nothing runs at an element beside its values: no animations, and nobody who
     /// tells it of a rule. Entries of its own it makes when it is asked for them.
     pub is_plain: bool,
@@ -182,8 +234,8 @@ pub(crate) struct StyleSet {
 
 /// Where an element went from a state.
 struct Turn {
-    /// The classes it had then, those the rules ask for, and what its activators said, a bit for each open rule.
-    by: (Mask, u64),
+    /// The classes it had then and what its activators said.
+    by: By,
     to: NonNull<StyleState>,
     /// What changed, none where it stayed.
     edge: Option<Rc<Edge>>,
@@ -196,13 +248,14 @@ pub(crate) struct StyleState {
     pub on: On,
     /// The presence bits of all properties the state has a value for.
     pub presence: u64,
-    ids: Box<[u32]>,
-    winners: Box<[Winner]>,
-    edges: RefCell<Vec<(u64, bool, Rc<Edge>)>>,
+    /// The properties the state has a value for, by number, and what gives it: of a rule or of a found resource of the set.
+    winners: Box<[(u32, NonNull<Winner>)]>,
+    /// Where elements go from here, by the number of the state and whether their classes changed. Most states have one or two edges.
+    edges: RefCell<Vec<(u64, Rc<Edge>)>>,
     /// The properties that have their value from an entry an element makes for itself: so many entries it makes, nearly always.
     pub own_givers: u32,
     /// Where elements went from here. The states are of the same set.
-    turns: RefCell<SmallVec<[Turn; 2]>>,
+    turns: RefCell<Vec<Turn>>,
     /// A resource of a rule that is on is not found yet: no element has the state, but one with more (`found::complete`), of which it knows some.
     #[cfg(feature = "language-binding")]
     pub(super) misses_some: bool,
@@ -218,6 +271,14 @@ pub(crate) struct StyleState {
 
 crate::ferro_thread_local! {
     static SERIAL: Cell<u64> = const { Cell::new(1) };
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// How many sets were made.
+    pub(super) static SETS_MADE: Cell<u32> = const { Cell::new(0) };
+    /// How many edges were put in the order in which a template has them told.
+    pub(crate) static EDGES_OF_TEMPLATES: Cell<u32> = const { Cell::new(0) };
 }
 
 #[inline]
@@ -294,8 +355,10 @@ impl StyleSet {
     }
 
     fn make(mut rules: Vec<Rc<Rule>>, class: &'static TypeInfo, batches: u8, found: Option<Found>) -> Rc<Self> {
+        #[cfg(test)]
+        SETS_MADE.set(SETS_MADE.get() + 1);
         // The order of `ValueStore::insert_frame`: behind all that are weaker or equal.
-        rules.sort_by_key(|rule| std::cmp::Reverse(rule.rank));
+        rules.sort_shared_by_key(|rule| std::cmp::Reverse(rule.rank));
         #[cfg(feature = "language-binding")]
         let resources: Rc<[Resource]> = match &found {
             Some(Found::Alone(_)) => Rc::default(),
@@ -312,7 +375,7 @@ impl StyleSet {
             let _ = &found;
             false
         };
-        let (mut own, mut parent, mut high, mut open) = (0, 0, Vec::new(), Vec::new());
+        let (mut own, mut parent, mut marks, mut high, mut open) = (0, 0, 0, Vec::new(), Vec::new());
         let mut by_property = Vec::with_capacity(rules.iter().map(|rule| rule.entries.len()).sum());
         let mut own_entries = Vec::new();
         let mut own_starts = Vec::with_capacity(rules.len());
@@ -322,9 +385,10 @@ impl StyleSet {
             if let Some(when) = &rule.when {
                 when.tests(&mut |is_parent, test| {
                     *(if is_parent { &mut parent } else { &mut own }) |= test.mask;
+                    marks |= if is_parent { 0 } else { test.marks };
                     high.extend(test.high.iter().map(|class| if is_parent { class | OF_PARENT } else { *class }));
                 });
-                if *when == When::Open {
+                if when.is_open() {
                     open.push(index as u32);
                 }
             }
@@ -333,8 +397,8 @@ impl StyleSet {
                 let id = entry.property.id();
                 by_property.push((id, index as u32, place as u32));
                 match &entry.kind {
-                    EntryKind::Shared { plain, .. } if *plain => {}
-                    EntryKind::Shared { .. } => kept.push(id),
+                    EntryKind::Shared(given) if given.is_plain => {}
+                    EntryKind::Shared(_) => kept.push(id),
                     EntryKind::Own(_) if follows_resource(index, place) => {
                         naming |= 1 << rule.type_ as u8;
                         if !can_be_plain(entry.property) {
@@ -342,7 +406,7 @@ impl StyleSet {
                         }
                     }
                     EntryKind::Own(_) => {
-                        naming |= u8::from(entry.resource().is_some()) << rule.type_ as u8;
+                        naming |= u8::from(entry.follows_resource()) << rule.type_ as u8;
                         kept.push(id);
                         own_entries.push((index as u32, place as u32));
                     }
@@ -356,7 +420,7 @@ impl StyleSet {
         };
         high.sort_unstable();
         high.dedup();
-        by_property.sort();
+        by_property.sort_shared_by(Ord::cmp);
         let turning = |count: fn(usize) -> bool| -> Vec<u32> {
             let of = rules.iter().filter(|rule| rule.when.is_some() && count(rule.entries.len()));
             of.flat_map(|rule| rule.entries.iter().map(|entry| entry.property.id())).collect()
@@ -368,13 +432,14 @@ impl StyleSet {
         kept.dedup();
         let told_order = (batches != 0).then(|| {
             let mut order: Vec<u32> = (0..rules.len() as u32).rev().collect();
-            order.sort_by_key(|rule| batch_of(batches, rules[*rule as usize].type_));
+            order.sort_shared_by_key(|rule| batch_of(batches, rules[*rule as usize].type_));
             order.into()
         });
         let animated = rules.iter().any(|rule| rule.animations.is_some());
+        let is_plain = parent == 0 && high.is_empty() && open.is_empty() && !animated;
         Rc::new(Self {
-            is_plain: parent == 0 && high.is_empty() && open.is_empty() && !animated,
-            goes_by_own: (own != 0 || !open.is_empty()) && open.len() <= 64 && parent == 0 && high.is_empty() && !animated,
+            is_plain,
+            goes_by_classes: (own != 0 || parent != 0 || !open.is_empty() || !high.is_empty()) && open.len() <= 64 && high.len() <= 64 && !animated,
             kinds: rules.iter().fold(0, |kinds, rule| kinds | 1 << rule.type_ as u8),
             naming,
             batches,
@@ -383,6 +448,7 @@ impl StyleSet {
             rules: rules.into(),
             own,
             parent,
+            marks,
             high: high.into(),
             open: open.into(),
             animated,
@@ -392,7 +458,7 @@ impl StyleSet {
             own_entries: own_entries.into(),
             own_starts: own_starts.into(),
             uncertain: uncertain.into(),
-            states: RefCell::default(),
+            states: RefCell::new(if is_plain { States::ByOwn(Vec::new()) } else { States::ByKey(Vec::new()) }),
             all: RefCell::default(),
             looked_at: Cell::new((crate::styling::setter::setters_version(), false)),
             is_met: Cell::new(false),
@@ -422,7 +488,7 @@ impl StyleSet {
             return is_stale;
         }
         let is_stale = self.rules.iter().flat_map(|rule| rule.entries.iter()).any(|entry| match &entry.kind {
-            EntryKind::Shared { entry, value, .. } => !entry.get_value_boxed().is_some_and(|now| Rc::ptr_eq(&now, value)),
+            EntryKind::Shared(given) => !given.entry.get_value_boxed().is_some_and(|now| Rc::ptr_eq(&now, &given.value)),
             EntryKind::Own(_) => false,
         });
         self.looked_at.set((version, is_stale));
@@ -471,9 +537,27 @@ impl StyleSet {
         self.parent != 0 || self.high.last().is_some_and(|class| class & OF_PARENT != 0)
     }
 
-    /// The classes of the element that the rules test, all bits when some have none.
-    pub fn asked(&self) -> Mask {
-        if self.high.first().is_some_and(|class| class & OF_PARENT == 0) { Mask::MAX } else { self.own }
+    /// The classes of the element that the rules test.
+    pub fn asked(&self) -> AskedClasses {
+        let has_high = self.high.first().is_some_and(|class| class & OF_PARENT == 0);
+        AskedClasses { bits: if has_high { Mask::MAX } else { self.own }, marks: self.marks }
+    }
+
+    /// Whether a rule tests a class of the element, or of its templated parent, by its number.
+    #[inline]
+    pub fn asks_for(&self, class: u32, is_parent: bool) -> bool {
+        let (asked, of) = if is_parent { (self.parent, OF_PARENT) } else { (self.own, 0) };
+        match super::bit(class) {
+            0 => self.high.binary_search(&(class | of)).is_ok(),
+            bit => asked & bit != 0,
+        }
+    }
+
+    /// The classes of the templated parent that the rules test, all bits where some have none, or where a rule is open: its activator is asked anew with
+    /// every change that the element hears of.
+    pub fn asked_of_parent(&self) -> Mask {
+        let has_high = self.high.last().is_some_and(|class| class & OF_PARENT != 0);
+        if has_high || !self.open.is_empty() { Mask::MAX } else { self.parent }
     }
 
     /// Adds classes to the key of a state: those of the element, or of its templated parent.
@@ -487,24 +571,73 @@ impl StyleSet {
         }
     }
 
+    /// What the classes of the element and its activators are to the rules. `None` where the list has a class twice.
+    #[inline]
+    pub fn by(&self, own: Option<&Classes>, open: u64) -> Option<By> {
+        let mut by = By { own: 0, parent: 0, high: 0, open };
+        if let Some(own) = own {
+            by.own = self.asked_of(own, &mut by.high, 0)? & self.own;
+        }
+        Some(by)
+    }
+
+    /// Adds what the classes of the templated parent are to the rules. `None` where the list has a class twice.
+    #[inline]
+    pub fn add_parent(&self, by: &mut By, parent: &Classes) -> Option<()> {
+        by.parent = self.asked_of(parent, &mut by.high, OF_PARENT)? & self.parent;
+        Some(())
+    }
+
+    /// The classes of a list that have a bit; those without one that the rules ask for are added to `high`. `None` where the list has a class twice.
+    #[inline]
+    fn asked_of(&self, classes: &Classes, high: &mut u64, of: u32) -> Option<Mask> {
+        let (mask, is_twice) = classes.mask_for(if of == OF_PARENT { u64::MAX } else { self.marks });
+        if is_twice {
+            return None;
+        }
+        if !self.high.is_empty() {
+            *high |= self.places_in_high(classes, of);
+        }
+        Some(mask)
+    }
+
+    #[inline(never)]
+    fn places_in_high(&self, classes: &Classes, of: u32) -> u64 {
+        classes.high().iter().filter_map(|class| self.high.binary_search(&(class | of)).ok()).fold(0, |all, at| all | 1 << at)
+    }
+
     /// The state for a key.
     pub fn state(self: &Rc<Self>, key: Key) -> StateRef {
-        if let Some((_, state)) = self.states.borrow().iter().find(|(known, _)| *known == key) {
-            return StateRef::new(self, *state);
-        }
+        let known = match &*self.states.borrow() {
+            States::ByOwn(states) => states.iter().find(|(known, _)| *known == key.own).map(|(_, state)| *state),
+            States::ByKey(states) => states.iter().find(|(known, _)| *known == key).map(|(_, state)| *state),
+        };
+        StateRef::new(self, known.unwrap_or_else(|| self.state_of_new(key)))
+    }
+
+    #[inline(never)]
+    fn state_of_new(self: &Rc<Self>, key: Key) -> NonNull<StyleState> {
         let has = |_: &Rule, is_parent: bool, test: &ClassTest| {
             let (mask, of) = if is_parent { (key.parent, OF_PARENT) } else { (key.own, 0) };
             !test.is_twice && mask & test.mask == test.mask && test.high.iter().all(|class| key.high.contains(&(class | of)))
         };
         let state = self.state_where(&key.open, &has);
-        self.states.borrow_mut().push((key, state));
-        StateRef::new(self, state)
+        match &mut *self.states.borrow_mut() {
+            States::ByOwn(states) => states.push((key.own, state)),
+            States::ByKey(states) => states.push((key, state)),
+        }
+        state
     }
 
     /// The state of an element with these classes, whose set is plain, with the resources it finds.
     pub fn plain_state(self: &Rc<Self>, own: Mask, owner: &crate::FerroObject) -> StateRef {
         debug_assert!(self.is_plain);
-        let state = self.state(Key { own: own & self.own, ..Key::default() });
+        let own = own & self.own;
+        let known = match &*self.states.borrow() {
+            States::ByOwn(states) => states.iter().find(|(known, _)| *known == own).map(|(_, state)| *state),
+            States::ByKey(_) => None,
+        };
+        let state = StateRef::new(self, known.unwrap_or_else(|| self.state_of_new(Key { own, ..Key::default() })));
         #[cfg(feature = "language-binding")]
         let state = super::found::complete(state, owner);
         #[cfg(not(feature = "language-binding"))]
@@ -522,11 +655,11 @@ impl StyleSet {
         for (index, rule) in self.rules.iter().enumerate() {
             let is = match &rule.when {
                 None => true,
-                Some(When::Open) => {
-                    let place = self.open.binary_search(&(index as u32)).expect("the rule is open");
-                    open[place / 64] >> (place % 64) & 1 != 0
+                Some(when) => {
+                    let place = if self.open.is_empty() { None } else { self.open.binary_search(&(index as u32)).ok() };
+                    let is_open = place.is_some_and(|place| open[place / 64] >> (place % 64) & 1 != 0);
+                    when.holds(is_open, &|is_parent, test| has(rule, is_parent, test))
                 }
-                Some(when) => when.holds(&|is_parent, test| has(rule, is_parent, test)),
             };
             if is {
                 set_on(&mut on, index, true);
@@ -540,7 +673,8 @@ impl StyleSet {
         if let Some(state) = all.iter().find(|state| state.on == on) {
             return NonNull::from(&**state);
         }
-        let mut winners: Vec<Winner> = Vec::new();
+        // As many as nearly every state has: the list of the state is made once, in its length.
+        let mut winners: SmallVec<[(u32, NonNull<Winner>); 16]> = SmallVec::new();
         let (mut bits, mut own_givers) = (0, 0);
         let mut index = 0;
         while index < self.by_property.len() {
@@ -552,29 +686,18 @@ impl StyleSet {
                 own_givers += u32::from(self.own_entry(*rule, *place).is_some());
                 continue;
             }
-            #[cfg(feature = "language-binding")]
-            let index_of_rule = rule;
-            let rule = &self.rules[*rule as usize];
-            let entry = &rule.entries[*place as usize];
-            let (shared, value): (Rc<dyn IValueEntry>, &BoxedValue) = match &entry.kind {
-                EntryKind::Shared { entry, value, .. } => (entry.clone(), value),
+            let given = match &self.rules[*rule as usize].entries[*place as usize].kind {
+                EntryKind::Shared(given) => given,
                 #[cfg(feature = "language-binding")]
-                EntryKind::Own(_) => match self.found_entry(*index_of_rule, *place) {
-                    Some(found) => (found.clone(), &found.value),
+                EntryKind::Own(_) => match self.found_winner(*rule, *place) {
+                    Some(given) => given,
                     None => continue,
                 },
                 #[cfg(not(feature = "language-binding"))]
                 EntryKind::Own(_) => continue,
             };
             bits |= presence(id);
-            let data: &dyn AnyValue = &**value;
-            winners.push(Winner {
-                property: entry.property,
-                priority: rule.priority,
-                entry: shared,
-                value: value.clone(),
-                data: data.as_any() as *const dyn std::any::Any as *const (),
-            });
+            winners.push((id, NonNull::from(given)));
         }
         let serial = SERIAL.with(|serial| serial.replace(serial.get() + 1));
         #[cfg(feature = "language-binding")]
@@ -586,8 +709,7 @@ impl StyleSet {
             serial,
             on,
             presence: bits,
-            ids: winners.iter().map(|winner| winner.property.id()).collect(),
-            winners: winners.into(),
+            winners: winners.into_boxed_slice(),
             edges: RefCell::default(),
             own_givers,
             turns: RefCell::default(),
@@ -628,7 +750,12 @@ impl StyleSet {
         !self.without.borrow().is_empty() || !self.with.borrow().is_empty() || !self.batched.borrow().is_empty()
     }
 
-    /// Lets go of other sets, which may hold this one.
+    /// Stays until it is told to [`forget`](Self::forget): it knows itself.
+    pub(super) fn stay(self: &Rc<Self>) {
+        self.batched.borrow_mut().push(self.clone());
+    }
+
+    /// Lets go of other sets, which may hold this one, and of itself.
     pub(super) fn forget(&self) {
         self.without.borrow_mut().clear();
         self.with.borrow_mut().clear();
@@ -666,26 +793,46 @@ impl StyleState {
         if self.presence & presence(id) == 0 {
             return None;
         }
-        self.ids.iter().zip(&*self.winners).find(|(known, _)| **known == id).map(|(_, winner)| winner)
+        let winners = &self.winners;
+        debug_assert!(!winners.is_empty());
+        let mut at = winners.as_ptr();
+        // SAFETY: `presence` only has bits set for entries in `winners`, so `winners` is non-empty.
+        let first = unsafe { &*at };
+        if first.0 == id {
+            // SAFETY: it is a part of a rule or of a found resource that the set of the state holds for as long as it lives, and who has the state holds the set.
+            return Some(unsafe { first.1.as_ref() });
+        }
+        let end = unsafe { at.add(winners.len()) };
+        at = unsafe { at.add(1) };
+        while at != end {
+            // SAFETY: `at < end`.
+            let entry = unsafe { &*at };
+            if entry.0 == id {
+                // SAFETY: as above.
+                return Some(unsafe { entry.1.as_ref() });
+            }
+            at = unsafe { at.add(1) };
+        }
+        None
     }
 
-    pub fn winners(&self) -> &[Winner] {
-        &self.winners
+    /// What gives each property the state has a value for.
+    pub fn winners(&self) -> impl Iterator<Item = &Winner> {
+        // SAFETY: as in `winner`.
+        self.winners.iter().map(|(_, winner)| unsafe { winner.as_ref() })
     }
 
-    /// Where an element of this state goes whose own classes became `own` and whose activators say `open`, and what changes by it, none where it stays: what
-    /// an element before it found ([`remember_turn`](Self::remember_turn)). The state is one of the same set, which lives as long as this one.
+    /// Where an element of this state goes with the classes and activators that are `by` now, and what changes by it, none where it stays: what an element
+    /// before it found ([`remember_turn`](Self::remember_turn)). The state is one of the same set, which lives as long as this one.
     #[inline]
-    pub fn turn(&self, own: Mask, open: u64) -> Option<(NonNull<StyleState>, Option<Rc<Edge>>)> {
-        let by = (own & self.set().own, open);
+    pub fn turn(&self, by: By) -> Option<(NonNull<StyleState>, Option<Rc<Edge>>)> {
         self.turns.borrow().iter().find(|turn| turn.by == by).map(|turn| (turn.to, turn.edge.clone()))
     }
 
-    /// Notes where an element of this state went when its own classes became `own` and its activators said `open`. Only a state of the same set is noted: one
-    /// of another set was found by what is around the element. Nor is one where a setter of a resource gives its first value: the element gets a set that
-    /// knows so.
-    pub fn remember_turn(&self, own: Mask, open: u64, to: &StateRef) {
-        if !self.set().goes_by_own || !std::ptr::eq(self.set, to.set) || self.turn(own, open).is_some() {
+    /// Notes where an element of this state went when its classes and activators became `by`. Only a state of the same set is noted: one of another set was
+    /// found by what is around the element. Nor is one where a setter of a resource gives its first value: the element gets a set that knows so.
+    pub fn remember_turn(&self, by: By, to: &StateRef) {
+        if !self.set().goes_by_classes || !std::ptr::eq(self.set, to.set) || self.turn(by).is_some() {
             return;
         }
         #[cfg(feature = "language-binding")]
@@ -698,7 +845,7 @@ impl StyleState {
         if turns.len() >= 16 {
             turns.clear();
         }
-        turns.push(Turn { by: (own & self.set().own, open), to: to.0, edge });
+        push_one(&mut turns, Turn { by, to: to.0, edge });
     }
 
     /// The rules that are on and have the property, from the strongest to the weakest.
@@ -827,19 +974,29 @@ impl Change {
     pub fn priority(&self) -> BindingPriority {
         self.new.as_ref().map_or(BindingPriority::Unset, |new| new.priority)
     }
+
+    /// The presence bit of the property, if it had a value before.
+    fn had(&self) -> u64 {
+        if self.old.is_some() { crate::property_store::bloom_bit(self.property.id()) } else { 0 }
+    }
 }
 
 /// What changes when an element goes from one state to another, in the order in which it is told.
 pub(crate) struct Edge {
     pub changes: Box<[Change]>,
-    /// The changes from here on are told by one look at every property; those before by a look at each.
-    pub all_from: usize,
+    /// [`all_from`](Self::all_from).
+    all_from: u32,
     /// The reference looks at every property on this edge (a rule with several setters turns, or the rules change): a
     /// value that a look changes (a current value, an explicit coercion) may change too.
     pub looks_at_all: bool,
-    /// For each place in `changes`, the presence bits of the properties from there on that had a value before: what an
-    /// element that has told the changes before that place still reads from its old state. Made the first time asked.
+    /// The presence bits of the properties that had a value before.
+    had: u64,
+    /// The same for each place in `changes` and the properties from there on: what an element that has told the changes before that place still reads from
+    /// its old state. Made the first time asked for a place between the first and the last.
     untold_old: std::cell::OnceCell<Box<[u64]>>,
+    /// The changes as an element is told them whose template gives some of the properties, by the list of its values and how many items of that it has:
+    /// `None` where that is as they are here.
+    of_templates: RefCell<Vec<(Rc<TemplateShape>, usize, Option<Rc<Edge>>)>>,
     /// Which of the changes nobody hears.
     #[cfg(feature = "language-binding")]
     quiet: crate::language_binding::KnownQuiet,
@@ -860,9 +1017,20 @@ fn change(
     change
 }
 
+/// Adds to a list that nearly always has one item, and room for that alone then.
+fn push_one<T>(list: &mut Vec<T>, item: T) {
+    if list.capacity() == 0 {
+        list.reserve_exact(1);
+    }
+    list.push(item);
+}
+
+/// The properties of an edge that is made.
+type Properties = SmallVec<[&'static FerroProperty; 16]>;
+
 /// The properties a state gives values for, the strongest rule first, each once.
-fn in_order(state: &StyleState) -> Vec<&'static FerroProperty> {
-    let mut order: Vec<&'static FerroProperty> = Vec::new();
+fn in_order(state: &StyleState) -> Properties {
+    let mut order = Properties::new();
     let set = state.set();
     for index in (0..set.rules.len()).rev().filter(|index| is_on(&state.on, *index)) {
         for entry in set.rules[index].entries.iter() {
@@ -875,10 +1043,9 @@ fn in_order(state: &StyleState) -> Vec<&'static FerroProperty> {
 }
 
 /// The rules that are on for a kept property, for comparing two states.
-fn givers(state: Option<&StyleState>, id: u32) -> Vec<(*const Rule, u32)> {
-    state.map_or(Vec::new(), |state| {
-        state.on_for(id).map(|(rule, place)| (Rc::as_ptr(&state.set().rules[rule as usize]), place)).collect()
-    })
+fn givers(state: Option<&StyleState>, id: u32) -> impl Iterator<Item = (*const Rule, u32)> + '_ {
+    let of = |state: &StyleState, rule: u32| Rc::as_ptr(&state.set().rules[rule as usize]);
+    state.into_iter().flat_map(move |state| state.on_for(id).map(move |(rule, place)| (of(state, rule), place)))
 }
 
 /// Whether the setters of a property that are on found other resources, where the same ones are on.
@@ -897,11 +1064,14 @@ const fn found_differs(_: Option<&StyleState>, _: Option<&StyleState>, _: u32) -
 
 impl Edge {
     pub fn new(changes: Box<[Change]>, all_from: usize, looks_at_all: bool) -> Edge {
+        let had = changes.iter().fold(0, |had, change| had | change.had());
         Edge {
             changes,
-            all_from,
+            all_from: all_from as u32,
             looks_at_all,
+            had,
             untold_old: std::cell::OnceCell::new(),
+            of_templates: RefCell::default(),
             #[cfg(feature = "language-binding")]
             quiet: Default::default(),
         }
@@ -913,26 +1083,58 @@ impl Edge {
         self.quiet.on(element, element.get_type(), &self.changes)
     }
 
-    /// The presence bits of the properties that change at `told` and after and had a value before.
-    pub fn untold_old(&self, told: usize) -> u64 {
-        let bits = self.untold_old.get_or_init(|| {
-            let mut bits = vec![0u64; self.changes.len() + 1];
-            for (at, change) in self.changes.iter().enumerate().rev() {
-                let own = if change.old.is_some() { crate::property_store::bloom_bit(change.property.id()) } else { 0 };
-                bits[at] = bits[at + 1] | own;
+    /// This edge as an element with the first `count` items of a list of a template goes it, which `make` says for the first one: `None` where it is the same.
+    pub fn of_template(self: Rc<Self>, shape: &Rc<TemplateShape>, count: usize, make: impl FnOnce(&Edge) -> Option<Edge>) -> Rc<Edge> {
+        let known = self.of_templates.borrow().iter().find(|(of, items, _)| Rc::ptr_eq(of, shape) && *items == count).map(|(.., edge)| edge.clone());
+        let edge = known.unwrap_or_else(|| {
+            #[cfg(test)]
+            EDGES_OF_TEMPLATES.with(|made| made.set(made.get() + 1));
+            let edge = make(&self).map(Rc::new);
+            let mut all = self.of_templates.borrow_mut();
+            // The parts of one step of a template go an edge; more are those of a program that makes up templates.
+            if all.len() >= 8 {
+                all.clear();
             }
-            bits.into()
+            push_one(&mut all, (shape.clone(), count, edge.clone()));
+            edge
         });
-        bits.get(told).copied().unwrap_or(0)
+        edge.unwrap_or(self)
+    }
+
+    /// The changes from here on are told by one look at every property; those before by a look at each.
+    pub fn all_from(&self) -> usize {
+        self.all_from as usize
+    }
+
+    /// The presence bits of the properties that change at `told` and after and had a value before.
+    #[inline]
+    pub fn untold_old(&self, told: usize) -> u64 {
+        // Most are asked before the first is told, and an edge of one property has nothing to keep for later.
+        if told == 0 {
+            return self.had;
+        }
+        if told >= self.changes.len() {
+            return 0;
+        }
+        self.untold_old.get_or_init(|| self.had_from_each())[told]
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn had_from_each(&self) -> Box<[u64]> {
+        let mut had = 0;
+        let mut from_each: Box<[u64]> = self.changes.iter().rev().map(|change| { had |= change.had(); had }).collect();
+        from_each.reverse();
+        from_each
     }
 
     /// All that differs, as one evaluation of every property tells it: the winners, the strongest rule first, and then
     /// the properties without a value any more, by number downwards.
     fn full(from: Option<&StyleState>, to: Option<&StyleState>, class: &'static TypeInfo) -> Edge {
-        let mut order = to.map_or(Vec::new(), in_order);
-        let mut lost: Vec<_> = from.map_or(Vec::new(), in_order);
+        let mut order = to.map_or_else(Properties::new, in_order);
+        let mut lost = from.map_or_else(Properties::new, in_order);
         lost.retain(|property| !order.iter().any(|known| known.id() == property.id()));
-        lost.sort_by_key(|property| std::cmp::Reverse(property.id()));
+        lost.sort_shared_by_key(|property| std::cmp::Reverse(property.id()));
         order.extend(lost);
         let of = |property: &'static FerroProperty| {
             let mut change = Self::of(property, from, to, class)?;
@@ -940,7 +1142,9 @@ impl Edge {
             change.place = giver.unwrap_or(Place::Lost(u32::MAX - property.id()));
             Some(change)
         };
-        Edge::new(order.into_iter().filter_map(of).collect(), 0, true)
+        // An element that leaves goes from the styles of a panel, which go too: its edge is made each time, of few changes, and has the room they need.
+        let changes: SmallVec<[Change; 4]> = order.into_iter().filter_map(of).collect();
+        Edge::new(changes.into_boxed_slice(), 0, true)
     }
 
     fn of(
@@ -955,7 +1159,7 @@ impl Edge {
         let new = to.and_then(|state| state.winner(id)).cloned();
         if is_kept(from) || is_kept(to) {
             // A value that no effective value has yet gets one, also when who gives it stays.
-            let moves = old.is_some() && is_kept(to) || givers(from, id) != givers(to, id) || found_differs(from, to, id);
+            let moves = old.is_some() && is_kept(to) || givers(from, id).ne(givers(to, id)) || found_differs(from, to, id);
             return moves.then(|| change(property, class, old, new, true));
         }
         let is_same = match (&old, &new) {
@@ -1047,7 +1251,7 @@ impl Edge {
     pub fn untold(to: &StyleState) -> Edge {
         let class = to.set().class;
         let of = |winner: &Winner| change(winner.property, class, None, Some(winner.clone()), false);
-        Edge::new(to.winners.iter().map(of).collect(), 0, true)
+        Edge::new(to.winners().map(of).collect(), 0, true)
     }
 
     /// The edge between two states. `turned`: the classes changed, the rules are the same.
@@ -1059,7 +1263,8 @@ impl Edge {
         };
         // To the keeper itself is from nothing.
         let other = if from.is_none() { keeper.serial } else { other };
-        if let Some((_, _, edge)) = keeper.edges.borrow().iter().find(|(serial, kind, _)| *serial == other && *kind == turned) {
+        let key = other << 1 | u64::from(turned);
+        if let Some((_, edge)) = keeper.edges.borrow().iter().find(|(known, _)| *known == key) {
             return edge.clone();
         }
         let class = keeper.set().class;
@@ -1071,7 +1276,7 @@ impl Edge {
         if edges.len() >= 64 {
             edges.clear();
         }
-        edges.push((other, turned, edge.clone()));
+        push_one(&mut edges, (key, edge.clone()));
         edge
     }
 }

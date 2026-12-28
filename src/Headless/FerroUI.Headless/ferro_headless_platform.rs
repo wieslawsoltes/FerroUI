@@ -28,6 +28,11 @@ pub type HeadlessExtraFeatureProvider = Rc<dyn Fn(&HeadlessWindowImpl, TypeId) -
 /// with a background render thread (`should_render_on_ui_thread == false`).
 pub type HeadlessForceTickHook = Rc<dyn Fn(i32)>;
 
+/// Hook invoked by [`FerroHeadlessPlatform::force_render_timer_tick`] after ticking
+/// the UI-thread [`HeadlessRenderTimer`] (used by `ferroui-platform-integration::headless`
+/// to notify `MediaContext::frame_was_played` so animations advance on manual frames).
+pub type HeadlessPostTickHook = Rc<dyn Fn()>;
+
 ferroui_platform_core::ferro_thread_local! {
     /// The render timer when it is the headless one (the UI thread timer
     /// that can be ticked by force); `None` for the sleep loop timer.
@@ -39,8 +44,16 @@ ferroui_platform_core::ferro_thread_local! {
     #[cfg(feature = "vulkan")]
     static VULKAN_GRAPHICS: RefCell<Option<Arc<ferroui_vulkan::offscreen::OffscreenVulkanGraphics>>> =
         const { RefCell::new(None) };
+    /// Optional offscreen Metal graphics active on this thread on macOS (#2529).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    static METAL_GRAPHICS: RefCell<Option<Arc<ferroui_metal::offscreen::OffscreenMetalGraphics>>> =
+        const { RefCell::new(None) };
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    static METAL_PRESENTATION: std::cell::Cell<ferroui_metal::offscreen::OffscreenFramePresentation> =
+        const { std::cell::Cell::new(ferroui_metal::offscreen::OffscreenFramePresentation::Kept) };
     static EXTRA_FEATURE_PROVIDERS: RefCell<Vec<HeadlessExtraFeatureProvider>> = const { RefCell::new(Vec::new()) };
     static FORCE_TICK_HOOK: RefCell<Option<HeadlessForceTickHook>> = const { RefCell::new(None) };
+    static POST_TICK_HOOK: RefCell<Option<HeadlessPostTickHook>> = const { RefCell::new(None) };
 }
 
 /// Registers an extra feature provider queried by [`HeadlessWindowImpl::try_get_feature`].
@@ -63,6 +76,12 @@ pub(crate) fn query_headless_extra_feature(window: &HeadlessWindowImpl, feature_
 /// when no UI-thread [`HeadlessRenderTimer`] is active (e.g., background render thread).
 pub fn register_headless_force_tick_hook(hook: Option<HeadlessForceTickHook>) {
     FORCE_TICK_HOOK.with(|slot| *slot.borrow_mut() = hook);
+}
+
+/// Registers a hook invoked after [`FerroHeadlessPlatform::force_render_timer_tick`] ticks
+/// the UI-thread render timer.
+pub fn register_headless_post_tick_hook(hook: Option<HeadlessPostTickHook>) {
+    POST_TICK_HOOK.with(|slot| *slot.borrow_mut() = hook);
 }
 
 /// Downcasts an [`ITopLevelImpl`] to [`HeadlessWindowImpl`].
@@ -210,6 +229,10 @@ impl FerroHeadlessPlatform {
         if let Some(graphics) = VULKAN_GRAPHICS.with(|slot| slot.borrow_mut().take()) {
             graphics.dispose();
         }
+        #[cfg(all(target_os = "macos", feature = "metal"))]
+        {
+            let _ = METAL_GRAPHICS.with(|slot| slot.borrow_mut().take());
+        }
     }
 
     /// Returns the active [`OffscreenVulkanGraphics`](ferroui_vulkan::offscreen::OffscreenVulkanGraphics)
@@ -219,11 +242,40 @@ impl FerroHeadlessPlatform {
         VULKAN_GRAPHICS.with(|slot| slot.borrow().clone())
     }
 
+    /// Returns the active [`OffscreenMetalGraphics`](ferroui_metal::offscreen::OffscreenMetalGraphics)
+    /// for the current thread on macOS when initialized with Metal offscreen graphics (#2529).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub fn metal_graphics() -> Option<Arc<ferroui_metal::offscreen::OffscreenMetalGraphics>> {
+        METAL_GRAPHICS.with(|slot| slot.borrow().clone())
+    }
+
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub(crate) fn metal_presentation() -> ferroui_metal::offscreen::OffscreenFramePresentation {
+        METAL_PRESENTATION.with(|slot| slot.get())
+    }
+
     /// Registers the standalone headless platform services in [`FerroLocator`] without
     /// coupling to `Compositor`, `AppBuilder`, or any UI controls crate.
     pub fn initialize_standalone(options: &SharedHeadlessOptions) -> Rc<HeadlessWindowingPlatform> {
         Self::release_vulkan_graphics();
         Self::initialize_standalone_with_graphics(options, None)
+    }
+
+    /// Registers the standalone headless platform with optional offscreen Metal graphics on macOS (#2529).
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub fn initialize_standalone_metal(
+        options: &SharedHeadlessOptions,
+        presentation: ferroui_metal::offscreen::OffscreenFramePresentation,
+    ) -> (Rc<HeadlessWindowingPlatform>, Option<Arc<dyn IPlatformGraphics>>) {
+        Self::release_vulkan_graphics();
+        METAL_PRESENTATION.with(|slot| slot.set(presentation));
+        let graphics: Option<Arc<dyn IPlatformGraphics>> =
+            ferroui_metal::offscreen::OffscreenMetalGraphics::try_new().map(|mtl| {
+                METAL_GRAPHICS.with(|slot| *slot.borrow_mut() = Some(mtl.clone()));
+                mtl as Arc<dyn IPlatformGraphics>
+            });
+        let platform = Self::initialize_standalone_with_graphics(options, graphics.clone());
+        (platform, graphics)
     }
 
     /// Registers the standalone headless platform with optional offscreen Vulkan graphics (#2412).
@@ -333,6 +385,9 @@ impl FerroHeadlessPlatform {
         if let Some(timer) = timer {
             for _ in 0..count {
                 timer.force_tick();
+            }
+            if let Some(post_tick) = POST_TICK_HOOK.with(|slot| slot.borrow().clone()) {
+                post_tick();
             }
         } else if let Some(hook) = FORCE_TICK_HOOK.with(|slot| slot.borrow().clone()) {
             hook(count);

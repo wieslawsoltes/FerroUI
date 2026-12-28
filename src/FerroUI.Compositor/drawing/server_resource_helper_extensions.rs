@@ -85,7 +85,18 @@ pub fn brush_get_server_resource(
 }
 
 /// The form of a brush that render data refers to (`GetServer`).
+#[cfg(any(test, feature = "testing"))]
+#[doc(hidden)]
+pub fn brush_get_server(brush: Option<&Rc<dyn IBrush>>, compositor: Option<&Compositor>) -> Option<RenderDataResource> {
+    brush_get_server_inner(brush, compositor)
+}
+
+#[cfg(not(any(test, feature = "testing")))]
 pub(crate) fn brush_get_server(brush: Option<&Rc<dyn IBrush>>, compositor: Option<&Compositor>) -> Option<RenderDataResource> {
+    brush_get_server_inner(brush, compositor)
+}
+
+fn brush_get_server_inner(brush: Option<&Rc<dyn IBrush>>, compositor: Option<&Compositor>) -> Option<RenderDataResource> {
     match brush_get_server_resource(brush, compositor)? {
         BatchResource::Value(brush) => Some(RenderDataResource::Brush(brush)),
         BatchResource::Server(server) => Some(RenderDataResource::ServerBrush { server, client: brush?.clone() }),
@@ -115,7 +126,18 @@ pub fn transform_get_server(
 }
 
 /// The form of a pen that render data draws with (`GetServer`).
+#[cfg(any(test, feature = "testing"))]
+#[doc(hidden)]
+pub fn pen_get_server(pen: Option<&Rc<dyn IPen>>, compositor: Option<&Compositor>) -> Option<RenderDataResource> {
+    pen_get_server_inner(pen, compositor)
+}
+
+#[cfg(not(any(test, feature = "testing")))]
 pub(crate) fn pen_get_server(pen: Option<&Rc<dyn IPen>>, compositor: Option<&Compositor>) -> Option<RenderDataResource> {
+    pen_get_server_inner(pen, compositor)
+}
+
+fn pen_get_server_inner(pen: Option<&Rc<dyn IPen>>, compositor: Option<&Compositor>) -> Option<RenderDataResource> {
     let pen = pen?;
     let Some(compositor) = compositor else {
         return Some(RenderDataResource::Pen(pen.clone()));
@@ -133,7 +155,18 @@ pub(crate) fn pen_get_server(pen: Option<&Rc<dyn IPen>>, compositor: Option<&Com
 
 /// The form of a pen that render data keeps for hit testing on the UI
 /// thread: the pen itself. A mutable pen is not sent to the server.
+#[cfg(any(test, feature = "testing"))]
+#[doc(hidden)]
+pub fn pen_get_client(pen: Option<&Rc<dyn IPen>>, compositor: Option<&Compositor>) -> Option<RenderDataResource> {
+    pen_get_client_inner(pen, compositor)
+}
+
+#[cfg(not(any(test, feature = "testing")))]
 pub(crate) fn pen_get_client(pen: Option<&Rc<dyn IPen>>, compositor: Option<&Compositor>) -> Option<RenderDataResource> {
+    pen_get_client_inner(pen, compositor)
+}
+
+fn pen_get_client_inner(pen: Option<&Rc<dyn IPen>>, compositor: Option<&Compositor>) -> Option<RenderDataResource> {
     let pen = pen?;
     if compositor.is_none() || is_immutable_pen(&**pen) {
         Some(RenderDataResource::Pen(pen.clone()))

@@ -1,4 +1,5 @@
 use crate::animation::easings::Easing;
+use crate::animation::transition_row::{TransitionRow, TransitionTime};
 use crate::animation::{Animatable, IClock, SignedDuration};
 use crate::reactive::IDisposable;
 use crate::{
@@ -24,6 +25,9 @@ ferro_class! {
         /// Applies the transition to `control`: animates the transition's
         /// property from `old_value` to `new_value`.
         fn apply(this, control: &Animatable, clock: Rc<dyn IClock>, old_value: &BoxedValue, new_value: &BoxedValue) -> Rc<dyn IDisposable>;
+        /// The transition as a row of the table of its clock, for one object: `None` for one that has to be applied.
+        #[doc(hidden)]
+        fn new_row(this) -> Option<Rc<TransitionRow>>;
         /// The type of the values the transition animates, which the value
         /// type of its property has to match.
         fn value_type(this) -> (TypeId, &'static str);
@@ -65,6 +69,10 @@ impl TransitionBaseImpl for TransitionBase {
         _new_value: &BoxedValue,
     ) -> Rc<dyn IDisposable> {
         panic!("TransitionBase is abstract: 'apply' must be implemented by the deriving class")
+    }
+
+    fn new_row(_this: &Self) -> Option<Rc<TransitionRow>> {
+        None
     }
 
     fn value_type(_this: &Self) -> (TypeId, &'static str) {
@@ -168,6 +176,11 @@ impl TransitionBase {
 
     pub fn set_property(&self, value: Option<&'static FerroProperty>) {
         self.set_and_raise_cell(Self::property_property(), &self.prop, value);
+    }
+
+    /// What a run that starts now takes.
+    pub(crate) fn time(&self) -> TransitionTime {
+        TransitionTime { delay: self.delay(), duration: self.duration(), easing: self.easing() }
     }
 
     /// A description of the transition for diagnostics.

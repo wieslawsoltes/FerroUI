@@ -171,6 +171,7 @@ percent-encoding = "2"
 serde_json = { workspace = true, optional = true }
 
 [dev-dependencies]
+ferroui-platform-core = { workspace = true, features = ["testing"] }
 ferroui-rendering-contracts = { workspace = true, features = ["testing"] }
 ferroui-windowing-contracts = { workspace = true, features = ["testing"] }
 ferroui-compositor = { workspace = true, features = ["testing", "frame-capture"] }

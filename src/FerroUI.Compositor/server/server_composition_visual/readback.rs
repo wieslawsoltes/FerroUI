@@ -279,7 +279,7 @@ impl ServerCompositionVisual {
         ReadbackData {
             matrix: self.own_transform.get().unwrap_or(Matrix::IDENTITY),
             revision,
-            target_id: self.root().map_or(-1, |root| root.id()),
+            target_id: self.with_root(|root| root.id()).unwrap_or(-1),
             transformed_subtree_bounds: self.transformed_sub_tree_bounds.get(),
             subtree_bounds: self.sub_tree_bounds.get(),
             visible: self.visible(),

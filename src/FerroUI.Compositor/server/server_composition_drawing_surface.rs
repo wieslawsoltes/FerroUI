@@ -65,8 +65,7 @@ fn acquire_frame(
         return Ok(bitmap);
     }
     let bitmap = image.image().acquire_shared_bitmap(frame)?;
-    let item = bitmap.clone();
-    let counted = RefCountable::create(bitmap, move || item.dispose());
+    let counted = RefCountable::create_with(bitmap, |item| item.dispose());
     let weak = counted.downgrade();
     ACQUIRED_FRAMES.with(|frames| {
         frames.borrow_mut().push(AcquiredFrame { identity, device_generation, context, bitmap: weak });
@@ -131,8 +130,7 @@ impl ServerCompositionDrawingSurface {
     }
 
     fn update(&self, new_image: std::sync::Arc<crate::platform::SharedBitmapImpl>, context: Rc<dyn IPlatformRenderInterfaceContext>) {
-        let item = new_image.clone();
-        self.set_bitmap(RefCountable::create(new_image, move || item.dispose()), Some(context));
+        self.set_bitmap(RefCountable::create_with(new_image, |item| item.dispose()), Some(context));
     }
 
     pub(crate) fn set_bitmap(

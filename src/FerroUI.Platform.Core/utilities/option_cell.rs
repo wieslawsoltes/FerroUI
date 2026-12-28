@@ -1,5 +1,25 @@
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell};
 use std::fmt;
+use std::mem::ManuallyDrop;
+use std::ops::{Deref, DerefMut};
+use std::rc::{Rc, Weak};
+use std::sync::Arc;
+
+/// A handle to something counted: a clone of it raises a count of what it points to.
+///
+/// The list below is the whole of it. A type a program names is never in it, so what
+/// [`OptionCell::get`] does for a clone that reads its own cell holds for every such type.
+///
+/// # Safety
+/// The clone runs no code but that, so it reaches no [`OptionCell`].
+pub unsafe trait CountedHandle: Clone {}
+
+// SAFETY: the clone of each is the one of the standard library, which raises a count.
+unsafe impl<T: ?Sized> CountedHandle for Rc<T> {}
+// SAFETY: as above.
+unsafe impl<T: ?Sized> CountedHandle for Weak<T> {}
+// SAFETY: as above.
+unsafe impl<T: ?Sized> CountedHandle for Arc<T> {}
 
 /// A weak handle stored in an [`OptionCell`] that can be upgraded in place
 /// without taking the handle out of the cell.
@@ -47,14 +67,30 @@ impl<T: ?Sized> WeakOptionCellValue for std::sync::Weak<T> {
 /// what the old value does when it is dropped can read the cell and sees the
 /// new value.
 pub struct OptionCell<T> {
-    value: Cell<Option<T>>,
+    /// Dropped by the cell, where it holds one: most of these fields hold nothing when their
+    /// object goes, and are not worth a call each.
+    value: ManuallyDrop<Cell<Option<T>>>,
+}
+
+impl<T> Drop for OptionCell<T> {
+    #[inline(always)]
+    fn drop(&mut self) {
+        if std::mem::needs_drop::<T>() && self.is_some() {
+            Self::let_go(self.value.take());
+        }
+    }
 }
 
 impl<T> OptionCell<T> {
+    #[inline(never)]
+    fn let_go(value: Option<T>) {
+        drop(value);
+    }
+
     /// A cell that holds nothing.
     #[inline]
     pub const fn new() -> Self {
-        Self { value: Cell::new(None) }
+        Self { value: ManuallyDrop::new(Cell::new(None)) }
     }
 
     /// Replaces the value. The old value is dropped after the cell holds the
@@ -117,10 +153,33 @@ impl<T: WeakOptionCellValue> OptionCell<T> {
     }
 }
 
+impl<T> OptionCell<T> {
+    /// What [`get`](Self::get) gives, of a handle: it is cloned where it is, not taken out and
+    /// put back. This is the read for a cell every element is asked for in a layout pass.
+    #[inline]
+    pub fn handle(&self) -> Option<T>
+    where
+        T: CountedHandle,
+    {
+        // SAFETY: the clone of a counted handle reaches no cell, so nothing writes this one while
+        // the handle is read.
+        unsafe { self.peek() }.cloned()
+    }
+}
+
+#[cfg(any(test, feature = "testing"))]
+crate::ferro_thread_local! {
+    /// How often a read took the value out of its cell and put it back.
+    #[doc(hidden)]
+    pub static READ_BY_TAKING: Cell<u32> = const { Cell::new(0) };
+}
+
 impl<T: Clone> OptionCell<T> {
     /// A clone of the value.
     #[inline]
     pub fn get(&self) -> Option<T> {
+        #[cfg(any(test, feature = "testing"))]
+        READ_BY_TAKING.with(|reads| reads.set(reads.get() + 1));
         let value = self.value.take();
         let result = value.clone();
         self.value.set(value);
@@ -138,6 +197,62 @@ impl<T> Default for OptionCell<T> {
 impl<T: Clone + fmt::Debug> fmt::Debug for OptionCell<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.get().fmt(f)
+    }
+}
+
+/// What few objects of a type have, in memory of its own that is made when it is asked for: a
+/// `OnceCell<Box<T>>`, and used as one.
+///
+/// An element has about ten of them, all empty in most elements. That one is empty is seen where
+/// its object goes, without a call: the compiler makes a function of what a `OnceCell` of a box
+/// does when it goes, and calls it for each.
+///
+/// Public for the controls of the framework; not part of the documented API.
+#[doc(hidden)]
+pub struct RareCell<T>(ManuallyDrop<OnceCell<Box<T>>>);
+
+impl<T> RareCell<T> {
+    /// A cell that holds nothing.
+    #[inline]
+    pub const fn new() -> Self {
+        Self(ManuallyDrop::new(OnceCell::new()))
+    }
+
+    #[inline(never)]
+    fn let_go(value: Option<Box<T>>) {
+        drop(value);
+    }
+}
+
+impl<T> Default for RareCell<T> {
+    #[inline]
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T> Deref for RareCell<T> {
+    type Target = OnceCell<Box<T>>;
+
+    #[inline(always)]
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl<T> DerefMut for RareCell<T> {
+    #[inline(always)]
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl<T> Drop for RareCell<T> {
+    #[inline(always)]
+    fn drop(&mut self) {
+        if self.0.get().is_some() {
+            Self::let_go(self.0.take());
+        }
     }
 }
 

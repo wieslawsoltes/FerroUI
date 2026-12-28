@@ -96,6 +96,8 @@ pub struct RichTextBlock {
     /// Set by an editable presenter derived from this view: its editor owns the
     /// context requests and the context-menu event.
     delegates_context_requests: Cell<bool>,
+    /// Whether an element of the document has lost its styles, which the next measure applies again.
+    styles_left: Cell<bool>,
 }
 
 ferro_class! {
@@ -343,6 +345,9 @@ impl RichTextBlockImpl for RichTextBlock {
 
 impl LayoutableImpl for RichTextBlock {
     fn measure_override(this: &Self, available_size: Size) -> Size {
+        if this.styles_left.replace(false) {
+            TextElement::apply_styles_below(this);
+        }
         let inner = this.text_layout_constraint(available_size);
         if this.constraint.replace(inner) != inner {
             this.clear_page_layout();
@@ -1011,6 +1016,7 @@ impl RichTextBlock {
             context_menu_request_generation: Cell::new(0),
             context_menu_key_request: RefCell::new(None),
             delegates_context_requests: Cell::new(false),
+            styles_left: Cell::new(false),
             hovered_link: RefCell::new(None),
             pressed_link: RefCell::new(None),
             focused_link: RefCell::new(None),
@@ -2072,6 +2078,12 @@ impl IInlineHost for RichBlockInlineHost {
     fn invalidate(&self) {
         if let Some(this) = self.0.upgrade() {
             this.invalidate_changed_paragraphs();
+        }
+    }
+    fn invalidate_styles(&self) {
+        if let Some(this) = self.0.upgrade() {
+            this.styles_left.set(true);
+            this.invalidate_measure();
         }
     }
     fn invalidate_render(&self) {

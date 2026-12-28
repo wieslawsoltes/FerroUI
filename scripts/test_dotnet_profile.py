@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dotnet_profile as profile  # noqa: E402
@@ -140,11 +141,50 @@ Total functions: 3
         self.assertEqual(found, {"_ZN12ferroui_base5store3set17h0E": True, "_ZN52_$LT$ferroui_base..Rect$u20$as$u20$core..Clone$GT$5clone17h0E": False, "ferro_run": True})
         self.assertEqual(sorted(profile.crates(found)), [("exported", 1, 1), ("ferroui_base", 2, 1)])
 
+    def test_the_crate_of_the_newer_form_of_names(self):
+        for name, crate in {
+            "__RINvMNtCs3Ko5ThVvzxw_16ferroui_avalonia15managed_cultureNtB3_6Values5namesKj7_EB5_": "ferroui_avalonia",
+            "_RNvMs3_NtNtCsgj6ErPgASEd_12ferroui_base14property_store15effective_valueNtB5_14EffectiveValue3set": "ferroui_base",
+            "_ferro_run": "exported",
+        }.items():
+            self.assertEqual(profile.crate_of(name), crate)
+
+    def test_what_is_rare_is_asked_of_every_part_of_a_function(self):
+        head = "# IR level Instrumentation Flag\n:ir\n"
+        started, loops, never = ("once\n# Func Hash:\n1\n# Num Counters:\n2\n# Counter Values:\n1\n9\n# Num Value Kinds:\n1\n# ValueKind = IPVK_IndirectCallTarget:\n0\n"
+                                 "# NumValueSites:\n1\n1\nother:9\n", "loops\n# Func Hash:\n2\n# Num Counters:\n2\n# Counter Values:\n1\n10\n", "never\n# Func Hash:\n3\n# Num Counters:\n1\n# Counter Values:\n0\n")
+        self.assertEqual(profile.without_rare(head + "\n".join((started, loops, never)), 10),
+                         head + "\n".join(("once\n# Func Hash:\n1\n# Num Counters:\n2\n# Counter Values:\n0\n0\n", loops, never)))
+        self.assertEqual(profile.without_rare(head + started, 9), head + started)
+
     def test_a_recording_rustc_does_not_read_is_an_error(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / profile.RECORDING).write_bytes(b"\xfflprofi\x81" + bytes([99, 0, 0, 0, 0, 0, 0, 1]) + bytes(64))
             with self.assertRaisesRegex(SystemExit, "does not read"):
                 profile.use(Path(folder))
+
+    @unittest.skipIf(os.name == "nt", "the program that takes the place of dotnet is a script of the shell")
+    def test_a_recording_is_made_of_all_the_programs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = Path(folder).resolve()
+            (folder / "runs").mkdir()
+            dotnet = folder / "dotnet"
+            dotnet.write_text(f'#!/bin/sh\nif [ "$1" = build ]; then shift 6; else echo "$FERROUI_AVALONIA_LIBRARY $(basename "$1" .dll) $2" >> {folder}/called; [ -z "$COUNTS" ] || touch "$LLVM_PROFILE_FILE"; fi\n', encoding="utf-8")
+            dotnet.chmod(0o755)
+            projects = folder / "bindings" / "dotnet" / "benchmarks"
+            for project, _ in profile.PROGRAMS:
+                self.assertTrue((Path(profile.__file__).parent.parent / "bindings" / "dotnet" / "benchmarks" / project).is_dir(), project)
+                (projects / project / "bin" / "Release" / "net11.0").mkdir(parents=True, exist_ok=True)
+                (projects / project / "bin" / "Release" / "net11.0" / f"{Path(project).name}.dll").touch()
+            path = {"PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"}
+            with mock.patch.object(profile, "__file__", str(folder / "scripts" / "dotnet_profile.py")), mock.patch.dict(os.environ, path):
+                with self.assertRaisesRegex(SystemExit, "does not count"):
+                    profile.run(folder, folder / "one.dylib")
+                (folder / "called").unlink()
+                with mock.patch.dict(os.environ, {"COUNTS": "1"}):
+                    profile.run(folder, folder / "one.dylib")
+            self.assertEqual((folder / "called").read_text(encoding="utf-8").splitlines(),
+                             [f"{folder}/one.dylib {Path(project).name} {arguments[0] if arguments else ''}" for project, arguments in profile.PROGRAMS])
 
     def test_a_folder_without_runs_is_an_error(self):
         with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(SystemExit, "no run wrote"):
@@ -187,6 +227,22 @@ class Library(unittest.TestCase):
 
     def test_a_function_that_is_called_once_and_loops_stays_fast(self):
         self.assertEqual({"run_1", "run_7"} & self.small, set())
+
+    def test_what_ran_a_few_times_is_made_small_when_that_is_said(self):
+        copy = self.folder / "rare"
+        (copy / "runs").mkdir(parents=True)
+        for run in (self.folder / "runs").iterdir():
+            (copy / "runs" / run.name).write_bytes(run.read_bytes())
+        for source in ("base.rs", "lib.rs"):
+            (copy / source).write_text((self.folder / source).read_text(encoding="utf-8"), encoding="utf-8")
+        # `run_1` and `run_7` go round 20,000 times each.
+        ran = {name for name, once in profile.recorded(self.folder).items() if once}
+        profile.merge(copy, 1_000)
+        self.assertLess({name for name, once in profile.recorded(copy).items() if once}, ran)
+        built(copy, "uses", profile.use(copy), "fourth")
+        self.assertEqual({"run_1", "run_7"} & small(copy / "uses" / f"{profile.LINKED}.ll"), set())
+        profile.merge(copy, 10_000_000)
+        self.assertFalse(any(profile.recorded(copy).values()))
 
     def test_no_piece_of_a_function_that_ran_is_taken_out(self):
         if sys.platform != "darwin":

@@ -3,10 +3,11 @@ use super::{EventRoute, IRoutedEventArgs, RouteHandler, RoutedEvent, RoutingStra
 use crate::metadata::MarkupDelegate;
 use crate::BoxedValue;
 use crate::layout::{Layoutable, LayoutableImpl};
+use crate::utilities::RareCell;
 use crate::{
     ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, StyledElementImpl, VisualImpl,
 };
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// Identifies a handler added with [`Interactive::add_handler`], for
@@ -45,7 +46,7 @@ pub struct Interactive {
     base: Layoutable,
     /// The handlers of the routed events of the instance, made with the first one. Not upstream
     /// (section 9.107): most elements have none, and the list in the element was 32 bytes.
-    event_handlers: OnceCell<Box<RefCell<Vec<EventSubscriptions>>>>,
+    event_handlers: RareCell<RefCell<Vec<EventSubscriptions>>>,
 }
 
 impl Interactive {
@@ -80,7 +81,7 @@ impl Interactive {
     // element construction ran with before #567 added handler methods to this file, which made
     // the compiler inline this into its callers instead (+2.3 % instructions mounting list
     // controls in the gate).
-    crate::ferro_construct!(#[inline(never)] Interactive { base: Layoutable::construct(), event_handlers: OnceCell::new() });
+    crate::ferro_construct!(#[inline(never)] Interactive { base: Layoutable::construct(), event_handlers: RareCell::new() });
 
     pub fn new() -> Ref<Self> {
         instantiate!(Self::construct())
@@ -287,8 +288,21 @@ impl Interactive {
             crate::refuse!(Argument, return, "Cannot raise an event whose RoutedEvent is null.");
         };
 
-        let route = self.build_event_route(&routed_event);
-        route.raise_event(&self.to_ref(), e);
+        // Of a direct event without a handler here the classes hear, and nobody else: there is no route to build (not from upstream;
+        // desktop-performance.md, section 9.28).
+        if routed_event.routing_strategies() == RoutingStrategies::DIRECT
+            && routed_event.has_raised_subscriptions()
+            && !self.has_handler_for(&routed_event)
+        {
+            return EventRoute::raise_to_classes(&routed_event, self.to_ref(), e);
+        }
+
+        let this = self.to_ref();
+        let mut route = EventRoute::new(&routed_event);
+        if Self::is_heard(routed_event) {
+            self.add_route(&this, routed_event, &mut route);
+        }
+        route.raise_event(&this, e);
     }
 
     /// Invokes a snapshot of this object's handlers without visiting ancestors.
@@ -313,10 +327,7 @@ impl Interactive {
             .expect("Cannot raise an event whose RoutedEvent is null.");
         let source = self.to_ref();
         let mut route = EventRoute::new(&routed_event);
-        if routed_event.has_raised_subscriptions() {
-            route.add_class_handler(&source);
-        }
-        self.add_to_event_route(&source, routed_event, &mut route);
+        self.add_to_event_route(&source, routed_event, routed_event.has_raised_subscriptions(), &mut route);
         route.raise_event_local(&source, e);
     }
 
@@ -328,41 +339,41 @@ impl Interactive {
     }
 
     fn build_erased_route(&self, e: RoutedEvent) -> EventRoute {
-        let mut result = EventRoute::new(&e);
-        let has_class_handlers = e.has_raised_subscriptions();
+        let mut route = EventRoute::new(&e);
+        if Self::is_heard(e) {
+            self.add_route(&self.to_ref(), e, &mut route);
+        }
+        route
+    }
 
-        // Nothing listens to the event anywhere on the thread: the route is
-        // empty whatever the ancestors are, so they are not walked (not
-        // from upstream; desktop-performance.md, section 9.28). A panel that
-        // raises an event from every arrange pays nothing for it then.
-        if !has_class_handlers && !e.has_instance_handlers() {
+    /// Whether anything listens to the event on the thread. Where nothing does its route is
+    /// empty whatever the ancestors are, so they are not walked (not
+    /// from upstream; desktop-performance.md, section 9.28). A panel that
+    /// raises an event from every arrange pays nothing for it then.
+    #[inline]
+    fn is_heard(e: RoutedEvent) -> bool {
+        let is_heard = e.has_raised_subscriptions() || e.has_instance_handlers();
+        if !is_heard {
             crate::perf_count!(RoutedEventRoutesSkipped);
-            return result;
         }
+        is_heard
+    }
 
-        let strategies = e.routing_strategies();
-        let this = self.to_ref();
-
-        if strategies.contains(RoutingStrategies::BUBBLE) || strategies.contains(RoutingStrategies::TUNNEL) {
-            let mut element = Some(this);
-
-            while let Some(current) = element {
-                if has_class_handlers {
-                    result.add_class_handler(&current);
+    /// Adds this object, which `this` is a handle to, and what is above it to the route of an event somebody listens to.
+    fn add_route(&self, this: &Ref<Interactive>, e: RoutedEvent, route: &mut EventRoute) {
+        let has_class_handlers = e.has_raised_subscriptions();
+        self.add_to_event_route(this, e, has_class_handlers, route);
+        if e.routing_strategies().intersects(RoutingStrategies::BUBBLE | RoutingStrategies::TUNNEL) {
+            let mut above = self.interactive_parent();
+            while let Some(element) = above {
+                let has_handlers = element.add_own_handlers(&element, e, route);
+                above = element.interactive_parent();
+                // The marker takes the handle of this walk.
+                if has_class_handlers && !has_handlers {
+                    route.add_marker(element);
                 }
-
-                current.add_to_event_route(&current, e, &mut result);
-                element = current.interactive_parent();
             }
-        } else {
-            if has_class_handlers {
-                result.add_class_handler(&this);
-            }
-
-            self.add_to_event_route(&this, e, &mut result);
         }
-
-        result
     }
 
     fn add_event_subscription(&self, routed_event: RoutedEvent, subscription: EventSubscription) {
@@ -387,18 +398,30 @@ impl Interactive {
             })
     }
 
-    fn add_to_event_route(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) {
-        // The route takes its own references to the handlers, so handlers
-        // may add or remove handlers while the event is being raised; no
-        // user code runs while the list is borrowed here.
-        let Some(event_handlers) = self.event_handlers.get() else { return };
-        let event_handlers = event_handlers.borrow();
-
-        if let Some(entry) = event_handlers.iter().find(|entry| entry.routed_event == routed_event) {
-            for sub in &entry.subscriptions {
-                route.add_stored(this, sub.handler.clone(), sub.routes, sub.handled_events_too);
-            }
+    /// The handlers of this object, or a marker for the class handlers where it has none: they run before the first handler of an object, and need no
+    /// place of their own then.
+    #[inline]
+    fn add_to_event_route(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, has_class_handlers: bool, route: &mut EventRoute) {
+        if !self.add_own_handlers(this, routed_event, route) && has_class_handlers {
+            route.add_class_handler(this);
         }
+    }
+
+    /// Adds the handlers of this object, and says whether it has any. Most objects never had one.
+    #[inline]
+    fn add_own_handlers(&self, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) -> bool {
+        #[inline(never)]
+        fn add(event_handlers: &RefCell<Vec<EventSubscriptions>>, this: &Ref<Interactive>, routed_event: RoutedEvent, route: &mut EventRoute) -> bool {
+            // The route takes its own references to the handlers, so handlers
+            // may add or remove handlers while the event is being raised; no
+            // user code runs while the list is borrowed here.
+            let event_handlers = event_handlers.borrow();
+            let entry = event_handlers.iter().find(|entry| entry.routed_event == routed_event);
+            let Some(entry) = entry.filter(|entry| !entry.subscriptions.is_empty()) else { return false };
+            route.add_handlers_of(this, entry.subscriptions.iter().map(|sub| (&sub.handler, sub.routes, sub.handled_events_too)));
+            true
+        }
+        self.event_handlers.get().is_some_and(|event_handlers| add(event_handlers, this, routed_event, route))
     }
 }
 

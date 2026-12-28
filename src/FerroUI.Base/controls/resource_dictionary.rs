@@ -9,9 +9,21 @@ use crate::metadata::IServiceProvider;
 use crate::reactive::IDisposable;
 use crate::styling::ThemeVariant;
 use crate::{ferro_class, instantiate, BoxedValue, FerroObject, FerroObjectImpl, ObjectType, Ref, Upcast};
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
+
+/// A resource that is being built, on the stack of its build, with the one around it: the list of them needs no block.
+struct BeingBuilt {
+    dictionary: *const ResourceDictionary,
+    key: *const ResourceKey,
+    around: *const BeingBuilt,
+}
+
+crate::ferro_thread_local! {
+    /// The innermost resource that is being built, of all dictionaries.
+    static BEING_BUILT: Cell<*const BeingBuilt> = const { Cell::new(std::ptr::null()) };
+}
 
 #[derive(Clone)]
 enum ResourceItem {
@@ -141,7 +153,6 @@ impl<F: Fn(Option<&Rc<dyn IServiceProvider>>) -> Option<BoxedValue>> IDeferredCo
 #[repr(C)]
 pub struct ResourceDictionary {
     base: ResourceProvider,
-    last_deferred_item_key: RefCell<Option<ResourceKey>>,
     inner: RefCell<HashMap<ResourceKey, ResourceItem, ResourceKeyBuildHasher>>,
     merged_dictionaries: OnceCell<FerroList<Rc<dyn IResourceProvider>>>,
     theme_dictionaries: OnceCell<FerroDictionary<ThemeVariant, Rc<dyn IThemeVariantProvider>>>,
@@ -274,7 +285,6 @@ impl ResourceDictionary {
     fn construct_from(base: ResourceProvider) -> Self {
         Self {
             base,
-            last_deferred_item_key: RefCell::new(None),
             inner: RefCell::new(HashMap::default()),
             merged_dictionaries: OnceCell::new(),
             theme_dictionaries: OnceCell::new(),
@@ -686,35 +696,13 @@ impl ResourceDictionary {
         };
         let shared = !matches!(&item, ResourceItem::NotSharedDeferred(_));
 
-        // Avoid simple reentrancy, which could commonly occur on redefining
-        // the resource.
-        if self.last_deferred_item_key.borrow().as_ref() == Some(key) {
-            // The next question finds what is built now.
-            super::shared_lookups::is_made_anew();
-            return None;
-        }
-
-        struct Reset<'a>(&'a RefCell<Option<ResourceKey>>);
-        impl Drop for Reset<'_> {
-            fn drop(&mut self) {
-                *self.0.borrow_mut() = None;
-            }
-        }
-
-        *self.last_deferred_item_key.borrow_mut() = Some(key.clone());
-        let _reset = Reset(&self.last_deferred_item_key);
         // A build that failed reported its error itself (to the error scope of a load, #567):
         // the resource is then not found here, and stays deferred.
-        // Retain the source through replacement and through the Reset guard.
+        // Retain the source through replacement.
         // Its destructor may reenter the dictionary; it must not run while the
         // map is mutably borrowed by insert.
-        let built = match &item {
-            ResourceItem::Deferred(deferred) | ResourceItem::NotSharedDeferred(deferred) => deferred.try_build(None),
-            ResourceItem::IndexedDeferred(group, index) => group.0.try_build(*index, None),
-            ResourceItem::Value(_) => unreachable!(),
-        };
-        let Ok(value) = built else {
-            // The next question builds again.
+        let Some(value) = self.build(key, &item) else {
+            // The next question builds again, or finds what is built now.
             super::shared_lookups::is_made_anew();
             return None;
         };
@@ -731,6 +719,40 @@ impl ResourceDictionary {
             }
         }
         Some(value)
+    }
+
+    /// The value of a resource that is not built yet; `None` if its build failed, or if it is what asks for it.
+    ///
+    /// A resource is not there while it is built: one that is defined again from the one above it finds that one.
+    /// Deviation (DEVIATIONS.md, Styling): upstream remembers only the last key of the dictionary, so resources that name
+    /// each other build each other without end.
+    fn build(&self, key: &ResourceKey, item: &ResourceItem) -> Option<ResourceValue> {
+        /// Takes the resource away again, also where its build panics.
+        struct Ends(*const BeingBuilt);
+        impl Drop for Ends {
+            fn drop(&mut self) {
+                BEING_BUILT.set(self.0);
+            }
+        }
+
+        let around = BEING_BUILT.get();
+        let mut next = around;
+        // SAFETY: an entry and its key lie on the stack of a build that has not ended, which takes the entry away first.
+        while let Some(one) = unsafe { next.as_ref() } {
+            if std::ptr::eq(one.dictionary, self) && unsafe { &*one.key } == key {
+                return None;
+            }
+            next = one.around;
+        }
+        let own = BeingBuilt { dictionary: self, key, around };
+        let _ends = Ends(around);
+        BEING_BUILT.set(&own);
+        match item {
+            ResourceItem::Deferred(deferred) | ResourceItem::NotSharedDeferred(deferred) => deferred.try_build(None),
+            ResourceItem::IndexedDeferred(group, index) => group.0.try_build(*index, None),
+            ResourceItem::Value(_) => unreachable!(),
+        }
+        .ok()
     }
 
     /// Ensures that the dictionary can hold up to `capacity` resources

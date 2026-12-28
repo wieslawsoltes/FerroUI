@@ -13,6 +13,8 @@ use std::rc::Rc;
 pub struct Style {
     base: StyleBase,
     selector: RefCell<Option<Selector>>,
+    /// The selector is in the source of the style (`StyleSource::selector`), and nobody needed it yet.
+    has_selector_in_source: Cell<bool>,
     /// What the selector says of the type of the elements it matches, once it is
     /// index-enabled.
     bound: Cell<SelectorBound>,
@@ -27,14 +29,14 @@ impl FerroObjectImpl for Style {}
 impl StyleBaseImpl for Style {
     fn set_parent(this: &Self, parent: Option<&Ref<StyleBase>>) {
         if let Some(parent) = parent {
-            let parent_has_selector = parent.downcast_ref::<Style>().is_some_and(|s| s.selector.borrow().is_some());
+            let parent_has_selector = parent.downcast_ref::<Style>().is_some_and(|s| s.own_selector().is_some());
             if parent_has_selector {
-                match &*this.selector.borrow() {
+                match &*this.own_selector() {
                     None => crate::refuse!(State, return, "Child styles must have a selector."),
                     Some(selector) => selector.validate_nesting_selector(false),
                 }
             } else if parent.is::<ControlTheme>() {
-                match &*this.selector.borrow() {
+                match &*this.own_selector() {
                     None => crate::refuse!(State, return, "Child styles must have a selector."),
                     Some(selector) => selector.validate_nesting_selector(true),
                 }
@@ -50,7 +52,7 @@ impl StyleBaseImpl for Style {
 
     /// Returns a string representation of the style.
     fn to_display_string(this: &Self) -> String {
-        match &*this.selector.borrow() {
+        match &*this.own_selector() {
             Some(selector) => selector.to_string_with_owner(Some(this)),
             None => "Style".to_string(),
         }
@@ -63,6 +65,7 @@ impl Style {
         Self {
             base: StyleBase::construct(),
             selector: RefCell::new(None),
+            has_selector_in_source: Cell::new(false),
             bound: Cell::new(SelectorBound::Unknown),
             index_link: Default::default(),
         }
@@ -85,13 +88,41 @@ impl Style {
         Self::with_selector(selector(None))
     }
 
+    /// A style nested in `parent` that has everything from a table.
+    pub(super) fn of_table(source: Rc<dyn super::style_base::StyleSource>, parent: &StyleBase) -> Ref<Self> {
+        let style = Self::new();
+        style.has_selector_in_source.set(true);
+        style.nest_in(parent, source);
+        style
+    }
+
     /// The style's selector.
     pub fn selector(&self) -> Option<Selector> {
-        self.selector.borrow().clone()
+        self.own_selector().clone()
+    }
+
+    #[inline]
+    fn own_selector(&self) -> std::cell::Ref<'_, Option<Selector>> {
+        if self.has_selector_in_source.get() {
+            self.make_selector();
+        }
+        self.selector.borrow()
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn make_selector(&self) {
+        self.has_selector_in_source.set(false);
+        *self.selector.borrow_mut() = self.source().and_then(|source| source.selector());
+        self.enable_selector_index();
     }
 
     pub fn set_selector(&self, value: Option<Selector>) {
         let value = Self::validate_selector(value);
+        if let Some(source) = self.source() {
+            self.has_selector_in_source.set(false);
+            source.selector_changed();
+        }
         let previous = self.bound.take();
         if previous.type_candidate().is_some() {
             self.index_link.candidate_changed(true, false);
@@ -164,7 +195,7 @@ impl Style {
     pub(super) fn may_match(&self, key: &'static crate::TypeInfo) -> bool {
         self.has_children()
             || self.parent().is_some()
-            || self.selector.borrow().as_ref().and_then(Selector::type_candidate).is_none_or(|candidate| candidate.matches(key))
+            || self.own_selector().as_ref().and_then(Selector::type_candidate).is_none_or(|candidate| candidate.matches(key))
     }
 
     /// Creates a style with a selector and setters.
@@ -210,38 +241,44 @@ impl Style {
 
         if self.has_setters_or_animations() {
             crate::perf_count!(StylesEvaluated);
-            let is_host = host.and_then(StyleHostRef::as_element).is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
-            let (match_, can_share) = self.match_for(target, is_host);
+            let is_host = || host.and_then(StyleHostRef::as_element).is_some_and(|h| std::ptr::eq::<StyledElement>(&**h, target));
+            let match_ = self.match_for(target, is_host);
 
             result = match_.result();
 
             if match_.is_match() {
                 crate::perf_count!(StylesMatched);
-                self.load_setters();
-                if !self.has_setters_or_animations() {
-                    return Ok(result);
+                if self.has_source() {
+                    self.load_setters();
+                    if !self.has_setters_or_animations() {
+                        return Ok(result);
+                    }
                 }
-                self.try_attach_instance(target, match_.into_activator(), type_, can_share)?;
+                self.try_attach_instance(target, match_.into_activator(), type_, self.can_share())?;
             }
         }
 
         Ok(result)
     }
 
-    /// How the style matches `target`, with an activator where that can change, and whether an instance of it may be
-    /// given to other elements too. `is_host`: the style is in the styles of the element itself.
-    pub(super) fn match_for(&self, target: &StyledElement, is_host: bool) -> (SelectorMatch, bool) {
+    /// How the style matches `target`, with an activator where that can change. `is_host`: whether the style is in the styles of the
+    /// element itself, asked where the style has no selector.
+    pub(super) fn match_for(&self, target: &StyledElement, is_host: impl FnOnce() -> bool) -> SelectorMatch {
         let parent = self.parent();
         let parent = parent.as_deref();
-        if let Some(selector) = &*self.selector.borrow() {
-            return (selector.match_(target, parent, true), selector.node::<OrSelector>().is_none());
+        if let Some(selector) = &*self.own_selector() {
+            return selector.match_(target, parent, true);
         }
-        let match_ = match parent.and_then(|p| p.downcast_ref::<ContainerQuery>()) {
-            _ if !is_host => SelectorMatch::NEVER_THIS_INSTANCE,
+        match parent.and_then(|p| p.downcast_ref::<ContainerQuery>()) {
+            _ if !is_host() => SelectorMatch::NEVER_THIS_INSTANCE,
             Some(container) => container.match_for(target, false),
             None => SelectorMatch::ALWAYS_THIS_INSTANCE,
-        };
-        (match_, true)
+        }
+    }
+
+    /// Whether an instance of the style may be given to other elements too.
+    fn can_share(&self) -> bool {
+        self.own_selector().as_ref().is_none_or(|selector| selector.node::<OrSelector>().is_none())
     }
 
     fn validate_selector(selector: Option<Selector>) -> Option<Selector> {

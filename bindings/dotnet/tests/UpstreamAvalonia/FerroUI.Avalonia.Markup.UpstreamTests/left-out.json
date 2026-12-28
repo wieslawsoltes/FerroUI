@@ -1,0 +1,51 @@
+{
+  "../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_DataValidation.cs": [
+    "BindingTests_DataValidation.DirectPropertyTests",
+    "BindingTests_DataValidation.StyledPropertyTests",
+    "BindingTests_DataValidation.StyledPropertyTests.CreateTarget()",
+    "BindingTests_DataValidation.ValidatedDirectPropertyClass",
+    "BindingTests_DataValidation.ValidatedStyledPropertyClass"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Markup.UnitTests/Data/BindingTests_RelativeSource.cs": [
+    "using Avalonia.Markup.Parsers"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/CompiledBindingExtensionTests.cs": [
+    "CompiledBindingExtensionTests.ResolvesStreamObservableBindingCorrectly()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/MarkupExtensions/DynamicResourceExtensionTests.cs": [
+    "DynamicResourceExtensionTests.Control_Property_Is_Updated_When_Parent_Is_Changed()",
+    "DynamicResourceExtensionTests.DynamicResource_Can_Be_Assigned_To_Attached_Property()",
+    "DynamicResourceExtensionTests.DynamicResource_Can_Be_Assigned_To_ItemTemplate_Property()",
+    "DynamicResourceExtensionTests.DynamicResource_Can_Be_Assigned_To_Property()",
+    "DynamicResourceExtensionTests.DynamicResource_Can_Be_Assigned_To_Resource_Property()",
+    "DynamicResourceExtensionTests.DynamicResource_From_MergedDictionary_Can_Be_Assigned_To_Property()",
+    "DynamicResourceExtensionTests.DynamicResource_From_MergedDictionary_In_Style_Can_Be_Assigned_To_Property()",
+    "DynamicResourceExtensionTests.DynamicResource_From_Style_Can_Be_Assigned_To_Property()",
+    "DynamicResourceExtensionTests.DynamicResource_Tracks_Added_MergedResource()",
+    "DynamicResourceExtensionTests.DynamicResource_Tracks_Added_MergedResource_Dictionary()",
+    "DynamicResourceExtensionTests.DynamicResource_Tracks_Added_Nested_Style_Resource()",
+    "DynamicResourceExtensionTests.DynamicResource_Tracks_Added_Resource()",
+    "DynamicResourceExtensionTests.DynamicResource_Tracks_Added_Style_MergedResource_Dictionary()",
+    "DynamicResourceExtensionTests.DynamicResource_Tracks_Added_Style_Resource()",
+    "DynamicResourceExtensionTests.MergedDictionary_Resource_With_DynamicResource_Is_Updated_When_Added_To_Parent()",
+    "DynamicResourceExtensionTests.Resource_With_DynamicResource_Is_Updated_When_Added_To_Parent()",
+    "DynamicResourceExtensionTests.Style_Resource_With_DynamicResource_Is_Updated_When_Added_To_Parent()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ResourceDictionaryTests.cs": [
+    "ResourceDictionaryTests.Closest_Resource_Should_Be_Referenced()",
+    "ResourceDictionaryTests.Item_Added_To_ResourceDictionary_Is_UnDeferred_On_Read()",
+    "ResourceDictionaryTests.Item_Can_Be_StaticReferenced_As_Deferred()",
+    "ResourceDictionaryTests.Item_Is_Added_To_ResourceDictionary_As_Deferred()",
+    "ResourceDictionaryTests.Item_Is_Added_To_Style_Resources_As_Deferred()",
+    "ResourceDictionaryTests.Item_Is_Added_To_Styles_Resources_As_Deferred()",
+    "ResourceDictionaryTests.Item_Is_Added_To_Window_MergedDictionaries_As_Deferred()",
+    "ResourceDictionaryTests.Item_Is_Added_To_Window_Resources_As_Deferred()",
+    "ResourceDictionaryTests.Item_StaticReferenced_Is_UnDeferred_On_Read()",
+    "ResourceDictionaryTests.Named_Item_Is_Added_To_Resources_Should_Not_Be_Deferred()",
+    "ResourceDictionaryTests.Value_Type_With_Ctor_Converter_Should_Not_Be_Deferred()",
+    "ResourceDictionaryTests.Value_Type_With_Parse_Converter_Should_Not_Be_Deferred()"
+  ],
+  "../../../../../third_party/Avalonia/tests/Avalonia.Markup.Xaml.UnitTests/Xaml/ThemeDictionariesTests.cs": [
+    "ThemeDictionariesTests.DynamicResource_Updated_When_Control_Theme_Changed_No_Xaml()"
+  ]
+}

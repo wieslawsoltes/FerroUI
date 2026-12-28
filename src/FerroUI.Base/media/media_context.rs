@@ -126,6 +126,18 @@ impl MediaContext {
         Duration::from_millis((self.dispatcher.platform_impl().now() - self.time_origin).max(0) as u64)
     }
 
+    /// Goes on with the animations after a frame that was played by hand (the headless platform).
+    ///
+    /// A pass whose animations changed nothing sends nothing to be drawn, and the next one waits for a timer, which
+    /// only a running loop of the dispatcher hears. A frame played by hand is what the timer waited for.
+    #[doc(hidden)]
+    pub fn frame_was_played(&self) {
+        if self.animations_timer.is_enabled() {
+            self.animations_timer.stop();
+            self.schedule_render(false);
+        }
+    }
+
     /// Whether a render pass has been requested and not yet run.
     pub fn is_render_scheduled(&self) -> bool {
         self.next_render_op.borrow().is_some()

@@ -47,7 +47,18 @@ impl CompositionRenderData {
 
     /// Whether this render data holds `stream` with `resources`: the same operations on the same
     /// resources, by identity (an addition, desktop-performance.md section 9.14).
+    #[cfg(any(test, feature = "testing"))]
+    #[doc(hidden)]
+    pub fn has_recording(&self, stream: &RenderDataStream, resources: &[RecordedResource]) -> bool {
+        self.has_recording_inner(stream, resources)
+    }
+
+    #[cfg(not(any(test, feature = "testing")))]
     pub(crate) fn has_recording(&self, stream: &RenderDataStream, resources: &[RecordedResource]) -> bool {
+        self.has_recording_inner(stream, resources)
+    }
+
+    fn has_recording_inner(&self, stream: &RenderDataStream, resources: &[RecordedResource]) -> bool {
         let mine = self.resources.borrow();
         mine.len() == resources.len()
             && mine.iter().zip(resources).all(|(a, b)| a.identity() == b.identity())

@@ -13,6 +13,7 @@ mod animator_key_frame;
 mod animator_transition_observable;
 mod clock;
 mod clock_base;
+mod clock_rows;
 mod composite_page_transition;
 mod cross_fade;
 mod cue;
@@ -42,6 +43,7 @@ mod transition;
 mod transition_base;
 mod transition_instance;
 mod transition_observable_base;
+mod transition_row;
 mod transitions;
 mod transitions_collection;
 
@@ -89,9 +91,14 @@ pub use ferroui_platform_core::animation::PlaybackDirection;
 pub use ferroui_compositor::easings::Spring;
 pub use ferroui_platform_core::utilities::{NegativeDurationError, SignedDuration};
 pub use transition::{apply_transition, Transition};
+#[doc(hidden)]
+pub use transition::transition_row;
+pub(crate) use transition::observe_steps;
 pub use transition_base::{TransitionBase, TransitionBaseImpl, TransitionBaseImplExt, TransitionBaseVTable};
 pub use transition_instance::TransitionInstance;
 pub use transition_observable_base::TransitionObservableBase;
+#[doc(hidden)]
+pub use transition_row::{StepsOf, TransitionRow, TransitionSteps, TransitionTime};
 pub use transitions_collection::Transitions;
 pub use transitions::*;
 

@@ -2,7 +2,7 @@
 //! function goes through: a framework error becomes a status, and a panic never unwinds into the
 //! caller.
 
-use crate::{FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_OK, FERRO_PANIC};
+use crate::{FerroStatus, FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED, FERRO_OK, FERRO_PANIC};
 use ferroui_base::refusal::{self, RefusalKind};
 use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
@@ -188,6 +188,18 @@ fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
     }
 }
 
+/// Records a caught panic as [`FERRO_PANIC`].
+#[cold]
+pub(crate) fn record_panic(payload: &(dyn std::any::Any + Send)) {
+    record(FERRO_PANIC, &panic_message(payload));
+}
+
+/// Records any refusal recorded since `before`.
+#[cold]
+pub(crate) fn record_refusal_since(before: u64) {
+    let _ = record_refusal(before);
+}
+
 /// Records what the framework refused since the counter was at `before`, the first of it, and returns its status; `None` where it was refused on
 /// another thread.
 #[cold]
@@ -197,6 +209,7 @@ fn record_refusal(before: u64) -> Option<FerroStatus> {
         RefusalKind::State => FERRO_INVALID_STATE,
         RefusalKind::Argument | RefusalKind::Range => FERRO_INVALID_ARGUMENT,
         RefusalKind::NotSupported => FERRO_NOT_SUPPORTED,
+        RefusalKind::Failure => FERRO_ERROR,
     };
     record(code, &refusal.text);
     let _ = LAST_IS_RANGE.try_with(|last| last.set(refusal.kind == RefusalKind::Range));

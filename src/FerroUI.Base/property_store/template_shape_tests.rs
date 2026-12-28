@@ -143,3 +143,26 @@ fn what_a_template_gives_stays_when_the_last_local_value_goes() {
         }
     }
 }
+
+/// Borrowing a concrete `T` from an `Rc<dyn AnyValue>` matches standard `as_any().downcast_ref::<T>()` across alignments.
+#[test]
+fn rc_concrete_ref_matches_downcast_across_alignments() {
+    #[repr(align(32))]
+    #[derive(Clone, Copy, PartialEq, Debug)]
+    struct Align32(u64, u64, u64, u64);
+
+    let f: crate::BoxedValue = Rc::new(42.5_f64);
+    let t: crate::BoxedValue = Rc::new(crate::Thickness::new(1.0, 2.0, 3.0, 4.0));
+    let a: crate::BoxedValue = Rc::new(Align32(1, 2, 3, 4));
+    unsafe {
+        let rf = super::super::value_store::rc_concrete_ref::<f64, dyn crate::AnyValue>(&f);
+        assert!(std::ptr::eq(rf, (*f).as_any().downcast_ref::<f64>().unwrap()));
+        assert_eq!(*rf, 42.5);
+        let rt = super::super::value_store::rc_concrete_ref::<crate::Thickness, dyn crate::AnyValue>(&t);
+        assert!(std::ptr::eq(rt, (*t).as_any().downcast_ref::<crate::Thickness>().unwrap()));
+        assert_eq!(*rt, crate::Thickness::new(1.0, 2.0, 3.0, 4.0));
+        let ra = super::super::value_store::rc_concrete_ref::<Align32, dyn crate::AnyValue>(&a);
+        assert!(std::ptr::eq(ra, (*a).as_any().downcast_ref::<Align32>().unwrap()));
+        assert_eq!(*ra, Align32(1, 2, 3, 4));
+    }
+}

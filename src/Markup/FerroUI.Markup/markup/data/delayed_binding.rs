@@ -1,4 +1,5 @@
-use ferroui_base::data::core::IPropertyInfo;
+use ferroui_base::controls::{ResourceKey, ResourceValue};
+use ferroui_base::data::core::{IPropertyInfo, ValueType};
 use ferroui_base::data::{BindingBase, BindingError};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::reactive::IDisposable;
@@ -18,7 +19,25 @@ pub struct DelayedBinding;
 
 enum Entry {
     Binding { property: &'static FerroProperty, binding: Rc<dyn BindingBase> },
-    ClrPropertyValue { property: Rc<dyn IPropertyInfo>, value: Rc<dyn Fn(&StyledElement) -> Option<BoxedValue>> },
+    ClrPropertyValue { property: Rc<dyn IPropertyInfo>, value: Value },
+}
+
+/// What an element that is initialized gives a property.
+enum Value {
+    Computed(Box<dyn Fn(&StyledElement) -> Option<BoxedValue>>),
+    /// The resource the element finds then, as the function gives it to a property of the type.
+    Resource { key: ResourceKey, target_type: Option<ValueType>, convert: ConvertResource },
+}
+
+type ConvertResource = fn(ResourceValue, Option<ValueType>) -> Option<BoxedValue>;
+
+impl Value {
+    fn of(&self, target: &StyledElement) -> Option<BoxedValue> {
+        match self {
+            Value::Computed(value) => value(target),
+            Value::Resource { key, target_type, convert } => convert(target.find_resource(key), *target_type),
+        }
+    }
 }
 
 impl Entry {
@@ -29,7 +48,7 @@ impl Entry {
             }
             Entry::ClrPropertyValue { property, value } => {
                 let target: Ref<FerroObject> = control.to_ref().upcast();
-                if let Err(e) = property.set(&target, value(control).as_ref()) {
+                if let Err(e) = property.set(&target, value.of(control).as_ref()) {
                     if let Some(log) = Logger::try_get(LogEventLevel::Error, LogArea::PROPERTY) {
                         let target_type = control.get_type().name();
                         log.log_with_values(
@@ -83,7 +102,27 @@ impl DelayedBinding {
             let object: Ref<FerroObject> = target.to_ref().upcast();
             property.set(&object, value(target).as_ref())
         } else {
-            Self::add_entry(target, Entry::ClrPropertyValue { property, value: Rc::new(value) });
+            Self::add_entry(target, Entry::ClrPropertyValue { property, value: Value::Computed(Box::new(value)) });
+            Ok(())
+        }
+    }
+
+    /// [`add_value`](Self::add_value) with the resource `key` the element finds when it has finished initializing, which
+    /// `convert` makes a value for a property of `target_type`.
+    #[doc(hidden)]
+    pub fn add_resource(
+        target: &StyledElement,
+        property: Rc<dyn IPropertyInfo>,
+        key: ResourceKey,
+        target_type: Option<ValueType>,
+        convert: ConvertResource,
+    ) -> Result<(), BindingError> {
+        let value = Value::Resource { key, target_type, convert };
+        if target.is_initialized() {
+            let object: Ref<FerroObject> = target.to_ref().upcast();
+            property.set(&object, value.of(target).as_ref())
+        } else {
+            Self::add_entry(target, Entry::ClrPropertyValue { property, value });
             Ok(())
         }
     }
@@ -154,7 +193,7 @@ impl DelayedBinding {
         let target: Ref<FerroObject> = control_ref.upcast();
         for entry in values {
             if let Entry::ClrPropertyValue { property, value } = entry {
-                property.set(&target, value(control).as_ref())?;
+                property.set(&target, value.of(control).as_ref())?;
             }
         }
         Ok(())

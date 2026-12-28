@@ -24,6 +24,10 @@ pub struct ServerCompositorAnimations {
     /// How many of the clock items rest: they get each tick there is, and none is asked for on their behalf.
     resting: Cell<usize>,
     dirty_animated_object_queue: RefCell<VecDeque<Rc<ServerObjectAnimations>>>,
+    /// Whether the last tick drew a scene. Where it did not, something may be animated that nobody sees.
+    drew_scene: Cell<bool>,
+    /// Whether an animation showed or hid a visual in this tick. One that rests because nobody sees it may have had its turn before.
+    is_shown_or_hidden: Cell<bool>,
     /// `None` until the global playback rate is set: the animation time is
     /// the compositor time.
     time_scale: Cell<Option<AnimationTimeScale>>,
@@ -78,7 +82,27 @@ impl ServerCompositorAnimations {
         self.resting.set(if rests { self.resting.get() + 1 } else { self.resting.get() - 1 });
     }
 
+    /// Whether an animation rests, and may have to be told that it is seen.
+    pub(crate) fn has_resting(&self) -> bool {
+        self.resting.get() != 0
+    }
+
+    /// The tick drew a scene, or did not: for the next one.
+    pub(crate) fn scene_was_drawn(&self, drawn: bool) {
+        self.drew_scene.set(drawn);
+    }
+
+    /// Whether the last tick drew no scene.
+    pub(crate) fn drew_nothing(&self) -> bool {
+        !self.drew_scene.get()
+    }
+
+    pub(crate) fn visibility_changed(&self) {
+        self.is_shown_or_hidden.set(true);
+    }
+
     pub fn process(&self) {
+        self.is_shown_or_hidden.set(false);
         for (_, animation) in self.clock_items.snapshot().iter() {
             animation.on_tick();
         }
@@ -93,7 +117,10 @@ impl ServerCompositorAnimations {
 
     /// Whether the time changes a value by itself, or something changed after the animations of this tick.
     pub fn need_next_tick(&self) -> bool {
-        self.clock_items.len() > self.resting.get() || !self.dirty_animated_object_queue.borrow().is_empty()
+        let resting = self.resting.get();
+        self.clock_items.len() > resting
+            || resting != 0 && self.is_shown_or_hidden.get()
+            || !self.dirty_animated_object_queue.borrow().is_empty()
     }
 
     /// The time of the animations at the compositor time `real`: the

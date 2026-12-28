@@ -26,9 +26,9 @@ ferro_class_info!(TabViewAutomationPeer {
 });
 
 impl FerroObjectImpl for TabViewAutomationPeer {}
-impl ControlAutomationPeerImpl for TabViewAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TabViewAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TabViewAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TabViewAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Tab
     }
@@ -36,7 +36,7 @@ impl AutomationPeerImpl for TabViewAutomationPeer {
     fn get_class_name_core(_this: &Self) -> String {
         "TabView".to_string()
     }
-}
+} }
 
 impl ISelectionProvider for ProviderAdapter<TabViewAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {
@@ -86,9 +86,9 @@ ferro_class!(TabViewItemAutomationPeer: ListViewItemAutomationPeer);
 ferro_class_info!(TabViewItemAutomationPeer { markup: { namespace: "FerroUI.Automation.Peers" } });
 
 impl FerroObjectImpl for TabViewItemAutomationPeer {}
-impl ControlAutomationPeerImpl for TabViewItemAutomationPeer {}
+ferroui_base::ferro_impl_classes!(TabViewItemAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for TabViewItemAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for TabViewItemAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::TabItem
     }
@@ -110,7 +110,7 @@ impl AutomationPeerImpl for TabViewItemAutomationPeer {
             .filter(|name| !name.is_empty())
             .or_else(|| Self::parent_get_name_core(this))
     }
-}
+} }
 
 impl TabViewItemAutomationPeer {
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].

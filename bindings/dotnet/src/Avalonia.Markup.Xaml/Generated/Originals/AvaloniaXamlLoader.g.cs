@@ -40,6 +40,7 @@ namespace Avalonia.Markup.Xaml
             }
 
             var absoluteUri = uri.IsAbsoluteUri ? uri : new Uri(baseUri ?? throw new InvalidOperationException("Cannot load relative Uri when BaseUri is null"), uri);
+            Controls.InputArgumentsOfControls.Give();
             ulong known;
             FerroUI.Avalonia.Interop.FerroCalls.Document(absoluteUri.ToString(), &known);
             if (FerroObjects.Take<object>(known)is { } own)

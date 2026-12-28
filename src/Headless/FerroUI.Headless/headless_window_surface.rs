@@ -62,6 +62,18 @@ impl HeadlessFrame {
         }
     }
 
+    #[cfg(all(target_os = "macos", feature = "metal"))]
+    pub(crate) fn from_bgra(size: PixelSize, dpi: Vector, pixels: Vec<u8>, number: u64) -> Self {
+        Self {
+            row_bytes: size.width.saturating_mul(4),
+            pixels: Arc::new(pixels),
+            size,
+            dpi,
+            format: ferroui_graphics_contracts::platform::PixelFormats::BGRA8888,
+            number,
+        }
+    }
+
     /// The rows of pixels, `row_bytes` apart; premultiplied, every pixel opaque.
     pub fn pixels(&self) -> &[u8] {
         &self.pixels

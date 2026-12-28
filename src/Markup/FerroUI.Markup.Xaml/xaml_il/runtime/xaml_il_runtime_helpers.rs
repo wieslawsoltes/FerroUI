@@ -3,14 +3,15 @@
 
 use super::{
     FerroXamlIlXmlNamespaceInfo, IFerroXamlIlControlTemplateProvider, IFerroXamlIlEagerParentStackProvider,
-    IFerroXamlIlParentStackProvider, IFerroXamlIlXmlNamespaceInfoProvider, XamlIlParentStackProviderWrapper,
+    IFerroXamlIlParentStackProvider, IFerroXamlIlXmlNamespaceInfoProvider, Surroundings, XamlIlParentStackProviderWrapper,
 };
-use crate::object_casts::{as_object, rc_of};
+use crate::object_casts::{as_object, rc_of, Around, Look, NodeKind};
 use crate::{
     EagerParentStackEnumerator, IRootObjectProvider, IXamlTypeResolver, ServiceProviderExtensions, XamlLoadError,
-    XamlResourceNode,
 };
-use ferroui_base::controls::{ChildNameScope, DeferredContentFailed, IDeferredContent, INameScope, NameScope, NameScopeRef};
+use ferroui_base::controls::{
+    ChildNameScope, DeferredContentFailed, IDeferredContent, INameScope, NameScope, NameScopeRef,
+};
 use ferroui_base::data::core::expression_nodes::CastTarget;
 use ferroui_base::data::core::{ValueType, ValueTypes, WeakValue};
 use ferroui_base::data::{BindingBase, BindingPriority};
@@ -19,12 +20,13 @@ use ferroui_base::{
     ferro_markup_type, BoxedValue, FerroProperty, TypeInfo, UnsetValueType, WeakRef,
 };
 use ferroui_base::platform::IRuntimePlatform;
+use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::Application;
 use ferroui_base::{FerroObject, Ref};
 use smallvec::SmallVec;
 use std::any::{Any, TypeId};
-use std::cell::{OnceCell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
 #[cfg(all(feature = "hot-reload", debug_assertions))]
@@ -141,22 +143,35 @@ pub(crate) struct DeferredCapture {
     parent_resource_nodes: Rc<CapturedResourceNodes>,
 }
 
+/// The error of a provider without a service that deferred content needs (#567).
+#[cold]
+#[inline(never)]
+pub(super) fn service_missing(service: &str) -> XamlLoadError {
+    XamlLoadError::with_message(format!("Service {service} hasn't been registered"))
+}
+
 impl DeferredCapture {
     /// The capture at `provider`: its parent stack, root object and name scope. A provider
     /// without a parent stack or root object service is an error (#567).
     pub(crate) fn capture(provider: &Rc<dyn IServiceProvider>) -> Result<Self, XamlLoadError> {
-        let missing = |service: &str| XamlLoadError::with_message(format!("Service {service} hasn't been registered"));
         let parent_stack = provider.get_service_of::<Rc<dyn IFerroXamlIlParentStackProvider>>()
-            .ok_or_else(|| missing("IFerroXamlIlParentStackProvider"))?;
+            .ok_or_else(|| service_missing("IFerroXamlIlParentStackProvider"))?;
         let parent_resource_nodes = XamlIlRuntimeHelpers::as_resource_nodes_stack(&parent_stack);
         let root_object = provider.get_service_of::<Rc<dyn IRootObjectProvider>>()
-            .ok_or_else(|| missing("IRootObjectProvider"))?.root_object();
-        let parent_scope = provider.get_name_scope();
-        Ok(Self {
+            .ok_or_else(|| service_missing("IRootObjectProvider"))?.root_object();
+        Ok(Self::new(parent_resource_nodes, root_object, provider.get_name_scope()))
+    }
+
+    pub(super) fn new(
+        parent_resource_nodes: Rc<CapturedResourceNodes>,
+        root_object: Option<BoxedValue>,
+        parent_scope: Option<Rc<dyn INameScope>>,
+    ) -> Self {
+        Self {
             parent_name_scope: parent_scope.map(|scope| Rc::downgrade(&scope)),
             root_object: root_object.as_ref().map(WeakValue::new),
             parent_resource_nodes,
-        })
+        }
     }
 
     /// Whether the capture owns a value (a plain value as the root object or as a resource
@@ -174,12 +189,16 @@ impl DeferredCapture {
         DeferredContent::new(self, builder, ValueType::object())
     }
 
+    /// The captured nodes that are alive: what is around the place of content that is declared here.
+    pub(super) fn place(&self) -> HeldNodes {
+        self.parent_resource_nodes.hold()
+    }
+
     /// Builds content of a compiled resource row with this capture: what
-    /// [`DeferredContent::try_build_with`] does, without the content object.
+    /// [`DeferredContent::try_build_with`] does without other services, without the content object.
     #[cfg(not(any(feature = "source-overlays", all(feature = "hot-reload", debug_assertions))))]
     pub(crate) fn try_build(
         &self,
-        service_provider: Option<&Rc<dyn IServiceProvider>>,
         builder: impl FnOnce(&Rc<dyn IServiceProvider>) -> Result<Option<BoxedValue>, XamlLoadError>,
     ) -> Result<Option<BoxedValue>, XamlLoadError> {
         let scope = match self.parent_name_scope.as_ref().and_then(Weak::upgrade) {
@@ -187,7 +206,7 @@ impl DeferredCapture {
             Some(parent) => NameScopeRef::new(ChildNameScope::new(NameScopeRef(parent))),
         };
         let provider: Rc<dyn IServiceProvider> = DeferredParentServiceProvider::new(
-            service_provider.cloned(), self.parent_resource_nodes.clone(),
+            None, self.parent_resource_nodes.clone(),
             self.root_object.as_ref().and_then(WeakValue::upgrade), scope.clone(),
         );
         let result = builder(&provider)?;
@@ -198,7 +217,7 @@ impl DeferredCapture {
 
 /// The resource nodes above a declaration, held weakly, shared by the
 /// deferred content declared under the same parents.
-struct CapturedResourceNodes {
+pub(crate) struct CapturedResourceNodes {
     nodes: Vec<WeakValue>,
     /// The stack of the nodes that are alive, while an instantiation (or
     /// whoever asked one for it) holds it: instantiations that overlap share
@@ -206,17 +225,64 @@ struct CapturedResourceNodes {
     alive: RefCell<Weak<Vec<BoxedValue>>>,
 }
 
-/// A node held for the time of an instantiation, as the object or as the value it is.
-type HeldNode = (Option<Ref<FerroObject>>, Option<BoxedValue>);
+/// A node held for the time of an instantiation, as the object, with its kind once somebody asked, or as the value it is.
+enum HeldNode {
+    Object(Ref<FerroObject>, Cell<Option<NodeKind>>),
+    Value(BoxedValue),
+}
+
+/// The captured nodes that were alive when somebody began to use them, the nearest last. A resource of content that has got
+/// nothing around it yet is looked up here.
+pub(crate) struct HeldNodes(SmallVec<[HeldNode; 4]>);
+
+impl HeldNodes {
+    pub(super) fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// The nearest of the nodes below the index `left` that `look` is for. `left` is its index then.
+    pub(super) fn next(&self, left: &mut usize, look: Look) -> Option<Around> {
+        while *left > 0 {
+            *left -= 1;
+            match &self.0[*left] {
+                HeldNode::Object(object, known) => {
+                    let kind = known.get().unwrap_or_else(|| NodeKind::of(object));
+                    known.set(Some(kind));
+                    if look.takes(kind, Some(object)) {
+                        return Some(Around::Object(object.clone(), Some(kind), None));
+                    }
+                }
+                HeldNode::Value(value) => return Some(Around::of(value.clone())),
+            }
+        }
+        None
+    }
+}
 
 impl CapturedResourceNodes {
+    fn new(nodes: Vec<WeakValue>) -> Rc<Self> {
+        Rc::new(Self { nodes, alive: RefCell::new(Weak::new()) })
+    }
+
+    /// The resource nodes around `place`.
+    pub(super) fn around(place: Surroundings<'_>) -> Rc<Self> {
+        let mut nodes = Vec::new();
+        for parent in place.parents(Look::Nodes) {
+            if let Some(node) = parent.captured() {
+                nodes.push(node);
+            }
+        }
+        nodes.reverse();
+        Self::new(nodes)
+    }
+
     /// The nodes that are alive, held without the boxes of their stack, which few instantiations ask for.
-    fn hold(&self) -> SmallVec<[HeldNode; 4]> {
+    fn hold(&self) -> HeldNodes {
         let hold = |node: &WeakValue| match node {
-            WeakValue::Object(object, _) => object.upgrade().map(|object| (Some(object), None)),
-            node => node.upgrade().map(|value| (None, Some(value))),
+            WeakValue::Object(object, _) => object.upgrade().map(|object| HeldNode::Object(object, Cell::new(None))),
+            node => node.upgrade().map(HeldNode::Value),
         };
-        self.nodes.iter().filter_map(hold).collect()
+        HeldNodes(self.nodes.iter().filter_map(hold).collect())
     }
 
     fn alive(&self) -> Rc<Vec<BoxedValue>> {
@@ -348,6 +414,12 @@ impl DeferredContent {
         self.parent_resource_nodes.nodes.len()
     }
 
+    /// Whether the nodes the content captured are those of `other`, not a copy of them.
+    #[cfg(all(test, not(all(feature = "hot-reload", debug_assertions))))]
+    pub(crate) fn shares_its_nodes_with(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.parent_resource_nodes, &other.parent_resource_nodes)
+    }
+
     /// The content as the deferred content contract.
     pub fn as_deferred_content(&self) -> Rc<dyn IDeferredContent> {
         self.this.upgrade().expect("the deferred content is alive")
@@ -384,14 +456,16 @@ impl PartialEq for DeferredContent {
 }
 
 /// The service provider of one instantiation of deferred content.
-struct DeferredParentServiceProvider {
+pub(crate) struct DeferredParentServiceProvider {
     this: Weak<DeferredParentServiceProvider>,
-    parent_provider: Option<Rc<dyn IServiceProvider>>,
+    pub(super) parent_provider: Option<Rc<dyn IServiceProvider>>,
     parent_resource_nodes: Rc<CapturedResourceNodes>,
     /// The nodes that were alive when the instantiation began stay so while it uses this.
-    _held: SmallVec<[HeldNode; 4]>,
+    pub(super) held: HeldNodes,
     /// Their stack, once it is asked for.
     stack: OnceCell<Rc<Vec<BoxedValue>>>,
+    /// For content that waited for a reader: the theme variant of the nearest dictionary when it was declared.
+    pub(super) declared_variant: OnceCell<Option<ThemeVariant>>,
     name_scope: NameScopeRef,
     root_object: Option<BoxedValue>,
     runtime_platform: RefCell<Option<Rc<dyn IRuntimePlatform>>>,
@@ -412,9 +486,10 @@ impl DeferredParentServiceProvider {
         Rc::new_cyclic(|this| Self {
             this: this.clone(),
             parent_provider,
-            _held: parent_resource_nodes.hold(),
+            held: parent_resource_nodes.hold(),
             parent_resource_nodes,
             stack: OnceCell::new(),
+            declared_variant: OnceCell::new(),
             name_scope,
             root_object,
             runtime_platform: RefCell::new(None),
@@ -430,6 +505,25 @@ impl DeferredParentServiceProvider {
 
     fn stack(&self) -> &Rc<Vec<BoxedValue>> {
         self.stack.get_or_init(|| self.parent_resource_nodes.alive())
+    }
+
+    /// The one `service_provider` is, if it is one: a provider that forwards to one is not taken for it.
+    pub(super) fn of(service_provider: &Rc<dyn IServiceProvider>) -> Option<Rc<Self>> {
+        let this = service_provider.get_service(TypeId::of::<Self>())?.downcast::<Self>().ok()?;
+        std::ptr::addr_eq(Rc::as_ptr(&this), Rc::as_ptr(service_provider)).then_some(this)
+    }
+
+    /// The nodes that were captured, if they are all that is around the content.
+    pub(super) fn all_nodes(&self) -> Option<Rc<CapturedResourceNodes>> {
+        IFerroXamlIlEagerParentStackProvider::parent_provider(self).is_none().then(|| self.parent_resource_nodes.clone())
+    }
+
+    /// The content that is built with `service_provider` was declared when the nearest dictionary had this `variant`: it gets the
+    /// resources it would have got then, whatever key the dictionary has by now.
+    pub(super) fn set_declared_variant(service_provider: &Rc<dyn IServiceProvider>, variant: Option<ThemeVariant>) {
+        if let Some(this) = Self::of(service_provider) {
+            let _ = this.declared_variant.set(variant);
+        }
     }
 
     fn get_parent_stack_provider_from_services(&self) -> Option<Rc<dyn IFerroXamlIlEagerParentStackProvider>> {
@@ -499,6 +593,10 @@ impl IServiceProvider for DeferredParentServiceProvider {
             }
             let platform = self.runtime_platform.borrow().clone()?;
             return Some(Rc::new(platform));
+        }
+        // The provider itself, not a handle in a box ([`of`](Self::of)).
+        if service_type == TypeId::of::<Self>() {
+            return Some(self.this());
         }
         self.parent_provider.as_ref()?.get_service(service_type)
     }
@@ -633,10 +731,21 @@ impl XamlIlRuntimeHelpers {
         builder: DeferredContentBuilder,
         context: &Rc<super::XamlIlContext>,
     ) -> Result<Rc<DeferredContent>, XamlLoadError> {
-        Ok(DeferredContent::new(context.deferred_capture()?, builder, result_type,
+        Ok(Self::deferred_content_of(result_type, builder, context.deferred_capture()?, context))
+    }
+
+    /// Deferred content declared in `context` that sees the resources of `capture`.
+    pub(crate) fn deferred_content_of(
+        result_type: ValueType,
+        builder: DeferredContentBuilder,
+        capture: DeferredCapture,
+        #[cfg_attr(not(all(feature = "hot-reload", debug_assertions)), allow(unused_variables))]
+        context: &Rc<super::XamlIlContext>,
+    ) -> Rc<DeferredContent> {
+        DeferredContent::new(capture, builder, result_type,
             #[cfg(all(feature = "hot-reload", debug_assertions))]
             crate::reload_events::DeferredEventContext::capture(&**context),
-        ))
+        )
     }
 
     fn as_resource_nodes_stack(provider: &Rc<dyn IFerroXamlIlParentStackProvider>) -> Rc<CapturedResourceNodes> {
@@ -648,14 +757,14 @@ impl XamlIlRuntimeHelpers {
                 let mut enumerator = EagerParentStackEnumerator::new(Some(eager_provider));
 
                 while let Some(parent) = enumerator.try_get_next() {
-                    if is_resource_node(&parent) {
+                    if Around::of(parent.clone()).kind() != NodeKind::NoNode {
                         buffer.push(parent);
                     }
                 }
             }
             None => {
                 for item in provider.parents() {
-                    if is_resource_node(&item) {
+                    if Around::of(item.clone()).kind() != NodeKind::NoNode {
                         buffer.push(item);
                     }
                 }
@@ -670,10 +779,7 @@ impl XamlIlRuntimeHelpers {
         let resource_nodes = match cached {
             Some(resource_nodes) => resource_nodes,
             None => {
-                let resource_nodes = Rc::new(CapturedResourceNodes {
-                    nodes: buffer.iter().map(WeakValue::new).collect(),
-                    alive: RefCell::new(Weak::new()),
-                });
+                let resource_nodes = CapturedResourceNodes::new(buffer.iter().map(WeakValue::new).collect());
                 LAST_PARENT_STACK.with(|last| {
                     *last.borrow_mut() = Some(LastParentStack {
                         parent_stack_provider: Rc::downgrade(provider),
@@ -770,10 +876,6 @@ impl XamlIlRuntimeHelpers {
     ) -> Rc<dyn IServiceProvider> {
         RootServiceProvider::new(NameScopeRef::new(NameScope::new()), parent_service_provider)
     }
-}
-
-fn is_resource_node(value: &BoxedValue) -> bool {
-    <XamlResourceNode as crate::FromXamlObject>::from_xaml_object(value).is_some()
 }
 
 /// `value is BindingBase`: the binding an untyped value holds, if it holds

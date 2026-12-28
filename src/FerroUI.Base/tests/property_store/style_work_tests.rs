@@ -4,11 +4,12 @@
 use super::super::*;
 use crate::data::BindingPriority;
 use crate::diagnostics::perf_counters::{self, PerfCounter as C};
-use crate::property_store::{ImmediateValueFrame, ValueFrame};
+use crate::property_store::{ImmediateValueFrame, ValueFrame, ValueFrameBase};
 use crate::styling::ThemeVariant;
 use crate::styling::test_support::{Class1 as StyledProbe, TestRoot};
 use crate::styling::{Selectors, Setter, Style};
 use crate::*;
+use std::cell::Cell;
 use std::hint::black_box;
 use std::rc::Rc;
 use std::time::Instant;
@@ -123,6 +124,66 @@ fn nested_styling_flushes_new_frame_only_at_outer_end() {
     assert_eq!(target.get_value(Probe::number_property()), 0);
     target.values().end_styling(&target);
     assert_eq!(target.get_value(Probe::number_property()), 42);
+}
+
+/// A frame, and how often it was asked for what every frame has.
+struct Asked {
+    frame: Rc<ImmediateValueFrame>,
+    times: Cell<u32>,
+}
+
+impl ValueFrame for Asked {
+    fn base(&self) -> &ValueFrameBase {
+        self.times.set(self.times.get() + 1);
+        self.frame.base()
+    }
+
+    fn get_is_active(&self) -> (bool, bool) {
+        (true, false)
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+
+#[test]
+fn a_frame_is_asked_once_when_it_comes_and_once_when_the_styling_pass_ends() {
+    let target = Probe::new();
+    let [first, second] = [7, 42].map(|value| {
+        let frame = ImmediateValueFrame::new(BindingPriority::Style);
+        frame.add_value(Probe::number_property(), value);
+        Rc::new(Asked { frame, times: Cell::new(0) })
+    });
+    let asked = || (first.times.replace(0), second.times.replace(0));
+
+    target.values().begin_styling();
+    target.values().add_frame(&target, first.clone());
+    assert_eq!(asked(), (1, 0));
+    // The first one again, for the place of the second.
+    target.values().add_frame(&target, second.clone());
+    assert_eq!(asked(), (1, 1));
+    assert_eq!(target.get_value(Probe::number_property()), 0);
+    target.values().end_styling(&target);
+    assert_eq!(asked(), (1, 1));
+    assert_eq!(target.get_value(Probe::number_property()), 42);
+}
+
+#[test]
+fn a_frame_that_comes_behind_the_others_asks_the_last_of_them_alone() {
+    let target = Probe::new();
+    let frames: Vec<Rc<Asked>> = (0..20).map(|_| Rc::new(Asked { frame: ImmediateValueFrame::new(BindingPriority::StyleTrigger), times: Cell::new(0) })).collect();
+    target.values().begin_styling();
+    for (at, frame) in frames.iter().enumerate() {
+        target.values().add_frame(&target, frame.clone());
+        let asked: u32 = frames.iter().map(|frame| frame.times.replace(0)).sum();
+        assert_eq!(asked, if at == 0 { 1 } else { 2 }, "frame {at}");
+    }
+    // A weaker one that comes later has its place before them.
+    target.values().add_frame(&target, ImmediateValueFrame::new(BindingPriority::Style));
+    let order: Vec<BindingPriority> = target.values().frames().iter().map(|frame| frame.base().priority()).collect();
+    assert_eq!((order.len(), order[0], order[1]), (21, BindingPriority::Style, BindingPriority::StyleTrigger));
+    target.values().end_styling(&target);
 }
 
 #[test]

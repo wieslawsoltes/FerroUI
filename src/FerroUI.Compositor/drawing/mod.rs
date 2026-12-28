@@ -43,6 +43,8 @@ pub use i_render_data_geometry::IRenderDataGeometry;
 pub use i_render_data_visitor::IRenderDataVisitor;
 pub use immediate_render_data_scene_brush_content::ImmediateRenderDataSceneBrushContent;
 pub use render_data_drawing_context::{RecordedDrawing, RenderDataDrawingContext};
+#[cfg(any(test, feature = "testing"))]
+pub use render_data_drawing_context::RecordedResource;
 pub use render_data_resources::{RenderDataResource, RenderDataResources, NULL_HANDLE};
 pub use render_data_opcode::RenderDataOpcode;
 pub use render_data_payloads::{
@@ -61,4 +63,6 @@ pub use render_data_writer::RenderDataWriter;
 pub use render_op_arena::{RenderOpArena, RenderOpArenaStats, RenderSlice};
 pub use server_composition_render_data::ServerCompositionRenderData;
 pub use server_resource_helper_extensions::{brush_get_server_resource, transform_get_server};
+#[cfg(any(test, feature = "testing"))]
+pub use server_resource_helper_extensions::{brush_get_server, pen_get_client, pen_get_server};
 pub use server_composition_simple_pen::ServerCompositionSimplePen;

@@ -16,12 +16,7 @@ namespace Avalonia
         internal void HaveAssets(Assembly? application)
         {
             (_application, _hasAssets) = (application, true);
-            foreach (var known in _registry.Keys)
-                if (known == typeof(Platform.IAssetLoader))
-                {
-                    _registry.Remove(known);
-                    break;
-                }
+            foreach (var known in _registry.Keys) if (known == typeof(Platform.IAssetLoader)) _registry.Remove(known);
         }
 
         private object ToLoader()

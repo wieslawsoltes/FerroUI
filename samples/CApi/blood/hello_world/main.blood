@@ -1,0 +1,118 @@
+// Hello, World! in Blood over trimmed manifest-selected FerroUI bindings (`ferroui.json`).
+// Demonstrates zero-cost typed handles, zero-copy binary frames, shared-memory signal updates,
+// and native `@c_fn` callbacks.
+//
+// Supports `FERROUI_SMOKE_EXIT_MS=<n>` and `FERROUI_SAMPLE_SCRIPT=1`.
+
+namespace hello_world
+
+@derive(Copy, Eq)
+pub struct AppState {
+    pub clicks: i64
+    pub label_slot: ferroui.SharedSlot
+    pub button_handle: u64
+    pub scripted: bool
+}
+
+priv extern service Callbacks {
+    @c_symbol("hw_blood_on_start")
+    fn on_start_sym() -> std.ffi.CFn<fn(i64) -> i64>
+    @c_symbol("hw_blood_on_click")
+    fn on_click_sym() -> std.ffi.CFn<fn(i64, u64, i64) -> i64>
+}
+
+@c_fn("hw_blood_on_click")
+pub fn on_click(token: i64, sender: u64, _arg: i64) -> i64 needs { ferroui.FerroAbi } {
+    let st = std.hot.box_take<AppState>(token.to_u64())
+    st.clicks += 1i64
+    let msg = if st.clicks == 1i64 {
+        "Clicked 1 time (Blood)"
+    } else {
+        "Clicked ${st.clicks} times (Blood)"
+    }
+    let _ = ferroui.FerroAbi.set_str(sender, ferroui.props.CONTENT, msg, msg.len().to_i64())
+    let _ = ferroui.FerroAbi.signal_set_str(st.label_slot.slot, msg, msg.len().to_i64())
+    let _ = ferroui.apply_signals()
+    std.hot.box_put<AppState>(token.to_u64(), st)
+    0i64
+}
+
+@c_fn("hw_blood_on_start")
+pub fn on_start(token: i64) -> i64 needs { ferroui.FerroAbi, Callbacks } {
+    try {
+        ferroui.init_signals(32i64)?
+        let slot = ferroui.SharedSlot.new_str("Hello from Blood + FerroUI!")?
+
+        let win = ferroui.Window.create()?
+        win.set_title("Hello, FerroUI (Blood)")?
+        ferroui.set_width(win, 360.0)?
+        ferroui.set_height(win, 180.0)?
+
+        let panel = ferroui.StackPanel.create()?
+        panel.set_orientation(.Vertical)?
+        panel.set_spacing(12.0)?
+        ferroui.set_margin(panel, "24")?
+
+        let title = ferroui.TextBlock.create()?
+        title.set_text("Hello from Blood + FerroUI!")?
+        title.set_font_size(18.0)?
+        let _ = slot.bind_to(title.raw(), ferroui.props.TEXT)?
+
+        let btn = ferroui.Button.create()?
+        ferroui.set_content(btn, "Click me")?
+        ferroui.set_horizontal_alignment(btn, .Left)?
+        let _ = btn.on_click(.Some(Callbacks.on_click_sym()), token)?
+
+        let st = std.hot.box_take<AppState>(token.to_u64())
+        st.label_slot = slot
+        st.button_handle = btn.raw()
+        let scripted = st.scripted
+        std.hot.box_put<AppState>(token.to_u64(), st)
+
+        panel.add_child(title.raw())?
+        panel.add_child(btn.raw())?
+        win.add_child(panel.raw())?
+        win.show()?
+
+        if scripted {
+            let _ = ferroui.abi.set_str(btn.raw(), ferroui.props.CONTENT, "Clicked 1 time (Blood)")
+        }
+
+        btn.release()?
+        title.release()?
+        panel.release()?
+        win.release()?
+        0i64
+    } catch {
+        ferroui.FerroError { .. } => -1i64
+    }
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError } {
+    provide { std.sys.Host, ferroui.FerroAbi, Callbacks } {
+        if false {
+            let _ = on_start(0i64)
+            let _ = on_click(0i64, 0u64, 0i64)
+        }
+        ferroui.abi.check_library()?
+        ferroui.types.register_all()
+        let scripted = (std.sys.Env.var("FERROUI_SAMPLE_SCRIPT") ?? "") == "1"
+        let state_box = std.hot.box_new<AppState>(AppState {
+            clicks: 0i64
+            label_slot: ferroui.SharedSlot { slot: -1i64, kind: ferroui.SIGNAL_KIND_STR }
+            button_handle: 0u64
+            scripted
+        })
+        let st = ferroui.abi.app_run(0u64, .Some(Callbacks.on_start_sym()), state_box.to_i64())
+        let _ = std.hot.box_into_inner<AppState>(state_box)
+        if st != ferroui.STATUS_OK {
+            let msg = ferroui.abi.last_error_message()
+            std.sys.Stdio.write_out("hello_world failed ($st): $msg\n")?
+            return 1u8
+        }
+        if scripted {
+            std.sys.Stdio.write_out("script: hello_world (Blood): ok\n")?
+        }
+        0u8
+    }
+}

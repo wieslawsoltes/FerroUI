@@ -8,6 +8,11 @@
 
   So a change of the second half tells what waits first (`deliver`). Then handlers hear each value the property of .NET had, once and in order,
   whichever of the changes wait. And what waits is marked as one FerroUI has already (`GIVEN`): .NET does not send it on, over the correction.
+
+  Handlers may write, too, and the property of FerroUI may have a value before that the one of .NET has not. The second part has the whole table: what
+  both have before the write, what is written, when .NET is told, and what a handler does then. One rule leaves both with one value and one kind in every
+  row (`write_two` in `native/src/slots.rs`): FerroUI's half is written if .NET's property has a value of the written kind when nobody is told any more, and
+  FerroUI's does not have it. Each of the conditions that were there before is wrong in some row.
 -/
 
 namespace FerroLean.Bindings.DotNet.SecondHalves
@@ -143,5 +148,107 @@ def sentOn (s : State) : State :=
 theorem an_unmarked_change_undoes_the_correction :
     ((put (sentOn (give (give (changed true {} 5 true) 5) 7)) 7 false).own, (put (sentOn (give (give (changed true {} 5 true) 5) 7)) 7 false).net) = (5, 7) := by
   decide
+
+/-! ### What a write leaves in both properties, whatever a handler does meanwhile -/
+
+/-- A value an object has itself: its own, or a current one (`SetCurrentValue`). -/
+inductive Kind where
+  | own
+  | current
+  deriving DecidableEq
+
+/-- What an object has itself for a property. Without it the property shows what a style, a theme or an element above gives, which is nobody's here. -/
+abbrev Has := Option (Nat × Kind)
+
+structure Both where
+  net : Has
+  ferro : Has
+  deriving DecidableEq
+
+/-- When .NET hears of the change of its property: when both have the value, at once, or never, since the property showed that value before. -/
+inductive Hears where
+  | atTheEnd
+  | atOnce
+  | never
+  deriving DecidableEq
+
+/-- What a handler does with the property while it is told. Its write is one of both, for which this law holds again. -/
+inductive Does where
+  | nothing
+  | gives (value : Nat) (kind : Kind)
+  | clears
+
+def act (s : Both) : Does → Both
+  | .nothing => s
+  | .gives v k => ⟨some (v, k), some (v, k)⟩
+  | .clears => ⟨none, none⟩
+
+/-- What both have before the half of FerroUI is asked for: .NET's property has the value. Who is told at once gives it to FerroUI's (`ValueChanged`) before a
+handler acts. -/
+def halfway (s : Both) (v : Nat) (k : Kind) (hears : Hears) (handler : Does) : Both :=
+  match hears with
+  | .atOnce => act ⟨some (v, k), some (v, k)⟩ handler
+  | _ => { s with net := some (v, k) }
+
+/-- Whether FerroUI's half is still to be written. -/
+abbrev Rule := (value : Nat) → Kind → Hears → Both → Bool
+
+def isOfKind (k : Kind) (one : Has) : Bool := one.map Prod.snd = some k
+
+/-- The rule of `write_two`: .NET's property has a value of the kind, and FerroUI's has it not. After a change that was told no value is compared: one of that
+kind there is the one .NET gave or a handler. Where nobody was told a current value that is no new one (`is_new`) is one both have already, which spares the
+comparison. -/
+def rule : Rule := fun v k hears s =>
+  match hears with
+  | .atTheEnd => true
+  | .atOnce => isOfKind k s.net && !isOfKind k s.ferro
+  | .never => isOfKind k s.net && s.ferro != some (v, k)
+
+def writeTwo (rule : Rule) (s : Both) (v : Nat) (k : Kind) (hears : Hears) (handler : Does) : Both :=
+  let half := halfway s v k hears handler
+  if rule v k hears half then { half with ferro := some (v, k) } else half
+
+/-- In every row of the table both properties end with one value and one kind. -/
+theorem every_write_leaves_one_value_and_one_kind (s : Both) (v : Nat) (k : Kind) (hears : Hears) (handler : Does) :
+    (writeTwo rule s v k hears handler).ferro = (writeTwo rule s v k hears handler).net := by
+  cases hears with
+  | atTheEnd => simp [writeTwo, rule, halfway]
+  | atOnce => cases handler with
+    | nothing => simp [writeTwo, rule, halfway, act]
+    | gives value kind => cases k <;> cases kind <;> simp [writeTwo, rule, halfway, act, isOfKind]
+    | clears => simp [writeTwo, rule, halfway, act, isOfKind]
+  | never =>
+    by_cases h : s.ferro = some (v, k)
+    · simp [writeTwo, rule, halfway, h]
+    · simp [writeTwo, rule, halfway, isOfKind, h]
+
+/-- And that is what was written last: by the handler, or else by the write. -/
+theorem what_was_written_last_is_there (s : Both) (v : Nat) (k : Kind) (hears : Hears) (handler : Does) :
+    (writeTwo rule s v k hears handler).net =
+      if hears = .atOnce then (act ⟨some (v, k), some (v, k)⟩ handler).net else some (v, k) := by
+  have halfOnly : (writeTwo rule s v k hears handler).net = (halfway s v k hears handler).net := by
+    unfold writeTwo; dsimp only; split <;> rfl
+  rw [halfOnly]
+  cases hears <;> simp [halfway]
+
+/-- The half is left out where it would change nothing: a write that is no change, of what both have, writes nothing. -/
+theorem what_both_have_is_not_written_again (v : Nat) (k : Kind) :
+    rule v k .never ⟨some (v, k), some (v, k)⟩ = false := by simp [rule]
+
+/-- Counterexample: to stop where a change waits for .NET that is none for its handlers. The value an object gives itself that it had from above stays away. -/
+theorem to_stop_where_a_change_waits_loses_the_value :
+    writeTwo (fun _ _ hears _ => hears != .never) ⟨none, none⟩ 5 .current .never .nothing = ⟨some (5, .current), none⟩ := by decide
+
+/-- Counterexample: to write whenever the value changed. What a handler gave is overwritten where it is drawn, and read. -/
+theorem to_write_after_every_change_overwrites_the_handler :
+    writeTwo (fun _ _ _ _ => true) ⟨none, none⟩ 5 .current .atOnce (.gives 7 .own) = ⟨some (7, .own), some (5, .current)⟩ := by decide
+
+/-- Counterexample: to ask only whether FerroUI's property has one of that kind. Its class gave it one alone, which stays. -/
+theorem to_ask_for_the_kind_alone_keeps_what_a_class_gave :
+    writeTwo (fun _ k _ s => !isOfKind k s.ferro) ⟨none, some (7, .own)⟩ 5 .own .never .nothing = ⟨some (5, .own), some (7, .own)⟩ := by decide
+
+/-- Counterexample: not to ask what .NET's property has. A handler that takes the value away sees it drawn all the same. -/
+theorem not_to_ask_what_net_has_brings_the_value_back :
+    writeTwo (fun _ k _ s => !isOfKind k s.ferro) ⟨none, none⟩ 5 .own .atOnce .clears = ⟨none, some (5, .own)⟩ := by decide
 
 end FerroLean.Bindings.DotNet.SecondHalves

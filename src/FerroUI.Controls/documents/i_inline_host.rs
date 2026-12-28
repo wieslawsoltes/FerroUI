@@ -16,6 +16,11 @@ pub trait IInlineHost {
     /// collection hosts forward this to the view without publishing a model edit.
     fn invalidate_layout(&self) { self.invalidate(); }
 
+    /// The styles of an element of the text are to be applied again. An element of a text has no
+    /// measure pass that does it, as a control has, so its host does it in the next one of its own.
+    #[doc(hidden)]
+    fn invalidate_styles(&self) { self.invalidate_layout(); }
+
     /// Invalidates interaction visuals without changing document content or
     /// formatted text. A host with separate drawing invalidation overrides it.
     fn invalidate_render(&self) { self.invalidate(); }

@@ -25,7 +25,7 @@ use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestAppli
 use ferroui_controls::TextBlock;
 use ferroui_harfbuzz::HarfBuzzTextShaper;
 use ferroui_skia::{FontManagerImpl, PlatformRenderInterface};
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell};
 use std::hint::black_box;
 use std::rc::Rc;
 
@@ -134,6 +134,8 @@ pub struct TextPipelineBenchmark {
     /// One cache of text runs a text, as a text block keeps one.
     caches: Vec<Rc<TextRunCache>>,
     blocks: Vec<ferroui_base::Ref<TextBlock>>,
+    /// The texts laid out once, for what is asked of a text that stays.
+    laid_out: OnceCell<Vec<TextLayout>>,
     step: Cell<u32>,
     _app: UnitTestApplicationScope,
 }
@@ -158,7 +160,7 @@ impl TextPipelineBenchmark {
                 block
             })
             .collect();
-        let benchmark = Self { texts, caches, blocks, step: Cell::new(0), _app: app };
+        let benchmark = Self { texts, caches, blocks, laid_out: OnceCell::new(), step: Cell::new(0), _app: app };
         // Shapes every text once: the warm benchmarks start from cached runs.
         benchmark.layout_all(WIDTH, true);
         benchmark
@@ -236,6 +238,28 @@ impl TextPipelineBenchmark {
         sink.runs
     }
 
+    fn laid_out(&self) -> &[TextLayout] {
+        self.laid_out.get_or_init(|| (0..self.texts.len()).map(|index| self.layout(index, WIDTH, false)).collect())
+    }
+
+    /// The character at each of thirty points of every text, as a pointer that is moved over it asks.
+    pub fn character_at_points(&self) -> i32 {
+        let hits = |layout: &TextLayout| -> i32 {
+            let (width, height) = (layout.width() / 30.0, layout.height() / 7.0);
+            let point = |step: i32| Point::new(f64::from(step) * width, f64::from(step % 7) * height);
+            (0..30).map(|step| layout.hit_test_point(point(step)).text_position()).sum()
+        };
+        self.laid_out().iter().map(hits).fold(0, i32::wrapping_add)
+    }
+
+    /// The place of thirty characters of every text, as a caret asks.
+    pub fn places_of_characters(&self) -> f64 {
+        let places = |(layout, text): (&TextLayout, &ReadOnlyMemory<u16>)| -> f64 {
+            (0..30).map(|step| layout.hit_test_text_position(text.span().len() as i32 * step / 30).x).sum()
+        };
+        self.laid_out().iter().zip(&self.texts).map(places).sum()
+    }
+
     /// Every text block measured at the next width: the control's path, with its own caches.
     pub fn text_block_measure_sweep(&self) -> f64 {
         let width = self.next_width();
@@ -262,6 +286,8 @@ pub fn register(registry: &mut Registry) {
             move || TextPipelineBenchmark::new(corpus),
             |b| b.layout_rewrap_and_glyph_runs(),
         );
+        class.benchmark("character_at_points", parameters.clone(), move || TextPipelineBenchmark::new(corpus), |b| b.character_at_points());
+        class.benchmark("places_of_characters", parameters.clone(), move || TextPipelineBenchmark::new(corpus), |b| b.places_of_characters());
         class.benchmark(
             "text_block_measure_sweep",
             parameters.clone(),

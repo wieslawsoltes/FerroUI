@@ -19,8 +19,7 @@ impl ServerCompositionVisual {
     /// The area the WinUI clip of the visual leaves visible, in the
     /// coordinates of the visual.
     pub fn composition_clip_shape(&self) -> Option<CompositionClipShape> {
-        let clip = self.composition_clip()?;
-        CompositionClipShape::of(&*clip, self.size())
+        self.props.base().with_composition_clip(|clip| CompositionClipShape::of(&**clip?, self.size()))
     }
 
     fn composition_clip_resource(&self) -> Option<Rc<dyn IServerRenderResource>> {

@@ -19,6 +19,7 @@ namespace Avalonia.Styling
         public IList<IAnimation> Animations => _animations ??= WatchedAnimations();
 
         IReadOnlyList<IStyle> IStyle.Children => (IReadOnlyList<IStyle>? )_children ?? Array.Empty<IStyle>();
+        internal bool HasSettersOrAnimations => _setters?.Count > 0 || _animations?.Count > 0;
 
         void IAddChild.AddChild(object child)
         {

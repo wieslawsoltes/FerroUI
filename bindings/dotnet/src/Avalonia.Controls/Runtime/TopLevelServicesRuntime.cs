@@ -1,4 +1,3 @@
-#nullable enable
 // The clipboards of a window with a platform in .NET, for the controls of FerroUI.
 using Avalonia.Input;
 using Avalonia.Input.Platform;

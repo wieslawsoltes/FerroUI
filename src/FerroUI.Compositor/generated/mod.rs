@@ -48,7 +48,9 @@
 //! * returns `props.find_props(type_id)` from `IServerObject::get_props`, which
 //!   is how composition properties reach the fields of the block;
 //! * exposes the properties by forwarding to `props.p()` /
-//!   `props.set_p(self, value)`.
+//!   `props.set_p(self, value)`; whether an optional property is set is asked
+//!   with `props.has_p()`, and `props.with_p(read)` reads it where it is (both
+//!   for the properties `QUESTIONS` of the generator names).
 //!
 //! `IServerPropertyHost::set_value` is upstream's `SetValue(prop, ref field,
 //! value)`: the block hands the class the assignment and the class decides what
@@ -85,7 +87,7 @@
 //! (see the docstring of the generator for the merge rules):
 //!
 //! * classes: `CompositionClip`, `InsetClip`, `RectangleClip`, `DropShadow`, `CompositionSurfaceBrush`, `CompositionVisualSurface`, `SpriteVisual`, `CompositionGeometry`, `CompositionRectangleGeometry`, `CompositionRoundedRectangleGeometry`, `CompositionEllipseGeometry`, `CompositionLineGeometry`, `CompositionPathGeometry`, `CompositionViewBox`, `CompositionShape`, `CompositionShapeCollection`, `CompositionSpriteShape`, `CompositionContainerShape`, `ShapeVisual`, `GeometricClip`, `LayerVisual`, `RedirectVisual`, `CompositionNineGridBrush`, `CompositionMaskBrush`, `VisualUnorderedCollection`, `CompositionLight`, `AmbientLight`, `DistantLight`, `PointLight`, `SpotLight`;
-//! * properties of upstream classes: `CompositionVisual.CompositionClip`, `CompositionVisual.RotationAxis`, `CompositionVisual.RelativeOffsetAdjustment`, `CompositionVisual.RelativeSizeAdjustment`, `CompositionVisual.IsHitTestVisible`, `CompositionVisual.IsPixelSnappingEnabled`, `CompositionVisual.BorderMode`, `CompositionVisual.BackfaceVisibility`, `CompositionVisual.CompositeMode`, `CompositionVisual.ParentForTransform`, `CompositionConicGradientBrush.AnchorPoint`, `CompositionConicGradientBrush.CenterPoint`, `CompositionConicGradientBrush.Offset`, `CompositionConicGradientBrush.RotationAngle`, `CompositionConicGradientBrush.Scale`, `CompositionConicGradientBrush.TransformMatrix`, `CompositionRadialGradientBrush.AnchorPoint`, `CompositionRadialGradientBrush.CenterPoint`, `CompositionRadialGradientBrush.Offset`, `CompositionRadialGradientBrush.RotationAngle`, `CompositionRadialGradientBrush.Scale`, `CompositionRadialGradientBrush.TransformMatrix`, `CompositionLinearGradientBrush.AnchorPoint`, `CompositionLinearGradientBrush.CenterPoint`, `CompositionLinearGradientBrush.Offset`, `CompositionLinearGradientBrush.RotationAngle`, `CompositionLinearGradientBrush.Scale`, `CompositionLinearGradientBrush.TransformMatrix`.
+//! * properties of upstream classes: `CompositionVisual.CompositionClip`, `CompositionVisual.RotationAxis`, `CompositionVisual.RelativeOffsetAdjustment`, `CompositionVisual.RelativeSizeAdjustment`, `CompositionVisual.IsHitTestVisible`, `CompositionVisual.IsPixelSnappingEnabled`, `CompositionVisual.BorderMode`, `CompositionVisual.BackfaceVisibility`, `CompositionVisual.CompositeMode`, `CompositionVisual.ParentForTransform`, `CompositionVisual.AdornedPlace`, `CompositionConicGradientBrush.AnchorPoint`, `CompositionConicGradientBrush.CenterPoint`, `CompositionConicGradientBrush.Offset`, `CompositionConicGradientBrush.RotationAngle`, `CompositionConicGradientBrush.Scale`, `CompositionConicGradientBrush.TransformMatrix`, `CompositionRadialGradientBrush.AnchorPoint`, `CompositionRadialGradientBrush.CenterPoint`, `CompositionRadialGradientBrush.Offset`, `CompositionRadialGradientBrush.RotationAngle`, `CompositionRadialGradientBrush.Scale`, `CompositionRadialGradientBrush.TransformMatrix`, `CompositionLinearGradientBrush.AnchorPoint`, `CompositionLinearGradientBrush.CenterPoint`, `CompositionLinearGradientBrush.Offset`, `CompositionLinearGradientBrush.RotationAngle`, `CompositionLinearGradientBrush.Scale`, `CompositionLinearGradientBrush.TransformMatrix`.
 //!
 //! # Classes of the schema that are not generated
 //!

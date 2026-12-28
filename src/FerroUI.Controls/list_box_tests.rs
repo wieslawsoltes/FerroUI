@@ -815,6 +815,84 @@ fn clicking_item_should_raise_bring_into_view_for_correct_control() {
     assert_eq!(1, raised.get());
 }
 
+/// Clicks with every modifier and button, over a list that is scrolled between them and where everything is selected now
+/// and then: what is selected afterwards is what a plain set says, and the containers show it.
+#[test]
+fn a_click_leaves_selected_what_its_modifiers_say_and_nothing_else() {
+    let _app = start_with_focus();
+    for is_list_asked_for in [false, true] {
+        let mouse = MouseTestHelper::new();
+        let target = templated_list_box();
+        target.set_items_source(numbered(200));
+        target.set_item_template(text_block_template(None, 10.0));
+        target.set_selection_mode(SelectionMode::MULTIPLE);
+        let _root = prepare(&target);
+        if is_list_asked_for {
+            target.selected_items();
+        }
+
+        let mut number = 11_u32;
+        let mut below = |count: u32| {
+            number = number.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (number >> 16) % count
+        };
+        let mut selected = std::collections::BTreeSet::new();
+        let mut anchor = -1;
+        for step in 0..600 {
+            let containers = target.get_realized_containers();
+            let container = &containers[below(containers.len() as u32) as usize];
+            let index = target.index_from_container(container);
+            let click = |button, modifiers| mouse.click_with(container, container, button, None, modifiers);
+            let what = below(8);
+            match what {
+                0 => {
+                    target.select_all();
+                    selected = (0..200).collect();
+                    anchor = anchor.max(0);
+                }
+                1 => {
+                    set_scroll_offset(&target, Vector::new(0.0, f64::from(below(1_900))));
+                    layout(&target);
+                }
+                2 => {
+                    container.focus();
+                }
+                3 if anchor >= 0 => {
+                    click(MouseButton::Left, KeyModifiers::SHIFT);
+                    selected = (anchor.min(index)..=anchor.max(index)).collect();
+                }
+                4 => {
+                    click(MouseButton::Left, KeyModifiers::CONTROL);
+                    if !selected.remove(&index) {
+                        selected.insert(index);
+                        anchor = index;
+                    }
+                }
+                5 => {
+                    click(MouseButton::Right, KeyModifiers::NONE);
+                    if !selected.contains(&index) {
+                        selected = [index].into();
+                        anchor = index;
+                    }
+                }
+                _ => {
+                    click(MouseButton::Left, KeyModifiers::NONE);
+                    selected = [index].into();
+                    anchor = index;
+                }
+            }
+
+            let indexes = target.selection().selected_indexes();
+            let found: Vec<i32> = (0..indexes.count()).map(|place| indexes.get(place)).collect();
+            assert_eq!(found, selected.iter().copied().collect::<Vec<_>>(), "step {step}, {what} at {index}");
+            for container in target.get_realized_containers() {
+                let (index, item) = (target.index_from_container(&container), container.cast::<ListBoxItem>().unwrap());
+                assert_eq!(item.is_selected(), selected.contains(&index), "step {step}, {what}, item {index}");
+            }
+        }
+    }
+}
+
 #[test]
 fn adding_and_selecting_item_with_auto_scroll_to_selected_item_should_not_hide_first_item() {
     let _app = start_styled_window();

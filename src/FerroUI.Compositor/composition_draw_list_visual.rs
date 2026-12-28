@@ -1,4 +1,4 @@
-use super::composition_draw_item::{CompositionDrawItem, DrawItemList, ReplacedItems};
+use super::composition_draw_item::{CompositionDrawItem, DrawItemList, ReplacedEntries};
 use super::drawing::CompositionRenderData;
 use super::generated::{
     CompositionContainerVisualProps, CompositionExperimentalAcrylicVisualHooks,
@@ -11,7 +11,7 @@ use super::server::{
 };
 use super::transport::{BatchStreamWriter, IRegisterForSerialization};
 use super::visual::CompositionVisualKind;
-use super::{CompositionVisual, Compositor};
+use super::{AdornedPlace, CompositionVisual, Compositor};
 use crate::media::IntersectionResult;
 use crate::platform::IHitTestGeometry;
 use crate::utilities::OptionCell;
@@ -77,6 +77,8 @@ pub(crate) struct DrawListData {
     /// (section 9.41): what is under it was drawn by the composition visual above, and the
     /// readback of what is under it says so until the first frame with this one.
     shown_through: Cell<bool>,
+    /// The visual is an adorner that follows another one of the tree ([`Adorners`](super::Adorners)).
+    follows: Cell<bool>,
     /// The properties of the acrylic visual, when the visual is one.
     pub(super) acrylic: Option<CompositionExperimentalAcrylicVisualProps>,
     /// The part of a derived class defined outside of this module.
@@ -140,6 +142,10 @@ impl DrawListData {
 
     pub(super) fn is_departed(&self) -> bool {
         self.departed.get()
+    }
+
+    pub(super) fn adorner_that_follows(&self) -> Option<&OpaqueOwnerSlot> {
+        if self.follows.get() { Some(&self.owner) } else { None }
     }
 
     pub(super) fn is_shown_through(&self) -> bool {
@@ -273,6 +279,7 @@ impl CompositionDrawListVisual {
             items: OnceCell::new(),
             departed: Cell::new(false),
             shown_through: Cell::new(false),
+            follows: Cell::new(false),
             acrylic: acrylic.then(CompositionExperimentalAcrylicVisualProps::new),
             extension,
         };
@@ -358,11 +365,15 @@ impl CompositionDrawListVisual {
         self.data().items.get_or_init(Default::default)
     }
 
-    /// Has other drawings in ranges of the list of [`set_draw_items`](Self::set_draw_items), and the rest of it as it is.
-    pub fn set_draw_item_ranges(&self, edits: Vec<ReplacedItems>) {
-        if self.draw_items().is_some_and(|list| list.set_ranges(&self.0, edits, self.0.children().count())) {
+    /// Shows other drawings and other child visuals in ranges of what [`set_draw_items`](Self::set_draw_items) and the list of its children have, and the rest
+    /// of it as it is.
+    pub fn replace_entries(&self, mut edits: Vec<ReplacedEntries>) {
+        if self.draw_items().is_some_and(|list| list.set_ranges(&self.0, &mut edits)) {
             self.0.register_for_serialization();
         }
+        edits.retain(|edit| !edit.visuals_before.is_empty() || !edit.visuals.is_empty());
+        let children: Vec<_> = edits.into_iter().map(|edit| (edit.visuals_before, edit.visuals)).collect();
+        self.0.children().replace_ranges(children, usize::MAX);
     }
 
     /// Has the drawings the visual shows for some neighbours of the visual tree in the order of `items`, which are all of theirs. `false` where
@@ -383,6 +394,29 @@ impl CompositionDrawListVisual {
     /// Marks the visual as kept for a visual that left its tree, or as in use again.
     pub fn set_departed(&self, departed: bool) {
         self.data().departed.set(departed);
+    }
+
+    /// Whether the visual is an adorner that follows another one of the tree.
+    #[doc(hidden)]
+    pub fn follows(&self) -> bool {
+        self.data().follows.get()
+    }
+
+    #[doc(hidden)]
+    pub fn set_follows(&self, value: bool) {
+        self.data().follows.set(value);
+    }
+
+    /// Whether the render thread was told where to show the visual.
+    #[doc(hidden)]
+    pub fn is_shown_over_another(&self) -> bool {
+        self.visual_props().adorned_visual().is_some()
+    }
+
+    /// What the visual follows is in no tree.
+    #[doc(hidden)]
+    pub fn show_nowhere(&self) {
+        self.visual_props().set_adorned_place(&***self, AdornedPlace::Nowhere);
     }
 
     /// Marks the visual as created for a visual that was shown without a composition visual

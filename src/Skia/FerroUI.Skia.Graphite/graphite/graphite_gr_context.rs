@@ -1,6 +1,8 @@
+use super::effect_entries::EffectEntries;
+use super::pipeline_gate::{ContextGate, GatedContext, Gate};
 use super::pipelined_layer::{BandParts, BandPool};
 use super::GraphitePrewarmContext;
-use ferroui_skia_core::gpu::{ISkiaGrContext, SkiaGpuBackend, SkiaPrewarm};
+use ferroui_skia_core::gpu::{ISkiaGrContext, SkiaGpuBackend, SkiaPrewarm, Undisturbed};
 use ferroui_skia_core::image_memory::{effective_inactive_caps, VtS3FifoPolicy};
 use ferroui_rendering_contracts::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_rendering_contracts::rendering::composition::frames::{FrameError, FrameLease, GpuCompletion};
@@ -8,14 +10,17 @@ use skia_safe::gpu::graphite::{self, InsertRecordingInfo};
 use skia_safe::gpu::Mipmapped;
 use skia_safe::{
     images, AlphaType, BlendMode, ConditionallySend, Data, Image, ImageInfo, Paint,
-    SamplingOptions, Surface, SurfaceProps,
+    RuntimeEffect, SamplingOptions, Surface, SurfaceProps,
 };
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+/// How long after the flush of a frame a window takes the frame when it waits for the GPU to draw it.
+pub(crate) const FRAME_IS_WAITED_FOR: Duration = Duration::from_micros(300);
 
 /// Every how many flushes without an upload the uploaded images that nothing else holds are
 /// dropped.
@@ -381,7 +386,11 @@ impl UploadedImage {
 /// The context behind a lock: the render thread and the threads of the
 /// pipelined frame layers, which insert their own recordings
 /// (`pipelined_layer.rs`), use it one at a time.
-pub struct SharedContext(Mutex<graphite::Context>);
+pub struct SharedContext {
+    context: Mutex<graphite::Context>,
+    // After the context, which waits for the jobs that hold it.
+    gate: ContextGate,
+}
 
 // SAFETY: a Graphite context is not bound to the thread that made it; Skia
 // asks only that one thread uses it at a time, which the lock gives. It is
@@ -394,11 +403,17 @@ unsafe impl Sync for SharedContext {}
 impl SharedContext {
     /// Locks the underlying Graphite `Context`.
     pub fn lock(&self) -> MutexGuard<'_, graphite::Context> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.context.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Who compiles pipelines of the context and who adds the effects they are made of: held before the lock.
+    #[doc(hidden)]
+    pub fn gate(&self) -> &'static Gate {
+        self.gate.get()
     }
 
     pub(crate) fn try_lock(&self) -> Option<MutexGuard<'_, graphite::Context>> {
-        match self.0.try_lock() {
+        match self.context.try_lock() {
             Ok(guard) => Some(guard),
             Err(std::sync::TryLockError::Poisoned(poisoned)) => Some(poisoned.into_inner()),
             Err(std::sync::TryLockError::WouldBlock) => None,
@@ -455,6 +470,8 @@ impl Drop for GraphiteState {
         // This token covers only commands not yet snapped/submitted; submitted
         // tokens have moved to native completion callbacks in flush_state.
         self.frame_completion.complete();
+        // The end of the context waits for its compiles.
+        self.context.gate().let_go();
     }
 }
 
@@ -475,6 +492,8 @@ impl Drop for GraphiteState {
 /// binding of another language, which draws what it likes on a lent canvas,
 /// has a provider as well, which asks the context (`image_provider.rs`).
 pub struct GraphiteGrContext {
+    /// The effects the context has the code of. What new ones are drawn on goes before the context.
+    effects: Rc<EffectEntries>,
     state: RefCell<Option<GraphiteState>>,
     frame_context_id: u64,
     /// How many raster images were uploaded (or tried).
@@ -485,6 +504,8 @@ pub struct GraphiteGrContext {
     /// what a pipelined frame layer compares between and over its frames
     /// (`pipelined_layer.rs`).
     direct_only_draws: Cell<u64>,
+    /// The frames that are drawn on surfaces of the context ([`ISkiaGrContext::open_frames`]).
+    open_frames: Cell<usize>,
     /// A pipelined layer was drawn onto a canvas of the recorder since the
     /// last flush: that flush is the one the frame in the threads of the
     /// layer waits for.
@@ -492,6 +513,8 @@ pub struct GraphiteGrContext {
     /// When the last flush ended: where the cost of a frame that a layer
     /// drew directly ends.
     last_flush_end: Cell<Option<Instant>>,
+    /// The window took the frame of the last flush only when the GPU had drawn it ([`note_frame_taken`](Self::note_frame_taken)).
+    waited_for_frame: Cell<bool>,
     /// The context draws with a Vulkan device (#1365): the images of its layers are not held by the
     /// GPU's work ([`retire`](Self::retire)), and its disposal waits for the GPU.
     vulkan: bool,
@@ -517,9 +540,11 @@ pub struct GraphiteGrContext {
     images: super::image_provider::Images,
 }
 
-#[cfg(ferro_memory_diagnostics)]
 impl Drop for GraphiteGrContext {
     fn drop(&mut self) {
+        // A prewarm may hold the list of the effects longer than the context is there.
+        self.effects.rest();
+        #[cfg(ferro_memory_diagnostics)]
         ferroui_skia_core::memory_counters::remove_graphite(self.frame_context_id);
     }
 }
@@ -560,7 +585,8 @@ impl GraphiteGrContext {
     }
 
     /// Wraps a Graphite context, creating its recorder configured with `max_gpu_bytes`.
-    pub fn new_with_budget(mut context: graphite::Context, max_gpu_bytes: usize) -> Option<Self> {
+    pub fn new_with_budget(context: impl Into<GatedContext>, max_gpu_bytes: usize) -> Option<Self> {
+        let GatedContext { unseen, mut context, gate } = context.into();
         crate::graphite_metal_ownership::report_once();
         #[cfg(feature = "language-binding")]
         let images = super::image_provider::Images::default();
@@ -570,7 +596,9 @@ impl GraphiteGrContext {
         let mut recorder = context.make_recorder(None)?;
         set_graphite_budgets(&mut context, &mut recorder, max_gpu_bytes);
         let (small_cap, main_cap) = effective_inactive_caps(max_gpu_bytes);
+        let context = Arc::new(SharedContext { context: Mutex::new(context), gate });
         Some(Self {
+            effects: Rc::new(EffectEntries::of(&context, unseen)),
             state: RefCell::new(Some(GraphiteState {
                 bands: BandPool::default(),
                 uploaded_images: HashMap::new(),
@@ -582,7 +610,7 @@ impl GraphiteGrContext {
                 retired_scratch: Vec::new(),
                 purge_countdown: 0,
                 recorder,
-                context: Arc::new(SharedContext(Mutex::new(context))),
+                context,
                 frame_completion: GpuCompletion::new(),
                 completion_handler: None,
                 flushes: 0,
@@ -592,8 +620,10 @@ impl GraphiteGrContext {
             frame_context_id: ferroui_skia_core::gpu::next_frame_context_id(),
             uploads: Cell::new(0),
             direct_only_draws: Cell::new(0),
+            open_frames: Cell::new(0),
             layer_blit: Cell::new(false),
             last_flush_end: Cell::new(None),
+            waited_for_frame: Cell::new(false),
             vulkan: false,
             dawn: false,
             yielding: true,
@@ -631,7 +661,7 @@ impl GraphiteGrContext {
     }
 
     /// Wraps a Graphite context of a Vulkan device (#1365) with an explicit GPU budget.
-    pub fn on_vulkan_with_budget(context: graphite::Context, max_gpu_bytes: usize) -> Option<Self> {
+    pub fn on_vulkan_with_budget(context: impl Into<GatedContext>, max_gpu_bytes: usize) -> Option<Self> {
         let mut this = Self::new_with_budget(context, max_gpu_bytes)?;
         this.vulkan = true;
         if let Some(state) = this.state.get_mut().as_mut() {
@@ -644,7 +674,7 @@ impl GraphiteGrContext {
     /// yielding mode (`true` on native Dawn with `TimedWaitAny`, `false` on non-yielding browser
     /// WebGPU where blocking `submit_and_wait` calls are forbidden).
     pub fn on_dawn_with_budget(
-        context: graphite::Context,
+        context: impl Into<GatedContext>,
         max_gpu_bytes: usize,
         is_yielding: bool,
     ) -> Option<Self> {
@@ -729,6 +759,7 @@ impl GraphiteGrContext {
         };
         self.with_state(|state| {
             self.flush_now(state);
+            let _compiling = state.context.gate().hold_to_compile();
             let mut context = state.context.lock();
             hook(&mut context, surface, info, src_origin, Box::new(on_complete));
             let _ = context.submit(None);
@@ -782,6 +813,28 @@ impl GraphiteGrContext {
         self.last_flush_end.get()
     }
 
+    /// A window whose device waits for nothing but the GPU took the frame of the last flush.
+    pub fn note_frame_taken(&self) {
+        let is_late = self.last_flush_end.get().is_some_and(|end| end.elapsed() >= FRAME_IS_WAITED_FOR);
+        self.waited_for_frame.set(is_late);
+    }
+
+    /// Whether the frames wait for the GPU: it is still at the work of one that was flushed, or the last one was waited for. A window
+    /// that waits for the display finds the GPU done.
+    pub(super) fn is_gpu_behind(&self) -> bool {
+        if self.waited_for_frame.get() {
+            return true;
+        }
+        let Ok(state) = self.state.try_borrow() else { return false };
+        // With a thread at the context, that one is what is waited for.
+        let Some(mut context) = state.as_ref().and_then(|state| state.context.try_lock()) else { return false };
+        if context.is_device_lost() {
+            return false;
+        }
+        check_async_work_completion(&mut context);
+        has_unfinished_gpu_work(&context)
+    }
+
     /// How many times the context was flushed: what is drawn with it after
     /// a flush is submitted by a later one.
     /// The number of flushes executed on this context.
@@ -806,6 +859,30 @@ impl GraphiteGrContext {
         }))
     }
 
+    /// How many effects the context has the code of.
+    #[cfg(all(test, target_os = "macos", feature = "metal"))]
+    pub(crate) fn known_effects(&self) -> usize {
+        self.effects.count()
+    }
+
+    /// How many surfaces were made to draw new effects on, beside that of the context.
+    #[cfg(all(test, target_os = "macos", feature = "metal"))]
+    pub(crate) fn surfaces_for_effects(&self) -> usize {
+        self.effects.unseen_made()
+    }
+
+    /// How many surfaces for new effects the contexts of this thread have.
+    #[cfg(all(test, target_os = "macos", feature = "metal"))]
+    pub(crate) fn living_surfaces_for_effects() -> usize {
+        EffectEntries::unseen_living()
+    }
+
+    /// The gate of the context.
+    #[cfg(all(test, target_os = "macos", feature = "metal"))]
+    pub(crate) fn gate(&self) -> &'static Gate {
+        self.with_state(|state| state.context.gate())
+    }
+
     fn with_state<R>(&self, f: impl FnOnce(&mut GraphiteState) -> R) -> R {
         let mut state = self.state.borrow_mut();
         f(state
@@ -815,9 +892,9 @@ impl GraphiteGrContext {
 
     /// Submits the band recordings the threads of the pipelined layers inserted since the last
     /// submit, without waiting for anything (the threads may still be inserting the rest of a
-    /// frame; those go with the next submit). Called at the start of a frame, so that the GPU
-    /// draws the bands of the frame before while this one is recorded. Nothing happens when no
-    /// band was inserted, or when the context is in use.
+    /// frame; those go with the next submit). Called at the start of a frame that takes long to
+    /// record, or while the GPU is behind, so that it draws the bands of the frame before meanwhile.
+    /// Nothing happens when no band was inserted, or when the context is in use.
     pub(crate) fn submit_inserted_bands(&self) {
         let Ok(state) = self.state.try_borrow() else { return };
         let Some(state) = state.as_ref() else { return };
@@ -890,6 +967,7 @@ impl GraphiteGrContext {
                 }
             }
         }
+        self.effects.rest();
         *state = None;
         drop(state);
         #[cfg(ferro_memory_diagnostics)]
@@ -908,6 +986,8 @@ impl GraphiteGrContext {
     /// earlier work (never blocking ordinary frames or non-yielding WebGPU contexts; only draining
     /// on yielding backends if > 8 retired images pile up during an extreme resize burst).
     fn flush_now(&self, state: &mut GraphiteState) {
+        // It waits for the threads of the bands, which compile; the client of a lease may ask for a flush.
+        let _others = state.context.gate().let_others();
         // First reclaim previously-submitted retired images if prior GPU work has completed.
         if !self.retired_in_flight.borrow().is_empty() {
             let mut ctx = state.context.lock();
@@ -945,6 +1025,7 @@ impl GraphiteGrContext {
             }
         }
         drop(target);
+        self.waited_for_frame.set(false);
         self.last_flush_end.set(Some(Instant::now()));
     }
 
@@ -984,7 +1065,7 @@ impl GraphiteGrContext {
         let completion = std::mem::take(&mut state.frame_completion);
         let recording = {
             ferroui_rendering_contracts::start_time!(Commands);
-            state.recorder.snap()
+            state.context.gate().compiling(|| state.recorder.snap())
         };
         ferroui_rendering_contracts::start_time!(Submit);
         if let Some(mut recording) = recording {
@@ -993,8 +1074,10 @@ impl GraphiteGrContext {
                 set_target_state(&mut info, target);
             }
             let (inserted, submitted) = {
+                let compiling = state.context.gate().hold_to_compile();
                 let mut context = state.context.lock();
                 let inserted = context.insert_recording(&info) == graphite::InsertStatus::Success;
+                drop(compiling);
                 // The submit takes the band recordings inserted before it too.
                 state.bands.take_unsubmitted();
                 let submitted = context.submit(Some(&submit_info));
@@ -1473,6 +1556,19 @@ impl ISkiaGrContext for GraphiteGrContext {
         }
     }
 
+    fn open_frames(&self) -> Option<&Cell<usize>> {
+        Some(&self.open_frames)
+    }
+
+    #[inline]
+    fn effect_comes(&self, effect: &RuntimeEffect) {
+        self.effects.comes(effect);
+    }
+
+    fn undisturbed(&self, waits: bool) -> Option<Undisturbed> {
+        self.effects.undisturbed(waits)
+    }
+
     fn note_direct_only_draw(&self) {
         self.direct_only_draws.set(self.direct_only_draws.get().wrapping_add(1));
     }
@@ -1512,6 +1608,7 @@ impl ISkiaGrContext for GraphiteGrContext {
             let row_bytes = info.min_row_bytes();
             let mut pixels = vec![0u8; row_bytes * info.height().max(0) as usize];
 
+            let _compiling = state.context.gate().hold_to_compile();
             if !state
                 .context
                 .lock()
@@ -1550,16 +1647,16 @@ impl ISkiaGrContext for GraphiteGrContext {
     /// A recorder of its own, made by the context, whose pipelines compile
     /// on a thread of its own (`graphite_prewarm.rs`).
     fn begin_prewarm(&self) -> Option<SkiaPrewarm> {
-        let recorder = {
+        let (recorder, gate) = {
             let mut state = self.state.borrow_mut();
             let state = state.as_mut()?;
             let mut context = state.context.lock();
             if context.is_device_lost() {
                 return None;
             }
-            context.make_recorder(None)?
+            (context.make_recorder(None)?, state.context.gate())
         };
-        let prewarm = Rc::new(GraphitePrewarmContext::new(recorder));
+        let prewarm = Rc::new(GraphitePrewarmContext::new(recorder, self.effects.clone(), gate));
         let finishing = prewarm.clone();
         Some(SkiaPrewarm {
             gr_context: prewarm,
@@ -1576,6 +1673,7 @@ impl ISkiaGrContext for GraphiteGrContext {
 
     fn trim_memory(&self, level: ferroui_rendering_contracts::platform::MemoryTrimLevel) {
         use ferroui_rendering_contracts::platform::MemoryTrimLevel;
+        self.effects.rest();
         let mut state = self.state.borrow_mut();
         let Some(state) = state.as_mut() else { return };
         match level {

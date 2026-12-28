@@ -1,6 +1,8 @@
 use super::BatchStreamData;
+use crate::threading::Awaited;
+use smallvec::SmallVec;
 use std::sync::atomic::{AtomicI64, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::Arc;
 use std::time::Duration;
 
 static NEXT_SEQUENCE_ID: AtomicI64 = AtomicI64::new(1);
@@ -11,20 +13,19 @@ type Continuation = Box<dyn FnOnce() + Send>;
 /// (the role of the `Task` exposed by a batch upstream).
 #[derive(Default)]
 pub struct BatchCompletion {
-    state: Mutex<CompletionState>,
-    completed: Condvar,
+    state: Awaited<CompletionState>,
 }
 
 #[derive(Default)]
 struct CompletionState {
     completed: bool,
-    continuations: Vec<Continuation>,
+    continuations: SmallVec<[Continuation; 1]>,
 }
 
 impl BatchCompletion {
     /// Whether the signal has been raised.
     pub fn is_completed(&self) -> bool {
-        self.state.lock().unwrap_or_else(|e| e.into_inner()).completed
+        self.state.lock().completed
     }
 
     /// Runs `continuation` when the signal is raised: synchronously on the
@@ -32,7 +33,7 @@ impl BatchCompletion {
     /// (`ContinueWith(.., ExecuteSynchronously)`).
     pub fn on_completed(&self, continuation: impl FnOnce() + Send + 'static) {
         {
-            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
+            let mut state = self.state.lock();
             if !state.completed {
                 state.continuations.push(Box::new(continuation));
                 return;
@@ -44,22 +45,17 @@ impl BatchCompletion {
     /// Blocks until the completion is set (`Task.Wait`): how the UI thread
     /// waits for the render thread at the synchronous points.
     pub fn wait(&self) {
-        let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        while !state.completed {
-            state = self.completed.wait(state).unwrap_or_else(|e| e.into_inner());
-        }
+        self.state.wait(None, |state| state.completed);
     }
 
     pub(crate) fn try_set(&self) {
-        let continuations = {
-            let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
-            if state.completed {
-                return;
-            }
-            state.completed = true;
-            std::mem::take(&mut state.continuations)
-        };
-        self.completed.notify_all();
+        let mut state = self.state.lock();
+        if state.completed {
+            return;
+        }
+        state.completed = true;
+        let continuations = std::mem::take(&mut state.continuations);
+        state.tell();
         for continuation in continuations {
             continuation();
         }

@@ -3,7 +3,7 @@ use super::{
 };
 use crate::item_collection::{ItemCollection, ItemCollectionList};
 use crate::items_source::ItemsSource;
-use crate::templates::IDataTemplate;
+use crate::templates::{ContentOnDemand, IContentOnDemand, IDataTemplate};
 use crate::platform_menu::MenuAnchor;
 use crate::{Control, ItemsControl};
 use ferroui_base::controls::Classes;
@@ -24,6 +24,8 @@ pub struct MenuFlyout {
     /// The items as the items source of the presenter.
     presenter_items_source: ItemsSource,
     classes: OnceCell<Classes>,
+    /// The items a document leaves for the first reader of `items`.
+    content: ContentOnDemand,
 }
 
 ferro_class!(MenuFlyout: PopupFlyoutBase);
@@ -32,7 +34,7 @@ ferro_class_info!(MenuFlyout {
     markup: {
         content: Items,
         properties: [
-            Items: ItemCollection { get: MenuFlyout::items },
+            Items: ItemCollection { get: MenuFlyout::items } [ContentOnDemand],
         ],
     },
 });
@@ -43,13 +45,26 @@ impl FerroObjectImpl for MenuFlyout {
         Self::parent_on_property_changed(this, change);
 
         if change.property() == Self::items_source_property().as_property() {
-            this.items.set_items_source(change.get_new_value::<Option<ItemsSource>>());
+            this.items().set_items_source(change.get_new_value::<Option<ItemsSource>>());
+        }
+    }
+}
+
+impl IContentOnDemand for MenuFlyout {
+    fn content_on_demand(&self) -> &ContentOnDemand {
+        &self.content
+    }
+
+    fn withdraw_content(&self) {
+        if !self.items.is_read_only() {
+            self.items.clear();
         }
     }
 }
 
 impl PopupFlyoutBaseImpl for MenuFlyout {
     fn create_presenter(this: &Self) -> Ref<Control> {
+        ContentOnDemand::add_to(this);
         let presenter = MenuFlyoutPresenter::new();
         presenter.set_items_source(Some(this.presenter_items_source.clone()));
         presenter.bind_indexer(
@@ -152,7 +167,7 @@ impl MenuFlyout {
     pub fn construct() -> Self {
         let items = ItemCollection::new();
         let presenter_items_source = ItemsSource::new(Rc::new(ItemCollectionList(items.view().clone())));
-        Self { base: PopupFlyoutBase::construct(), items, presenter_items_source, classes: OnceCell::new() }
+        Self { base: PopupFlyoutBase::construct(), items, presenter_items_source, classes: OnceCell::new(), content: ContentOnDemand::new() }
     }
 
     /// Creates a menu flyout.
@@ -166,9 +181,17 @@ impl MenuFlyout {
         self.classes.get_or_init(Classes::new).clone()
     }
 
-    /// The items of the menu flyout.
+    /// The items of the menu flyout. Items that a resource or the value of a setter gives it are made when they
+    /// are first asked for ([`IContentOnDemand`]).
     pub fn items(&self) -> ItemCollection {
+        ContentOnDemand::add_to(self);
         self.items.clone()
+    }
+
+    /// The items as they are: those of a document that wait for their first reader stay where they wait.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn known_items(&self) -> &ItemCollection {
+        &self.items
     }
 
     /// Gets or sets the items of the menu flyout.

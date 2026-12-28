@@ -200,7 +200,9 @@ internal sealed partial class ShimEmitter
     {
         if (!_table.TextParts.TryGetValue(t.FullName ?? "", out var kind) || t.GetMethod("MoveNext")?.GetParameters() is not [var result]) return false;
         var part = result.ParameterType.GetElementType()!;
-        var takes = part.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).MaxBy(static c => c.GetParameters().Length)!.GetParameters();
+        // The longest one, and of two that are as long the one that takes the text.
+        var takes = part.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Select(static c => c.GetParameters())
+            .MaxBy(static parameters => (parameters.Length, parameters.Any(static p => p.ParameterType.Name == "ReadOnlySpan`1")))!;
         var (name, item, inner) = (Esc(t.Name), Esc(result.Name!), indent + "    ");
         var made = takes.Select((p, i) => p.ParameterType.Name switch
         {

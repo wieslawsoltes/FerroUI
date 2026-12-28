@@ -65,6 +65,7 @@ ferro_impl_classes!(TabControl: StyledElementImpl, InteractiveImpl, InputElement
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for TabControl {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| {
         matches!(
             property.name(),

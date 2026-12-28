@@ -31,6 +31,14 @@ pub trait IRenderer {
         self.add_dirty(visual);
     }
 
+    /// Whether it is enough that the renderer hears of the elements of a subtree that leaves its logical parent, all of which ask to be measured again, at the
+    /// beginning of the next layout pass, and only of those that are in the visual tree then: the renderer of FerroUI draws after that pass, and nobody can
+    /// tell when it heard. Any other renderer hears of each at once (FerroUI addition, docs/porting/desktop-performance.md, section 9.244).
+    #[doc(hidden)]
+    fn waits_for_layout(&self) -> bool {
+        false
+    }
+
     /// Mark a visual whose composition properties changed (its render transform or opacity)
     /// but whose own drawing did not: a renderer that keeps the drawing of a visual apart from
     /// its properties synchronizes the properties without recording the drawing again. The
@@ -113,6 +121,18 @@ pub trait IRenderer {
     /// the visuals below (FerroUI addition, docs/porting/desktop-performance.md, section 9.41).
     /// The default does nothing: a renderer without a compositor has no composition tree.
     fn composition_visual_materialized(&self, _visual: &Visual) {}
+
+    /// `adorner`, a visual in the visual tree of the renderer, is shown where `adorned` is from here on; with `None` it follows none any
+    /// more (FerroUI addition, docs/porting/desktop-performance.md, section 9.228). The default does nothing: a renderer without a
+    /// compositor shows an adorner where the layout put it.
+    #[doc(hidden)]
+    fn adorner_follows(&self, _adorner: &Visual, _adorned: Option<&Visual>) {}
+
+    /// The visual `adorner` follows.
+    #[doc(hidden)]
+    fn adorned_by(&self, _adorner: &Visual) -> Option<crate::Ref<Visual>> {
+        None
+    }
 
     /// Runs `departure`, in which visuals leave the visual tree of the renderer, and returns the
     /// composition visuals the renderer kept for them: they live until what is returned is

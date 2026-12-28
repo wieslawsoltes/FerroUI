@@ -40,8 +40,10 @@ use std::sync::Arc;
 
 /// The most visuals of a frame whose pixels are copied: the largest of those that moved.
 const MOST_MOVES: usize = 4;
-/// The most changed rectangles beside the visuals that moved.
-const MOST_CHANGED: usize = 256;
+/// How many parts of the target there are on each axis for the rectangles that changed beside the visuals that moved.
+const PARTS: usize = 16;
+/// The most of these rectangles that are kept one by one.
+const MOST_CHANGED: usize = PARTS * PARTS;
 /// The most rectangles a copy may leave to be drawn: each is a walk of the scene.
 const MOST_RECTS: usize = 48;
 /// The most drawings and visuals that are looked at in a rectangle, beside what moved in it.
@@ -113,14 +115,60 @@ pub(super) struct Move {
     changed: Cell<f64>,
 }
 
+/// The rectangles that changed beside the visuals that moved: each of them, or, where they are many, one in each part of the target that is around
+/// all of those with their middle there.
+#[derive(Default)]
+struct Changed {
+    target: LtrbRect,
+    rects: Vec<LtrbRect>,
+    parts: Vec<Option<LtrbRect>>,
+}
+
+impl Changed {
+    fn add(&mut self, rect: LtrbRect) {
+        let rect = if rect.is_well_ordered() { rect } else { LtrbRect::INFINITE };
+        let Some(rect) = rect.intersect_or_null(self.target) else { return };
+        if self.parts.is_empty() {
+            if self.rects.len() < MOST_CHANGED {
+                return self.rects.push(rect);
+            }
+            self.parts.resize(MOST_CHANGED, None);
+            let mut rects = std::mem::take(&mut self.rects);
+            rects.drain(..).for_each(|rect| self.hold(rect));
+            self.rects = rects;
+        }
+        self.hold(rect);
+    }
+
+    fn hold(&mut self, rect: LtrbRect) {
+        let part = |from: f64, to: f64, start: f64, end: f64| {
+            let at = ((from + to) / 2.0 - start) / (end - start);
+            ((at * PARTS as f64) as usize).min(PARTS - 1)
+        };
+        let target = self.target;
+        let row = part(rect.top, rect.bottom, target.top, target.bottom);
+        let held = &mut self.parts[row * PARTS + part(rect.left, rect.right, target.left, target.right)];
+        *held = Some(held.map_or(rect, |held| held.union(rect)));
+    }
+
+    fn iter(&self) -> impl Iterator<Item = LtrbRect> + '_ {
+        self.rects.iter().copied().chain(self.parts.iter().copied().flatten())
+    }
+
+    fn clear(&mut self) {
+        self.rects.clear();
+        self.parts.clear();
+    }
+}
+
 /// What of a target moved since its last frame.
 #[derive(Default)]
 pub(crate) struct Moves {
     noted: RefCell<SmallVec<[Noted; MOST_MOVES]>>,
     /// What of them the update pass came to and can be moved.
     found: RefCell<Vec<Move>>,
-    /// The rectangles that changed beside them, while there are any.
-    changed: RefCell<Vec<LtrbRect>>,
+    /// What changed beside them, while there are any.
+    changed: RefCell<Changed>,
     /// What the layer is to copy before the next frame is drawn.
     ready: RefCell<Vec<MovedPixels>>,
 }
@@ -174,6 +222,11 @@ impl Moves {
         self.ready.borrow_mut().clear();
     }
 
+    /// An update pass begins, of what is seen in `target`.
+    pub(super) fn begin_pass(&self, target: LtrbRect) {
+        self.changed.borrow_mut().target = target;
+    }
+
     /// The move of `visual`, which the update pass has come to under `world`, the transform around
     /// it, and `clip`. `None` where it is drawn again.
     pub(super) fn begin(&self, visual: &Rc<ServerCompositionVisual>, world: Matrix, clip: LtrbRect) -> Option<Move> {
@@ -207,10 +260,7 @@ impl Moves {
             moving.changed.set(moving.changed.get() + area(rect));
             return;
         }
-        let mut changed = self.changed.borrow_mut();
-        if changed.len() <= MOST_CHANGED {
-            changed.push(if rect.is_well_ordered() { rect } else { LtrbRect::INFINITE });
-        }
+        self.changed.borrow_mut().add(rect);
     }
 
     /// The end of the update pass of `root`, whose space is that of the target under `transform`:
@@ -306,12 +356,12 @@ impl Area {
     fn drawn_again(
         self,
         moved: &Move,
-        changed: &[LtrbRect],
+        changed: &Changed,
         root: &Rc<ServerCompositionVisual>,
         transform: Matrix,
     ) -> Option<SmallVec<[LtrbRect; 16]>> {
         let (worth, most) = (worth(), worth().drawn * area(self.inside));
-        if changed.len() > MOST_CHANGED || moved.changed.get() > most {
+        if moved.changed.get() > most {
             return None;
         }
         let mut look = Look { area: self, rects: SmallVec::new(), looks: MOST_LOOKS };
@@ -321,7 +371,7 @@ impl Area {
         for rect in changed.iter().filter_map(|rect| rect.intersect_or_null(self.inside)) {
             look.add(moved_by(rect, self.by));
         }
-        if !look.around(&moved.visual, root, transform) || !look.below(&moved.visual, root, transform) || look.rects.len() > MOST_RECTS {
+        if !look.around(&moved.visual, root, transform) || !look.below(&moved.visual, root, transform) {
             return None;
         }
         let drawn = moved.changed.get() + look.rects.iter().map(|rect| area(*rect)).sum::<f64>();
@@ -343,13 +393,27 @@ struct Look {
 }
 
 impl Look {
+    /// `rect` is drawn again. Where there are many already, it is one with the rectangle that grows least by it.
     fn add(&mut self, rect: LtrbRect) {
-        self.rects.extend(rect.intersect_or_null(self.area.kept));
+        let Some(rect) = rect.intersect_or_null(self.area.kept) else { return };
+        if self.rects.len() < MOST_RECTS {
+            return self.rects.push(rect);
+        }
+        let grows = |other: &LtrbRect| area(other.union(rect)) - area(*other);
+        if let Some(least) = self.rects.iter_mut().min_by(|one, other| grows(one).total_cmp(&grows(other))) {
+            *least = least.union(rect);
+        }
     }
 
-    /// Whether something that is drawn in `rect`, and a pixel around it, is in the rectangle.
-    fn meets(&self, rect: LtrbRect) -> bool {
-        rect.inflate(Thickness::uniform(1.0)).intersects(self.area.inside)
+    /// The pixels something in `rect` may be seen in when it is drawn in `clip`: its edges reach out of it by a pixel, but not out of
+    /// the clip.
+    fn seen(rect: LtrbRect, clip: LtrbRect) -> LtrbRect {
+        rect.inflate(Thickness::uniform(1.0)).intersect_or_empty(outwards(clip))
+    }
+
+    /// Whether something that is drawn in `rect` and `clip` is seen in the rectangle.
+    fn meets(&self, rect: LtrbRect, clip: LtrbRect) -> bool {
+        Self::seen(rect, clip).intersects(self.area.inside)
     }
 
     /// Something in `rect` that is another thing at each place: it is drawn where it is, and where
@@ -366,9 +430,9 @@ impl Look {
         }
     }
 
-    /// The same for something whose edges may reach out of `rect`.
-    fn uneven_and_around(&mut self, rect: LtrbRect) {
-        self.uneven(rect.inflate(Thickness::uniform(1.0)));
+    /// The same for something whose edges may reach out of `rect`, drawn in `clip`.
+    fn uneven_and_around(&mut self, rect: LtrbRect, clip: LtrbRect) {
+        self.uneven(Self::seen(rect, clip));
     }
 
     /// One color in all of `rect`: only where the copy puts it and it is not, and where it is and
@@ -417,11 +481,6 @@ impl Look {
         placed.find(moved, world_of(moved, root, transform), LtrbRect::INFINITE);
         if placed.rects.len() > MOST_PLACED {
             return false;
-        }
-        // Those that are too many to be walked one by one are one rectangle.
-        if self.rects.len() + placed.rects.len() > MOST_RECTS {
-            let all = placed.rects.iter().copied().reduce(|all, rect| all.union(rect));
-            placed.rects = all.into_iter().collect();
         }
         placed.rects.iter().for_each(|rect| self.add(outwards(*rect)));
         true
@@ -476,7 +535,7 @@ impl Look {
                 continue;
             }
             let bounds = bounds.intersect_or_empty(clip);
-            if !self.meets(bounds) {
+            if !self.meets(bounds, clip) {
                 continue;
             }
             self.looks -= 1;
@@ -488,7 +547,7 @@ impl Look {
                 };
                 self.look_at(child, in_child, clip, None);
             } else {
-                self.uneven_and_around(bounds);
+                self.uneven_and_around(bounds, clip);
             }
         }
         false
@@ -496,7 +555,7 @@ impl Look {
 
     /// Whether there is room for another look.
     fn is_near(&self) -> bool {
-        self.looks != 0 && self.rects.len() <= MOST_RECTS
+        self.looks != 0
     }
 
     /// Looks at `commands`, drawn under `world` in `clip`, which has corners when `has_corners`.
@@ -508,18 +567,18 @@ impl Look {
             return self.uneven(self.area.inside);
         }
         let bounds = bounds.intersect_or_empty(clip);
-        if bounds.is_zero_size() || !self.meets(bounds) {
+        if bounds.is_zero_size() || !self.meets(bounds, clip) {
             return;
         }
         if has_corners || commands.recorded_bytes() > MOST_BYTES {
-            return self.uneven_and_around(bounds);
+            return self.uneven_and_around(bounds, clip);
         }
         let before = self.rects.len();
         let mut drawing = Drawing { look: self, world, clip, is_unknown: false };
         commands.with_stream(|stream| stream.visit(&mut drawing));
         if drawing.is_unknown {
             self.rects.truncate(before);
-            self.uneven_and_around(bounds);
+            self.uneven_and_around(bounds, clip);
         }
     }
 }
@@ -608,8 +667,8 @@ impl Drawing<'_> {
 
     fn uneven(&mut self, rect: Rect) {
         let rect = self.place(rect);
-        if !rect.is_zero_size() && self.look.meets(rect) {
-            self.look.uneven_and_around(rect);
+        if !rect.is_zero_size() && self.look.meets(rect, self.clip) {
+            self.look.uneven_and_around(rect, self.clip);
         }
     }
 
@@ -667,7 +726,7 @@ impl IRenderDataVisitor for Drawing<'_> {
     type Scope = (Matrix, LtrbRect);
 
     fn stop_visiting(&self) -> bool {
-        self.is_unknown || self.look.rects.len() > MOST_RECTS
+        self.is_unknown
     }
 
     fn on_draw_line(&mut self, server_pen: Option<&dyn IPen>, _client_pen: Option<&dyn IPen>, p1: Point, p2: Point) {
@@ -833,10 +892,10 @@ fn is_plain(visual: &ServerCompositionVisual, world: Matrix) -> bool {
             || content.is::<ServerCompositionContainerVisual>()
             || content.is::<ServerCompositionSolidColorVisual>())
         && has_no_layer(visual)
-        && visual.clip().is_none()
-        && visual.composition_clip().is_none()
-        && visual.adorned_visual().is_none()
-        && visual.parent_for_transform().is_none()
+        && !visual.has_clip()
+        && !visual.has_composition_clip()
+        && !visual.has_adorned_visual()
+        && !visual.has_parent_for_transform()
 }
 
 /// Whether nothing is made of all that `visual` and what is below it draw together, but for an
@@ -844,9 +903,9 @@ fn is_plain(visual: &ServerCompositionVisual, world: Matrix) -> bool {
 fn has_no_layer(visual: &ServerCompositionVisual) -> bool {
     !visual.content.has_effect(visual)
         && visual.content.sub_tree_bounds_padding(visual).is_none()
-        && visual.opacity_mask_brush().is_none()
-        && visual.backdrop_effect().is_none()
-        && visual.cache().is_none()
+        && !visual.has_opacity_mask()
+        && !visual.has_backdrop_effect()
+        && !visual.has_cache()
 }
 
 /// How many drawings of `visual` and what is below it are in `kept`, counted up to `most`.
@@ -972,8 +1031,8 @@ impl ServerCompositionVisual {
             return false;
         }
         has_no_layer(self)
-            && self.adorned_visual().is_none()
-            && self.parent_for_transform().is_none()
+            && !self.has_adorned_visual()
+            && !self.has_parent_for_transform()
             && !self.content.has_update_pass_content_bounds()
             && self.root().is_some_and(|root| {
                 root.can_move_pixels() && root.moves().note(self, before, area, self.has_moved_only())
@@ -1052,5 +1111,45 @@ mod tests {
         let mut beside = look(inside, (0.0, 8.0));
         beside.uneven(rect(110, 10, 120, 110));
         assert_eq!(&beside.rects[..], &[]);
+    }
+
+    /// Many rectangles that changed are one in each part of the target, whatever the order they come in.
+    #[test]
+    fn many_changes_are_held_by_one_rectangle_in_each_part() {
+        let mut changed = Changed { target: rect(0, 0, 1600, 1600), ..Default::default() };
+        // At the left and at the right edge in turn.
+        let all: Vec<LtrbRect> = (0..800)
+            .map(|index| {
+                let (x, y) = (index % 2 * 1580 + index % 5 * 2, index / 2 * 4);
+                rect(x, y, x + 3, y + 3)
+            })
+            .collect();
+        for (count, one) in all.iter().enumerate() {
+            changed.add(*one);
+            assert_eq!(changed.iter().count(), if count < MOST_CHANGED { count + 1 } else { changed.parts.iter().flatten().count() });
+        }
+        assert_eq!(changed.iter().count(), 2 * PARTS);
+        assert!(all.iter().all(|rect| changed.iter().any(|held| held.union(*rect) == held)));
+        assert!(changed.iter().all(|held| held.right - held.left < 100.0 && held.bottom - held.top <= 104.0));
+        // What is not seen changes nothing, and what is not known may be all of it.
+        changed.add(rect(-9000, -9000, -8000, 9000));
+        assert_eq!(changed.iter().count(), 2 * PARTS);
+        changed.add(LtrbRect::INFINITE);
+        assert!(changed.iter().any(|held| held == changed.target));
+        changed.clear();
+        assert_eq!(changed.iter().count(), 0);
+    }
+
+    /// Many rectangles become few that hold all of them, and those that are far from each other stay apart.
+    #[test]
+    fn many_rectangles_are_held_by_few() {
+        let inside = rect(0, 0, 1000, 1000);
+        let mut look = look(inside, (0.0, 0.0));
+        let many = (0..400).map(|index| rect(index % 20 * 4, index / 20 * 4, index % 20 * 4 + 3, index / 20 * 4 + 3));
+        let all: Vec<LtrbRect> = std::iter::once(rect(900, 900, 910, 910)).chain(many).collect();
+        all.iter().for_each(|rect| look.add(*rect));
+        assert_eq!(look.rects.len(), MOST_RECTS);
+        assert!(all.iter().all(|rect| look.rects.iter().any(|held| held.union(*rect) == *held)));
+        assert!(look.rects.iter().map(|rect| area(*rect)).sum::<f64>() < 3.0 * 80.0 * 80.0);
     }
 }

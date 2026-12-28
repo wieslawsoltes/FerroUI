@@ -122,3 +122,65 @@ fn reverts_to_default_value_even_in_presence_of_other_bindings() {
 
     assert_eq!(11, target.get_value(Class1::foo_property()));
 }
+
+crate::ferro_thread_local! {
+    static ASKED: std::cell::RefCell<Vec<i32>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+test_class!(Class3: FerroObject);
+
+impl Class3 {
+    ferro_property!(pub fn counted_property() -> StyledProperty<i32> {
+        let is_valid = |value: &i32| {
+            ASKED.with(|asked| asked.borrow_mut().push(*value));
+            validate_foo(value)
+        };
+        FerroProperty::register_with::<Class3, _>("Counted", StyledPropertyOptions::new(11).validate(is_valid))
+    });
+}
+
+/// Not a port: the write of a local value asks the validation where an application sets it, and a binding has asked before.
+#[test]
+fn each_value_is_validated_once_and_one_that_is_refused_changes_nothing() {
+    let target = Class3::new();
+    let property = Class3::counted_property();
+    let told = Rc::new(std::cell::Cell::new(0));
+    let tells = told.clone();
+    let _held = target.property_changed(move |_| tells.set(tells.get() + 1));
+    let asked = || ASKED.with(|asked| asked.take());
+    let state = |target: &Class3| (target.get_value(property), target.is_set(property));
+    asked();
+
+    assert_panics(|| target.set_value(property, 101));
+    assert_eq!((asked(), state(&target), told.get()), (vec![101], (11, false), 0));
+
+    target.set_value(property, 5);
+    assert_eq!((asked(), state(&target), told.get()), (vec![5], (5, true), 1));
+
+    assert_panics(|| target.set_value(property, 102));
+    assert_eq!((asked(), state(&target), told.get()), (vec![102], (5, true), 1));
+
+    let source: Subject<i32> = Subject::new();
+    target.bind(property, source.observable(), BindingPriority::LocalValue);
+    source.on_next(7);
+    assert_eq!((asked(), state(&target), told.get()), (vec![7], (7, true), 2));
+
+    source.on_next(150);
+    assert_eq!((asked(), state(&target), told.get()), (vec![150], (11, true), 3));
+}
+
+/// Not a port: the same for a source of boxed values, whatever its priority. A refused value gives the default one.
+#[test]
+fn each_boxed_value_of_a_binding_is_validated_once() {
+    let property = Class3::counted_property();
+    for priority in [BindingPriority::LocalValue, BindingPriority::Style] {
+        let target = Class3::new();
+        let source: Subject<BoxedValue> = Subject::new();
+        target.bind_property_untyped(property, source.observable(), priority);
+        ASKED.with(|asked| asked.take());
+        for (value, expected) in [(7, 7), (150, 11), (8, 8)] {
+            source.on_next(boxed(value));
+            assert_eq!((ASKED.with(|asked| asked.take()), target.get_value(property)), (vec![value], expected), "{priority:?}");
+        }
+    }
+}

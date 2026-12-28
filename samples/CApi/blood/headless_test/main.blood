@@ -1,0 +1,153 @@
+// Headless golden scene test in Blood (`docs/c-abi.md`, section 37; mirrors `samples/CApi/headless_test.c`).
+// Builds the `form` scene using Blood typed handles, renders it deterministically on the headless
+// platform, compares pixels and accessibility JSON against `samples/CApi/goldens`, and verifies
+// simulated pointer input, keyboard focus, text input, and manual clock advancement.
+
+namespace headless_test
+
+@derive(Eq, Show)
+pub struct HeadlessFail {
+    pub label: str
+}
+
+priv extern service Callbacks {
+    @c_symbol("hl_blood_on_click")
+    fn on_click_sym() -> std.ffi.CFn<fn(i64, u64, i64) -> i64>
+}
+
+@c_fn("hl_blood_on_click")
+pub fn on_click_cb(token: i64, _sender: u64, _arg: i64) -> i64 {
+    let cnt = std.hot.box_take<i64>(token.to_u64())
+    std.hot.box_put<i64>(token.to_u64(), cnt + 1i64)
+    0i64
+}
+
+priv fn expect(cond: bool, label: str, mut checks: i64) needs { std.sys.Stdio, ferroui.FerroAbi } fails { std.sys.IoError, HeadlessFail } {
+    if !cond {
+        let err = ferroui.abi.last_error_message()
+        std.sys.Stdio.write_out("blood headless_test: $label FAILED ($err)\n")?
+        fail HeadlessFail { label: label.clone() }
+    }
+    checks += 1i64
+    std.sys.Stdio.write_out("blood headless_test: $label: ok\n")?
+}
+
+priv fn trim_trailing_newlines(s: str) -> str {
+    let end = s.len()
+    while end > 0u64 {
+        let b = s.byte(end - 1u64)
+        if b == 10u8 || b == 13u8 {
+            end -= 1u64
+        } else {
+            break
+        }
+    }
+    let out = std.bytes.Bytes.with_capacity(end)
+    let raw: [u8] = s
+    out.push_bytes(raw[0u64..end])
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed, ferroui.FerroError, HeadlessFail } {
+    provide { std.sys.Host, ferroui.FerroAbi, Callbacks } {
+        if false { let _ = on_click_cb(0i64, 0u64, 0i64) }
+
+        let args = std.os.args()
+        if args.len() < 2u64 {
+            std.sys.Stdio.write_out("usage: headless_test <goldens folder> <output folder>\n")?
+            return 2u8
+        }
+        let goldens = args[0u64]
+        let out_dir = args[1u64]
+        let checks = 0i64
+
+        ferroui.abi.check_library()?
+        expect(ferroui.abi.headless_init(ferroui.constants.FERRO_THEME_LIGHT, 0i64) == ferroui.STATUS_OK, "ferro_headless_init", mut checks)?
+
+        // Build the exact `form` golden scene
+        let panel = ferroui.StackPanel.create()?
+        ferroui.set_margin(panel, "16")?
+        panel.set_spacing(8.0)?
+
+        let title = ferroui.TextBlock.create()?
+        title.set_text("Headless golden")?
+        title.set_font_size(20.0)?
+        panel.add_child(title.raw())?
+
+        let button = ferroui.Button.create()?
+        ferroui.set_content(button, "OK")?
+        ferroui.set_horizontal_alignment(button, .Left)?
+        panel.add_child(button.raw())?
+
+        let check_box = ferroui.CheckBox.create()?
+        ferroui.set_content(check_box, "Option")?
+        ferroui.set_is_checked(check_box, true)?
+        panel.add_child(check_box.raw())?
+
+        let field = ferroui.TextBox.create()?
+        field.set_text("deterministic")?
+        ferroui.set_width(field, 200.0)?
+        ferroui.set_horizontal_alignment(field, .Left)?
+        panel.add_child(field.raw())?
+
+        let window = ferroui.Window.create()?
+        ferroui.abi.check(ferroui.abi.set_handle(window.raw(), ferroui.props.CONTENT, panel.raw()))?
+        expect(ferroui.abi.show(window.raw()) == ferroui.STATUS_OK, "ferro_show", mut checks)?
+        expect(ferroui.abi.headless_resize(window.raw(), 320.0, 200.0, 1.0) == ferroui.STATUS_OK, "ferro_headless_resize", mut checks)?
+        expect(ferroui.abi.headless_render(window.raw()) >= 1i64, "ferro_headless_render: the first frame", mut checks)?
+
+        // Pixel-for-pixel comparison with golden PNG
+        let png_path = "$goldens/form.png"
+        let golden = ferroui.abi.headless_png_read(png_path)
+        expect(golden != 0u64, "ferro_headless_png_read: the golden", mut checks)?
+        let diff = 0u64
+        let differing = ferroui.abi.headless_compare(window.raw(), golden, 0i32, mut diff)
+        if differing != 0i64 {
+            let actual_path = "$out_dir/form.actual.png"
+            let diff_path = "$out_dir/form.diff.png"
+            let _ = ferroui.abi.headless_png_write(window.raw(), actual_path)
+            let _ = ferroui.abi.headless_png_write(diff, diff_path)
+            std.sys.Stdio.write_out("blood headless_test: $differing pixels differ from golden; see $out_dir\n")?
+        }
+        expect(differing == 0i64, "the frame is the golden, pixel for pixel", mut checks)?
+        if diff != 0u64 { let _ = ferroui.abi.release(diff) }
+        let _ = ferroui.abi.release(golden)
+
+        // Shared frame buffer lock check
+        let (lock_id, buf) = ferroui.abi.buffer_lock(window.raw(), ferroui.constants.FERRO_BUFFER_READ)
+        expect(lock_id > 0i64 && buf.width == 320i32 && buf.height == 200i32, "ferro_buffer_lock: the frame, 320 by 200", mut checks)?
+        expect(buf.generation >= 1u64, "the frame number", mut checks)?
+        expect(ferroui.abi.buffer_release(lock_id) == ferroui.STATUS_OK, "ferro_buffer_release", mut checks)?
+
+        // Accessibility tree comparison
+        let (acc_st, tree) = ferroui.abi.headless_accessibility(window.raw())
+        let expected_raw = std.sys.Fs.read_text("$goldens/form.access.json")?
+        let expected = trim_trailing_newlines(expected_raw)
+        expect(acc_st == ferroui.STATUS_OK && tree == expected, "the accessibility tree is the golden", mut checks)?
+
+        // Simulated pointer click on the button
+        let clicks_box = std.hot.box_new<i64>(0i64)
+        let sub = button.on_click(.Some(Callbacks.on_click_sym()), clicks_box.to_i64())?
+        expect(sub > 0i64, "ferro_subscribe: Click", mut checks)?
+        expect(ferroui.abi.headless_pointer(window.raw(), ferroui.constants.FERRO_HEADLESS_MOVE, 24.0, 64.0, 0i64, 0i64) == ferroui.STATUS_OK, "a move", mut checks)?
+        expect(ferroui.abi.headless_pointer(window.raw(), ferroui.constants.FERRO_HEADLESS_PRESS, 24.0, 64.0, ferroui.constants.FERRO_BUTTON_LEFT.to_i64(), 0i64) == ferroui.STATUS_OK, "a press", mut checks)?
+        expect(ferroui.abi.headless_pointer(window.raw(), ferroui.constants.FERRO_HEADLESS_RELEASE, 24.0, 64.0, ferroui.constants.FERRO_BUTTON_LEFT.to_i64(), 0i64) == ferroui.STATUS_OK, "a release", mut checks)?
+        let got_clicks = std.hot.box_into_inner<i64>(clicks_box)
+        expect(got_clicks == 1i64, "the button is clicked", mut checks)?
+
+        // Focus & text input
+        expect(ferroui.abi.focus(field.raw()) == ferroui.STATUS_OK, "ferro_focus: the text box", mut checks)?
+        let focused = 0u64
+        expect(ferroui.abi.headless_focused(window.raw(), mut focused) == ferroui.STATUS_OK && focused == field.raw(), "the text box has the focus", mut checks)?
+        if focused != 0u64 { let _ = ferroui.abi.release(focused) }
+        expect(ferroui.abi.headless_text(window.raw(), "!") == ferroui.STATUS_OK, "ferro_headless_text", mut checks)?
+        expect(field.get_text().contains("!"), "the typed text is in the text box", mut checks)?
+
+        // Manual clock advancement
+        expect(ferroui.abi.headless_advance(0.5) == ferroui.STATUS_OK && ferroui.abi.headless_time() == 0.5, "ferro_headless_advance", mut checks)?
+
+        expect(ferroui.abi.close(window.raw()) == ferroui.STATUS_OK, "ferro_close", mut checks)?
+        std.sys.Stdio.write_out("blood headless_test: $checks checks passed\n")?
+        0u8
+    }
+}

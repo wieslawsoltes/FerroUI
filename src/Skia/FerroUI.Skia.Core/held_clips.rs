@@ -439,13 +439,6 @@ impl HeldClip {
     }
 }
 
-/// What `push` and its counterpart enclose.
-enum Level {
-    Clip(HeldClip),
-    /// A state saved on every canvas.
-    Saved(Saved),
-}
-
 /// What is known of a state saved on every canvas.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Saved {
@@ -455,46 +448,33 @@ pub(crate) struct Saved {
     pub is_rounded: bool,
 }
 
-/// The state that ends with a pop.
-pub(crate) enum Popped {
-    /// A clip: the transform of the context and of the device are the ones of its push.
-    Clip(Matrix, DeviceTransform),
-    /// A state of the canvases, which restore it themselves, with the transform of the context at its push.
-    Saved(Option<Matrix>),
-    /// Nothing was pushed.
-    Nothing,
-}
-
-/// The clips and the saved states of a drawing context, and how many of them each canvas has.
+/// The clips and the saved states of a drawing context, and how many of the clips each canvas has.
 ///
-/// The states of a canvas are always the first levels of the stack, in order. Below a saved state every canvas
-/// has every level: a state is saved after all clips are applied (`ContextCanvas::settle`).
+/// A clip waits only while no state is saved, so all the clips are below all the states and each kind has a stack of its
+/// own. A canvas has the first clips, in order, and every canvas has all of them once a state is saved: a state is
+/// saved after they are applied (`ContextCanvas::settle`). So a state is nothing but what its end needs, for the
+/// contexts in which no clip waits: they save one for every clip.
 pub(crate) struct HeldClips {
-    levels: Vec<Level>,
-    canvases: usize,
+    clips: Vec<HeldClip>,
+    states: Vec<Saved>,
     applied: [u32; MOST_CANVASES],
-    saved: usize,
     rounded_elements: usize,
 }
 
 impl HeldClips {
-    pub(crate) fn new(canvases: usize) -> Self {
-        debug_assert!(canvases <= MOST_CANVASES);
-        Self { levels: Vec::new(), canvases, applied: [0; MOST_CANVASES], saved: 0, rounded_elements: 0 }
+    pub(crate) fn new() -> Self {
+        Self { clips: Vec::new(), states: Vec::new(), applied: [0; MOST_CANVASES], rounded_elements: 0 }
     }
 
-    /// Whether every level is a clip, so that clips can be held.
+    /// Whether no state is saved, so that clips can be held.
     #[inline]
     pub(crate) fn only_clips(&self) -> bool {
-        self.saved == 0
+        self.states.is_empty()
     }
 
     /// The pixels the clips leave to a draw, or more of them; `None` when no clip is known to bound them.
     pub(crate) fn pixels(&self) -> Option<DeviceRect> {
-        let clips = self.levels.iter().filter_map(|level| match level {
-            Level::Clip(clip) => clip.shape.touched(&clip.device),
-            Level::Saved(_) => None,
-        });
+        let clips = self.clips.iter().filter_map(|clip| clip.shape.touched(&clip.device));
         clips.reduce(|all, clip| all.intersect(&clip))
     }
 
@@ -505,62 +485,52 @@ impl HeldClips {
 
     /// Begins a clip that waits.
     #[inline]
-    pub(crate) fn push_clip(&mut self, shape: ClipShape, device: &DeviceTransform, transform: Matrix) {
+    pub(crate) fn push_clip(&mut self, shape: ClipShape, device: &DeviceTransform, transform: &Matrix) {
+        debug_assert!(self.only_clips(), "a clip does not wait over a saved state");
         self.rounded_elements += usize::from(shape.is_rounded_element());
         let kept = shape.kept(device).rect();
-        let below = match self.levels.last() {
-            None => DeviceRect::EVERYTHING,
-            Some(Level::Clip(below)) => below.all_kept,
-            Some(Level::Saved(_)) => DeviceRect::EMPTY,
-        };
+        let below = self.clips.last().map_or(DeviceRect::EVERYTHING, |below| below.all_kept);
         let all_kept = kept.intersect(&below);
-        let transform = (transform != device.exact).then(|| Box::new(transform));
-        self.levels.push(Level::Clip(HeldClip { shape, device: device.clone(), transform, kept, all_kept }));
+        let transform = (*transform != device.exact).then(|| Box::new(*transform));
+        self.clips.push(HeldClip { shape, device: device.clone(), transform, kept, all_kept });
     }
 
-    /// Counts a state the canvases saved; every canvas has every level.
+    /// Notes a state the canvases saved; every canvas has every clip.
+    #[inline]
     pub(crate) fn push_saved(&mut self, state: Saved) {
-        self.levels.push(Level::Saved(state));
-        self.saved += 1;
         self.rounded_elements += usize::from(state.is_rounded);
-        self.applied[..self.canvases].fill(self.levels.len() as u32);
+        self.states.push(state);
     }
 
-    /// Ends the last level. `restore` is called for each canvas of a clip that has it applied.
-    pub(crate) fn pop(&mut self, mut restore: impl FnMut(usize)) -> Popped {
-        let Some(level) = self.levels.last() else { return Popped::Nothing };
-        let left = self.levels.len() as u32 - 1;
-        let popped = match level {
-            Level::Clip(clip) => {
-                self.rounded_elements -= usize::from(clip.shape.is_rounded_element());
-                for (index, applied) in self.applied.iter().enumerate() {
-                    if *applied > left {
-                        restore(index);
-                    }
-                }
-                let transform = clip.transform.as_deref().copied().unwrap_or(clip.device.exact);
-                Popped::Clip(transform, clip.device.clone())
+    /// Ends the last state the canvases saved, which restore it themselves; `None` when none is left.
+    #[inline]
+    pub(crate) fn pop_saved(&mut self) -> Option<Saved> {
+        let state = self.states.pop()?;
+        self.rounded_elements -= usize::from(state.is_rounded);
+        Some(state)
+    }
+
+    /// Ends the last clip, when no state is saved: the transforms of the context and of the device are the ones of its
+    /// push. `restore` is called for each canvas that has it applied. `None` when nothing was pushed.
+    pub(crate) fn pop_clip(&mut self, mut restore: impl FnMut(usize)) -> Option<(Matrix, DeviceTransform)> {
+        let HeldClip { shape, device, transform, .. } = self.clips.pop()?;
+        self.rounded_elements -= usize::from(shape.is_rounded_element());
+        let left = self.clips.len() as u32;
+        for (index, applied) in self.applied.iter_mut().enumerate() {
+            if *applied > left {
+                *applied = left;
+                restore(index);
             }
-            Level::Saved(state) => {
-                self.saved -= 1;
-                self.rounded_elements -= usize::from(state.is_rounded);
-                Popped::Saved(state.transform)
-            }
-        };
-        self.levels.truncate(left as usize);
-        for applied in &mut self.applied {
-            *applied = (*applied).min(left);
         }
-        popped
+        Some((transform.map_or(device.exact, |transform| *transform), device))
     }
 
-    /// How many levels the canvas must have for a draw that touches `pixels` (`None`: any pixel). `fill` is the
+    /// How many clips the canvas must have for a draw that touches `pixels` (`None`: any pixel). `fill` is the
     /// rounded rectangle a draw fills under the transform `device`: a clip of the same shape under the same
     /// transform changes nothing of it for a renderer that joins the two shapes.
     pub(crate) fn needed(&self, pixels: Option<&DeviceRect>, fill: Option<(&RoundedRect, &DeviceTransform)>) -> usize {
-        let Some(pixels) = pixels else { return self.levels.len() };
-        for (index, level) in self.levels.iter().enumerate().rev() {
-            let Level::Clip(clip) = level else { return index + 1 };
+        let Some(pixels) = pixels else { return self.clips.len() };
+        for (index, clip) in self.clips.iter().enumerate().rev() {
             if clip.all_kept.contains(pixels) {
                 return 0;
             }
@@ -571,8 +541,10 @@ impl HeldClips {
         0
     }
 
+    /// How many clips there are.
+    #[inline]
     pub(crate) fn len(&self) -> usize {
-        self.levels.len()
+        self.clips.len()
     }
 
     #[inline]
@@ -596,23 +568,21 @@ impl HeldClips {
         }
         // A control clips and draws under one transform, so the canvas mostly has the next one already.
         let mut has = has_it.then_some(now);
-        for level in &self.levels[applied..needed] {
-            if let Level::Clip(clip) = level {
-                ferroui_rendering_contracts::perf_count!(SkiaClipsApplied);
-                // Before the state is saved: it is the transform of the context again when the clip is popped.
-                if !has.is_some_and(|has| has.is_same(&clip.device)) {
-                    canvas.set_matrix(&clip.device.matrix());
-                }
-                canvas.save();
-                clip.shape.apply(canvas, || clip.device.matrix());
-                has = Some(&clip.device);
+        for clip in &self.clips[applied..needed] {
+            ferroui_rendering_contracts::perf_count!(SkiaClipsApplied);
+            // Before the state is saved: it is the transform of the context again when the clip is popped.
+            if !has.is_some_and(|has| has.is_same(&clip.device)) {
+                canvas.set_matrix(&clip.device.matrix());
             }
+            canvas.save();
+            clip.shape.apply(canvas, || clip.device.matrix());
+            has = Some(&clip.device);
         }
         self.applied[index] = needed as u32;
         has.is_some_and(|has| has.is_same(now))
     }
 
-    /// Takes every clip off a canvas; the levels are all clips.
+    /// Takes every clip off a canvas, while no state is saved.
     pub(crate) fn take_off(&mut self, index: usize, canvas: &sk::Canvas) -> bool {
         debug_assert!(self.only_clips());
         let applied = std::mem::take(&mut self.applied[index]);
@@ -630,7 +600,38 @@ mod tests {
     /// A frame pushes and pops one for each control that clips.
     #[test]
     fn a_held_clip_is_small() {
-        assert!(size_of::<Level>() <= 200, "a clip that waits is {} bytes", size_of::<Level>());
+        assert!(size_of::<HeldClip>() <= 200, "a clip that waits is {} bytes", size_of::<HeldClip>());
+    }
+
+    /// A context in which no clip waits saves a state for every clip.
+    #[test]
+    fn a_saved_state_is_its_transform_and_no_more() {
+        assert!(size_of::<Saved>() <= size_of::<Matrix>() + 16, "a saved state is {} bytes", size_of::<Saved>());
+    }
+
+    #[test]
+    fn a_state_is_over_the_clips_and_leaves_them_as_they_were() {
+        let device = DeviceTransform::new(Matrix::create_scale(2.0, 2.0));
+        let rrect = sk::RRect::new_rect_xy(sk::Rect::new(10.0, 10.0, 60.0, 40.0), 8.0, 8.0);
+        let mut clips = HeldClips::new();
+        clips.push_clip(ClipShape::Rounded { rrect, op: sk::ClipOp::Intersect }, &device, &Matrix::IDENTITY);
+        // The canvases of two bands have the clip, as `settle` gives it to them, and save a state.
+        clips.applied[..2].fill(1);
+        clips.push_saved(Saved { transform: Some(Matrix::IDENTITY), is_rounded: true });
+        clips.push_saved(Saved::default());
+        assert!(!clips.only_clips() && clips.has_rounded_element());
+        assert_eq!((1, 1, 1), (clips.len(), clips.applied(0), clips.applied(1)));
+
+        assert!(clips.pop_saved().is_some_and(|state| state.transform.is_none()));
+        assert!(clips.pop_saved().is_some_and(|state| state.transform == Some(Matrix::IDENTITY) && state.is_rounded));
+        assert!(clips.pop_saved().is_none());
+        assert!(clips.only_clips() && clips.has_rounded_element());
+
+        let mut restored = Vec::new();
+        assert!(clips.pop_clip(|index| restored.push(index)).is_some());
+        assert_eq!(vec![0, 1], restored);
+        assert_eq!((0, 0, false), (clips.len(), clips.applied(0), clips.has_rounded_element()));
+        assert!(clips.pop_clip(|_| panic!("nothing was pushed")).is_none());
     }
 
     #[test]
@@ -642,8 +643,8 @@ mod tests {
             ClipShape::Coverage { rrect, op: sk::ClipOp::Intersect },
         ]
         .map(|shape| {
-            let mut clips = HeldClips::new(1);
-            clips.push_clip(shape, &device, Matrix::IDENTITY);
+            let mut clips = HeldClips::new();
+            clips.push_clip(shape, &device, &Matrix::IDENTITY);
             clips
         });
         let edges = |inset: i32| DeviceRect { left: 40, top: 20 + inset, right: 100, bottom: 80 - inset };
@@ -656,9 +657,7 @@ mod tests {
         let all = DeviceRect { left: 20, top: 20, right: 120, bottom: 80 };
         assert_eq!([0, 1], [0, 1].map(|at| clips[at].needed(Some(&all), Some((&fill, &device)))));
         for clips in &mut clips {
-            let Popped::Clip(transform, popped) = clips.pop(|_| panic!("no canvas had the clip")) else {
-                panic!("a clip was pushed")
-            };
+            let (transform, popped) = clips.pop_clip(|_| panic!("no canvas had the clip")).expect("a clip was pushed");
             assert_eq!(Matrix::IDENTITY, transform);
             assert!(popped.is_same(&device));
         }

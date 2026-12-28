@@ -1,6 +1,17 @@
+#[cfg(test)]
+pub(crate) use ferroui_platform_core::utilities::READ_BY_TAKING;
 pub use ferroui_platform_core::utilities::{OptionCell, WeakOptionCellValue};
+pub use ferroui_platform_core::utilities::{CountedHandle, RareCell};
 
+use crate::rendering::composition::CompositionDrawListVisual;
 use crate::type_system::{ObjectType, Ref, WeakRef};
+
+// SAFETY: an `Rc` and markers without a size or a value of their own.
+unsafe impl<T: ObjectType> CountedHandle for Ref<T> {}
+// SAFETY: a `Weak` and markers.
+unsafe impl<T: ObjectType> CountedHandle for WeakRef<T> {}
+// SAFETY: an `Rc`.
+unsafe impl CountedHandle for CompositionDrawListVisual {}
 
 impl<T: ObjectType> WeakOptionCellValue for WeakRef<T> {
     type Strong = Ref<T>;
@@ -29,7 +40,10 @@ impl<T: ObjectType> OptionCellWeakExt<T> for OptionCell<WeakRef<T>> {
 
 #[cfg(test)]
 mod tests {
-    use super::OptionCell;
+    use super::{OptionCell, RareCell};
+    use crate::layout::{LayoutHelper, Layoutable};
+    use crate::threading::Dispatcher;
+    use crate::tree_tests::{TestRoot, TestSource};
     use crate::{FerroObject, WeakRef};
     use std::cell::RefCell;
     use std::mem::size_of;
@@ -45,6 +59,29 @@ mod tests {
         fn name(&self) -> &str {
             self.0
         }
+    }
+
+    /// What a cell holds goes with it, once, and what was taken out of it does not; an empty one takes no more room than the handle.
+    #[test]
+    fn what_a_cell_holds_goes_with_it() {
+        let held = Rc::new(());
+        let (cell, rare) = (OptionCell::new(), RareCell::<Rc<()>>::new());
+        cell.set(Some(held.clone()));
+        assert!(rare.get().is_none() && rare.set(Box::new(held.clone())).is_ok());
+        assert_eq!(Rc::strong_count(&held), 3);
+        drop(cell);
+        assert_eq!(Rc::strong_count(&held), 2);
+        drop(rare);
+        assert_eq!(Rc::strong_count(&held), 1);
+
+        let (cell, mut rare) = (OptionCell::new(), RareCell::<Rc<()>>::new());
+        cell.set(Some(held.clone()));
+        rare.get_or_init(|| Box::new(held.clone()));
+        let taken = (cell.take(), rare.take());
+        drop((cell, rare, OptionCell::<Rc<()>>::new(), RareCell::<Rc<()>>::new()));
+        assert_eq!(Rc::strong_count(&held), 3);
+        drop(taken);
+        assert_eq!((Rc::strong_count(&held), size_of::<RareCell<Rc<()>>>(), size_of::<OptionCell<Rc<()>>>()), (1, 8, 8));
     }
 
     #[test]
@@ -66,6 +103,71 @@ mod tests {
         drop(read);
         assert_eq!(cell.get().map(|value| value.name().to_string()).as_deref(), Some("first"));
         assert_eq!(Rc::strong_count(&item), 2);
+    }
+
+    /// A value whose clone reads the cell it is in finds nothing there: it is taken out for the read.
+    #[test]
+    fn a_value_whose_clone_reads_its_cell_finds_the_cell_empty() {
+        struct ReadsItsCell {
+            cell: Rc<OptionCell<ReadsItsCell>>,
+            found: Rc<RefCell<Vec<bool>>>,
+        }
+
+        impl Clone for ReadsItsCell {
+            fn clone(&self) -> Self {
+                self.found.borrow_mut().push(self.cell.is_some());
+                Self { cell: self.cell.clone(), found: self.found.clone() }
+            }
+        }
+
+        let cell = Rc::new(OptionCell::new());
+        let found = Rc::new(RefCell::new(Vec::new()));
+        cell.set(Some(ReadsItsCell { cell: cell.clone(), found: found.clone() }));
+
+        assert!(cell.get().is_some());
+        assert_eq!(*found.borrow(), [false]);
+        assert!(cell.is_some());
+
+        cell.set(None);
+    }
+
+    #[test]
+    fn a_handle_is_cloned_where_it_is() {
+        let read_by_taking = || super::READ_BY_TAKING.with(|reads| reads.replace(0));
+        let item: Rc<dyn Named> = Rc::new(Item("first"));
+        let cell = OptionCell::new();
+        assert!(cell.handle().is_none());
+        cell.set(Some(item.clone()));
+        read_by_taking();
+
+        let read = cell.handle().expect("the handle that was set");
+        assert!(Rc::ptr_eq(&read, &item));
+        assert_eq!(Rc::strong_count(&item), 3);
+        assert_eq!(read_by_taking(), 0);
+        assert!(cell.get().is_some());
+        assert_eq!(read_by_taking(), 1);
+
+        drop(read);
+        assert_eq!(Rc::strong_count(&item), 2);
+        assert!(cell.is_some());
+    }
+
+    /// Layout and the renderer ask every element for these.
+    #[test]
+    fn the_handles_of_an_element_are_read_where_they_are() {
+        let _scope = Dispatcher::unit_test_scope();
+        let root = TestRoot::new();
+        let source = TestSource::new(root.clone(), 1.5);
+        let element = Layoutable::new();
+        root.visual_children().add(element.clone().upcast());
+        root.set_presentation_source_for_root_visual(Some(source.clone()));
+        super::READ_BY_TAKING.with(|reads| reads.set(0));
+
+        assert_eq!(LayoutHelper::get_layout_scale(&element), 1.5);
+        assert!(!element.has_composition_visual() && element.own_composition_visual().is_none());
+        assert!(!element.has_composition_item() && element.composition_item().is_none());
+        assert!(element.child_composition_visual().is_none());
+        assert_eq!(super::READ_BY_TAKING.with(|reads| reads.get()), 0);
     }
 
     #[test]

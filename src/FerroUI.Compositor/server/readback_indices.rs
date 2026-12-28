@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// A helper class used to manage the current slots for writing data from the render thread
 /// and reading it from the UI thread.
@@ -34,7 +34,7 @@ impl ReadbackIndices {
     pub fn new() -> Self {
         Self {
             lock: Mutex::new(()),
-            written: Mutex::new(Written { floor: 0, entries: VecDeque::new() }),
+            written: Mutex::default(),
             read_revision: AtomicU64::new(0),
             next_write_revision: AtomicU64::new(1),
             write_revision: AtomicU64::new(0),
@@ -82,13 +82,41 @@ impl ReadbackIndices {
     ///
     /// [`VisualReadback::key`]: super::VisualReadback::key
     pub fn written_between(&self, after: u64, upto: u64, keys: &mut Vec<usize>) -> bool {
-        let written = self.written.lock().unwrap_or_else(PoisonError::into_inner);
+        let written = self.list();
         if after < written.floor {
             return false;
         }
         let newer = written.entries.iter().rev().take_while(|(revision, _)| *revision > after);
         keys.extend(newer.filter(|(revision, _)| *revision <= upto).map(|(_, key)| *key));
         true
+    }
+
+    /// One who read every readback it follows at the read revision, and asks for those written since from now on.
+    #[cfg(any(test, feature = "testing"))]
+    #[doc(hidden)]
+    pub fn reader(&self) -> ReadbackReader {
+        self.reader_inner()
+    }
+
+    #[cfg(not(any(test, feature = "testing")))]
+    pub(crate) fn reader(&self) -> ReadbackReader {
+        self.reader_inner()
+    }
+
+    fn reader_inner(&self) -> ReadbackReader {
+        let reader = Arc::new(AtomicU64::new(self.read_revision()));
+        self.list().readers.push(reader.clone());
+        ReadbackReader(reader)
+    }
+
+    fn list(&self) -> MutexGuard<'_, Written> {
+        self.written.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// How many entries the list has memory for.
+    #[cfg(any(test, feature = "testing"))]
+    pub fn room_of_written(&self) -> usize {
+        self.list().entries.capacity()
     }
 }
 
@@ -116,20 +144,30 @@ impl ReadbackWriteScope<'_> {
     /// [`written_between`](ReadbackIndices::written_between); `None` for a write of more
     /// readbacks than a list is kept for, after which a reader reads every readback it follows.
     pub fn written(&self, count: usize) -> Option<WrittenList<'_>> {
-        let revision = self.indices.write_revision.load(Ordering::SeqCst);
-        let mut written = self.indices.written.lock().unwrap_or_else(PoisonError::into_inner);
+        self.list_in(self.indices.list(), count, WRITTEN_KEPT)
+    }
+
+    /// The same for those who read the list ([`ReadbackIndices::reader`]), where `readbacks` readbacks exist. What each of them heard is listed no more, and nothing is
+    /// where there is none. One that hears so seldom that more entries are behind it than there are readbacks reads every readback it follows, which is less.
+    pub(crate) fn written_for_readers(&self, count: usize, readbacks: usize) -> Option<WrittenList<'_>> {
+        let mut written = self.indices.list();
+        written.readers.retain(|reader| Arc::strong_count(reader) > 1);
+        let heard = written.readers.iter().map(|reader| reader.load(Ordering::Relaxed)).min();
+        written.forget(heard.unwrap_or_else(|| self.indices.write_revision()));
+        heard?;
+        self.list_in(written, count, readbacks.min(WRITTEN_KEPT))
+    }
+
+    fn list_in<'a>(&self, mut written: MutexGuard<'a, Written>, count: usize, most: usize) -> Option<WrittenList<'a>> {
+        let revision = self.indices.write_revision();
         if count > WRITTEN_IN_A_REVISION {
-            written.floor = revision;
-            written.entries.clear();
+            written.forget(revision);
             return None;
         }
         // The oldest revisions leave whole: a revision is listed with all it wrote or not at all.
-        while written.entries.len() + count > WRITTEN_KEPT {
+        while written.entries.len() + count > most {
             let Some(&(oldest, _)) = written.entries.front() else { break };
-            written.floor = oldest;
-            while written.entries.front().is_some_and(|(revision, _)| *revision == oldest) {
-                written.entries.pop_front();
-            }
+            written.forget(oldest);
         }
         Some(WrittenList { written, revision })
     }
@@ -138,15 +176,51 @@ impl ReadbackWriteScope<'_> {
 /// The most readbacks one revision is listed with: a frame that writes more changed so much that
 /// reading every readback is the work the frame asks for anyway.
 const WRITTEN_IN_A_REVISION: usize = 1024;
-/// The most entries the list keeps (16 bytes each).
+/// The most entries the list keeps (16 bytes each), however many readbacks there are.
 const WRITTEN_KEPT: usize = 4096;
 
 /// The readbacks the latest revisions wrote, oldest first.
+#[derive(Default)]
 struct Written {
     /// The revisions up to this one are not listed (any more).
     floor: u64,
     /// The revision and the key of the readback.
     entries: VecDeque<(u64, usize)>,
+    /// The revision each reader heard last.
+    readers: Vec<Arc<AtomicU64>>,
+}
+
+impl Written {
+    /// The revisions up to `revision` are listed no more.
+    fn forget(&mut self, revision: u64) {
+        self.floor = self.floor.max(revision);
+        if self.entries.back().is_none_or(|(latest, _)| *latest <= revision) {
+            return self.entries.clear();
+        }
+        while self.entries.front().is_some_and(|(oldest, _)| *oldest <= revision) {
+            self.entries.pop_front();
+        }
+    }
+}
+
+/// One who reads the list of the readbacks that were written, from [`ReadbackIndices::reader`]: what it did not hear yet is listed until it is dropped.
+#[cfg(any(test, feature = "testing"))]
+#[doc(hidden)]
+pub struct ReadbackReader(Arc<AtomicU64>);
+
+#[cfg(not(any(test, feature = "testing")))]
+pub(crate) struct ReadbackReader(Arc<AtomicU64>);
+
+impl ReadbackReader {
+    /// The revision it heard last.
+    pub(crate) fn heard(&self) -> u64 {
+        self.0.load(Ordering::Relaxed)
+    }
+
+    /// Has the readbacks written since `revision` listed for it, and no longer those up to it.
+    pub(crate) fn has_heard(&self, revision: u64) {
+        self.0.store(revision, Ordering::Relaxed);
+    }
 }
 
 /// The list of the readbacks of one write, from [`ReadbackWriteScope::written`].
@@ -216,6 +290,80 @@ mod tests {
         assert_eq!(Some(WRITTEN_KEPT + 1), between(6, 10).map(|keys| keys.len()));
         assert_eq!(Some(WRITTEN_IN_A_REVISION * 2 + 1), between(8, 10).map(|keys| keys.len()));
         assert_eq!(Some(WRITTEN_IN_A_REVISION + 1), between(8, 9).map(|keys| keys.len()));
+    }
+
+    #[test]
+    fn the_list_is_no_longer_than_the_readbacks_there_are() {
+        let indices = ReadbackIndices::new();
+        // It never asks.
+        let _reader = indices.reader();
+        for _ in 0..1_000 {
+            let scope = indices.begin_write();
+            let mut list = scope.written_for_readers(3, 20).expect("three readbacks are listed");
+            (0..3).for_each(|key| list.push(key));
+        }
+        assert!(indices.room_of_written() <= 32, "room for {} entries", indices.room_of_written());
+        // Six revisions of three: a seventh would make more entries than there are readbacks.
+        let listed = |after: u64| {
+            let mut keys = Vec::new();
+            indices.written_between(after, 1_000, &mut keys).then_some(keys.len())
+        };
+        assert_eq!((None, Some(18), Some(3)), (listed(993), listed(994), listed(999)));
+
+        // More readbacks than the list is kept for change nothing.
+        let scope = indices.begin_write();
+        let mut list = scope.written_for_readers(WRITTEN_IN_A_REVISION, 100_000).expect("as many as a revision is listed with");
+        (0..WRITTEN_IN_A_REVISION).for_each(|key| list.push(key));
+        drop(list);
+        drop(scope);
+        assert!(indices.written_between(994, 1_001, &mut Vec::new()));
+    }
+
+    /// What each reader hears is what was written since it heard last, and nothing is kept that all of them heard, nor for one that is gone.
+    #[test]
+    fn what_was_written_is_kept_for_those_who_did_not_hear_of_it() {
+        let indices = ReadbackIndices::new();
+        // `false` where nobody has it listed.
+        let write = |keys: std::ops::Range<usize>| {
+            let scope = indices.begin_write();
+            let mut list = scope.written_for_readers(keys.len(), 10_000);
+            keys.for_each(|key| list.iter_mut().for_each(|list| list.push(key)));
+            list.is_some()
+        };
+        let hear = |reader: &ReadbackReader| {
+            indices.next_read();
+            let mut keys = Vec::new();
+            let is_listed = indices.written_between(reader.heard(), indices.read_revision(), &mut keys);
+            reader.has_heard(indices.read_revision());
+            keys.sort_unstable();
+            is_listed.then_some(keys)
+        };
+        for _ in 0..100 {
+            assert!(!write(0..900));
+        }
+        assert_eq!(0, indices.room_of_written());
+
+        // One that comes later hears of what is written after it came.
+        indices.next_read();
+        let often = indices.reader();
+        let seldom = indices.reader();
+        for frame in 0..100 {
+            assert!(write(frame..frame + 3));
+            assert_eq!(Some(vec![frame, frame + 1, frame + 2]), hear(&often));
+            if frame % 5 == 4 {
+                assert_eq!(Some(15), hear(&seldom).map(|keys| keys.len()));
+            }
+        }
+        assert!(indices.room_of_written() <= 32, "room for {} entries", indices.room_of_written());
+
+        // One whose write was not listed for want of a reader is told so, and hears from then on.
+        drop((often, seldom));
+        assert!(!write(0..3));
+        let late = indices.reader();
+        assert!(write(3..4));
+        assert_eq!(None, hear(&late));
+        assert!(write(4..5));
+        assert_eq!(Some(vec![4]), hear(&late));
     }
 
     #[test]

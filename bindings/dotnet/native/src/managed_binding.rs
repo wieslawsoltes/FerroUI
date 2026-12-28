@@ -4,15 +4,15 @@
 
 use crate::managed::{for_call, managed_of};
 use crate::managed_object::{Form, ManagedObject};
-use crate::managed_resources::{resource, value_of, write, ValueForm};
+use crate::managed_resources::{managed_object, resource, value_of, write, ValueForm};
 use crate::slots::{kind_of, take, Room};
-use crate::store::{both, ferro_avalonia_store_end, given, keep_following, keep_open, net_beside, number_of, own_beside, priority_of, Takes};
+use crate::store::{both, ferro_avalonia_store_end, given, keep_following, keep_open, net_beside, note_equal, number_of, own_beside, priority_of, Takes, EQUAL};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::{UntypedObservableBindingExpression, ValueType};
 use ferroui_base::data::{BindingBase, BindingError, BindingExpressionBase, BindingPriority, BindingValue, BindingValueType, TemplateBinding};
 use ferroui_base::metadata::MarkupValue;
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver};
-use ferroui_base::utilities::CultureInfo;
+use ferroui_base::utilities::{CultureInfo, DateTime, FormatError};
 use ferroui_base::{BoxedValue, FerroObject, FerroProperty, Ref, UnsetValueType, WeakRef};
 use ferroui_capi::FerroHandle;
 use std::cell::{Cell, RefCell};
@@ -24,26 +24,37 @@ use std::sync::atomic::{AtomicPtr, Ordering};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BindingCalls {
-    /// Has the property with a number in .NET of an object, by its data, follow a binding: the values go to the source with the number, but for
-    /// the one there is at once. Nothing is written for an object .NET does not know.
-    pub follow: unsafe extern "C" fn(*const Form, *mut c_void, i32, i64, *mut Followed),
+    /// Has the property with a number in .NET of an object, by its data, follow a binding: the values go to the source with the number in the
+    /// answer, but for the one there is at once. Nothing is written for an object .NET does not know.
+    pub follow: unsafe extern "C" fn(*const Form, *mut c_void, i32, *mut Followed),
     /// Binds the property with a number in .NET of an element FerroUI made to a binding, which the object with this data holds: that keeps the
     /// expression, whose form is written.
     pub bind: unsafe extern "C" fn(*const Form, *mut c_void, *const FerroObject, i32, *mut Form),
     /// Ends an expression.
     pub end: unsafe extern "C" fn(*const Form),
-    /// Has a converter of .NET convert a text or a number in its place, back when the second argument says so, to a text when the last one does:
+    /// Has a converter of .NET convert a value in its place, back when the second argument says so, to what the last one says (`CONVERTS_…`):
     /// whether it did. A text lives until the next call.
-    pub convert: unsafe extern "C" fn(*const Form, u8, *mut ValueForm, u8) -> u8,
+    pub convert: unsafe extern "C" fn(*const Form, u8, *mut ValueForm, i32) -> u8,
 }
 
-/// What .NET has for a binding it was asked for: the form of the expression, which the object keeps, and the value the expression has already,
-/// with the state as [`crate::store::ferro_avalonia_store_next`] takes both. There is room for a value of every kind at `value`.
+/// What .NET answers when it is asked for the values of a source: the form of the expression, which the object keeps, where it was asked for a binding, and
+/// the value there is already, with the state as [`crate::store::ferro_avalonia_store_next`] takes both. There is room for a value of every kind at `value`.
 #[repr(C)]
 pub struct Followed {
     pub expression: Form,
     pub value: *mut c_void,
     pub state: i32,
+    /// The number of the source.
+    pub number: i64,
+    /// The answer .NET owes besides, which it was asked for before this one: .NET has them in a row.
+    pub above: *mut Followed,
+}
+
+impl Followed {
+    /// The answer for the source with a number, whose value goes to `room`: none until .NET writes one.
+    pub(crate) fn new(number: i64, room: &mut Room) -> Self {
+        Self { expression: Form::default(), value: room.as_mut_ptr().cast(), state: 1, number, above: std::ptr::null_mut() }
+    }
 }
 
 static CALLS: AtomicPtr<BindingCalls> = AtomicPtr::new(std::ptr::null_mut());
@@ -131,6 +142,7 @@ pub(crate) struct BoundValues {
 
 /// Gives the values .NET has for a source to who asked for them.
 struct Bound<T: 'static> {
+    target: WeakRef<FerroObject>,
     observer: RefCell<Option<Rc<dyn IObserver<T>>>>,
     of: fn(Option<BoxedValue>) -> Option<T>,
     property: &'static FerroProperty,
@@ -139,10 +151,8 @@ struct Bound<T: 'static> {
 }
 
 impl<T: 'static> Takes for Bound<T> {
-    fn take(&self, value: Option<BindingValue<*const c_void>>) {
-        // Who has the values may end them meanwhile.
-        let observer = self.observer.borrow().clone();
-        let (Some(observer), Some(value)) = (observer, value) else { return };
+    fn take(&self, value: Option<BindingValue<*const c_void>>, is_equal: bool) {
+        let Some(value) = value else { return };
         let is_nothing = value.value_type() == BindingValueType::DO_NOTHING;
         let value = match value.to_optional() {
             // SAFETY: .NET wrote a value of the property.
@@ -150,7 +160,12 @@ impl<T: 'static> Takes for Bound<T> {
             None if is_nothing => return,
             None => Some(FerroProperty::unset_value()),
         };
-        if let Some(value) = (self.of)(value) {
+        if let Some(target) = self.target.upgrade().filter(|_| is_equal) {
+            note_equal(&target, self.property, value.as_deref().and_then(managed_object).as_ref());
+        }
+        // Who has the values may end them meanwhile: then .NET gets its object back.
+        let observer = self.observer.borrow().clone();
+        if let Some((observer, value)) = observer.zip((self.of)(value)) {
             observer.on_next(value);
         }
     }
@@ -177,17 +192,17 @@ impl BoundValues {
         let target = self.target.upgrade().filter(|_| number != 0);
         // For an object or a property .NET does not know there is nothing to give.
         let Some((target, (data, _))) = target.and_then(|target| managed_of(&target).map(|managed| (target, managed))) else { return Disposable::empty() };
-        let bound = Rc::new(Bound { observer: RefCell::new(Some(observer)), of, property: self.property, number: Cell::new(0), expression: Cell::default() });
+        let bound = Rc::new(Bound { target: self.target.clone(), observer: RefCell::new(Some(observer)), of, property: self.property, number: Cell::new(0), expression: Cell::default() });
         bound.number.set(keep_open(bound.clone(), bound.clone()));
         let mut room: Room = [0; 8];
-        let mut followed = Followed { expression: Form::default(), value: room.as_mut_ptr().cast(), state: 1 };
+        let mut followed = Followed::new(bound.number.get(), &mut room);
         // SAFETY: .NET gave the function and the object, and the rest lives through the call.
-        unsafe { (calls().follow)(&self.binding.form(), data, number, bound.number.get(), &mut followed) };
+        unsafe { (calls().follow)(&self.binding.form(), data, number, &mut followed) };
         drop(target);
         bound.expression.set(followed.expression);
         // The value comes back with the answer: no call of .NET for it.
         if let Some(value) = given(followed.state, followed.value.cast_const()) {
-            bound.take(Some(value));
+            bound.take(Some(value), followed.state == EQUAL);
         }
         bound
     }
@@ -247,16 +262,26 @@ impl BindingBase for ManagedBinding {
 
 // ---- converters ------------------------------------------------------------------------------------------------------
 
+const CONVERTS_TO_NUMBER: i32 = 0;
+const CONVERTS_TO_TEXT: i32 = 1;
+const CONVERTS_TO_DATE: i32 = 2;
+
 /// A converter of .NET, which a control of FerroUI calls.
 pub(crate) struct ManagedConverter(pub(crate) ManagedObject);
 
 impl ManagedConverter {
     fn ask(&self, value: Option<&BoxedValue>, to: ValueType, is_back: bool) -> Result<MarkupValue, BindingError> {
         let mut given = ValueForm::none();
+        let wanted = match to {
+            to if to == ValueType::of::<String>() => CONVERTS_TO_TEXT,
+            to if to == ValueType::of::<Option<DateTime>>() => CONVERTS_TO_DATE,
+            _ => CONVERTS_TO_NUMBER,
+        };
         write(&value.cloned(), &mut given);
         // SAFETY: .NET gave the function; the value and its text live through the call.
-        if unsafe { (calls().convert)(&self.0.form(), is_back.into(), &mut given, (to == ValueType::of::<String>()).into()) } == 0 {
-            return Err(BindingError::message("The converter does not take the value."));
+        if unsafe { (calls().convert)(&self.0.form(), is_back.into(), &mut given, wanted) } == 0 {
+            // What a control says of a text it cannot read.
+            return Err(BindingError::new(FormatError::new("The converter does not take the value.")));
         }
         // SAFETY: a text lives until .NET is called again.
         Ok(unsafe { value_of(&given) })

@@ -373,6 +373,23 @@ pub(crate) fn property(type_: &'static TypeInfo, id: i64) -> Result<Property> {
     found.ok_or_else(|| not_found_on("property", property_name(id).unwrap_or("?"), type_))
 }
 
+/// [`property`] when the caller has already verified `thread::check`.
+#[inline]
+pub(crate) fn property_checked(type_: &'static TypeInfo, id: i64) -> Result<Property> {
+    let key = type_ as *const TypeInfo as usize;
+    let found = match PROPERTIES.with_checked(|cache| cached(cache, id, key)) {
+        Some(found) => found,
+        None => {
+            let name = property_name(id)?;
+            // Found with no access of the cache running: finding initialises the class.
+            let found = find_property(type_, name);
+            PROPERTIES.with_checked(|cache| remember(cache, id, key, found));
+            found
+        }
+    };
+    found.ok_or_else(|| not_found_on("property", property_name(id).unwrap_or("?"), type_))
+}
+
 /// The routed event `name` of the class `owner` (`Button`, `Click`). UI thread only.
 pub fn routed_event_of(owner: &str, name: &str) -> Option<RoutedEvent> {
     match find_event(find_type(owner).ok()?, name)? {

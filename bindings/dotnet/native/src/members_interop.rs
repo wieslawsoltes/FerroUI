@@ -18,7 +18,7 @@ use ferroui_base::rendering::composition::{
 };
 use ferroui_base::threading::Dispatcher;
 use ferroui_capi::shim::{self, Fault, FerroReleaseFn, Outcome};
-use ferroui_capi::{FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED};
+use ferroui_capi::{FerroHandle, FerroStatus, FERRO_ERROR, FERRO_INVALID_ARGUMENT, FERRO_INVALID_STATE, FERRO_NOT_SUPPORTED};
 use ferroui_capi_base::{enums, opaque, FerroBasePlatformGraphicsDrmFormat};
 use std::ffi::{c_char, c_void};
 use std::rc::Rc;
@@ -31,6 +31,7 @@ fn failed(error: &ServerJobError) -> Fault {
     let status = match error.downcast_ref::<Refusal>().map(|refusal| refusal.kind) {
         Some(RefusalKind::NotSupported) => FERRO_NOT_SUPPORTED,
         Some(RefusalKind::Argument | RefusalKind::Range) => FERRO_INVALID_ARGUMENT,
+        Some(RefusalKind::Failure) => FERRO_ERROR,
         Some(RefusalKind::State) | None => FERRO_INVALID_STATE,
     };
     shim::failed_as(status, error)

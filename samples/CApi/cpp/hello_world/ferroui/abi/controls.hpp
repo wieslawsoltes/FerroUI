@@ -35,6 +35,7 @@ inline double layout_bounds_width(FerroHandle object) noexcept { return ::ferro_
 inline double layout_bounds_height(FerroHandle object) noexcept { return ::ferro_layout_bounds_height(object); }
 inline int64_t panel_child_count(FerroHandle object) noexcept { return ::ferro_panel_child_count(object); }
 inline FerroHandle panel_child(FerroHandle object, int64_t index) noexcept { return ::ferro_panel_child(object, index); }
+inline FerroStatus panel_move_child(FerroHandle object, int64_t from_index, int64_t to_index) noexcept { return ::ferro_panel_move_child(object, from_index, to_index); }
 inline FerroHandle template_part(FerroHandle object, const char *name, int64_t length) noexcept { return ::ferro_template_part(object, name, length); }
 inline int64_t draw_brush(int64_t argb) noexcept { return ::ferro_draw_brush(argb); }
 inline int64_t draw_pen(int64_t argb, double thickness) noexcept { return ::ferro_draw_pen(argb, thickness); }

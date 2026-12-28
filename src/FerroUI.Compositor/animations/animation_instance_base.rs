@@ -2,8 +2,9 @@ use super::{IAnimationInstance, InitialValueExpressionCollection, PropertySetSna
 use crate::expressions::{
     BuiltInExpressionFfi, Expression, ExpressionKeywords, ExpressionObjectKey, ExpressionVariant, IExpressionObject,
 };
+use crate::generated::ServerCompositionVisualProps;
 use crate::server::{
-    CompositionProperty, IAnimatedServerObject, IServerClockItem, ServerCompositor,
+    CompositionProperty, IAnimatedServerObject, IServerClockItem, ServerCompositionVisual, ServerCompositor,
     ServerExpressionObject, ServerObjectAnimations, ServerObjectId,
 };
 use std::cell::{Cell, RefCell};
@@ -101,6 +102,18 @@ impl AnimationInstanceBase {
         if let Some(compositor) = self.compositor() {
             compositor.animations().set_rests(&self.clock_place, rests);
         }
+    }
+
+    /// Whether an animation without an end changes nothing that is seen, until a batch or another animation shows it: its visual is hidden,
+    /// or one above it, and nothing reads the value. Asked after a tick that drew nothing, so one that is seen costs no way up.
+    pub(crate) fn is_unseen(&self) -> bool {
+        let Some(compositor) = self.compositor().filter(|compositor| compositor.animations().drew_nothing()) else { return false };
+        let (Some(target), Some(property)) = (self.target(), self.property()) else { return false };
+        let Some(visual) = target.as_server_object_dyn().as_any().downcast_ref::<ServerCompositionVisual>() else { return false };
+        let of_visibility = property.id() == ServerCompositionVisualProps::id_of_visible_property().base().id();
+        visual.is_unseen(of_visibility)
+            && !target.server_object().animations().is_some_and(|animations| animations.is_read(property))
+            && !compositor.has_visual_surfaces()
     }
 
     /// The handle of the embedding instance as a clock item.

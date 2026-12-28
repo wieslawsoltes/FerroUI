@@ -105,6 +105,9 @@ impl Held {
 
 impl Drop for Held {
     fn drop(&mut self) {
+        if crate::managed::is_process_exiting() {
+            return;
+        }
         if let (true, Some(calls)) = (self.0 != 0, for_call(CALLS.get())) {
             // SAFETY: .NET gave the function and the handle, which nobody uses after this.
             unsafe { (calls.release)(self.handle()) };

@@ -92,6 +92,11 @@ impl BatchQueue {
         queue.late_ticks.batch_enqueued()
     }
 
+    /// How many batches wait.
+    fn waiting(&self) -> usize {
+        self.queue.lock().unwrap().batches.len()
+    }
+
     fn dequeue(&self) -> Option<CommittedBatch> {
         let mut queue = self.queue.lock().unwrap();
         let batch = queue.batches.pop_front();
@@ -406,6 +411,11 @@ impl ServerCompositor {
         &self.render_interface
     }
 
+    /// Whether a visual surface shows a visual, which may be one that is hidden in its own place.
+    pub(crate) fn has_visual_surfaces(&self) -> bool {
+        self.visual_surfaces.borrow().iter().any(|surface| surface.strong_count() != 0)
+    }
+
     /// The text renderer of the debug overlays, shared by the targets.
     ///
     /// It can only be created on a thread that has the font manager (the UI
@@ -489,11 +499,8 @@ impl ServerCompositor {
         // `notify_accepted()`. Notifying inside `while let Some(batch) = self.batches.dequeue()`
         // lets a UI thread that finishes the next frame faster than deserialization enqueue
         // another batch before this loop exits, starving rendering and dropping frames.
-        let mut queued = smallvec::SmallVec::<[_; 2]>::new();
-        while let Some(batch) = self.batches.dequeue() {
-            queued.push(batch);
-        }
-        for mut batch in queued {
+        for _ in 0..self.batches.waiting() {
+            let Some(mut batch) = self.batches.dequeue() else { break };
             // The batch belongs to this frame from here on: the thread of
             // the compositor may start on the next one.
             batch.batch.notify_accepted();
@@ -755,8 +762,8 @@ impl ServerCompositor {
         let write = self.readback.write_revision();
         // The readbacks are listed as they are written (not from upstream), so that an index of
         // the children of a visual reads the children this pass wrote and no others
-        // (desktop-performance.md, section 9.49).
-        let mut written = scope.written(entries.len());
+        // (desktop-performance.md, section 9.49). There are no more readbacks than objects.
+        let mut written = scope.written_for_readers(entries.len(), self.objects.borrow().len());
         for entry in entries.drain(..) {
             let key = match entry {
                 ReadbackQueueEntry::Visual(visual) => {
@@ -1184,7 +1191,7 @@ impl ServerCompositor {
         self.render_interface.ensure_valid_backend_context();
         self.execute_server_jobs(&self.received_job_queue);
 
-        let targets = self.active_targets.borrow().clone();
+        let targets: smallvec::SmallVec<[_; 2]> = self.active_targets.borrow().iter().cloned().collect();
         let mut drew_scene = false;
         let mut presented_held_frame = false;
         for target in &targets {
@@ -1193,6 +1200,7 @@ impl ServerCompositor {
             drew_scene |= target.drew_frame() && !target.only_presented_held_frame();
             presented_held_frame |= target.only_presented_held_frame();
         }
+        self.animations.scene_was_drawn(drew_scene);
         // A tick that had no batch and presented the frame a layer held back
         // is a frame the stream of batches missed: for the frames that
         // follow, the layers are drawn ahead of their targets.
@@ -1230,8 +1238,12 @@ impl ServerCompositor {
         // presentation. Retire submitted reads even after the last view detaches.
         let pending_gpu_work = self.render_interface.poll_pending_gpu_work();
 
+        // What was drawn between the pixels of its kept surface while it moved is drawn exactly once it rests.
+        let now = self.server_now();
+        let is_sharpened = targets.iter().fold(false, |any, target| target.kept_surfaces().sharpen_what_rests(now) | any);
+
         // Request a tick if we have active animations or if there are recent batches
-        if pending_gpu_work || self.animations.need_next_tick() || self.ticks_since_last_commit.get() < COMMIT_GRACE_TICKS {
+        if pending_gpu_work || is_sharpened || self.animations.need_next_tick() || self.ticks_since_last_commit.get() < COMMIT_GRACE_TICKS {
             return true;
         }
 
@@ -1242,11 +1254,11 @@ impl ServerCompositor {
 
         // Request a tick if we had unready targets in the last tick, to check if they are ready next time
         // But skip targets that are waiting for a render loop wakeup from the platform
-        let targets = self.active_targets.borrow().clone();
-        for target in &targets {
-            if target.is_waiting_for_ready_render_target() && !target.is_waiting_for_render_loop_wakeup() {
-                return true;
-            }
+        let is_unready = |target: &Rc<ServerCompositionTarget>| {
+            target.is_waiting_for_ready_render_target() && !target.is_waiting_for_render_loop_wakeup()
+        };
+        if self.active_targets.borrow().iter().any(is_unready) {
+            return true;
         }
 
         // No tick is pending: what the passes of a burst filled is released, and the allocator

@@ -92,6 +92,7 @@ ferro_impl_classes!(ScrollContentPresenter: StyledElementImpl, InteractiveImpl, 
 
 ferroui_base::ferro_overrides! { impl FerroObjectImpl for ScrollContentPresenter {
     // What the handler below compares with. A name added to the handler is added here.
+    inherited_reactions: ferroui_base::InheritedReactions::NONE;
     binding_reactions: |property| {
         matches!(
             property.name(),
@@ -1551,7 +1552,8 @@ impl ScrollContentPresenter {
         if !self.state.is_anchor_element_dirty.get() {
             return;
         }
-        let Some(candidates) = self.state.anchor_candidates.borrow().as_ref().map(|candidates| candidates.items.clone()) else {
+        let candidates_guard = self.state.anchor_candidates.borrow();
+        let Some(candidates) = candidates_guard.as_ref() else {
             return;
         };
 
@@ -1560,6 +1562,7 @@ impl ScrollContentPresenter {
         self.state.is_anchor_element_dirty.set(false);
 
         let Some(child) = self.child() else {
+            drop(candidates_guard);
             panic!("The scroll content presenter has anchor candidates but no child.");
         };
 
@@ -1572,7 +1575,7 @@ impl ScrollContentPresenter {
 
         // Find the anchor candidate that is scrolled closest to the top-left
         // of this ScrollContentPresenter.
-        for element in candidates.iter() {
+        for element in candidates.items.iter() {
             if !element.is_visible() {
                 continue;
             }
@@ -1596,13 +1599,16 @@ impl ScrollContentPresenter {
             }
         }
 
+        let best_candidate = best_candidate.cloned();
+        drop(candidates_guard);
+
         if let Some(best_candidate) = best_candidate {
             // We have a candidate, calculate its bounds relative to the
             // child. Because these bounds aren't relative to the
             // ScrollContentPresenter itself, if they change then we know it
             // wasn't just due to scrolling.
-            let unscrolled_bounds = Self::translate_bounds(best_candidate, &child);
-            *self.state.anchor_element.borrow_mut() = Some(best_candidate.clone());
+            let unscrolled_bounds = Self::translate_bounds(&best_candidate, &child);
+            *self.state.anchor_element.borrow_mut() = Some(best_candidate);
             self.state.anchor_element_bounds.set(unscrolled_bounds);
         }
     }

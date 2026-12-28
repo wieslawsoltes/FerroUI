@@ -2,6 +2,7 @@ use crate::platform::{
     INativeControlHostControlTopLevelAttachment, INativeControlHostImpl, IPlatformHandle,
 };
 use crate::presentation_source::PresentationSource;
+use crate::utils::HeardProperties;
 use crate::{Control, ControlImpl};
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
@@ -45,7 +46,7 @@ pub struct NativeControlHost {
     native_control_handle: RefCell<Option<Rc<dyn IPlatformHandle>>>,
     queued_for_destruction: Cell<bool>,
     queued_for_move_resize: Cell<bool>,
-    property_changed_subscriptions: RefCell<Vec<Subscription>>,
+    property_changed_subscriptions: RefCell<Option<HeardProperties>>,
     /// The subscriptions to the changes of the render transforms of the
     /// host and of its visual ancestors (not upstream: see
     /// `subscribe_render_transforms`).
@@ -88,18 +89,22 @@ impl VisualImpl for NativeControlHost {
     // As upstream, the base implementation is not called.
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         *this.current_root.borrow_mut() = PresentationSource::from_root_visual(e.root_visual());
-        let mut visual = Some(this.to_ref().upcast::<Visual>());
-        while let Some(current) = visual {
-            let weak = this.to_ref().downgrade();
-            let subscription = current.property_changed(move |e| {
+        let weak = this.to_ref().downgrade();
+        let heard = HeardProperties::of_visual_and_ancestors(
+            Some(this.to_ref().upcast()),
+            &[
+                Visual::bounds_property().as_property(),
+                Visual::is_visible_property().as_property(),
+                Visual::render_transform_property().as_property(),
+                Visual::render_transform_origin_property().as_property(),
+            ],
+            move |e| {
                 if let Some(this) = weak.upgrade() {
                     this.property_changed_handler(e);
                 }
-            }).detach();
-            this.property_changed_subscriptions.borrow_mut().push(Subscription::new(subscription));
-
-            visual = current.get_visual_parent();
-        }
+            },
+        );
+        this.property_changed_subscriptions.replace(Some(heard));
         this.subscribe_render_transforms();
 
         this.update_host();
@@ -177,7 +182,7 @@ impl NativeControlHost {
             native_control_handle: RefCell::new(None),
             queued_for_destruction: Cell::new(false),
             queued_for_move_resize: Cell::new(false),
-            property_changed_subscriptions: RefCell::new(Vec::new()),
+            property_changed_subscriptions: RefCell::new(None),
             render_transform_subscriptions: RefCell::new(Vec::new()),
             native_control_handle_changed: HandlerList::new(),
             slice_host_id: NEXT_NATIVE_HOST_SLICE_ID.fetch_add(1, Ordering::Relaxed),
@@ -335,18 +340,12 @@ impl NativeControlHost {
         if !e.is_effective_value_change() {
             return;
         }
-        if e.property() == Visual::bounds_property().as_property()
-            || e.property() == Visual::is_visible_property().as_property()
-        {
-            self.enqueue_for_move_resize();
-        } else if e.property() == Visual::render_transform_property().as_property() {
+        if e.property() == Visual::render_transform_property().as_property() {
             // Deviation (DEVIATIONS.md, Native control host): see
             // `subscribe_render_transforms`.
             self.subscribe_render_transforms();
-            self.enqueue_for_move_resize();
-        } else if e.property() == Visual::render_transform_origin_property().as_property() {
-            self.enqueue_for_move_resize();
         }
+        self.enqueue_for_move_resize();
     }
 
     /// Subscribes to the changes of the render transforms of the host and

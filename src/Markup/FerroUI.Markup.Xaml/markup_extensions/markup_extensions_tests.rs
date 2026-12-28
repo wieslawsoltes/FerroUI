@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::test_support::{boxed, TestServiceProvider};
+use crate::xaml_il::runtime::Surroundings;
 use crate::{register_types, IProvideValueTarget, ServiceProviderExtensions};
 use ferroui_base::controls::{NameScope, NameScopeRef, ResourceDictionary, ResourceHostRef};
 use ferroui_base::data::core::{ClrPropertyInfo, IPropertyInfo, Value, ValueType};
@@ -229,13 +230,11 @@ fn static_resource_uses_the_theme_variant_of_the_enclosing_theme_dictionary() {
     // The place the resource is used in is inside the dark dictionary.
     dark.set_key(Some(ThemeVariant::dark()));
     let sp = TestServiceProvider::new().with_parents(vec![boxed(themed.clone()), boxed(dark.clone())]).sp();
-    let stack = sp.get_service_of::<Rc<dyn crate::xaml_il::runtime::IFerroXamlIlParentStackProvider>>();
-    assert_eq!(StaticResourceExtension::get_dictionary_variant(stack.as_ref()), Some(ThemeVariant::dark()));
-    assert_eq!(StaticResourceExtension::get_dictionary_variant(None), None);
+    assert_eq!(StaticResourceExtension::dictionary_variant(Surroundings::Services(&*sp)), Some(ThemeVariant::dark()));
+    assert_eq!(StaticResourceExtension::dictionary_variant(Surroundings::Services(&*TestServiceProvider::new().sp())), None);
 
     let lazy = TestServiceProvider::new().with_parents(vec![boxed(themed), boxed(dark)]).lazy().sp();
-    let stack = lazy.get_service_of::<Rc<dyn crate::xaml_il::runtime::IFerroXamlIlParentStackProvider>>();
-    assert_eq!(StaticResourceExtension::get_dictionary_variant(stack.as_ref()), Some(ThemeVariant::dark()));
+    assert_eq!(StaticResourceExtension::dictionary_variant(Surroundings::Services(&*lazy)), Some(ThemeVariant::dark()));
 }
 
 #[test]

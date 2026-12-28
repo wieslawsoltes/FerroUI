@@ -414,6 +414,44 @@ fn selection_handles_move_with_scrolling() {
     assert_eq!(end_position.with_y(end_position.y - 50.0), end.get_top_left());
 }
 
+/// Additional: a text box that gets the focus makes no handles: they are made by the first touch,
+/// and go with the focus.
+#[test]
+fn the_handles_are_made_by_the_first_touch() {
+    let _app = start();
+    let tree = create_tree("12 12345678", true);
+    let presenter = tree.presenter();
+    let layer = super::TextSelectorLayer::get_text_selector_layer(&presenter).expect("a text selector layer");
+
+    assert!(tree.first.focus());
+    let mouse = MouseTestHelper::new();
+    mouse.down(&presenter);
+    mouse.up(&presenter);
+    raise_key_down(&presenter, Key::Left);
+    tree.first.select_all();
+    tree.layout();
+
+    assert!(presenter.text_selection_handle_canvas().is_none());
+    assert_eq!(0, layer.children().count());
+
+    let touch = TouchTestHelper::new();
+    touch.down(&presenter, Point::new(50.0, 0.0));
+    let canvas = tree.canvas();
+    assert!(canvas.is_in_touch_mode());
+    assert!(!canvas.show_handles());
+    assert_eq!(1, layer.children().count());
+
+    touch.up(&presenter, Point::new(50.0, 0.0));
+    tree.layout();
+    assert!(canvas.show_handles());
+    assert_eq!(canvas, tree.canvas());
+
+    let next = tree.scroll_viewer.get_visual_descendants().filter_map(|v| v.cast::<TextBox>()).nth(1).expect("a second text box");
+    assert!(next.focus());
+    assert!(presenter.text_selection_handle_canvas().is_none());
+    assert_eq!(0, layer.children().count());
+}
+
 /// Records the magnifier and the feedback of the platform (#1794).
 #[derive(Default)]
 struct RecordingAffordances {

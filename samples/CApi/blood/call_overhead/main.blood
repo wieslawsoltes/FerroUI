@@ -1,0 +1,245 @@
+// Performance benchmark of the Blood FerroUI bindings (`docs/bindings-design.md`, section 2.1):
+// measures median of 9 samples (ns/op) across all three C ABI paths:
+//   1. Direct typed calls (setter, getter, zero-copy UTF-8 string write, native `@c_fn` event dispatch)
+//   2. Mapped shared-memory `FerroSignalTable` (direct C11 atomic store/load + apply)
+//   3. Zero-copy binary frame commits (100 TextBlocks, 1 changes) vs bound shared-memory signal update
+
+namespace call_overhead
+
+priv extern service Callbacks {
+    @c_symbol("bench_blood_on_click")
+    fn on_click_sym() -> std.ffi.CFn<fn(i64, u64, i64) -> i64>
+}
+
+@c_fn("bench_blood_on_click")
+pub fn on_click_cb(_token: i64, _sender: u64, _arg: i64) -> i64 {
+    0i64
+}
+
+priv fn sort_f64(mut xs: Vec<f64>) {
+    let n = xs.len()
+    for i in 0u64..n {
+        for j in (i + 1u64)..n {
+            if xs[j] < xs[i] {
+                let tmp = xs[i]
+                xs[i] = xs[j]
+                xs[j] = tmp
+            }
+        }
+    }
+}
+
+priv fn fmt_ns(v: f64) -> str {
+    let tenths = (v * 10.0).to_u64()
+    let whole = tenths / 10u64
+    let frac = tenths % 10u64
+    "$whole.$frac"
+}
+
+priv fn print_row(name: str, ns: f64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let s = fmt_ns(ns)
+    std.sys.Stdio.write_out("$name: $s ns/op\n")?
+}
+
+priv fn encode_100_frame(mut enc: ferroui.FrameEncoder, tick: u64) {
+    enc.clear()
+    enc.open(ferroui.types.STACK_PANEL, 1i64)
+    for idx in 0u64..100u64 {
+        enc.open(ferroui.types.TEXT_BLOCK, (idx + 1u64).to_i64())
+        if idx == 0u64 {
+            let lbl = if tick % 2u64 == 0u64 { "item-A" } else { "item-B" }
+            enc.text(ferroui.props.TEXT, lbl)
+        } else {
+            enc.text(ferroui.props.TEXT, "static-item")
+        }
+        enc.close()
+    }
+    enc.close()
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, ferroui.FerroError } {
+    provide { std.sys.Host, ferroui.FerroAbi, Callbacks } {
+        if false { let _ = on_click_cb(0i64, 0u64, 0i64) }
+
+        ferroui.abi.check_library()?
+        ferroui.abi.check(ferroui.abi.init())?
+        ferroui.init_signals(1024i64)?
+
+        let text = ferroui.TextBlock.create()?
+        let btn = ferroui.Button.create()?
+        let host = ferroui.StackPanel.create()?
+
+        let iters = 100000u64
+        let ev_iters = 20000u64
+        let frame_iters = 2000u64
+
+        std.sys.Stdio.write_out("=== FerroUI Blood C ABI Call Overhead Benchmark (median of 9 samples) ===\n")?
+
+        // 1. Direct write FontSize
+        let s1: Vec<f64> = []
+        for i in 0u64..iters { text.set_font_size(if i % 2u64 == 0u64 { 12.0 } else { 13.0 })? }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for i in 0u64..iters { text.set_font_size(if i % 2u64 == 0u64 { 12.0 } else { 13.0 })? }
+            let t1 = ferroui.abi.mono_ns()
+            s1.push((t1 - t0).to_f64() / iters.to_f64())
+        }
+        sort_f64(mut s1)
+        print_row("direct write FontSize (set_font_size) ", s1[4u64])?
+
+        // 2. Direct read FontSize
+        let sink = 0.0
+        let s2: Vec<f64> = []
+        for _ in 0u64..iters { sink += text.get_font_size() }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for _ in 0u64..iters { sink += text.get_font_size() }
+            let t1 = ferroui.abi.mono_ns()
+            s2.push((t1 - t0).to_f64() / iters.to_f64())
+        }
+        sort_f64(mut s2)
+        print_row("direct read  FontSize (get_font_size) ", s2[4u64])?
+
+        // 3. Direct write Text (zero-copy UTF-8 @ptr [u8])
+        let s3: Vec<f64> = []
+        for i in 0u64..iters { text.set_text(if i % 2u64 == 0u64 { "one" } else { "two" })? }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for i in 0u64..iters { text.set_text(if i % 2u64 == 0u64 { "one" } else { "two" })? }
+            let t1 = ferroui.abi.mono_ns()
+            s3.push((t1 - t0).to_f64() / iters.to_f64())
+        }
+        sort_f64(mut s3)
+        print_row("direct write Text     (zero-copy UTF8)", s3[4u64])?
+
+        // 4. Event raise Click (no handler vs native Blood `@c_fn`)
+        let s4: Vec<f64> = []
+        for _ in 0u64..ev_iters { btn.raise_click()? }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for _ in 0u64..ev_iters { btn.raise_click()? }
+            let t1 = ferroui.abi.mono_ns()
+            s4.push((t1 - t0).to_f64() / ev_iters.to_f64())
+        }
+        sort_f64(mut s4)
+        print_row("event raise Click     (no handler)    ", s4[4u64])?
+
+        let sub = btn.on_click(.Some(Callbacks.on_click_sym()), 0i64)?
+        let s5: Vec<f64> = []
+        for _ in 0u64..ev_iters { btn.raise_click()? }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for _ in 0u64..ev_iters { btn.raise_click()? }
+            let t1 = ferroui.abi.mono_ns()
+            s5.push((t1 - t0).to_f64() / ev_iters.to_f64())
+        }
+        sort_f64(mut s5)
+        print_row("event raise Click     (Blood @c_fn)   ", s5[4u64])?
+        ferroui.abi.check(ferroui.abi.unsubscribe(sub))?
+
+        // 5. Mapped shared-memory signal table (atomic store, atomic load, store + apply)
+        let slot = ferroui.SharedSlot.new_f64(12.0)?
+        let bind_id = slot.bind_to(text.raw(), ferroui.props.FONT_SIZE)?
+        let s6: Vec<f64> = []
+        for i in 0u64..iters { slot.set_f64(if i % 2u64 == 0u64 { 12.0 } else { 13.0 })? }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for i in 0u64..iters { slot.set_f64(if i % 2u64 == 0u64 { 12.0 } else { 13.0 })? }
+            let t1 = ferroui.abi.mono_ns()
+            s6.push((t1 - t0).to_f64() / iters.to_f64())
+        }
+        sort_f64(mut s6)
+        print_row("shared-mem signal store (atomic)      ", s6[4u64])?
+
+        let s7: Vec<f64> = []
+        for _ in 0u64..iters { sink += slot.get_f64() }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for _ in 0u64..iters { sink += slot.get_f64() }
+            let t1 = ferroui.abi.mono_ns()
+            s7.push((t1 - t0).to_f64() / iters.to_f64())
+        }
+        sort_f64(mut s7)
+        print_row("shared-mem signal load  (atomic)      ", s7[4u64])?
+
+        let s8: Vec<f64> = []
+        for i in 0u64..iters {
+            slot.set_f64(if i % 2u64 == 0u64 { 12.0 } else { 13.0 })?
+            let _ = ferroui.apply_signals()
+        }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for i in 0u64..iters {
+                slot.set_f64(if i % 2u64 == 0u64 { 12.0 } else { 13.0 })?
+                let _ = ferroui.apply_signals()
+            }
+            let t1 = ferroui.abi.mono_ns()
+            s8.push((t1 - t0).to_f64() / iters.to_f64())
+        }
+        sort_f64(mut s8)
+        print_row("shared-mem signal store + apply       ", s8[4u64])?
+        ferroui.abi.check(ferroui.abi.signal_unbind(bind_id))?
+        slot.free()?
+
+        // 6. 100-element zero-copy binary frame commit (1 changes) vs bound signal inside 100-element frame
+        let enc = ferroui.FrameEncoder.with_capacity(8192u64)
+        let s9: Vec<f64> = []
+        for i in 0u64..200u64 {
+            encode_100_frame(mut enc, i)
+            enc.commit(host.raw())?
+        }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for i in 0u64..frame_iters {
+                encode_100_frame(mut enc, i)
+                enc.commit(host.raw())?
+            }
+            let t1 = ferroui.abi.mono_ns()
+            s9.push((t1 - t0).to_f64() / frame_iters.to_f64())
+        }
+        sort_f64(mut s9)
+        print_row("frame 100 TextBlocks (1 changes, full)", s9[4u64])?
+
+        let bound_slot = ferroui.SharedSlot.new_f64(14.0)?
+        enc.clear()
+        enc.open(ferroui.types.STACK_PANEL, 1i64)
+        for idx in 0u64..100u64 {
+            enc.open(ferroui.types.TEXT_BLOCK, (idx + 1u64).to_i64())
+            if idx == 0u64 {
+                enc.bind(ferroui.props.FONT_SIZE, bound_slot.slot)
+                enc.text(ferroui.props.TEXT, "bound")
+            } else {
+                enc.text(ferroui.props.TEXT, "static-item")
+            }
+            enc.close()
+        }
+        enc.close()
+        enc.commit(host.raw())?
+
+        let s10: Vec<f64> = []
+        for i in 0u64..iters {
+            bound_slot.set_f64(if i % 2u64 == 0u64 { 14.0 } else { 16.0 })?
+            let _ = ferroui.apply_signals()
+        }
+        for _ in 0u64..9u64 {
+            let t0 = ferroui.abi.mono_ns()
+            for i in 0u64..iters {
+                bound_slot.set_f64(if i % 2u64 == 0u64 { 14.0 } else { 16.0 })?
+                let _ = ferroui.apply_signals()
+            }
+            let t1 = ferroui.abi.mono_ns()
+            s10.push((t1 - t0).to_f64() / iters.to_f64())
+        }
+        sort_f64(mut s10)
+        print_row("frame 100 TextBlocks (bound signal)   ", s10[4u64])?
+
+        if sink == -123456.789 { std.sys.Stdio.write_out("sink=$sink\n")? }
+
+        bound_slot.free()?
+        ferroui.abi.check(ferroui.abi.frame_clear(host.raw()))?
+        host.release()?
+        btn.release()?
+        text.release()?
+        0u8
+    }
+}

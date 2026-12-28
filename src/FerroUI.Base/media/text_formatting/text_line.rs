@@ -5,7 +5,7 @@ use std::rc::Rc;
 use crate::media::text_formatting::{
     ITextDrawingSink, JustificationProperties, TextBounds, TextCollapsingProperties, TextLineBreak, TextLineMetrics, TextRun,
 };
-use crate::media::CharacterHit;
+use crate::media::{CharacterHit, FlowDirection, TextHitTestResult};
 use crate::Point;
 
 /// Represents a line of text that is used for text rendering.
@@ -124,6 +124,62 @@ pub trait TextLine: 'static {
 
     /// Gets the distance from the beginning of the line to the specified character hit.
     fn get_distance_from_character_hit(&self, character_hit: CharacterHit) -> f64;
+
+    /// What a layout says of a point, which is given from the origin of the line, whose paragraph has this direction. The layout asks
+    /// once, and the line reads its own measures.
+    #[doc(hidden)]
+    fn hit_test_point(&self, point: Point, flow_direction: FlowDirection, is_below_layout: bool) -> TextHitTestResult {
+        let mut character_hit = self.get_character_hit_from_distance(point.x);
+
+        let (x, y) = (point.x - self.start(), point.y);
+        let (width, length, new_line_length) = (self.width(), self.length(), self.new_line_length());
+
+        let is_inside = x >= 0.0 && x <= width && y >= 0.0 && y <= self.height();
+
+        let mut last_trailing_index = 0;
+
+        let text_end_of_line_length = self.text_line_break().and_then(|text_line_break| {
+            text_line_break
+                .text_end_of_line()
+                .and_then(|text_end_of_line| text_end_of_line.as_text_end_of_line())
+                .map(|text_end_of_line| text_end_of_line.length())
+        });
+
+        if flow_direction == FlowDirection::LeftToRight {
+            last_trailing_index = self.first_text_source_index() + length;
+
+            if x >= width && length > 0 && new_line_length > 0 {
+                last_trailing_index -= new_line_length;
+            }
+
+            if let Some(text_end_of_line_length) = text_end_of_line_length {
+                last_trailing_index -= text_end_of_line_length;
+            }
+        } else {
+            if x <= self.width_including_trailing_whitespace() - width && length > 0 && new_line_length > 0 {
+                last_trailing_index += new_line_length;
+            }
+
+            if let Some(text_end_of_line_length) = text_end_of_line_length {
+                last_trailing_index += text_end_of_line_length;
+            }
+        }
+
+        let hit_position = character_hit.first_character_index() + character_hit.trailing_length();
+        let mut text_position = hit_position;
+
+        let is_trailing = last_trailing_index == text_position && character_hit.trailing_length() > 0 || is_below_layout;
+
+        if text_position == self.first_text_source_index() + length {
+            text_position -= new_line_length;
+        }
+
+        if new_line_length > 0 && text_position + new_line_length == hit_position {
+            character_hit = CharacterHit::new(character_hit.first_character_index());
+        }
+
+        TextHitTestResult::new(character_hit, text_position, is_inside, is_trailing)
+    }
 
     /// Gets the next character hit for caret navigation.
     fn get_next_caret_character_hit(&self, character_hit: CharacterHit) -> CharacterHit;

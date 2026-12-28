@@ -313,7 +313,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart03.media_fonts_tables_glyf_mod_module_contract" "graphicsAndGpu" "src/FerroUI.Rendering.Contracts/media/fonts/tables/glyf/mod.rs" "L1-L20" "mod.rs: slice containment invariant for exported module contracts.",
   LawEntry.mk "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart03.media_fonts_tables_glyf_simple_glyph_module_contract" "graphicsAndGpu" "src/FerroUI.Rendering.Contracts/media/fonts/tables/glyf/simple_glyph.rs" "L1-L20" "simple_glyph.rs: slice containment invariant for exported module contracts.",
   LawEntry.mk "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart03.media_fonts_tables_head_table_module_contract" "graphicsAndGpu" "src/FerroUI.Rendering.Contracts/media/fonts/tables/head_table.rs" "L1-L20" "head_table.rs: slice containment invariant for exported module contracts.",
-  LawEntry.mk "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart03.media_fonts_tables_horizontal_header_table_module_contract" "graphicsAndGpu" "src/FerroUI.Rendering.Contracts/media/fonts/tables/horizontal_header_table.rs" "L1-L20" "horizontal_header_table.rs: slice containment invariant for exported module contracts."
+  LawEntry.mk "FerroLean.Src.FerroUIRenderingContracts.ModuleFilesPart03.media_fonts_tables_horizontal_header_table_module_contract" "graphicsAndGpu" "src/FerroUI.Rendering.Contracts/media/fonts/tables/horizontal_header_table.rs" "L1-L20" "horizontal_header_table.rs: slice containment invariant for exported module contracts.",
+  LawEntry.mk "FerroLean.Src.FerroUIMedia3D.HitTestingFiles.hits_are_told_nearest_first" "graphicsAndGpu" "src/FerroUI.Media3D/hit_testing/mod.rs" "L516-L525" "The hits of a ray are told nearest first: none is lost or told twice, and equal distances keep the order of the tree"
 ]
 
 end FerroLean.Registry.GraphicsAndGpuPart01

@@ -12304,6 +12304,12 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_110: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_35, source: populate_fluenttheme_xaml_property_7, line: 73, position: 17 },
 ];
 
+/// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_111: &[rt::DynamicResourceRow] = &[
+    rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_9, key: "StringCalendarWeekNumberHeader", line: 144, position: 31 },
+    rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_60, key: "CalendarWeekNumberFontSize", line: 145, position: 31 },
+];
+
 /// A property definition of the tables of `FluentTheme.xaml` (#568).
 fn populate_fluenttheme_xaml_property_208() -> &'static ::ferroui_base::FerroProperty {
     rt::property(::ferroui_controls::primitives::CalendarItem::day_title_template_property())
@@ -12404,7 +12410,7 @@ fn populate_fluenttheme_xaml_deferred_152_value_2() -> ::ferroui_base::metadata:
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_111: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_112: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 34, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 35, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 36, position: 19 },
@@ -12412,7 +12418,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_111: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_112: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_113: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 62, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 63, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_61, source: populate_fluenttheme_xaml_property_13, line: 64, position: 27 },
@@ -12421,7 +12427,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_112: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_113: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_114: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_33, key: "CheckBoxCheckBackgroundStrokeUnchecked", line: 41, position: 21 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "CheckBoxCheckBackgroundFillUnchecked", line: 42, position: 21 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_34, key: "CheckBoxBorderThemeThickness", line: 43, position: 21 },
@@ -12976,20 +12982,20 @@ fn populate_fluenttheme_xaml_deferred_156_value_4(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_114: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_115: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 22, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 23, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 24, position: 17 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_115: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_116: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_72, source: populate_fluenttheme_xaml_property_72, line: 27, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_73, source: populate_fluenttheme_xaml_property_73, line: 28, position: 25 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_116: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_117: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 30, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 31, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_61, source: populate_fluenttheme_xaml_property_13, line: 32, position: 31 },
@@ -13045,13 +13051,13 @@ fn populate_fluenttheme_xaml_deferred_158_value_3() -> ::ferroui_base::metadata:
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_117: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_118: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_35, source: populate_fluenttheme_xaml_property_7, line: 26, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 27, position: 19 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_118: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_119: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_35, source: populate_fluenttheme_xaml_property_7, line: 34, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 35, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 36, position: 19 },
@@ -13063,7 +13069,7 @@ fn populate_fluenttheme_xaml_property_210() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_119: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_120: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_125, line: 60, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_14, source: populate_fluenttheme_xaml_property_15, line: 61, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_16, source: populate_fluenttheme_xaml_property_17, line: 62, position: 31 },
@@ -13071,7 +13077,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_119: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_120: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_121: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 70, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 71, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_16, source: populate_fluenttheme_xaml_property_17, line: 72, position: 29 },
@@ -13086,7 +13092,7 @@ fn populate_fluenttheme_xaml_property_211() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_121: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_122: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_211, key: "GroupBoxHeaderFontSize", line: 58, position: 31 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_25, key: "GroupBoxHeaderForeground", line: 59, position: 31 },
 ];
@@ -13134,7 +13140,7 @@ fn populate_fluenttheme_xaml_property_213() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_122: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_123: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 37, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_212, source: populate_fluenttheme_xaml_property_213, line: 38, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_2, source: populate_fluenttheme_xaml_property_3, line: 39, position: 27 },
@@ -13326,7 +13332,7 @@ fn populate_fluenttheme_xaml_deferred_163_value_7(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_123: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_124: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 23, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_2, source: populate_fluenttheme_xaml_property_3, line: 24, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_4, source: populate_fluenttheme_xaml_property_5, line: 25, position: 27 },
@@ -13435,7 +13441,7 @@ fn populate_fluenttheme_xaml_deferred_165_value_0() -> ::ferroui_base::metadata:
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_124: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_125: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 24, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 25, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 26, position: 17 },
@@ -13453,13 +13459,13 @@ fn populate_fluenttheme_xaml_property_217() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_125: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_126: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_216, line: 30, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_217, line: 31, position: 31 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_126: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_127: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "MenuFlyoutPresenterBackground", line: 42, position: 23 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_33, key: "MenuFlyoutPresenterBorderBrush", line: 43, position: 23 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_34, key: "MenuFlyoutPresenterBorderThemeThickness", line: 44, position: 23 },
@@ -13569,7 +13575,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_167_THEME: rt::ControlThemeTable = rt:
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_127: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_128: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 100, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 101, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 102, position: 17 },
@@ -13599,7 +13605,7 @@ fn populate_fluenttheme_xaml_deferred_169_value_0() -> ::ferroui_base::metadata:
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_128: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_129: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_56, source: populate_fluenttheme_xaml_property_13, line: 66, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 67, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 68, position: 19 },
@@ -13608,19 +13614,19 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_128: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_129: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_130: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_216, line: 98, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_217, line: 99, position: 33 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_130: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_131: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_80, key: "MenuFlyoutSubItemChevron", line: 115, position: 21 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_61, key: "MenuFlyoutItemChevronMargin", line: 116, position: 21 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_131: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_132: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "MenuFlyoutPresenterBackground", line: 127, position: 21 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_33, key: "MenuFlyoutPresenterBorderBrush", line: 128, position: 21 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_34, key: "MenuFlyoutPresenterBorderThemeThickness", line: 129, position: 21 },
@@ -13919,7 +13925,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_179_THEME: rt::ControlThemeTable = rt:
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_132: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_133: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 17, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 18, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 19, position: 17 },
@@ -13975,7 +13981,7 @@ fn populate_fluenttheme_xaml_deferred_183_value_0(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_133: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_134: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 32, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_2, source: populate_fluenttheme_xaml_property_3, line: 33, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_4, source: populate_fluenttheme_xaml_property_5, line: 34, position: 27 },
@@ -14068,7 +14074,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1608_THEME: rt::ControlThemeTable = rt
 };
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_134: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_135: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_80, key: "PipsPagerSelectionIndicatorBackground", line: 86, position: 20 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_184, key: "PipsPagerSelectionIndicatorBorderBrush", line: 87, position: 20 },
 ];
@@ -14239,7 +14245,7 @@ fn populate_fluenttheme_xaml_property_220() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_135: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_136: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_134, source: populate_fluenttheme_xaml_property_219, line: 170, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_220, source: populate_fluenttheme_xaml_property_1, line: 171, position: 21 },
 ];
@@ -14255,7 +14261,7 @@ fn populate_fluenttheme_xaml_property_222() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_136: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_137: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_188, source: populate_fluenttheme_xaml_property_221, line: 174, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_132, source: populate_fluenttheme_xaml_property_222, line: 175, position: 19 },
 ];
@@ -14271,7 +14277,7 @@ fn populate_fluenttheme_xaml_property_224() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_137: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_138: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_188, source: populate_fluenttheme_xaml_property_223, line: 211, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_132, source: populate_fluenttheme_xaml_property_224, line: 212, position: 19 },
 ];
@@ -14467,7 +14473,7 @@ fn populate_fluenttheme_xaml_deferred_1611_value_9(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_138: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_139: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 52, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_35, source: populate_fluenttheme_xaml_property_7, line: 53, position: 19 },
 ];
@@ -14566,7 +14572,7 @@ fn populate_fluenttheme_xaml_deferred_1618_value_2() -> ::ferroui_base::metadata
 }
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_139: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_140: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_0, key: "ScrollBarButtonBackground", line: 93, position: 27 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_2, key: "ScrollBarButtonBorderBrush", line: 94, position: 27 },
 ];
@@ -14654,7 +14660,7 @@ fn populate_fluenttheme_xaml_deferred_1620_value_0(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_140: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_141: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 145, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 146, position: 21 },
 ];
@@ -14680,7 +14686,7 @@ fn populate_fluenttheme_xaml_property_229() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_141: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_142: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_226, source: populate_fluenttheme_xaml_property_227, line: 175, position: 24 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_228, source: populate_fluenttheme_xaml_property_229, line: 176, position: 24 },
 ];
@@ -14711,103 +14717,103 @@ fn populate_fluenttheme_xaml_property_234() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_142: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_143: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_230, source: populate_fluenttheme_xaml_property_76, line: 178, position: 24 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_231, source: populate_fluenttheme_xaml_property_232, line: 179, position: 24 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_233, source: populate_fluenttheme_xaml_property_234, line: 180, position: 24 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_143: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_144: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_80, key: "ScrollBarTrackFill", line: 149, position: 28 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_184, key: "ScrollBarTrackStroke", line: 150, position: 28 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_185, key: "ScrollBarTrackBorderThemeThickness", line: 151, position: 28 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_144: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_145: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_63, key: "ScrollBarSize", line: 166, position: 31 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "ScrollBarSize", line: 167, position: 31 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_145: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_146: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "ScrollBarButtonArrowIconFontSize", line: 170, position: 29 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "ScrollBarButtonArrowIconFontSize", line: 171, position: 29 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_146: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_147: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "ScrollBarSize", line: 197, position: 26 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_64, key: "ScrollBarSize", line: 198, position: 26 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_21, key: "VerticalSmallScrollThumbScaleTransform", line: 199, position: 26 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_147: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_148: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_63, key: "ScrollBarSize", line: 209, position: 31 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "ScrollBarSize", line: 210, position: 31 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_148: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_149: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "ScrollBarButtonArrowIconFontSize", line: 213, position: 29 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "ScrollBarButtonArrowIconFontSize", line: 214, position: 29 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_149: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_150: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 229, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 230, position: 21 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_150: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_151: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_226, source: populate_fluenttheme_xaml_property_227, line: 259, position: 24 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_228, source: populate_fluenttheme_xaml_property_229, line: 260, position: 24 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_151: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_152: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_230, source: populate_fluenttheme_xaml_property_76, line: 262, position: 24 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_231, source: populate_fluenttheme_xaml_property_232, line: 263, position: 24 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_233, source: populate_fluenttheme_xaml_property_234, line: 264, position: 24 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_152: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_153: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_80, key: "ScrollBarTrackFill", line: 233, position: 28 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_184, key: "ScrollBarTrackStroke", line: 234, position: 28 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_185, key: "ScrollBarTrackBorderThemeThickness", line: 235, position: 28 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_153: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_154: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_64, key: "ScrollBarSize", line: 250, position: 31 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "ScrollBarSize", line: 251, position: 31 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_154: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_155: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "ScrollBarButtonArrowIconFontSize", line: 254, position: 29 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "ScrollBarButtonArrowIconFontSize", line: 255, position: 29 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_155: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_156: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "ScrollBarSize", line: 280, position: 26 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_63, key: "ScrollBarSize", line: 281, position: 26 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_21, key: "HorizontalSmallScrollThumbScaleTransform", line: 282, position: 26 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_156: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_157: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_64, key: "ScrollBarSize", line: 292, position: 31 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "ScrollBarSize", line: 293, position: 31 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_157: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_158: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "ScrollBarButtonArrowIconFontSize", line: 296, position: 29 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "ScrollBarButtonArrowIconFontSize", line: 297, position: 29 },
 ];
@@ -14929,7 +14935,7 @@ fn populate_fluenttheme_xaml_deferred_1622_value_0(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_158: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_159: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 46, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_2, source: populate_fluenttheme_xaml_property_3, line: 47, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_4, source: populate_fluenttheme_xaml_property_5, line: 48, position: 27 },
@@ -15091,7 +15097,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1628_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_159: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_160: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_18, source: populate_fluenttheme_xaml_property_18, line: 146, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_1, source: populate_fluenttheme_xaml_property_1, line: 147, position: 19 },
 ];
@@ -15117,7 +15123,7 @@ fn populate_fluenttheme_xaml_property_240() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_160: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_161: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_3, source: populate_fluenttheme_xaml_property_3, line: 149, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_9, source: populate_fluenttheme_xaml_property_9, line: 150, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_11, source: populate_fluenttheme_xaml_property_11, line: 151, position: 19 },
@@ -15126,14 +15132,14 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_160: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_161: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_162: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_15, source: populate_fluenttheme_xaml_property_15, line: 157, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_17, source: populate_fluenttheme_xaml_property_17, line: 158, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_13, source: populate_fluenttheme_xaml_property_13, line: 159, position: 19 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_162: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_163: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_3, source: populate_fluenttheme_xaml_property_3, line: 174, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_18, source: populate_fluenttheme_xaml_property_18, line: 175, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_1, source: populate_fluenttheme_xaml_property_1, line: 176, position: 19 },
@@ -15233,49 +15239,49 @@ fn populate_fluenttheme_xaml_property_243() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_163: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_164: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_242, line: 46, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_243, line: 47, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_164: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_165: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 56, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 57, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_165: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_166: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_242, line: 134, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_243, line: 135, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_166: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_167: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 143, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 144, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_167: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_168: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_242, line: 221, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_243, line: 222, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_168: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_169: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 231, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 232, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_169: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_170: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_242, line: 310, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_243, line: 311, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_170: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_171: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 319, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 320, position: 33 },
 ];
@@ -16662,7 +16668,7 @@ fn populate_fluenttheme_xaml_deferred_1633_value_31(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_171: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_172: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 28, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 29, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_35, source: populate_fluenttheme_xaml_property_7, line: 30, position: 17 },
@@ -16672,7 +16678,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_171: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_172: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_173: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_67, source: populate_fluenttheme_xaml_property_30, line: 36, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_170, source: populate_fluenttheme_xaml_property_175, line: 37, position: 29 },
 ];
@@ -16688,14 +16694,14 @@ fn populate_fluenttheme_xaml_property_248() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_173: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_174: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_61, source: populate_fluenttheme_xaml_property_13, line: 40, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_14, source: populate_fluenttheme_xaml_property_247, line: 41, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_16, source: populate_fluenttheme_xaml_property_248, line: 42, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_174: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_175: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_61, source: populate_fluenttheme_xaml_property_13, line: 45, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_14, source: populate_fluenttheme_xaml_property_247, line: 46, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_16, source: populate_fluenttheme_xaml_property_248, line: 47, position: 33 },
@@ -16770,7 +16776,7 @@ fn populate_fluenttheme_xaml_deferred_1638_value_1() -> ::ferroui_base::metadata
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_175: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_176: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 34, position: 13 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 35, position: 13 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 36, position: 13 },
@@ -16779,25 +16785,25 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_175: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_176: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_177: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_19, source: populate_fluenttheme_xaml_property_15, line: 44, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_20, source: populate_fluenttheme_xaml_property_17, line: 45, position: 17 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_177: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_178: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_178, line: 47, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_179, line: 48, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_178: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_179: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_124, line: 54, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_125, line: 55, position: 19 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_179: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_180: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "TabItemHeaderSelectedPipeFill", line: 58, position: 21 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_35, key: "ControlCornerRadius", line: 59, position: 21 },
 ];
@@ -17045,7 +17051,7 @@ fn populate_fluenttheme_xaml_deferred_1640_value_7() -> ::ferroui_base::metadata
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_180: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_181: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 30, position: 39 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_106, source: populate_fluenttheme_xaml_property_71, line: 31, position: 39 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_107, source: populate_fluenttheme_xaml_property_70, line: 32, position: 39 },
@@ -17056,7 +17062,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_180: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_181: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_182: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "SystemControlBackgroundChromeMediumBrush", line: 24, position: 23 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_56, key: "TableViewRowPadding", line: 25, position: 23 },
 ];
@@ -17099,7 +17105,7 @@ fn populate_fluenttheme_xaml_deferred_1642_value_0() -> ::ferroui_base::metadata
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_182: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_183: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_65, source: populate_fluenttheme_xaml_property_65, line: 91, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 92, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 93, position: 17 },
@@ -17108,7 +17114,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_182: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_183: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_184: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_70, source: populate_fluenttheme_xaml_property_70, line: 99, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_71, source: populate_fluenttheme_xaml_property_71, line: 100, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_72, source: populate_fluenttheme_xaml_property_72, line: 101, position: 27 },
@@ -17121,7 +17127,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_183: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_184: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_185: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_67, source: populate_fluenttheme_xaml_property_30, line: 109, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_61, source: populate_fluenttheme_xaml_property_13, line: 110, position: 31 },
 ];
@@ -17180,7 +17186,7 @@ fn populate_fluenttheme_xaml_deferred_1644_value_2(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_185: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_186: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 142, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 143, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 144, position: 17 },
@@ -17188,7 +17194,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_185: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_186: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_187: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 158, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 159, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_14, source: populate_fluenttheme_xaml_property_15, line: 160, position: 31 },
@@ -17302,7 +17308,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1648_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_187: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_188: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 32, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_2, source: populate_fluenttheme_xaml_property_3, line: 33, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_4, source: populate_fluenttheme_xaml_property_5, line: 34, position: 29 },
@@ -17398,7 +17404,7 @@ fn populate_fluenttheme_xaml_deferred_1651_value_4(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_188: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_189: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 13, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 14, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 15, position: 17 },
@@ -17515,7 +17521,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1653_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_189: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_190: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 33, position: 13 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 34, position: 13 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 35, position: 13 },
@@ -17524,7 +17530,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_189: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_190: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_191: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_19, source: populate_fluenttheme_xaml_property_15, line: 43, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_20, source: populate_fluenttheme_xaml_property_17, line: 44, position: 17 },
 ];
@@ -17540,19 +17546,19 @@ fn populate_fluenttheme_xaml_property_252() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_191: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_192: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_251, line: 46, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_252, line: 47, position: 33 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_192: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_193: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 53, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 54, position: 19 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_193: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_194: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "TabItemHeaderSelectedPipeFill", line: 57, position: 21 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_35, key: "ControlCornerRadius", line: 58, position: 21 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "TabStripItemPipeThickness", line: 59, position: 21 },
@@ -17668,7 +17674,7 @@ fn populate_fluenttheme_xaml_deferred_1655_value_0() -> ::ferroui_base::metadata
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_194: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_195: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 47, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_2, source: populate_fluenttheme_xaml_property_3, line: 48, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_4, source: populate_fluenttheme_xaml_property_5, line: 49, position: 29 },
@@ -17742,7 +17748,7 @@ fn populate_fluenttheme_xaml_deferred_1662_value_0(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_195: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_196: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 81, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 82, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_12, source: populate_fluenttheme_xaml_property_13, line: 83, position: 29 },
@@ -17773,7 +17779,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1664_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_196: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_197: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 117, position: 13 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 118, position: 13 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 119, position: 13 },
@@ -17783,13 +17789,13 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_196: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_197: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_198: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_16, source: populate_fluenttheme_xaml_property_91, line: 130, position: 35 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_52, line: 131, position: 35 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_198: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_199: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_72, source: populate_fluenttheme_xaml_property_72, line: 143, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_73, source: populate_fluenttheme_xaml_property_73, line: 144, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_74, source: populate_fluenttheme_xaml_property_74, line: 145, position: 33 },
@@ -17813,7 +17819,7 @@ fn populate_fluenttheme_xaml_property_255() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_199: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_200: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_128, source: populate_fluenttheme_xaml_property_40, line: 152, position: 34 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_253, source: populate_fluenttheme_xaml_property_97, line: 153, position: 34 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_254, source: populate_fluenttheme_xaml_property_255, line: 154, position: 34 },
@@ -17962,7 +17968,7 @@ fn populate_fluenttheme_xaml_property_283() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_200: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_201: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_256, source: populate_fluenttheme_xaml_property_257, line: 167, position: 38 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_258, source: populate_fluenttheme_xaml_property_259, line: 168, position: 38 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_260, source: populate_fluenttheme_xaml_property_261, line: 169, position: 38 },
@@ -17983,7 +17989,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_200: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_201: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_202: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_16, source: populate_fluenttheme_xaml_property_91, line: 194, position: 35 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_54, line: 195, position: 35 },
 ];
@@ -18219,7 +18225,7 @@ fn populate_fluenttheme_xaml_deferred_1666_value_3(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_202: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_203: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 46, position: 15 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 47, position: 15 },
 ];
@@ -18235,7 +18241,7 @@ fn populate_fluenttheme_xaml_property_287() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_203: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_204: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_19, source: populate_fluenttheme_xaml_property_15, line: 80, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_20, source: populate_fluenttheme_xaml_property_17, line: 81, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_286, line: 82, position: 17 },
@@ -18253,7 +18259,7 @@ fn populate_fluenttheme_xaml_property_289() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_204: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_205: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_19, source: populate_fluenttheme_xaml_property_15, line: 89, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_20, source: populate_fluenttheme_xaml_property_17, line: 90, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_288, line: 91, position: 17 },
@@ -18261,14 +18267,14 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_204: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_205: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_206: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "ToggleSwitchFillOff", line: 99, position: 17 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_33, key: "ToggleSwitchStrokeOff", line: 100, position: 17 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_34, key: "ToggleSwitchOuterBorderStrokeThickness", line: 101, position: 17 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_206: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_207: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "ToggleSwitchFillOn", line: 109, position: 17 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_33, key: "ToggleSwitchStrokeOn", line: 110, position: 17 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_34, key: "ToggleSwitchOnStrokeThickness", line: 111, position: 17 },
@@ -18675,7 +18681,7 @@ fn populate_fluenttheme_xaml_deferred_1670_value_4(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_207: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_208: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 40, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 41, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 42, position: 17 },
@@ -18689,7 +18695,7 @@ fn populate_fluenttheme_xaml_property_291() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_208: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_209: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_119, source: populate_fluenttheme_xaml_property_119, line: 46, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 47, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 48, position: 29 },
@@ -18741,7 +18747,7 @@ fn populate_fluenttheme_xaml_deferred_1672_value_0(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_209: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_210: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_46, source: populate_fluenttheme_xaml_property_46, line: 35, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_79, source: populate_fluenttheme_xaml_property_79, line: 36, position: 17 },
 ];
@@ -18771,7 +18777,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1676_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_210: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_211: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 68, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 69, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 70, position: 19 },
@@ -18790,7 +18796,7 @@ fn populate_fluenttheme_xaml_property_293() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_211: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_212: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_292, line: 93, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_293, line: 94, position: 33 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_19, source: populate_fluenttheme_xaml_property_19, line: 95, position: 33 },
@@ -18804,7 +18810,7 @@ fn populate_fluenttheme_xaml_property_294() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_212: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_213: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_132, source: populate_fluenttheme_xaml_property_294, line: 101, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_67, source: populate_fluenttheme_xaml_property_30, line: 102, position: 27 },
 ];
@@ -19101,19 +19107,19 @@ fn populate_fluenttheme_xaml_property_297() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_213: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_214: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_79, source: populate_fluenttheme_xaml_property_296, line: 77, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_132, source: populate_fluenttheme_xaml_property_297, line: 78, position: 27 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_214: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_215: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_1, key: "CaptionButtonCloseBackground", line: 115, position: 25 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_3, key: "CaptionButtonCloseBorderBrush", line: 116, position: 25 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_215: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_216: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_1, key: "CaptionButtonCloseBackground", line: 153, position: 25 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_3, key: "CaptionButtonCloseBorderBrush", line: 154, position: 25 },
 ];
@@ -19422,7 +19428,7 @@ fn populate_fluenttheme_xaml_deferred_1684_value_3(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_216: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_217: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 85, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 86, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 87, position: 21 },
@@ -19430,7 +19436,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_216: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_217: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_218: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 95, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_35, source: populate_fluenttheme_xaml_property_7, line: 96, position: 21 },
 ];
@@ -19446,7 +19452,7 @@ fn populate_fluenttheme_xaml_property_304() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_218: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_219: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_19, source: populate_fluenttheme_xaml_property_303, line: 100, position: 24 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_20, source: populate_fluenttheme_xaml_property_304, line: 101, position: 24 },
 ];
@@ -19462,7 +19468,7 @@ fn populate_fluenttheme_xaml_property_306() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_219: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_220: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_61, source: populate_fluenttheme_xaml_property_13, line: 103, position: 24 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_128, source: populate_fluenttheme_xaml_property_305, line: 104, position: 24 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_130, source: populate_fluenttheme_xaml_property_306, line: 105, position: 24 },
@@ -19474,7 +19480,7 @@ fn populate_fluenttheme_xaml_property_307() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_220: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_221: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_61, source: populate_fluenttheme_xaml_property_13, line: 116, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_15, source: populate_fluenttheme_xaml_property_303, line: 117, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_11, source: populate_fluenttheme_xaml_property_307, line: 118, position: 29 },
@@ -19482,7 +19488,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_220: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_221: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_222: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_13, source: populate_fluenttheme_xaml_property_13, line: 125, position: 22 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_19, source: populate_fluenttheme_xaml_property_303, line: 126, position: 22 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_20, source: populate_fluenttheme_xaml_property_304, line: 127, position: 22 },
@@ -19490,19 +19496,19 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_221: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_222: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_223: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_73, source: populate_fluenttheme_xaml_property_73, line: 178, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_76, source: populate_fluenttheme_xaml_property_76, line: 179, position: 31 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_223: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_224: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "ComboBoxBackgroundUnfocused", line: 93, position: 21 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_33, key: "ComboBoxBackgroundBorderBrushUnfocused", line: 94, position: 21 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_224: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_225: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_32, key: "ComboBoxDropDownBackground", line: 170, position: 23 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_33, key: "ComboBoxDropDownBorderBrush", line: 171, position: 23 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_34, key: "ComboBoxDropdownBorderThickness", line: 172, position: 23 },
@@ -19780,13 +19786,13 @@ fn populate_fluenttheme_xaml_property_312() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_225: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_226: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_11, source: populate_fluenttheme_xaml_property_311, line: 36, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_181, source: populate_fluenttheme_xaml_property_312, line: 37, position: 27 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_226: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_227: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_12, source: populate_fluenttheme_xaml_property_13, line: 41, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 42, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_4, source: populate_fluenttheme_xaml_property_5, line: 43, position: 29 },
@@ -19818,13 +19824,13 @@ fn populate_fluenttheme_xaml_deferred_1690_value_0(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_227: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_228: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_11, source: populate_fluenttheme_xaml_property_311, line: 71, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_181, source: populate_fluenttheme_xaml_property_312, line: 72, position: 27 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_228: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_229: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_12, source: populate_fluenttheme_xaml_property_13, line: 76, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 77, position: 29 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_2, source: populate_fluenttheme_xaml_property_3, line: 78, position: 29 },
@@ -19938,7 +19944,7 @@ fn populate_fluenttheme_xaml_deferred_1696_value_4() -> ::ferroui_base::metadata
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_229: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_230: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 64, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_12, source: populate_fluenttheme_xaml_property_13, line: 65, position: 19 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_14, source: populate_fluenttheme_xaml_property_15, line: 66, position: 19 },
@@ -19947,7 +19953,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_229: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_230: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_231: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_2, key: "DateTimePickerFlyoutButtonBorderBrush", line: 60, position: 19 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_4, key: "DateTimeFlyoutButtonBorderThickness", line: 61, position: 19 },
 ];
@@ -20074,7 +20080,7 @@ fn populate_fluenttheme_xaml_deferred_1701_value_2(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_231: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_232: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_2, source: populate_fluenttheme_xaml_property_3, line: 47, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 48, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_4, source: populate_fluenttheme_xaml_property_5, line: 49, position: 27 },
@@ -20139,7 +20145,7 @@ fn populate_fluenttheme_xaml_deferred_1703_value_1(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_232: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_233: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_18, source: populate_fluenttheme_xaml_property_18, line: 90, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_1, source: populate_fluenttheme_xaml_property_1, line: 91, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_3, source: populate_fluenttheme_xaml_property_3, line: 92, position: 21 },
@@ -20236,7 +20242,7 @@ fn populate_fluenttheme_xaml_deferred_1705_value_2(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_233: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_234: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 161, position: 35 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 162, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 163, position: 17 },
@@ -20282,7 +20288,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1707_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_234: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_235: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_2, source: populate_fluenttheme_xaml_property_3, line: 46, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_0, source: populate_fluenttheme_xaml_property_1, line: 47, position: 27 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_4, source: populate_fluenttheme_xaml_property_5, line: 48, position: 27 },
@@ -20347,7 +20353,7 @@ fn populate_fluenttheme_xaml_deferred_1709_value_1(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_235: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_236: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_18, source: populate_fluenttheme_xaml_property_18, line: 89, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_1, source: populate_fluenttheme_xaml_property_1, line: 90, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_3, source: populate_fluenttheme_xaml_property_3, line: 91, position: 21 },
@@ -20435,7 +20441,7 @@ fn populate_fluenttheme_xaml_deferred_1711_value_2(
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_236: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_237: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 202, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 203, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 204, position: 17 },
@@ -20476,7 +20482,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1713_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_237: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_238: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 31, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 32, position: 21 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 33, position: 21 },
@@ -20484,7 +20490,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_237: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_238: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_239: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 44, position: 35 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 45, position: 35 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_12, source: populate_fluenttheme_xaml_property_13, line: 46, position: 35 },
@@ -20628,7 +20634,7 @@ fn populate_fluenttheme_xaml_deferred_1715_value_4(
 }
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_239: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_240: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_35, key: "ControlCornerRadius", line: 55, position: 19 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "SliderTrackThemeHeight", line: 56, position: 19 },
 ];
@@ -20643,7 +20649,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1717_THEME: rt::ControlThemeTable = rt
 };
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_240: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_241: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_35, key: "ControlCornerRadius", line: 70, position: 19 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "SliderTrackThemeHeight", line: 71, position: 19 },
 ];
@@ -20658,7 +20664,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1719_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_241: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_242: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 82, position: 13 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 83, position: 13 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 84, position: 13 },
@@ -20674,7 +20680,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1721_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_242: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_243: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 99, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 100, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_35, source: populate_fluenttheme_xaml_property_7, line: 101, position: 17 },
@@ -20721,7 +20727,7 @@ fn populate_fluenttheme_xaml_property_320() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_243: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_244: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_313, source: populate_fluenttheme_xaml_property_314, line: 122, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_315, source: populate_fluenttheme_xaml_property_316, line: 123, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_317, source: populate_fluenttheme_xaml_property_318, line: 124, position: 25 },
@@ -20730,7 +20736,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_243: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_244: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_245: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_313, source: populate_fluenttheme_xaml_property_314, line: 138, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_315, source: populate_fluenttheme_xaml_property_316, line: 139, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_317, source: populate_fluenttheme_xaml_property_318, line: 140, position: 25 },
@@ -20739,26 +20745,26 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_244: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_245: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_246: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_226, source: populate_fluenttheme_xaml_property_227, line: 154, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_228, source: populate_fluenttheme_xaml_property_229, line: 155, position: 25 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_246: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_247: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "SliderHorizontalThumbWidth", line: 175, position: 27 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "SliderHorizontalThumbHeight", line: 176, position: 27 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_247: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_248: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 196, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 197, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_35, source: populate_fluenttheme_xaml_property_7, line: 198, position: 17 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_248: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_249: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_313, source: populate_fluenttheme_xaml_property_314, line: 220, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_315, source: populate_fluenttheme_xaml_property_316, line: 221, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_317, source: populate_fluenttheme_xaml_property_318, line: 222, position: 25 },
@@ -20767,7 +20773,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_248: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_249: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_250: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_313, source: populate_fluenttheme_xaml_property_314, line: 236, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_315, source: populate_fluenttheme_xaml_property_316, line: 237, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_317, source: populate_fluenttheme_xaml_property_318, line: 238, position: 25 },
@@ -20776,13 +20782,13 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_249: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_250: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_251: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_226, source: populate_fluenttheme_xaml_property_227, line: 253, position: 25 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_228, source: populate_fluenttheme_xaml_property_229, line: 254, position: 25 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_251: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_252: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_46, key: "SliderVerticalThumbWidth", line: 274, position: 27 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "SliderVerticalThumbHeight", line: 275, position: 27 },
 ];
@@ -21055,7 +21061,7 @@ static POPULATE_FLUENTTHEME_XAML_DEFERRED_1723_THEME: rt::ControlThemeTable = rt
 };
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_252: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_253: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 142, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 143, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 144, position: 17 },
@@ -21064,26 +21070,26 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_252: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_253: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_254: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 287, position: 101 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 287, position: 143 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 287, position: 187 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_254: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_255: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_72, source: populate_fluenttheme_xaml_property_72, line: 288, position: 52 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_73, source: populate_fluenttheme_xaml_property_73, line: 288, position: 147 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_255: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_256: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_67, source: populate_fluenttheme_xaml_property_30, line: 290, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_61, source: populate_fluenttheme_xaml_property_13, line: 291, position: 31 },
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_256: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_257: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_10, source: populate_fluenttheme_xaml_property_11, line: 309, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_8, source: populate_fluenttheme_xaml_property_9, line: 310, position: 31 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_12, source: populate_fluenttheme_xaml_property_13, line: 311, position: 31 },
@@ -21092,7 +21098,7 @@ static POPULATE_FLUENTTHEME_XAML_BINDINGS_256: &[rt::TemplateBindingRow] = &[
 ];
 
 /// The template bindings of a run of `FluentTheme.xaml`, bound in order by `rt::bind_template_bindings` (#568).
-static POPULATE_FLUENTTHEME_XAML_BINDINGS_257: &[rt::TemplateBindingRow] = &[
+static POPULATE_FLUENTTHEME_XAML_BINDINGS_258: &[rt::TemplateBindingRow] = &[
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_32, source: populate_fluenttheme_xaml_property_1, line: 354, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_33, source: populate_fluenttheme_xaml_property_3, line: 355, position: 17 },
     rt::TemplateBindingRow { target: populate_fluenttheme_xaml_property_34, source: populate_fluenttheme_xaml_property_5, line: 356, position: 17 },
@@ -21157,13 +21163,13 @@ fn populate_fluenttheme_xaml_property_325() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_258: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_259: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_324, key: "TextSelectionHandlePath", line: 20, position: 24 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_325, key: "TextControlSelectionHighlightColor", line: 21, position: 24 },
 ];
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_259: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_260: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_324, key: "TextCaretHandlePath", line: 32, position: 24 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_325, key: "TextControlSelectionHighlightColor", line: 33, position: 24 },
 ];
@@ -21174,7 +21180,7 @@ fn populate_fluenttheme_xaml_property_326() -> &'static ::ferroui_base::FerroPro
 }
 
 /// The dynamic resources of a run of `FluentTheme.xaml`, bound in order by `rt::bind_dynamic_resources` (#568).
-static POPULATE_FLUENTTHEME_XAML_RESOURCES_260: &[rt::DynamicResourceRow] = &[
+static POPULATE_FLUENTTHEME_XAML_RESOURCES_261: &[rt::DynamicResourceRow] = &[
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_79, key: "TextSelectHandleSize", line: 88, position: 22 },
     rt::DynamicResourceRow { property: populate_fluenttheme_xaml_property_326, key: "TextSelectionHandleDrawing", line: 89, position: 22 },
 ];
@@ -22032,7 +22038,7 @@ fn populate_fluenttheme_xaml_deferred_28(
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_0, rt::string_object("0"));
     // FluentTheme.xaml(37,18) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(37,76) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -22040,14 +22046,12 @@ fn populate_fluenttheme_xaml_deferred_28(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 37, 76)?, rt::cast(path_1.clone(), 37, 76)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_1, ::core::option::Option::Some(path_1.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_1);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_1) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(38,18) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(38,76) Path
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -22056,14 +22060,12 @@ fn populate_fluenttheme_xaml_deferred_28(
         let builder = rt::typed_path_property(&builder, "Y", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_Y, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 38, 76)?, rt::cast(path_2.clone(), 38, 76)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_2, ::core::option::Option::Some(path_2.clone()));
+    let provided_2 = rt::provided_binding(&context, &compiled_binding_extension_2);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_2) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(39,18) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(39,76) Path
     let path_3 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -22072,14 +22074,12 @@ fn populate_fluenttheme_xaml_deferred_28(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 39, 76)?, rt::cast(path_3.clone(), 39, 76)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_3, ::core::option::Option::Some(path_3.clone()));
+    let provided_3 = rt::provided_binding(&context, &compiled_binding_extension_3);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_3) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(40,18) Bindings
     let bindings_collection_3 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_4 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(40,76) Path
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -22088,10 +22088,8 @@ fn populate_fluenttheme_xaml_deferred_28(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 40, 76)?, rt::cast(path_4.clone(), 40, 76)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_4, ::core::option::Option::Some(path_4.clone()));
+    let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_4);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_3, ::core::clone::Clone::clone(&provided_4) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 35, 16)?;
@@ -22162,7 +22160,7 @@ fn populate_fluenttheme_xaml_deferred_28(
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_1, rt::string_object("100"));
     // FluentTheme.xaml(63,18) Bindings
     let bindings_collection_4 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_6 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(63,76) Path
     let path_7 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -22170,14 +22168,12 @@ fn populate_fluenttheme_xaml_deferred_28(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ScrollViewer::vertical_scroll_bar_visibility_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_6), 63, 76)?, rt::cast(path_7.clone(), 63, 76)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_6, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_6, ::core::option::Option::Some(path_7.clone()));
+    let provided_9 = rt::provided_binding(&context, &compiled_binding_extension_6);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_4, ::core::clone::Clone::clone(&provided_9) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(64,18) Bindings
     let bindings_collection_5 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_7 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(64,76) Path
     let path_8 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -22186,14 +22182,12 @@ fn populate_fluenttheme_xaml_deferred_28(
         let builder = rt::typed_path_property(&builder, "Y", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Vector::__markup_get_Y, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 64, 76)?, rt::cast(path_8.clone(), 64, 76)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_7, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_7, ::core::option::Option::Some(path_8.clone()));
+    let provided_10 = rt::provided_binding(&context, &compiled_binding_extension_7);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_5, ::core::clone::Clone::clone(&provided_10) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(65,18) Bindings
     let bindings_collection_6 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_8 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(65,76) Path
     let path_9 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -22202,14 +22196,12 @@ fn populate_fluenttheme_xaml_deferred_28(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 65, 76)?, rt::cast(path_9.clone(), 65, 76)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_11 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_8, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_8, ::core::option::Option::Some(path_9.clone()));
+    let provided_11 = rt::provided_binding(&context, &compiled_binding_extension_8);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_6, ::core::clone::Clone::clone(&provided_11) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(66,18) Bindings
     let bindings_collection_7 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_1);
-    let compiled_binding_extension_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_9 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(66,76) Path
     let path_10 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -22218,10 +22210,8 @@ fn populate_fluenttheme_xaml_deferred_28(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Size::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 66, 76)?, rt::cast(path_10.clone(), 66, 76)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_12 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_9, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_9, ::core::option::Option::Some(path_10.clone()));
+    let provided_12 = rt::provided_binding(&context, &compiled_binding_extension_9);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_7, ::core::clone::Clone::clone(&provided_12) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(repeat_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_1, 61, 16)?;
@@ -22795,10 +22785,8 @@ fn populate_fluenttheme_xaml_deferred_32(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::NumericUpDown::inner_left_content_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBox::inner_left_content_property()));
-    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
+    let provided_16 = rt::provided_binding(&context, &compiled_binding_extension_0);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_16);
     if value_0.is_some() {
         rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_left_content_property(), value_0.clone(), 94, 22)?;
@@ -22812,10 +22800,8 @@ fn populate_fluenttheme_xaml_deferred_32(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::NumericUpDown::inner_right_content_property()));
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBox::inner_right_content_property()));
-    let provided_17 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());
+    let provided_17 = rt::provided_binding(&context, &compiled_binding_extension_1);
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_17);
     if value_1.is_some() {
         rt::bind(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBox::inner_right_content_property(), value_1.clone(), 95, 22)?;
@@ -23566,10 +23552,8 @@ fn populate_fluenttheme_xaml_deferred_62(
     // FluentTheme.xaml(27,19) Foreground
     rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::foreground_property(), "SystemControlForegroundBaseHighBrush", 27, 19)?;
     // FluentTheme.xaml(28,19) Text
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_1, 28, 19)?;
     rt::pop_parent_end_init(&context, &text_block_0, 25, 16)?;
     ::core::result::Result::Ok(rt::to_value(text_block_0.clone()))
@@ -24469,12 +24453,10 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::is_open_property()));
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());
     // FluentTheme.xaml(29,20) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 29, 20)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::SplitView::is_pane_open_property()));
-    let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_1, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_1);
     rt::bind(split_view_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::SplitView::is_pane_open_property(), provided_4, 29, 20)?;
     // FluentTheme.xaml(31,14) Pane
     // FluentTheme.xaml(31,14) DockPanel
@@ -24502,12 +24484,10 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::SplitView::is_pane_open_property()));
         builder.build()
     };
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_2.clone());
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_2.clone());
     // FluentTheme.xaml(35,29) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 35, 29)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::ToggleButton::is_checked_property()));
-    let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_2, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_6 = rt::provided_binding(&context, &compiled_binding_extension_2);
     rt::bind(toggle_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_6, 35, 29)?;
     // FluentTheme.xaml(33,16) Background
     toggle_button_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
@@ -24541,13 +24521,11 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_3.clone());
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_3.clone());
     // FluentTheme.xaml(45,21) Converter
     let value_0 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 45, 21)?, rt::cast(::core::clone::Clone::clone(&value_0), 45, 21)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_3, rt::cast(::core::clone::Clone::clone(&value_0), 45, 21)?);
+    let provided_9 = rt::provided_binding(&context, &compiled_binding_extension_3);
     rt::bind(path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_9, 45, 21)?;
     // FluentTheme.xaml(46,21) Data
     rt::bind_dynamic_resource(&context, path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), "DrawerPaneButtonIcon", 46, 21)?;
@@ -24574,13 +24552,11 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
+    let compiled_binding_extension_4 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_4.clone());
     // FluentTheme.xaml(53,21) Converter
     let value_2 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNotNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 53, 21)?, rt::cast(::core::clone::Clone::clone(&value_2), 53, 21)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_13 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_4, rt::cast(::core::clone::Clone::clone(&value_2), 53, 21)?);
+    let provided_13 = rt::provided_binding(&context, &compiled_binding_extension_4);
     rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_13, 53, 21)?;
     // FluentTheme.xaml(49,20) HorizontalAlignment
     content_presenter_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
@@ -24721,12 +24697,10 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::SplitView::is_pane_open_property()));
         builder.build()
     };
-    let compiled_binding_extension_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_5.clone());
+    let compiled_binding_extension_5 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_5.clone());
     // FluentTheme.xaml(96,33) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_5), 96, 33)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::ToggleButton::is_checked_property()));
-    let provided_26 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_5, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_5, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_26 = rt::provided_binding(&context, &compiled_binding_extension_5);
     rt::bind(toggle_button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_26, 96, 33)?;
     // FluentTheme.xaml(95,20) Background
     toggle_button_1.set_template_value(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
@@ -24756,13 +24730,11 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_6.clone());
+    let compiled_binding_extension_6 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_6.clone());
     // FluentTheme.xaml(103,25) Converter
     let value_8 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_6), 103, 25)?, rt::cast(::core::clone::Clone::clone(&value_8), 103, 25)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_27 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_6, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_6, rt::cast(::core::clone::Clone::clone(&value_8), 103, 25)?);
+    let provided_27 = rt::provided_binding(&context, &compiled_binding_extension_6);
     rt::bind(path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_27, 103, 25)?;
     // FluentTheme.xaml(104,25) Data
     rt::bind_dynamic_resource(&context, path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), "DrawerPaneButtonIcon", 104, 25)?;
@@ -24789,13 +24761,11 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_7.clone());
+    let compiled_binding_extension_7 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_7.clone());
     // FluentTheme.xaml(111,25) Converter
     let value_10 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNotNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_7), 111, 25)?, rt::cast(::core::clone::Clone::clone(&value_10), 111, 25)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_31 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_7, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_7, rt::cast(::core::clone::Clone::clone(&value_10), 111, 25)?);
+    let provided_31 = rt::provided_binding(&context, &compiled_binding_extension_7);
     rt::bind(content_presenter_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_31, 111, 25)?;
     // FluentTheme.xaml(107,24) HorizontalAlignment
     content_presenter_4.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
@@ -24894,12 +24864,10 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::SplitView::is_pane_open_property()));
         builder.build()
     };
-    let compiled_binding_extension_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_8.clone());
+    let compiled_binding_extension_8 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_8.clone());
     // FluentTheme.xaml(144,33) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_8), 144, 33)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::ToggleButton::is_checked_property()));
-    let provided_37 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_8, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_8, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_37 = rt::provided_binding(&context, &compiled_binding_extension_8);
     rt::bind(toggle_button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_37, 144, 33)?;
     // FluentTheme.xaml(143,20) Background
     toggle_button_2.set_template_value(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
@@ -24929,13 +24897,11 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_9.clone());
+    let compiled_binding_extension_9 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_9.clone());
     // FluentTheme.xaml(151,25) Converter
     let value_14 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_9), 151, 25)?, rt::cast(::core::clone::Clone::clone(&value_14), 151, 25)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_38 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_9, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_9, rt::cast(::core::clone::Clone::clone(&value_14), 151, 25)?);
+    let provided_38 = rt::provided_binding(&context, &compiled_binding_extension_9);
     rt::bind(path_icon_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_38, 151, 25)?;
     // FluentTheme.xaml(152,25) Data
     rt::bind_dynamic_resource(&context, path_icon_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::PathIcon::data_property(), "DrawerPaneButtonIcon", 152, 25)?;
@@ -24962,13 +24928,11 @@ fn populate_fluenttheme_xaml_deferred_95(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DrawerPage::drawer_icon_property()));
         builder.build()
     };
-    let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_10.clone());
+    let compiled_binding_extension_10 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_10.clone());
     // FluentTheme.xaml(159,25) Converter
     let value_16 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNotNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_10), 159, 25)?, rt::cast(::core::clone::Clone::clone(&value_16), 159, 25)?);
-    context.set_target_property(rt::property_value(::ferroui_base::Visual::is_visible_property()));
-    let provided_42 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_10, rt::cast(::core::clone::Clone::clone(&value_16), 159, 25)?);
+    let provided_42 = rt::provided_binding(&context, &compiled_binding_extension_10);
     rt::bind(content_presenter_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), provided_42, 159, 25)?;
     // FluentTheme.xaml(155,24) HorizontalAlignment
     content_presenter_6.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
@@ -25159,12 +25123,10 @@ fn populate_fluenttheme_xaml_deferred_102(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::NavigationPage::bottom_command_bar_property()), true);
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
     // FluentTheme.xaml(64,31) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 64, 31)?, ::core::option::Option::None);
-    context.set_target_property(rt::property_value(::ferroui_controls::presenters::ContentPresenter::content_property()));
-    let provided_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_0, ::core::option::Option::None);
+    let provided_2 = rt::provided_binding(&context, &compiled_binding_extension_0);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
     if value_0.is_some() {
         rt::bind(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_0.clone(), 64, 31)?;
@@ -25495,12 +25457,10 @@ fn populate_fluenttheme_xaml_deferred_102(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::Page::header_property()), true);
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_2.clone());
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_2.clone());
     // FluentTheme.xaml(148,33) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 148, 33)?, ::core::option::Option::None);
-    context.set_target_property(rt::property_value(::ferroui_controls::presenters::ContentPresenter::content_property()));
-    let provided_15 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_1, ::core::option::Option::None);
+    let provided_15 = rt::provided_binding(&context, &compiled_binding_extension_1);
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_15);
     if value_1.is_some() {
         rt::bind(content_presenter_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_1.clone(), 148, 33)?;
@@ -25515,12 +25475,10 @@ fn populate_fluenttheme_xaml_deferred_102(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::Page::header_template_property()), true);
         builder.build()
     };
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_3.clone());
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_3.clone());
     // FluentTheme.xaml(149,33) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 149, 33)?, ::core::option::Option::None);
-    context.set_target_property(rt::property_value(::ferroui_controls::presenters::ContentPresenter::content_template_property()));
-    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_2, ::core::option::Option::None);
+    let provided_16 = rt::provided_binding(&context, &compiled_binding_extension_2);
     rt::bind(content_presenter_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_template_property(), provided_16, 149, 33)?;
     // FluentTheme.xaml(144,16) VerticalAlignment
     content_presenter_4.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
@@ -25556,12 +25514,10 @@ fn populate_fluenttheme_xaml_deferred_102(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::NavigationPage::top_command_bar_property()), true);
         builder.build()
     };
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_4.clone());
     // FluentTheme.xaml(160,33) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_3), 160, 33)?, ::core::option::Option::None);
-    context.set_target_property(rt::property_value(::ferroui_controls::presenters::ContentPresenter::content_property()));
-    let provided_18 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_3, ::core::option::Option::None);
+    let provided_18 = rt::provided_binding(&context, &compiled_binding_extension_3);
     let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_18);
     if value_2.is_some() {
         rt::bind(content_presenter_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), value_2.clone(), 160, 33)?;
@@ -26908,10 +26864,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_start_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
+    let provided_6 = rt::provided_binding(&context, &compiled_binding_extension_0);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_19, rt::setter_value(&setter_19, rt::to_object(::core::clone::Clone::clone(&provided_6))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_0, ::core::clone::Clone::clone(&setter_19) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -26942,10 +26896,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_end_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());
+    let provided_7 = rt::provided_binding(&context, &compiled_binding_extension_1);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_20, rt::setter_value(&setter_20, rt::to_object(::core::clone::Clone::clone(&provided_7))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_1, ::core::clone::Clone::clone(&setter_20) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -26976,10 +26928,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_end_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_2.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_2.clone());
+    let provided_8 = rt::provided_binding(&context, &compiled_binding_extension_2);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_21, rt::setter_value(&setter_21, rt::to_object(::core::clone::Clone::clone(&provided_8))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_2, ::core::clone::Clone::clone(&setter_21) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27037,10 +26987,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_start_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_3 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_3.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_3, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_3 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_3.clone());
+    let provided_9 = rt::provided_binding(&context, &compiled_binding_extension_3);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_22, rt::setter_value(&setter_22, rt::to_object(::core::clone::Clone::clone(&provided_9))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_3, ::core::clone::Clone::clone(&setter_22) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27071,10 +27019,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_start_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_4.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_4 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_4.clone());
+    let provided_10 = rt::provided_binding(&context, &compiled_binding_extension_4);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_23, rt::setter_value(&setter_23, rt::to_object(::core::clone::Clone::clone(&provided_10))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_4, ::core::clone::Clone::clone(&setter_23) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27105,10 +27051,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_end_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_5.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_11 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_5, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_5 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_5.clone());
+    let provided_11 = rt::provided_binding(&context, &compiled_binding_extension_5);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_24, rt::setter_value(&setter_24, rt::to_object(::core::clone::Clone::clone(&provided_11))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_5, ::core::clone::Clone::clone(&setter_24) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27166,10 +27110,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_start_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_6.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_12 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_6, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_6 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_6.clone());
+    let provided_12 = rt::provided_binding(&context, &compiled_binding_extension_6);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_25, rt::setter_value(&setter_25, rt::to_object(::core::clone::Clone::clone(&provided_12))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_6, ::core::clone::Clone::clone(&setter_25) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27200,10 +27142,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_end_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_7.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_13 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_7, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_7 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_7.clone());
+    let provided_13 = rt::provided_binding(&context, &compiled_binding_extension_7);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_26, rt::setter_value(&setter_26, rt::to_object(::core::clone::Clone::clone(&provided_13))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_7, ::core::clone::Clone::clone(&setter_26) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27234,10 +27174,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_animation_end_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_8.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_14 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_8, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_8 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_8.clone());
+    let provided_14 = rt::provided_binding(&context, &compiled_binding_extension_8);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_27, rt::setter_value(&setter_27, rt::to_object(::core::clone::Clone::clone(&provided_14))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_8, ::core::clone::Clone::clone(&setter_27) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27295,10 +27233,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_start_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_9.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_15 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_9, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_9 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_9.clone());
+    let provided_15 = rt::provided_binding(&context, &compiled_binding_extension_9);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_28, rt::setter_value(&setter_28, rt::to_object(::core::clone::Clone::clone(&provided_15))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_9, ::core::clone::Clone::clone(&setter_28) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27329,10 +27265,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_start_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_10.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_10 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_10.clone());
+    let provided_16 = rt::provided_binding(&context, &compiled_binding_extension_10);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_29, rt::setter_value(&setter_29, rt::to_object(::core::clone::Clone::clone(&provided_16))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_10, ::core::clone::Clone::clone(&setter_29) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27363,10 +27297,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_animation_end_position_property()));
         builder.build()
     };
-    let compiled_binding_extension_11 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_11.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_17 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_11, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_11 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_11.clone());
+    let provided_17 = rt::provided_binding(&context, &compiled_binding_extension_11);
     ::ferroui_base::styling::Setter::__markup_set_Value(&setter_30, rt::setter_value(&setter_30, rt::to_object(::core::clone::Clone::clone(&provided_17))));
     context.pop_parent();
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>>>::__markup_Add_0(&setters_collection_11, ::core::clone::Clone::clone(&setter_30) as ::std::rc::Rc<dyn ::ferroui_base::animation::IAnimationSetter>);
@@ -27397,10 +27329,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_width_property()));
         builder.build()
     };
-    let compiled_binding_extension_12 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_12.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_18 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_12, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_12 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_12.clone());
+    let provided_18 = rt::provided_binding(&context, &compiled_binding_extension_12);
     rt::add_setter_value_with_parent(&context, style_11.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_31, rt::to_object(::core::clone::Clone::clone(&provided_18)));
     context.pop_parent();
     ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_11.clone(), 184, 6)?);
@@ -27425,10 +27355,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_width_property()));
         builder.build()
     };
-    let compiled_binding_extension_13 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_13.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_19 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_13, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_13 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_13.clone());
+    let provided_19 = rt::provided_binding(&context, &compiled_binding_extension_13);
     rt::add_setter_value_with_parent(&context, style_12.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_32, rt::to_object(::core::clone::Clone::clone(&provided_19)));
     context.pop_parent();
     ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_12.clone(), 187, 6)?);
@@ -27453,10 +27381,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container_width_property()));
         builder.build()
     };
-    let compiled_binding_extension_14 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_14.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_20 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_14, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_14 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_14.clone());
+    let provided_20 = rt::provided_binding(&context, &compiled_binding_extension_14);
     rt::add_setter_value_with_parent(&context, style_13.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_33, rt::to_object(::core::clone::Clone::clone(&provided_20)));
     context.pop_parent();
     ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_13.clone(), 190, 6)?);
@@ -27481,10 +27407,8 @@ fn populate_fluenttheme_xaml_deferred_136(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ProgressBarTemplateSettings::container2_width_property()));
         builder.build()
     };
-    let compiled_binding_extension_15 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_15.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_21 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_15, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_15 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_15.clone());
+    let provided_21 = rt::provided_binding(&context, &compiled_binding_extension_15);
     rt::add_setter_value_with_parent(&context, style_14.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_34, rt::to_object(::core::clone::Clone::clone(&provided_21)));
     context.pop_parent();
     ::ferroui_base::styling::StyleBase::__markup_Add_1(control_theme_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), rt::cast(style_14.clone(), 193, 6)?);
@@ -27635,7 +27559,7 @@ fn populate_fluenttheme_xaml_deferred_137(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_16));
     // FluentTheme.xaml(83,24) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(83,32) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -27643,10 +27567,8 @@ fn populate_fluenttheme_xaml_deferred_137(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::RangeBase::value_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 83, 32)?, rt::cast(path_0.clone(), 83, 32)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_17 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_17 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_17) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(84,24) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
@@ -28064,20 +27986,18 @@ fn populate_fluenttheme_xaml_deferred_147(
     // FluentTheme.xaml(49,22) FontSize
     rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::font_size_property(), "CalendarDatePickerCurrentDayFontSize", 49, 22)?;
     // FluentTheme.xaml(50,22) Text
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(50,22) Source
     let value_0 = ::ferroui_base::utilities::DateTime::__markup_static_get_Today();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Source(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 50, 22)?, rt::to_object(::core::clone::Clone::clone(&value_0)));
+    ::ferroui_base::data::CompiledBinding::__markup_set_Source(&compiled_binding_extension_0, rt::to_object(::core::clone::Clone::clone(&value_0)));
     // FluentTheme.xaml(50,22) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = rt::typed_path_property(&builder, "Day", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i32>()), false, false, ::ferroui_base::utilities::DateTime::__markup_get_Day, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 50, 22)?, rt::cast(path_0.clone(), 50, 22)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_4 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_4, 50, 22)?;
     rt::pop_parent_end_init(&context, &text_block_0, 41, 12)?;
     // FluentTheme.xaml(51,12) Children
@@ -28302,7 +28222,7 @@ fn populate_fluenttheme_xaml_deferred_149(
     // FluentTheme.xaml(131,27) FirstDayOfWeek
     rt::bind_template_bindings(calendar_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_107)?;
     // FluentTheme.xaml(133,27) SelectedDate
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(133,27) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -28310,12 +28230,10 @@ fn populate_fluenttheme_xaml_deferred_149(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::CalendarDatePicker::selected_date_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 133, 27)?, rt::cast(path_0.clone(), 133, 27)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
     // FluentTheme.xaml(133,27) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 133, 27)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::Calendar::selected_date_property()));
-    let provided_18 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_0, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_18 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(calendar_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Calendar::selected_date_property(), provided_18, 133, 27)?;
     // FluentTheme.xaml(134,27) DisplayDate
     rt::bind_template_bindings(calendar_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_108)?;
@@ -28383,10 +28301,8 @@ fn populate_fluenttheme_xaml_deferred_153(
     text_block_0.begin_init();
     rt::push_parent(&context, &text_block_0);
     // FluentTheme.xaml(61,20) Text
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
+    let provided_0 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_0, 61, 20)?;
     // FluentTheme.xaml(61,10) HorizontalAlignment
     text_block_0.set_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
@@ -28684,16 +28600,7 @@ fn populate_fluenttheme_xaml_deferred_154(
     // FluentTheme.xaml(142,16) Row
     content_control_0.set_template_value(::ferroui_controls::Grid::row_property(), 0_i32);
     // FluentTheme.xaml(144,31) Content (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringCalendarWeekNumberHeader"));
-    let provided_14 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_14);
-    if value_5.is_some() {
-        rt::bind(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_5.clone(), 144, 31)?;
-    } else {
-        content_control_0.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_5.clone(), "ContentControl.Content", 1, 144, 31)?);
-    }
-    // FluentTheme.xaml(145,31) FontSize
-    rt::bind_dynamic_resource(&context, content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::font_size_property(), "CalendarWeekNumberFontSize", 145, 31)?;
+    rt::bind_dynamic_resources(&context, content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_111)?;
     // FluentTheme.xaml(142,16) VerticalContentAlignment
     content_control_0.set_template_value(::ferroui_controls::ContentControl::vertical_content_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
     // FluentTheme.xaml(142,16) HorizontalContentAlignment
@@ -28959,7 +28866,7 @@ fn populate_fluenttheme_xaml_deferred_157(
     // FluentTheme.xaml(32,12) ColumnSpan
     border_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 2_i32);
     // FluentTheme.xaml(34,19) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_111)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_112)?;
     rt::end_init(&border_0, 32, 12)?;
     // FluentTheme.xaml(39,12) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
@@ -28982,7 +28889,7 @@ fn populate_fluenttheme_xaml_deferred_157(
     // FluentTheme.xaml(40,21) Name
     rt::name_element(name_scope.as_ref(), &border_1, &border_1, "NormalRectangle", 40, 21)?;
     // FluentTheme.xaml(41,21) BorderBrush
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_113)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_114)?;
     // FluentTheme.xaml(44,21) CornerRadius
     rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()), 44, 21)?;
     // FluentTheme.xaml(40,14) UseLayoutRounding
@@ -29050,7 +28957,7 @@ fn populate_fluenttheme_xaml_deferred_157(
     // FluentTheme.xaml(61,29) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 61, 29)?;
     // FluentTheme.xaml(62,27) ContentTemplate
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_112)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_113)?;
     // FluentTheme.xaml(61,12) TextWrapping
     content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::text_wrapping_property(), ::ferroui_base::media::TextWrapping::Wrap);
     // FluentTheme.xaml(61,12) Column
@@ -29083,7 +28990,7 @@ fn populate_fluenttheme_xaml_deferred_159(
     // FluentTheme.xaml(21,17) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "LayoutRoot", 21, 17)?;
     // FluentTheme.xaml(22,17) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_114)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_115)?;
     // FluentTheme.xaml(25,17) Padding
     rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "FlyoutBorderThemePadding", 25, 17)?;
     // FluentTheme.xaml(26,17) CornerRadius
@@ -29094,7 +29001,7 @@ fn populate_fluenttheme_xaml_deferred_159(
     scroll_viewer_0.begin_init();
     border_0.set_value(::ferroui_controls::Decorator::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&scroll_viewer_0).upcast::<::ferroui_controls::Control>()));
     // FluentTheme.xaml(27,25) HorizontalScrollBarVisibility
-    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_115)?;
+    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_116)?;
     // FluentTheme.xaml(29,14) Content
     // FluentTheme.xaml(29,14) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
@@ -29103,7 +29010,7 @@ fn populate_fluenttheme_xaml_deferred_159(
     // FluentTheme.xaml(29,31) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 29, 31)?;
     // FluentTheme.xaml(30,31) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_116)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_117)?;
     // FluentTheme.xaml(29,14) HorizontalContentAlignment
     content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
     // FluentTheme.xaml(29,14) VerticalContentAlignment
@@ -29194,7 +29101,7 @@ fn populate_fluenttheme_xaml_deferred_162(
     // FluentTheme.xaml(22,12) ColumnSpan
     border_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 4_i32);
     // FluentTheme.xaml(26,19) CornerRadius
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_117)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_118)?;
     // FluentTheme.xaml(22,12) BorderBrush
     border_0.set_template_value(::ferroui_controls::Border::border_brush_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     // FluentTheme.xaml(29,19) Background
@@ -29214,7 +29121,7 @@ fn populate_fluenttheme_xaml_deferred_162(
     // FluentTheme.xaml(31,12) ColumnSpan
     border_1.set_template_value(::ferroui_controls::Grid::column_span_property(), 4_i32);
     // FluentTheme.xaml(34,19) CornerRadius
-    rt::bind_template_bindings(border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_118)?;
+    rt::bind_template_bindings(border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_119)?;
     // FluentTheme.xaml(38,16) OpacityMask
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
@@ -29226,7 +29133,7 @@ fn populate_fluenttheme_xaml_deferred_162(
     ::ferroui_base::data::MultiBinding::__markup_set_ConverterParameter(&multi_binding_0, rt::string_object("6"));
     // FluentTheme.xaml(40,18) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(41,26) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -29235,14 +29142,12 @@ fn populate_fluenttheme_xaml_deferred_162(
         let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 41, 26)?, rt::cast(path_0.clone(), 41, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_7 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_7 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_7) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(42,18) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(43,26) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -29251,14 +29156,12 @@ fn populate_fluenttheme_xaml_deferred_162(
         let builder = rt::typed_path_property(&builder, "Width", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Width, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 43, 26)?, rt::cast(path_1.clone(), 43, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_8 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_1, ::core::option::Option::Some(path_1.clone()));
+    let provided_8 = rt::provided_binding(&context, &compiled_binding_extension_1);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_8) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(44,18) Bindings
     let bindings_collection_2 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_2 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_2 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(45,26) Path
     let path_2 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -29267,10 +29170,8 @@ fn populate_fluenttheme_xaml_deferred_162(
         let builder = rt::typed_path_property(&builder, "Height", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<f64>()), false, false, ::ferroui_base::Rect::__markup_get_Height, ::core::option::Option::None);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_2), 45, 26)?, rt::cast(path_2.clone(), 45, 26)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_9 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_2, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_2, ::core::option::Option::Some(path_2.clone()));
+    let provided_9 = rt::provided_binding(&context, &compiled_binding_extension_2);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_2, ::core::clone::Clone::clone(&provided_9) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::opacity_mask_property(), multi_binding_0, 38, 16)?;
@@ -29303,9 +29204,9 @@ fn populate_fluenttheme_xaml_deferred_162(
     // FluentTheme.xaml(57,31) Content (setter chosen at run time)
     rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::primitives::HeaderedContentControl::header_property()), 57, 31)?;
     // FluentTheme.xaml(58,31) FontSize
-    rt::bind_dynamic_resources(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_121)?;
+    rt::bind_dynamic_resources(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_122)?;
     // FluentTheme.xaml(60,31) ContentTemplate
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_119)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_120)?;
     rt::pop_parent_end_init(&context, &content_presenter_0, 56, 14)?;
     rt::pop_parent_end_init(&context, &border_2, 51, 12)?;
     // FluentTheme.xaml(66,12) Children
@@ -29323,7 +29224,7 @@ fn populate_fluenttheme_xaml_deferred_162(
     // FluentTheme.xaml(69,29) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_ContentPresenter", 69, 29)?;
     // FluentTheme.xaml(70,29) ContentTemplate
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_120)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_121)?;
     rt::end_init(&content_presenter_1, 66, 12)?;
     rt::pop_parent_end_init(&context, &grid_0, 20, 10)?;
     ::core::result::Result::Ok(rt::to_value(grid_0.clone()))
@@ -29351,7 +29252,7 @@ fn populate_fluenttheme_xaml_deferred_164(
     // FluentTheme.xaml(36,27) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 36, 27)?;
     // FluentTheme.xaml(37,27) Background
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_122)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_123)?;
     rt::end_init(&content_presenter_0, 36, 10)?;
     ::core::result::Result::Ok(rt::to_value(content_presenter_0.clone()))
 }
@@ -29378,7 +29279,7 @@ fn populate_fluenttheme_xaml_deferred_166(
     // FluentTheme.xaml(22,27) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 22, 27)?;
     // FluentTheme.xaml(23,27) Background
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_123)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_124)?;
     rt::end_init(&content_presenter_0, 22, 10)?;
     ::core::result::Result::Ok(rt::to_value(content_presenter_0.clone()))
 }
@@ -29406,7 +29307,7 @@ fn populate_fluenttheme_xaml_deferred_168(
     // FluentTheme.xaml(23,17) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_LayoutRoot", 23, 17)?;
     // FluentTheme.xaml(24,17) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_124)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_125)?;
     // FluentTheme.xaml(28,12) Child
     // FluentTheme.xaml(28,12) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
@@ -29422,7 +29323,7 @@ fn populate_fluenttheme_xaml_deferred_168(
     // FluentTheme.xaml(29,31) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_HeaderPresenter", 29, 31)?;
     // FluentTheme.xaml(30,31) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_125)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_126)?;
     // FluentTheme.xaml(29,14) VerticalAlignment
     content_presenter_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
     // FluentTheme.xaml(29,14) HorizontalAlignment
@@ -29474,7 +29375,7 @@ fn populate_fluenttheme_xaml_deferred_168(
     popup_0.set_value(::ferroui_controls::primitives::Popup::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &border_1);
     // FluentTheme.xaml(42,23) Background
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_126)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_127)?;
     // FluentTheme.xaml(42,16) HorizontalAlignment
     border_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
     // FluentTheme.xaml(49,23) CornerRadius
@@ -29532,7 +29433,7 @@ fn populate_fluenttheme_xaml_deferred_170(
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     // FluentTheme.xaml(100,17) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_127)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_128)?;
     // FluentTheme.xaml(100,10) HorizontalAlignment
     border_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
     // FluentTheme.xaml(105,17) Padding
@@ -29603,7 +29504,7 @@ fn populate_fluenttheme_xaml_deferred_174(
     // FluentTheme.xaml(65,19) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_LayoutRoot", 65, 19)?;
     // FluentTheme.xaml(66,19) Padding
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_128)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_129)?;
     // FluentTheme.xaml(71,14) Child
     // FluentTheme.xaml(71,14) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -29704,7 +29605,7 @@ fn populate_fluenttheme_xaml_deferred_174(
     // FluentTheme.xaml(97,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_HeaderPresenter", 97, 33)?;
     // FluentTheme.xaml(98,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_129)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_130)?;
     // FluentTheme.xaml(97,16) VerticalAlignment
     content_presenter_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
     // FluentTheme.xaml(97,16) HorizontalAlignment
@@ -29762,7 +29663,7 @@ fn populate_fluenttheme_xaml_deferred_174(
     let value_4: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::shapes::Path::data_property(), "MenuItemChevronPathData", 114, 21)?;
     rt::assign_resource_value(path_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::shapes::Path::data_property(), value_4, &rt::ResourceChoice { name: "Data", member: "Path.Data", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::media::Geometry as ::ferroui_base::StaticType>::TYPE), null: true, line: 114, position: 21 }, ::core::option::Option::Some(priority_26))?;
     // FluentTheme.xaml(115,21) Fill
-    rt::bind_dynamic_resources(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_130)?;
+    rt::bind_dynamic_resources(&context, path_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_131)?;
     // FluentTheme.xaml(110,16) VerticalAlignment
     path_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
     // FluentTheme.xaml(110,16) Column
@@ -29800,7 +29701,7 @@ fn populate_fluenttheme_xaml_deferred_174(
     popup_0.set_value(::ferroui_controls::primitives::Popup::child_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&border_1).upcast::<::ferroui_controls::Control>()));
     rt::push_parent(&context, &border_1);
     // FluentTheme.xaml(127,21) Background
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_131)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_132)?;
     // FluentTheme.xaml(127,14) HorizontalAlignment
     border_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
     // FluentTheme.xaml(134,21) CornerRadius
@@ -29977,7 +29878,7 @@ fn populate_fluenttheme_xaml_deferred_182(
     // FluentTheme.xaml(16,17) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "LayoutRoot", 16, 17)?;
     // FluentTheme.xaml(17,17) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_132)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_133)?;
     // FluentTheme.xaml(20,17) Padding
     rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "FlyoutBorderThemePadding", 20, 17)?;
     // FluentTheme.xaml(21,17) CornerRadius
@@ -30784,7 +30685,7 @@ fn populate_fluenttheme_xaml_deferred_1606(
     // FluentTheme.xaml(31,27) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 31, 27)?;
     // FluentTheme.xaml(32,27) Background
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_133)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_134)?;
     rt::end_init(&content_presenter_0, 31, 10)?;
     ::core::result::Result::Ok(rt::to_value(content_presenter_0.clone()))
 }
@@ -30847,7 +30748,7 @@ fn populate_fluenttheme_xaml_deferred_1610(
     // FluentTheme.xaml(81,12) VerticalAlignment
     ellipse_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
     // FluentTheme.xaml(86,20) Fill
-    rt::bind_dynamic_resources(&context, ellipse_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_134)?;
+    rt::bind_dynamic_resources(&context, ellipse_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_135)?;
     // FluentTheme.xaml(81,12) StrokeThickness
     ellipse_0.set_template_value(::ferroui_controls::shapes::Shape::stroke_thickness_property(), 1.0_f64);
     // FluentTheme.xaml(90,16) Transitions
@@ -30949,7 +30850,7 @@ fn populate_fluenttheme_xaml_deferred_1612(
     // FluentTheme.xaml(169,21) Name
     rt::name_element(name_scope.as_ref(), &stack_panel_0, &stack_panel_0, "PART_RootPanel", 169, 21)?;
     // FluentTheme.xaml(170,21) Orientation
-    rt::bind_template_bindings(stack_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_135)?;
+    rt::bind_template_bindings(stack_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_136)?;
     // FluentTheme.xaml(169,10) ClipToBounds
     stack_panel_0.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&false));
     // FluentTheme.xaml(173,12) Children
@@ -30962,7 +30863,7 @@ fn populate_fluenttheme_xaml_deferred_1612(
     // FluentTheme.xaml(173,19) Name
     rt::name_element(name_scope.as_ref(), &button_0, &button_0, "PART_PreviousButton", 173, 19)?;
     // FluentTheme.xaml(174,19) Theme
-    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_136)?;
+    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_137)?;
     // FluentTheme.xaml(173,12) VerticalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
     // FluentTheme.xaml(173,12) HorizontalAlignment
@@ -31024,12 +30925,10 @@ fn populate_fluenttheme_xaml_deferred_1612(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::PipsPager::selected_page_index_property()));
         builder.build()
     };
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_1.clone());
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_1.clone());
     // FluentTheme.xaml(191,20) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 191, 20)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::SelectingItemsControl::selected_index_property()));
-    let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_1, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_6 = rt::provided_binding(&context, &compiled_binding_extension_1);
     rt::bind(list_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_index_property(), provided_6, 191, 20)?;
     // FluentTheme.xaml(182,12) AutoScrollToSelectedItem
     list_box_0.set_template_value(::ferroui_controls::primitives::SelectingItemsControl::auto_scroll_to_selected_item_property(), ::core::clone::Clone::clone(&false));
@@ -31068,7 +30967,7 @@ fn populate_fluenttheme_xaml_deferred_1612(
     // FluentTheme.xaml(210,19) Name
     rt::name_element(name_scope.as_ref(), &button_1, &button_1, "PART_NextButton", 210, 19)?;
     // FluentTheme.xaml(211,19) Theme
-    rt::bind_template_bindings(button_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_137)?;
+    rt::bind_template_bindings(button_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_138)?;
     // FluentTheme.xaml(210,12) VerticalAlignment
     button_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
     // FluentTheme.xaml(210,12) HorizontalAlignment
@@ -31131,216 +31030,7 @@ fn populate_fluenttheme_xaml_deferred_1614(
     // FluentTheme.xaml(21,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
-    // FluentTheme.xaml(22,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(22,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(22,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollHere"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 22, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 22, 15)?);
-    }
-    // FluentTheme.xaml(22,68) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollHere", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollHere_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 22, 68)?;
-    // FluentTheme.xaml(22,118) AutomationId
-    menu_item_0.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollHere")));
-    rt::pop_parent_end_init(&context, &menu_item_0, 22, 6)?;
-    // FluentTheme.xaml(23,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(23,6) Separator
-    let separator_0 = ::ferroui_controls::Separator::new();
-    separator_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&separator_0)));
-    rt::end_init(&separator_0, 23, 6)?;
-    // FluentTheme.xaml(24,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(24,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // FluentTheme.xaml(24,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarTop"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_1.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_1.clone(), 24, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_1.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 24, 15)?);
-    }
-    // FluentTheme.xaml(24,61) Command
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToHome", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToHome_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_1.clone(), 24, 61)?;
-    // FluentTheme.xaml(24,113) AutomationId
-    menu_item_1.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("Top")));
-    rt::pop_parent_end_init(&context, &menu_item_1, 24, 6)?;
-    // FluentTheme.xaml(25,6) Items
-    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(25,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // FluentTheme.xaml(25,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarBottom"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 25, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 25, 15)?);
-    }
-    // FluentTheme.xaml(25,64) Command
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToEnd", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToEnd_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 25, 64)?;
-    // FluentTheme.xaml(25,115) AutomationId
-    menu_item_2.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("Bottom")));
-    rt::pop_parent_end_init(&context, &menu_item_2, 25, 6)?;
-    // FluentTheme.xaml(26,6) Items
-    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(26,6) Separator
-    let separator_1 = ::ferroui_controls::Separator::new();
-    separator_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&separator_1)));
-    rt::end_init(&separator_1, 26, 6)?;
-    // FluentTheme.xaml(27,6) Items
-    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(27,6) MenuItem
-    let menu_item_3 = ::ferroui_controls::MenuItem::new();
-    menu_item_3.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
-    rt::push_parent(&context, &menu_item_3);
-    // FluentTheme.xaml(27,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageUp"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 27, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 27, 15)?);
-    }
-    // FluentTheme.xaml(27,64) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageUp", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageUp_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 27, 64)?;
-    // FluentTheme.xaml(27,110) AutomationId
-    menu_item_3.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageUp")));
-    rt::pop_parent_end_init(&context, &menu_item_3, 27, 6)?;
-    // FluentTheme.xaml(28,6) Items
-    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(28,6) MenuItem
-    let menu_item_4 = ::ferroui_controls::MenuItem::new();
-    menu_item_4.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
-    rt::push_parent(&context, &menu_item_4);
-    // FluentTheme.xaml(28,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageDown"));
-    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
-    if value_4.is_some() {
-        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 28, 15)?;
-    } else {
-        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 28, 15)?);
-    }
-    // FluentTheme.xaml(28,66) Command
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageDown", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageDown_4(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 28, 66)?;
-    // FluentTheme.xaml(28,114) AutomationId
-    menu_item_4.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageDown")));
-    rt::pop_parent_end_init(&context, &menu_item_4, 28, 6)?;
-    // FluentTheme.xaml(29,6) Items
-    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(29,6) Separator
-    let separator_2 = ::ferroui_controls::Separator::new();
-    separator_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&separator_2)));
-    rt::end_init(&separator_2, 29, 6)?;
-    // FluentTheme.xaml(30,6) Items
-    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(30,6) MenuItem
-    let menu_item_5 = ::ferroui_controls::MenuItem::new();
-    menu_item_5.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
-    rt::push_parent(&context, &menu_item_5);
-    // FluentTheme.xaml(30,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollUp"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_5.is_some() {
-        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 30, 15)?;
-    } else {
-        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 30, 15)?);
-    }
-    // FluentTheme.xaml(30,66) Command
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineUp", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineUp_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_5.clone(), 30, 66)?;
-    // FluentTheme.xaml(30,112) AutomationId
-    menu_item_5.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollUp")));
-    rt::pop_parent_end_init(&context, &menu_item_5, 30, 6)?;
-    // FluentTheme.xaml(31,6) Items
-    let items_collection_9 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(31,6) MenuItem
-    let menu_item_6 = ::ferroui_controls::MenuItem::new();
-    menu_item_6.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
-    rt::push_parent(&context, &menu_item_6);
-    // FluentTheme.xaml(31,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollDown"));
-    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
-    if value_6.is_some() {
-        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 31, 15)?;
-    } else {
-        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 31, 15)?);
-    }
-    // FluentTheme.xaml(31,68) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineDown", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineDown_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 31, 68)?;
-    // FluentTheme.xaml(31,116) AutomationId
-    menu_item_6.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollDown")));
-    rt::pop_parent_end_init(&context, &menu_item_6, 31, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_0, 21, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -31353,216 +31043,7 @@ fn populate_fluenttheme_xaml_deferred_1615(
     // FluentTheme.xaml(34,4) MenuFlyout
     let menu_flyout_0 = ::ferroui_controls::MenuFlyout::new();
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
-    // FluentTheme.xaml(35,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(35,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(35,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollHere"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 35, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 35, 15)?);
-    }
-    // FluentTheme.xaml(35,68) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollHere", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollHere_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 35, 68)?;
-    // FluentTheme.xaml(35,118) AutomationId
-    menu_item_0.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollHere")));
-    rt::pop_parent_end_init(&context, &menu_item_0, 35, 6)?;
-    // FluentTheme.xaml(36,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(36,6) Separator
-    let separator_0 = ::ferroui_controls::Separator::new();
-    separator_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&separator_0)));
-    rt::end_init(&separator_0, 36, 6)?;
-    // FluentTheme.xaml(37,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(37,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // FluentTheme.xaml(37,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarLeftEdge"));
-    let provided_2 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_2);
-    if value_1.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_1.clone(), 37, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_1.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 37, 15)?);
-    }
-    // FluentTheme.xaml(37,66) Command
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToHome", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToHome_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_1.clone(), 37, 66)?;
-    // FluentTheme.xaml(37,118) AutomationId
-    menu_item_1.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("LeftEdge")));
-    rt::pop_parent_end_init(&context, &menu_item_1, 37, 6)?;
-    // FluentTheme.xaml(38,6) Items
-    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(38,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // FluentTheme.xaml(38,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarRightEdge"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 38, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 38, 15)?);
-    }
-    // FluentTheme.xaml(38,67) Command
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToEnd", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToEnd_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 38, 67)?;
-    // FluentTheme.xaml(38,118) AutomationId
-    menu_item_2.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("RightEdge")));
-    rt::pop_parent_end_init(&context, &menu_item_2, 38, 6)?;
-    // FluentTheme.xaml(39,6) Items
-    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(39,6) Separator
-    let separator_1 = ::ferroui_controls::Separator::new();
-    separator_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&separator_1)));
-    rt::end_init(&separator_1, 39, 6)?;
-    // FluentTheme.xaml(40,6) Items
-    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(40,6) MenuItem
-    let menu_item_3 = ::ferroui_controls::MenuItem::new();
-    menu_item_3.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
-    rt::push_parent(&context, &menu_item_3);
-    // FluentTheme.xaml(40,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageLeft"));
-    let provided_6 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_6);
-    if value_3.is_some() {
-        rt::bind(menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 40, 15)?;
-    } else {
-        menu_item_3.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 40, 15)?);
-    }
-    // FluentTheme.xaml(40,66) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageLeft", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageLeft_5(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 40, 66)?;
-    // FluentTheme.xaml(40,114) AutomationId
-    menu_item_3.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageLeft")));
-    rt::pop_parent_end_init(&context, &menu_item_3, 40, 6)?;
-    // FluentTheme.xaml(41,6) Items
-    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(41,6) MenuItem
-    let menu_item_4 = ::ferroui_controls::MenuItem::new();
-    menu_item_4.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
-    rt::push_parent(&context, &menu_item_4);
-    // FluentTheme.xaml(41,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarPageRight"));
-    let provided_8 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_8);
-    if value_4.is_some() {
-        rt::bind(menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 41, 15)?;
-    } else {
-        menu_item_4.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 41, 15)?);
-    }
-    // FluentTheme.xaml(41,67) Command
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageRight", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageRight_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 41, 67)?;
-    // FluentTheme.xaml(41,116) AutomationId
-    menu_item_4.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageRight")));
-    rt::pop_parent_end_init(&context, &menu_item_4, 41, 6)?;
-    // FluentTheme.xaml(42,6) Items
-    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(42,6) Separator
-    let separator_2 = ::ferroui_controls::Separator::new();
-    separator_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&separator_2)));
-    rt::end_init(&separator_2, 42, 6)?;
-    // FluentTheme.xaml(43,6) Items
-    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(43,6) MenuItem
-    let menu_item_5 = ::ferroui_controls::MenuItem::new();
-    menu_item_5.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
-    rt::push_parent(&context, &menu_item_5);
-    // FluentTheme.xaml(43,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollLeft"));
-    let provided_10 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_10);
-    if value_5.is_some() {
-        rt::bind(menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_5.clone(), 43, 15)?;
-    } else {
-        menu_item_5.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_5.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 43, 15)?);
-    }
-    // FluentTheme.xaml(43,68) Command
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineLeft", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineLeft_9(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_5.clone(), 43, 68)?;
-    // FluentTheme.xaml(43,116) AutomationId
-    menu_item_5.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollLeft")));
-    rt::pop_parent_end_init(&context, &menu_item_5, 43, 6)?;
-    // FluentTheme.xaml(44,6) Items
-    let items_collection_9 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(44,6) MenuItem
-    let menu_item_6 = ::ferroui_controls::MenuItem::new();
-    menu_item_6.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
-    rt::push_parent(&context, &menu_item_6);
-    // FluentTheme.xaml(44,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_6 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringScrollBarScrollRight"));
-    let provided_12 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_6, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_12);
-    if value_6.is_some() {
-        rt::bind(menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_6.clone(), 44, 15)?;
-    } else {
-        menu_item_6.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_6.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 44, 15)?);
-    }
-    // FluentTheme.xaml(44,69) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineRight", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineRight_10(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 44, 69)?;
-    // FluentTheme.xaml(44,118) AutomationId
-    menu_item_6.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollRight")));
-    rt::pop_parent_end_init(&context, &menu_item_6, 44, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_1, 34, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -31586,7 +31067,7 @@ fn populate_fluenttheme_xaml_deferred_1617(
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     // FluentTheme.xaml(52,19) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_138)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_139)?;
     rt::end_init(&border_0, 52, 12)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
 }
@@ -31638,7 +31119,7 @@ fn populate_fluenttheme_xaml_deferred_1621(
     // FluentTheme.xaml(92,27) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 92, 27)?;
     // FluentTheme.xaml(93,27) Background
-    rt::bind_dynamic_resources(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_139)?;
+    rt::bind_dynamic_resources(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_140)?;
     // FluentTheme.xaml(95,27) Content (setter chosen at run time)
     rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::ContentControl::content_property()), 95, 27)?;
     rt::pop_parent_end_init(&context, &content_presenter_0, 92, 10)?;
@@ -31677,7 +31158,7 @@ fn populate_fluenttheme_xaml_deferred_1623(
     // FluentTheme.xaml(144,21) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "VerticalRoot", 144, 21)?;
     // FluentTheme.xaml(145,21) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_140)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_141)?;
     // FluentTheme.xaml(147,16) Child
     // FluentTheme.xaml(147,16) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
@@ -31707,7 +31188,7 @@ fn populate_fluenttheme_xaml_deferred_1623(
     // FluentTheme.xaml(148,28) Name
     rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "TrackRect", 148, 28)?;
     // FluentTheme.xaml(149,28) Fill
-    rt::bind_dynamic_resources(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_143)?;
+    rt::bind_dynamic_resources(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_144)?;
     // FluentTheme.xaml(148,18) Opacity
     rectangle_0.set_template_value(::ferroui_base::Visual::opacity_property(), 0.0_f64);
     // FluentTheme.xaml(148,18) RowSpan
@@ -31745,7 +31226,7 @@ fn populate_fluenttheme_xaml_deferred_1623(
     // FluentTheme.xaml(161,18) Focusable
     repeat_button_0.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
     // FluentTheme.xaml(166,31) MinWidth
-    rt::bind_dynamic_resources(&context, repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_144)?;
+    rt::bind_dynamic_resources(&context, repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_145)?;
     // FluentTheme.xaml(168,31) Name
     repeat_button_0.set_template_value(::ferroui_controls::automation::AutomationProperties::name_property(), ::core::option::Option::Some(::std::string::String::from("Line up")));
     // FluentTheme.xaml(169,20) Content
@@ -31758,7 +31239,7 @@ fn populate_fluenttheme_xaml_deferred_1623(
     let value_2 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(19.091797_f64, 14.970703_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 5.888672_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.908203_f64, 14.970703_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.029297_f64, 14.091797_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 4.111328_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(19.970703_f64, 14.091797_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_icon_0.set_template_value(::ferroui_controls::PathIcon::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_2)));
     // FluentTheme.xaml(170,29) Width
-    rt::bind_dynamic_resources(&context, path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_145)?;
+    rt::bind_dynamic_resources(&context, path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_146)?;
     rt::pop_parent_end_init(&context, &path_icon_0, 169, 20)?;
     rt::pop_parent_end_init(&context, &repeat_button_0, 161, 18)?;
     // FluentTheme.xaml(174,18) Children
@@ -31771,7 +31252,7 @@ fn populate_fluenttheme_xaml_deferred_1623(
     // FluentTheme.xaml(174,18) Row
     track_0.set_template_value(::ferroui_controls::Grid::row_property(), 1_i32);
     // FluentTheme.xaml(175,24) Minimum
-    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_141)?;
+    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_142)?;
     // FluentTheme.xaml(177,24) Value
     let template_binding_4 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::RangeBase::value_property()));
     // FluentTheme.xaml(177,24) Mode
@@ -31779,7 +31260,7 @@ fn populate_fluenttheme_xaml_deferred_1623(
     let provided_12 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_4);
     rt::bind(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::value_property(), provided_12, 177, 24)?;
     // FluentTheme.xaml(178,24) DeferThumbDrag
-    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_142)?;
+    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_143)?;
     // FluentTheme.xaml(174,18) IsDirectionReversed
     track_0.set_template_value(::ferroui_controls::primitives::Track::is_direction_reversed_property(), ::core::clone::Clone::clone(&true));
     // FluentTheme.xaml(183,22) DecreaseButton
@@ -31833,7 +31314,7 @@ fn populate_fluenttheme_xaml_deferred_1623(
     let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentScrollBarThumb", 196, 26)?;
     rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 196, position: 26 }, ::core::option::Option::Some(priority_19))?;
     // FluentTheme.xaml(197,26) Width
-    rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_146)?;
+    rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_147)?;
     // FluentTheme.xaml(196,20) RenderTransformOrigin
     thumb_0.set_template_value(::ferroui_base::Visual::render_transform_origin_property(), ::ferroui_base::RelativePoint::__markup_new_1(1.0_f64, 0.5_f64, ::ferroui_base::RelativeUnit::Relative));
     // FluentTheme.xaml(201,26) Name
@@ -31860,7 +31341,7 @@ fn populate_fluenttheme_xaml_deferred_1623(
     // FluentTheme.xaml(204,18) Focusable
     repeat_button_3.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
     // FluentTheme.xaml(209,31) MinWidth
-    rt::bind_dynamic_resources(&context, repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_147)?;
+    rt::bind_dynamic_resources(&context, repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_148)?;
     // FluentTheme.xaml(211,31) Name
     repeat_button_3.set_template_value(::ferroui_controls::automation::AutomationProperties::name_property(), ::core::option::Option::Some(::std::string::String::from("Line down")));
     // FluentTheme.xaml(212,20) Content
@@ -31873,7 +31354,7 @@ fn populate_fluenttheme_xaml_deferred_1623(
     let value_7 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(18.935547_f64, 4.560547_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(19.814453_f64, 5.439453_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 15.253906_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(0.185547_f64, 5.439453_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(1.064453_f64, 4.560547_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(10.0_f64, 13.496094_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_icon_1.set_template_value(::ferroui_controls::PathIcon::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_7)));
     // FluentTheme.xaml(213,29) Width
-    rt::bind_dynamic_resources(&context, path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_148)?;
+    rt::bind_dynamic_resources(&context, path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_149)?;
     rt::pop_parent_end_init(&context, &path_icon_1, 212, 20)?;
     rt::pop_parent_end_init(&context, &repeat_button_3, 204, 18)?;
     rt::pop_parent_end_init(&context, &grid_1, 147, 16)?;
@@ -31905,7 +31386,7 @@ fn populate_fluenttheme_xaml_deferred_1624(
     // FluentTheme.xaml(228,21) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "HorizontalRoot", 228, 21)?;
     // FluentTheme.xaml(229,21) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_149)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_150)?;
     // FluentTheme.xaml(231,16) Child
     // FluentTheme.xaml(231,16) Grid
     let grid_1 = ::ferroui_controls::Grid::new();
@@ -31935,7 +31416,7 @@ fn populate_fluenttheme_xaml_deferred_1624(
     // FluentTheme.xaml(232,28) Name
     rt::name_element(name_scope.as_ref(), &rectangle_0, &rectangle_0, "TrackRect", 232, 28)?;
     // FluentTheme.xaml(233,28) Fill
-    rt::bind_dynamic_resources(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_152)?;
+    rt::bind_dynamic_resources(&context, rectangle_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_153)?;
     // FluentTheme.xaml(232,18) Opacity
     rectangle_0.set_template_value(::ferroui_base::Visual::opacity_property(), 0.0_f64);
     // FluentTheme.xaml(232,18) ColumnSpan
@@ -31973,7 +31454,7 @@ fn populate_fluenttheme_xaml_deferred_1624(
     // FluentTheme.xaml(245,18) Focusable
     repeat_button_0.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
     // FluentTheme.xaml(250,31) MinHeight
-    rt::bind_dynamic_resources(&context, repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_153)?;
+    rt::bind_dynamic_resources(&context, repeat_button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_154)?;
     // FluentTheme.xaml(252,31) Name
     repeat_button_0.set_template_value(::ferroui_controls::automation::AutomationProperties::name_property(), ::core::option::Option::Some(::std::string::String::from("Column left")));
     // FluentTheme.xaml(253,20) Content
@@ -31986,7 +31467,7 @@ fn populate_fluenttheme_xaml_deferred_1624(
     let value_2 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(14.091797_f64, 19.970703_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(4.111328_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.091797_f64, 0.029297_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.970703_f64, 0.908203_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.888672_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.970703_f64, 19.091797_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_icon_0.set_template_value(::ferroui_controls::PathIcon::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_2)));
     // FluentTheme.xaml(254,29) Width
-    rt::bind_dynamic_resources(&context, path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_154)?;
+    rt::bind_dynamic_resources(&context, path_icon_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_155)?;
     rt::pop_parent_end_init(&context, &path_icon_0, 253, 20)?;
     rt::pop_parent_end_init(&context, &repeat_button_0, 245, 18)?;
     // FluentTheme.xaml(258,18) Children
@@ -31999,7 +31480,7 @@ fn populate_fluenttheme_xaml_deferred_1624(
     // FluentTheme.xaml(258,18) Column
     track_0.set_template_value(::ferroui_controls::Grid::column_property(), 1_i32);
     // FluentTheme.xaml(259,24) Minimum
-    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_150)?;
+    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_151)?;
     // FluentTheme.xaml(261,24) Value
     let template_binding_4 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::RangeBase::value_property()));
     // FluentTheme.xaml(261,24) Mode
@@ -32007,7 +31488,7 @@ fn populate_fluenttheme_xaml_deferred_1624(
     let provided_12 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_4);
     rt::bind(track_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::Track::value_property(), provided_12, 261, 24)?;
     // FluentTheme.xaml(262,24) DeferThumbDrag
-    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_151)?;
+    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_152)?;
     // FluentTheme.xaml(266,22) DecreaseButton
     // FluentTheme.xaml(266,22) RepeatButton
     let repeat_button_1 = ::ferroui_controls::RepeatButton::new();
@@ -32059,7 +31540,7 @@ fn populate_fluenttheme_xaml_deferred_1624(
     let value_5: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentScrollBarThumb", 279, 26)?;
     rt::assign_resource_value(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_5, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 279, position: 26 }, ::core::option::Option::Some(priority_18))?;
     // FluentTheme.xaml(280,26) Height
-    rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_155)?;
+    rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_156)?;
     // FluentTheme.xaml(279,20) RenderTransformOrigin
     thumb_0.set_template_value(::ferroui_base::Visual::render_transform_origin_property(), ::ferroui_base::RelativePoint::__markup_new_1(0.5_f64, 1.0_f64, ::ferroui_base::RelativeUnit::Relative));
     // FluentTheme.xaml(284,26) Name
@@ -32086,7 +31567,7 @@ fn populate_fluenttheme_xaml_deferred_1624(
     // FluentTheme.xaml(287,18) Focusable
     repeat_button_3.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
     // FluentTheme.xaml(292,31) MinHeight
-    rt::bind_dynamic_resources(&context, repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_156)?;
+    rt::bind_dynamic_resources(&context, repeat_button_3.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_157)?;
     // FluentTheme.xaml(294,31) Name
     repeat_button_3.set_template_value(::ferroui_controls::automation::AutomationProperties::name_property(), ::core::option::Option::Some(::std::string::String::from("Column right")));
     // FluentTheme.xaml(295,20) Content
@@ -32099,7 +31580,7 @@ fn populate_fluenttheme_xaml_deferred_1624(
     let value_7 = { const COMMANDS: &[::ferroui_base::media::PathCommand] = &[::ferroui_base::media::PathCommand::BeginFigure(::ferroui_base::Point::new(5.029297_f64, 19.091797_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(14.111328_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.029297_f64, 0.908203_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.908203_f64, 0.029297_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(15.888672_f64, 10.0_f64), true), ::ferroui_base::media::PathCommand::LineTo(::ferroui_base::Point::new(5.908203_f64, 19.970703_f64), true), ::ferroui_base::media::PathCommand::EndFigure(true)]; ::ferroui_base::media::Geometry::from_commands(COMMANDS) };
     path_icon_1.set_template_value(::ferroui_controls::PathIcon::data_property(), ::core::option::Option::Some(::core::clone::Clone::clone(&value_7)));
     // FluentTheme.xaml(296,29) Width
-    rt::bind_dynamic_resources(&context, path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_157)?;
+    rt::bind_dynamic_resources(&context, path_icon_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_158)?;
     rt::pop_parent_end_init(&context, &path_icon_1, 295, 20)?;
     rt::pop_parent_end_init(&context, &repeat_button_3, 287, 18)?;
     rt::pop_parent_end_init(&context, &grid_1, 231, 16)?;
@@ -32179,7 +31660,7 @@ fn populate_fluenttheme_xaml_deferred_1629(
     // FluentTheme.xaml(45,27) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 45, 27)?;
     // FluentTheme.xaml(46,27) Background
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_158)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_159)?;
     rt::end_init(&content_presenter_0, 45, 10)?;
     ::core::result::Result::Ok(rt::to_value(content_presenter_0.clone()))
 }
@@ -32243,7 +31724,7 @@ fn populate_fluenttheme_xaml_deferred_1631(
     // FluentTheme.xaml(145,19) MinWidth
     rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), "SplitButtonPrimaryButtonSize", 145, 19)?;
     // FluentTheme.xaml(146,19) Foreground
-    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_159)?;
+    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_160)?;
     // FluentTheme.xaml(148,19) BorderThickness
     let template_binding_2 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()));
     context.push_parent(rt::to_value(template_binding_2.clone()));
@@ -32255,7 +31736,7 @@ fn populate_fluenttheme_xaml_deferred_1631(
     let provided_5 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_2);
     rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::border_thickness_property(), provided_5, 148, 19)?;
     // FluentTheme.xaml(149,19) BorderBrush
-    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_160)?;
+    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_161)?;
     // FluentTheme.xaml(154,19) CornerRadius
     let template_binding_8 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::corner_radius_property()));
     context.push_parent(rt::to_value(template_binding_8.clone()));
@@ -32271,7 +31752,7 @@ fn populate_fluenttheme_xaml_deferred_1631(
     // FluentTheme.xaml(142,12) VerticalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Stretch);
     // FluentTheme.xaml(157,19) HorizontalContentAlignment
-    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_161)?;
+    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_162)?;
     // FluentTheme.xaml(142,12) Focusable
     button_0.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&false));
     // FluentTheme.xaml(142,12) IsTabStop
@@ -32323,7 +31804,7 @@ fn populate_fluenttheme_xaml_deferred_1631(
     // FluentTheme.xaml(173,19) MinWidth
     rt::bind_dynamic_resource(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), "SplitButtonSecondaryButtonSize", 173, 19)?;
     // FluentTheme.xaml(174,19) BorderBrush
-    rt::bind_template_bindings(button_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_162)?;
+    rt::bind_template_bindings(button_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_163)?;
     // FluentTheme.xaml(177,19) BorderThickness
     let template_binding_17 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::TemplatedControl::border_thickness_property()));
     context.push_parent(rt::to_value(template_binding_17.clone()));
@@ -32415,7 +31896,7 @@ fn populate_fluenttheme_xaml_deferred_1634(
     let column_definition_0 = ::ferroui_controls::ColumnDefinition::new();
     context.push_parent(rt::to_value(column_definition_0.clone()));
     // FluentTheme.xaml(36,33) Width
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(36,33) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -32424,10 +31905,8 @@ fn populate_fluenttheme_xaml_deferred_1634(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::pane_column_grid_length_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 36, 33)?, rt::cast(path_0.clone(), 36, 33)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::ColumnDefinition::width_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(column_definition_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ColumnDefinition::width_property(), provided_1, 36, 33)?;
     context.pop_parent();
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_0, ::core::clone::Clone::clone(&column_definition_0));
@@ -32464,7 +31943,7 @@ fn populate_fluenttheme_xaml_deferred_1634(
     // FluentTheme.xaml(45,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_PanePresenter", 45, 33)?;
     // FluentTheme.xaml(46,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_163)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_164)?;
     rt::end_init(&content_presenter_0, 45, 16)?;
     // FluentTheme.xaml(48,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
@@ -32502,7 +31981,7 @@ fn populate_fluenttheme_xaml_deferred_1634(
     // FluentTheme.xaml(55,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_ContentPresenter", 55, 33)?;
     // FluentTheme.xaml(56,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_164)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_165)?;
     rt::end_init(&content_presenter_1, 55, 16)?;
     // FluentTheme.xaml(58,16) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
@@ -32550,7 +32029,7 @@ fn populate_fluenttheme_xaml_deferred_1635(
     let column_definition_1 = ::ferroui_controls::ColumnDefinition::new();
     context.push_parent(rt::to_value(column_definition_1.clone()));
     // FluentTheme.xaml(126,33) Width
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(126,33) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -32559,10 +32038,8 @@ fn populate_fluenttheme_xaml_deferred_1635(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::pane_column_grid_length_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 126, 33)?, rt::cast(path_0.clone(), 126, 33)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::ColumnDefinition::width_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(column_definition_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ColumnDefinition::width_property(), provided_1, 126, 33)?;
     context.pop_parent();
     ::ferroui_controls::ColumnDefinitions::__markup_Add_0(&column_definitions_collection_1, ::core::clone::Clone::clone(&column_definition_1));
@@ -32592,7 +32069,7 @@ fn populate_fluenttheme_xaml_deferred_1635(
     // FluentTheme.xaml(133,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_PanePresenter", 133, 33)?;
     // FluentTheme.xaml(134,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_165)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_166)?;
     rt::end_init(&content_presenter_0, 133, 16)?;
     // FluentTheme.xaml(136,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
@@ -32630,7 +32107,7 @@ fn populate_fluenttheme_xaml_deferred_1635(
     // FluentTheme.xaml(142,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_ContentPresenter", 142, 33)?;
     // FluentTheme.xaml(143,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_166)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_167)?;
     rt::end_init(&content_presenter_1, 142, 16)?;
     // FluentTheme.xaml(145,16) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
@@ -32671,7 +32148,7 @@ fn populate_fluenttheme_xaml_deferred_1636(
     let row_definition_0 = ::ferroui_controls::RowDefinition::new();
     context.push_parent(rt::to_value(row_definition_0.clone()));
     // FluentTheme.xaml(211,30) Height
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(211,30) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -32680,10 +32157,8 @@ fn populate_fluenttheme_xaml_deferred_1636(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::pane_row_grid_length_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 211, 30)?, rt::cast(path_0.clone(), 211, 30)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::RowDefinition::height_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(row_definition_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::RowDefinition::height_property(), provided_1, 211, 30)?;
     context.pop_parent();
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_collection_0, ::core::clone::Clone::clone(&row_definition_0));
@@ -32720,7 +32195,7 @@ fn populate_fluenttheme_xaml_deferred_1636(
     // FluentTheme.xaml(220,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_PanePresenter", 220, 33)?;
     // FluentTheme.xaml(221,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_167)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_168)?;
     rt::end_init(&content_presenter_0, 220, 16)?;
     // FluentTheme.xaml(223,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
@@ -32758,7 +32233,7 @@ fn populate_fluenttheme_xaml_deferred_1636(
     // FluentTheme.xaml(230,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_ContentPresenter", 230, 33)?;
     // FluentTheme.xaml(231,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_168)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_169)?;
     rt::end_init(&content_presenter_1, 230, 16)?;
     // FluentTheme.xaml(233,16) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
@@ -32806,7 +32281,7 @@ fn populate_fluenttheme_xaml_deferred_1637(
     let row_definition_1 = ::ferroui_controls::RowDefinition::new();
     context.push_parent(rt::to_value(row_definition_1.clone()));
     // FluentTheme.xaml(302,30) Height
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(302,30) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -32815,10 +32290,8 @@ fn populate_fluenttheme_xaml_deferred_1637(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::primitives::SplitViewTemplateSettings::pane_row_grid_length_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 302, 30)?, rt::cast(path_0.clone(), 302, 30)?);
-    context.set_target_property(rt::property_value(::ferroui_controls::RowDefinition::height_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(row_definition_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::RowDefinition::height_property(), provided_1, 302, 30)?;
     context.pop_parent();
     ::ferroui_controls::RowDefinitions::__markup_Add_0(&row_definitions_collection_1, ::core::clone::Clone::clone(&row_definition_1));
@@ -32848,7 +32321,7 @@ fn populate_fluenttheme_xaml_deferred_1637(
     // FluentTheme.xaml(309,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_PanePresenter", 309, 33)?;
     // FluentTheme.xaml(310,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_169)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_170)?;
     rt::end_init(&content_presenter_0, 309, 16)?;
     // FluentTheme.xaml(312,16) Children
     let children_collection_2 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
@@ -32886,7 +32359,7 @@ fn populate_fluenttheme_xaml_deferred_1637(
     // FluentTheme.xaml(318,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_ContentPresenter", 318, 33)?;
     // FluentTheme.xaml(319,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_170)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_171)?;
     rt::end_init(&content_presenter_1, 318, 16)?;
     // FluentTheme.xaml(321,16) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(&panel_1);
@@ -32926,7 +32399,7 @@ fn populate_fluenttheme_xaml_deferred_1639(
     rt::set_intermediate_root(&context, &border_0);
     border_0.begin_init();
     // FluentTheme.xaml(28,17) BorderBrush
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_171)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_172)?;
     // FluentTheme.xaml(34,12) Child
     // FluentTheme.xaml(34,12) DockPanel
     let dock_panel_0 = ::ferroui_controls::DockPanel::new();
@@ -32941,7 +32414,7 @@ fn populate_fluenttheme_xaml_deferred_1639(
     // FluentTheme.xaml(35,29) Name
     rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 35, 29)?;
     // FluentTheme.xaml(36,29) ItemsPanel
-    rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_172)?;
+    rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_173)?;
     rt::end_init(&items_presenter_0, 35, 14)?;
     // FluentTheme.xaml(38,14) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
@@ -32960,7 +32433,7 @@ fn populate_fluenttheme_xaml_deferred_1639(
     // FluentTheme.xaml(39,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_SelectedContentHost2", 39, 33)?;
     // FluentTheme.xaml(40,33) Margin
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_173)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_174)?;
     // FluentTheme.xaml(39,16) IsVisible
     content_presenter_0.set_template_value(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false));
     rt::end_init(&content_presenter_0, 39, 16)?;
@@ -32973,7 +32446,7 @@ fn populate_fluenttheme_xaml_deferred_1639(
     // FluentTheme.xaml(44,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_SelectedContentHost", 44, 33)?;
     // FluentTheme.xaml(45,33) Margin
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_174)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_175)?;
     rt::end_init(&content_presenter_1, 44, 16)?;
     rt::end_init(&panel_0, 38, 14)?;
     rt::end_init(&dock_panel_0, 34, 12)?;
@@ -33004,7 +32477,7 @@ fn populate_fluenttheme_xaml_deferred_1641(
     // FluentTheme.xaml(33,13) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_LayoutRoot", 33, 13)?;
     // FluentTheme.xaml(34,13) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_175)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_176)?;
     // FluentTheme.xaml(39,12) Child
     // FluentTheme.xaml(39,12) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
@@ -33029,7 +32502,7 @@ fn populate_fluenttheme_xaml_deferred_1641(
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::DockPanel::horizontal_spacing_property(), "TabItemHeaderSpacing", 43, 17)?;
     rt::assign_resource_value(dock_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::DockPanel::horizontal_spacing_property(), value_1, &rt::ResourceChoice { name: "HorizontalSpacing", member: "DockPanel.HorizontalSpacing", index: 1, unset: false, instance: rt::ValueHandle::Of(::ferroui_base::data::core::ValueType::of::<f64>), null: false, line: 43, position: 17 }, ::core::option::Option::Some(priority_1))?;
     // FluentTheme.xaml(44,17) HorizontalAlignment
-    rt::bind_template_bindings(dock_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_176)?;
+    rt::bind_template_bindings(dock_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_177)?;
     // FluentTheme.xaml(46,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
     // FluentTheme.xaml(46,16) ContentPresenter
@@ -33040,7 +32513,7 @@ fn populate_fluenttheme_xaml_deferred_1641(
     // FluentTheme.xaml(46,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_IconVisual", 46, 33)?;
     // FluentTheme.xaml(47,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_177)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_178)?;
     // FluentTheme.xaml(49,33) Margin
     rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "TabItemIconVisualMargin", 49, 33)?;
     // FluentTheme.xaml(50,33) Foreground
@@ -33057,7 +32530,7 @@ fn populate_fluenttheme_xaml_deferred_1641(
     // FluentTheme.xaml(53,19) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_ContentPresenter", 53, 19)?;
     // FluentTheme.xaml(54,19) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_178)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_179)?;
     rt::end_init(&content_presenter_1, 52, 16)?;
     rt::pop_parent_end_init(&context, &dock_panel_0, 40, 14)?;
     // FluentTheme.xaml(57,14) Children
@@ -33070,7 +32543,7 @@ fn populate_fluenttheme_xaml_deferred_1641(
     // FluentTheme.xaml(57,21) Name
     rt::name_element(name_scope.as_ref(), &border_1, &border_1, "PART_SelectedPipe", 57, 21)?;
     // FluentTheme.xaml(58,21) Background
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_179)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_180)?;
     // FluentTheme.xaml(57,14) Opacity
     border_1.set_template_value(::ferroui_base::Visual::opacity_property(), 0.0_f64);
     rt::pop_parent_end_init(&context, &border_1, 57, 14)?;
@@ -33136,7 +32609,7 @@ fn populate_fluenttheme_xaml_deferred_1643(
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_1, ::core::clone::Clone::clone(&border_0).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &border_0);
     // FluentTheme.xaml(24,23) Background
-    rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_181)?;
+    rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_182)?;
     // FluentTheme.xaml(24,16) Dock
     border_0.set_template_value(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Top);
     // FluentTheme.xaml(27,18) Child
@@ -33156,7 +32629,7 @@ fn populate_fluenttheme_xaml_deferred_1643(
     // FluentTheme.xaml(29,39) Name
     rt::name_element(name_scope.as_ref(), &scroll_content_presenter_0, &scroll_content_presenter_0, "PART_ContentPresenter", 29, 39)?;
     // FluentTheme.xaml(30,39) Background
-    rt::bind_template_bindings(scroll_content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_180)?;
+    rt::bind_template_bindings(scroll_content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_181)?;
     // FluentTheme.xaml(38,20) GestureRecognizers
     let gesture_recognizers_collection_0 = ::ferroui_base::input::InputElement::__markup_get_GestureRecognizers(scroll_content_presenter_0.upcast_ref::<::ferroui_base::input::InputElement>());
     // FluentTheme.xaml(38,20) ScrollGestureRecognizer
@@ -33276,7 +32749,7 @@ fn populate_fluenttheme_xaml_deferred_1645(
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
     // FluentTheme.xaml(91,17) ClipToBounds
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_182)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_183)?;
     // FluentTheme.xaml(96,12) Child
     // FluentTheme.xaml(96,12) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
@@ -33297,7 +32770,7 @@ fn populate_fluenttheme_xaml_deferred_1645(
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "TableViewScrollViewerTheme", 98, 27)?;
     rt::assign_resource_value(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 98, position: 27 }, ::core::option::Option::Some(priority_0))?;
     // FluentTheme.xaml(99,27) VerticalSnapPointsType
-    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_183)?;
+    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_184)?;
     // FluentTheme.xaml(108,16) Content
     // FluentTheme.xaml(108,16) ItemsPresenter
     let items_presenter_0 = ::ferroui_controls::presenters::ItemsPresenter::new();
@@ -33306,7 +32779,7 @@ fn populate_fluenttheme_xaml_deferred_1645(
     // FluentTheme.xaml(108,31) Name
     rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 108, 31)?;
     // FluentTheme.xaml(109,31) ItemsPanel
-    rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_184)?;
+    rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_185)?;
     rt::end_init(&items_presenter_0, 108, 16)?;
     rt::pop_parent_end_init(&context, &scroll_viewer_0, 97, 14)?;
     // FluentTheme.xaml(113,14) Children
@@ -33349,7 +32822,7 @@ fn populate_fluenttheme_xaml_deferred_1647(
     // FluentTheme.xaml(141,17) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_RootBorder", 141, 17)?;
     // FluentTheme.xaml(142,17) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_185)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_186)?;
     // FluentTheme.xaml(146,12) Child
     // FluentTheme.xaml(146,12) DockPanel
     let dock_panel_0 = ::ferroui_controls::DockPanel::new();
@@ -33402,7 +32875,7 @@ fn populate_fluenttheme_xaml_deferred_1647(
     // FluentTheme.xaml(157,31) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 157, 31)?;
     // FluentTheme.xaml(158,31) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_186)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_187)?;
     rt::end_init(&content_presenter_0, 157, 14)?;
     rt::end_init(&dock_panel_0, 146, 12)?;
     rt::end_init(&border_0, 141, 10)?;
@@ -33492,7 +32965,7 @@ fn populate_fluenttheme_xaml_deferred_1652(
     // FluentTheme.xaml(31,29) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 31, 29)?;
     // FluentTheme.xaml(32,29) Background
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_187)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_188)?;
     rt::end_init(&content_presenter_0, 31, 12)?;
     // FluentTheme.xaml(42,12) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
@@ -33545,7 +33018,7 @@ fn populate_fluenttheme_xaml_deferred_1652(
     // FluentTheme.xaml(58,18) Margin
     rt::bind_dynamic_resource(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "TableViewColumnResizerMargin", 58, 18)?;
     // FluentTheme.xaml(59,18) IsEnabled
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(59,18) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -33554,12 +33027,10 @@ fn populate_fluenttheme_xaml_deferred_1652(
         let builder = builder.ferro_property_with(rt::property(::ferroui_controls::TableViewColumn::can_user_effectively_resize_property()), true);
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 59, 18)?, rt::cast(path_1.clone(), 59, 18)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_1.clone()));
     // FluentTheme.xaml(59,18) FallbackValue
-    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 59, 18)?, rt::string_object("False"));
-    context.set_target_property(rt::property_value(::ferroui_base::input::InputElement::is_enabled_property()));
-    let provided_13 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_FallbackValue(&compiled_binding_extension_0, rt::string_object("False"));
+    let provided_13 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), provided_13, 59, 18)?;
     rt::pop_parent_end_init(&context, &thumb_0, 53, 12)?;
     rt::pop_parent_end_init(&context, &panel_0, 30, 10)?;
@@ -33588,7 +33059,7 @@ fn populate_fluenttheme_xaml_deferred_1654(
     // FluentTheme.xaml(12,17) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "Border", 12, 17)?;
     // FluentTheme.xaml(13,17) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_188)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_189)?;
     // FluentTheme.xaml(20,12) Child
     // FluentTheme.xaml(20,12) TableViewCellsPresenter
     let table_view_cells_presenter_0 = ::ferroui_controls::presenters::TableViewCellsPresenter::new();
@@ -33624,7 +33095,7 @@ fn populate_fluenttheme_xaml_deferred_1656(
     // FluentTheme.xaml(32,13) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_LayoutRoot", 32, 13)?;
     // FluentTheme.xaml(33,13) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_189)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_190)?;
     // FluentTheme.xaml(38,12) Child
     // FluentTheme.xaml(38,12) Panel
     let panel_0 = ::ferroui_controls::Panel::new();
@@ -33649,7 +33120,7 @@ fn populate_fluenttheme_xaml_deferred_1656(
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::DockPanel::horizontal_spacing_property(), "TabStripItemSpacing", 42, 17)?;
     rt::assign_resource_value(dock_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::DockPanel::horizontal_spacing_property(), value_1, &rt::ResourceChoice { name: "HorizontalSpacing", member: "DockPanel.HorizontalSpacing", index: 1, unset: false, instance: rt::ValueHandle::Of(::ferroui_base::data::core::ValueType::of::<f64>), null: false, line: 42, position: 17 }, ::core::option::Option::Some(priority_1))?;
     // FluentTheme.xaml(43,17) HorizontalAlignment
-    rt::bind_template_bindings(dock_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_190)?;
+    rt::bind_template_bindings(dock_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_191)?;
     // FluentTheme.xaml(45,16) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(dock_panel_0.upcast_ref::<::ferroui_controls::Panel>());
     // FluentTheme.xaml(45,16) ContentPresenter
@@ -33660,7 +33131,7 @@ fn populate_fluenttheme_xaml_deferred_1656(
     // FluentTheme.xaml(45,33) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_IconVisual", 45, 33)?;
     // FluentTheme.xaml(46,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_191)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_192)?;
     // FluentTheme.xaml(48,33) Margin
     rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "TabStripItemIconVisualMargin", 48, 33)?;
     // FluentTheme.xaml(49,33) Foreground
@@ -33677,7 +33148,7 @@ fn populate_fluenttheme_xaml_deferred_1656(
     // FluentTheme.xaml(52,19) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_1, &content_presenter_1, "PART_ContentPresenter", 52, 19)?;
     // FluentTheme.xaml(53,19) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_192)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_193)?;
     rt::end_init(&content_presenter_1, 51, 16)?;
     rt::pop_parent_end_init(&context, &dock_panel_0, 39, 14)?;
     // FluentTheme.xaml(56,14) Children
@@ -33690,7 +33161,7 @@ fn populate_fluenttheme_xaml_deferred_1656(
     // FluentTheme.xaml(56,21) Name
     rt::name_element(name_scope.as_ref(), &border_1, &border_1, "PART_SelectedPipe", 56, 21)?;
     // FluentTheme.xaml(57,21) Background
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_193)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_194)?;
     // FluentTheme.xaml(56,14) IsVisible
     border_1.set_template_value(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false));
     // FluentTheme.xaml(56,14) Margin
@@ -33753,114 +33224,7 @@ fn populate_fluenttheme_xaml_deferred_1660(
     };
     context.set_target_property(::core::option::Option::None);
     menu_flyout_0.set_value(::ferroui_controls::primitives::PopupFlyoutBase::show_mode_property(), provided_0.clone());
-    // FluentTheme.xaml(25,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(25,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(25,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_1 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_1);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 25, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 25, 15)?);
-    }
-    // FluentTheme.xaml(25,66) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 25, 66)?;
-    // FluentTheme.xaml(25,107) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 25, 107)?;
-    // FluentTheme.xaml(25,153) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
-    rt::pop_parent_end_init(&context, &menu_item_0, 25, 6)?;
-    // FluentTheme.xaml(26,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(26,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // FluentTheme.xaml(26,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_4 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_4);
-    if value_2.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 26, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 26, 15)?);
-    }
-    // FluentTheme.xaml(26,67) Command
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 26, 67)?;
-    // FluentTheme.xaml(26,109) IsEnabled
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_3.clone(), 26, 109)?;
-    // FluentTheme.xaml(26,156) InputGesture
-    let value_3 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
-    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_3));
-    rt::pop_parent_end_init(&context, &menu_item_1, 26, 6)?;
-    // FluentTheme.xaml(27,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(27,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // FluentTheme.xaml(27,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
-    if value_4.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 27, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 27, 15)?);
-    }
-    // FluentTheme.xaml(27,68) Command
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 27, 68)?;
-    // FluentTheme.xaml(27,111) IsEnabled
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_5.clone(), 27, 111)?;
-    // FluentTheme.xaml(27,159) InputGesture
-    let value_5 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
-    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_5));
-    rt::pop_parent_end_init(&context, &menu_item_2, 27, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_2, 24, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -33894,121 +33258,7 @@ fn populate_fluenttheme_xaml_deferred_1661(
     // FluentTheme.xaml(29,185) ItemContainerTheme (setter chosen at run time)
     let value_1: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_controls::MenuFlyout::item_container_theme_property(), "HorizontalMenuItem", 29, 185)?;
     rt::assign_resource_value(menu_flyout_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuFlyout::item_container_theme_property(), value_1, &rt::ResourceChoice { name: "ItemContainerTheme", member: "FerroUI.Controls.MenuFlyout.set_ItemContainerTheme", index: 0, unset: true, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 29, position: 185 }, ::core::option::Option::None)?;
-    // FluentTheme.xaml(30,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(30,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(30,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCutText"));
-    let provided_3 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_2: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_3);
-    if value_2.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_2.clone(), 30, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_2.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 30, 15)?);
-    }
-    // FluentTheme.xaml(30,66) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 30, 66)?;
-    // FluentTheme.xaml(30,107) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 30, 107)?;
-    // FluentTheme.xaml(30,153) IsVisible
-    let path_2 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 30, 153)?;
-    rt::pop_parent_end_init(&context, &menu_item_0, 30, 6)?;
-    // FluentTheme.xaml(31,6) Items
-    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(31,6) MenuItem
-    let menu_item_1 = ::ferroui_controls::MenuItem::new();
-    menu_item_1.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
-    rt::push_parent(&context, &menu_item_1);
-    // FluentTheme.xaml(31,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
-    if value_3.is_some() {
-        rt::bind(menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_3.clone(), 31, 15)?;
-    } else {
-        menu_item_1.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_3.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 31, 15)?);
-    }
-    // FluentTheme.xaml(31,67) Command
-    let path_3 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 31, 67)?;
-    // FluentTheme.xaml(31,109) IsEnabled
-    let path_4 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 31, 109)?;
-    // FluentTheme.xaml(31,156) IsVisible
-    let path_5 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 31, 156)?;
-    rt::pop_parent_end_init(&context, &menu_item_1, 31, 6)?;
-    // FluentTheme.xaml(32,6) Items
-    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(32,6) MenuItem
-    let menu_item_2 = ::ferroui_controls::MenuItem::new();
-    menu_item_2.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
-    rt::push_parent(&context, &menu_item_2);
-    // FluentTheme.xaml(32,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutPasteText"));
-    let provided_11 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_11);
-    if value_4.is_some() {
-        rt::bind(menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_4.clone(), 32, 15)?;
-    } else {
-        menu_item_2.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_4.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 32, 15)?);
-    }
-    // FluentTheme.xaml(32,68) Command
-    let path_6 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 32, 68)?;
-    // FluentTheme.xaml(32,111) IsEnabled
-    let path_7 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 32, 111)?;
-    rt::pop_parent_end_init(&context, &menu_item_2, 32, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_3, 29, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -34035,7 +33285,7 @@ fn populate_fluenttheme_xaml_deferred_1663(
     // FluentTheme.xaml(46,29) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 46, 29)?;
     // FluentTheme.xaml(47,29) Background
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_194)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_195)?;
     rt::end_init(&content_presenter_0, 46, 12)?;
     ::core::result::Result::Ok(rt::to_value(content_presenter_0.clone()))
 }
@@ -34062,7 +33312,7 @@ fn populate_fluenttheme_xaml_deferred_1665(
     // FluentTheme.xaml(80,29) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 80, 29)?;
     // FluentTheme.xaml(81,29) Background
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_195)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_196)?;
     rt::end_init(&content_presenter_0, 80, 12)?;
     ::core::result::Result::Ok(rt::to_value(content_presenter_0.clone()))
 }
@@ -34102,7 +33352,7 @@ fn populate_fluenttheme_xaml_deferred_1667(
     // FluentTheme.xaml(116,13) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_BorderElement", 116, 13)?;
     // FluentTheme.xaml(117,13) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_196)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_197)?;
     rt::end_init(&border_0, 115, 14)?;
     // FluentTheme.xaml(125,14) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(&panel_0);
@@ -34143,7 +33393,7 @@ fn populate_fluenttheme_xaml_deferred_1667(
     // FluentTheme.xaml(128,18) ColumnSpan
     content_presenter_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 1_i32);
     // FluentTheme.xaml(130,35) VerticalContentAlignment
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_197)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_198)?;
     rt::end_init(&content_presenter_0, 128, 18)?;
     // FluentTheme.xaml(132,18) Children
     let children_collection_3 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
@@ -34187,7 +33437,7 @@ fn populate_fluenttheme_xaml_deferred_1667(
     // FluentTheme.xaml(142,33) Name
     rt::name_element(name_scope.as_ref(), &scroll_viewer_0, &scroll_viewer_0, "PART_ScrollViewer", 142, 33)?;
     // FluentTheme.xaml(143,33) HorizontalScrollBarVisibility
-    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_198)?;
+    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_199)?;
     // FluentTheme.xaml(186,24) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(scroll_viewer_0.upcast_ref::<::ferroui_base::StyledElement>());
     // FluentTheme.xaml(186,24) Style
@@ -34222,7 +33472,7 @@ fn populate_fluenttheme_xaml_deferred_1667(
     // FluentTheme.xaml(151,34) Opacity
     rt::bind_dynamic_resource(&context, text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::opacity_property(), "TextControlPlaceholderOpacity", 151, 34)?;
     // FluentTheme.xaml(152,34) Text
-    rt::bind_template_bindings(text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_199)?;
+    rt::bind_template_bindings(text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_200)?;
     // FluentTheme.xaml(158,28) IsVisible
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
@@ -34231,7 +33481,7 @@ fn populate_fluenttheme_xaml_deferred_1667(
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::cast(::core::clone::Clone::clone(&value_2), 158, 41)?);
     // FluentTheme.xaml(159,30) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(159,71) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -34239,17 +33489,15 @@ fn populate_fluenttheme_xaml_deferred_1667(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::presenters::TextPresenter::preedit_text_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 159, 71)?, rt::cast(path_0.clone(), 159, 71)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
     // FluentTheme.xaml(159,90) Converter
     let value_3 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 159, 90)?, rt::cast(::core::clone::Clone::clone(&value_3), 159, 90)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_24 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_0, rt::cast(::core::clone::Clone::clone(&value_3), 159, 90)?);
+    let provided_24 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_24) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(160,30) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(160,88) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -34257,13 +33505,11 @@ fn populate_fluenttheme_xaml_deferred_1667(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::text_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 160, 88)?, rt::cast(path_1.clone(), 160, 88)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_1, ::core::option::Option::Some(path_1.clone()));
     // FluentTheme.xaml(160,100) Converter
     let value_4 = ::ferroui_base::data::converters::StringConverters::__markup_field_IsNullOrEmpty();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 160, 100)?, rt::cast(::core::clone::Clone::clone(&value_4), 160, 100)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_25 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_1, rt::cast(::core::clone::Clone::clone(&value_4), 160, 100)?);
+    let provided_25 = rt::provided_binding(&context, &compiled_binding_extension_1);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_25) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(text_block_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 158, 28)?;
@@ -34283,7 +33529,7 @@ fn populate_fluenttheme_xaml_deferred_1667(
     let provided_26 = ::ferroui_base::data::TemplateBinding::__markup_ProvideValue_0(&template_binding_23);
     rt::bind(text_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::TextPresenter::text_property(), provided_26, 166, 38)?;
     // FluentTheme.xaml(167,38) TextStyleOverrides
-    rt::bind_template_bindings(text_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_200)?;
+    rt::bind_template_bindings(text_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_201)?;
     rt::end_init(&text_presenter_0, 165, 24)?;
     rt::pop_parent_end_init(&context, &panel_1, 148, 22)?;
     rt::pop_parent_end_init(&context, &scroll_viewer_0, 142, 20)?;
@@ -34299,7 +33545,7 @@ fn populate_fluenttheme_xaml_deferred_1667(
     // FluentTheme.xaml(192,18) ColumnSpan
     content_presenter_1.set_template_value(::ferroui_controls::Grid::column_span_property(), 1_i32);
     // FluentTheme.xaml(194,35) VerticalContentAlignment
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_201)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_202)?;
     rt::end_init(&content_presenter_1, 192, 18)?;
     rt::pop_parent_end_init(&context, &grid_0, 127, 16)?;
     rt::pop_parent_end_init(&context, &border_1, 125, 14)?;
@@ -34329,12 +33575,10 @@ fn populate_fluenttheme_xaml_deferred_1668(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::reveal_password_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
     // FluentTheme.xaml(257,25) Mode
-    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 257, 25)?, ::ferroui_base::data::BindingMode::TwoWay);
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::ToggleButton::is_checked_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Mode(&compiled_binding_extension_0, ::ferroui_base::data::BindingMode::TwoWay);
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(toggle_button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), provided_1, 257, 25)?;
     // FluentTheme.xaml(256,12) ClipToBounds
     toggle_button_0.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
@@ -34487,7 +33731,7 @@ fn populate_fluenttheme_xaml_deferred_1671(
     // FluentTheme.xaml(42,12) VerticalAlignment
     content_presenter_0.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Top);
     // FluentTheme.xaml(46,15) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_202)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_203)?;
     // FluentTheme.xaml(48,15) Margin
     rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::margin_property(), "ToggleSwitchTopHeaderMargin", 48, 15)?;
     rt::pop_parent_end_init(&context, &content_presenter_0, 42, 12)?;
@@ -34587,7 +33831,7 @@ fn populate_fluenttheme_xaml_deferred_1671(
     // FluentTheme.xaml(76,14) Column
     content_presenter_1.set_template_value(::ferroui_controls::Grid::column_property(), 2_i32);
     // FluentTheme.xaml(80,17) HorizontalAlignment
-    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_203)?;
+    rt::bind_template_bindings(content_presenter_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_204)?;
     rt::end_init(&content_presenter_1, 76, 14)?;
     // FluentTheme.xaml(85,14) Children
     let children_collection_4 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
@@ -34602,7 +33846,7 @@ fn populate_fluenttheme_xaml_deferred_1671(
     // FluentTheme.xaml(85,14) Column
     content_presenter_2.set_template_value(::ferroui_controls::Grid::column_property(), 2_i32);
     // FluentTheme.xaml(89,17) HorizontalAlignment
-    rt::bind_template_bindings(content_presenter_2.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_204)?;
+    rt::bind_template_bindings(content_presenter_2.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_205)?;
     rt::end_init(&content_presenter_2, 85, 14)?;
     // FluentTheme.xaml(94,14) Children
     let children_collection_5 = ::ferroui_controls::Panel::__markup_get_Children(grid_1.upcast_ref::<::ferroui_controls::Panel>());
@@ -34620,7 +33864,7 @@ fn populate_fluenttheme_xaml_deferred_1671(
     // FluentTheme.xaml(94,14) Height
     border_0.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 20.0_f64);
     // FluentTheme.xaml(99,17) Background
-    rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_205)?;
+    rt::bind_dynamic_resources(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_206)?;
     // FluentTheme.xaml(94,14) CornerRadius
     border_0.set_template_value(::ferroui_controls::Border::corner_radius_property(), ::ferroui_base::CornerRadius::__markup_new_3(10.0_f64, 10.0_f64, 10.0_f64, 10.0_f64));
     rt::pop_parent_end_init(&context, &border_0, 94, 14)?;
@@ -34640,7 +33884,7 @@ fn populate_fluenttheme_xaml_deferred_1671(
     // FluentTheme.xaml(104,14) Height
     border_1.set_template_value(::ferroui_base::layout::Layoutable::height_property(), 20.0_f64);
     // FluentTheme.xaml(109,17) Background
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_206)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_207)?;
     // FluentTheme.xaml(104,14) CornerRadius
     border_1.set_template_value(::ferroui_controls::Border::corner_radius_property(), ::ferroui_base::CornerRadius::__markup_new_3(10.0_f64, 10.0_f64, 10.0_f64, 10.0_f64));
     rt::pop_parent_end_init(&context, &border_1, 104, 14)?;
@@ -34735,7 +33979,7 @@ fn populate_fluenttheme_xaml_deferred_1673(
     // FluentTheme.xaml(39,17) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "PART_LayoutRoot", 39, 17)?;
     // FluentTheme.xaml(40,17) BorderThickness
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_207)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_208)?;
     // FluentTheme.xaml(45,12) Child
     // FluentTheme.xaml(45,12) ContentPresenter
     let content_presenter_0 = ::ferroui_controls::presenters::ContentPresenter::new();
@@ -34744,7 +33988,7 @@ fn populate_fluenttheme_xaml_deferred_1673(
     // FluentTheme.xaml(45,29) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 45, 29)?;
     // FluentTheme.xaml(46,29) MaxWidth
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_208)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_209)?;
     // FluentTheme.xaml(45,12) TextWrapping
     content_presenter_0.set_template_value(::ferroui_controls::TextBlock::text_wrapping_property(), ::ferroui_base::media::TextWrapping::Wrap);
     rt::end_init(&content_presenter_0, 45, 12)?;
@@ -34793,7 +34037,7 @@ fn populate_fluenttheme_xaml_deferred_1677(
     // FluentTheme.xaml(34,10) Background
     border_0.set_template_value(::ferroui_controls::Border::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     // FluentTheme.xaml(35,17) Width
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_209)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_210)?;
     // FluentTheme.xaml(34,10) HorizontalAlignment
     border_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
     // FluentTheme.xaml(34,10) VerticalAlignment
@@ -34858,7 +34102,7 @@ fn populate_fluenttheme_xaml_deferred_1679(
     // FluentTheme.xaml(65,12) Focusable
     border_0.set_template_value(::ferroui_base::input::InputElement::focusable_property(), ::core::clone::Clone::clone(&true));
     // FluentTheme.xaml(68,19) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_210)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_211)?;
     // FluentTheme.xaml(65,12) IsTemplateFocusTarget
     border_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::is_template_focus_target_property(), ::core::clone::Clone::clone(&true));
     // FluentTheme.xaml(74,14) Child
@@ -34887,7 +34131,7 @@ fn populate_fluenttheme_xaml_deferred_1679(
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, ::core::option::Option::Some(::core::clone::Clone::clone(&value_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IMultiValueConverter>));
     // FluentTheme.xaml(78,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(78,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -34895,10 +34139,8 @@ fn populate_fluenttheme_xaml_deferred_1679(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::TreeViewItem::level_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 78, 28)?, rt::cast(path_0.clone(), 78, 28)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_5 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_5) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(79,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
@@ -34960,7 +34202,7 @@ fn populate_fluenttheme_xaml_deferred_1679(
     // FluentTheme.xaml(89,16) Background
     content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     // FluentTheme.xaml(93,33) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_211)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_212)?;
     rt::end_init(&content_presenter_0, 89, 16)?;
     rt::pop_parent_end_init(&context, &grid_0, 74, 14)?;
     rt::pop_parent_end_init(&context, &border_0, 65, 12)?;
@@ -34973,7 +34215,7 @@ fn populate_fluenttheme_xaml_deferred_1679(
     // FluentTheme.xaml(100,27) Name
     rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 100, 27)?;
     // FluentTheme.xaml(101,27) IsVisible
-    rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_212)?;
+    rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_213)?;
     rt::end_init(&items_presenter_0, 100, 12)?;
     rt::pop_parent_end_init(&context, &stack_panel_0, 64, 10)?;
     ::core::result::Result::Ok(rt::to_value(stack_panel_0.clone()))
@@ -35129,7 +34371,7 @@ fn populate_fluenttheme_xaml_deferred_1685(
     // FluentTheme.xaml(74,16) HorizontalAlignment
     stack_panel_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right);
     // FluentTheme.xaml(77,27) Height
-    rt::bind_template_bindings(stack_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_213)?;
+    rt::bind_template_bindings(stack_panel_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_214)?;
     // FluentTheme.xaml(74,16) Orientation
     stack_panel_0.set_template_value(::ferroui_controls::StackPanel::orientation_property(), ::ferroui_base::layout::Orientation::Horizontal);
     // FluentTheme.xaml(74,16) Spacing
@@ -35279,7 +34521,7 @@ fn populate_fluenttheme_xaml_deferred_1685(
     // FluentTheme.xaml(114,25) Name
     rt::name_element(name_scope.as_ref(), &button_3, &button_3, "PART_CloseButton", 114, 25)?;
     // FluentTheme.xaml(115,25) Background
-    rt::bind_dynamic_resources(&context, button_3.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_214)?;
+    rt::bind_dynamic_resources(&context, button_3.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_215)?;
     // FluentTheme.xaml(117,25) Theme (setter chosen at run time)
     let priority_33 = ::ferroui_base::data::BindingPriority::Template;
     let value_6: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDrawnCaptionButton", 117, 25)?;
@@ -35411,7 +34653,7 @@ fn populate_fluenttheme_xaml_deferred_1685(
     // FluentTheme.xaml(152,25) Name
     rt::name_element(name_scope.as_ref(), &button_5, &button_5, "PART_PopoverCloseButton", 152, 25)?;
     // FluentTheme.xaml(153,25) Background
-    rt::bind_dynamic_resources(&context, button_5.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_215)?;
+    rt::bind_dynamic_resources(&context, button_5.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_216)?;
     // FluentTheme.xaml(155,25) Theme (setter chosen at run time)
     let priority_54 = ::ferroui_base::data::BindingPriority::Template;
     let value_10: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDrawnCaptionButton", 155, 25)?;
@@ -35500,7 +34742,7 @@ fn populate_fluenttheme_xaml_deferred_1687(
     // FluentTheme.xaml(82,14) ColumnSpan
     border_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 2_i32);
     // FluentTheme.xaml(85,21) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_216)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_217)?;
     // FluentTheme.xaml(89,21) MinWidth
     rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::min_width_property(), "ComboBoxThemeMinWidth", 89, 21)?;
     rt::pop_parent_end_init(&context, &border_0, 82, 14)?;
@@ -35518,9 +34760,9 @@ fn populate_fluenttheme_xaml_deferred_1687(
     // FluentTheme.xaml(90,14) ColumnSpan
     border_1.set_template_value(::ferroui_controls::Grid::column_span_property(), 2_i32);
     // FluentTheme.xaml(93,21) Background
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_223)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_224)?;
     // FluentTheme.xaml(95,21) BorderThickness
-    rt::bind_template_bindings(border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_217)?;
+    rt::bind_template_bindings(border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_218)?;
     // FluentTheme.xaml(90,14) IsVisible
     border_1.set_template_value(::ferroui_base::Visual::is_visible_property(), ::core::clone::Clone::clone(&false));
     rt::pop_parent_end_init(&context, &border_1, 90, 14)?;
@@ -35536,11 +34778,11 @@ fn populate_fluenttheme_xaml_deferred_1687(
     // FluentTheme.xaml(98,14) Column
     text_block_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
     // FluentTheme.xaml(100,24) HorizontalAlignment
-    rt::bind_template_bindings(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_218)?;
+    rt::bind_template_bindings(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_219)?;
     // FluentTheme.xaml(102,24) Opacity
     rt::bind_dynamic_resource(&context, text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::opacity_property(), "TextControlPlaceholderOpacity", 102, 24)?;
     // FluentTheme.xaml(103,24) Margin
-    rt::bind_template_bindings(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_219)?;
+    rt::bind_template_bindings(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_220)?;
     // FluentTheme.xaml(107,18) IsVisible
     let multi_binding_0 = ::ferroui_base::data::MultiBinding::__markup_new_0();
     context.push_parent(rt::to_value(multi_binding_0.clone()));
@@ -35549,7 +34791,7 @@ fn populate_fluenttheme_xaml_deferred_1687(
     ::ferroui_base::data::MultiBinding::__markup_set_Converter(&multi_binding_0, rt::cast(::core::clone::Clone::clone(&value_0), 107, 31)?);
     // FluentTheme.xaml(108,20) Bindings
     let bindings_collection_0 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(108,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -35557,17 +34799,15 @@ fn populate_fluenttheme_xaml_deferred_1687(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ComboBox::selection_box_item_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 108, 28)?, rt::cast(path_0.clone(), 108, 28)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
     // FluentTheme.xaml(108,102) Converter
     let value_1 = ::ferroui_base::data::converters::ObjectConverters::__markup_field_IsNull();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 108, 102)?, rt::cast(::core::clone::Clone::clone(&value_1), 108, 102)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_15 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_0, rt::cast(::core::clone::Clone::clone(&value_1), 108, 102)?);
+    let provided_15 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_15) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(109,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_1 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(109,28) Path
     let path_1 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -35576,10 +34816,8 @@ fn populate_fluenttheme_xaml_deferred_1687(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::ComboBox::is_editable_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_1), 109, 28)?, rt::cast(path_1.clone(), 109, 28)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_16 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_1, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_1, ::core::option::Option::Some(path_1.clone()));
+    let provided_16 = rt::provided_binding(&context, &compiled_binding_extension_1);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_16) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), multi_binding_0, 107, 18)?;
@@ -35597,7 +34835,7 @@ fn populate_fluenttheme_xaml_deferred_1687(
     // FluentTheme.xaml(113,14) Column
     content_control_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
     // FluentTheme.xaml(116,29) Margin
-    rt::bind_template_bindings(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_220)?;
+    rt::bind_template_bindings(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_221)?;
     // FluentTheme.xaml(120,29) IsVisible
     let template_binding_16 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::ComboBox::is_editable_property()));
     // FluentTheme.xaml(120,29) Converter
@@ -35622,7 +34860,7 @@ fn populate_fluenttheme_xaml_deferred_1687(
     // FluentTheme.xaml(123,14) Column
     text_box_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
     // FluentTheme.xaml(125,22) Padding
-    rt::bind_template_bindings(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_221)?;
+    rt::bind_template_bindings(text_box_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_222)?;
     // FluentTheme.xaml(123,14) Background
     text_box_0.set_template_value(::ferroui_controls::primitives::TemplatedControl::background_property(), ::core::option::Option::Some(::ferroui_base::media::immutable::ImmutableSolidColorBrush::__markup_new_0(16777215_u32) as ::std::rc::Rc<dyn ::ferroui_base::media::IBrush>));
     // FluentTheme.xaml(130,22) Text
@@ -35748,7 +34986,7 @@ fn populate_fluenttheme_xaml_deferred_1687(
     // FluentTheme.xaml(169,23) Name
     rt::name_element(name_scope.as_ref(), &border_3, &border_3, "PopupBorder", 169, 23)?;
     // FluentTheme.xaml(170,23) Background
-    rt::bind_dynamic_resources(&context, border_3.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_224)?;
+    rt::bind_dynamic_resources(&context, border_3.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_225)?;
     // FluentTheme.xaml(169,16) HorizontalAlignment
     border_3.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
     // FluentTheme.xaml(175,23) CornerRadius
@@ -35764,7 +35002,7 @@ fn populate_fluenttheme_xaml_deferred_1687(
     // FluentTheme.xaml(176,18) IsScrollChainingEnabled
     scroll_viewer_0.set_template_value(::ferroui_controls::ScrollViewer::is_scroll_chaining_enabled_property(), ::core::clone::Clone::clone(&false));
     // FluentTheme.xaml(178,31) VerticalScrollBarVisibility
-    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_222)?;
+    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_223)?;
     // FluentTheme.xaml(180,20) Content
     // FluentTheme.xaml(180,20) ItemsPresenter
     let items_presenter_0 = ::ferroui_controls::presenters::ItemsPresenter::new();
@@ -35841,10 +35079,8 @@ fn populate_fluenttheme_xaml_deferred_1691(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DataValidationErrors::errors_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
-    context.set_target_property(rt::property_value(::ferroui_controls::ContentControl::content_property()));
-    let provided_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
+    let provided_0 = rt::provided_binding(&context, &compiled_binding_extension_0);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
     if value_0.is_some() {
         rt::bind(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_0.clone(), 35, 27)?;
@@ -35852,7 +35088,7 @@ fn populate_fluenttheme_xaml_deferred_1691(
         content_control_0.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 35, 27)?);
     }
     // FluentTheme.xaml(36,27) ContentTemplate
-    rt::bind_template_bindings(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_225)?;
+    rt::bind_template_bindings(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_226)?;
     // FluentTheme.xaml(33,12) Dock
     content_control_0.set_template_value(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Bottom);
     // FluentTheme.xaml(39,27) IsVisible
@@ -35872,7 +35108,7 @@ fn populate_fluenttheme_xaml_deferred_1691(
     // FluentTheme.xaml(40,29) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 40, 29)?;
     // FluentTheme.xaml(41,29) Padding
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_226)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_227)?;
     rt::end_init(&content_presenter_0, 40, 12)?;
     rt::pop_parent_end_init(&context, &dock_panel_0, 32, 10)?;
     ::core::result::Result::Ok(rt::to_value(dock_panel_0.clone()))
@@ -35891,10 +35127,8 @@ fn populate_fluenttheme_xaml_deferred_1692(
     // FluentTheme.xaml(53,23) Foreground
     rt::bind_dynamic_resource(&context, items_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::TemplatedControl::foreground_property(), "SystemControlErrorTextForegroundBrush", 53, 23)?;
     // FluentTheme.xaml(54,23) ItemsSource
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    context.set_target_property(rt::property_value(::ferroui_controls::ItemsControl::items_source_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(items_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), provided_1, 54, 23)?;
     // FluentTheme.xaml(56,14) Styles
     let styles_collection_0 = ::ferroui_base::StyledElement::__markup_get_Styles(items_control_0.upcast_ref::<::ferroui_base::StyledElement>());
@@ -35945,10 +35179,8 @@ fn populate_fluenttheme_xaml_deferred_1694(
         let builder = builder.ferro_property(rt::property(::ferroui_controls::DataValidationErrors::errors_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
-    context.set_target_property(rt::property_value(::ferroui_controls::ContentControl::content_property()));
-    let provided_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
+    let provided_0 = rt::provided_binding(&context, &compiled_binding_extension_0);
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
     if value_0.is_some() {
         rt::bind(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_0.clone(), 70, 27)?;
@@ -35956,7 +35188,7 @@ fn populate_fluenttheme_xaml_deferred_1694(
         content_control_0.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 70, 27)?);
     }
     // FluentTheme.xaml(71,27) ContentTemplate
-    rt::bind_template_bindings(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_227)?;
+    rt::bind_template_bindings(content_control_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_228)?;
     // FluentTheme.xaml(70,12) Dock
     content_control_0.set_template_value(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Right);
     // FluentTheme.xaml(74,27) IsVisible
@@ -35976,7 +35208,7 @@ fn populate_fluenttheme_xaml_deferred_1694(
     // FluentTheme.xaml(75,29) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 75, 29)?;
     // FluentTheme.xaml(76,29) Padding
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_228)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_229)?;
     rt::end_init(&content_presenter_0, 75, 12)?;
     rt::pop_parent_end_init(&context, &dock_panel_0, 69, 10)?;
     ::core::result::Result::Ok(rt::to_value(dock_panel_0.clone()))
@@ -36046,10 +35278,8 @@ fn populate_fluenttheme_xaml_deferred_1695(
     panel_0.set_value(::ferroui_controls::ToolTip::tip_property(), rt::to_object(::core::clone::Clone::clone(&items_control_0)));
     rt::push_parent(&context, &items_control_0);
     // FluentTheme.xaml(102,27) ItemsSource
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
-    context.set_target_property(rt::property_value(::ferroui_controls::ItemsControl::items_source_property()));
-    let provided_1 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
+    let provided_1 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::bind(items_control_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ItemsControl::items_source_property(), provided_1, 102, 27)?;
     rt::pop_parent_end_init(&context, &items_control_0, 102, 14)?;
     // FluentTheme.xaml(104,12) Children
@@ -36117,13 +35347,13 @@ fn populate_fluenttheme_xaml_deferred_1698(
     // FluentTheme.xaml(59,19) Background
     rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 59, 19)?;
     // FluentTheme.xaml(60,19) BorderBrush
-    rt::bind_dynamic_resources(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_230)?;
+    rt::bind_dynamic_resources(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_231)?;
     // FluentTheme.xaml(62,19) Content (setter chosen at run time)
     rt::bind_template_binding(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::content_property(), rt::property(::ferroui_controls::ContentControl::content_property()), 62, 19)?;
     // FluentTheme.xaml(63,19) Foreground
     rt::bind_dynamic_resource(&context, content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::presenters::ContentPresenter::foreground_property(), "SystemControlHighlightAltBaseHighBrush", 63, 19)?;
     // FluentTheme.xaml(64,19) ContentTemplate
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_229)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_230)?;
     rt::pop_parent_end_init(&context, &content_presenter_0, 58, 12)?;
     rt::pop_parent_end_init(&context, &border_0, 57, 10)?;
     ::core::result::Result::Ok(rt::to_value(border_0.clone()))
@@ -36253,7 +35483,7 @@ fn populate_fluenttheme_xaml_deferred_1704(
     // FluentTheme.xaml(46,27) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 46, 27)?;
     // FluentTheme.xaml(47,27) BorderBrush
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_231)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_232)?;
     // FluentTheme.xaml(46,10) HorizontalContentAlignment
     content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
     // FluentTheme.xaml(46,10) VerticalContentAlignment
@@ -36308,7 +35538,7 @@ fn populate_fluenttheme_xaml_deferred_1706(
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentDatePickerFlyoutButton", 89, 21)?;
     rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 89, position: 21 }, ::core::option::Option::Some(priority_0))?;
     // FluentTheme.xaml(90,21) Foreground
-    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_232)?;
+    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_233)?;
     // FluentTheme.xaml(88,14) HorizontalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
     // FluentTheme.xaml(88,14) VerticalAlignment
@@ -36483,7 +35713,7 @@ fn populate_fluenttheme_xaml_deferred_1708(
     // FluentTheme.xaml(161,17) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "Background", 161, 17)?;
     // FluentTheme.xaml(161,35) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_233)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_234)?;
     // FluentTheme.xaml(164,17) Padding
     rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "DateTimeFlyoutBorderPadding", 164, 17)?;
     // FluentTheme.xaml(161,10) MaxHeight
@@ -36944,7 +36174,7 @@ fn populate_fluenttheme_xaml_deferred_1710(
     // FluentTheme.xaml(45,27) Name
     rt::name_element(name_scope.as_ref(), &content_presenter_0, &content_presenter_0, "PART_ContentPresenter", 45, 27)?;
     // FluentTheme.xaml(46,27) BorderBrush
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_234)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_235)?;
     // FluentTheme.xaml(45,10) HorizontalContentAlignment
     content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::horizontal_content_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
     // FluentTheme.xaml(45,10) VerticalContentAlignment
@@ -36999,7 +36229,7 @@ fn populate_fluenttheme_xaml_deferred_1712(
     let value_0: ::ferroui_base::metadata::MarkupValue = rt::static_resource_value(&context, ::ferroui_base::StyledElement::theme_property(), "FluentTimePickerFlyoutButton", 88, 21)?;
     rt::assign_resource_value(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::StyledElement::theme_property(), value_0, &rt::ResourceChoice { name: "Theme", member: "StyledElement.Theme", index: 1, unset: false, instance: rt::ValueHandle::Class(<::ferroui_base::styling::ControlTheme as ::ferroui_base::StaticType>::TYPE), null: true, line: 88, position: 21 }, ::core::option::Option::Some(priority_0))?;
     // FluentTheme.xaml(89,21) Foreground
-    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_235)?;
+    rt::bind_template_bindings(button_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_236)?;
     // FluentTheme.xaml(87,14) HorizontalAlignment
     button_0.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Stretch);
     // FluentTheme.xaml(87,14) VerticalAlignment
@@ -37245,7 +36475,7 @@ fn populate_fluenttheme_xaml_deferred_1714(
     // FluentTheme.xaml(201,17) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "Background", 201, 17)?;
     // FluentTheme.xaml(202,17) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_236)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_237)?;
     // FluentTheme.xaml(206,17) Padding
     rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Decorator::padding_property(), "DateTimeFlyoutBorderPadding", 206, 17)?;
     // FluentTheme.xaml(201,10) MaxHeight
@@ -37796,7 +37026,7 @@ fn populate_fluenttheme_xaml_deferred_1716(
     // FluentTheme.xaml(30,21) Name
     rt::name_element(name_scope.as_ref(), &border_0, &border_0, "RootBorder", 30, 21)?;
     // FluentTheme.xaml(31,21) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_237)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_238)?;
     // FluentTheme.xaml(30,14) ClipToBounds
     border_0.set_template_value(::ferroui_base::Visual::clip_to_bounds_property(), ::core::clone::Clone::clone(&true));
     // FluentTheme.xaml(36,16) Child
@@ -37832,7 +37062,7 @@ fn populate_fluenttheme_xaml_deferred_1716(
     // FluentTheme.xaml(42,18) Column
     content_presenter_0.set_template_value(::ferroui_controls::Grid::column_property(), 0_i32);
     // FluentTheme.xaml(44,35) Content (setter chosen at run time)
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_238)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_239)?;
     rt::end_init(&content_presenter_0, 42, 18)?;
     // FluentTheme.xaml(50,18) Children
     let children_collection_1 = ::ferroui_controls::Panel::__markup_get_Children(grid_0.upcast_ref::<::ferroui_controls::Panel>());
@@ -37915,7 +37145,7 @@ fn populate_fluenttheme_xaml_deferred_1718(
     // FluentTheme.xaml(54,19) Background
     rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 54, 19)?;
     // FluentTheme.xaml(55,19) CornerRadius
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_239)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_240)?;
     // FluentTheme.xaml(53,12) VerticalAlignment
     border_1.set_template_value(::ferroui_base::layout::Layoutable::vertical_alignment_property(), ::ferroui_base::layout::VerticalAlignment::Center);
     rt::pop_parent_end_init(&context, &border_1, 53, 12)?;
@@ -37968,7 +37198,7 @@ fn populate_fluenttheme_xaml_deferred_1720(
     // FluentTheme.xaml(69,19) Background
     rt::bind_template_binding(border_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::background_property(), rt::property(::ferroui_controls::primitives::TemplatedControl::background_property()), 69, 19)?;
     // FluentTheme.xaml(70,19) CornerRadius
-    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_240)?;
+    rt::bind_dynamic_resources(&context, border_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_241)?;
     // FluentTheme.xaml(68,12) HorizontalAlignment
     border_1.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Center);
     rt::pop_parent_end_init(&context, &border_1, 68, 12)?;
@@ -37996,7 +37226,7 @@ fn populate_fluenttheme_xaml_deferred_1722(
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
     // FluentTheme.xaml(82,13) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_241)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_242)?;
     // FluentTheme.xaml(85,13) CornerRadius
     rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::corner_radius_property(), "SliderThumbCornerRadius", 85, 13)?;
     rt::pop_parent_end_init(&context, &border_0, 81, 10)?;
@@ -38030,7 +37260,7 @@ fn populate_fluenttheme_xaml_deferred_1724(
     data_validation_errors_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&border_0)));
     rt::push_parent(&context, &border_0);
     // FluentTheme.xaml(99,17) BorderBrush
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_242)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_243)?;
     // FluentTheme.xaml(102,18) Child
     // FluentTheme.xaml(102,18) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -38061,10 +37291,8 @@ fn populate_fluenttheme_xaml_deferred_1724(
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
+    let provided_5 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, rt::to_object(::core::clone::Clone::clone(&provided_5)));
     context.pop_parent();
     rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 106, 22)?), 106, 22)?;
@@ -38129,7 +37357,7 @@ fn populate_fluenttheme_xaml_deferred_1724(
     // FluentTheme.xaml(119,22) ColumnSpan
     tick_bar_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 3_i32);
     // FluentTheme.xaml(122,25) Ticks
-    rt::bind_template_bindings(tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_243)?;
+    rt::bind_template_bindings(tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_244)?;
     // FluentTheme.xaml(127,25) Height
     rt::bind_dynamic_resource(&context, tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "SliderOutsideTickBarThemeHeight", 127, 25)?;
     // FluentTheme.xaml(119,22) Margin
@@ -38159,7 +37387,7 @@ fn populate_fluenttheme_xaml_deferred_1724(
     // FluentTheme.xaml(134,22) ColumnSpan
     tick_bar_1.set_template_value(::ferroui_controls::Grid::column_span_property(), 3_i32);
     // FluentTheme.xaml(138,25) Ticks
-    rt::bind_template_bindings(tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_244)?;
+    rt::bind_template_bindings(tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_245)?;
     // FluentTheme.xaml(143,25) Height
     rt::bind_dynamic_resource(&context, tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::height_property(), "SliderOutsideTickBarThemeHeight", 143, 25)?;
     // FluentTheme.xaml(134,22) Margin
@@ -38189,7 +37417,7 @@ fn populate_fluenttheme_xaml_deferred_1724(
     // FluentTheme.xaml(150,22) ColumnSpan
     track_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 3_i32);
     // FluentTheme.xaml(154,25) Minimum
-    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_245)?;
+    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_246)?;
     // FluentTheme.xaml(156,25) Value
     let template_binding_18 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::RangeBase::value_property()));
     // FluentTheme.xaml(156,25) Mode
@@ -38243,7 +37471,7 @@ fn populate_fluenttheme_xaml_deferred_1724(
     // FluentTheme.xaml(174,27) Name
     rt::name_element(name_scope.as_ref(), &thumb_0, &thumb_0, "thumb", 174, 27)?;
     // FluentTheme.xaml(175,27) Width
-    rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_246)?;
+    rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_247)?;
     // FluentTheme.xaml(173,24) Margin
     thumb_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64));
     // FluentTheme.xaml(173,24) Padding
@@ -38285,7 +37513,7 @@ fn populate_fluenttheme_xaml_deferred_1725(
     data_validation_errors_0.set_value(::ferroui_controls::ContentControl::content_property(), rt::to_object(::core::clone::Clone::clone(&border_0)));
     rt::push_parent(&context, &border_0);
     // FluentTheme.xaml(196,17) BorderBrush
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_247)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_248)?;
     // FluentTheme.xaml(199,18) Child
     // FluentTheme.xaml(199,18) Grid
     let grid_0 = ::ferroui_controls::Grid::new();
@@ -38318,10 +37546,8 @@ fn populate_fluenttheme_xaml_deferred_1725(
         let builder = builder.ferro_property(rt::property(::ferroui_base::Visual::bounds_property()));
         builder.build()
     };
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_0.clone());
-    context.set_target_property(rt::setter_value_property());
-    let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_0.clone());
+    let provided_5 = rt::provided_binding(&context, &compiled_binding_extension_0);
     rt::add_setter_value_with_parent(&context, style_0.upcast_ref::<::ferroui_base::styling::StyleBase>(), &setter_0, rt::to_object(::core::clone::Clone::clone(&provided_5)));
     context.pop_parent();
     rt::invoked(::ferroui_base::styling::Styles::__markup_Add_0(&styles_collection_0, rt::cast(style_0.clone(), 204, 22)?), 204, 22)?;
@@ -38386,7 +37612,7 @@ fn populate_fluenttheme_xaml_deferred_1725(
     // FluentTheme.xaml(217,22) RowSpan
     tick_bar_0.set_template_value(::ferroui_controls::Grid::row_span_property(), 3_i32);
     // FluentTheme.xaml(220,25) Ticks
-    rt::bind_template_bindings(tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_248)?;
+    rt::bind_template_bindings(tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_249)?;
     // FluentTheme.xaml(225,25) Width
     rt::bind_dynamic_resource(&context, tick_bar_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "SliderOutsideTickBarThemeHeight", 225, 25)?;
     // FluentTheme.xaml(217,22) Margin
@@ -38416,7 +37642,7 @@ fn populate_fluenttheme_xaml_deferred_1725(
     // FluentTheme.xaml(232,22) Column
     tick_bar_1.set_template_value(::ferroui_controls::Grid::column_property(), 2_i32);
     // FluentTheme.xaml(236,25) Ticks
-    rt::bind_template_bindings(tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_249)?;
+    rt::bind_template_bindings(tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_250)?;
     // FluentTheme.xaml(241,25) Width
     rt::bind_dynamic_resource(&context, tick_bar_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::layout::Layoutable::width_property(), "SliderOutsideTickBarThemeHeight", 241, 25)?;
     // FluentTheme.xaml(232,22) Margin
@@ -38448,7 +37674,7 @@ fn populate_fluenttheme_xaml_deferred_1725(
     // FluentTheme.xaml(248,22) ColumnSpan
     track_0.set_template_value(::ferroui_controls::Grid::column_span_property(), 1_i32);
     // FluentTheme.xaml(253,25) Minimum
-    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_250)?;
+    rt::bind_template_bindings(track_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_251)?;
     // FluentTheme.xaml(255,25) Value
     let template_binding_18 = ::ferroui_base::data::TemplateBinding::__markup_new_1(rt::property(::ferroui_controls::primitives::RangeBase::value_property()));
     // FluentTheme.xaml(255,25) Mode
@@ -38502,7 +37728,7 @@ fn populate_fluenttheme_xaml_deferred_1725(
     // FluentTheme.xaml(273,27) Name
     rt::name_element(name_scope.as_ref(), &thumb_0, &thumb_0, "SliderThumb", 273, 27)?;
     // FluentTheme.xaml(274,27) Width
-    rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_251)?;
+    rt::bind_dynamic_resources(&context, thumb_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_252)?;
     // FluentTheme.xaml(272,24) Margin
     thumb_0.set_template_value(::ferroui_base::layout::Layoutable::margin_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64));
     // FluentTheme.xaml(272,24) Padding
@@ -39299,7 +38525,7 @@ fn populate_fluenttheme_xaml_deferred_1732(
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
     // FluentTheme.xaml(142,17) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_252)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_253)?;
     // FluentTheme.xaml(147,12) Child
     // FluentTheme.xaml(147,12) DockPanel
     let dock_panel_0 = ::ferroui_controls::DockPanel::new();
@@ -39586,10 +38812,8 @@ fn populate_fluenttheme_xaml_deferred_1732(
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)); let probe = &&probe; match probe.typed_path_element(&builder, false, "SelectedFilter", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "SelectedFilter", ::core::option::Option::Some(rt::markup_handle(<::ferroui_dialogs::internal::ManagedFileChooserFilterViewModel as ::ferroui_base::metadata::MarkupTyped>::MARKUP)), false, false, ::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_get_SelectedFilter, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserViewModel::__markup_set_SelectedFilter)) } };
         builder.build()
     };
-    let compiled_binding_extension_10 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_1(path_12.clone());
-    context.set_target_property(rt::property_value(::ferroui_controls::primitives::SelectingItemsControl::selected_item_property()));
-    let provided_17 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_10, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    let compiled_binding_extension_10 = ::ferroui_base::data::CompiledBinding::__markup_new_1(path_12.clone());
+    let provided_17 = rt::provided_binding(&context, &compiled_binding_extension_10);
     let value_3: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_17);
     if value_3.is_some() {
         rt::bind(combo_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::SelectingItemsControl::selected_item_property(), value_3.clone(), 187, 23)?;
@@ -39638,14 +38862,7 @@ fn populate_fluenttheme_xaml_deferred_1732(
     };
     rt::bind_compiled_binding(&context, check_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::ToggleButton::is_checked_property(), path_15.clone(), 190, 27)?;
     // FluentTheme.xaml(190,65) Content (setter chosen at run time)
-    let dynamic_resource_extension_3 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserShowHiddenFilesText"));
-    let provided_22 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_3, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_4: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_22);
-    if value_4.is_some() {
-        rt::bind(check_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_4.clone(), 190, 65)?;
-    } else {
-        check_box_0.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_4.clone(), "ContentControl.Content", 1, 190, 65)?);
-    }
+    rt::bind_dynamic_resource(&context, check_box_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringManagedFileChooserShowHiddenFilesText", 190, 65)?;
     // FluentTheme.xaml(190,18) Dock
     check_box_0.set_template_value(::ferroui_controls::DockPanel::dock_property(), ::ferroui_controls::Dock::Left);
     rt::pop_parent_end_init(&context, &check_box_0, 190, 18)?;
@@ -39679,14 +38896,7 @@ fn populate_fluenttheme_xaml_deferred_1732(
     // FluentTheme.xaml(192,20) MinWidth
     button_2.set_template_value(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64);
     // FluentTheme.xaml(192,64) Content (setter chosen at run time)
-    let dynamic_resource_extension_4 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserOkText"));
-    let provided_24 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_4, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_5: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_24);
-    if value_5.is_some() {
-        rt::bind(button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_5.clone(), 192, 64)?;
-    } else {
-        button_2.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_5.clone(), "ContentControl.Content", 1, 192, 64)?);
-    }
+    rt::bind_dynamic_resource(&context, button_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringManagedFileChooserOkText", 192, 64)?;
     rt::pop_parent_end_init(&context, &button_2, 192, 20)?;
     // FluentTheme.xaml(193,20) Children
     let children_collection_16 = ::ferroui_controls::Panel::__markup_get_Children(uniform_grid_0.upcast_ref::<::ferroui_controls::Panel>());
@@ -39705,14 +38915,7 @@ fn populate_fluenttheme_xaml_deferred_1732(
     // FluentTheme.xaml(193,20) MinWidth
     button_3.set_template_value(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64);
     // FluentTheme.xaml(193,68) Content (setter chosen at run time)
-    let dynamic_resource_extension_5 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserCancelText"));
-    let provided_26 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_5, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_6: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_26);
-    if value_6.is_some() {
-        rt::bind(button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_6.clone(), 193, 68)?;
-    } else {
-        button_3.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_6.clone(), "ContentControl.Content", 1, 193, 68)?);
-    }
+    rt::bind_dynamic_resource(&context, button_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringManagedFileChooserCancelText", 193, 68)?;
     rt::pop_parent_end_init(&context, &button_3, 193, 20)?;
     rt::pop_parent_end_init(&context, &uniform_grid_0, 191, 18)?;
     rt::pop_parent_end_init(&context, &dock_panel_4, 182, 16)?;
@@ -40253,20 +39456,18 @@ fn populate_fluenttheme_xaml_deferred_1735(
     // FluentTheme.xaml(261,24) HorizontalAlignment
     text_block_3.set_template_value(::ferroui_base::layout::Layoutable::horizontal_alignment_property(), ::ferroui_base::layout::HorizontalAlignment::Right);
     // FluentTheme.xaml(263,28) Text
-    let compiled_binding_extension_4 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_4 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(263,36) Path
     let path_4 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
         let builder = { #[allow(unused_imports)] use ::ferroui_base::metadata::typed_path::{TypedPathFallback as _, TypedPathNotifying as _, TypedPathShared as _}; let (probe, get, set) = rt::typed_path_parts(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)); let probe = &&probe; match probe.typed_path_element(&builder, false, "Size", get, set) { ::core::option::Option::Some(builder) => builder, ::core::option::Option::None => rt::typed_path_property(&builder, "Size", ::core::option::Option::Some(::ferroui_base::data::core::ValueType::of::<i64>()), false, false, ::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_get_Size, ::core::option::Option::Some(::ferroui_dialogs::internal::ManagedFileChooserItemViewModel::__markup_set_Size)) } };
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 263, 36)?, rt::cast(path_4.clone(), 263, 36)?);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_4, ::core::option::Option::Some(path_4.clone()));
     // FluentTheme.xaml(265,32) Converter
     let file_size_string_converter_0 = ::ferroui_dialogs::internal::FileSizeStringConverter::__markup_new_0();
-    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_4), 265, 32)?, ::core::option::Option::Some(::core::clone::Clone::clone(&file_size_string_converter_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IValueConverter>));
-    context.set_target_property(rt::property_value(::ferroui_controls::TextBlock::text_property()));
-    let provided_5 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_4, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Converter(&compiled_binding_extension_4, ::core::option::Option::Some(::core::clone::Clone::clone(&file_size_string_converter_0) as ::std::rc::Rc<dyn ::ferroui_base::data::converters::IValueConverter>));
+    let provided_5 = rt::provided_binding(&context, &compiled_binding_extension_4);
     rt::bind(text_block_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), provided_5, 263, 28)?;
     rt::pop_parent_end_init(&context, &text_block_3, 261, 24)?;
     rt::pop_parent_end_init(&context, &grid_0, 241, 22)?;
@@ -40289,7 +39490,7 @@ fn populate_fluenttheme_xaml_deferred_1736(
     // FluentTheme.xaml(287,33) BoxShadow
     rt::bind_dynamic_resource(&context, border_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::Border::box_shadow_property(), "ManagedFileChooserQuickLinksBoxShadow", 287, 33)?;
     // FluentTheme.xaml(287,101) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_253)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_254)?;
     // FluentTheme.xaml(288,14) Child
     // FluentTheme.xaml(288,14) ScrollViewer
     let scroll_viewer_0 = ::ferroui_controls::ScrollViewer::new();
@@ -40298,7 +39499,7 @@ fn populate_fluenttheme_xaml_deferred_1736(
     // FluentTheme.xaml(288,27) Name
     rt::name_element(name_scope.as_ref(), &scroll_viewer_0, &scroll_viewer_0, "PART_ScrollViewer", 288, 27)?;
     // FluentTheme.xaml(288,52) HorizontalScrollBarVisibility
-    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_254)?;
+    rt::bind_template_bindings(scroll_viewer_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_255)?;
     // FluentTheme.xaml(289,16) Content
     // FluentTheme.xaml(289,16) ItemsPresenter
     let items_presenter_0 = ::ferroui_controls::presenters::ItemsPresenter::new();
@@ -40307,7 +39508,7 @@ fn populate_fluenttheme_xaml_deferred_1736(
     // FluentTheme.xaml(289,31) Name
     rt::name_element(name_scope.as_ref(), &items_presenter_0, &items_presenter_0, "PART_ItemsPresenter", 289, 31)?;
     // FluentTheme.xaml(290,31) ItemsPanel
-    rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_255)?;
+    rt::bind_template_bindings(items_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_256)?;
     rt::end_init(&items_presenter_0, 289, 16)?;
     rt::end_init(&scroll_viewer_0, 288, 14)?;
     rt::pop_parent_end_init(&context, &border_0, 287, 12)?;
@@ -40374,7 +39575,7 @@ fn populate_fluenttheme_xaml_deferred_1737(
     // FluentTheme.xaml(305,20) BorderThickness
     content_presenter_0.set_template_value(::ferroui_controls::presenters::ContentPresenter::border_thickness_property(), ::ferroui_base::Thickness::__markup_new_3(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64));
     // FluentTheme.xaml(309,31) ContentTemplate
-    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_256)?;
+    rt::bind_template_bindings(content_presenter_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_257)?;
     rt::end_init(&content_presenter_0, 305, 20)?;
     rt::pop_parent_end_init(&context, &panel_0, 303, 18)?;
     rt::pop_parent_end_init(&context, &border_0, 302, 16)?;
@@ -40401,7 +39602,7 @@ fn populate_fluenttheme_xaml_deferred_1739(
     border_0.begin_init();
     rt::push_parent(&context, &border_0);
     // FluentTheme.xaml(354,17) Background
-    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_257)?;
+    rt::bind_template_bindings(border_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_BINDINGS_258)?;
     // FluentTheme.xaml(359,12) Child
     // FluentTheme.xaml(359,12) StackPanel
     let stack_panel_0 = ::ferroui_controls::StackPanel::new();
@@ -40434,7 +39635,7 @@ fn populate_fluenttheme_xaml_deferred_1739(
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_0, ::core::clone::Clone::clone(&provided_5) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     // FluentTheme.xaml(367,20) Bindings
     let bindings_collection_1 = ::ferroui_base::data::MultiBinding::__markup_get_Bindings(&multi_binding_0);
-    let compiled_binding_extension_0 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_new_0();
+    let compiled_binding_extension_0 = ::ferroui_base::data::CompiledBinding::__markup_new_0();
     // FluentTheme.xaml(367,28) Path
     let path_0 = {
         let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
@@ -40442,10 +39643,8 @@ fn populate_fluenttheme_xaml_deferred_1739(
         let builder = builder.ferro_property(rt::property(::ferroui_dialogs::ManagedFileChooserOverwritePrompt::file_name_property()));
         builder.build()
     };
-    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&rt::cast(::core::clone::Clone::clone(&compiled_binding_extension_0), 367, 28)?, rt::cast(path_0.clone(), 367, 28)?);
-    context.set_target_property(rt::multi_binding_bindings_property());
-    let provided_6 = ::ferroui_markup_xaml::markup_extensions::CompiledBindingExtension::__markup_ProvideValue_0(&compiled_binding_extension_0, ::core::option::Option::Some(rt::service_provider(&context)));
-    context.set_target_property(::core::option::Option::None);
+    ::ferroui_base::data::CompiledBinding::__markup_set_Path(&compiled_binding_extension_0, ::core::option::Option::Some(path_0.clone()));
+    let provided_6 = rt::provided_binding(&context, &compiled_binding_extension_0);
     <::ferroui_base::collections::FerroList<::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>>>::__markup_Add_0(&bindings_collection_1, ::core::clone::Clone::clone(&provided_6) as ::std::rc::Rc<dyn ::ferroui_base::data::BindingBase>);
     context.pop_parent();
     rt::bind(text_block_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::TextBlock::text_property(), multi_binding_0, 362, 18)?;
@@ -40474,14 +39673,7 @@ fn populate_fluenttheme_xaml_deferred_1739(
     let classes_collection_0 = ::ferroui_base::StyledElement::__markup_get_Classes(button_0.upcast_ref::<::ferroui_base::StyledElement>());
     ::ferroui_base::controls::Classes::__markup_Add_0(&classes_collection_0, ::std::string::String::from("accent"));
     // FluentTheme.xaml(374,40) Content (setter chosen at run time)
-    let dynamic_resource_extension_1 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserOverwritePromptConfirmText"));
-    let provided_7 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_1, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_7);
-    if value_0.is_some() {
-        rt::bind(button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_0.clone(), 374, 40)?;
-    } else {
-        button_0.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_0.clone(), "ContentControl.Content", 1, 374, 40)?);
-    }
+    rt::bind_dynamic_resource(&context, button_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringManagedFileChooserOverwritePromptConfirmText", 374, 40)?;
     // FluentTheme.xaml(374,16) MinWidth
     button_0.set_template_value(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64);
     // FluentTheme.xaml(374,16) HorizontalContentAlignment
@@ -40505,14 +39697,7 @@ fn populate_fluenttheme_xaml_deferred_1739(
     ::ferroui_controls::Controls::__markup_Add_0(&children_collection_3, ::core::clone::Clone::clone(&button_1).upcast::<::ferroui_controls::Control>());
     rt::push_parent(&context, &button_1);
     // FluentTheme.xaml(379,23) Content (setter chosen at run time)
-    let dynamic_resource_extension_2 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringManagedFileChooserOverwritePromptCancelText"));
-    let provided_9 = rt::provide_value(&context, rt::property_value(::ferroui_controls::ContentControl::content_property()), &dynamic_resource_extension_2, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_1: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_9);
-    if value_1.is_some() {
-        rt::bind(button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), value_1.clone(), 379, 23)?;
-    } else {
-        button_1.set_template_value(::ferroui_controls::ContentControl::content_property(), rt::exact(value_1.clone(), "ContentControl.Content", 1, 379, 23)?);
-    }
+    rt::bind_dynamic_resource(&context, button_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::ContentControl::content_property(), "StringManagedFileChooserOverwritePromptCancelText", 379, 23)?;
     // FluentTheme.xaml(379,16) MinWidth
     button_1.set_template_value(::ferroui_base::layout::Layoutable::min_width_property(), 80.0_f64);
     // FluentTheme.xaml(379,16) IsCancel
@@ -40544,42 +39729,7 @@ fn populate_fluenttheme_xaml_deferred_1740(
     context.push_parent(rt::to_value(menu_flyout_0.clone()));
     // FluentTheme.xaml(8,4) Placement
     menu_flyout_0.set_value(::ferroui_controls::primitives::PopupFlyoutBase::placement_property(), ::ferroui_controls::PlacementMode::Bottom);
-    // FluentTheme.xaml(9,6) Items
-    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
-    // FluentTheme.xaml(9,6) MenuItem
-    let menu_item_0 = ::ferroui_controls::MenuItem::new();
-    menu_item_0.begin_init();
-    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
-    rt::push_parent(&context, &menu_item_0);
-    // FluentTheme.xaml(9,15) Header (setter chosen at run time)
-    let dynamic_resource_extension_0 = ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_new_1(rt::string_object("StringTextFlyoutCopyText"));
-    let provided_0 = rt::provide_value(&context, rt::property_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property()), &dynamic_resource_extension_0, ::ferroui_markup_xaml::markup_extensions::DynamicResourceExtension::__markup_ProvideValue_0);
-    let value_0: ::ferroui_base::metadata::MarkupValue = rt::to_value(provided_0);
-    if value_0.is_some() {
-        rt::bind(menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), value_0.clone(), 9, 15)?;
-    } else {
-        menu_item_0.set_value(::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), rt::exact(value_0.clone(), "FerroUI.Controls.Primitives.HeaderedSelectingItemsControl.set_Header", 0, 9, 15)?);
-    }
-    // FluentTheme.xaml(9,67) Command
-    let path_0 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::SelectableTextBlock::__markup_Copy_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 9, 67)?;
-    // FluentTheme.xaml(10,15) IsEnabled
-    let path_1 = {
-        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
-        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), 0);
-        let builder = builder.ferro_property(rt::property(::ferroui_controls::SelectableTextBlock::can_copy_property()));
-        builder.build()
-    };
-    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 10, 15)?;
-    // FluentTheme.xaml(10,74) InputGesture
-    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
-    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
-    rt::pop_parent_end_init(&context, &menu_item_0, 9, 6)?;
+    rt::content_on_demand(&context, menu_flyout_0.upcast_ref::<::ferroui_controls::MenuFlyout>(), &[], populate_fluenttheme_xaml_content_4, 8, 4)?;
     context.pop_parent();
     ::core::result::Result::Ok(rt::to_value(menu_flyout_0.clone()))
 }
@@ -40606,7 +39756,7 @@ fn populate_fluenttheme_xaml_deferred_1742(
     let geometry_drawing_0 = ::ferroui_base::media::GeometryDrawing::new();
     context.push_parent(rt::to_value(geometry_drawing_0.clone()));
     // FluentTheme.xaml(20,24) Geometry
-    rt::bind_dynamic_resources(&context, geometry_drawing_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_258)?;
+    rt::bind_dynamic_resources(&context, geometry_drawing_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_259)?;
     // FluentTheme.xaml(24,12) Pen
     // FluentTheme.xaml(24,12) Pen
     let pen_0 = ::ferroui_base::media::Pen::new();
@@ -40638,7 +39788,7 @@ fn populate_fluenttheme_xaml_deferred_1743(
     let geometry_drawing_0 = ::ferroui_base::media::GeometryDrawing::new();
     context.push_parent(rt::to_value(geometry_drawing_0.clone()));
     // FluentTheme.xaml(32,24) Geometry
-    rt::bind_dynamic_resources(&context, geometry_drawing_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_259)?;
+    rt::bind_dynamic_resources(&context, geometry_drawing_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_260)?;
     // FluentTheme.xaml(36,12) Pen
     // FluentTheme.xaml(36,12) Pen
     let pen_0 = ::ferroui_base::media::Pen::new();
@@ -40780,7 +39930,7 @@ fn populate_fluenttheme_xaml_deferred_1747(
     // FluentTheme.xaml(87,22) Name
     rt::name_element(name_scope.as_ref(), &image_0, &image_0, "PART_HandlePathIcon", 87, 22)?;
     // FluentTheme.xaml(88,22) Height
-    rt::bind_dynamic_resources(&context, image_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_260)?;
+    rt::bind_dynamic_resources(&context, image_0.upcast_ref::<::ferroui_base::FerroObject>(), POPULATE_FLUENTTHEME_XAML_RESOURCES_261)?;
     rt::pop_parent_end_init(&context, &image_0, 85, 16)?;
     rt::pop_parent_end_init(&context, &border_0, 84, 14)?;
     // FluentTheme.xaml(91,14) Children
@@ -40874,6 +40024,593 @@ fn populate_fluenttheme_xaml_deferred_1755(
     // FluentTheme.xaml(92,4) Filter
     ::ferroui_controls::converters::CornerRadiusFilterConverter::__markup_set_Filter(&corner_radius_filter_converter_0, ::ferroui_controls::converters::Corners::__markup_flags(5_i64));
     ::core::result::Result::Ok(rt::to_value(corner_radius_filter_converter_0))
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(21,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_0(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(22,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(22,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(22,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollHere", 22, 15)?;
+    // FluentTheme.xaml(22,68) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollHere", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollHere_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 22, 68)?;
+    // FluentTheme.xaml(22,118) AutomationId
+    menu_item_0.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollHere")));
+    rt::pop_parent_end_init(&context, &menu_item_0, 22, 6)?;
+    // FluentTheme.xaml(23,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(23,6) Separator
+    let separator_0 = ::ferroui_controls::Separator::new();
+    separator_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&separator_0)));
+    rt::end_init(&separator_0, 23, 6)?;
+    // FluentTheme.xaml(24,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(24,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // FluentTheme.xaml(24,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarTop", 24, 15)?;
+    // FluentTheme.xaml(24,61) Command
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToHome", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToHome_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_1.clone(), 24, 61)?;
+    // FluentTheme.xaml(24,113) AutomationId
+    menu_item_1.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("Top")));
+    rt::pop_parent_end_init(&context, &menu_item_1, 24, 6)?;
+    // FluentTheme.xaml(25,6) Items
+    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(25,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // FluentTheme.xaml(25,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarBottom", 25, 15)?;
+    // FluentTheme.xaml(25,64) Command
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToEnd", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToEnd_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 25, 64)?;
+    // FluentTheme.xaml(25,115) AutomationId
+    menu_item_2.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("Bottom")));
+    rt::pop_parent_end_init(&context, &menu_item_2, 25, 6)?;
+    // FluentTheme.xaml(26,6) Items
+    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(26,6) Separator
+    let separator_1 = ::ferroui_controls::Separator::new();
+    separator_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&separator_1)));
+    rt::end_init(&separator_1, 26, 6)?;
+    // FluentTheme.xaml(27,6) Items
+    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(27,6) MenuItem
+    let menu_item_3 = ::ferroui_controls::MenuItem::new();
+    menu_item_3.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
+    rt::push_parent(&context, &menu_item_3);
+    // FluentTheme.xaml(27,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarPageUp", 27, 15)?;
+    // FluentTheme.xaml(27,64) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageUp", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageUp_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 27, 64)?;
+    // FluentTheme.xaml(27,110) AutomationId
+    menu_item_3.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageUp")));
+    rt::pop_parent_end_init(&context, &menu_item_3, 27, 6)?;
+    // FluentTheme.xaml(28,6) Items
+    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(28,6) MenuItem
+    let menu_item_4 = ::ferroui_controls::MenuItem::new();
+    menu_item_4.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
+    rt::push_parent(&context, &menu_item_4);
+    // FluentTheme.xaml(28,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarPageDown", 28, 15)?;
+    // FluentTheme.xaml(28,66) Command
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageDown", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageDown_4(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 28, 66)?;
+    // FluentTheme.xaml(28,114) AutomationId
+    menu_item_4.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageDown")));
+    rt::pop_parent_end_init(&context, &menu_item_4, 28, 6)?;
+    // FluentTheme.xaml(29,6) Items
+    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(29,6) Separator
+    let separator_2 = ::ferroui_controls::Separator::new();
+    separator_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&separator_2)));
+    rt::end_init(&separator_2, 29, 6)?;
+    // FluentTheme.xaml(30,6) Items
+    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(30,6) MenuItem
+    let menu_item_5 = ::ferroui_controls::MenuItem::new();
+    menu_item_5.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
+    rt::push_parent(&context, &menu_item_5);
+    // FluentTheme.xaml(30,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollUp", 30, 15)?;
+    // FluentTheme.xaml(30,66) Command
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineUp", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineUp_7(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_5.clone(), 30, 66)?;
+    // FluentTheme.xaml(30,112) AutomationId
+    menu_item_5.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollUp")));
+    rt::pop_parent_end_init(&context, &menu_item_5, 30, 6)?;
+    // FluentTheme.xaml(31,6) Items
+    let items_collection_9 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(31,6) MenuItem
+    let menu_item_6 = ::ferroui_controls::MenuItem::new();
+    menu_item_6.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
+    rt::push_parent(&context, &menu_item_6);
+    // FluentTheme.xaml(31,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollDown", 31, 15)?;
+    // FluentTheme.xaml(31,68) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineDown", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineDown_8(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 31, 68)?;
+    // FluentTheme.xaml(31,116) AutomationId
+    menu_item_6.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollDown")));
+    rt::pop_parent_end_init(&context, &menu_item_6, 31, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(34,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_1(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(35,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(35,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(35,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollHere", 35, 15)?;
+    // FluentTheme.xaml(35,68) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollHere", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollHere_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 35, 68)?;
+    // FluentTheme.xaml(35,118) AutomationId
+    menu_item_0.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollHere")));
+    rt::pop_parent_end_init(&context, &menu_item_0, 35, 6)?;
+    // FluentTheme.xaml(36,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(36,6) Separator
+    let separator_0 = ::ferroui_controls::Separator::new();
+    separator_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&separator_0)));
+    rt::end_init(&separator_0, 36, 6)?;
+    // FluentTheme.xaml(37,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(37,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // FluentTheme.xaml(37,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarLeftEdge", 37, 15)?;
+    // FluentTheme.xaml(37,66) Command
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToHome", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToHome_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_1.clone(), 37, 66)?;
+    // FluentTheme.xaml(37,118) AutomationId
+    menu_item_1.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("LeftEdge")));
+    rt::pop_parent_end_init(&context, &menu_item_1, 37, 6)?;
+    // FluentTheme.xaml(38,6) Items
+    let items_collection_3 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(38,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_3, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // FluentTheme.xaml(38,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarRightEdge", 38, 15)?;
+    // FluentTheme.xaml(38,67) Command
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "ScrollToEnd", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_ScrollToEnd_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 38, 67)?;
+    // FluentTheme.xaml(38,118) AutomationId
+    menu_item_2.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("RightEdge")));
+    rt::pop_parent_end_init(&context, &menu_item_2, 38, 6)?;
+    // FluentTheme.xaml(39,6) Items
+    let items_collection_4 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(39,6) Separator
+    let separator_1 = ::ferroui_controls::Separator::new();
+    separator_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_4, rt::to_object(::core::clone::Clone::clone(&separator_1)));
+    rt::end_init(&separator_1, 39, 6)?;
+    // FluentTheme.xaml(40,6) Items
+    let items_collection_5 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(40,6) MenuItem
+    let menu_item_3 = ::ferroui_controls::MenuItem::new();
+    menu_item_3.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_5, rt::to_object(::core::clone::Clone::clone(&menu_item_3)));
+    rt::push_parent(&context, &menu_item_3);
+    // FluentTheme.xaml(40,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarPageLeft", 40, 15)?;
+    // FluentTheme.xaml(40,66) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageLeft", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageLeft_5(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_3.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 40, 66)?;
+    // FluentTheme.xaml(40,114) AutomationId
+    menu_item_3.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageLeft")));
+    rt::pop_parent_end_init(&context, &menu_item_3, 40, 6)?;
+    // FluentTheme.xaml(41,6) Items
+    let items_collection_6 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(41,6) MenuItem
+    let menu_item_4 = ::ferroui_controls::MenuItem::new();
+    menu_item_4.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_6, rt::to_object(::core::clone::Clone::clone(&menu_item_4)));
+    rt::push_parent(&context, &menu_item_4);
+    // FluentTheme.xaml(41,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarPageRight", 41, 15)?;
+    // FluentTheme.xaml(41,67) Command
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "PageRight", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_PageRight_6(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_4.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 41, 67)?;
+    // FluentTheme.xaml(41,116) AutomationId
+    menu_item_4.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("PageRight")));
+    rt::pop_parent_end_init(&context, &menu_item_4, 41, 6)?;
+    // FluentTheme.xaml(42,6) Items
+    let items_collection_7 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(42,6) Separator
+    let separator_2 = ::ferroui_controls::Separator::new();
+    separator_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_7, rt::to_object(::core::clone::Clone::clone(&separator_2)));
+    rt::end_init(&separator_2, 42, 6)?;
+    // FluentTheme.xaml(43,6) Items
+    let items_collection_8 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(43,6) MenuItem
+    let menu_item_5 = ::ferroui_controls::MenuItem::new();
+    menu_item_5.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_8, rt::to_object(::core::clone::Clone::clone(&menu_item_5)));
+    rt::push_parent(&context, &menu_item_5);
+    // FluentTheme.xaml(43,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollLeft", 43, 15)?;
+    // FluentTheme.xaml(43,68) Command
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineLeft", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineLeft_9(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_5.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_5.clone(), 43, 68)?;
+    // FluentTheme.xaml(43,116) AutomationId
+    menu_item_5.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollLeft")));
+    rt::pop_parent_end_init(&context, &menu_item_5, 43, 6)?;
+    // FluentTheme.xaml(44,6) Items
+    let items_collection_9 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(44,6) MenuItem
+    let menu_item_6 = ::ferroui_controls::MenuItem::new();
+    menu_item_6.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_9, rt::to_object(::core::clone::Clone::clone(&menu_item_6)));
+    rt::push_parent(&context, &menu_item_6);
+    // FluentTheme.xaml(44,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringScrollBarScrollRight", 44, 15)?;
+    // FluentTheme.xaml(44,69) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::primitives::ScrollBar as ::ferroui_base::StaticType>::TYPE), "LineRight", false, false, |this, _arguments| { ::ferroui_controls::primitives::ScrollBar::__markup_LineRight_10(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_6.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 44, 69)?;
+    // FluentTheme.xaml(44,118) AutomationId
+    menu_item_6.set_value(::ferroui_controls::automation::AutomationProperties::automation_id_property(), ::core::option::Option::Some(::std::string::String::from("ScrollRight")));
+    rt::pop_parent_end_init(&context, &menu_item_6, 44, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(24,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_2(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(25,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(25,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(25,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCutText", 25, 15)?;
+    // FluentTheme.xaml(25,66) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 25, 66)?;
+    // FluentTheme.xaml(25,107) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 25, 107)?;
+    // FluentTheme.xaml(25,153) InputGesture
+    let value_0 = ::ferroui_controls::TextBox::__markup_static_get_CutGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_0));
+    rt::pop_parent_end_init(&context, &menu_item_0, 25, 6)?;
+    // FluentTheme.xaml(26,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(26,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // FluentTheme.xaml(26,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCopyText", 26, 15)?;
+    // FluentTheme.xaml(26,67) Command
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_2.clone(), 26, 67)?;
+    // FluentTheme.xaml(26,109) IsEnabled
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_3.clone(), 26, 109)?;
+    // FluentTheme.xaml(26,156) InputGesture
+    let value_1 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
+    menu_item_1.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_1));
+    rt::pop_parent_end_init(&context, &menu_item_1, 26, 6)?;
+    // FluentTheme.xaml(27,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(27,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // FluentTheme.xaml(27,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutPasteText", 27, 15)?;
+    // FluentTheme.xaml(27,68) Command
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_4.clone(), 27, 68)?;
+    // FluentTheme.xaml(27,111) IsEnabled
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_5.clone(), 27, 111)?;
+    // FluentTheme.xaml(27,159) InputGesture
+    let value_2 = ::ferroui_controls::TextBox::__markup_static_get_PasteGesture();
+    menu_item_2.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_2));
+    rt::pop_parent_end_init(&context, &menu_item_2, 27, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(29,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_3(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(30,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(30,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(30,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCutText", 30, 15)?;
+    // FluentTheme.xaml(30,66) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Cut", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Cut_1(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 30, 66)?;
+    // FluentTheme.xaml(30,107) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 30, 107)?;
+    // FluentTheme.xaml(30,153) IsVisible
+    let path_2 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_cut_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_2.clone(), 30, 153)?;
+    rt::pop_parent_end_init(&context, &menu_item_0, 30, 6)?;
+    // FluentTheme.xaml(31,6) Items
+    let items_collection_1 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(31,6) MenuItem
+    let menu_item_1 = ::ferroui_controls::MenuItem::new();
+    menu_item_1.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_1, rt::to_object(::core::clone::Clone::clone(&menu_item_1)));
+    rt::push_parent(&context, &menu_item_1);
+    // FluentTheme.xaml(31,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCopyText", 31, 15)?;
+    // FluentTheme.xaml(31,67) Command
+    let path_3 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Copy_2(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_3.clone(), 31, 67)?;
+    // FluentTheme.xaml(31,109) IsEnabled
+    let path_4 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_4.clone(), 31, 109)?;
+    // FluentTheme.xaml(31,156) IsVisible
+    let path_5 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_1.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::Visual::is_visible_property(), path_5.clone(), 31, 156)?;
+    rt::pop_parent_end_init(&context, &menu_item_1, 31, 6)?;
+    // FluentTheme.xaml(32,6) Items
+    let items_collection_2 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(32,6) MenuItem
+    let menu_item_2 = ::ferroui_controls::MenuItem::new();
+    menu_item_2.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_2, rt::to_object(::core::clone::Clone::clone(&menu_item_2)));
+    rt::push_parent(&context, &menu_item_2);
+    // FluentTheme.xaml(32,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutPasteText", 32, 15)?;
+    // FluentTheme.xaml(32,68) Command
+    let path_6 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), "Paste", false, false, |this, _arguments| { ::ferroui_controls::TextBox::__markup_Paste_3(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_6.clone(), 32, 68)?;
+    // FluentTheme.xaml(32,111) IsEnabled
+    let path_7 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::TextBox as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::TextBox::can_paste_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_2.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_7.clone(), 32, 111)?;
+    rt::pop_parent_end_init(&context, &menu_item_2, 32, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
+}
+
+/// Adds the content of the object at `FluentTheme.xaml(8,4)` when somebody first reads it.
+fn populate_fluenttheme_xaml_content_4(
+    service_provider: &::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>,
+    _resources: &rt::HeldResources,
+) -> ::core::result::Result<::ferroui_base::metadata::MarkupValue, ::ferroui_markup_xaml::XamlLoadError> {
+    let context = rt::deferred_context(service_provider, &rt::DocumentInfo { base_uri: POPULATE_FLUENTTHEME_XAML_DOCUMENT.base_uri, namespaces: POPULATE_FLUENTTHEME_XAML_XML_NAMESPACES_0 });
+    let menu_flyout_0 = rt::content_owner::<::ferroui_controls::MenuFlyout>(service_provider);
+    context.push_parent(rt::to_value(menu_flyout_0.clone()));
+    // FluentTheme.xaml(9,6) Items
+    let items_collection_0 = ::ferroui_controls::MenuFlyout::__markup_get_Items(&menu_flyout_0);
+    // FluentTheme.xaml(9,6) MenuItem
+    let menu_item_0 = ::ferroui_controls::MenuItem::new();
+    menu_item_0.begin_init();
+    ::ferroui_controls::ItemCollection::__markup_Add_0(&items_collection_0, rt::to_object(::core::clone::Clone::clone(&menu_item_0)));
+    rt::push_parent(&context, &menu_item_0);
+    // FluentTheme.xaml(9,15) Header (setter chosen at run time)
+    rt::bind_dynamic_resource(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::primitives::HeaderedSelectingItemsControl::header_property(), "StringTextFlyoutCopyText", 9, 15)?;
+    // FluentTheme.xaml(9,67) Command
+    let path_0 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = rt::path_command(&builder, rt::class_markup(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), "Copy", false, false, |this, _arguments| { ::ferroui_controls::SelectableTextBlock::__markup_Copy_0(this); ::core::result::Result::Ok(::core::option::Option::None) });
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_controls::MenuItem::command_property(), path_0.clone(), 9, 67)?;
+    // FluentTheme.xaml(10,15) IsEnabled
+    let path_1 = {
+        let builder = ::ferroui_base::data::CompiledBindingPathBuilder::new();
+        let builder = builder.ancestor(::core::option::Option::Some(<::ferroui_controls::SelectableTextBlock as ::ferroui_base::StaticType>::TYPE), 0);
+        let builder = builder.ferro_property(rt::property(::ferroui_controls::SelectableTextBlock::can_copy_property()));
+        builder.build()
+    };
+    rt::bind_compiled_binding(&context, menu_item_0.upcast_ref::<::ferroui_base::FerroObject>(), ::ferroui_base::input::InputElement::is_enabled_property(), path_1.clone(), 10, 15)?;
+    // FluentTheme.xaml(10,74) InputGesture
+    let value_0 = ::ferroui_controls::TextBox::__markup_static_get_CopyGesture();
+    menu_item_0.set_value(::ferroui_controls::MenuItem::input_gesture_property(), ::core::clone::Clone::clone(&value_0));
+    rt::pop_parent_end_init(&context, &menu_item_0, 9, 6)?;
+    ::core::result::Result::Ok(::core::option::Option::None)
 }
 
 /// The base URI and the XML namespaces of `Accents/BaseColorsPalette.xaml`.

@@ -17,7 +17,7 @@ namespace Avalonia.Controls
         /// <summary>The collection tells the items that go and come before it says that its source is another one.</summary>
         private void OnItemsSourceChanged(IEnumerable? source)
         {
-            _isSourceChanging = true;
+            (_isSourceChanging, _itemsLink) = (true, _items.Count > 0 ? _itemsLink : null);
             try { _items.SetItemsSource(source); }
             finally { _isSourceChanging = false; }
         }
@@ -25,22 +25,19 @@ namespace Avalonia.Controls
         private void OnItemTemplateChanged(bool isTemplate)
         {
             if (ItemTemplate != null && DisplayMemberBinding != null) throw new InvalidOperationException("Cannot set both DisplayMemberBinding and ItemTemplate.");
-            if (isTemplate) return;
+            if (isTemplate && DisplayMemberBinding is null) return;
             _displayMemberItemTemplate = null;
             var template = GetEffectiveItemTemplate();
             FerroCalls.MemberTemplate(NativeAddress, FerroElementBridge.TemplateId(template), KeepValue(template));
         }
 
         /// <summary>The list of the items is another one. That of the control itself is told with its first items.</summary>
-        private protected virtual void OnItemsViewSourceChanged()
-        {
-            if (_isSourceChanging) TellSource();
-        }
+        private protected virtual void OnItemsViewSourceChanged() { if (_isSourceChanging) TellSource(); }
 
         /// <summary>Gives FerroUI the items of another source.</summary>
         internal void TellSource()
         {
-            if (!_isSourceNew) return;
+            if (!_isSourceNew || _itemsLink != null) return;
             (_isSourceNew, _isSourceChanging, _told) = (false, false, _items.Count);
             FerroElementBridge.ItemsChanged(FerroHandle, null, _told, ItemsSource is null ? FerroItemList.OfControl : MayHaveElements(ItemsSource) ? FerroItemList.Another : FerroItemList.OfObjects);
         }
@@ -55,7 +52,7 @@ namespace Avalonia.Controls
         /// <summary>Who hears of a change of the items first may select one at once: FerroUI has to know of the items by then.</summary>
         private protected void TellItems()
         {
-            if (_isSourceChanging || _items.Count == _told) return;
+            if (_isSourceChanging || _itemsLink != null || _items.Count == _told) return;
             (_isSourceNew, _told) = (false, _items.Count);
             FerroElementBridge.ItemsChanged(FerroHandle, null, _told, FerroItemList.Ahead);
         }
@@ -71,8 +68,8 @@ namespace Avalonia.Controls
 
         private void OnItemsViewCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            if (!_items.IsReadOnly && e.Action != NotifyCollectionChangedAction.Move) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? _items : e.NewItems);
-            if (!_isSourceChanging)
+            if (!_items.IsReadOnly && _itemsLink is null && e.Action != NotifyCollectionChangedAction.Move) ParentItems(e.OldItems, e.Action == NotifyCollectionChangedAction.Reset ? _items : e.NewItems);
+            if (!_isSourceChanging && _itemsLink is null)
             {
                 (_isSourceNew, _told) = (false, _items.Count);
                 Tell(this, ref Change, e, _told);
@@ -141,10 +138,6 @@ namespace Avalonia.Controls
             if (item is IHeadered headered and not AvaloniaObject && container is Primitives.HeaderedContentControl known && !known.IsSet(Primitives.HeaderedContentControl.HeaderProperty))
                 known.SetCurrentValue(Primitives.HeaderedContentControl.HeaderProperty, headered.Header);
         }
-
-        internal void Step(Control container, FerroContainer what, int index = -1, int before = -1) => FerroCalls.ContainerStep(NativeAddress, container.NativeAddress, (int)what, index, before);
-
-        protected internal virtual void ClearContainerForItemOverride(Control container) => FerroCalls.ClearContainer(NativeAddress, container.NativeAddress);
 
         internal sealed override void ElementClearContainer(nint place, bool isReused)
         {
@@ -278,15 +271,9 @@ namespace Avalonia.Controls.Templates
 
 namespace Avalonia.Controls.Primitives
 {
-    public partial class DateTimePickerPanel
-    {
-        internal override bool IsOfTemplate => true;
-    }
+    public partial class DateTimePickerPanel { internal override bool IsOfTemplate => true; }
 
-    /// <summary>
-    /// The template is applied by FerroUI (<c>Layoutable::apply_template</c>): one of .NET is built here when it asks
-    /// for it, one of a theme of FerroUI is its own.
-    /// </summary>
+    /// <summary>The template is applied by FerroUI (<c>Layoutable::apply_template</c>): one of .NET is built here when it asks for it, one of a theme of FerroUI is its own.</summary>
     public partial class TemplatedControl
     {
         internal override object? TemplateOf(ulong handle, ulong place) => new Templates.FerroTemplate(handle, place);

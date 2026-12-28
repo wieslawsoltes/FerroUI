@@ -24,14 +24,17 @@
 //! Not from upstream, whose compiler has one back end.
 
 use std::cell::RefCell;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use ferroui_base::input::{InputElement, KeyModifiers, Pointer, PointerEventArgs, PointerPointProperties, PointerType, TappedEventArgs};
 use ferroui_base::interactivity::{RoutedEvent, RoutedEventArgs};
-use ferroui_base::{ObjectType, Point, Ref};
+use ferroui_base::metadata::MarkupValue;
+use ferroui_base::type_names::type_name;
+use ferroui_base::{AnyValue, BoxedValue, ObjectType, Point, Ref};
 use ferroui_build::type_system::{ModelEmitTypes, ModelTypeSystem};
 use ferroui_controls::primitives::{PopupFlyoutBase, TemplatedControl};
 use ferroui_controls::{Button, Control, ToolTip};
+use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 use ferroui_markup_xaml::RuntimeXamlLoaderConfiguration;
 use ferroui_markup_xaml_loader::rust_emitter::{
     generate_class_file_with, generate_file_with, ClassGroup, DiagnosticHandler, EmitterHost, TransformOptions, GROUP_NOT_TRANSFORMED,
@@ -354,4 +357,95 @@ fn event_of_a_template_calls_the_method_of_the_class() {
         part.raise_event(&RoutedEventArgs::with_event(InputElement::tapped_event()));
         assert!(host.was_tapped() && !host.was_clicked());
     }
+}
+
+/// A value that says, for each of its copies, how many held the box it was copied from.
+struct Watched {
+    own: Rc<RefCell<Weak<dyn AnyValue>>>,
+    holders: Rc<RefCell<Vec<usize>>>,
+}
+
+impl Clone for Watched {
+    fn clone(&self) -> Self {
+        self.holders.borrow_mut().push(self.own.borrow().strong_count());
+        Self { own: self.own.clone(), holders: self.holders.clone() }
+    }
+}
+
+impl PartialEq for Watched {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.holders, &other.holders)
+    }
+}
+
+/// A delegate copies an argument that is of the type its method declares from where it is: once, and without taking the box it came in.
+#[test]
+fn an_argument_of_the_declared_type_is_read_where_it_is() {
+    let holders: Rc<RefCell<Vec<usize>>> = Rc::default();
+    let nothing: Weak<dyn AnyValue> = Weak::<i32>::new();
+    let own = Rc::new(RefCell::new(nothing));
+    let value: BoxedValue = Rc::new(Watched { own: own.clone(), holders: holders.clone() });
+    *own.borrow_mut() = Rc::downgrade(&value);
+    let delegate = rt::static_method_delegate(1, |arguments| {
+        arguments.next::<Watched>()?;
+        Ok(None)
+    });
+    let arguments = [Some(value)];
+    delegate.invoke(&arguments);
+    delegate.invoke(&arguments);
+    assert_eq!(*holders.borrow(), [1, 1], "the holders of the box, for each copy");
+}
+
+/// What a method gets for an argument, as the text of the value or of the error.
+fn received<T: Clone + std::fmt::Debug + 'static>(argument: MarkupValue) -> String {
+    let result: Rc<RefCell<String>> = Rc::default();
+    let into = result.clone();
+    let delegate = rt::static_method_delegate(1, move |arguments| {
+        *into.borrow_mut() = match arguments.next::<T>() {
+            Ok(value) => format!("{value:?}"),
+            Err(error) => error.to_string(),
+        };
+        Ok(None)
+    });
+    delegate.invoke(&[argument]);
+    let text = result.borrow().clone();
+    text
+}
+
+/// An argument of another type is converted as before, and one that has no conversion is the error of its place.
+#[test]
+fn an_argument_of_another_type_is_converted_or_is_the_error_of_its_place() {
+    let boxed = |value: BoxedValue| -> MarkupValue { Some(value) };
+    assert_eq!(received::<f64>(boxed(Rc::new(2.5_f64))), "2.5");
+    assert_eq!(received::<Option<f64>>(boxed(Rc::new(2.5_f64))), "Some(2.5)");
+    assert_eq!(received::<Option<f64>>(None), "None");
+    let number = format!("Argument 1: a value of type '{}' is not assignable to '{}'.", type_name::<i32>(), type_name::<f64>());
+    assert_eq!(received::<f64>(boxed(Rc::new(2_i32))), number, "a number is no number of another type");
+    assert_eq!(received::<f64>(None), format!("Argument 1: a value of type 'null' is not assignable to '{}'.", type_name::<f64>()));
+    let text: BoxedValue = Rc::new(String::from("text"));
+    assert_eq!(
+        received::<f64>(Some(text.clone())),
+        format!("Argument 1: a value of type '{}' is not assignable to '{}'.", text.type_name(), type_name::<f64>())
+    );
+}
+
+/// An untyped parameter gets a control in the untyped form of the framework, and any other value in the box it came in.
+#[test]
+fn an_untyped_parameter_gets_the_untyped_form_of_a_control() {
+    let _app = xaml_test_base();
+    let got: Rc<RefCell<Vec<MarkupValue>>> = Rc::default();
+    let into = got.clone();
+    let delegate = rt::static_method_delegate(3, move |arguments| {
+        let (first, second, third) = (arguments.next::<MarkupValue>()?, arguments.next::<BoxedValue>()?, arguments.next::<MarkupValue>()?);
+        *into.borrow_mut() = vec![first, Some(second), third];
+        Ok(None)
+    });
+    let button = Button::new();
+    let (number, control): (BoxedValue, BoxedValue) = (Rc::new(7_i32), Rc::new(button.clone()));
+    delegate.invoke(&[Some(number.clone()), Some(control), None]);
+    let got = got.borrow();
+    assert!(Rc::ptr_eq(got[0].as_ref().expect("the number"), &number), "another box");
+    let control = got[1].as_ref().expect("the control").downcast_ref::<Ref<Control>>().expect("a control in the form of the framework").clone();
+    assert!(control.ptr_eq(&button.upcast::<Control>()));
+    assert!(got[2].is_none());
 }

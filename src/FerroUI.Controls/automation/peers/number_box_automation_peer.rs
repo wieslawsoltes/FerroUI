@@ -43,9 +43,9 @@ impl FerroObjectImpl for NumberBoxAutomationPeer {
     }
 }
 
-impl ControlAutomationPeerImpl for NumberBoxAutomationPeer {}
+ferroui_base::ferro_impl_classes!(NumberBoxAutomationPeer: ControlAutomationPeerImpl);
 
-impl AutomationPeerImpl for NumberBoxAutomationPeer {
+ferroui_base::ferro_overrides! { impl AutomationPeerImpl for NumberBoxAutomationPeer {
     fn get_automation_control_type_core(_this: &Self) -> AutomationControlType {
         AutomationControlType::Spinner
     }
@@ -60,7 +60,7 @@ impl AutomationPeerImpl for NumberBoxAutomationPeer {
             .filter(|name| !name.is_empty())
             .or_else(|| this.owner().header().and_then(|header| ValueTypes::try_to_string(&*header)))
     }
-}
+} }
 
 impl IRangeValueProvider for ProviderAdapter<NumberBoxAutomationPeer> {
     fn peer(&self) -> Ref<AutomationPeer> {

@@ -20,6 +20,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Logging;
 using Avalonia.Markup.Xaml;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
@@ -43,9 +44,13 @@ internal static partial class Program
 
     private static int Main()
     {
+        if (Environment.GetEnvironmentVariable("FIRST") is { } first) return FirstUse(first);
+        // The first of all: the tests themselves use a part of it.
+        long compiled = CompiledBeforeAProgram();
         Console.WriteLine($"FerroUI.DotNet Integration & Runtime Test Suite (.NET {Environment.Version})");
         Console.WriteLine("========================================================================");
 
+        Run("00. What .NET Compiles before a Program Begins", () => Assert(compiled <= 4, $"{compiled} methods are compiled before a program begins, two of them its own"));
         Run("01. Native C ABI & Capabilities", TestNativeCapabilities);
         Run("02. Shared-Memory Signal Table (Zero-P/Invoke Writes)", TestSharedSignals);
         Run("03. Shared-Memory Command Ring Batching", TestSharedRing);
@@ -179,6 +184,62 @@ internal static partial class Program
         Run("137. A Timer of an Application Runs a Render Loop", TestLoopsOfTimers);
         Run("138. The Platform of a Window Makes Its Popups", TestPopupsOfAPlatform);
         Run("139. Who Listens to a Property Is Told After FerroUI Did What It Does", TestHeardAfterFerro);
+        Run("140. The Focus, the Selection and a Press That Is Held", TestFocusAndSelection);
+        Run("141. A Run of Glyphs That Is Only Described", TestDescribedGlyphs);
+        Run("142. What Paints With a Brush Shows What It Becomes", TestBrushesAreSeen);
+        Run("143. The Selection of a Tree Whose Items Go", TestSelectionOfATree);
+        Run("144. A Command That Is Not There, a Converter of Dates and a Text That Is None", TestWhatIsNotThere);
+        Run("145. The Errors of a Control Are Shown Below It", TestErrorsShown);
+        Run("146. The Content of a Tab Has the Data Context of the Tab", TestDataOfTabs);
+        Run("151. The First Use of FerroUI, from Several Threads and by an Application", TestFirstUse);
+        Run("148. What the Properties of a New Object of Each Class Are", static () => TestInProcesses("fresh"));
+        Run("149. What a Finalizer Brings Back Keeps Its Handle", TestWhatAFinalizerBringsBack);
+        Run("150. Nobody Follows a Source Whose Values Are Hidden", TestHiddenSourcesRest);
+        Run("151. Who Hears a Weak Event", TestWhoHearsAWeakEvent);
+        Run("152. What Was Made Ahead on a Way Down Follows the Tree", TestMadeAheadFollowsTheTree);
+        Run("153. Values at a Priority Come and Go in Any Order", TestValuesAtAPriorityComeAndGo);
+        Run("154. The Items a Theme Gives Are Those of FerroUI", TestItemsOfATheme);
+        Run("157. None Hides What a Theme Gives", static () => Assert(GivenNone.Say() == GivenNone.Expected, $"The buttons say {GivenNone.Say()}"));
+        Run("158. A Handler Gives Another Value While Those Below Are Told", static () => Assert(GivenWhileTold.Say() == GivenWhileTold.Expected, $"They hear {GivenWhileTold.Say()}"));
+        Run("159. What the Elements of Many Trees Hear", static () => { var differs = GivenAtRandom.Differs(); Assert(differs is null, $"In the tree {differs}"); });
+        Run("160. A Style Ends a Current Value", static () => Assert(GivenThenStyled.Say() == GivenThenStyled.Expected, $"The elements say {GivenThenStyled.Say()}"));
+        Run("161. What .NET Computes in Place of a Call Is What the Library Gives", TestComputed);
+        Run("162. Elements Are Measured in the Order in Which They Changed", static () => Assert(GivenHeights.Say() == GivenHeights.Expected, $"The panels say {GivenHeights.Say()}"));
+        Run("163. Values Nobody Hears", static () =>
+        {
+            GivenUnheard.Drawn = OfFerro;
+            var differs = GivenUnheard.Differs();
+            Assert(differs is null, $"In the steps {differs}");
+            Assert(GivenUnheard.SayCases() == GivenUnheard.ExpectedCases, $"The elements say {GivenUnheard.SayCases()}");
+        });
+        Run("164. A Value an Element Has from Above Already", TestSameAsAbove);
+        Run("165. The Data Context Reaches What FerroUI Shows", static () =>
+        {
+            Assert(GivenData.Say() == GivenData.Expected, $"The elements say {GivenData.Say()}");
+            TestDataOfATemplate();
+        });
+        Run("166. What a Class Gives over the Value of an Application", static () =>
+        {
+            Assert(GivenOver.ByItem() == GivenOver.ExpectedByItem, $"The item says {GivenOver.ByItem()}");
+            Assert(GivenOver.ByButton() == GivenOver.ExpectedByButton, $"The button says {GivenOver.ByButton()}");
+        });
+        Run("167. A Culture That Is Set in the Middle of a Job", TestCulture);
+        Run("168. An Equal Data Context Is No Update", static () => Assert(GivenEqual.Say() == GivenEqual.Expected, $"The elements say {GivenEqual.Say()}"));
+        Run("169. What Is in an Item When the List Gets a Data Context", static () => Assert(GivenAboveItems.Say() == GivenAboveItems.Expected, $"The elements say {GivenAboveItems.Say()}"));
+        Run("170. The Pixels of a Bitmap Belong to One Thread at a Time", TestPixelsOfOneThread);
+        Run("171. The First Values of a Brush Are Seen by Who Paints With It Later", TestFirstValuesAreSeen);
+        Run("172. What a Brush of a Drawing or an Element Draws", TestContentOfABrush);
+        Run("173. What a Job Finds That Follows at Once", TestWhatAJobFinds);
+        Run("174. The Known Colors", TestKnownColors);
+        Run("175. What an Object Owns Is Given Back Once, on Any Thread", TestOwnedOnce);
+        Run("176. The Collector Knows the Pixels of Bitmaps", TestPixelsAreTold);
+        Run("177. The Dialog about the Package", static () => TestInProcesses("dialog"));
+        Run("178. The Variants of a Theme Are Told", static () => Assert(GivenVariants.Say() == GivenVariants.Expected, $"The elements say {GivenVariants.Say()}"));
+        Run("179. What a Control Has by Another Property Stays", static () => Assert(GivenKept.Say() == GivenKept.Expected, $"The controls say {GivenKept.Say()}"));
+        Run("180. A Comparison That Moves Other Values", TestAComparisonMovesOtherValues);
+        Run("181. A Part of a Template Tells What It Inherits", static () => Assert(GivenParts.Say() == GivenParts.Expected, $"The part says {GivenParts.Say()}"));
+        Run("182. What Nobody Has Goes While More Is Made", TestNewestGo);
+        Run("183. A Transition Goes on With Frames Played by Hand", static () => Assert(GivenFrames.Say() is var said && said == GivenFrames.Expected, $"The frames say {said}"));
 
         Console.WriteLine("========================================================================");
         Console.WriteLine($"RESULT: {_passed} passed, {_failed} failed");
@@ -313,6 +374,12 @@ internal static partial class Program
     private static void TestNativeCapabilities()
     {
         Assert(FerroNative.IsAvailable, "libferroui_avalonia must load cleanly");
+        // An assembly that was generated for another library: the message has the version and the number of both.
+        string said = "";
+        try { TableOf(1); }
+        catch (InvalidOperationException e) { said = e.Message; }
+        Assert(said.Contains($"{FerroBound.Version} (0000000000000001)") && said.Split($"{FerroBound.Version} (").Length == 3, $"The message names both, got \"{said}\"");
+        static unsafe void TableOf(ulong fingerprint) => _ = FerroBound.Table(fingerprint);
         FerroBackendHost.Initialize(FerroWindowingBackend.Headless, FerroRenderingBackend.VelloCpu, FerroThemeKind.Fluent);
         var caps = FerroBackendHost.Capabilities;
         Assert(caps.HasFlag(FerroCapabilities.SharedSignals), "SharedSignals capability");
@@ -515,6 +582,48 @@ internal static partial class Program
 
         Assert(root.TryFindResource("AccentBrush", ThemeVariant.Light, out var lv) && ReferenceEquals(lv, Brushes.DodgerBlue), "Light theme dictionary");
         Assert(root.TryFindResource("AccentBrush", ThemeVariant.Dark, out var dv) && ReferenceEquals(dv, Brushes.DeepSkyBlue), "Dark theme dictionary");
+
+        // Variants with one key are equal, and each looks where it inherits from, whichever was there first. An element looks for a resource when it comes into a window.
+        _ = new Window { Content = root };
+        foreach (var name in new[] { "First", "Second" })
+        {
+            ThemeVariant light = new(name, ThemeVariant.Light), dark = new(name, ThemeVariant.Dark);
+            foreach (var variant in name == "First" ? new[] { light, dark } : [dark, light])
+            {
+                var expected = variant.InheritVariant == ThemeVariant.Light ? Brushes.DodgerBlue : Brushes.DeepSkyBlue;
+                Assert(root.TryFindResource("AccentBrush", variant, out var found) && ReferenceEquals(found, expected), $"{name}, which inherits from {variant.InheritVariant}: {found}");
+                var below = new Border { [!Border.BackgroundProperty] = new DynamicResourceExtension("AccentBrush") };
+                root.Child = new ThemeVariantScope { RequestedThemeVariant = variant, Child = below };
+                Assert(below.Background is ISolidColorBrush { Color: var color } && color == expected.Color, $"An element in a scope with {name}, which inherits from {variant.InheritVariant}: {below.Background}");
+            }
+        }
+
+        // So are those with an object as their key, a value of an enumeration for one, which is another object each time: FerroUI has .NET compare them, and not while .NET waits for a leaf.
+        var scopes = new[] { ThemeVariant.Light, ThemeVariant.Light, ThemeVariant.Dark, ThemeVariant.Dark, ThemeVariant.Light }
+            .Select(static parent => new ThemeVariantScope { RequestedThemeVariant = new ThemeVariant(DayOfWeek.Friday, parent), Child = new Border { [!Border.BackgroundProperty] = new DynamicResourceExtension("AccentBrush") } }).ToArray();
+        var both = new StackPanel();
+        both.Children.AddRange(scopes);
+        root.Child = both;
+        foreach (var scope in scopes)
+        {
+            var (below, parent) = ((Border)scope.Child!, scope.RequestedThemeVariant!.InheritVariant);
+            var expected = parent == ThemeVariant.Light ? Brushes.DodgerBlue : Brushes.DeepSkyBlue;
+            Assert(below.ActualThemeVariant is { Key: DayOfWeek.Friday } actual && actual.InheritVariant == parent, $"The variant below {scope.RequestedThemeVariant}, which inherits from {parent}: {below.ActualThemeVariant}");
+            Assert(below.TryFindResource("AccentBrush", below.ActualThemeVariant, out var found) && ReferenceEquals(found, expected), $"What an element finds with an object as the key of its variant, which inherits from {parent}: {found}");
+            Assert(below.Background is ISolidColorBrush { Color: var color } && color == expected.Color, $"The background with an object as the key of the variant, which inherits from {parent}: {below.Background}");
+        }
+        // One FerroUI has not met yet is compared too, while an application makes another variant to say whether they are equal.
+        scopes[0].RequestedThemeVariant = new ThemeVariant(new Named("Rose"), ThemeVariant.Light);
+        scopes[1].RequestedThemeVariant = new ThemeVariant(new Named("Rose"), ThemeVariant.Dark);
+        Assert(scopes.Take(2).Select(static scope => scope.Child!.ActualThemeVariant.InheritVariant).SequenceEqual([ThemeVariant.Light, ThemeVariant.Dark]), "Two variants with equal keys of a class of an application");
+    }
+
+    /// <summary>A key of an application, which asks for a variant to say whether it is equal to another one.</summary>
+    private sealed class Named(string name)
+    {
+        private readonly string _name = name;
+        public override int GetHashCode() => 7;
+        public override bool Equals(object? other) => new ThemeVariantScope { RequestedThemeVariant = new ThemeVariant(_name, ThemeVariant.Dark) }.ActualThemeVariant.Key.Equals((other as Named)?._name);
     }
 
     private static void TestControlsAndLayout()

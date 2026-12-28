@@ -230,10 +230,7 @@ impl FerroObjectImpl for InkToolbarPenConfigurationControl {
         slider.set_height(44.0);
         slider.set_margin(Thickness::new(12.0, 0.0, 12.0, 0.0));
         let weak = this.to_ref().downgrade();
-        slider.property_changed(move |change| {
-            if change.property() != RangeBase::value_property().as_property() {
-                return;
-            }
+        slider.property_changed_for(RangeBase::value_property().as_property().id(), move |change| {
             if let Some(config) = weak.upgrade() {
                 if !config.syncing.get() {
                     if let Some(pen) = config.pen_button() {

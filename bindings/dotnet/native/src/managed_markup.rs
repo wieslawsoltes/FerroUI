@@ -84,7 +84,7 @@ impl PartialEq for MarkupObject {
 
 impl Drop for MarkupObject {
     fn drop(&mut self) {
-        if !self.0.get().is_null() {
+        if !self.0.get().is_null() && !crate::managed::is_process_exiting() {
             // SAFETY: the handle is this value's.
             unsafe { (host().release)(self.0.get()) };
         }

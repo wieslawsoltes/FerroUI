@@ -2,12 +2,12 @@
 //! the ones FerroUI fills (`managed_trees.rs` has their numbers).
 
 use crate::managed::{managed_of, status_of};
-use crate::managed_trees::{change_of, coming, give_children, ChildList, TreeChild, GIVEN_PAGES, MODAL_PAGES, OPENED_POPUPS, OVERFLOW_COMMANDS, PAGES, PRIMARY_COMMANDS, SHOWN_COMMANDS};
+use crate::managed_trees::{change_of, coming, give_children, ChildList, TreeChild, GIVEN_PAGES, KNOWN_ITEMS, MODAL_PAGES, OPENED_POPUPS, OVERFLOW_COMMANDS, OWN_ITEMS, PAGES, PRIMARY_COMMANDS, SHOWN_COMMANDS};
 use crate::store::taking;
 use ferroui_base::collections::NotifyCollectionChangedAction;
 use ferroui_base::{FerroObject, ObjectType, Ref, Upcast};
-use ferroui_capi::{FerroStatus, FERRO_OK};
-use ferroui_controls::{CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, MultiPage, NavigationPage, Page, PageList, TopLevel};
+use ferroui_capi::FerroStatus;
+use ferroui_controls::{language_binding, CommandBar, CommandBarButton, CommandBarSeparator, CommandBarToggleButton, ICommandBarElement, ItemsControl, MenuFlyout, MultiPage, NavigationPage, Page, PageList, TopLevel};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -123,9 +123,9 @@ impl ChildList for GivenPages<'_> {
         let Self(page) = self;
         let place = MultiPage::pages_property();
         let give = |pages| Ok(status_of(|| taking(object, place.as_property(), || page.set_current_value(place, pages))));
-        // A navigation page has the pages of its stack, and refuses others: .NET takes its list back then, for none.
+        // A navigation page has the pages of its stack, and refuses others and none: .NET takes its list back then.
         if object.is::<NavigationPage>() {
-            return if at == NO_LIST { Ok(FERRO_OK) } else { give(Some(PageList::from_items(Vec::new()))) };
+            return give(Some(PageList::from_items(Vec::new())));
         }
         match page.pages() {
             _ if at == NO_LIST => give(None),
@@ -158,6 +158,27 @@ impl ChildList for GivenPages<'_> {
 pub(crate) fn lists_of_pages(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
     if let Some(page) = object.downcast_ref::<MultiPage>().filter(|_| which == GIVEN_PAGES) {
         with(&GivenPages(page));
+    }
+}
+
+/// The items a control has itself, as those a theme gives it.
+pub(crate) fn lists_of_items(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    let control = object.downcast_ref::<ItemsControl>().filter(|_| matches!(which, OWN_ITEMS | KNOWN_ITEMS));
+    if let Some(items) = control.and_then(language_binding::known_items) {
+        with(&*items);
+    }
+}
+
+/// Those of a menu. A theme leaves them for the first who asks for them, which is no one who only reads.
+pub(crate) fn lists_of_menu(object: &FerroObject, which: i32, with: &mut dyn FnMut(&dyn ChildList)) {
+    let Some(menu) = object.downcast_ref::<MenuFlyout>() else { return };
+    let items = match which {
+        OWN_ITEMS => language_binding::items_of_menu(menu),
+        KNOWN_ITEMS => language_binding::known_items_of_menu(menu),
+        _ => None,
+    };
+    if let Some(items) = items {
+        with(&*items);
     }
 }
 

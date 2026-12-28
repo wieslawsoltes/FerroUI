@@ -313,7 +313,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart02.threading_dispatcher_priority_module_contract" "platformOs" "src/FerroUI.Platform.Core/threading/dispatcher_priority.rs" "L1-L20" "dispatcher_priority.rs: slice containment invariant for exported module contracts.",
   LawEntry.mk "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart02.threading_dispatcher_priority_awaitable_module_contract" "platformOs" "src/FerroUI.Platform.Core/threading/dispatcher_priority_awaitable.rs" "L1-L20" "dispatcher_priority_awaitable.rs: slice containment invariant for exported module contracts.",
   LawEntry.mk "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart02.threading_dispatcher_priority_queue_module_contract" "platformOs" "src/FerroUI.Platform.Core/threading/dispatcher_priority_queue.rs" "L1-L20" "dispatcher_priority_queue.rs: slice containment invariant for exported module contracts.",
-  LawEntry.mk "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart02.threading_dispatcher_queue_module_contract" "platformOs" "src/FerroUI.Platform.Core/threading/dispatcher_queue.rs" "L1-L20" "dispatcher_queue.rs: slice containment invariant for exported module contracts."
+  LawEntry.mk "FerroLean.Src.FerroUIPlatformCore.ModuleFilesPart02.threading_dispatcher_queue_module_contract" "platformOs" "src/FerroUI.Platform.Core/threading/dispatcher_queue.rs" "L1-L20" "dispatcher_queue.rs: slice containment invariant for exported module contracts.",
+  LawEntry.mk "FerroLean.Src.Headless.FerroUIHeadless.KeptMemory.each_lock_has_the_same_memory" "platformOs" "src/Headless/FerroUI.Headless/headless_bitmap_memory.rs" "L1-L85" "Each lock of a headless bitmap by a binding has the memory of the first one."
 ]
 
 end FerroLean.Registry.PlatformOsPart02

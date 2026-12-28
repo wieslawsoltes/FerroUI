@@ -985,7 +985,7 @@ impl CompiledBindingPathBuilder {
 
     /// The path of the elements added so far.
     pub fn build(&self) -> CompiledBindingPath {
-        CompiledBindingPath { elements: self.elements.borrow().clone().into() }
+        CompiledBindingPath { elements: self.elements.borrow().as_slice().into() }
     }
 
     /// As [`typed_property`](Self::typed_property), from a property

@@ -7,7 +7,8 @@ use std::rc::Rc;
 pub(super) trait IServerTreeVisitor {
     /// Returns whether the children are to be visited.
     fn pre_subgraph(&mut self, visual: &Rc<ServerCompositionVisual>) -> bool;
-    fn post_subgraph(&mut self, visual: &Rc<ServerCompositionVisual>);
+    /// `container` holds the visual among its children; `None` for the root of the walk.
+    fn post_subgraph(&mut self, visual: &Rc<ServerCompositionVisual>, container: Option<&Rc<ServerCompositionVisual>>);
     /// Called before the child `index` of `container` is visited (not from upstream): the
     /// render walk draws the drawing items that come before the child (section 9.42).
     #[inline]
@@ -51,7 +52,7 @@ pub(super) fn walk<V: IServerTreeVisitor>(visitor: &mut V, root: &Rc<ServerCompo
     let mut children = match children_of(&container) {
         Some(children) if visit_children && !children.is_empty() => children,
         _ => {
-            visitor.post_subgraph(root);
+            visitor.post_subgraph(root, None);
             pools.tree_walker_frame_stack_pool.return_stack(frames);
             return;
         }
@@ -66,7 +67,7 @@ pub(super) fn walk<V: IServerTreeVisitor>(visitor: &mut V, root: &Rc<ServerCompo
         }
         if current_index >= children.len() {
             // Exiting "recursion"
-            visitor.post_subgraph(&container);
+            visitor.post_subgraph(&container, frames.last().map(|frame| &frame.visual));
             let Some(frame) = frames.pop() else { break };
             container = frame.visual;
             children = frame.children;
@@ -76,11 +77,13 @@ pub(super) fn walk<V: IServerTreeVisitor>(visitor: &mut V, root: &Rc<ServerCompo
         }
 
         visitor.before_child(&container, current_index);
-        let child = children[current_index].clone();
-        let visit_children = visitor.pre_subgraph(&child);
+        // The list holds the child: only one whose children are visited is held by the walk itself.
+        let child = &children[current_index];
+        let visit_children = visitor.pre_subgraph(child);
         if visit_children {
-            if let Some(child_children) = children_of(&child).filter(|children| !children.is_empty()) {
+            if let Some(child_children) = children_of(child).filter(|children| !children.is_empty()) {
                 // Go deeper
+                let child = child.clone();
                 frames.push(TreeWalkerFrame { visual: container, children, current_index: current_index + 1, tabled });
                 container = child;
                 children = child_children;
@@ -91,7 +94,7 @@ pub(super) fn walk<V: IServerTreeVisitor>(visitor: &mut V, root: &Rc<ServerCompo
         }
 
         // Haven't entered recursion, still call PostSubgraph and go to the next sibling
-        visitor.post_subgraph(&child);
+        visitor.post_subgraph(child, Some(&container));
         current_index += 1;
     }
 

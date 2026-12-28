@@ -11,6 +11,17 @@ use std::sync::Arc;
 /// The handle of "no resource".
 pub const NULL_HANDLE: i32 = -1;
 
+/// The two handles of a pen: the form it is drawn with, and the one hit testing uses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct PenHandles {
+    pub server: i32,
+    pub client: i32,
+}
+
+impl PenHandles {
+    pub const NULL: PenHandles = PenHandles { server: NULL_HANDLE, client: NULL_HANDLE };
+}
+
 /// A resource referenced by render data.
 ///
 /// On the UI thread a resource that has a server-side counterpart is kept
@@ -181,8 +192,7 @@ impl RenderDataResources {
         if let Some(index) = self.resources.iter().position(|existing| existing.key() == key) {
             return index as i32;
         }
-        let handle = self.resources.len() as i32;
-        self.resources.push(resource);
+        let handle = self.push(resource);
         if self.resources.len() > Self::LINEAR_INTERN_LIMIT {
             let mut intern_map = FxHashMap::with_capacity_and_hasher(self.resources.len() * 2, Default::default());
             for (index, existing) in self.resources.iter().enumerate() {
@@ -194,12 +204,47 @@ impl RenderDataResources {
         handle
     }
 
+    /// Both forms of a pen, the one it is drawn with first ([`Self::intern`]).
+    pub(super) fn intern_pen(&mut self, server: Option<RenderDataResource>, client: Option<RenderDataResource>) -> PenHandles {
+        PenHandles { server: self.intern(server), client: self.intern(client) }
+    }
+
+    /// Whether the handle is the one hit testing uses of the pen `pen`.
+    pub(super) fn is_client_pen(&self, handle: i32, pen: &Rc<dyn IPen>) -> bool {
+        matches!(self.get(handle), Some(RenderDataResource::Pen(known) | RenderDataResource::ClientPen(known)) if Rc::ptr_eq(known, pen))
+    }
+
     /// Deserialize path: appends without deduping since the wire format is
     /// already deduped.
     pub fn append_deserialized(&mut self, resource: RenderDataResource) -> i32 {
         let handle = self.resources.len() as i32;
         self.resources.push(resource);
         handle
+    }
+
+    /// Adds a resource. The third makes room for three and not for four: a frame around a control has its brush and both forms of its pen, and no more.
+    fn push(&mut self, resource: RenderDataResource) -> i32 {
+        let handle = self.resources.len();
+        if handle == self.resources.inline_size() {
+            self.resources.reserve_exact(1);
+        }
+        self.resources.push(resource);
+        handle as i32
+    }
+
+    /// Makes room for the resources of a drawing, when it is known how many come. Most drawings have one or two, which have their place already.
+    #[inline]
+    pub(super) fn make_room(&mut self, count: usize) {
+        if count > self.resources.inline_size() {
+            self.resources.reserve_exact(count);
+        }
+    }
+
+    /// For how many resources there is room.
+    #[cfg(any(test, feature = "testing"))]
+    #[doc(hidden)]
+    pub fn room(&self) -> usize {
+        self.resources.capacity()
     }
 
     /// The resource of a handle; `None` for [`NULL_HANDLE`].

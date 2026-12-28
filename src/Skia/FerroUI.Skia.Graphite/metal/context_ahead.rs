@@ -5,20 +5,20 @@
 //! waits for the rest of it where it is not done; one of another device, and every later one, makes its own.
 
 use super::AutoReleasePool;
+use crate::graphite::pipeline_gate::GatedContext;
 use ferroui_rendering_contracts::utilities::{MadeAhead, Promise};
-use skia_safe::gpu::graphite;
 use std::ffi::c_void;
 
 /// A context, with the device and the queue it was made for.
 pub(super) struct Made {
     device: usize,
     queue: usize,
-    context: graphite::Context,
+    context: GatedContext,
 }
 
 // SAFETY: a Graphite context is not bound to the thread that made it; Skia asks only that one thread uses it at a time (`SharedContext` in
 // `graphite/graphite_gr_context.rs`). This one is moved to the thread that takes it, and the one that made it keeps nothing of it: the
-// precompile context it gave to a thread is made to be used beside it.
+// precompile context it gave to a thread is made to be used beside it. The recorder that is made with it is moved with it.
 unsafe impl Send for Made {}
 
 static CONTEXT: MadeAhead<Made> = MadeAhead::new();
@@ -58,10 +58,10 @@ impl MetalContextAhead {
 
 /// The context that was made ahead for `device` and `queue`, waited for while it is being made. One for another device stays for the window of
 /// that one.
-pub(super) fn take(device: *mut c_void, queue: *mut c_void) -> Option<graphite::Context> {
+pub(super) fn take(device: *mut c_void, queue: *mut c_void) -> Option<GatedContext> {
     take_from(&CONTEXT, device, queue)
 }
 
-pub(super) fn take_from(place: &MadeAhead<Made>, device: *mut c_void, queue: *mut c_void) -> Option<graphite::Context> {
+pub(super) fn take_from(place: &MadeAhead<Made>, device: *mut c_void, queue: *mut c_void) -> Option<GatedContext> {
     place.take_if(|made| made.device == device as usize && made.queue == queue as usize).map(|made| made.context)
 }

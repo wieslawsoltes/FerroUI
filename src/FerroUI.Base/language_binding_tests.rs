@@ -3,7 +3,7 @@ use crate::animation::{Animatable, DoubleTransition, Transitions};
 use crate::data::BindingPriority;
 use crate::input::InputElement;
 use crate::property_store::StoreLayout;
-use crate::styling::test_support::{set_child, Class1, TestRoot};
+use crate::styling::test_support::{remove_child, set_child, Class1, TestRoot};
 use crate::styling::{testing, Selectors, Setter, Style};
 use crate::{ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroObjectImpl, FerroObjectImplExt, Ref, StyledElementImpl, VisualImpl};
 use std::cell::RefCell;
@@ -113,7 +113,7 @@ impl Painted {
 /// How many listen to a brush that may change.
 fn listeners(brush: &Ref<crate::media::SolidColorBrush>) -> usize {
     let brush: &crate::media::Brush = (**brush).upcast();
-    brush.invalidated.len()
+    brush.visuals().len()
 }
 
 #[test]
@@ -346,6 +346,21 @@ fn an_object_with_a_transition_hears_the_property_of_it() {
     transitions.add(transition_of_the_height());
     let height = Marks::of(Layoutable::height_property().as_property().id());
     assert_eq!((watched_by(&element), TOLD.get()), (height, height), "one that comes later is told");
+    assert!(is_watched(&element, Layoutable::height_property().as_property()));
+
+    // A brush is no element and may have transitions, too.
+    let brush = crate::media::SolidColorBrush::new();
+    let animated: &Animatable = (*brush).upcast();
+    let of_brush = Transitions::new();
+    let transition = DoubleTransition::new();
+    transition.set_property(Some(crate::media::Brush::opacity_property()));
+    let transition: Rc<dyn crate::animation::ITransition> = transition.into();
+    of_brush.add(transition);
+    animated.set_transitions(Some(of_brush));
+    animated.enable_transitions();
+    let opacity = crate::media::Brush::opacity_property().as_property();
+    assert_eq!(watched_by((*brush).upcast()), Marks::of(opacity.id()));
+    assert!(is_watched((*brush).upcast(), opacity));
 }
 
 fn opacity_transition() -> Rc<dyn crate::animation::ITransition> {
@@ -428,6 +443,93 @@ fn a_value_is_put_over_the_default_and_under_nothing() {
     drop(animated);
 }
 
+/// The local values of two properties that are exchanged are those two writes leave: the ones before come back, each value is released once, and who inherits one finds the other one.
+#[test]
+fn two_values_are_exchanged_where_both_are() {
+    let (root, child) = (TestRoot::new(), element());
+    set_child(&root, &child);
+    let data = crate::StyledElement::data_context_property();
+    let place: &'static crate::StyledProperty<crate::Thickness> = FerroProperty::register_with::<crate::Visual, crate::Thickness>("Exchanged", crate::StyledPropertyOptions::new(crate::Thickness::default()));
+    let model = |number: i32| Some(Rc::new(number) as crate::BoxedValue);
+    let number = |value: &Option<crate::BoxedValue>| value.as_ref().and_then(|value| value.downcast_ref::<i32>().copied());
+    let margin = crate::Thickness::uniform;
+    let version = || crate::property_store::inherited_version().load(std::sync::atomic::Ordering::Relaxed);
+    let refuses = || exchange(&root, data, place, || unreachable!("nothing is done")).is_none();
+    // One of the two has no value of its own yet.
+    let first = model(1);
+    root.set_data_context(first.clone());
+    assert!(refuses() && !has_both(&root, data.as_property(), place.as_property()));
+    root.set_value(place, margin(1.0));
+    assert!(has_both(&root, data.as_property(), place.as_property()));
+
+    let (second, seen) = (model(2), version());
+    let before = exchange(&root, data, place, || (second.clone(), margin(2.0))).expect("both have a value");
+    assert_eq!((number(&before.0), before.1), (Some(1), margin(1.0)));
+    assert_eq!((number(&root.data_context()), root.get_value(place), number(&child.data_context())), (Some(2), margin(2.0), Some(2)));
+    assert_ne!(version(), seen);
+    drop(before);
+    let held = |value: &Option<crate::BoxedValue>| Rc::strong_count(value.as_ref().unwrap());
+    assert_eq!((held(&first), held(&second)), (1, 2));
+
+    // Whoever looks at a value has it as long as they look.
+    root.with_value(place, |value| assert!(refuses() && *value == margin(2.0)));
+    assert!(has_both(&root, data.as_property(), place.as_property()));
+    // A value that is checked goes the way that checks it, and so does one under another one.
+    root.set_width(5.0);
+    assert!(exchange(&root, data, Layoutable::width_property(), || unreachable!("it is checked")).is_none());
+    let animated = root.set_value_with_priority(place, margin(9.0), BindingPriority::Animation);
+    assert!(refuses() && root.get_value(place) == margin(9.0));
+    drop(animated);
+    root.clear_value(data);
+    assert!(refuses() && held(&second) == 1 && child.data_context().is_none());
+}
+
+#[test]
+fn a_value_that_is_taken_away_leaves_what_a_clear_leaves() {
+    let property = Class1::double_property();
+    for is_on in [false, true] {
+        let (taken, cleared) = (Styled::new(), Styled::new());
+        for styled in [&taken, &cleared] {
+            styled.element.set_value(property, 5.0);
+            if is_on {
+                styled.element.classes().add("on");
+            }
+            styled.told();
+        }
+        cleared.element.clear_value(property);
+        let is_taken = take_away(&taken.element, property.as_property());
+        assert!(is_taken, "{is_on}");
+        assert_eq!((taken.now(), taken.told()), (cleared.now(), Vec::new()), "the binding tells it");
+        assert!(!take_away(&taken.element, property.as_property()), "there is none any more");
+        cleared.told();
+        // What the styles give later is told as before.
+        for styled in [&taken, &cleared] {
+            if is_on {
+                styled.element.classes().remove("on");
+            } else {
+                styled.element.classes().add("on");
+            }
+        }
+        assert_eq!((taken.now(), taken.told()), (cleared.now(), cleared.told()));
+    }
+
+    let element = element();
+    element.set_max_width(7.0);
+    let before = element.values().value_generation();
+    assert!(take_away(&element, Layoutable::max_width_property().as_property()));
+    assert!(element.max_width().is_infinite() && element.values().value_generation() != before, "who kept the value asks again");
+    // There is more to do for what is inherited, below an animation, and for a current value.
+    element.set_use_layout_rounding(false);
+    element.set_min_width(2.0);
+    let animated = element.set_value_with_priority(Layoutable::min_width_property(), 4.0, BindingPriority::Animation);
+    element.set_current_value(Layoutable::max_height_property(), 3.0);
+    for property in [Layoutable::use_layout_rounding_property().as_property(), Layoutable::min_width_property().as_property(), Layoutable::max_height_property().as_property()] {
+        assert!(!take_away(&element, property), "{}", property.name());
+    }
+    assert_eq!((element.use_layout_rounding(), element.min_width(), element.max_height()), (false, 4.0, 3.0));
+    drop(animated);
+}
+
 /// A change as it is told: the old value, the new one and its priority.
 type Told = (f64, f64, BindingPriority);
 
@@ -470,6 +572,156 @@ impl Styled {
     fn told(&self) -> Vec<Told> {
         self.told.take()
     }
+}
+
+/// While the values of an element are told by looks, as where a state gives a property with a current value another one, nobody waits for a property without a giver: its value stays.
+#[test]
+fn a_look_changes_only_what_something_gives() {
+    let root = TestRoot::new();
+    let of_type = || Selectors::of_type_info(None, Class1::TYPE);
+    let always = Style::with_selector(of_type());
+    always.add_setter(Setter::new(Visual::opacity_property(), 0.5));
+    let on = Style::with_selector(Selectors::class(Some(of_type()), "on"));
+    on.add_setter(Setter::new(Class1::double_property(), 20.0));
+    on.add_setter(Setter::new(Layoutable::height_property(), 7.0));
+    root.styles().add(&always);
+    root.styles().add(&on);
+    let element = Class1::new();
+    set_child(&root, &element);
+    element.set_current_value(Layoutable::width_property(), 5.0);
+    element.set_current_value(Visual::opacity_property(), 0.25);
+    element.set_current_value(Layoutable::height_property(), 9.0);
+    let asks = |object: &FerroObject| {
+        [Layoutable::width_property(), Layoutable::min_width_property(), Visual::opacity_property(), Layoutable::height_property()].map(|property| is_to_come(object, property.as_property()))
+    };
+    let answers: Rc<RefCell<Vec<[bool; 4]>>> = Rc::default();
+    let log = answers.clone();
+    element.property_changed_for(Class1::double_property().as_property().id(), move |change| log.borrow_mut().push(asks(change.sender()))).detach();
+    assert_eq!(asks(&element), [false; 4], "no state changes");
+    element.classes().add("on");
+    assert_eq!(answers.take(), [[false, false, true, true]]);
+    assert_eq!((element.width(), element.height(), element.double()), (5.0, 7.0, 20.0));
+}
+
+/// An element that had a current value goes from its last style by a look at all its values: who hears that one goes knows that another one goes next, and waits for the end of that.
+#[test]
+fn what_goes_with_the_last_style_is_still_to_come() {
+    crate::ferro_thread_local! {
+        static ENDS: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
+    }
+    let properties = [Layoutable::height_property(), Layoutable::min_width_property()].map(StyledProperty::as_property);
+    for has_current in [false, true] {
+        let root = TestRoot::new();
+        let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
+        style.add_setter(Setter::new(Layoutable::height_property(), 7.0));
+        style.add_setter(Setter::new(Layoutable::min_width_property(), 3.0));
+        let element = Class1::new();
+        if has_current {
+            element.set_current_value(Layoutable::height_property(), 9.0);
+        }
+        root.styles().add(&style);
+        set_child(&root, &element);
+        assert_eq!((element.height(), element.min_width()), (7.0, 3.0));
+        let told: Rc<RefCell<Vec<[bool; 2]>>> = Rc::default();
+        for property in properties {
+            let log = told.clone();
+            element.property_changed_for(property.id(), move |change| log.borrow_mut().push(properties.map(|property| is_to_come(change.sender(), property)))).detach();
+        }
+        wait_for_state(Some(|going| ENDS.with(|ends| ends.borrow_mut().push(going))));
+        remove_child(&root, &element);
+        wait_for_state(None);
+        assert!(element.height().is_nan() && element.min_width() == 0.0, "{has_current}");
+        let told = told.take();
+        assert!(told.len() == 2 && told[0].iter().filter(|is| **is).count() == 1 && told[1] == [false; 2], "{has_current}: {told:?}");
+        assert_eq!(ENDS.take().last(), Some(&0), "{has_current}: who waits hears of the end");
+        assert_eq!((states_going(), properties.map(|property| is_to_come(&element, property))), (0, [false; 2]));
+    }
+}
+
+/// Which of two properties has a current value is asked at once, and says what the two questions for each of them say: the first one where both have, and none where the
+/// second one has no value.
+#[test]
+fn one_question_says_which_of_two_properties_has_a_current_value() {
+    let root = TestRoot::new();
+    let style = Style::with_selector(Selectors::of_type_info(None, Class1::TYPE));
+    style.add_setter(Setter::new(Visual::opacity_property(), 0.5));
+    root.styles().add(&style);
+    let element = Class1::new();
+    set_child(&root, &element);
+    let all = [Layoutable::width_property(), Layoutable::height_property(), Visual::opacity_property(), Layoutable::min_width_property()].map(StyledProperty::as_property);
+    let compare = |expected: [bool; 4]| {
+        assert_eq!(all.map(|property| element.value_is_overridden(property)), expected);
+        for (first, second) in all.iter().flat_map(|first| all.iter().map(move |second| (*first, *second))) {
+            let is = |property: &'static FerroProperty| element.value_is_overridden(property);
+            let known = is(first).then_some(true).or(is(second).then_some(false)).filter(|_| element.is_set(second));
+            let answer = current_of(&element, first, second);
+            // Two properties may have the same bit: then the first one is found where the second one has no value.
+            assert!(answer == known || !element.is_set(second) && is(first) && answer == Some(true), "{} and {}: {answer:?}", first.name(), second.name());
+        }
+    };
+    compare([false; 4]);
+    element.set_height(3.0);
+    compare([false; 4]);
+    element.set_current_value(Layoutable::width_property(), 5.0);
+    compare([true, false, false, false]);
+    element.set_current_value(Visual::opacity_property(), 0.25);
+    compare([true, false, true, false]);
+    element.set_current_value(Layoutable::height_property(), 4.0);
+    compare([true, true, true, false]);
+    element.clear_value(Layoutable::width_property());
+    compare([false, true, true, false]);
+}
+
+/// A handler has a style give a property its first value while the element is told of another one: who asks then has it already, or hears that it may come, and it is told once. The handler
+/// has the rest told by looks, and with a current value of what the state gives all is.
+#[test]
+fn a_first_value_that_a_handler_brings_is_told_once() {
+    for by_looks in [false, true] {
+        a_handler_brings_a_first_value(by_looks);
+    }
+}
+
+fn a_handler_brings_a_first_value(by_looks: bool) {
+    let root = TestRoot::new();
+    let style = |class: &str, setter: Rc<Setter>| {
+        let style = Style::with_selector(Selectors::class(Some(Selectors::of_type_info(None, Class1::TYPE)), class));
+        style.add_setter(setter);
+        style
+    };
+    let on = style("on", Setter::new(Class1::double_property(), 20.0));
+    on.add_setter(Setter::new(Layoutable::height_property(), 7.0));
+    root.styles().add(&on);
+    root.styles().add(&style("more", Setter::new(Layoutable::min_width_property(), 3.0)));
+    let element = Class1::new();
+    set_child(&root, &element);
+    element.set_current_value(Layoutable::width_property(), 5.0);
+    if by_looks {
+        element.set_current_value(Layoutable::height_property(), 9.0);
+    }
+    let told: Rc<RefCell<Vec<(&str, f64, bool)>>> = Rc::default();
+    let log = told.clone();
+    let asks = |object: &FerroObject| is_to_come(object, Layoutable::min_width_property().as_property());
+    element
+        .property_changed_for(Class1::double_property().as_property().id(), move |change| {
+            log.borrow_mut().push(("double", change.get_new_value::<f64>(), asks(change.sender())));
+            if change.get_new_value::<f64>() != 20.0 {
+                return;
+            }
+            change.sender().downcast_ref::<StyledElement>().unwrap().classes().add("more");
+            log.borrow_mut().push(("brought", change.sender().get_value(Layoutable::min_width_property()), asks(change.sender())));
+        })
+        .detach();
+    let log = told.clone();
+    element.property_changed_for(Layoutable::min_width_property().as_property().id(), move |change| log.borrow_mut().push(("min width", change.get_new_value::<f64>(), true))).detach();
+    element.classes().add("on");
+    let told = told.take();
+    assert_eq!(told.first(), Some(&("double", 20.0, false)), "{by_looks}: {told:?}");
+    assert_eq!(told.iter().filter(|one| one.0 == "min width").collect::<Vec<_>>(), [&("min width", 3.0, true)], "{by_looks}: {told:?}");
+    assert!(told.iter().any(|one| one.0 == "brought" && (one.1 == 3.0 || one.2)), "{by_looks}: {told:?}");
+    assert_eq!((element.width(), element.min_width(), element.height(), element.double()), (5.0, 3.0, 7.0, 20.0), "{by_looks}");
+    element.classes().remove("on");
+    element.classes().remove("more");
+    assert_eq!((element.width(), element.min_width(), element.double()), (5.0, 0.0, 0.0), "{by_looks}");
 }
 
 #[test]
@@ -779,6 +1031,69 @@ fn what_is_settled_together_is_what_is_settled_one_by_one() {
     assert!(turns > 100, "{turns} times the way was known");
 }
 
+/// Only a brush, a pen or a transform may be used without a listener: an element that goes an edge of its styles, inherits a value, gets a listener or a
+/// record is not asked, and one of the three is, whatever else is heard on it.
+#[test]
+fn no_element_is_asked_whether_it_is_used() {
+    use crate::media::{used::ASKED, Brush, SolidColorBrush};
+    crate::ferro_thread_local! {
+        static LOOKS: Cell<u32> = const { Cell::new(0) };
+        static TOLD: Cell<Marks> = const { Cell::new(Marks::ALL) };
+    }
+    set_hooks(&Hooks {
+        watch: |_, marks| TOLD.set(marks),
+        look: || {},
+        is_own: |_| false,
+        hears: |_, _| false,
+        hearer: |_| {
+            LOOKS.set(LOOKS.get() + 1);
+            Some((1, Marks::default()))
+        },
+        hears_on: |_, _| Hears::No,
+        hears_inherited: |_, _| true,
+        asks_inherited: |_, _| true,
+        assets: |_, _| None,
+        keys: |_, _| {},
+    });
+    let root = TestRoot::new();
+    let style = Style::with_selector(Selectors::class(Some(Selectors::of_type_info(None, Class1::TYPE)), "on"));
+    style.add_setter(Setter::new(Visual::opacity_property(), 0.5));
+    root.styles().add(&style);
+    let element = Class1::new();
+    element.set_record_number(1);
+    set_child(&root, &element);
+    element.apply_styling();
+
+    LOOKS.set(0);
+    for (is_on, opacity) in [(true, 0.5), (false, 1.0)] {
+        element.classes().set("on", is_on);
+        assert_eq!(element.opacity(), opacity);
+        assert!(LOOKS.replace(0) > 0, "who hears the edge is looked up");
+    }
+    let inherited = FerroProperty::register_with::<Visual, i32>("InheritedUnasked", crate::StyledPropertyOptions::new(0).inherits(true));
+    let (above, below) = (Visual::new(), Visual::new());
+    above.set_value(inherited, 7);
+    below.set_inheritance_parent(above.clone().upcast::<FerroObject>());
+    assert_eq!(below.get_value(inherited), 7);
+    assert!(LOOKS.replace(0) > 0, "who hears the inherited value is looked up");
+    let height = Marks::of(Layoutable::height_property().as_property().id());
+    let _listener = element.property_changed_for(Layoutable::height_property().as_property().id(), |_| {});
+    assert_eq!((TOLD.get(), watched_by((*element).upcast())), (height, height));
+    assert_eq!(ASKED.get(), 0);
+
+    let brush = SolidColorBrush::new();
+    let object: &FerroObject = (*brush).upcast();
+    object.set_record_number(2);
+    let opacity = Marks::of(Brush::opacity_property().as_property().id());
+    let _listener = object.property_changed_for(Brush::opacity_property().as_property().id(), |_| {});
+    assert_eq!((TOLD.get(), watched_by(object)), (opacity, opacity), "nobody paints with it");
+    let _use = Upcast::<Brush>::upcast(&*brush).invalidated(|| {});
+    assert_eq!((TOLD.get(), watched_by(object)), (Marks::ALL, Marks::ALL));
+    let _other = object.property_changed_for(Brush::opacity_property().as_property().id(), |_| {});
+    assert_eq!(TOLD.get(), Marks::ALL, "one more listener takes no mark away");
+    assert!(ASKED.get() > 0);
+}
+
 /// A part of a template goes the way another element found like any other, and what the template gives it stays.
 #[test]
 fn a_part_of_a_template_goes_a_known_way() {
@@ -916,7 +1231,7 @@ crate::ferro_overrides! { impl FerroObjectImpl for Highest {
 #[test]
 fn a_change_is_told_to_the_classes_that_react_as_to_all_of_them() {
     let run = |hooks: Option<&'static Hooks>| {
-        HOOKS.with(|slot| slot.set(hooks));
+        tls().hooks.set(hooks);
         let element = instantiate(Highest { base: Passing { base: Lowest { base: Layoutable::construct() } } });
         let child = instantiate(Lowest { base: Layoutable::construct() });
         let as_object: &FerroObject = (**element).upcast();
@@ -936,7 +1251,7 @@ fn a_change_is_told_to_the_classes_that_react_as_to_all_of_them() {
             element.clear_value(Layoutable::min_width_property());
         }
         drop((listener, hears.pop()));
-        HOOKS.with(|slot| slot.set(None));
+        tls().hooks.set(None);
         LAYERS_TOLD.with(RefCell::take)
     };
     static HOOKED: Hooks = Hooks { watch: |_, _| {}, look: || {}, is_own: |_| false, hears: |_, _| false, hearer: |_| Some((1, Marks { low: 0, high: 0 })), hears_on: |_, _| Hears::No, hears_inherited: |_, _| false, asks_inherited: |_, _| false, assets: |_, _| None, keys: |_, _| {} };
@@ -990,6 +1305,33 @@ fn who_listens_in_the_binding_finds_done_what_the_handlers_do() {
     element.set_min_width(3.0);
     assert_eq!(told(), ["class 3.0", "handler 3.0", "class 4.0", "handler 4.0", "binding 4.0", "listener 4.0", "binding 4.0", "listener 4.0"]);
     drop((handler, listener));
+}
+
+/// The change is told at once, and the binding is asked for it and hears it where the value is an effective one as it does in a slot.
+#[test]
+fn the_binding_hears_a_change_wherever_the_value_is() {
+    crate::ferro_thread_local! { static ASKED: Cell<u32> = const { Cell::new(0) }; }
+    // The class is one of the binding, as every one that hears something in it is: then nothing but the answer decides who is told.
+    set_hooks(&Hooks { watch: |_, _| {}, look: || {}, is_own: |class| std::ptr::eq(class, Listened::TYPE), hears: |_, _| { ASKED.set(ASKED.get() + 1); true }, hearer: |_| None, hears_on: |_, _| Hears::Yes, hears_inherited: |_, _| true, asks_inherited: |_, _| true, assets: |_, _| None, keys: |_, _| {} });
+    let property = Layoutable::min_width_property();
+    for is_effective in [false, true] {
+        let element = instantiate(Listened { base: Layoutable::construct() });
+        element.set_min_width(1.0);
+        if is_effective {
+            // A local value over one of a style is an effective value.
+            element.set_value_with_priority(property, 100.0, BindingPriority::Style);
+        }
+        let object: &FerroObject = (**element).upcast();
+        assert_eq!(object.values().get_effective_value(property.as_property()).is_some(), is_effective);
+        LAYERS_TOLD.with(RefCell::take);
+        ASKED.set(0);
+        let before = crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get();
+        element.set_min_width(2.0);
+        assert_eq!(crate::property_store::TOLD_WITH_WHAT_FOLLOWS.get(), before);
+        assert_ne!(ASKED.get(), 0, "the binding is asked whether it hears it");
+        let told: Vec<_> = LAYERS_TOLD.with(RefCell::take).iter().map(|told| format!("{} {}", told.0, told.2)).collect();
+        assert_eq!(told, ["class 2.0", "binding 2.0"], "effective {is_effective}");
+    }
 }
 
 /// A change that a handler passes on to another object is told to all classes of that one.
@@ -1273,4 +1615,50 @@ fn a_class_knows_the_size_of_its_virtual_table() {
     }
     // One made at run time has the table of the class it derives from.
     assert_eq!(crate::TypeInfo::new("Made", Some(Layoutable::TYPE)).table_size(), None);
+}
+
+/// The binding has a reference to what is above an element until it is told: once for the first change of either tree after it said so, before anybody else
+/// hears of it, and not for a change that leaves what is there.
+#[test]
+fn the_binding_hears_first_that_another_element_is_above() {
+    crate::ferro_thread_local! {
+        static HEARD: RefCell<Vec<&'static str>> = const { RefCell::new(Vec::new()) };
+    }
+    fn heard() -> Vec<&'static str> {
+        HEARD.with(|heard| std::mem::take(&mut *heard.borrow_mut()))
+    }
+    set_moved(|element| {
+        let what = if element.parent().is_some() { "below" } else { "alone" };
+        HEARD.with(|heard| heard.borrow_mut().push(what));
+    });
+    let (one, other, child) = (TestRoot::new(), TestRoot::new(), Class1::new());
+    let element: &StyledElement = (*child).upcast();
+    // SAFETY: the element has the byte.
+    let marks = unsafe { &*std::ptr::from_ref(element).byte_add(TreePlaces::ALL.tree_marks as usize).cast::<Cell<u8>>() };
+    let know = |_: &StyledElement| marks.set(marks.get() | TreePlaces::ABOVE_KNOWN);
+    let is_known = |_: &StyledElement| marks.get() & TreePlaces::ABOVE_KNOWN != 0;
+    let object: &FerroObject = element.upcast();
+    let _parent = object.property_changed(|change| {
+        if change.property().id() == StyledElement::parent_property().id() {
+            HEARD.with(|heard| heard.borrow_mut().push("told"));
+        }
+    });
+    set_child(&one, &child);
+    assert_eq!(heard(), ["told"], "the binding had nothing of it");
+    know(element);
+    remove_child(&one, &child);
+    assert_eq!(heard(), ["alone", "told"], "both trees changed, and the binding was told once");
+    know(element);
+    set_child(&other, &child);
+    assert_eq!((heard(), is_known(element)), (vec!["below", "told"], false));
+    // The visual tree alone: its change is told too, and one that leaves what is there is none.
+    let visual: Ref<Visual> = child.clone().upcast();
+    let above: Ref<Visual> = other.clone().upcast();
+    know(element);
+    above.visual_children().move_item(0, 0);
+    assert!(heard().is_empty() && is_known(element));
+    above.visual_children().remove(&visual);
+    assert_eq!((heard(), is_known(element)), (vec!["below"], false));
+    above.visual_children().add(visual);
+    assert!(heard().is_empty());
 }

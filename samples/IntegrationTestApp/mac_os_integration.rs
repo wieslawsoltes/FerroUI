@@ -1,8 +1,6 @@
 //! Port of `MacOSIntegration.cs`: what the sample asks of AppKit directly.
 
 #[cfg(target_os = "macos")]
-use ferroui_controls::platform::IPlatformHandle;
-#[cfg(target_os = "macos")]
 use ferroui_controls::Window;
 
 /// The calls into the Objective-C runtime of the managed original (its two imported

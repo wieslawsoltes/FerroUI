@@ -2,7 +2,7 @@ use crate::media::imaging::bitmap_memory::BitmapMemory;
 use crate::media::imaging::pixel_format_readers::PixelFormatReader;
 use crate::media::imaging::{Bitmap, BitmapInterpolationMode};
 use crate::media::IImageBrushSource;
-use crate::platform::{self, AlphaFormat, ILockedFramebuffer, IWriteableBitmapImpl, PixelFormat};
+use crate::platform::{self, AlphaFormat, ILockedFramebuffer, IWriteableBitmapImpl, LentPixels, PixelFormat};
 use crate::utilities::RefCounted;
 use crate::{PixelRect, PixelSize, Vector};
 use std::cell::Cell;
@@ -122,8 +122,20 @@ impl WriteableBitmap {
             dpi: self.dpi(),
             format,
             alpha_format,
+            lent: LentPixels::default(),
             disposed: Cell::new(false),
         })
+    }
+
+    /// Who has the pixels, where a language binding may lock them itself ([`IReadableBitmapImpl::held_pixels`](platform::IReadableBitmapImpl::held_pixels)).
+    /// Not where they are converted when they are given back.
+    #[cfg(feature = "language-binding")]
+    #[doc(hidden)]
+    pub fn pixel_place(&self) -> Option<&'static platform::PixelPlace> {
+        if self.pixel_format_memory.is_some() {
+            return None;
+        }
+        Some(self.base.platform_impl().item().as_readable_bitmap()?.held_pixels()?.place())
     }
 
     /// Copies the pixels of `source_rect` into `buffer`, whose rows are
@@ -203,6 +215,7 @@ struct MemoryLockedFramebuffer {
     dpi: Vector,
     format: PixelFormat,
     alpha_format: AlphaFormat,
+    lent: LentPixels,
     disposed: Cell<bool>,
 }
 
@@ -263,11 +276,11 @@ impl Drop for MemoryLockedFramebuffer {
 
 impl ILockedFramebuffer for MemoryLockedFramebuffer {
     fn address(&self) -> *mut u8 {
-        borrow(&self.memory).data_mut().as_mut_ptr()
+        self.lent.address().unwrap_or_else(|| borrow(&self.memory).data_mut().as_mut_ptr())
     }
 
     fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
-        access(borrow(&self.memory).data_mut());
+        self.lent.lend(borrow(&self.memory).data_mut(), access);
     }
 
     fn size(&self) -> PixelSize {

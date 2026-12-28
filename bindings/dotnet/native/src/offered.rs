@@ -377,7 +377,7 @@ fn shaped(builder: AppBuilder) -> AppBuilder {
 fn headless(builder: AppBuilder, wanted: &Wanted) -> Result<AppBuilder, FerroStatus> {
     use ferroui_platform_integration::headless::{FerroHeadlessPlatformOptions, SharedHeadlessOptions, SharedHeadlessOptionsExt};
     if wanted.is_not_drawn {
-        ON_THREAD.get_or_init(|| ferroui_platform_integration::headless::headless_render_interface);
+        ferroui_base::platform::set_render_interface_of_threads(ferroui_platform_integration::headless::headless_render_interface);
     }
     SHOWN.get_or_init(|| |window: &ferroui_controls::Window| {
         if ferroui_platform_integration::headless::is_headless_window(window) {

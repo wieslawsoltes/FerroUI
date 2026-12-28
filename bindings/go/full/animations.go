@@ -136,10 +136,12 @@ func (a KeyFrameAnimation) KeyFrame(cue float64, property int64, value float64) 
 
 // SetEasing sets an easing of the framework by name (CubicEaseOut) or a spline (0.25,0.1,0.25,1).
 func (a KeyFrameAnimation) SetEasing(name string) error {
-	text := C.CString(name)
-	defer C.free(unsafe.Pointer(text))
+	data := &emptyText[0]
+	if len(name) > 0 {
+		data = (*C.char)(unsafe.Pointer(unsafe.StringData(name)))
+	}
 	var missing C.int
-	st := C.ferroui_go_anim_easing(C.FerroHandle(a.h), text, C.int64_t(len(name)), &missing)
+	st := C.ferroui_go_anim_easing(C.FerroHandle(a.h), data, C.int64_t(len(name)), &missing)
 	if missing != 0 {
 		return notSupportedError("ferro_animation_set_easing")
 	}

@@ -5,7 +5,6 @@
 
 use super::act::ActSubscriber;
 use super::ServerCompositionVisual;
-use crate::media::EffectExtensions;
 use crate::numerics::{Quaternion, Vector3};
 use crate::platform::LtrbRect;
 use crate::generated::ServerCompositionVisualProps;
@@ -72,7 +71,7 @@ impl ServerCompositionVisual {
         if relative == Vector::default() {
             return size;
         }
-        let parent = self.parent().map(|parent| parent.size()).unwrap_or_default();
+        let parent = self.with_parent(|parent| parent.size()).unwrap_or_default();
         size + Vector::multiply(relative, parent)
     }
 
@@ -84,7 +83,7 @@ impl ServerCompositionVisual {
         if relative.x == 0.0 && relative.y == 0.0 {
             return offset;
         }
-        let parent = self.parent().map(|parent| parent.size()).unwrap_or_default();
+        let parent = self.with_parent(|parent| parent.size()).unwrap_or_default();
         offset + Vector3D::new(relative.x * parent.x, relative.y * parent.y, 0.0)
     }
 
@@ -207,7 +206,7 @@ impl ServerCompositionVisual {
         }
         // Deviation (winui-composition.md): the translation relative to the
         // parent is rounded to the device pixels of the target.
-        let scaling = self.root().map(|root| root.scaling()).filter(|scaling| *scaling > 0.0).unwrap_or(1.0);
+        let scaling = self.with_root(|root| root.scaling()).filter(|scaling| *scaling > 0.0).unwrap_or(1.0);
         let mut snapped = transform.unwrap_or(Matrix::IDENTITY);
         snapped.m31 = (snapped.m31 * scaling).round() / scaling;
         snapped.m32 = (snapped.m32 * scaling).round() / scaling;
@@ -301,7 +300,7 @@ impl ServerCompositionVisual {
 
     /// The parent is about to change: the subscription to the old parent goes.
     pub(super) fn winui_members_parent_changing(&self) {
-        if self.parent_for_transform().is_some() {
+        if self.has_parent_for_transform() {
             if let Some(parent) = self.parent() {
                 parent.att_helper_unsubscribe_from_act_notification(&self.parent_for_transform_subscription());
             }
@@ -311,13 +310,13 @@ impl ServerCompositionVisual {
     /// The parent changed: the offset and size follow the new parent, and the
     /// transform relative to `ParentForTransform` is computed again.
     pub(super) fn winui_members_parent_changed(&self) {
-        if self.parent_for_transform().is_some() {
+        if self.has_parent_for_transform() {
             if let Some(parent) = self.parent() {
                 parent.att_helper_subscribe_to_act_notification(self.parent_for_transform_subscription());
             }
             self.adorner_helper_enqueue_for_adorner_update();
         }
-        if self.parent().is_some() {
+        if self.has_parent() {
             self.parent_size_changed();
         }
     }
@@ -343,10 +342,8 @@ impl ServerCompositionVisual {
                 bounds = LtrbRect::full_union(bounds, child.transformed_sub_tree_bounds.get());
             }
         }
-        match (bounds, self.effect()) {
-            (Some(bounds), Some(effect)) => {
-                Some(bounds.inflate(EffectExtensions::get_effect_output_padding(Some(&*effect))))
-            }
+        match (bounds, self.effect_padding()) {
+            (Some(bounds), Some(padding)) => Some(bounds.inflate(padding)),
             (bounds, _) => bounds,
         }
     }

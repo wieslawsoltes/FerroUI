@@ -17,6 +17,8 @@ fn zeroed<T: Copy>() -> T {
 
 #[test]
 fn generated_functions_0() {
+    assert!(unsafe { ferro_windows_pro_gpu_video_surface_info_from_frame_lease(0, zeroed(), std::ptr::null_mut(), std::ptr::null_mut()) } < 0, "ferro_windows_pro_gpu_video_surface_info_from_frame_lease");
+    assert!(unsafe { ferro_windows_pro_gpu_video_surface_info_is_hdr10(std::ptr::null(), std::ptr::null_mut()) } < 0, "ferro_windows_pro_gpu_video_surface_info_is_hdr10");
     assert!(unsafe { ferro_windows_frame_stream_new(0, 0, 0, 0, std::ptr::null_mut()) } < 0, "ferro_windows_frame_stream_new");
     assert!(ferro_windows_frame_stream_retire(0, 0) < 0, "ferro_windows_frame_stream_retire");
     assert!(unsafe { ferro_windows_frame_stream_has_pending_frame_work(0, std::ptr::null_mut()) } < 0, "ferro_windows_frame_stream_has_pending_frame_work");

@@ -1,6 +1,7 @@
 //! What a font says of itself, by the rules of `members.rs`: lists and dictionaries are one text with a zero between their parts. A record in a list
 //! is one part for each parameter of its constructor in .NET.
 
+use ferroui_base::utilities::SharedSort;
 use ferroui_base::media::{FontVariation, FontVariationSettings, GlyphTypeface};
 use ferroui_base::utilities::Locale;
 use ferroui_capi::shim;
@@ -26,7 +27,7 @@ unsafe fn tell(this: FerroHandle, buffer: *mut c_char, capacity: i64, length: *m
 /// Names by the cultures they are for, in the order of these.
 fn by_culture(names: &HashMap<Locale, String>) -> Vec<String> {
     let mut names: Vec<_> = names.iter().map(|(culture, name)| [culture.to_string(), name.clone()]).collect();
-    names.sort_unstable();
+    names.sort_shared_by(Ord::cmp);
     names.into_iter().flatten().collect()
 }
 

@@ -49,6 +49,10 @@ unsafe fn sort_places(items: *mut u8, size: usize, count: usize, compare: &mut d
         return;
     }
     let count = u32::try_from(count).expect("a list of more than 2^32 items is sorted with `sort_by`");
+    // Most lists that are sorted are in their order.
+    if (1..count).all(|place| compare(place - 1, place) != Ordering::Greater) {
+        return;
+    }
     let mut order: SmallVec<[u32; 32]> = (0..count).collect();
     order.sort_by(|a, b| compare(*a, *b));
     // `order[place]` is where the item of `place` is now. Each cycle of the permutation is walked

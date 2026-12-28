@@ -245,7 +245,7 @@ pub unsafe extern "C" fn ferro_avalonia_effect_parse(text: *const c_char, length
     };
     // SAFETY: the caller's.
     let text = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(text.cast(), length) });
-    let numbers = Effect::parse(&text).ok().and_then(|effect| describe_effect(&*effect));
+    let numbers = Effect::parse_described(&text).ok().and_then(|effect| describe_effect(&*effect));
     // SAFETY: the caller's.
     unsafe { give(numbers.unwrap_or_default(), out) }
 }

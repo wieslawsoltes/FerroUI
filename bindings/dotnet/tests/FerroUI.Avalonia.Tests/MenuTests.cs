@@ -1,12 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using FerroUI.Avalonia.Interop;
 
 namespace FerroUI.Avalonia.Tests;
 
@@ -142,6 +147,65 @@ internal static partial class Program
         window.Content = null;
         input.ProcessInput(raw);
         Assert(hearing.Seen.Count == 1 && input.Observers.Count == 0, $"and none without a menu, {hearing.Seen.Count} times");
+        window.Close();
+    }
+
+    /// <summary>The items FerroUI has for an object it made.</summary>
+    private static unsafe object?[] ItemsInFerro(AvaloniaObject of)
+    {
+        var children = stackalloc TreeChild[32];
+        var found = new object?[FerroImports.TreeChildren(FerroImports.ObjectAddress(of.FerroHandle), (int)FerroBelow.OwnItems, 0, children, 32)];
+        for (int i = 0; i < found.Length; i++) found[i] = FerroElementBridge.ElementOfData(children[i].Data);
+        return found;
+    }
+
+    /// <summary>FerroUI puts one more there.</summary>
+    private static unsafe void PutInFerro(AvaloniaObject of, int at, AvaloniaObject one)
+    {
+        void* place = FerroImports.ObjectAddress(one.FerroHandle);
+        FerroNative.Check(FerroImports.TreeChange(FerroImports.ObjectAddress(of.FerroHandle), (int)FerroBelow.OwnItems, at, null, 0, &place, 1));
+    }
+
+    /// <summary>A menu and the items of a control that a theme gives are made by FerroUI: .NET has the same ones, and each side sees what the other one changes.</summary>
+    private static void TestItemsOfATheme()
+    {
+        string said = ItemsOfATheme.Say();
+        Assert(said == ItemsOfATheme.Expected, $"The items of a theme are other ones, it says\n{said}");
+
+        // What FerroUI has at each step, and what it changes itself.
+        var box = new TextBox { Text = "text", Width = 200 };
+        var window = new Window { Width = 600, Height = 500, Content = box };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var menu = (MenuFlyout)box.ContextFlyout!;
+        void BothHave(int count, string when)
+        {
+            // What is no element is an item of .NET alone.
+            var (ofFerro, elements) = (ItemsInFerro(menu), menu.Items.Where(static item => item is AvaloniaObject));
+            Assert(menu.Items.Count == count && elements.SequenceEqual(ofFerro), $"{when} .NET has {menu.Items.Count} items, and FerroUI {ofFerro.Length}, or others");
+        }
+        BothHave(3, "At first");
+        var (own, other) = (new MenuItem { Header = "Own" }, new MenuItem { Header = "Other" });
+        menu.Items.Insert(1, own);
+        BothHave(4, "After .NET put one in");
+        PutInFerro(menu, 0, other);
+        BothHave(5, "After FerroUI put one in");
+        Assert(menu.Items[0] == other && menu.Items[2] == own, "Each is where it was put");
+        box.RaiseEvent(new ContextRequestedEventArgs());
+        Dispatcher.UIThread.RunJobs();
+        var presenter = own.FindLogicalAncestorOfType<MenuFlyoutPresenter>();
+        Assert(menu.IsOpen && presenter is not null && presenter.GetRealizedContainers().SequenceEqual(menu.Items), "The menu shows them all, in their order");
+        menu.Items.Remove(other);
+        menu.Items.Insert(0, "said");
+        BothHave(5, "With a text");
+        PutInFerro(menu, 1, other);
+        BothHave(6, "With a text, and one more of FerroUI");
+        Assert(menu.Items[2] == other && menu.Items[3] == own, "Beside a text one of FerroUI finds its place");
+        menu.Items.RemoveAt(0);
+        menu.Items.Remove(own);
+        menu.Items.Remove(other);
+        BothHave(3, "At last");
+        menu.Hide();
         window.Close();
     }
 }

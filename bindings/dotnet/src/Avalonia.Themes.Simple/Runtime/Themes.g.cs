@@ -8,7 +8,11 @@ namespace Avalonia.Themes.Simple
     /// <summary>The Simple theme of FerroUI.</summary>
     public partial class SimpleTheme
     {
-        static SimpleTheme() => _ = FerroThemes.Simple;
+        static SimpleTheme()
+        {
+            _ = FerroThemes.Simple;
+            global::Avalonia.Controls.InputArgumentsOfControls.Give();
+        }
 
         public SimpleTheme(IServiceProvider? sp = null) { }
     }

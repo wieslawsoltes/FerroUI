@@ -11,7 +11,7 @@ pub mod frames;
 mod markup_shims;
 pub mod platform;
 
-pub use color::{Color, Colors, HslColor, HsvColor};
+pub use color::{Color, Colors, HslColor, HsvColor, ScRgbColor};
 pub use ferroui_geometry::{
     LtrbPixelRect, LtrbRect, PixelPoint, PixelRect, PixelSize, PixelVector, Point, Rect, RenderTargetCorruptedError,
     RenderTargetNotReadyError, Size, SurfaceOrientation, Vector,
@@ -26,8 +26,8 @@ pub use platform::surfaces::{
     PlatformTextRenderingParameters, SubpixelGeometry,
 };
 pub use platform::{
-    AlphaFormat, CompositionGpuImportedImageSynchronizationCapabilities, CompositionTransparencyLevel, IBitmapImpl,
-    ICompositionImportableSharedGpuContextImage, ICompositionImportableSharedGpuContextObject,
+    AlphaFormat, CompositionGpuImportedImageSynchronizationCapabilities, CompositionTransparencyLevel, Held, HeldPixels,
+    IBitmapImpl, ICompositionImportableSharedGpuContextImage, ICompositionImportableSharedGpuContextObject,
     ICompositionImportableSharedGpuContextSemaphore, IExternalObjectsHandleWrapRenderInterfaceContextFeature,
     IExternalObjectsRenderInterfaceContextFeature, IExternalObjectsWrappedGpuHandle, ILockedFramebuffer,
     INativePlatformHandleSurface, IOptionalFeatureProvider, IPartialPresentationBuffer, IPartialPresentationFeature,
@@ -35,7 +35,7 @@ pub use platform::{
     IPlatformRenderInterfaceImportedImage, IPlatformRenderInterfaceImportedObject,
     IPlatformRenderInterfaceImportedSemaphore, IReadableBitmapImpl, IScopedResource, ISurfaceOrientation,
     ISwapchainImage, IWriteableBitmapImpl, KnownPlatformGraphicsExternalImageHandleTypes,
-    KnownPlatformGraphicsExternalSemaphoreHandleTypes, LeasedPlatformHandle, PixelFormat, PixelFormatEnum,
+    KnownPlatformGraphicsExternalSemaphoreHandleTypes, LeasedPlatformHandle, LentPixels, PixelFormat, PixelFormatEnum,
     PixelFormats, PlatformGraphicsContextLostError, PlatformGraphicsDeviceAdapterDescription,
     PlatformGraphicsDrmFormat, PlatformGraphicsExternalImageDmaBufProperties, PlatformGraphicsExternalImageFormat,
     PlatformGraphicsExternalImageProperties, PlatformGraphicsExternalImageVulkanProperties, PlatformHandle,
@@ -45,7 +45,7 @@ pub use platform::{
 };
 #[cfg(feature = "language-binding")]
 #[doc(hidden)]
-pub use platform::{refused_bitmap, refused_image, refused_semaphore};
+pub use platform::{refused_bitmap, refused_image, refused_semaphore, thread_number, PixelPlace};
 
 impl ferroui_platform_core::OwnedDisposableValue for dyn IPlatformGraphicsContext {
     fn dispose_owned(&self) {
@@ -56,5 +56,6 @@ impl ferroui_platform_core::OwnedDisposableValue for dyn IPlatformGraphicsContex
 mod styled_value_impls {
     use crate::color::{Color, HslColor, HsvColor};
 
-    ferroui_system::styled_value!(Color, HslColor, HsvColor);
+    // SAFETY: a clone copies plain numbers and two are compared by their numbers.
+    ferroui_system::styled_value!(unsafe stated_with_comparison Color, HslColor, HsvColor);
 }

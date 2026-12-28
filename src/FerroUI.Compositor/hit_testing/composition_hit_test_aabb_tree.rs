@@ -1,9 +1,9 @@
 use super::ICompositionHitTester;
 use crate::media::IntersectionResult;
 use crate::platform::LtrbRect;
-use crate::server::ReadbackIndices;
+use crate::server::{ReadbackIndices, ReadbackReader};
 use crate::{
-    holder_passes, CompositionDrawItem, CompositionHitTarget, CompositionTarget, CompositionVisual,
+    holder_passes, AsCompositionObject, CompositionDrawItem, CompositionHitTarget, CompositionTarget, CompositionVisual,
     CompositionVisualCollection, HitFilters,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -103,8 +103,8 @@ pub struct CompositionHitTestAabbTree {
     entries: FxHashMap<usize, Entry>,
     /// The entries made without a readback ([`Entry::is_settled`]).
     unsettled: FxHashSet<usize>,
-    /// The read revision the index last heard the written children of.
-    heard: u64,
+    /// What the readback pass lists for it. The read revision it heard last is the one the index last heard the written children of.
+    reader: ReadbackReader,
     /// The children to read, kept between calls for its storage.
     to_read: Vec<usize>,
     buckets: Vec<Bucket>,
@@ -123,11 +123,13 @@ crate::ferro_thread_local! {
 
 impl CompositionHitTestAabbTree {
     pub fn new(children: Rc<CompositionVisualCollection>) -> Self {
+        // Each child is read below: the index hears of what is written after the revision it is read at.
+        let reader = children.as_composition_object().compositor().readback().reader();
         let mut tree = Self {
             children: children.clone(),
             entries: FxHashMap::default(),
             unsettled: FxHashSet::default(),
-            heard: 0,
+            reader,
             to_read: Vec::new(),
             buckets: Vec::new(),
             nodes: Vec::new(),
@@ -210,18 +212,30 @@ impl CompositionHitTestAabbTree {
     /// not read child by child ([`update_bucket`](Self::update_bucket)). When the revisions since
     /// are not all listed (a pass that wrote more than a list is kept for, or many passes since)
     /// the buckets are left to that reading.
+    #[cfg(any(test, feature = "testing"))]
+    #[doc(hidden)]
+    pub fn hear_written(&mut self, read_revision: u64, indices: &ReadbackIndices) {
+        self.hear_written_inner(read_revision, indices);
+    }
+
+    #[cfg(not(any(test, feature = "testing")))]
     pub(crate) fn hear_written(&mut self, read_revision: u64, indices: &ReadbackIndices) {
-        if self.heard == read_revision {
+        self.hear_written_inner(read_revision, indices);
+    }
+
+    fn hear_written_inner(&mut self, read_revision: u64, indices: &ReadbackIndices) {
+        let heard = self.reader.heard();
+        if heard == read_revision {
             return;
         }
         #[cfg(any(test, feature = "testing"))]
         if !HEARS_WRITTEN.get() {
             return;
         }
-        let heard = std::mem::replace(&mut self.heard, read_revision);
         let mut to_read = std::mem::take(&mut self.to_read);
         to_read.clear();
         let mut current = indices.written_between(heard, read_revision, &mut to_read);
+        self.reader.has_heard(read_revision);
         if current {
             to_read.extend(self.unsettled.iter().copied());
             for key in &to_read {
@@ -510,7 +524,7 @@ impl CompositionHitTestAabbTree {
         while self.buckets.len() as i32 <= bucket_index {
             // A bucket starts at the revision heard last: an entry that comes to it is read as
             // it comes, or is one made without a readback.
-            self.buckets.push(Bucket { readback_revision: self.heard, ..Bucket::new(NULL) });
+            self.buckets.push(Bucket { readback_revision: self.reader.heard(), ..Bucket::new(NULL) });
         }
         &mut self.buckets[bucket_index as usize]
     }

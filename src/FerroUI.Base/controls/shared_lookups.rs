@@ -65,7 +65,7 @@ impl Known {
         KNOWN.with(|known| {
             let known = known.borrow();
             let answer = known.get(Self::place(host, address))?.as_ref()?;
-            (answer.host == host && answer.address == address && answer.theme.as_ref() == theme).then(|| answer.found.clone())
+            (answer.host == host && answer.address == address && ThemeVariant::both_find_the_same(answer.theme.as_ref(), theme)).then(|| answer.found.clone())
         })
     }
 
@@ -166,7 +166,7 @@ impl Looked {
     /// Whether an element that has a theme variant would find the same.
     #[inline]
     pub fn is_for(&self, element: &StyledElement, theme: Option<&ThemeVariant>, version: u64) -> bool {
-        self.version == version && self.theme.as_ref() == theme && self.place.is_of(element)
+        self.version == version && ThemeVariant::both_find_the_same(self.theme.as_ref(), theme) && self.place.is_of(element)
     }
 
     /// Whether resources changed since.
@@ -175,16 +175,19 @@ impl Looked {
     }
 }
 
-/// What an element has so that its answers end with it: the next one at its address may have others.
-/// Without a language binding there are no answers of single elements, and this is nothing.
-pub(crate) struct AnswersOfElement;
-
+/// Notes that a cached answer for `object` was written to the shared resource answer table so dropping `object` invalidates that table.
 #[cfg(feature = "language-binding")]
-impl Drop for AnswersOfElement {
-    fn drop(&mut self) {
+#[inline]
+pub fn note_shared_answer(object: &crate::FerroObject) {
+    if let Some(element) = object.downcast_ref::<StyledElement>() {
+        element.mark_shared_answer();
+    } else {
         element_answers_changed();
     }
 }
+
+/// Marker retained on `StyledElement`; invalidation on drop now happens in `Place::drop` only when a shared answer was recorded.
+pub(crate) struct AnswersOfElement;
 
 /// The host whose answers end with this: a host has it beside its resources and styles. An answer has the resource itself, which
 /// would otherwise be there until another resource changes.
@@ -199,16 +202,25 @@ impl AnswersOfHost {
 }
 
 impl Drop for AnswersOfHost {
+    /// Most elements were never asked, which is seen without a call.
+    #[inline]
     fn drop(&mut self) {
-        let host = self.0.get();
-        if host != 0 {
-            // Dropped outside the borrow, as in `changed`; at the end of the thread there are none any more.
-            let before = ANSWERS.try_with(|answers| answers.try_borrow_mut().map(|mut answers| answers.remove(&host)));
-            if matches!(before, Ok(Ok(Some(_)))) {
-                drop(Known::take_of(host));
-            }
-            drop(before);
+        if self.0.get() != 0 {
+            self.end();
         }
+    }
+}
+
+impl AnswersOfHost {
+    #[inline(never)]
+    fn end(&self) {
+        let host = self.0.get();
+        // Dropped outside the borrow, as in `changed`; at the end of the thread there are none any more.
+        let before = ANSWERS.try_with(|answers| answers.try_borrow_mut().map(|mut answers| answers.remove(&host)));
+        if matches!(before, Ok(Ok(Some(_)))) {
+            drop(Known::take_of(host));
+        }
+        drop(before);
     }
 }
 
@@ -246,8 +258,8 @@ pub(crate) fn begins(host: usize) {
 }
 
 /// The number of the last change, for a host language that keeps answers of its own: they hold as long as it is the same. `None`
-/// where nothing may be kept.
-#[cfg(feature = "language-binding")]
+/// where nothing may be kept. The application asks for it as well.
+#[doc(hidden)]
 pub fn resource_answers_version() -> Option<u64> {
     (!super::resource_preview::is_active()).then(|| CHANGES.get())
 }
@@ -275,7 +287,7 @@ pub(crate) fn find(host: usize, key: &ResourceKey, theme: Option<&ThemeVariant>,
     let known = ANSWERS.with(|answers| {
         let answers = answers.borrow();
         let (kept, all) = answers.get(&host)?.get_key_value(key)?;
-        let answer = all.iter().find(|answer| answer.theme.as_ref() == theme)?;
+        let answer = all.iter().find(|answer| ThemeVariant::both_find_the_same(answer.theme.as_ref(), theme))?;
         Some((answer.found.clone(), Known::address(kept) == address))
     });
     if let Some((found, is_same_key)) = known {
@@ -293,7 +305,9 @@ pub(crate) fn find(host: usize, key: &ResourceKey, theme: Option<&ThemeVariant>,
             let mut answers = answers.borrow_mut();
             let of_host = answers.entry(host).or_default();
             if of_host.len() < MOST {
-                of_host.entry(key.clone()).or_default().push(Answer { theme: theme.cloned(), found: found.clone(), converted: Vec::new() });
+                // Most keys are asked for one variant.
+                let of_key = of_host.entry(key.clone()).or_insert_with(|| Vec::with_capacity(1));
+                of_key.push(Answer { theme: theme.cloned(), found: found.clone(), converted: Vec::new() });
             }
         });
     }
@@ -313,7 +327,7 @@ pub(crate) fn find_for_target(
         ANSWERS.with(|answers| {
             let mut answers = answers.borrow_mut();
             let of_key = answers.get_mut(&host).and_then(|answers| answers.get_mut(key));
-            if let Some(answer) = of_key.and_then(|all| all.iter_mut().find(|answer| answer.theme.as_ref() == theme)) {
+            if let Some(answer) = of_key.and_then(|all| all.iter_mut().find(|answer| ThemeVariant::both_find_the_same(answer.theme.as_ref(), theme))) {
                 look(answer);
             }
         });
@@ -333,7 +347,13 @@ pub(crate) fn find_for_target(
     let before = CHANGES.get();
     let converted = convert_for_target(convert(value), target);
     if CHANGES.get() == before {
-        with_answer(&mut |answer| answer.converted.push((target.id(), converted.clone())));
+        with_answer(&mut |answer| {
+            if answer.converted.is_empty() {
+                // Most are asked for properties of one type.
+                answer.converted.reserve_exact(1);
+            }
+            answer.converted.push((target.id(), converted.clone()));
+        });
     }
     Some((converted, is_invariant))
 }
@@ -359,7 +379,7 @@ pub fn convert_for_target(value: Option<BoxedValue>, target: ValueType) -> Optio
 #[cfg(test)]
 mod tests {
     use super::Known;
-    use crate::controls::ResourceKey;
+    use crate::controls::{ResourceDictionary, ResourceKey};
     use crate::styling::ThemeVariant;
     use crate::{BoxedValue, StyledElement};
     use std::rc::Rc;
@@ -380,6 +400,47 @@ mod tests {
             assert!(weak.upgrade().is_some());
             drop(host);
             assert!(weak.upgrade().is_none(), "an answer keeps the resource of a host that is gone");
+        }
+    }
+
+    /// Most keys are asked for one variant, and most of what is found is for properties of one type.
+    #[test]
+    fn an_answer_has_room_for_itself() {
+        let (host, key) = (StyledElement::new(), ResourceKey::from("Width"));
+        host.resources().add(key.clone(), Some(Rc::new(2.0_f64) as BoxedValue));
+        let address = std::ptr::from_ref::<StyledElement>(&host) as usize;
+        // What the host itself answers is no other answer to be remembered.
+        let find = || Some((Some(Rc::new(2.0_f64) as BoxedValue), true));
+        let found = super::find_for_target(address, &key, None, crate::data::core::ValueType::of::<f64>(), |value| value, find);
+        assert!(found.is_some_and(|(value, _)| value.is_some()));
+        let room = super::ANSWERS.with(|answers| {
+            let answers = answers.borrow();
+            let of_key = &answers[&address][&key];
+            (of_key.capacity(), of_key[0].converted.capacity())
+        });
+        assert_eq!(room, (1, 1));
+    }
+
+    /// Variants with one key are equal, and each finds what the variant has that it inherits from: what one found before is no answer for the other.
+    #[test]
+    fn what_one_variant_found_is_no_answer_for_another_one_with_its_key() {
+        let host = StyledElement::new();
+        let key = ResourceKey::from("Accent");
+        for (variant, value) in [(ThemeVariant::light(), 1), (ThemeVariant::dark(), 2)] {
+            let themed = ResourceDictionary::new();
+            themed.add(key.clone(), Some(Rc::new(value) as BoxedValue));
+            host.resources().theme_dictionaries().add(variant, themed.into());
+        }
+        let named = |parent: Option<ThemeVariant>| ThemeVariant::new("Contrast", parent);
+        let below = named(Some(named(Some(ThemeVariant::dark()))));
+        let all = [(named(Some(ThemeVariant::light())), Some(1)), (named(Some(ThemeVariant::dark())), Some(2)), (named(None), None), (below, Some(2))];
+        assert!(all.iter().all(|(variant, _)| *variant == all[0].0));
+        // Three times: found, remembered for the text, and known by the address of the key.
+        for time in 0..3 {
+            for (at, (variant, expected)) in all.iter().enumerate() {
+                let found = host.try_get_resource_with_variance(&key, Some(variant)).and_then(|(value, _)| value);
+                assert_eq!(found.and_then(|value| value.downcast_ref::<i32>().copied()), *expected, "variant {at}, time {time}");
+            }
         }
     }
 

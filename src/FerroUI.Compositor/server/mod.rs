@@ -80,6 +80,7 @@ pub use frame_time_graph::FrameTimeGraph;
 pub use i_server_clock_item::IServerClockItem;
 pub use opaque_occlusion::{inscribed_opaque_pixel_rect, is_axis_aligned_transform};
 pub use readback_indices::{ReadbackIndices, ReadbackWriteScope, WrittenList};
+pub(crate) use readback_indices::ReadbackReader;
 pub use render_scope::{brush_light_ids, draw_backdrop, painting_visual, perspective_bounds_hint, MAX_BACKDROP_DEPTH};
 #[cfg(any(test, feature = "testing"))]
 pub use render_scope::take_backdrop_regions;
@@ -133,9 +134,12 @@ pub use server_composition_visual::{
     IServerVisualContent, KeptSurfacePool, OwnDrawing, ReadbackData, ServerCompositionVisual,
     ServerCompositionVisualCache, TreeWalkerFrame, VisualReadback,
 };
+#[doc(hidden)]
+pub use server_composition_visual::AdornedPlace;
 #[cfg(any(test, feature = "testing"))]
 pub use server_composition_visual::{
-    keep_all_visuals, move_all_visuals, KEPT_IDLE_EVICT_FRAMES, KEPT_SETTLED_FRAMES,
+    keep_all_visuals, move_all_visuals, take_update_walks, with_application_drawings, KEPT_IDLE_EVICT_FRAMES,
+    KEPT_MOVES_FOR, KEPT_SETTLED_FRAMES,
 };
 pub use server_composition_visual_collection::ServerCompositionVisualCollection;
 #[cfg(any(test, feature = "testing"))]
@@ -183,6 +187,8 @@ pub use super::brushes::{
 pub use server_compositor_animations::ServerCompositorAnimations;
 pub use server_custom_composition_visual::ServerCompositionCustomVisual;
 pub use server_draw_items::{ServerDrawItem, ServerDrawItems};
+#[cfg(any(test, feature = "testing"))]
+pub use server_draw_items::take_item_ranges_drawn;
 pub(crate) use server_composition_draw_list_visual::{DRAW_LIST_ITEMS, DRAW_LIST_NEW, DRAW_LIST_REDRAWN};
 pub(crate) use server_draw_items::{
     DRAW_ITEM_BELOW, DRAW_ITEM_CLIP, DRAW_ITEM_CONTENT, DRAW_ITEM_OFFSET, DRAW_ITEM_REDRAWN, DRAW_ITEM_VISIBLE,

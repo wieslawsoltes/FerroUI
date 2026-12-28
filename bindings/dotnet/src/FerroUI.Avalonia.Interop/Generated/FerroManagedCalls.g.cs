@@ -222,6 +222,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, long, void> Render;
     public delegate* unmanaged[Cdecl]<void*, FerroRect*, FerroRect*, void> BoundsChanged;
     public delegate* unmanaged[Cdecl]<void*, void> MeasureInvalidated;
+    public delegate* unmanaged[Cdecl]<void*, void> Moved;
     public delegate* unmanaged[Cdecl]<void*, void*, long, ulong> BuildTemplate;
     public delegate* unmanaged[Cdecl]<void*, void> TemplateApplied;
     public delegate* unmanaged[Cdecl]<void*, void*, byte> RegisterPresenter;
@@ -250,6 +251,7 @@ public unsafe struct FerroManagedCallbacks
     public delegate* unmanaged[Cdecl]<void*, int, void*, void*, void*, void> Tree;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, int, void> ChildrenChanged;
     public delegate* unmanaged[Cdecl]<void*, int, int, int, void*, void> ValueChanged;
+    public delegate* unmanaged[Cdecl]<void*, int, void*, void> ValueInherited;
     public delegate* unmanaged[Cdecl]<void*, int, void*, byte> Coerce;
     public delegate* unmanaged[Cdecl]<void*, int, int*, int, int*, int, int, void> SelectionChanged;
     public delegate* unmanaged[Cdecl]<void*, int, void*, FerroInputEvent*, byte> ByEvent;
@@ -277,7 +279,7 @@ public static unsafe partial class FerroElementBridge
         FerroNative.Check(FerroNative.Api->ManagedCallbacks(&calls));
     }
 
-    /// <summary>Adds what is called of an element: the assembly that has their class sets it when it is loaded.</summary>
+    /// <summary>Adds what is called of an element: the assembly that has their class sets it before its first object. FerroUI gets none until then.</summary>
     public static delegate*<FerroManagedCallbacks*, void> Elements;
 
     public static object? ObjectOf(void* data) => data != null ? GCHandle.FromIntPtr((nint)data).Target : null;
@@ -569,6 +571,7 @@ unsafe partial class FerroNative
     [System.Runtime.CompilerServices.SkipLocalsInit]
     public static string GetString(ulong @object, long property)
     {
+        FerroChanges.TakeIfPending();
         byte* room = stackalloc byte[256];
         var text = new FerroBound.List<byte>(room, 256);
         int status;
@@ -616,15 +619,27 @@ unsafe partial class FerroNative
     /// <summary><c>ferro_set_handle</c> that takes the opaque handle of a value too: shadows, the families
     /// or the variations of a font, the operations of a transform, a cursor, an icon, glyphs, the
     /// transitions of an object or a palette. UI thread only.</summary>
-    public static void SetHandle(ulong @object, long property, ulong value) { FerroNative.Api->SetHandle(@object, property, value); }
+    public static void SetHandle(ulong @object, long property, ulong value)
+    {
+        FerroChanges.TakeIfPending();
+        FerroNative.Api->SetHandle(@object, property, value);
+    }
 
     /// <summary><c>ferro_set_str16</c>, where a text is the name of a trimming or the lines of a transition
     /// between pages too. UI thread only.</summary>
-    public static void SetStr16(ulong @object, long property, string? text) { fixed (char* __text = text ?? "") FerroNative.Api->SetStr16(@object, property, __text, text?.Length ?? 0); }
+    public static void SetStr16(ulong @object, long property, string? text)
+    {
+        FerroChanges.TakeIfPending();
+        fixed (char* __text = text ?? "") FerroNative.Api->SetStr16(@object, property, __text, text?.Length ?? 0);
+    }
 
     /// <summary>Clears the local value of <c>property</c> of <c>object</c>, which then has its styled,
     /// inherited or default value again. UI thread only.</summary>
-    public static void Clear(ulong @object, long property) { FerroNative.Api->Clear(@object, property); }
+    public static void Clear(ulong @object, long property)
+    {
+        FerroChanges.TakeIfPending();
+        FerroNative.Api->Clear(@object, property);
+    }
 
     /// <summary>Direct fast invalidation (<c>kind</c>: 0=Visual, 1=Measure, 2=Arrange) without flushing the
     /// command ring. UI thread only.</summary>
@@ -794,11 +809,6 @@ unsafe partial class FerroJobs
     /// <summary>Has the platform call for the jobs that wait. Any thread.</summary>
     public void Wake() { FerroNative.Check(FerroImports.JobsWake((void*)_places.Jobs)); GC.KeepAlive(this); }
 
-    /// <summary>Has the timer with a number of .NET tick each time after <c>ticks</c> of 100 nanoseconds
-    /// from now on, a tick being a job at <c>priority</c>, or no more where they are negative. Any thread:
-    /// that of the dispatcher does what was asked last.</summary>
-    public void SetTimer(long timer, int priority, long ticks) { FerroNative.Check(FerroImports.JobsTimer((void*)_places.Jobs, timer, priority, ticks)); GC.KeepAlive(this); }
-
     /// <summary>Has the timer with a number of <c>ferro_avalonia_timer_at</c> tick now, whatever time it has
     /// left, and runs the jobs of both sides. One that does not run any more is none. The thread of the
     /// dispatcher only.</summary>
@@ -903,13 +913,13 @@ public static unsafe class FerroTrees
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsEffectivelyVisible(nint element) { return *(bool*)(element + s_isEffectivelyVisible); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsEffectivelyEnabled(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isEffectivelyEnabled); }
+    public static bool IsEffectivelyEnabled(nint element) { return *(bool*)(element + s_isEffectivelyEnabled); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsFocused(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isFocused); }
+    public static bool IsFocused(nint element) { return *(bool*)(element + s_isFocused); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsKeyboardFocusWithin(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isKeyboardFocusWithin); }
+    public static bool IsKeyboardFocusWithin(nint element) { return *(bool*)(element + s_isKeyboardFocusWithin); }
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool IsPointerOver(nint element) { FerroChanges.TakeIfPending(); return *(bool*)(element + s_isPointerOver); }
+    public static bool IsPointerOver(nint element) { return *(bool*)(element + s_isPointerOver); }
 
     /// <summary>The address of the object at a place of a list.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

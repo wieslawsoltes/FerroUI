@@ -18,11 +18,75 @@
 //! What hands out a member as a value of its type, or converts between a member and its numeric
 //! value, reads that table with code that every enumeration shares.
 
+use std::alloc::Layout;
 use std::any::{Any, TypeId};
 use std::cell::Cell;
+use std::marker::PhantomData;
+use std::mem::{ManuallyDrop, MaybeUninit};
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// Whether a clone of a `T` runs no code of a program ([`StyledValue::CLONE_RUNS_NO_PROGRAM_CODE`]).
+///
+/// The store reads such a value where it is, with nothing that keeps it there. That is sound for
+/// this reason alone: only code of a program could write or release the value while its clone is
+/// made. It says nothing about what a clone costs: that of a text copies its bytes.
+///
+/// A type may state the same of its comparison. A counted reference cannot, because it compares what
+/// it refers to: a brush, whose comparison a program can write.
+///
+/// Because memory is read by it, a type can state it with `unsafe` alone, and for itself alone: the
+/// answer of one type is no answer for another.
+#[doc(hidden)]
+pub struct CloneRunsNoProgramCode<T> {
+    of_clone: bool,
+    of_comparison: bool,
+    of: PhantomData<fn(T) -> T>,
+}
+
+impl<T> CloneRunsNoProgramCode<T> {
+    /// The answer of a type that says nothing about its clone.
+    pub const NOT_STATED: Self = Self::new(false, false);
+
+    const fn new(of_clone: bool, of_comparison: bool) -> Self {
+        Self { of_clone, of_comparison, of: PhantomData }
+    }
+
+    /// The clone of a `T` runs no code of a program.
+    ///
+    /// # Safety
+    /// `T::clone` calls nothing that a program can write: no `Clone`, `Drop` or other method of a
+    /// type of a program, and no function a program gives. It may add to a count, take memory and
+    /// copy bytes. A generic type that clones a value of its parameter, as `Vec<T>` does, cannot
+    /// state it.
+    pub const unsafe fn stated() -> Self {
+        Self::new(true, false)
+    }
+
+    /// Neither the clone of a `T` nor the comparison of two runs code of a program.
+    ///
+    /// # Safety
+    /// As for [`stated`](Self::stated), and `T::eq` calls nothing of the kind either.
+    pub const unsafe fn stated_with_comparison() -> Self {
+        Self::new(true, true)
+    }
+
+    pub const fn is_stated(&self) -> bool {
+        self.of_clone
+    }
+
+    pub const fn is_stated_with_comparison(&self) -> bool {
+        self.of_clone && self.of_comparison
+    }
+}
+
+impl<T> CloneRunsNoProgramCode<Option<T>> {
+    /// The clone of an optional value is that of the value, and so is its comparison.
+    const fn of_option(value: &CloneRunsNoProgramCode<T>) -> Self {
+        Self::new(value.of_clone, value.of_comparison)
+    }
+}
 
 /// A value type of a styled or attached property: the type its values are kept as by the
 /// property store, and the conversions to and from it.
@@ -53,8 +117,23 @@ pub trait StyledValue: Clone + PartialEq + 'static {
     #[doc(hidden)]
     const SHARED_STORAGE: bool = false;
 
+    /// Whether a clone of a value runs no code of a program ([`CloneRunsNoProgramCode`]). The store
+    /// reads such a value where it is, without a lock and without holding the object it is of. A
+    /// type that does not state it, which is every type of a program, is read with both.
+    #[doc(hidden)]
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = CloneRunsNoProgramCode::NOT_STATED;
+
     /// The value as the property store keeps it.
     fn into_storage(self) -> Self::Storage;
+
+    /// [`into_storage`](Self::into_storage) for a value that is written now. One that the store keeps as a [`StoredShared`] is given to `write` first, where
+    /// it is; `write` returns `true` if it took the value (or refused it), `false` if it needs memory of its own. `None` if `write` took it.
+    #[doc(hidden)]
+    #[inline(always)]
+    fn into_storage_unless(self, write: impl FnOnce(&mut UnboxedShared<'_>) -> bool) -> Option<Self::Storage> {
+        let _ = write;
+        Some(self.into_storage())
+    }
 
     /// The value a stored value stands for. `storage` was made by
     /// [`into_storage`](Self::into_storage) of a value of this type.
@@ -208,45 +287,49 @@ macro_rules! styled_value {
         where
             $type_: ::core::clone::Clone + ::core::cmp::PartialEq,
         {
-            type Storage = Self;
-
-            #[inline(always)]
-            fn into_storage(self) -> Self {
-                self
-            }
-
-            #[inline(always)]
-            fn from_storage(storage: Self) -> Self {
-                storage
-            }
-
-            #[inline(always)]
-            fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-                read(storage)
-            }
+            $crate::__own_storage!();
         }
+    };
+    // `$stated` is a function of `CloneRunsNoProgramCode`, whose safety rules whoever writes `unsafe` here vouches for.
+    (unsafe $stated:ident $($type_:ty),* $(,)?) => {
+        $(
+            impl $crate::StyledValue for $type_ {
+                // SAFETY: as above.
+                const CLONE_RUNS_NO_PROGRAM_CODE: $crate::CloneRunsNoProgramCode<Self> = unsafe { $crate::CloneRunsNoProgramCode::$stated() };
+                $crate::__own_storage!();
+            }
+        )*
     };
     ($($type_:ty),* $(,)?) => {
         $(
             impl $crate::StyledValue for $type_ {
-                type Storage = Self;
-
-                #[inline(always)]
-                fn into_storage(self) -> Self {
-                    self
-                }
-
-                #[inline(always)]
-                fn from_storage(storage: Self) -> Self {
-                    storage
-                }
-
-                #[inline(always)]
-                fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
-                    read(storage)
-                }
+                $crate::__own_storage!();
             }
         )*
+    };
+}
+
+/// The items of [`StyledValue`] for a type whose values are kept as they are.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __own_storage {
+    () => {
+        type Storage = Self;
+
+        #[inline(always)]
+        fn into_storage(self) -> Self {
+            self
+        }
+
+        #[inline(always)]
+        fn from_storage(storage: Self) -> Self {
+            storage
+        }
+
+        #[inline(always)]
+        fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
+            read(storage)
+        }
     };
 }
 
@@ -260,6 +343,14 @@ macro_rules! __shared_storage {
         #[inline]
         fn into_storage(self) -> $crate::StoredShared {
             $crate::StoredShared::new(self)
+        }
+
+        #[inline]
+        fn into_storage_unless(
+            self,
+            write: impl FnOnce(&mut $crate::UnboxedShared<'_>) -> bool,
+        ) -> ::core::option::Option<$crate::StoredShared> {
+            $crate::StoredShared::new_unless(self, write)
         }
 
         #[inline]
@@ -461,6 +552,9 @@ impl EnumValue {
 impl StyledValue for EnumValue {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
+    // SAFETY: a clone is a copy of the number, and two are compared by it.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn member_of(&self, members: Option<&'static EnumMembers>) -> Option<&'static dyn Any> {
@@ -487,8 +581,8 @@ impl StyledValue for EnumValue {
 /// ([`styled_value!`](crate::styled_value) with `shared`): one word for a value of any of them, so that the
 /// store is compiled once for all.
 ///
-/// The value is on the heap with the number of those who have it. Nobody writes it: a copy is the same value,
-/// and a read borrows it.
+/// The value is on the heap with the number of those who have it. A copy is the same value, and a read borrows it. Nobody writes it, but for the store
+/// that is the only one who has it ([`UnboxedShared::swap`]).
 pub struct StoredShared(NonNull<SharedHead>);
 
 #[repr(C)]
@@ -508,8 +602,10 @@ struct SharedForm {
     type_id: fn() -> TypeId,
     /// Whether two values of the type are equal.
     equals: unsafe fn(NonNull<SharedHead>, NonNull<SharedHead>) -> bool,
-    /// Frees a value nobody has any more.
-    release: unsafe fn(NonNull<SharedHead>),
+    /// Drops a value nobody has any more, and leaves its memory.
+    drop_value: unsafe fn(NonNull<SharedHead>),
+    /// The memory of a value with its head.
+    layout: Layout,
 }
 
 impl SharedForm {
@@ -522,11 +618,17 @@ impl SharedForm {
         }
         /// # Safety
         /// The head is that of a `SharedValue<T>`, which nobody has.
-        unsafe fn release<T>(this: NonNull<SharedHead>) {
-            // SAFETY: the caller's; `StoredShared::new` made it as a box.
-            drop(unsafe { Box::from_raw(this.cast::<SharedValue<T>>().as_ptr()) });
+        unsafe fn drop_value<T>(this: NonNull<SharedHead>) {
+            // SAFETY: the caller's.
+            unsafe { std::ptr::drop_in_place(&raw mut (*this.cast::<SharedValue<T>>().as_ptr()).value) };
         }
-        Self { type_id: TypeId::of::<T>, equals: equals::<T>, release: release::<T> }
+        Self { type_id: TypeId::of::<T>, equals: equals::<T>, drop_value: drop_value::<T>, layout: Layout::new::<SharedValue<T>>() }
+    }
+
+    /// Whether both are the form of one type, which may have more than one.
+    #[inline]
+    fn is_of_type_of(&'static self, other: &'static Self) -> bool {
+        std::ptr::eq(self, other) || (self.type_id)() == (other.type_id)()
     }
 }
 
@@ -539,10 +641,52 @@ impl StoredShared {
         Self(NonNull::from(Box::leak(Box::new(SharedValue { head, value }))).cast())
     }
 
+    /// The stored form of a value that is written now, unless `write` takes the value ([`StyledValue::into_storage_unless`]).
+    #[doc(hidden)]
+    #[inline]
+    pub fn new_unless<T: PartialEq + 'static>(
+        value: T,
+        write: impl FnOnce(&mut UnboxedShared<'_>) -> bool,
+    ) -> Option<Self> {
+        let head = SharedHead { owners: Cell::new(1), form: const { &SharedForm::of::<T>() } };
+        let mut place = ManuallyDrop::new(SharedValue { head, value });
+        let ptr: *mut SharedValue<T> = &mut *place;
+        struct DropPlace<T>(*mut SharedValue<T>);
+        impl<T> Drop for DropPlace<T> {
+            #[inline(always)]
+            fn drop(&mut self) {
+                // SAFETY: `ptr` points to the initialized `SharedValue<T>` in `place`, dropped once.
+                unsafe { std::ptr::drop_in_place(self.0) };
+            }
+        }
+        let guard = DropPlace(ptr);
+        // SAFETY: `ptr` is a non-null stack address.
+        let mut unboxed = UnboxedShared { head: unsafe { NonNull::new_unchecked(ptr.cast()) }, place: PhantomData };
+        if write(&mut unboxed) {
+            // SAFETY: `ptr` is still initialized and `unboxed` is no longer used.
+            debug_assert!(unsafe { (*ptr).head.owners.get() } == 1, "a value is lent no longer than it is there");
+            drop(guard);
+            None
+        } else {
+            // SAFETY: `ptr` is still initialized and `unboxed` is moved into heap memory below.
+            debug_assert!(unsafe { (*ptr).head.owners.get() } == 1, "a value is lent no longer than it is there");
+            std::mem::forget(guard);
+            // SAFETY: ownership of the bytes at `ptr` transfers to the heap allocation without running `DropPlace`.
+            Some(unsafe { unboxed.into_shared() })
+        }
+    }
+
     #[inline]
     fn head(&self) -> &SharedHead {
         // SAFETY: the value lives as long as somebody has it.
         unsafe { self.0.as_ref() }
+    }
+
+    /// How many have the value.
+    #[doc(hidden)]
+    #[inline]
+    pub fn owners(&self) -> usize {
+        self.head().owners.get()
     }
 
     /// The value, which is one of the type `T`: the store gives a property the values it was given.
@@ -591,25 +735,113 @@ impl Drop for StoredShared {
         let left = head.owners.get() - 1;
         head.owners.set(left);
         if left == 0 {
-            let release = head.form.release;
             // SAFETY: nobody else has the value.
-            unsafe { release(self.0) };
+            unsafe { free(self.0) };
         }
     }
+}
+
+/// Drops a value nobody has any more, and frees its memory.
+///
+/// # Safety
+/// The head is that of a [`StoredShared`] that nobody uses after it.
+#[inline(never)]
+unsafe fn free(head: NonNull<SharedHead>) {
+    struct Freed(NonNull<SharedHead>, Layout);
+    impl Drop for Freed {
+        fn drop(&mut self) {
+            // SAFETY: the memory was made with this layout, by a box or by `UnboxedShared::into_shared`.
+            unsafe { std::alloc::dealloc(self.0.as_ptr().cast(), self.1) };
+        }
+    }
+    // SAFETY: the caller's.
+    let form = unsafe { head.as_ref() }.form;
+    // The memory is freed as well if the drop of the value panics.
+    let _freed = Freed(head, form.layout);
+    // SAFETY: the caller's.
+    unsafe { (form.drop_value)(head) };
 }
 
 impl PartialEq for StoredShared {
     #[inline(never)]
     fn eq(&self, other: &Self) -> bool {
-        let (form, others) = (self.head().form, other.head().form);
+        let form = self.head().form;
         // SAFETY: both values are of the type the form is of.
-        (form.type_id)() == (others.type_id)() && unsafe { (form.equals)(self.0, other.0) }
+        form.is_of_type_of(other.head().form) && unsafe { (form.equals)(self.0, other.0) }
+    }
+}
+
+/// A value on its way into the store, in the form of a [`StoredShared`] but still in the memory of who writes it. It gets memory of its own only where it
+/// needs some ([`into_shared`](Self::into_shared)): the store puts it in the place of the value before otherwise ([`swap`](Self::swap)).
+#[doc(hidden)]
+pub struct UnboxedShared<'a> {
+    head: NonNull<SharedHead>,
+    place: PhantomData<&'a mut ()>,
+}
+
+impl UnboxedShared<'_> {
+    #[inline]
+    fn form(&self) -> &'static SharedForm {
+        // SAFETY: the value is there as long as `self`.
+        unsafe { self.head.as_ref() }.form
+    }
+
+    /// The value in memory of its own.
+    ///
+    /// # Safety
+    /// Ownership of the initialized bytes at `self.head` must transfer to the returned [`StoredShared`]
+    /// without the caller dropping them in place.
+    #[inline(never)]
+    unsafe fn into_shared(self) -> StoredShared {
+        let layout = self.form().layout;
+        // SAFETY: the layout is not that of nothing: a head is in it.
+        let Some(block) = NonNull::new(unsafe { std::alloc::alloc(layout) }) else { std::alloc::handle_alloc_error(layout) };
+        // SAFETY: a value with its head is in the one place, and the other one is as large.
+        unsafe { self.head.cast::<u8>().copy_to_nonoverlapping(block, layout.size()) };
+        StoredShared(block.cast())
+    }
+
+    /// Whether the value that is `stored` equals this one; `None` if it is of another type.
+    #[inline]
+    pub fn is_equal_to(&self, stored: &StoredShared) -> Option<bool> {
+        let form = stored.head().form;
+        // SAFETY: both values are of the type the form is of.
+        form.is_of_type_of(self.form()).then(|| unsafe { (form.equals)(stored.0, self.head) })
+    }
+
+    /// Puts the value in the place of the one that is `stored`, which this one is then.
+    ///
+    /// # Safety
+    /// Both are of one type ([`is_equal_to`](Self::is_equal_to)), and nobody reads the value that is `stored` while this runs.
+    #[inline]
+    pub unsafe fn swap(&mut self, stored: &StoredShared) {
+        debug_assert!(self.form().is_of_type_of(stored.head().form));
+        let words = (self.form().layout.size() - size_of::<SharedHead>()) / size_of::<usize>();
+        // What is behind a head: the value, and before it what its alignment leaves free. The size is a multiple of the alignment, which is that of a word at
+        // least.
+        // SAFETY: the values are as large, and are not one: this one has no owner that the store knows.
+        unsafe {
+            let [this, other] = [self.head, stored.0].map(|head| head.add(1).cast::<MaybeUninit<usize>>().as_ptr());
+            std::ptr::swap_nonoverlapping(this, other, words);
+        }
+    }
+
+    /// The value as the store has one, to lend it to who is told of it: one more has it as long as that is there.
+    ///
+    /// # Safety
+    /// What it gives is dropped before `self`, and so are its clones.
+    #[inline]
+    pub unsafe fn as_stored(&self) -> StoredShared {
+        // The value has itself, so that no drop of a clone finds that nobody has it.
+        StoredShared::clone(&ManuallyDrop::new(StoredShared(self.head)))
     }
 }
 
 impl StyledValue for StoredShared {
     type Storage = Self;
     const SHARED_STORAGE: bool = true;
+    // SAFETY: a clone adds one to the count beside the value.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -923,10 +1155,19 @@ const unsafe fn read_number(representation: *const u8, size: usize, signed: bool
 impl<T: StyledValue> StyledValue for Option<T> {
     type Storage = Option<T::Storage>;
     const SHARED_STORAGE: bool = T::SHARED_STORAGE;
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = CloneRunsNoProgramCode::of_option(&T::CLONE_RUNS_NO_PROGRAM_CODE);
 
     #[inline]
     fn into_storage(self) -> Option<T::Storage> {
         self.map(T::into_storage)
+    }
+
+    #[inline(always)]
+    fn into_storage_unless(self, write: impl FnOnce(&mut UnboxedShared<'_>) -> bool) -> Option<Self::Storage> {
+        match self {
+            Some(value) => value.into_storage_unless(write).map(Some),
+            None => Some(None),
+        }
     }
 
     #[inline]
@@ -965,8 +1206,9 @@ impl<T: StyledValue> StyledValue for Option<T> {
     }
 }
 
-styled_value!(
-    bool, f32, f64, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, (), String,
+// SAFETY: a number is copied, and compared as one.
+styled_value!(unsafe stated_with_comparison
+    bool, f32, f64, i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize, (),
 );
 styled_value!(shared std::time::Duration);
 
@@ -997,6 +1239,30 @@ where
     Rc<T>: PartialEq,
 {
     type Storage = Self;
+    // SAFETY: a clone of a counted reference adds one to the count.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> = unsafe { CloneRunsNoProgramCode::stated() };
+
+    #[inline(always)]
+    fn into_storage(self) -> Self {
+        self
+    }
+
+    #[inline(always)]
+    fn from_storage(storage: Self) -> Self {
+        storage
+    }
+
+    #[inline(always)]
+    fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
+        read(storage)
+    }
+}
+
+impl StyledValue for String {
+    type Storage = Self;
+    // SAFETY: a clone takes memory and copies the bytes of the text, and two are compared by them.
+    const CLONE_RUNS_NO_PROGRAM_CODE: CloneRunsNoProgramCode<Self> =
+        unsafe { CloneRunsNoProgramCode::stated_with_comparison() };
 
     #[inline(always)]
     fn into_storage(self) -> Self {
@@ -1355,6 +1621,33 @@ mod tests {
         assert!(<Option<EnumValue> as StyledValue>::SHARED_STORAGE);
         assert!(!f64::SHARED_STORAGE);
         assert!(!<Option<String> as StyledValue>::SHARED_STORAGE);
+    }
+
+    #[test]
+    fn a_type_states_that_its_clone_runs_no_code_of_a_program() {
+        fn is_stated<T: StyledValue>() -> bool {
+            let (this, of_option) = (T::CLONE_RUNS_NO_PROGRAM_CODE, <Option<T> as StyledValue>::CLONE_RUNS_NO_PROGRAM_CODE);
+            let name = std::any::type_name::<T>();
+            assert_eq!(of_option.is_stated(), this.is_stated(), "{name}");
+            assert_eq!(of_option.is_stated_with_comparison(), this.is_stated_with_comparison(), "{name}");
+            // What a counted reference refers to is compared, and that may be of a type of a program.
+            assert!(this.is_stated() || !this.is_stated_with_comparison(), "{name}");
+            this.is_stated()
+        }
+        assert!(EnumValue::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison() && String::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison());
+        assert!(!StoredShared::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison());
+        assert!(!<Rc<i32> as StyledValue>::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison());
+        assert!(f64::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison() && bool::CLONE_RUNS_NO_PROGRAM_CODE.is_stated_with_comparison());
+        #[derive(Clone, PartialEq)]
+        struct OfAProgram(Rc<i32>);
+        styled_value!(OfAProgram);
+
+        assert!(is_stated::<EnumValue>() && is_stated::<StoredShared>());
+        assert!(is_stated::<Rc<i32>>() && is_stated::<Rc<str>>() && is_stated::<String>());
+        // What the store has of an `Arc`, a tuple or a list is a shared value, whose clone is one more who has it.
+        assert!(is_stated::<<Arc<str> as StyledValue>::Storage>() && is_stated::<<Vec<OfAProgram> as StyledValue>::Storage>());
+        assert!(!is_stated::<Vec<OfAProgram>>() && !is_stated::<Arc<str>>() && !is_stated::<Side>());
+        assert!(!is_stated::<OfAProgram>() && is_stated::<f64>() && is_stated::<i32>());
     }
 
     #[test]

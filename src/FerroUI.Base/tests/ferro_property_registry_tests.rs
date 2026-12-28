@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::*;
+use std::collections::HashMap;
 
 test_class!(Class1: FerroObject);
 
@@ -261,4 +262,163 @@ fn direct_property_is_not_found_for_a_class_outside_its_owners_until_it_is_added
     let found = registry.find_registered_direct(&stranger, property).expect("the added property");
     assert!(std::ptr::eq(found, &**added));
     assert_eq!(3, stranger.get_direct_value(property));
+}
+
+/// A type lists its properties in the order they were made in, also one that it takes over later from another type, and each once.
+#[test]
+fn the_properties_of_a_type_are_listed_in_the_order_they_were_made_in() {
+    let registry = FerroPropertyRegistry::instance();
+    let ours = |property: &FerroProperty| property.name().starts_with("Ordered");
+    let ids = |list: Vec<&'static FerroProperty>| list.into_iter().filter(|p| ours(p)).map(FerroProperty::id).collect::<Vec<_>>();
+
+    let first = FerroProperty::register::<Class2, _>("OrderedFirst", 0.0);
+    let own: Vec<_> = (0..3).map(|n| FerroProperty::register::<Class3, _>(&format!("OrderedOwn{n}"), n)).collect();
+    let last = FerroProperty::register::<Class2, _>("OrderedLast", 0.0);
+    let mut expected: Vec<_> = own.iter().map(|property| property.id()).collect();
+    assert_eq!(ids(registry.get_declared(Class3::TYPE)), expected);
+    for property in [last, first, last] {
+        registry.register(Class3::TYPE, property);
+    }
+    expected.insert(0, first.id());
+    expected.push(last.id());
+    assert_eq!(ids(registry.get_declared(Class3::TYPE)), expected);
+    assert_eq!(ids(registry.get_registered(Class3::TYPE).to_vec()), expected);
+
+    // A number leads to its property, and one that no property has to none.
+    for property in [first.as_property(), own[1].as_property(), last.as_property()] {
+        let found = registry.find_registered_by_id(property.id()).expect("a registered property");
+        assert!(std::ptr::eq(found, property));
+    }
+    assert!(registry.find_registered_by_id(u32::MAX).is_none());
+}
+
+/// The direct properties of a type come with those of its base types behind them, and the one with a number that a nearer type registered first.
+#[test]
+fn the_direct_properties_of_a_type_come_with_those_of_its_base_types() {
+    let registry = FerroPropertyRegistry::instance();
+    let property = DirectBase::value_property();
+    let of_leaf = registry.get_registered_direct(DirectLeaf::TYPE);
+    assert_eq!(of_leaf.iter().map(|p| p.id()).collect::<Vec<_>>(), [property.id()]);
+    let nearer = property.add_owner::<DirectLeaf>(|_| 4, None, None);
+    let of_leaf = registry.get_registered_direct(DirectLeaf::TYPE);
+    assert!(of_leaf.len() == 2 && std::ptr::eq(of_leaf[0], nearer.as_property()) && std::ptr::eq(of_leaf[1], property.as_property()));
+}
+
+/// The registry as maps from a number to a property, one for each type: what every answer of the lists is compared with.
+#[derive(Default)]
+struct Maps {
+    all: HashMap<u32, &'static FerroProperty>,
+    registered: HashMap<*const TypeInfo, HashMap<u32, &'static FerroProperty>>,
+    attached: HashMap<*const TypeInfo, HashMap<u32, &'static FerroProperty>>,
+    direct: HashMap<*const TypeInfo, HashMap<u32, &'static FerroProperty>>,
+}
+
+impl Maps {
+    fn register(&mut self, type_: &'static TypeInfo, property: &'static FerroProperty) {
+        self.registered.entry(type_).or_default().entry(property.id()).or_insert(property);
+        if property.is_direct() {
+            self.direct.entry(type_).or_default().entry(property.id()).or_insert(property);
+        }
+        self.all.entry(property.id()).or_insert(property);
+    }
+
+    fn register_attached(&mut self, type_: &'static TypeInfo, property: &'static FerroProperty) {
+        self.attached.entry(type_).or_default().entry(property.id()).or_insert(property);
+        self.all.entry(property.id()).or_insert(property);
+    }
+
+    fn list(
+        map: &HashMap<*const TypeInfo, HashMap<u32, &'static FerroProperty>>,
+        type_: &'static TypeInfo,
+        walks_bases: bool,
+    ) -> Vec<&'static FerroProperty> {
+        let mut out = Vec::new();
+        for type_ in std::iter::successors(Some(type_), |type_| type_.base_type().filter(|_| walks_bases)) {
+            let mut own: Vec<_> = map.get(&std::ptr::from_ref(type_)).into_iter().flat_map(|own| own.values().copied()).collect();
+            own.sort_by_key(|property| property.id());
+            out.extend(own);
+        }
+        out
+    }
+}
+
+/// Whatever is registered in whatever order, before or after somebody asked, each answer is that of maps from the number to the property.
+#[test]
+fn the_registry_answers_as_maps_by_number_do() {
+    // Bases and types below them, so that each comes before and after the other.
+    let types = [
+        Class1::TYPE,
+        Class2::TYPE,
+        Class3::TYPE,
+        AttachedOwner::TYPE,
+        AttachedOwner2::TYPE,
+        DirectBase::TYPE,
+        DirectMiddle::TYPE,
+        DirectLeaf::TYPE,
+        FerroObject::TYPE,
+    ];
+    let inherits = |n: i32| StyledPropertyOptions::new(n).inherits(n % 3 == 0);
+    let direct = FerroProperty::register_direct::<DirectBase, i32>("RandomDirect", |_| 1, None, 0);
+    let mut pool: Vec<&'static FerroProperty> = Vec::new();
+    for n in 0..12 {
+        pool.push(FerroProperty::register_with::<Class1, i32>(&format!("Random{n}"), inherits(n)).as_property());
+        pool.push(FerroProperty::register_attached::<AttachedOwner, Class1, _>(&format!("RandomAttached{n}"), n).as_property());
+        pool.push(FerroProperty::register_direct::<DirectBase, i32>(&format!("RandomDirect{n}"), |_| 1, None, 0).as_property());
+    }
+    // Two properties with one number.
+    pool.push(direct.as_property());
+    pool.push(direct.add_owner::<DirectLeaf>(|_| 2, None, None).as_property());
+
+    let same = |ours: &[&'static FerroProperty], maps: &[&'static FerroProperty], what: &str| {
+        let addresses = |list: &[&'static FerroProperty]| list.iter().map(|p| std::ptr::from_ref(*p)).collect::<Vec<_>>();
+        assert_eq!(addresses(ours), addresses(maps), "{what}");
+    };
+    let mut random = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut next = |below: usize| {
+        random ^= random << 13;
+        random ^= random >> 7;
+        random ^= random << 17;
+        (random >> 32) as usize % below
+    };
+    for history in 0..60 {
+        let (registry, mut maps) = (FerroPropertyRegistry::default(), Maps::default());
+        for step in 0..80 {
+            let (type_, property) = (types[next(types.len())], pool[next(pool.len())]);
+            let what = format!("history {history}, step {step}, {type_}");
+            if next(3) > 0 {
+                if property.is_attached() && next(2) == 0 {
+                    registry.register_attached_core(type_, property);
+                    maps.register_attached(type_, property);
+                } else {
+                    registry.register_core(type_, property);
+                    maps.register(type_, property);
+                }
+            }
+            let registered = Maps::list(&maps.registered, type_, true);
+            let attached = Maps::list(&maps.attached, type_, true);
+            match next(6) {
+                0 => same(&registry.get_registered(type_), &registered, &what),
+                1 => same(&registry.get_registered_attached(type_), &attached, &what),
+                2 => same(&registry.get_registered_direct(type_), &Maps::list(&maps.direct, type_, true), &what),
+                3 => same(&registry.get_declared(type_), &Maps::list(&maps.registered, type_, false), &what),
+                4 => {
+                    let mut seen = Vec::new();
+                    let both = registered.iter().chain(&attached).copied().filter(|p| p.inherits());
+                    let inherited: Vec<_> = both.filter(|p| !seen.contains(&p.id()) && { seen.push(p.id()); true }).collect();
+                    same(&registry.get_registered_inherited(type_), &inherited, &what);
+                }
+                _ => {
+                    let id = property.id();
+                    same(registry.find_registered_by_id(id).as_slice(), maps.all.get(&id).copied().as_slice(), &what);
+                    let nearest = Maps::list(&maps.direct, type_, true).into_iter().find(|p| p.id() == id);
+                    same(registry.direct_of(type_, id).as_slice(), nearest.as_slice(), &what);
+                    let is_there = registered.iter().chain(&attached).any(|p| p.id() == id);
+                    assert_eq!(registry.is_registered(type_, property), is_there, "{what}");
+                }
+            }
+        }
+        let mut all: Vec<_> = maps.all.values().copied().collect();
+        all.sort_by_key(|property| property.id());
+        same(&registry.properties(), &all, "all of them");
+    }
 }

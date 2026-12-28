@@ -39,6 +39,10 @@ pub const FERRO_LIST_CONVERTER_DEFINITION: &str = "FerroUI.Collections.FerroList
 /// The generic definition of the dictionary of the framework.
 pub const FERRO_DICTIONARY_DEFINITION: &str = "FerroUI.Collections.FerroDictionary`2";
 
+/// The attribute of a collection property whose content can wait for the first reader of the property
+/// (`ferroui_controls::templates::IContentOnDemand`).
+pub const CONTENT_ON_DEMAND: &str = "ContentOnDemand";
+
 /// The attributes whose types the type systems define when no type of the
 /// name is declared: the type of an attribute of this list is found by its
 /// full name.
@@ -66,6 +70,7 @@ pub const KNOWN_ATTRIBUTES: &[&str] = &[
     attributes::PRIVATE_API,
     attributes::NOT_CLIENT_IMPLEMENTABLE,
     attributes::CONSTRUCTOR_ARGUMENT,
+    CONTENT_ON_DEMAND,
 ];
 
 /// The full name of the attribute type a metadata attribute named `name`

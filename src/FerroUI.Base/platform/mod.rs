@@ -56,6 +56,11 @@ pub use ferroui_rendering_contracts::platform::{
 
 #[cfg(test)]
 pub(crate) use ferroui_rendering_contracts::platform::set_test_backend_bitmap_decoder;
+#[doc(hidden)]
+#[cfg(feature = "language-binding")]
+pub use ferroui_rendering_contracts::platform::{thread_number, PixelPlace};
+#[doc(hidden)]
+pub use ferroui_rendering_contracts::platform::{Held, HeldPixels, LentPixels};
 pub use ferroui_rendering_contracts::platform::{
     IBitmapImpl, IReadableBitmapImpl, IRenderTargetBitmapImpl, IWriteableBitmapImpl, SharedBitmapImpl,
 };
@@ -90,6 +95,9 @@ pub use ferroui_rendering_contracts::platform::IStreamGeometryImpl;
 pub use ferroui_rendering_contracts::platform::ITransformedGeometryImpl;
 pub use path_geometry_context::PathGeometryContext;
 pub use ferroui_rendering_contracts::platform::render_interface;
+#[cfg(feature = "language-binding")]
+#[doc(hidden)]
+pub use ferroui_rendering_contracts::platform::set_render_interface_of_threads;
 
 // --- effects, materials and assets ---
 

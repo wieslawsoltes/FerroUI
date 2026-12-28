@@ -21,10 +21,17 @@ default = []
 # internals of the platform.
 testing = []
 # Enables embeddable window creation, forced popup creation, and mutable shared options for language bindings.
-language-binding = ["ferroui-windowing-contracts/language-binding"]
+language-binding = [
+    "ferroui-windowing-contracts/language-binding",
+    "ferroui-graphics-contracts/language-binding",
+    "ferroui-rendering-contracts/language-binding",
+]
 # Opt-in offscreen Vulkan GPU surface (`OffscreenVulkanGraphics` / `VK_EXT_headless_surface`, #2412).
 # Off by default so standard headless builds carry zero Vulkan dependency.
 vulkan = ["dep:ferroui-vulkan"]
+# Opt-in offscreen Metal GPU surface on macOS (`OffscreenMetalGraphics` / `OffscreenMetalSurface`, #2529).
+# Off by default so standard headless builds carry zero Metal dependency.
+metal = ["dep:ferroui-metal"]
 
 [dependencies]
 ferroui-geometry.workspace = true
@@ -34,6 +41,9 @@ ferroui-rendering-contracts.workspace = true
 ferroui-windowing-contracts.workspace = true
 raw-window-handle.workspace = true
 ferroui-vulkan = { workspace = true, features = ["offscreen"], optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen"], optional = true }
 
 [dev-dependencies]
 ferroui-base = { path = "../../FerroUI.Base", features = ["testing"] }

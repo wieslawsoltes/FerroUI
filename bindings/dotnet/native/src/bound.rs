@@ -8,14 +8,13 @@ pub struct Bound(*const ());
 // SAFETY: the addresses of functions, which are the same on every thread.
 unsafe impl Sync for Bound {}
 
-static TABLE: [Bound; 1792] = [
+static TABLE: [Bound; 1783] = [
     #[cfg(not(feature = "color-picker"))]
     Bound(absent::ferro_accent_color_converter_get_accent as *const ()),
     #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_accent_color_converter_get_accent as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_access_key as *const ()),
     Bound(ferroui_capi_controls::ferro_access_text_remove_access_key_marker as *const ()),
-    Bound(ferroui_capi_controls::ferro_acrylic_platform_compensation_levels_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_adorner_layer_get_adorner_layer as *const ()),
     Bound(ferroui_capi_controls::ferro_application_name as *const ()),
     Bound(ferroui_capi_controls::ferro_auto_complete_box_automation_peer_new as *const ()),
@@ -219,6 +218,7 @@ static TABLE: [Bound; 1792] = [
     Bound(crate::members_interop::ferro_avalonia_compositor_try_get_composition_gpu_interop as *const ()),
     Bound(crate::members_composition::ferro_avalonia_compositor_try_get_default_compositor as *const ()),
     Bound(crate::members_shown::ferro_avalonia_context_menu_open as *const ()),
+    Bound(crate::members_controls::ferro_avalonia_control_command_bound as *const ()),
     Bound(crate::members_controls::ferro_avalonia_control_i_logical_scrollable_get_control_in_direction as *const ()),
     Bound(crate::members_controls::ferro_avalonia_control_initialize_setter as *const ()),
     Bound(crate::members::ferro_avalonia_cubic_ease_in_out_ease as *const ()),
@@ -507,6 +507,7 @@ static TABLE: [Bound; 1792] = [
     Bound(crate::members_input::ferro_avalonia_gesture_recognizer_pointer_moved as *const ()),
     Bound(crate::members_input::ferro_avalonia_gesture_recognizer_pointer_pressed as *const ()),
     Bound(crate::members_input::ferro_avalonia_gesture_recognizer_pointer_released as *const ()),
+    Bound(crate::members_shaped::ferro_avalonia_glyph_run_measured as *const ()),
     Bound(crate::members_typefaces::ferro_avalonia_glyph_typeface_code_page_coverage as *const ()),
     Bound(crate::members_typefaces::ferro_avalonia_glyph_typeface_design_languages as *const ()),
     Bound(crate::members_typefaces::ferro_avalonia_glyph_typeface_face_names as *const ()),
@@ -1163,6 +1164,7 @@ static TABLE: [Bound; 1792] = [
     Bound(crate::members_windows::ferro_avalonia_top_level_handle_lost_focus as *const ()),
     Bound(crate::members_windows::ferro_avalonia_top_level_handle_resized as *const ()),
     Bound(crate::members_windows::ferro_avalonia_top_level_handle_scaling_changed as *const ()),
+    Bound(crate::members_windows::ferro_avalonia_top_level_handle_transparency_level_changed as *const ()),
     Bound(crate::members_layout::ferro_avalonia_top_level_layout_manager as *const ()),
     Bound(crate::members_windows::ferro_avalonia_top_level_try_get_platform_handle as *const ()),
     Bound(crate::members_windows::ferro_avalonia_top_level_window_styles_callback as *const ()),
@@ -1215,7 +1217,6 @@ static TABLE: [Bound; 1792] = [
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_decode as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_decode_to_height as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_decode_to_width as *const ()),
-    Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_lock as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_new as *const ()),
     Bound(crate::members_bitmaps::ferro_avalonia_writeable_bitmap_new_pixels as *const ()),
     #[cfg(not(all(target_os = "linux", feature = "x11")))]
@@ -1321,12 +1322,10 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_base::ferro_codepoint_is_default_ignorable_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_is_east_asian_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_is_emoji_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_codepoint_is_in_range_inclusive_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_is_white_space_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_line_break_class_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_paired_bracket_type_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_read_at_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_codepoint_replacement_codepoint_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_script_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_sentence_break_class_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_codepoint_try_get_paired_bracket_by_value as *const ()),
@@ -1668,6 +1667,7 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_base::ferro_dispatcher_supports_run_loops as *const ()),
     Bound(ferroui_capi_base::ferro_dispatcher_ui_thread as *const ()),
     Bound(ferroui_capi_controls::ferro_drawer_page_automation_peer_new as *const ()),
+    Bound(ferroui_capi_base::ferro_drawing_brush_create_content as *const ()),
     Bound(ferroui_capi_base::ferro_drawing_image_invalidated as *const ()),
     Bound(ferroui_capi_base::ferro_drawing_image_raise_invalidated as *const ()),
     Bound(ferroui_capi_base::ferro_drawing_image_size as *const ()),
@@ -1713,10 +1713,6 @@ static TABLE: [Bound; 1792] = [
     #[cfg(feature = "color-picker")]
     Bound(ferroui_capi_controls_extra::color_picker::ferro_flat_half_color_palette_new as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_absolute_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_flex_basis_auto_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_flex_basis_is_absolute_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_flex_basis_is_auto_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_flex_basis_is_relative_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_parse_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_to_string_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_flex_basis_value_equals_by_value as *const ()),
@@ -1906,10 +1902,6 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_base::ferro_grapheme_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_auto_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_from_pixels_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_grid_length_grid_unit_type_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_grid_length_is_absolute_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_grid_length_is_auto_by_value as *const ()),
-    Bound(ferroui_capi_controls::ferro_grid_length_is_star_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_new_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_parse_by_value as *const ()),
     Bound(ferroui_capi_controls::ferro_grid_length_parse_lengths_by_value as *const ()),
@@ -2062,6 +2054,7 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_base::ferro_i_platform_typeface_style as *const ()),
     Bound(ferroui_capi_base::ferro_i_platform_typeface_weight as *const ()),
     Bound(ferroui_capi_base::ferro_i_render_loop_runs_in_background as *const ()),
+    Bound(ferroui_capi_base::ferro_i_scene_brush_content_rect as *const ()),
     Bound(ferroui_capi_controls::ferro_i_scroll_anchor_provider_current_anchor as *const ()),
     Bound(ferroui_capi_controls::ferro_i_scroll_anchor_provider_register_anchor_candidate as *const ()),
     Bound(ferroui_capi_controls::ferro_i_scroll_anchor_provider_unregister_anchor_candidate as *const ()),
@@ -2089,11 +2082,8 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_controls::ferro_items_control_refresh_containers as *const ()),
     Bound(ferroui_capi_controls::ferro_items_control_scroll_into_view as *const ()),
     Bound(ferroui_capi_controls::ferro_items_presenter_panel as *const ()),
-    Bound(ferroui_capi_base::ferro_iteration_count_infinite_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_is_infinite_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_iteration_count_new_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_parse_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_iteration_count_repeat_type_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_to_string_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_value_equals_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_iteration_count_value_hash_by_value as *const ()),
@@ -2701,6 +2691,7 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_controls::ferro_toggle_split_button_automation_peer_new as *const ()),
     Bound(ferroui_capi_controls::ferro_toggle_split_button_toggle as *const ()),
     Bound(ferroui_capi_controls::ferro_tool_tip_automation_peer_new as *const ()),
+    Bound(ferroui_capi_controls::ferro_top_level_actual_transparency_level as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_focus_manager as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_frame_size as *const ()),
     Bound(ferroui_capi_controls::ferro_top_level_renderer_diagnostics as *const ()),
@@ -2711,7 +2702,6 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_base::ferro_transform_changed as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operation_bake_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operation_identity_by_value as *const ()),
-    Bound(ferroui_capi_base::ferro_transform_operation_is_identity_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operation_try_interpolate_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operations_builder_append_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_transform_operations_builder_append_identity as *const ()),
@@ -2750,7 +2740,6 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_base::ferro_unicode_range_is_in_range as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_new as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_parse as *const ()),
-    Bound(ferroui_capi_base::ferro_unicode_range_segment_is_in_range_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_segment_parse_by_value as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_value_default as *const ()),
     Bound(ferroui_capi_base::ferro_unicode_range_value_equals as *const ()),
@@ -2764,6 +2753,7 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_get_irregular_snap_points as *const ()),
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_get_regular_snap_points as *const ()),
     Bound(ferroui_capi_controls::ferro_virtualizing_stack_panel_last_realized_index as *const ()),
+    Bound(ferroui_capi_base::ferro_visual_brush_create_content as *const ()),
     Bound(ferroui_capi_base::ferro_visual_get_transformed_bounds as *const ()),
     Bound(ferroui_capi_base::ferro_visual_invalidate_visual as *const ()),
     Bound(ferroui_capi_controls::ferro_visual_layer_manager_set_enable_adorner_layer as *const ()),
@@ -2799,6 +2789,7 @@ static TABLE: [Bound; 1792] = [
     Bound(ferroui_capi_controls::ferro_window_notification_manager_close_all as *const ()),
     Bound(ferroui_capi_controls::ferro_window_owned_windows as *const ()),
     Bound(ferroui_capi_controls::ferro_window_set_window_state as *const ()),
+    Bound(ferroui_capi_controls::ferro_window_transparency_level_to_string as *const ()),
     Bound(ferroui_capi_controls::ferro_window_window_state as *const ()),
 ];
 
@@ -3485,11 +3476,34 @@ mod absent {
 }
 
 /// A number for the names of the functions in their order: a function at another place gives another one.
-const ORDER: u64 = 14696803063631190418;
+const ORDER: u64 = 7907122536606178020;
 /// A number for what they take.
-const TAKES: u64 = 5335468038049428110;
-/// The number the assemblies of .NET were generated with, too: it differs when the functions, their order, or what they take, do.
-pub const FINGERPRINT: u64 = ORDER ^ TAKES;
+const TAKES: u64 = 16475953104490937242;
+/// A number for what .NET reads and writes in shared memory and calls beside the table: what the bridge wrote for both sides, and `shared.rs` as it is compiled here, which .NET has in C#.
+const SHARED: u64 = crate::managed_calls::LAYOUT ^ number_of(include_str!("shared.rs"));
+/// The number the assemblies of .NET were generated with, too: it differs when the functions, their order, what they take, or the shared memory do.
+pub const FINGERPRINT: u64 = ORDER ^ TAKES ^ SHARED;
+
+/// The number the bridge has for a text (`number_of` in `check_dotnet_boundary.py`).
+pub(crate) const fn number_of(text: &str) -> u64 {
+    let (bytes, mut number, mut at) = (text.as_bytes(), 14695981039346656037_u64, 0);
+    while at < bytes.len() {
+        number = (number ^ bytes[at] as u64).wrapping_mul(1099511628211);
+        at += 1;
+    }
+    number
+}
+
+/// The version of this library, for a program that was generated for another one, with its number.
+///
+/// # Safety
+/// `number` is writable.
+#[no_mangle]
+pub unsafe extern "C" fn ferro_avalonia_build(number: *mut u64) -> *const std::ffi::c_char {
+    // SAFETY: the caller's.
+    unsafe { number.write(FINGERPRINT) };
+    crate::managed_calls::VERSION.as_ptr()
+}
 
 /// The table, or NULL for code generated for another one.
 #[no_mangle]

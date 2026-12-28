@@ -1,17 +1,17 @@
 {
   "total": {
-    "lines": 7965,
+    "lines": 7921,
     "imports": 0,
-    "unsafe": 80
+    "unsafe": 79
   },
   "projects": {
     "Avalonia.Base": {
-      "lines": 4724,
+      "lines": 4748,
       "imports": 0,
       "unsafe": 48
     },
     "Avalonia.Controls": {
-      "lines": 1351,
+      "lines": 1305,
       "imports": 0,
       "unsafe": 10
     },
@@ -21,37 +21,37 @@
       "unsafe": 0
     },
     "Avalonia.Dialogs": {
-      "lines": 26,
+      "lines": 25,
       "imports": 0,
       "unsafe": 0
     },
     "Avalonia.Markup.Xaml": {
-      "lines": 281,
+      "lines": 278,
       "imports": 0,
       "unsafe": 2
     },
     "Avalonia.Remote.Protocol": {
-      "lines": 107,
+      "lines": 106,
       "imports": 0,
       "unsafe": 0
     },
     "Avalonia.Skia": {
       "lines": 64,
       "imports": 0,
-      "unsafe": 3
+      "unsafe": 2
     },
     "FerroUI.Avalonia.Backends": {
-      "lines": 36,
+      "lines": 35,
       "imports": 0,
       "unsafe": 0
     },
     "FerroUI.Avalonia.Crates": {
-      "lines": 25,
+      "lines": 24,
       "imports": 0,
       "unsafe": 0
     },
     "FerroUI.Avalonia.Interop": {
-      "lines": 1332,
+      "lines": 1317,
       "imports": 0,
       "unsafe": 17
     }
@@ -199,6 +199,58 @@
         "unsafe": 80
       },
       "because": "a collection of fonts that only says where its fonts are is not asked for each typeface: two calls between .NET and FerroUI less for each look"
+    },
+    {
+      "was": {
+        "lines": 7920,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "is": {
+        "lines": 7923,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "because": "a leaf asks .NET no question, so .NET asks FerroUI once more where two keys of its own have to be compared, and what the property that both sides have was given is said with the write"
+    },
+    {
+      "was": {
+        "lines": 7923,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "is": {
+        "lines": 7929,
+        "imports": 0,
+        "unsafe": 80
+      },
+      "because": "A walk down a tree gives FerroUI its way, so that one call makes the objects of the parts that come next on it."
+    },
+    {
+      "was": {
+        "lines": 7915,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "is": {
+        "lines": 7923,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "because": "First and current objects of a property are written without a change that is told, in C# beside the write that replaces one."
+    },
+    {
+      "was": {
+        "lines": 7920,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "is": {
+        "lines": 7923,
+        "imports": 0,
+        "unsafe": 79
+      },
+      "because": "a listener of all properties hears one .NET gets to know later; FerroUI asks whether two data contexts are equal"
     }
   ]
 }

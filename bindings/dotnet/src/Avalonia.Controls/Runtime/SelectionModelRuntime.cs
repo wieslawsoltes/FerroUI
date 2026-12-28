@@ -1,4 +1,3 @@
-#nullable enable
 using System.Runtime.InteropServices;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Selection;
@@ -23,7 +22,7 @@ namespace Avalonia.Controls.Selection
 
         private static ulong New()
         {
-            FerroNative.EnsureUiInitialized();
+            ElementReceivers.Start(); FerroNative.EnsureUiInitialized();
             return FerroImports.SelectionNew();
         }
 
@@ -39,29 +38,9 @@ namespace Avalonia.Controls.Selection
         /// <summary>The ranges of a change, or those that are selected, which lie in FerroUI until others are.</summary>
         private ReadOnlySpan<IndexRange> Ranges => ranges is null ? FerroElementBridge.SelectedRanges(selection!.NativeAddress) : ranges;
 
-        public override int Count
-        {
-            get
-            {
-                int count = 0;
-                foreach (ref readonly var range in Ranges) count += range.End - range.Begin + 1;
-                return count;
-            }
-        }
+        public override int Count => FerroRanges.Count(Ranges);
 
-        public override T? this[int index]
-        {
-            get
-            {
-                int place = index;
-                foreach (ref readonly var range in Ranges)
-                {
-                    if (place >= 0 && place <= range.End - range.Begin) return item(range.Begin + place);
-                    place -= range.End - range.Begin + 1;
-                }
-                throw new IndexOutOfRangeException("The index was out of range.");
-            }
-        }
+        public override T? this[int index] => FerroRanges.At(Ranges, index) is >= 0 and var at ? item(at) : throw new IndexOutOfRangeException("The index was out of range.");
 
         public override IEnumerator<T?> GetEnumerator()
         {
@@ -332,7 +311,8 @@ namespace Avalonia.Controls.Selection
                     }
                     ResetLists();
                     bool isListed = _writableSelectedItems != null && (flags & FerroChange.Listed) != 0;
-                    if (_writableSelectedItems is null && Count > 1) MakeList(Indexes(joined));
+                    // The list as one that was there before the change has it: behind what was selected already stands what joined.
+                    if (_writableSelectedItems is null && Count > 1 && Indexes(joined) is var added) MakeList(SelectedIndexes.Except(added).Concat(added).Select(GetItemAt));
                     // What came and went is described for those who want it.
                     bool isWanted = SelectingItemsControl.SelectionChangedEvent.ReachesAnybody;
                     var change = isListed || isWanted || IsHeard ? Describe(joined, left, flags) : null;
@@ -344,21 +324,16 @@ namespace Avalonia.Controls.Selection
             base.Told(what, joined, left, flags);
         }
 
-        /// <summary>The list as one that was there before the change has it: behind what was selected already stands what joined.</summary>
-        private void MakeList(IReadOnlyList<int> joined)
+        private void MakeList(IEnumerable<object?> items)
         {
-            _writableSelectedItems = new AvaloniaList<object?>(SelectedIndexes.Except(joined).Concat(joined).Select(GetItemAt));
+            _writableSelectedItems = new AvaloniaList<object?>(items);
             SubscribeToSelectedItems();
         }
 
         /// <summary>All items are others: those that are still there are selected again. The ones that were, for who is told that they are gone.</summary>
         internal object?[] Restore(object? single)
         {
-            if (_writableSelectedItems is null && single != null)
-            {
-                _writableSelectedItems = new AvaloniaList<object?> { single };
-                SubscribeToSelectedItems();
-            }
+            if (_writableSelectedItems is null && single != null) MakeList([single]);
             object?[] before = [.. _writableSelectedItems?.Cast<object?>() ?? []];
             SyncFromSelectedItems();
             return before;

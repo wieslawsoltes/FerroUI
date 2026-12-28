@@ -1,0 +1,29 @@
+{
+  "classes": [
+    "Window",
+    "StackPanel",
+    "TextBlock",
+    "Button"
+  ],
+  "properties": [
+    "Title",
+    "Width",
+    "Height",
+    "Spacing",
+    "Margin",
+    "Text",
+    "Content",
+    "FontSize",
+    "Orientation",
+    "HorizontalAlignment",
+    "VerticalAlignment",
+    "Name"
+  ],
+  "events": [
+    "Click"
+  ],
+  "abi": [
+    "frames",
+    "signals"
+  ]
+}

@@ -1,11 +1,15 @@
 use super::binding_entry::{invalid_value_error, BindingEntryState};
 use super::{IValueEntry, ValueFrame};
+#[cfg(feature = "language-binding")]
+use crate::language_binding::ask;
 use crate::data::{BindingError, BindingValue, BindingValueType};
 use crate::media::{Color, IBrush};
 use crate::reactive::{IDisposable, IObservable, IObserver, ObservableError};
 use crate::styled_property::resolve_boxed_binding_value;
 use crate::{BoxedValue, CornerRadius, FerroObject, FerroProperty, Point, Rect, Size, Thickness, Vector};
 use std::any::Any;
+#[cfg(feature = "language-binding")]
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 
@@ -33,6 +37,10 @@ pub(crate) struct BoxedBindingEntry {
     this: Weak<BoxedBindingEntry>,
     property: &'static FerroProperty,
     source: BoxedSource,
+    /// What the binding of another language is asked for the values by, and told when nobody wants them any more ([`ask`]); 0 for one that gives them
+    /// without that.
+    #[cfg(feature = "language-binding")]
+    number: Cell<i64>,
     value: RefCell<Option<BoxedValue>>,
     default_value: RefCell<Option<BoxedValue>>,
 }
@@ -53,6 +61,8 @@ impl BoxedBindingEntry {
             state: BindingEntryState::new(frame, has_data_validation),
             property,
             source: source.into(),
+            #[cfg(feature = "language-binding")]
+            number: Cell::new(0),
             value: RefCell::new(None),
             default_value: RefCell::new(None),
         })
@@ -76,14 +86,37 @@ impl BoxedBindingEntry {
     fn subscribe(&self) {
         #[cfg(not(feature = "language-binding"))]
         let source = &self.source;
-        // The value it was given last is there already.
         #[cfg(feature = "language-binding")]
-        let Some(source) = &self.source else { return self.state.go_on() };
+        let Some(source) = &self.source else { return self.go_on() };
         // The observer holds the entry weakly (DEVIATIONS.md, Property
         // system): the entry holds its source, and the source its observers.
         let observer = Rc::new(BoxedBindingObserver(self.this.clone()));
         let subscription = source.subscribe(observer);
         self.state.finish(subscription);
+    }
+
+    /// The value it was given last is there already, but for one that rested: it is given the one there is by now.
+    #[cfg(feature = "language-binding")]
+    fn go_on(&self) {
+        let number = self.number.get();
+        if number != 0 {
+            ask(number, true);
+        }
+        // Whoever was asked may have ended it, or brought a stronger value.
+        if !self.state.go_on() && number != 0 {
+            ask(number, false);
+        }
+    }
+
+    /// Has an entry without a source ask for its values by a number from now on: whether they are wanted now. Those below an animation are, which hides
+    /// a value that is current all the same.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn follow(&self, number: i64) -> bool {
+        if self.state.bound_frame().is_some_and(|bound| bound.is_current(self.property)) && self.state.begin(false) {
+            self.state.go_on();
+        }
+        self.number.set(number);
+        self.state.publishes()
     }
 
     /// A copy of `value`, which holds exactly the property's value type, in a
@@ -102,7 +135,7 @@ impl BoxedBindingEntry {
         if value.has_value() && Rc::ptr_eq(value.value(), input) {
             value = BindingValue::new(self.snapshot(input));
         }
-        let value = if value.has_value() && !self.property.is_valid_value(value.value().as_any()) {
+        let value = if value.has_value() && !self.property.accepts(value.value()) {
             BindingValue::binding_error(invalid_value_error(self.property))
         } else {
             value
@@ -127,9 +160,17 @@ impl BoxedBindingEntry {
     /// Takes the entry and its value away: there are no more.
     #[cfg(feature = "language-binding")]
     pub(crate) fn end(&self) {
+        // Who ends it knows that.
+        self.number.set(0);
         self.dispose();
         // Whoever has the entry a while longer does not keep the value.
         self.value.take();
+    }
+
+    /// Whether the store looks for the value right now.
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn is_asked(&self) -> bool {
+        self.state.is_asked()
     }
 
     /// The object the entry has values for, as long as its store has the entry.
@@ -161,9 +202,9 @@ impl BoxedBindingEntry {
                 if self.state.publishes() {
                     bound.publish(self.clone());
                 } else {
-                    // One without a source is given its values also while nobody asked for the first of them.
+                    // One that is not asked for its values is given them also while nobody wants the first of them.
                     #[cfg(feature = "language-binding")]
-                    if self.source.is_none() {
+                    if self.source.is_none() && self.number.get() == 0 {
                         bound.publish_unasked(self.property);
                     }
                 }
@@ -223,7 +264,13 @@ impl IValueEntry for BoxedBindingEntry {
     }
 
     fn unsubscribe(&self) {
+        #[cfg(feature = "language-binding")]
+        let is_told = self.number.get() != 0 && self.state.publishes();
         self.state.unsubscribe();
+        #[cfg(feature = "language-binding")]
+        if is_told {
+            ask(self.number.get(), false);
+        }
     }
 }
 

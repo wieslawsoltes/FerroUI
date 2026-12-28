@@ -371,6 +371,13 @@ namespace FerroUI.Bindings
 
         internal static long WithName(string name, bool isEvent)
         {
+            var maxBytes = global::System.Text.Encoding.UTF8.GetMaxByteCount(name.Length);
+            if (maxBytes <= 256)
+            {
+                byte* text = stackalloc byte[maxBytes == 0 ? 1 : maxBytes];
+                var len = global::System.Text.Encoding.UTF8.GetBytes(name, new global::System.Span<byte>(text, maxBytes));
+                return isEvent ? ferro_event_id(text, len) : ferro_property_id(text, len);
+            }
             var bytes = global::System.Text.Encoding.UTF8.GetBytes(name);
             fixed (byte* text = bytes)
             {
@@ -1180,21 +1187,19 @@ namespace FerroUI.Bindings
         public void SetString(long propertyId, string value)
         {
             value ??= string.Empty;
-            var byteLen = value.Length * 2;
+            var maxBytes = global::System.Text.Encoding.UTF8.GetMaxByteCount(value.Length);
+            Ensure(24 + ((maxBytes + 7) & ~7));
+            var headerPos = length;
+            length += 24;
+            var byteLen = value.Length > 0
+                ? global::System.Text.Encoding.UTF8.GetBytes(value, new global::System.Span<byte>(buffer, length, maxBytes))
+                : 0;
             var padded = (byteLen + 7) & ~7;
             var total = 24 + padded;
-            Ensure(total);
-            WriteHeader(OpText16, total);
-            WriteWord(propertyId);
-            WriteWord(value.Length);
-            if (byteLen > 0)
-            {
-                fixed (char* src = value)
-                fixed (byte* dst = &buffer[length])
-                {
-                    global::System.Buffer.MemoryCopy(src, dst, padded, byteLen);
-                }
-            }
+            var header = (ulong)OpText | ((ulong)(uint)total << 32);
+            global::System.Runtime.CompilerServices.Unsafe.WriteUnaligned(ref buffer[headerPos], header);
+            global::System.Runtime.CompilerServices.Unsafe.WriteUnaligned(ref buffer[headerPos + 8], propertyId);
+            global::System.Runtime.CompilerServices.Unsafe.WriteUnaligned(ref buffer[headerPos + 16], (long)byteLen);
             for (var i = byteLen; i < padded; i++)
             {
                 buffer[length + i] = 0;
@@ -1225,17 +1230,18 @@ namespace FerroUI.Bindings
         public void Key(string key)
         {
             key ??= string.Empty;
-            var utf8 = global::System.Text.Encoding.UTF8.GetBytes(key);
-            var byteLen = utf8.Length;
+            var maxBytes = global::System.Text.Encoding.UTF8.GetMaxByteCount(key.Length);
+            Ensure(16 + ((maxBytes + 7) & ~7));
+            var headerPos = length;
+            length += 16;
+            var byteLen = key.Length > 0
+                ? global::System.Text.Encoding.UTF8.GetBytes(key, new global::System.Span<byte>(buffer, length, maxBytes))
+                : 0;
             var padded = (byteLen + 7) & ~7;
             var total = 16 + padded;
-            Ensure(total);
-            WriteHeader(OpKeyText, total);
-            WriteWord(byteLen);
-            if (byteLen > 0)
-            {
-                global::System.Buffer.BlockCopy(utf8, 0, buffer, length, byteLen);
-            }
+            var header = (ulong)OpKeyText | ((ulong)(uint)total << 32);
+            global::System.Runtime.CompilerServices.Unsafe.WriteUnaligned(ref buffer[headerPos], header);
+            global::System.Runtime.CompilerServices.Unsafe.WriteUnaligned(ref buffer[headerPos + 8], (long)byteLen);
             for (var i = byteLen; i < padded; i++)
             {
                 buffer[length + i] = 0;
@@ -1427,9 +1433,18 @@ namespace FerroUI.Bindings
 
         public static bool HasSymbol(string symbol) => Native.HasExport(symbol);
 
+        private static global::System.IntPtr _fnNew, _fnStatus, _fnProgress, _fnSetProgress, _fnValue, _fnSetValue, _fnError, _fnComplete, _fnCancel, _fnRelease;
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private static global::System.IntPtr Cached(ref global::System.IntPtr slot, string name)
+        {
+            var p = slot;
+            if (p == global::System.IntPtr.Zero) slot = p = Native.RequireExport(name);
+            return p;
+        }
+
         public static FerroOperation Create()
         {
-            var fn = (delegate* unmanaged[Cdecl]<long>)Native.RequireExport("ferro_operation_new");
+            var fn = (delegate* unmanaged[Cdecl]<long>)Cached(ref _fnNew, "ferro_operation_new");
             var id = fn();
             if (id <= 0)
             {
@@ -1439,32 +1454,32 @@ namespace FerroUI.Bindings
         }
 
         public int Status =>
-            ((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_status"))(_id);
+            ((delegate* unmanaged[Cdecl]<long, int>)Cached(ref _fnStatus, "ferro_operation_status"))(_id);
 
         public double Progress
         {
-            get => ((delegate* unmanaged[Cdecl]<long, double>)Native.RequireExport("ferro_operation_progress"))(_id);
-            set => Native.Check(((delegate* unmanaged[Cdecl]<long, double, int>)Native.RequireExport("ferro_operation_set_progress"))(_id, value));
+            get => ((delegate* unmanaged[Cdecl]<long, double>)Cached(ref _fnProgress, "ferro_operation_progress"))(_id);
+            set => Native.Check(((delegate* unmanaged[Cdecl]<long, double, int>)Cached(ref _fnSetProgress, "ferro_operation_set_progress"))(_id, value));
         }
 
         public long Value
         {
-            get => ((delegate* unmanaged[Cdecl]<long, long>)Native.RequireExport("ferro_operation_value"))(_id);
-            set => Native.Check(((delegate* unmanaged[Cdecl]<long, long, int>)Native.RequireExport("ferro_operation_set_value"))(_id, value));
+            get => ((delegate* unmanaged[Cdecl]<long, long>)Cached(ref _fnValue, "ferro_operation_value"))(_id);
+            set => Native.Check(((delegate* unmanaged[Cdecl]<long, long, int>)Cached(ref _fnSetValue, "ferro_operation_set_value"))(_id, value));
         }
 
         public string Error
         {
             get
             {
-                var ptr = ((delegate* unmanaged[Cdecl]<long, byte*>)Native.RequireExport("ferro_operation_error"))(_id);
+                var ptr = ((delegate* unmanaged[Cdecl]<long, byte*>)Cached(ref _fnError, "ferro_operation_error"))(_id);
                 return ptr == null ? null : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)ptr);
             }
         }
 
         public void Complete(int status = 0, string message = "")
         {
-            var fn = (delegate* unmanaged[Cdecl]<long, int, byte*, long, int>)Native.RequireExport("ferro_operation_complete");
+            var fn = (delegate* unmanaged[Cdecl]<long, int, byte*, long, int>)Cached(ref _fnComplete, "ferro_operation_complete");
             if (string.IsNullOrEmpty(message))
             {
                 Native.Check(fn(_id, status, null, 0));
@@ -1478,7 +1493,7 @@ namespace FerroUI.Bindings
         }
 
         public void Cancel() =>
-            Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_cancel"))(_id));
+            Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Cached(ref _fnCancel, "ferro_operation_cancel"))(_id));
 
         public void Dispose()
         {
@@ -1486,9 +1501,14 @@ namespace FerroUI.Bindings
             _id = 0;
             if (current != 0)
             {
-                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_operation_release"))(current));
+                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Cached(ref _fnRelease, "ferro_operation_release"))(current));
             }
         }
+    }
+
+    internal static class SliceReleaseCache
+    {
+        internal static global::System.IntPtr Fn;
     }
 
     /// <summary>Zero-copy <see cref="global::System.ReadOnlySpan{T}"/> view over a <c>FerroSlice</c>
@@ -1519,7 +1539,9 @@ namespace FerroUI.Bindings
             _token = 0;
             if (current != 0)
             {
-                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)Native.RequireExport("ferro_slice_release"))(current));
+                var p = SliceReleaseCache.Fn;
+                if (p == global::System.IntPtr.Zero) SliceReleaseCache.Fn = p = Native.RequireExport("ferro_slice_release");
+                Native.Check(((delegate* unmanaged[Cdecl]<long, int>)p)(current));
             }
         }
     }
@@ -1527,14 +1549,259 @@ namespace FerroUI.Bindings
     /// <summary>Reference-counted opaque handle returned by generated area functions (#2099).</summary>
     public unsafe readonly struct OpaqueHandle
     {
+        private static global::System.IntPtr _fnRetain, _fnRelease;
         public OpaqueHandle(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
 
-        public void Retain() =>
-            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_retain"))(Handle));
+        public void Retain()
+        {
+            var p = _fnRetain;
+            if (p == global::System.IntPtr.Zero) _fnRetain = p = Native.RequireExport("ferro_opaque_retain");
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)p)(Handle));
+        }
 
-        public void Release() =>
-            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)Native.RequireExport("ferro_opaque_release"))(Handle));
+        public void Release()
+        {
+            var p = _fnRelease;
+            if (p == global::System.IntPtr.Zero) _fnRelease = p = Native.RequireExport("ferro_opaque_release");
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, int>)p)(Handle));
+        }
+    }
+
+    /// <summary>C-ABI compatible 40-byte tagged value (<c>FerroValue</c> in <c>ferroui.h</c>).</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public struct FerroValue
+    {
+        public int Kind;
+        public int Reserved;
+        public ulong W0;
+        public ulong W1;
+        public ulong W2;
+        public ulong W3;
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static FerroValue Color(long argb) => new FerroValue { Kind = 6, W0 = unchecked((ulong)argb) };
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static FerroValue Thickness(double left, double top, double right, double bottom) => new FerroValue
+        {
+            Kind = 10,
+            W0 = unchecked((ulong)global::System.BitConverter.DoubleToInt64Bits(left)),
+            W1 = unchecked((ulong)global::System.BitConverter.DoubleToInt64Bits(top)),
+            W2 = unchecked((ulong)global::System.BitConverter.DoubleToInt64Bits(right)),
+            W3 = unchecked((ulong)global::System.BitConverter.DoubleToInt64Bits(bottom)),
+        };
+    }
+
+    /// <summary>C-ABI compatible 16-byte gradient stop (<c>FerroGradientStop</c> in <c>ferroui.h</c>).</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public struct FerroGradientStop
+    {
+        public double Offset;
+        public long Argb;
+    }
+
+    /// <summary>Cached headless rendering, drawing, custom control, tagged value, and lifetime C ABI helpers.</summary>
+    public static unsafe class FerroExtendedAbi
+    {
+        private static global::System.IntPtr _fnHeadlessInit, _fnHeadlessResize, _fnHeadlessRender, _fnHeadlessPngWrite;
+        private static global::System.IntPtr _fnClassRegister, _fnPropRegister, _fnClassOnRender, _fnObjSetData, _fnPanelMoveChild;
+        private static global::System.IntPtr _fnBoundsW, _fnBoundsH, _fnDrawBrush, _fnDrawPen, _fnDrawLinearGradient, _fnDrawRect, _fnDrawGeom;
+        private static global::System.IntPtr _fnPathBegin, _fnPathFig, _fnPathLine, _fnPathEndFig, _fnPathFinish;
+        private static global::System.IntPtr _fnSetValue, _fnHandleCount, _fnTypeId, _fnSetStr;
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private static global::System.IntPtr Get(ref global::System.IntPtr slot, string name)
+        {
+            var p = slot;
+            if (p == global::System.IntPtr.Zero) slot = p = Native.RequireExport(name);
+            return p;
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long TypeId(string name)
+        {
+            var maxBytes = global::System.Text.Encoding.UTF8.GetMaxByteCount(name.Length);
+            if (maxBytes <= 256)
+            {
+                byte* buf = stackalloc byte[maxBytes == 0 ? 1 : maxBytes];
+                var len = global::System.Text.Encoding.UTF8.GetBytes(name, new global::System.Span<byte>(buf, maxBytes));
+                return ((delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*, long, long>)Get(ref _fnTypeId, "ferro_type_id"))(buf, len);
+            }
+            var rented = global::System.Text.Encoding.UTF8.GetBytes(name);
+            fixed (byte* p = rented)
+            {
+                return ((delegate* unmanaged[Cdecl, SuppressGCTransition]<byte*, long, long>)Get(ref _fnTypeId, "ferro_type_id"))(p, rented.Length);
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static ulong Create(long typeId) => Native.Create(typeId);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Release(ulong handle) { if (handle != 0) Native.Check(Native.ferro_release(handle)); }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void Show(ulong handle) => Native.Check(Native.ferro_show(handle));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void AddChild(ulong parent, ulong child) => Native.Check(Native.ferro_add_child(parent, child));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void RemoveChild(ulong parent, ulong child) => Native.Check(Native.ferro_remove_child(parent, child));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetF64(ulong obj, long property, double value) => Native.SetF64(obj, property, value);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetI64(ulong obj, long property, long value) => Native.SetI64(obj, property, value);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetBool(ulong obj, long property, bool value) => Native.SetBool(obj, property, value);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetHandle(ulong obj, long property, ulong value) => Native.SetHandle(obj, property, value);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetString(ulong obj, long property, string value) => Native.SetString(obj, property, value);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetUtf8(ulong obj, long property, global::System.ReadOnlySpan<byte> utf8)
+        {
+            fixed (byte* p = utf8)
+            {
+                Native.Check(((delegate* unmanaged[Cdecl]<ulong, long, byte*, long, int>)Get(ref _fnSetStr, "ferro_set_str"))(obj, property, p, utf8.Length));
+            }
+        }
+
+        public static void HeadlessInit(int theme = 0, long accent = 0) =>
+            Native.Check(((delegate* unmanaged[Cdecl]<int, long, int>)Get(ref _fnHeadlessInit, "ferro_headless_init"))(theme, accent));
+
+        public static void HeadlessResize(ulong window, double width, double height, double scale = 1.0) =>
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, double, double, double, int>)Get(ref _fnHeadlessResize, "ferro_headless_resize"))(window, width, height, scale));
+
+        public static long HeadlessRender(ulong window)
+        {
+            var r = ((delegate* unmanaged[Cdecl]<ulong, long>)Get(ref _fnHeadlessRender, "ferro_headless_render"))(window);
+            Native.CheckResult(r);
+            return r;
+        }
+
+        public static void HeadlessPngWrite(ulong target, string path)
+        {
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(path);
+            fixed (byte* p = bytes)
+            {
+                Native.Check(((delegate* unmanaged[Cdecl]<ulong, byte*, long, int>)Get(ref _fnHeadlessPngWrite, "ferro_headless_png_write"))(target, p, bytes.Length));
+            }
+        }
+
+        public static long ClassRegister(string name, int baseKind)
+        {
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(name);
+            fixed (byte* p = bytes)
+            {
+                var id = ((delegate* unmanaged[Cdecl]<byte*, long, int, long>)Get(ref _fnClassRegister, "ferro_class_register"))(p, bytes.Length, baseKind);
+                Native.CheckResult(id);
+                return id;
+            }
+        }
+
+        public static long PropertyRegister(long owner, string name, int kind, double defaultNumber, string defaultText, long flags)
+        {
+            var nb = global::System.Text.Encoding.UTF8.GetBytes(name);
+            var fn = (delegate* unmanaged[Cdecl]<long, byte*, long, int, double, byte*, long, long>)Get(ref _fnPropRegister, "ferro_property_register");
+            fixed (byte* np = nb)
+            {
+                if (defaultText == null)
+                {
+                    var id = fn(owner, np, nb.Length, kind, defaultNumber, null, flags);
+                    Native.CheckResult(id);
+                    return id;
+                }
+                var db = new byte[global::System.Text.Encoding.UTF8.GetByteCount(defaultText) + 1];
+                global::System.Text.Encoding.UTF8.GetBytes(defaultText, db);
+                fixed (byte* dp = db)
+                {
+                    var id = fn(owner, np, nb.Length, kind, defaultNumber, dp, flags);
+                    Native.CheckResult(id);
+                    return id;
+                }
+            }
+        }
+
+        public static void ClassOnRender(long classId, delegate* unmanaged[Cdecl]<void*, ulong, long, int> callback) =>
+            Native.Check(((delegate* unmanaged[Cdecl]<long, void*, int>)Get(ref _fnClassOnRender, "ferro_class_on_render"))(classId, callback));
+
+        public static void ObjectSetData(ulong obj, void* data, void* release = null) =>
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, void*, void*, int>)Get(ref _fnObjSetData, "ferro_object_set_data"))(obj, data, release));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void PanelMoveChild(ulong panel, long fromIndex, long toIndex) =>
+            Native.Check(((delegate* unmanaged[Cdecl]<ulong, long, long, int>)Get(ref _fnPanelMoveChild, "ferro_panel_move_child"))(panel, fromIndex, toIndex));
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double LayoutBoundsWidth(ulong obj) =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double>)Get(ref _fnBoundsW, "ferro_layout_bounds_width"))(obj);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static double LayoutBoundsHeight(ulong obj) =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<ulong, double>)Get(ref _fnBoundsH, "ferro_layout_bounds_height"))(obj);
+
+        public static long DrawBrush(long argb) =>
+            ((delegate* unmanaged[Cdecl]<long, long>)Get(ref _fnDrawBrush, "ferro_draw_brush"))(argb);
+
+        public static long DrawPen(long argb, double thickness) =>
+            ((delegate* unmanaged[Cdecl]<long, double, long>)Get(ref _fnDrawPen, "ferro_draw_pen"))(argb, thickness);
+
+        public static long DrawLinearGradient(double x1, double y1, double x2, double y2, global::System.ReadOnlySpan<FerroGradientStop> stops, int spread = 0)
+        {
+            fixed (FerroGradientStop* p = stops)
+            {
+                return ((delegate* unmanaged[Cdecl]<double, double, double, double, FerroGradientStop*, int, int, long>)Get(ref _fnDrawLinearGradient, "ferro_draw_linear_gradient"))(x1, y1, x2, y2, p, stops.Length, spread);
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static int DrawRect(long ctx, double x, double y, double w, double h, double rx, double ry, long brush, long pen) =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, double, double, double, double, double, double, long, long, int>)Get(ref _fnDrawRect, "ferro_draw_rect"))(ctx, x, y, w, h, rx, ry, brush, pen);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static int DrawGeometry(long ctx, ulong geometry, long brush, long pen) =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, ulong, long, long, int>)Get(ref _fnDrawGeom, "ferro_draw_geometry"))(ctx, geometry, brush, pen);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long PathBegin(int fillRule = 0) =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<int, long>)Get(ref _fnPathBegin, "ferro_path_begin"))(fillRule);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static int PathFigure(long path, double x, double y, bool filled) =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, double, double, byte, int>)Get(ref _fnPathFig, "ferro_path_figure"))(path, x, y, filled ? (byte)1 : (byte)0);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static int PathLineTo(long path, double x, double y) =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, double, double, int>)Get(ref _fnPathLine, "ferro_path_line_to"))(path, x, y);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static int PathEndFigure(long path, bool closed) =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, byte, int>)Get(ref _fnPathEndFig, "ferro_path_end_figure"))(path, closed ? (byte)1 : (byte)0);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static ulong PathFinish(long path) =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long, ulong>)Get(ref _fnPathFinish, "ferro_path_finish"))(path);
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static void SetValue(ulong obj, long property, in FerroValue value)
+        {
+            fixed (FerroValue* vp = &value)
+            {
+                Native.Check(((delegate* unmanaged[Cdecl]<ulong, long, FerroValue*, int>)Get(ref _fnSetValue, "ferro_set_value"))(obj, property, vp));
+            }
+        }
+
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static long HandleCount() =>
+            ((delegate* unmanaged[Cdecl, SuppressGCTransition]<long>)Get(ref _fnHandleCount, "ferro_handle_count"))();
     }
 
     /// <summary>Specifies which bounds of a visual its backdrop effect is limited to (`Visual::backdrop_effect`).</summary>

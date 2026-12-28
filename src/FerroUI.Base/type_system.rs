@@ -214,6 +214,13 @@ impl From<bool> for InheritedReaction {
 }
 
 impl InheritedReactions {
+    /// The handlers of the class do nothing with any inherited value.
+    pub const NONE: Self = Self::to(|_| InheritedReaction::Never);
+
+    /// They do nothing with any inherited value but that of the layout rounding.
+    pub const LAYOUT_ROUNDING: Self =
+        Self::to(|property| if property.name() == "UseLayoutRounding" { InheritedReaction::Always } else { InheritedReaction::Never });
+
     /// The reaction of the handlers to each inherited property. The answer for a property
     /// never changes.
     pub const fn to(property: fn(&'static FerroProperty) -> InheritedReaction) -> Self {
@@ -236,15 +243,19 @@ impl InheritedReactions {
     }
 
     /// What the handlers of a class react to among all properties, stated for a language binding only (`binding_reactions` in
-    /// [`ferro_overrides!`](crate::ferro_overrides)): without one there is no statement, and nothing of it is in the executable.
+    /// [`ferro_overrides!`](crate::ferro_overrides)): without one there is only what is stated of inherited values, if anything is, and nothing of this
+    /// is in the executable.
     #[doc(hidden)]
-    pub const fn for_binding(property: fn(&'static FerroProperty) -> InheritedReaction) -> Option<Self> {
+    pub const fn for_binding(property: fn(&'static FerroProperty) -> InheritedReaction, inherited: Option<Self>) -> Option<Self> {
         #[cfg(feature = "language-binding")]
-        return Some(Self { property, every: true });
+        {
+            let _ = inherited;
+            Some(Self { property, every: true })
+        }
         #[cfg(not(feature = "language-binding"))]
         {
             let _ = property;
-            None
+            inherited
         }
     }
 
@@ -1180,6 +1191,10 @@ pub trait ClassDefaults {
     #[inline]
     fn __register_interfaces() {}
 
+    /// `__register_interfaces` of a class that lists some. A class without any registers nothing, and its initialisation has no call for it.
+    #[doc(hidden)]
+    const __REGISTER_INTERFACES: Option<fn()> = None;
+
     #[doc(hidden)]
     #[inline]
     fn __register_properties() {}
@@ -1558,7 +1573,8 @@ impl<T: ObjectType> Ref<T> {
     /// Whether two handles refer to the same object.
     #[inline]
     pub fn ptr_eq<U: ObjectType>(&self, other: &Ref<U>) -> bool {
-        std::ptr::addr_eq(Rc::as_ptr(&self.ptr), Rc::as_ptr(&other.ptr))
+        // Each object is alone in its allocation. Where in it the object is, only its table says, and there are two to ask.
+        Rc::ptr_eq(&self.ptr, &other.ptr)
     }
 
     /// Whether the object has more than `known` strong handles: for a binding that asks whether
@@ -1697,6 +1713,12 @@ impl<T: ObjectType> WeakRef<T> {
         WeakRef::of(self.ptr)
     }
 
+    /// Whether the object is still there.
+    #[inline]
+    pub(crate) fn is_alive(&self) -> bool {
+        self.ptr.strong_count() > 0
+    }
+
     /// Whether the weak reference points at `object`.
     #[inline]
     pub fn points_to<U: ObjectType>(&self, object: &Ref<U>) -> bool {
@@ -1707,6 +1729,13 @@ impl<T: ObjectType> WeakRef<T> {
     #[inline]
     pub(crate) fn points_at(&self, object: &T) -> bool {
         std::ptr::addr_eq(self.ptr.as_ptr(), object as *const T)
+    }
+
+    /// As [`points_at`](Self::points_at) for an object that is known by a base class of it.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn points_at_base(&self, object: &crate::FerroObject) -> bool {
+        std::ptr::addr_eq(self.ptr.as_ptr(), std::ptr::from_ref(object))
     }
 
     /// Whether two weak references point at the same object, alive or not.
@@ -1943,7 +1972,9 @@ macro_rules! ferro_class {
     (@class_members $name:ident) => {{
         #[allow(unused_imports)]
         use $crate::ClassDefaults as _;
-        $crate::data::core::ValueTypes::register_deferred(<$name>::__register_interfaces);
+        if let ::std::option::Option::Some(register) = <$name>::__REGISTER_INTERFACES {
+            $crate::data::core::ValueTypes::register_deferred(register);
+        }
         <$name>::__register_properties();
         <$name>::static_constructor();
     }};
@@ -2330,6 +2361,9 @@ macro_rules! ferro_class_info {
                     );
                 )*
             }
+
+            #[doc(hidden)]
+            pub const __REGISTER_INTERFACES: ::std::option::Option<fn()> = ::std::option::Option::Some(<$name>::__register_interfaces);
         }
     };
 
@@ -2520,10 +2554,20 @@ macro_rules! ferro_impl_classes {
 /// documentation, as the members of an `Impl` trait are. Before them, the block of a
 /// `FerroObjectImpl` may state what its change handlers react to among inherited values
 /// (`inherited_reactions: <InheritedReactions>;`, see
-/// [`InheritedReactions`](crate::InheritedReactions)), or to what they react among all properties, for a language binding only
+/// [`InheritedReactions`](crate::InheritedReactions)), and to what they react among all properties, for a language binding only
 /// (`binding_reactions: |property| <InheritedReaction>;`).
 #[macro_export]
 macro_rules! ferro_overrides {
+    (@reactions) => {};
+    (@reactions [$reactions:expr]) => {
+        const __INHERITED_REACTIONS: ::std::option::Option<$crate::InheritedReactions> = ::std::option::Option::Some($reactions);
+    };
+    (@reactions $([$reactions:expr])? {$for_binding:expr}) => {
+        const __INHERITED_REACTIONS: ::std::option::Option<$crate::InheritedReactions> =
+            $crate::InheritedReactions::for_binding($for_binding, $crate::ferro_overrides!(@stated $($reactions)?));
+    };
+    (@stated) => { ::std::option::Option::None };
+    (@stated $reactions:expr) => { ::std::option::Option::Some($reactions) };
     (
         impl $trait_:ident for $name:ident {
             $(inherited_reactions: $reactions:expr;)?
@@ -2537,14 +2581,7 @@ macro_rules! ferro_overrides {
         impl $trait_ for $name {
             const __OVERRIDES: ::std::option::Option<&'static [&'static str]> =
                 ::std::option::Option::Some(&[$(::std::stringify!($method)),*]);
-            $(
-                const __INHERITED_REACTIONS: ::std::option::Option<$crate::InheritedReactions> =
-                    ::std::option::Option::Some($reactions);
-            )?
-            $(
-                const __INHERITED_REACTIONS: ::std::option::Option<$crate::InheritedReactions> =
-                    $crate::InheritedReactions::for_binding($for_binding);
-            )?
+            $crate::ferro_overrides! { @reactions $([$reactions])? $({$for_binding})? }
 
             $(
                 $(#[$meta])*

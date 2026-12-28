@@ -33,7 +33,7 @@ use ferroui_compositor::server::IServerVisualContent;
 use ferroui_compositor::{
     CompositionDrawItem, CompositionHitTarget, CompositionVisual, Compositor, DrawItemList,
     ICompositionDrawListVisualExtension, ItemClip, LoadedImageSourceLoadStatus, LoadedImageSurface, OpaqueOwnerHooks,
-    OpaqueOwnerSlot, ReplacedItems,
+    OpaqueOwnerSlot, ReplacedEntries,
 };
 use ferroui_system::threading::CancellationToken;
 use std::any::Any;
@@ -196,6 +196,18 @@ fn custom_hit_test_geometry_opaque(raw: u64, geometry: &dyn IHitTestGeometry) ->
     visual.custom_hit_test_geometry(&geom)
 }
 
+fn adorned_visual_opaque(raw: u64) -> Option<Rc<CompositionVisual>> {
+    let adorner = visual_from_owner_raw(raw)?;
+    let adorned = adorner.presentation_source()?.renderer().adorned_by(&adorner)?;
+    adorned.composition_visual().map(|visual| (*visual).clone())
+}
+
+fn unfollow_adorner_opaque(raw: u64) {
+    if let Some(adorner) = visual_from_owner_raw(raw) {
+        adorner.follow(None);
+    }
+}
+
 /// Hook table registered with `ferroui-compositor` by [`crate::ensure_platform_core_hooks`].
 pub(crate) static OPAQUE_OWNER_HOOKS: OpaqueOwnerHooks = OpaqueOwnerHooks {
     drop_opaque: drop_opaque_owner,
@@ -203,6 +215,8 @@ pub(crate) static OPAQUE_OWNER_HOOKS: OpaqueOwnerHooks = OpaqueOwnerHooks {
     has_custom_hit_test: has_custom_hit_test_opaque,
     custom_hit_test: custom_hit_test_opaque,
     custom_hit_test_geometry: custom_hit_test_geometry_opaque,
+    adorned_visual: adorned_visual_opaque,
+    unfollow_adorner: unfollow_adorner_opaque,
 };
 
 /// Allocates an 8-byte [`OpaqueOwnerSlot`] referencing `visual` weakly.
@@ -375,8 +389,28 @@ impl CompositionDrawListVisual {
     }
 
     #[inline]
-    pub(crate) fn set_draw_item_ranges(&self, edits: Vec<ReplacedItems>) {
-        self.0.set_draw_item_ranges(edits);
+    pub(crate) fn replace_entries(&self, edits: Vec<ReplacedEntries>) {
+        self.0.replace_entries(edits);
+    }
+
+    #[inline]
+    pub(crate) fn follows(&self) -> bool {
+        self.0.follows()
+    }
+
+    #[inline]
+    pub(crate) fn set_follows(&self, value: bool) {
+        self.0.set_follows(value);
+    }
+
+    #[inline]
+    pub(crate) fn is_shown_over_another(&self) -> bool {
+        self.0.is_shown_over_another()
+    }
+
+    #[inline]
+    pub(crate) fn show_nowhere(&self) {
+        self.0.show_nowhere();
     }
 
     #[inline]

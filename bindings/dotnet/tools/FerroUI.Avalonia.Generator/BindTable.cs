@@ -19,6 +19,9 @@ internal sealed class BindTable
 
     /// <summary>Types of which each instance owns a handle of FerroUI.</summary>
     public HashSet<string> Owned { get; private init; } = new(StringComparer.Ordinal);
+    /// <summary>Members of a class whose objects are what their constructors were given until something needs the object: what each says before that, which is an
+    /// expression or the function that takes the description.</summary>
+    public Dictionary<string, string> Described { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>Classes platforms derive from, whose `On…` raises its event in the thread of the user interface, whoever calls it.</summary>
     public HashSet<string> Posted { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The struct of the library an object is given to FerroUI as: its fields have the names of the properties.</summary>
@@ -186,7 +189,7 @@ internal sealed class BindTable
     public Dictionary<string, string> Placed { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>What such a class reads, as `FerroLayout.DesiredSize`, with its type.</summary>
     public Dictionary<string, string> Places { get; private init; } = new(StringComparer.Ordinal);
-    /// <summary>Methods that have nothing to do where all of these properties hold, or are what they are given (<c>PreviousMeasure=availableSize</c>), with spaces between.</summary>
+    /// <summary>Methods that have nothing to do where all of these properties hold, or are what they are given (<c>PreviousMeasure=availableSize</c>, <c>value&lt;=Most</c>), with spaces between.</summary>
     public Dictionary<string, string> Needless { get; private init; } = new(StringComparer.Ordinal);
     /// <summary>The interface of the platform a window may have in .NET, by the class of the window: FerroUI's window hears what it says.</summary>
     public Dictionary<string, string> Heard { get; private init; } = new(StringComparer.Ordinal);
@@ -242,6 +245,7 @@ internal sealed class BindTable
             Converters = Read("converters"),
             Converting = Read("converting"),
             Defaults = Read("defaults"),
+            Described = Read("described"),
             Either = Read("either"),
             Extends = Read("extends"),
             Features = Read("features"),

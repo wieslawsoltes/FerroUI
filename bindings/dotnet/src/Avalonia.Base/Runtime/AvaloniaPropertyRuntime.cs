@@ -3,24 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Avalonia
 {
-    /// <summary>The assemblies of this package: what they declare is a member of FerroUI.</summary>
-    internal static class OwnAssemblies
-    {
-        private static readonly ConcurrentDictionary<Type, Type?> s_known = new();
-        private static readonly HashSet<string> s_linked = new(StringComparer.Ordinal);
-
-        /// <summary>Takes the names of the classes of an assembly that are the source of Avalonia: they do in .NET what they do, as those of an application.</summary>
-        public static void Linked(string[] types)
-        {
-            s_linked.UnionWith(types);
-            s_known.Clear();
-        }
-
-        public static bool Contains(Type type) => s_known.GetOrAdd(type, static type => !s_linked.Contains(type.FullName ?? "") && type.Assembly.GetName().Name
-            is "Avalonia.Base" or "Avalonia.Controls" or "Avalonia.Controls.ColorPicker" or "Avalonia.Dialogs" or "Avalonia.Markup" or "Avalonia.Markup.Xaml"
-            or "Avalonia.Themes.Fluent" or "Avalonia.Themes.Simple" or "Avalonia.Desktop" or "Avalonia.Headless" or "Avalonia.OpenGL" ? type : null) is not null;
-    }
-
     /// <summary>What FerroUI has for a property. The original has the rest (<c>originals.json</c>): what a property is, and its metadata.</summary>
     public abstract unsafe partial class AvaloniaProperty
     {
@@ -108,10 +90,7 @@ namespace Avalonia
             return true;
         }
 
-        internal virtual void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => throw new InvalidOperationException($"{this} has no values in a store.");
-
-        /// <summary>A value that is an object in the form FerroUI has it. <paramref name="holder"/> keeps it, unless it is a child.</summary>
-        internal FerroObjectForm FormOf(AvaloniaObject holder, object? value) => IsElement ? new((ulong)((value as AvaloniaObject)?.NativeAddress ?? 0), 0) : holder.KeepValue(value);
+        internal virtual void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, Followed* answer) => throw new InvalidOperationException($"{this} has no values in a store.");
 
         /// <summary>Writes a value for FerroUI, which is to have it apart from an object, and gives its kind. <paramref name="holder"/> keeps what is an object.</summary>
         internal virtual uint WriteGiven(AvaloniaObject holder, object? value, void* room)
@@ -124,10 +103,7 @@ namespace Avalonia
         internal void* Watched => IsDirect && !IsThere && (OfNumber(Id)._isWatched = true) ? FerroImports.DirectProperty(Name, Id) : Slot.Address;
         private bool _isWatched;
 
-        internal void TellSelectors(nint target)
-        {
-            if (target != 0 && OfNumber(Id)._isWatched) FerroNative.Check(FerroImports.DirectChanged((void*)target, Id));
-        }
+        internal void TellSelectors(nint target) { if (target != 0 && OfNumber(Id)._isWatched) FerroNative.Check(FerroImports.DirectChanged((void*)target, Id)); }
 
         // ---- What this package declares ----------------------------------------------------------------------------------
 
@@ -163,21 +139,15 @@ namespace Avalonia
         internal static AvaloniaProperty Own(Type type, Type owner, string name, uint says, object? value = null, Delegate? first = null, Delegate? second = null)
         {
             var made = (AvaloniaProperty)RuntimeHelpers.GetUninitializedObject(type);
-            made.Name = name;
-            made.OwnerType = owner;
-            made._ferroId = -1;
-            made._says = says;
-            made._default = value;
-            made._first = first;
-            made._second = second;
-            made.Inherits = (says & 1 << 8) != 0;
-            made.IsDirect = (says & 4 << 8) != 0;
-            made.IsAttached = (says & Attached) != 0;
+            (made.Name, made.OwnerType, made._ferroId, made._says) = (name, owner, -1, says);
+            (made._default, made._first, made._second) = (value, first, second);
+            (made.Inherits, made.IsDirect, made.IsAttached, made._isThere) = ((says & 1 << 8) != 0, (says & 4 << 8) != 0, (says & Attached) != 0, (says & There) != 0);
             made.IsReadOnly = made.IsDirect && second is null;
-            made._isThere = (says & There) != 0;
             made.Id = made.Number = made.TakeNumber();
             AvaloniaPropertyRegistry.Instance.Register(owner, made);
             if (made.IsAttached) AvaloniaPropertyRegistry.Instance.RegisterAttached(typeof(AvaloniaObject), made);
+            // Objects that hear every property since before hear this one, too.
+            if (made.IsAttached && !s_heard.IsEmpty) _ = made.IsDirect ? made.IsThere : made.Slot.Address != null;
             return made;
         }
 
@@ -284,7 +254,7 @@ namespace Avalonia
         {
             if (_isHeard) return;
             _isHeard = true;
-            HeardOfAll |= Name switch { "Bounds" => FerroHooks.Bounds, "Parent" or "TemplatedParent" or "VisualParent" => FerroHooks.Places, _ => 0 };
+            if (Name == "Bounds") FerroClasses.HearAll(HeardOfAll |= FerroHooks.Bounds); else if ((Name switch { "Parent" => 1u, "TemplatedParent" => 2u, "VisualParent" => 4u, _ => 0u }) is not 0 and var place && FerroNative.IsAvailable) FerroImports.HearPlace(place);
             Interlocked.MemoryBarrier();
             var answers = _answers != null ? _answers : _place.Slot.Answers;
             if (answers != null) FerroImports.Heard(answers);
@@ -336,18 +306,10 @@ namespace Avalonia
     public unsafe partial class StyledProperty<TValue>
     {
         /// <summary>Whether a value is an object to FerroUI, which has its place: what has no form both sides know.</summary>
-        internal static bool HasObjects
-        {
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => ValueKind<TValue>.Of == FerroSlots.Object;
-        }
+        internal static bool HasObjects { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => ValueKind<TValue>.Of == FerroSlots.Object; }
 
         /// <summary>The bytes of a value in a slot, for one that is no object: an enumeration is a number in 64 bits.</summary>
-        internal static int SlotSize
-        {
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => ValueKind<TValue>.Of == ValueKind<TValue>.Number ? sizeof(long) : Unsafe.SizeOf<TValue>();
-        }
+        internal static int SlotSize { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => ValueKind<TValue>.Of == ValueKind<TValue>.Number ? sizeof(long) : Unsafe.SizeOf<TValue>(); }
 
         internal static void ToSlot(TValue value, void* room)
         {
@@ -355,10 +317,10 @@ namespace Avalonia
             else *(long*)room = Unsafe.SizeOf<TValue>() switch { 1 => Unsafe.As<TValue, byte>(ref value), 2 => Unsafe.As<TValue, short>(ref value), 4 => Unsafe.As<TValue, int>(ref value), _ => Unsafe.As<TValue, long>(ref value) };
         }
 
-        /// <summary>Writes a value in the form FerroUI keeps it: <paramref name="holder"/> keeps what is an object.</summary>
+        /// <summary>Writes a value in the form FerroUI keeps it: <paramref name="holder"/> keeps what is an object, but no child.</summary>
         internal void ToForm(AvaloniaObject holder, TValue value, void* room)
         {
-            if (HasObjects) *(FerroObjectForm*)room = FormOf(holder, value);
+            if (HasObjects) *(FerroObjectForm*)room = IsElement ? new((ulong)((value as AvaloniaObject)?.NativeAddress ?? 0), 0) : holder.KeepValue(value);
             else ToSlot(value, room);
         }
 
@@ -366,9 +328,7 @@ namespace Avalonia
         private TValue TakeDefault()
         {
             _isTaken = true;
-            var one = Value<TValue>(_default);
-            _singleDefaultValue = one;
-            return one;
+            return (_singleDefaultValue = Value<TValue>(_default)).Value;
         }
 
         private protected override void ForgetDefault() => _singleDefaultValue = default;
@@ -402,15 +362,20 @@ namespace Avalonia
 
         internal override void ValueChanged(AvaloniaObject target, BindingPriority priority, int flags, nint values)
         {
-            if ((flags & (128 | 256)) != 0)
-            {
-                target.Shown(this, priority, flags, (ulong*)values);
-                return;
-            }
+            if ((flags & (128 | 256)) != 0) { target.Shown(this, priority, flags, (ulong*)values); return; }
             var (old, value) = ((flags & 2) != 0 ? target.FromTold(this, (void*)values) : GetDefaultValue(target), target.FromTold(this, (void*)(values + 32)));
             // It may be no other value, which the object has from a stronger giver now. None twice is nothing for FerroUI, which may show a value of its own there.
             if ((flags & 8) != 0 && NeedsSync && !(HasObjects && ((FerroObjectForm*)(values + 32))->Number == 0) && EqualityComparer<TValue>.Default.Equals(old, value)) target.SyncPropertyToFerro(this, old, value);
             else target.ValueChanged(this, old, value, priority, (flags & 1) != 0, (flags & 4) != 0 || HasObjects && NeedsSync && target.IsInFerro((void*)(values + 32)));
+        }
+
+        internal override void ValueInherited(AvaloniaObject from, Heirs* heirs)
+        {
+            var (old, value, version, areGiven) = (from.FromTold(this, &heirs->Before), from.FromTold(this, &heirs->Now), heirs->Version, heirs->Before.Number != 0 && heirs->Now.Number != 0);
+            if (areGiven && EqualityComparer<TValue>.Default.Equals(old, value)) heirs->Told = heirs->Count; // Once for all. A default is that of each class.
+            for (var told = new AvaloniaPropertyChangedEventArgs<TValue>(from, this, old, value, BindingPriority.Inherited); heirs->Told < heirs->Count && heirs->Version == version;)
+                if (FerroElementBridge.ObjectOf(heirs->Records[heirs->Told++]->Data) is AvaloniaObject target && (heirs->Before.Number == 0 ? (told.OldValue = GetDefaultValue(target)).Value : old) is var was
+                    && (heirs->Now.Number == 0 ? (told.NewValue = GetDefaultValue(target)).Value : value) is var now && (areGiven || !EqualityComparer<TValue>.Default.Equals(was, now))) target.ValueChanged(this, was, now, BindingPriority.Inherited, true, true, told);
         }
 
         internal override bool Coerce(AvaloniaObject target, nint value)
@@ -426,7 +391,15 @@ namespace Avalonia
         internal override void RouteSetDirectValueUnchecked(AvaloniaObject target, PropertyStore.IValueEntry entry)
             => target.SetValue(this, PropertyStore.IValueEntry.TryGetValue<TValue>(entry, out var value) ? Allowed(target, value) : GetDefaultValue(target));
 
-        internal override void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, long number, Followed* answer) => target.Follow(this, expression, priority, number, answer);
+        /// <summary>Has the property follow a binding at a priority. Where FerroUI asked for it, it has a number for the values, and gets with the
+        /// answer the form of the expression, which the object keeps as long as the store has the source, and the value there is at once.</summary>
+        internal override void Follow(AvaloniaObject target, BindingExpressionBase expression, BindingPriority priority, Followed* answer)
+        {
+            var source = new AvaloniaObject.ValueSource<TValue>(target, this, priority, expression, answer != null ? answer->Number : 0);
+            if (answer != null) answer->Expression = source.Expression;
+            expression.Attach(source, null, target, this, priority);
+            if (source.IsWanted) expression.Start(produceValue: true);
+        }
 
         internal override uint WriteGiven(AvaloniaObject holder, object? value, void* room)
         {
@@ -441,9 +414,7 @@ namespace Avalonia
         internal TValue Allowed(AvaloniaObject owner, TValue value) => ValidateValue is not { } validate || validate(value) ? value : GetDefaultValue(owner);
 
         /// <summary>What a change is told with to those who do not keep it.</summary>
-        private AvaloniaPropertyChangedEventArgs<TValue>? _args;
-        internal AvaloniaPropertyChangedEventArgs<TValue>? TakeArgs() => Interlocked.Exchange(ref _args, null);
-        internal void GiveArgs(AvaloniaPropertyChangedEventArgs<TValue> args) => _args = args;
+        internal AvaloniaPropertyChangedEventArgs<TValue>? Args;
     }
 
     /// <summary>A change with a value FerroUI has, which is known by a number (128 in the flags for the old one, 256 for the new one): its object is made when somebody reads it.</summary>

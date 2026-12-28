@@ -208,7 +208,9 @@ fn inside(element: &Control) -> Option<Ref<Canvas>> {
 /// The squares at the rounded corners of `element`, which is in something at `at`, and of the elements in it, a pixel wider on every side.
 fn rounded_corners(element: &Control, at: (f64, f64), corners: &mut Vec<Rect>) {
     let (left, top) = (at.0 + Canvas::get_left(element), at.1 + Canvas::get_top(element));
-    let radius = element.to_ref().cast::<Border>().map_or(0.0, |border| border.corner_radius().top_left);
+    let of_presenter = || element.to_ref().cast::<ContentPresenter>().map(|presenter| presenter.corner_radius());
+    let radius = element.to_ref().cast::<Border>().map(|border| border.corner_radius()).or_else(of_presenter);
+    let radius = radius.map_or(0.0, |radius| radius.top_left);
     if radius != 0.0 {
         let (right, bottom) = (left + element.width() - radius, top + element.height() - radius);
         for (x, y) in [(left, top), (right, top), (left, bottom), (right, bottom)] {
@@ -225,6 +227,11 @@ fn copy(element: &Control) -> Ref<Control> {
     let copied: Ref<Control> = if let Some(image) = element.to_ref().cast::<Image>() {
         let copied = Image::new();
         copied.set_source(image.source());
+        copied.into_ref()
+    } else if let Some(presenter) = element.to_ref().cast::<ContentPresenter>() {
+        let copied = ContentPresenter::new();
+        copied.set_corner_radius(presenter.corner_radius());
+        copied.set_content(presenter.child().map(|child| Control::boxed(copy(&child))));
         copied.into_ref()
     } else {
         let border = element.to_ref().cast::<Border>().expect("a border or an image");
@@ -323,6 +330,52 @@ fn a_clip_with_other_corners_is_shown() {
             clip.set_corner_radius(CornerRadius::uniform(corners));
             scope.draw();
             scope.assert_shows_what_a_new_window_shows(&shown, &content, &(opacity, corners));
+        }
+    }
+}
+
+/// The same for a presenter, whose corners, clip and opacity change in any order, in its tree or out of it.
+#[test]
+fn a_presenter_shows_its_corners_after_any_changes() {
+    let scope = Scope::new();
+    // As many as usual, or `FERROUI_TEST_SEEDS` times as many.
+    let times = std::env::var("FERROUI_TEST_SEEDS").map_or(1, |times| times.parse::<u64>().expect("a number"));
+    for seed in 1..=24 * times {
+        let mut dice = seed;
+        let mut below = |count: usize| {
+            dice = dice.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (dice >> 33) as usize % count
+        };
+        let under = Border::new();
+        under.set_background(Some(Brushes::green()));
+        let presenter = ContentPresenter::new();
+        presenter.set_content(Some(Control::boxed(under)));
+        let presenter = placed(presenter, 8.0, 8.0, 64.0, 64.0);
+        let canvas = Canvas::new();
+        canvas.children().add(presenter.clone());
+        let content = Border::new();
+        content.set_child(canvas.clone());
+        let content = placed(content, 0.0, 0.0, f64::from(SIDE), f64::from(SIDE));
+        let shown = Shown::new(&scope, &content);
+        let target = presenter.clone().cast::<ContentPresenter>().expect("a presenter");
+        for step in 0..12 {
+            let mut changes = Vec::new();
+            for _ in 0..1 + below(3) {
+                let change = (below(6), below(3));
+                changes.push(change);
+                match change {
+                    (0 | 1, _) => target.set_clip_to_bounds(!target.clip_to_bounds()),
+                    (2 | 3, radius) => target.set_corner_radius(CornerRadius::uniform(radius as f64 * 12.0)),
+                    (4, _) => target.set_opacity(1.5 - target.opacity()),
+                    (_, 0) => scope.commit(&shown),
+                    _ if canvas.children().count() == 1 => {
+                        canvas.children().remove(presenter.clone());
+                    }
+                    _ => canvas.children().add(presenter.clone()),
+                }
+            }
+            scope.draw();
+            scope.assert_shows_what_a_new_window_shows(&shown, &content, &(seed, step, changes));
         }
     }
 }

@@ -11,12 +11,13 @@
 //!
 //! A value that does not change and is `Send + Sync` (a family of fonts, a list of shadows) belongs
 //! to no thread: its handle has the last number, its slot is in a table of the process
-//! ([`insert_value`]), and every function takes it on every thread.
+//! ([`insert_value`], `opaque_values`), and every function takes it on every thread.
 //!
 //! For the others a release comes from any thread (the finalizer of a garbage collector): on another thread than
 //! the owner's it is pushed onto a list of the owner, which gives the references back before it
 //! makes its next handle, or in a job of the UI thread posted once per batch.
 
+use crate::opaque_values::{Own, Used, Value, Values, LAST};
 use ferroui_capi::shim::{
     self, FerroHandle, FerroStatus, Outcome, FERRO_INVALID_STATE, FERRO_TYPE_MISMATCH,
 };
@@ -173,31 +174,14 @@ pub fn is_opaque(handle: FerroHandle) -> bool {
     handle >> 63 != 0
 }
 
-type AnyThreadValue = Arc<dyn Any + Send + Sync>;
-
-struct AnyThreadSlot {
-    generation: u32,
-    count: u32,
-    value: Option<AnyThreadValue>,
-}
+const _: () = assert!(LAST == GENERATIONS as u64, "a handle has room for every generation");
 
 /// The values that belong to no thread.
-struct AnyThreadTable {
-    slots: Vec<AnyThreadSlot>,
-    free: Vec<u32>,
-}
+static VALUES: Values = Values::new();
 
-static VALUES: RwLock<AnyThreadTable> = RwLock::new(AnyThreadTable { slots: Vec::new(), free: Vec::new() });
-
-impl AnyThreadTable {
-    fn slot(&mut self, handle: FerroHandle) -> Outcome<(usize, &mut AnyThreadSlot)> {
-        let (index, generation) = split_any_thread(handle);
-        self.slots
-            .get_mut(index)
-            .filter(|slot| slot.generation == generation && slot.value.is_some())
-            .map(|slot| (index, slot))
-            .ok_or_else(bad_handle)
-    }
+ferroui_base::ferro_thread_local! {
+    /// The slots of [`VALUES`] this thread has made free.
+    static FREE_VALUES: Own = Own::new(&VALUES);
 }
 
 /// Whether the value of a handle belongs to no thread.
@@ -207,42 +191,31 @@ fn is_any_thread(handle: FerroHandle) -> bool {
 }
 
 #[inline]
-fn split_any_thread(handle: FerroHandle) -> (usize, u32) {
+fn split_any_thread(handle: FerroHandle) -> (u32, u32) {
     // No slot has the index that a low half of 0 gives.
-    (((handle & 0xFFFF_FFFF) as usize).wrapping_sub(1), (handle >> 32) as u32 & GENERATIONS)
+    ((handle as u32).wrapping_sub(1), (handle >> 32) as u32 & GENERATIONS)
 }
 
-fn lookup_any_thread(handle: FerroHandle) -> Outcome<AnyThreadValue> {
+#[inline]
+fn lookup_any_thread(handle: FerroHandle) -> Outcome<Used> {
     let (index, generation) = split_any_thread(handle);
-    let table = VALUES.read().unwrap_or_else(PoisonError::into_inner);
-    table
-        .slots
-        .get(index)
-        .filter(|slot| slot.generation == generation)
-        .and_then(|slot| slot.value.clone())
-        .ok_or_else(bad_handle)
+    VALUES.get(index, generation).ok_or_else(bad_handle)
 }
 
 /// Inserts a value that does not change into the table of the process: its handle is taken on
 /// every thread.
 #[inline]
 pub fn insert_value<T: Send + Sync + 'static>(value: T) -> FerroHandle {
-    insert_any_thread(Arc::new(value))
+    insert_any_thread(Box::new(value))
 }
 
-fn insert_any_thread(value: AnyThreadValue) -> FerroHandle {
-    let mut guard = VALUES.write().unwrap_or_else(PoisonError::into_inner);
-    let table = &mut *guard;
-    let index = match table.free.pop() {
-        Some(index) => index as usize,
-        None => {
-            table.slots.push(AnyThreadSlot { generation: 1, count: 0, value: None });
-            table.slots.len() - 1
-        }
-    };
-    let slot = &mut table.slots[index];
-    (slot.count, slot.value) = (1, Some(value));
-    (u64::from(OPAQUE | (ANY_THREAD << GENERATION_BITS) | slot.generation) << 32) | (index as u64 + 1)
+fn insert_any_thread(value: Value) -> FerroHandle {
+    // At its end a thread has no slots of its own any more: it takes one from all, and leaves what it does not need to them.
+    let mut value = Some(value);
+    let mut insert = |own: &Own| value.take().map(|value| own.insert(value));
+    let made = FREE_VALUES.try_with(&mut insert).ok().flatten().or_else(|| insert(&Own::new(&VALUES)));
+    let (index, generation) = made.expect("one of the two has put it in");
+    (u64::from(OPAQUE | (ANY_THREAD << GENERATION_BITS) | generation) << 32) | (u64::from(index) + 1)
 }
 
 /// [`insert_value`] of an optional value (`None` -> `0`).
@@ -288,28 +261,14 @@ pub fn optional_get_rc_value<T: Clone + 'static>(handle: FerroHandle) -> Outcome
 }
 
 fn retain_any_thread(handle: FerroHandle) -> Outcome<()> {
-    let mut table = VALUES.write().unwrap_or_else(PoisonError::into_inner);
-    let (_, slot) = table.slot(handle)?;
-    slot.count = slot.count.checked_add(1).ok_or_else(bad_handle)?;
-    Ok(())
+    let (index, generation) = split_any_thread(handle);
+    VALUES.retain(index, generation).ok_or_else(bad_handle)
 }
 
 fn release_any_thread(handle: FerroHandle) -> Outcome<()> {
-    let dropped = {
-        let mut table = VALUES.write().unwrap_or_else(PoisonError::into_inner);
-        let (index, slot) = table.slot(handle)?;
-        slot.count -= 1;
-        if slot.count > 0 {
-            return Ok(());
-        }
-        slot.generation = next_generation(slot.generation);
-        let value = slot.value.take();
-        table.free.push(index as u32);
-        value
-    };
-    // Outside the lock: the value may be large.
-    drop(dropped);
-    Ok(())
+    let (index, generation) = split_any_thread(handle);
+    let release = |own: Option<&Own>| VALUES.release(index, generation, own);
+    FREE_VALUES.try_with(|own| release(Some(own))).unwrap_or_else(|_| release(None)).ok_or_else(bad_handle)
 }
 
 /// Gives a handle of another thread back to that thread.
@@ -819,12 +778,16 @@ pub fn optional_insert_box_dyn<T: ?Sized + 'static>(value: Option<Box<T>>) -> Fe
 /// a property of the interface gets it.
 #[cold]
 fn interface_of<T: ?Sized + 'static>(handle: FerroHandle) -> Outcome<Rc<T>> {
+    object_as(handle, ValueType::of::<Rc<T>>())?.downcast_ref::<Rc<T>>().cloned().ok_or_else(type_mismatch)
+}
+
+/// An object converted to the type `target`, in one body for every interface.
+#[cold]
+#[inline(never)]
+fn object_as(handle: FerroHandle, target: ValueType) -> Outcome<BoxedValue> {
     let object = ferroui_capi::object_of(handle).ok_or_else(bad_handle)?;
     let boxed: BoxedValue = Rc::new(object);
-    ValueTypes::try_convert(Some(&boxed), ValueType::of::<Rc<T>>())
-        .flatten()
-        .and_then(|value| value.downcast_ref::<Rc<T>>().cloned())
-        .ok_or_else(type_mismatch)
+    ValueTypes::try_convert(Some(&boxed), target).flatten().ok_or_else(type_mismatch)
 }
 
 /// Clones the `Rc<dyn Trait>` behind `handle`, which may be the handle of an object.
@@ -901,27 +864,41 @@ impl<T: ?Sized> std::ops::Deref for Seen<'_, T> {
     }
 }
 
-/// The views of objects as interfaces: the type of the interface, and the function given for it.
-static VIEWS: RwLock<Vec<(TypeId, Box<dyn Any + Send + Sync>)>> = RwLock::new(Vec::new());
+/// Sees an object as the interface `T`.
+type View<T> = for<'a> fn(&'a FerroObject) -> Option<Seen<'a, T>>;
+
+/// The views of objects as interfaces: the type of the interface, and the function given for it, a [`View`] of that interface.
+static VIEWS: RwLock<Vec<(TypeId, fn())>> = RwLock::new(Vec::new());
+
+/// Keeps the view of an interface, unless it has one.
+#[inline(never)]
+fn add_view(of: TypeId, view: fn()) {
+    let mut views = VIEWS.write().unwrap_or_else(PoisonError::into_inner);
+    if !views.iter().any(|(known, _)| *known == of) {
+        views.push((of, view));
+    }
+}
+
+/// The view of an interface.
+#[cold]
+#[inline(never)]
+fn view_of(of: TypeId) -> Option<fn()> {
+    let views = VIEWS.read().unwrap_or_else(PoisonError::into_inner);
+    views.iter().find(|(known, _)| *known == of).map(|(_, view)| *view)
+}
 
 /// Has every function of the interface `T` take the handle of an object that implements it: `view` sees the object so, and gives `None` for one that does
 /// not. The first view of an interface stays. Any thread.
 pub fn register_view<T: ?Sized + 'static>(view: for<'a> fn(&'a FerroObject) -> Option<Seen<'a, T>>) {
-    let of = TypeId::of::<T>();
-    let mut views = VIEWS.write().unwrap_or_else(PoisonError::into_inner);
-    if !views.iter().any(|(known, _)| *known == of) {
-        views.push((of, Box::new(view)));
-    }
+    // SAFETY: both are addresses of functions; `seen` takes it as what it is, by the type it is kept with.
+    add_view(TypeId::of::<T>(), unsafe { std::mem::transmute::<View<T>, fn()>(view) });
 }
 
 /// An object as the interface `T`: by its view, else as the value the framework converts it to.
 #[cold]
 fn seen<T: ?Sized + 'static>(object: &FerroObject, handle: FerroHandle) -> Outcome<Seen<'_, T>> {
-    let view = {
-        let views = VIEWS.read().unwrap_or_else(PoisonError::into_inner);
-        let found = views.iter().find(|(of, _)| *of == TypeId::of::<T>());
-        found.and_then(|(_, view)| view.downcast_ref::<for<'a> fn(&'a FerroObject) -> Option<Seen<'a, T>>>().copied())
-    };
+    // SAFETY: `register_view` kept a view of `T` with the type of `T`.
+    let view = view_of(TypeId::of::<T>()).map(|view| unsafe { std::mem::transmute::<fn(), View<T>>(view) });
     match view.and_then(|view| view(object)) {
         Some(seen) => Ok(seen),
         None => interface_of(handle).map(Seen::Shared),
@@ -1008,8 +985,7 @@ pub fn optional_with_mut_dyn<T: ?Sized + 'static, R>(
 /// How many opaque values this thread and the table of no thread have: for tests that look for what is never released.
 pub fn live_values() -> usize {
     let own = OPAQUES.with_borrow(|table| table.slots.iter().filter(|slot| slot.value.is_some()).count());
-    let shared = VALUES.read().unwrap_or_else(PoisonError::into_inner);
-    own + shared.slots.iter().filter(|slot| slot.value.is_some()).count()
+    own + VALUES.count()
 }
 
 /// Counts one more reference to an opaque handle issued by a generated area function. On the
@@ -1183,6 +1159,27 @@ mod tests {
         assert_eq!(ferro_opaque_release(handle), shim::FERRO_OK);
         assert!(with::<String, ()>(handle, |_| Ok(())).is_err());
         assert!(ferro_opaque_release(handle) < 0);
+    }
+
+    #[test]
+    fn a_value_of_no_thread_is_made_and_released_at_the_end_of_a_thread() {
+        static LEFT: std::sync::Mutex<Vec<FerroHandle>> = std::sync::Mutex::new(Vec::new());
+        struct Ends(std::cell::Cell<FerroHandle>);
+        impl Drop for Ends {
+            fn drop(&mut self) {
+                assert!(FREE_VALUES.try_with(|_| ()).is_err(), "the slots of the thread have gone");
+                assert_eq!(ferro_opaque_release(self.0.get()), shim::FERRO_OK);
+                LEFT.lock().unwrap().extend([insert_value(String::from("one")), insert_value(String::from("two"))]);
+            }
+        }
+        // It is there before the slots of the thread, so it goes after them.
+        ferroui_base::ferro_thread_local! {
+            static ENDS: Ends = const { Ends(std::cell::Cell::new(0)) };
+        }
+        std::thread::spawn(|| ENDS.with(|ends| ends.0.set(insert_value(String::from("none"))))).join().expect("the thread ends");
+        let left = std::mem::take(&mut *LEFT.lock().unwrap());
+        assert_eq!(left.iter().map(|&handle| clone_value::<String>(handle).ok().unwrap()).collect::<Vec<_>>(), ["one", "two"]);
+        assert!(left.iter().all(|&handle| ferro_opaque_release(handle) == shim::FERRO_OK));
     }
 
     #[test]

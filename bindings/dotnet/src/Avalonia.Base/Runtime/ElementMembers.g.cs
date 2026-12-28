@@ -57,9 +57,9 @@ namespace Avalonia.Input
                 case 115: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var __answer = GetLastFocusableElementOverride(); *__room = __answer is null ? 0 : 1; *(ulong*)(__room + 1) = (__answer as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0; } break;
                 case 116: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); global::Avalonia.Input.IInputElement? __newTabStop = *(__room + 6) != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)((__room + 6) + 1))! : null; var __answer = ProcessTabStopOverride(*__room != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)(__room + 1))! : null, *(__room + 2) != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)((__room + 2) + 1))! : null, *(bool*)(__room + 4), *(bool*)(__room + 5), ref __newTabStop); *(bool*)__room = __answer; *(__room + 1) = __newTabStop is null ? 0 : 1; *(ulong*)((__room + 1) + 1) = (__newTabStop as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0; } break;
                 case 117: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); global::Avalonia.Input.IInputElement? __newTabStop = *(__room + 7) != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)((__room + 7) + 1))! : null; var __answer = ProcessCandidateTabStopOverride(*__room != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)(__room + 1))! : null, *(__room + 2) != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)((__room + 2) + 1))! : null, *(__room + 4) != 0 ? (global::Avalonia.Input.IInputElement)At(*(nint*)((__room + 4) + 1))! : null, *(bool*)(__room + 6), ref __newTabStop); *(bool*)__room = __answer; *(__room + 1) = __newTabStop is null ? 0 : 1; *(ulong*)((__room + 1) + 1) = (__newTabStop as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0; } break;
-                case 138: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var element = (global::Avalonia.Input.IInputElement)At(*(nint*)__room)!; var direction = *(global::Avalonia.Input.NavigationDirection*)(__room + 1); (bool, global::Avalonia.Input.IInputElement?) __answer = ((ICustomKeyboardNavigation)this).GetNext(element, direction); *(bool*)__room = __answer.Item1; *(__room + 1) = __answer.Item2 is null ? 0 : 1; *(ulong*)(__room + 2) = (__answer.Item2 as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0; } break;
-                case 139: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); bool __answer = this is ICommandSource { Command: { } command } source && command.CanExecute(source.CommandParameter); *(bool*)__room = __answer; } break;
-                case 140: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); if (this is ICommandSource { Command: { } command } source) command.Execute(source.CommandParameter); } break;
+                case 139: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var element = (global::Avalonia.Input.IInputElement)At(*(nint*)__room)!; var direction = *(global::Avalonia.Input.NavigationDirection*)(__room + 1); (bool, global::Avalonia.Input.IInputElement?) __answer = ((ICustomKeyboardNavigation)this).GetNext(element, direction); *(bool*)__room = __answer.Item1; *(__room + 1) = __answer.Item2 is null ? 0 : 1; *(ulong*)(__room + 2) = (__answer.Item2 as global::Avalonia.AvaloniaObject)?.FerroHandle ?? 0; } break;
+                case 140: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); bool __answer = this is ICommandSource { Command: { } command } source && command.CanExecute(source.CommandParameter); *(bool*)__room = __answer; } break;
+                case 141: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); if (this is ICommandSource { Command: { } command } source) command.Execute(source.CommandParameter); } break;
                 default: base.ElementMemberWith(member, values); break;
             }
         }
@@ -68,7 +68,7 @@ namespace Avalonia.Input
 
 namespace Avalonia
 {
-    public partial class Visual
+    public unsafe partial class Visual
     {
 
         internal override void ElementMemberWith(int member, FerroRoom<double> values)
@@ -79,6 +79,7 @@ namespace Avalonia
                 case 135: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var point = *(global::Avalonia.Point*)__room; bool __answer = ((Rendering.ICustomHitTest)this).HitTest(point); *(bool*)__room = __answer; } break;
                 case 136: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var geometry = (global::Avalonia.Media.Geometry)At(*(nint*)__room)!; int __answer = (int)((Rendering.ICustomHitTest)this).HitTest(geometry); *(int*)__room = __answer; } break;
                 case 137: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); var number = *(int*)__room; AvaloniaProperty.OfNumber(number).AnswerFor(this, 0); } break;
+                case 138: unsafe { double* __room = (double*)System.Runtime.CompilerServices.Unsafe.AsPointer(ref values[0]); bool __answer = Equals(DataContext, InheritanceParent?.GetValue(DataContextProperty)); *(bool*)__room = __answer; } break;
                 default: base.ElementMemberWith(member, values); break;
             }
         }

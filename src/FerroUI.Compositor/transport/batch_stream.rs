@@ -186,6 +186,11 @@ impl BatchStreamData {
         Self::default()
     }
 
+    #[cfg(any(test, feature = "testing"))]
+    pub fn take_objects_for_tests(&mut self) -> Vec<BatchObject> {
+        std::mem::take(&mut self.objects).into_iter().collect()
+    }
+
     /// Empties both streams. Their storage is kept for the next batch, up
     /// to what an emptied buffer keeps
     /// ([`RETAINED_BUFFER_BYTES`](crate::utilities::RETAINED_BUFFER_BYTES)):

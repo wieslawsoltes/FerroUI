@@ -242,23 +242,20 @@ impl PageNavigationHost {
 
         if self.is_attached_to_visual_tree() {
             let weak = self.to_ref().downgrade();
-            let subscription = content_presenter.property_changed(move |e| {
+            let property = ContentPresenter::child_property().as_property();
+            let subscription = content_presenter.property_changed_for(property.id(), move |e| {
                 if let Some(this) = weak.upgrade() {
-                    this.content_presenter_property_changed(e);
+                    this.content_presenter_child_changed(e);
                 }
-            }).detach();
-            let previous = self.content_presenter_subscription.borrow_mut().replace(Subscription::new(subscription));
+            });
+            let previous = self.content_presenter_subscription.borrow_mut().replace(subscription);
             if let Some(previous) = previous {
                 previous.dispose();
             }
         }
     }
 
-    fn content_presenter_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
-        if e.property() != ContentPresenter::child_property().as_property() {
-            return;
-        }
-
+    fn content_presenter_child_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let (old_value, new_value) = e.get_old_and_new_value::<Option<Ref<Control>>>();
 
         if let Some(old_page) = old_value.and_then(|old| old.cast::<Page>()) {

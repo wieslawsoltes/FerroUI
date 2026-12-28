@@ -31,7 +31,7 @@ mod absent_cell;
 mod option_cell;
 pub use absent_cell::{Absent, AbsentCell};
 pub(crate) use option_cell::OptionCellWeakExt;
-pub use option_cell::{OptionCell, WeakOptionCellValue};
+pub use option_cell::{OptionCell, RareCell, WeakOptionCellValue};
 
 pub use ferroui_platform_core::utilities::{
     clear_items, current_locale, current_ui_locale, locale, number_format, parent_locale, register_resting_buffers,

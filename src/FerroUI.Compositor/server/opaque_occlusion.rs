@@ -16,14 +16,15 @@
 
 use super::{
     ServerCompositionBackdropBrush, ServerCompositionEffectBrush, ServerCompositionExperimentalAcrylicVisual,
-    ServerCompositionSolidColorBrush, ServerCompositionSolidColorVisual, ServerCompositionVisual, ServerLayerVisual,
-    ServerRedirectVisual, ServerSpriteVisual,
+    ServerCompositionSimpleSolidColorBrush, ServerCompositionSolidColorBrush, ServerCompositionSolidColorVisual,
+    ServerCompositionVisual, ServerLayerVisual, ServerRedirectVisual, ServerSpriteVisual,
 };
-use crate::media::{IBrush, ISolidColorBrush};
+use crate::media::ISolidColorBrush;
 use crate::platform::{LtrbPixelRect, LtrbRect};
 use crate::CompositionCompositeMode;
 use crate::{CornerRadius, Matrix, PixelRegion};
 use rustc_hash::FxHashSet;
+use std::any::{Any, TypeId};
 use std::rc::Rc;
 
 /// Result of the render-thread front-to-back opaque occlusion pass.
@@ -143,102 +144,74 @@ fn outward_pixel_rect(rect: LtrbRect) -> Option<LtrbPixelRect> {
     (left < right && top < bottom).then_some(LtrbPixelRect::new(left, top, right, bottom))
 }
 
-/// Returns `true` if `visual` reads pixels behind it (Acrylic/Mica/backdrop/
-/// effect brushes, redirect visuals, adorners) so opaque occlusion culling must
-/// conservatively abort for the frame.
-fn visual_requires_backdrop_or_out_of_order_read(visual: &ServerCompositionVisual) -> bool {
-    if visual.backdrop_effect().is_some() || visual.adorned_visual().is_some() {
-        return true;
-    }
-    if visual
-        .content_as::<ServerCompositionExperimentalAcrylicVisual>()
-        .is_some()
-        || visual.content_as::<ServerRedirectVisual>().is_some()
-    {
-        return true;
-    }
-    if let Some(layer) = visual.content_as::<ServerLayerVisual>() {
-        if layer.props().effect_brush().is_some() {
-            return true;
-        }
-    }
-    if let Some(sprite) = visual.content_as::<ServerSpriteVisual>() {
-        if let Some(brush) = sprite.brush() {
-            let any = brush.as_any();
-            if any.is::<ServerCompositionBackdropBrush>() || any.is::<ServerCompositionEffectBrush>() {
-                return true;
-            }
-        }
-    }
-    false
+/// What the pass asks of the content of a visual.
+#[derive(Clone, Copy, PartialEq)]
+enum Content {
+    /// It reads pixels behind it (Acrylic/Mica/backdrop/effect brushes, redirect
+    /// visuals), so opaque occlusion culling must conservatively abort for the frame.
+    ReadsBehind,
+    /// Its children are composed into a layer.
+    Layer,
+    /// It fills the rectangle of the visual with a color that nothing is seen through.
+    Opaque,
+    Other,
 }
 
-/// Returns the conservatively opaque [`LtrbPixelRect`] covered by `visual`'s own
-/// content in device pixels, or `None` if the visual is not provably opaque.
-fn visual_opaque_occluder_rect(
-    visual: &ServerCompositionVisual,
-    effective_opacity: f64,
-    world_transform: Matrix,
-    world_clip: LtrbRect,
-    ancestor_blocks_occlusion: bool,
-) -> Option<LtrbPixelRect> {
-    if ancestor_blocks_occlusion || !effective_opacity.is_finite() || effective_opacity < 1.0 {
-        return None;
-    }
-    if visual.effect().is_some()
-        || visual.opacity_mask_brush().is_some()
-        || visual.backdrop_effect().is_some()
-        || visual.clip().is_some()
-        || visual.composition_clip_shape().is_some()
-        || visual.content().has_effect(visual)
-    {
-        return None;
-    }
-    if !matches!(
-        visual.composite_mode(),
-        CompositionCompositeMode::Inherit | CompositionCompositeMode::SourceOver
-    ) {
-        return None;
-    }
-    let size = visual.size();
-    if size.x <= 0.0 || size.y <= 0.0 {
-        return None;
+impl Content {
+    fn of_color(is_opaque: bool) -> Self {
+        if is_opaque {
+            Self::Opaque
+        } else {
+            Self::Other
+        }
     }
 
-    // Check SpriteVisual with solid opaque brush (alpha == 255, brush opacity == 1.0),
-    // handling both WinUI `ServerCompositionSolidColorBrush` and simple solid brushes.
-    let is_opaque_content = if let Some(sprite) = visual.content_as::<ServerSpriteVisual>() {
-        sprite.brush().is_some_and(|brush_obj| {
-            if let Some(solid) = brush_obj
-                .as_any()
-                .downcast_ref::<ServerCompositionSolidColorBrush>()
-            {
-                let b: &dyn IBrush = solid;
-                let s: &dyn ISolidColorBrush = solid;
-                b.opacity() >= 1.0 && s.color().a == 255
-            } else if let Some(solid) = brush_obj
-                .as_any()
-                .downcast_ref::<super::ServerCompositionSimpleSolidColorBrush>()
-            {
-                let b: &dyn IBrush = solid;
-                let s: &dyn ISolidColorBrush = solid;
-                b.opacity() >= 1.0 && s.color().a == 255
+    /// What the content of `visual` is: the pass comes here for every visual it visits, and
+    /// asks for its class once.
+    fn of(visual: &ServerCompositionVisual) -> Self {
+        let content = visual.content().as_any();
+        let class = (*content).type_id();
+        if let Some(sprite) = of_class::<ServerSpriteVisual>(content, class) {
+            sprite.props().with_brush(|brush| brush.map_or(Self::Other, |brush| Self::of_brush(brush.as_any())))
+        } else if let Some(solid) = of_class::<ServerCompositionSolidColorVisual>(content, class) {
+            Self::of_color(solid.color().a == 255)
+        } else if let Some(layer) = of_class::<ServerLayerVisual>(content, class) {
+            if layer.props().has_effect_brush() {
+                Self::ReadsBehind
             } else {
-                false
+                Self::Layer
             }
-        })
-    } else if let Some(solid_vis) = visual.content_as::<ServerCompositionSolidColorVisual>() {
-        solid_vis.color().a == 255
-    } else {
-        false
-    };
-
-    if !is_opaque_content {
-        return None;
+        } else if class == TypeId::of::<ServerCompositionExperimentalAcrylicVisual>()
+            || class == TypeId::of::<ServerRedirectVisual>()
+        {
+            Self::ReadsBehind
+        } else {
+            Self::Other
+        }
     }
 
-    let local_bounds = LtrbRect::new(0.0, 0.0, size.x, size.y);
-    inscribed_opaque_pixel_rect(local_bounds, CornerRadius::default(), world_transform, world_clip)
+    /// What the content of a sprite with `brush` is.
+    fn of_brush(brush: &dyn Any) -> Self {
+        let class = (*brush).type_id();
+        if class == TypeId::of::<ServerCompositionBackdropBrush>() || class == TypeId::of::<ServerCompositionEffectBrush>() {
+            Self::ReadsBehind
+        } else if let Some(solid) = of_class::<ServerCompositionSolidColorBrush>(brush, class) {
+            Self::of_color(is_opaque(solid))
+        } else if let Some(solid) = of_class::<ServerCompositionSimpleSolidColorBrush>(brush, class) {
+            Self::of_color(is_opaque(solid))
+        } else {
+            Self::Other
+        }
+    }
+}
+
+/// `object`, whose class is `class`, as a `T` when it is one.
+fn of_class<T: 'static>(object: &dyn Any, class: TypeId) -> Option<&T> {
+    (class == TypeId::of::<T>()).then(|| object.downcast_ref::<T>()).flatten()
+}
+
+fn is_opaque(brush: &impl ISolidColorBrush) -> bool {
+    brush.opacity() >= 1.0 && brush.color().a == 255
 }
 
 /// Builds an [`OpaqueOcclusionPlan`] by walking `root` front-to-back within
@@ -330,7 +303,8 @@ fn walk_front_to_back(
     // Backdrops (Acrylic / Mica / BackdropBrush / EffectBrush / RedirectVisual)
     // sample pixels behind them across blur radii, and adorned subtrees may paint
     // out-of-order; conservatively abort culling for the entire frame.
-    if visual_requires_backdrop_or_out_of_order_read(visual) {
+    let content = Content::of(visual);
+    if content == Content::ReadsBehind || visual.has_backdrop_effect() || visual.has_adorned_visual() {
         plan.aborted_for_backdrop = true;
         plan.occluded.clear();
         plan.culled_visual_count = 0;
@@ -361,15 +335,15 @@ fn walk_front_to_back(
     // layer visual, or non-SourceOver blend prevents descendants from claiming
     // full rectangular opaque coverage over background visuals.
     let child_in_effect = ancestor_in_effect
-        || visual.effect().is_some()
-        || visual.content().has_effect(visual)
-        || visual.content_as::<ServerLayerVisual>().is_some();
+        || content == Content::Layer
+        || visual.has_effect()
+        || visual.content().has_effect(visual);
     let child_blocks_occlusion = ancestor_blocks_occlusion
         || child_in_effect
         || !axis_aligned
-        || visual.clip().is_some()
+        || visual.has_clip()
+        || visual.has_opacity_mask()
         || visual.composition_clip_shape().is_some()
-        || visual.opacity_mask_brush().is_some()
         || !matches!(
             visual.composite_mode(),
             CompositionCompositeMode::Inherit | CompositionCompositeMode::SourceOver
@@ -399,14 +373,16 @@ fn walk_front_to_back(
 
     // If this visual is conservatively opaque, subtract its inward-snapped
     // inscribed rectangle from `visible_dirty` so earlier background visuals
-    // covered by it are culled.
-    if let Some(opaque_rect) = visual_opaque_occluder_rect(
-        visual,
-        effective_opacity,
-        world_transform,
-        world_clip,
-        ancestor_blocks_occlusion,
-    ) {
+    // covered by it are culled. What keeps its children from claiming coverage keeps it, too.
+    if content != Content::Opaque || child_blocks_occlusion || effective_opacity < 1.0 {
+        return;
+    }
+    let size = visual.size();
+    if size.x <= 0.0 || size.y <= 0.0 {
+        return;
+    }
+    let local_bounds = LtrbRect::new(0.0, 0.0, size.x, size.y);
+    if let Some(opaque_rect) = inscribed_opaque_pixel_rect(local_bounds, CornerRadius::default(), world_transform, world_clip) {
         visible_dirty.difference_ltrb(opaque_rect);
         plan.occluder_count += 1;
         if visible_dirty.is_empty() {
@@ -547,6 +523,56 @@ mod tests {
             ctx_culled.log
         );
         assert!(rendered_culled >= 2);
+    }
+
+    /// A visual of an opaque color covers what is behind it, unless it, or one above it, is drawn in another way than as that rectangle.
+    #[test]
+    fn what_is_drawn_in_another_way_covers_nothing() {
+        use crate::media::immutable::ImmutableSolidColorBrush;
+        use crate::media::{Colors, ImmutableBlurEffect};
+        use crate::server::IDirtyRectTracker;
+        use crate::test_compositor::TestCompositor;
+        use crate::{CompositionVisual, Compositor};
+        use crate::Vector;
+
+        let occluders = |change: &dyn Fn(&Rc<Compositor>, &CompositionVisual), of_parent: bool| {
+            let tc = TestCompositor::new();
+            let root = tc.compositor.create_container_visual();
+            let parent = tc.compositor.create_container_visual();
+            let cover = tc.compositor.create_solid_color_visual();
+            cover.set_color(Colors::BLUE);
+            for visual in [&*root, &*parent, &**cover] {
+                visual.set_size(Vector::new(200.0, 200.0));
+            }
+            change(&tc.compositor, if of_parent { &*parent } else { &**cover });
+            parent.children().add((*cover).clone());
+            root.children().add(parent.clone());
+            tc.run_jobs();
+
+            let server_root = tc.server::<ServerCompositionVisual>(root.server());
+            let bounds = LtrbRect::new(0.0, 0.0, 200.0, 200.0);
+            let tracker = Rc::new(super::super::SingleDirtyRectTracker::new());
+            tracker.initialize(bounds);
+            server_root.update_root(tracker.clone(), Matrix::IDENTITY, bounds);
+            tracker.finalize_frame(bounds);
+            compute_opaque_occlusion_plan(&server_root, Matrix::IDENTITY, bounds, &tracker.dirty_pixel_region(), false).occluder_count
+        };
+        for of_parent in [false, true] {
+            assert_eq!(occluders(&|_, _| {}, of_parent), 1);
+            let changes: [(&str, &dyn Fn(&Rc<Compositor>, &CompositionVisual)); 5] = [
+                ("an effect", &|_, visual| visual.set_effect(Some(std::sync::Arc::new(ImmutableBlurEffect::new(4.0))))),
+                ("a mask", &|_, visual| visual.set_opacity_mask(Some(Rc::new(ImmutableSolidColorBrush::new(Colors::WHITE))))),
+                ("a clip", &|compositor, visual| {
+                    let clip = compositor.create_inset_clip_with_insets(1.0, 1.0, 1.0, 1.0);
+                    visual.set_composition_clip(Some((*clip).clone()));
+                }),
+                ("another mode", &|_, visual| visual.set_composite_mode(CompositionCompositeMode::MinBlend)),
+                ("an opacity", &|_, visual| visual.set_opacity(0.5)),
+            ];
+            for (what, change) in changes {
+                assert_eq!(occluders(change, of_parent), 0, "{what}, of the parent: {of_parent}");
+            }
+        }
     }
 
     /// One walk that draws into several places leaves out what is covered in all of them, although it is seen

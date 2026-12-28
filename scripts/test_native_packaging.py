@@ -101,6 +101,29 @@ def stage_dummy_platform(stage_root: Path, matrix: dict, crate_key: str, flavor:
     (rdir / "ferroui-native-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
+@unittest.skipUnless(sys.platform == "darwin", "the signature of macOS")
+class SignatureTests(unittest.TestCase):
+    def test_a_library_for_arm64_is_signed_in_pages_of_16_kb(self):
+        with tempfile.TemporaryDirectory() as folder:
+            library = Path(folder) / "libone.dylib"
+            # Enough of it for more than one page of either size.
+            (Path(folder) / "one.c").write_text("const char some[1 << 20] = {1};", encoding="utf-8")
+            subprocess.run(["cc", "-arch", "arm64", "-dynamiclib", "-o", str(library), str(Path(folder) / "one.c")], check=True)
+            before = library.stat().st_size
+            nb.sign_in_large_pages(library)
+            subprocess.run(["codesign", "--verify", str(library)], check=True)
+            told = subprocess.run(["codesign", "-dvvv", str(library)], capture_output=True, text=True, check=True).stderr
+            # Another signature takes its place without --force.
+            subprocess.run(["codesign", "--sign", "-", str(library)], capture_output=True, check=True)
+        self.assertLess(library_hashes(told), 80)
+        self.assertIn("linker-signed", told)
+        self.assertGreater(before, 1 << 20)
+
+
+def library_hashes(told: str) -> int:
+    return int(re.search(r"hashes=(\d+)", told).group(1))
+
+
 class NativePackagingTests(unittest.TestCase):
     def setUp(self) -> None:
         self.matrix = nb.load_matrix()
@@ -202,6 +225,16 @@ class NativePackagingTests(unittest.TestCase):
                         text=True,
                     )
                     self.assertEqual(res2.returncode, 0, f"Dry run failed for {rid}/{flv}: {res2.stderr}")
+
+    def test_similar_functions_get_one_body_where_a_recording_is_and_the_linker_folds(self) -> None:
+        """The bodies the compiler writes for them are equal, and stay in the library as often as they are written when the linker folds none."""
+        with tempfile.TemporaryDirectory() as tmp:
+            for rid, has_one in (("osx-arm64", True), ("osx-x64", True), ("linux-x64", False), ("ios-arm64", False)):
+                build = [sys.executable, str(REPO_ROOT / "scripts/native_build.py"), "build", "--rid", rid, "--crate", "dotnet", "--out", tmp, "--dry-run"]
+                told = subprocess.run([*build, "--recording", tmp], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
+                self.assertEqual(f"llvm-args={nb.ONE_BODY}" in told, has_one, rid)
+                self.assertNotIn("llvm-args", subprocess.run(build, cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout)
+        self.assertIn('"-Wl,-O2"', (REPO_ROOT / "scripts" / "dotnet_linker.py").read_text(encoding="utf-8"))
 
     def test_full_12_rid_native_nuget_assembly_and_dag(self) -> None:
         dotnet = os.environ.get("DOTNET_BIN", "dotnet")
@@ -367,6 +400,44 @@ class NativePackagingTests(unittest.TestCase):
         for command, kind, features in ((shared, "cdylib", "all-macos"), (archive, "staticlib", "linked-macos")):
             self.assertEqual(command[command.index("--crate-type") + 1], kind)
             self.assertEqual(command[command.index("--features") + 1], features)
+
+    def test_a_program_is_linked_with_what_the_library_needs_of_the_system(self) -> None:
+        # An archive does not say what it needs of the system, so a crate that begins to use another library would only be noticed by who links an application.
+        targets = (REPO_ROOT / "bindings/dotnet/packages/buildTransitive/FerroUI.DotNet.Deploy.targets").read_text(encoding="utf-8")
+        given = {"macos": {name for names in re.findall(r'<Native(?:Framework|SystemLibrary) Include="([^"]+)"', targets.split("StartsWith('osx')")[1].split("</ItemGroup>")[0]) for name in names.split(";")}}
+        given["macos"] |= {"objc", "z", "CoreFoundation", "Foundation"}  # What .NET links itself, as it does objc and Foundation on iOS.
+        for plat in self.matrix["platforms"]:
+            if plat["os"] == "ios":
+                written = pns.render_per_rid_targets(f"FerroUI.DotNet.Native.Quartz.{plat['rid']}", plat, "ferroui_avalonia", [])
+                given[plat["rid"]] = {"objc", *re.search("<Frameworks>(.*)</Frameworks>", written)[1].split(), *re.findall(r"-l(\S+?)(?=[ <])", written)}
+        self.assertEqual({"macos", "ios-arm64", "iossimulator-arm64"}, set(given))
+
+        shared = ("src/FerroUI.Base", "src/FerroUI.CApi", "src/FerroUI.Metal", "src/Quartz/FerroUI.Quartz", "src/Skia")
+        crates = {"macos": (*shared, "src/FerroUI.Native"), "ios": (*shared, "src/iOS/FerroUI.iOS")}
+        # The crates of `objc2` name the framework they are made for.
+        objc2 = {"io-surface": "IOSurface", "metal": "Metal", "open-gl-es": "OpenGLES", "quartz-core": "QuartzCore", "ui-kit": "UIKit", "core-foundation": "CoreFoundation"}
+        elsewhere = {"kernel32", "user32", "oleaut32", "android"}
+        fixtures = ("CoreVideo", "src/Quartz/FerroUI.Quartz/build.rs")  # Only for the tests of the media.
+        for system, known in given.items():
+            needed = {}
+            folders = crates["macos" if system == "macos" else "ios"]
+            files = subprocess.run(["git", "ls-files", "--", *(f"{crate}/{kind}" for crate in folders for kind in ("*.rs", "*Cargo.toml"))], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.split()
+            for file in files:
+                if re.search(r"/tests?[/.]|/examples/|_tests?\.rs$|/unit_tests/", file):
+                    continue
+                text = (REPO_ROOT / file).read_text(encoding="utf-8")
+                names = re.findall(r'#\[link\(name = "([^"]+)"', text)
+                if file.endswith("build.rs"):
+                    names += re.findall(r"link-lib=(?:framework=)?([\w+]+)\"", text)
+                    names += [name for listed in re.findall(r"for framework in \[([^\]]*)\]", text) for name in re.findall(r'"(\w+)"', listed)]
+                if file.endswith("Cargo.toml") and system != "macos":
+                    names += [objc2[name] for name in re.findall(r"(?m)^objc2-([a-z-]+) =", text) if name in objc2]
+                needed.update((name, file) for name in names if name not in elsewhere and (name, file) != fixtures)
+            if system == "iossimulator-arm64":
+                self.assertNotIn("MetalPerformanceShaders", known)  # Its SDK has none, and `build.rs` does not ask for it there.
+                needed.pop("MetalPerformanceShaders", None)
+            self.assertIn("compression", needed)
+            self.assertEqual({}, {name: file for name, file in needed.items() if name not in known}, system)
 
     def test_a_compiled_crate_gets_no_path_of_the_machine(self) -> None:
         env = dict(os.environ)

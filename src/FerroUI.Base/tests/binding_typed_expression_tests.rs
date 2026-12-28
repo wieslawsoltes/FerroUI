@@ -1210,10 +1210,141 @@ fn an_expression_makes_the_state_few_expressions_have_with_the_first_of_it() {
     assert!(base.error().is_none());
 }
 
+/// The texts of the error of a path are written when somebody asks for the error, once: a template breaks the paths of many
+/// bindings before its elements have a parent, and nobody asks. What is written later is what would have been written at once.
+#[test]
+fn the_texts_of_a_broken_path_are_written_when_the_error_is_read() {
+    use crate::data::core::expression_nodes::{ExpressionNode, NodeState};
+    use crate::data::core::{BindingExpressionOptions, UntypedBindingExpression};
+    use crate::data::{BindingChainError, BindingErrorType};
+
+    /// A node that can read numbers only, or nothing, and counts how often its text is asked for.
+    struct Number {
+        state: NodeState,
+        name: &'static str,
+        reads: bool,
+        texts: Cell<usize>,
+    }
+
+    impl Number {
+        fn new(name: &'static str, reads: bool) -> Rc<Self> {
+            Rc::new(Self { state: NodeState::new(), name, reads, texts: Cell::new(0) })
+        }
+    }
+
+    impl ExpressionNode for Number {
+        fn state(&self) -> &NodeState {
+            &self.state
+        }
+
+        fn build_string(&self, builder: &mut String) {
+            self.texts.set(self.texts.get() + 1);
+            builder.push_str(self.name);
+        }
+
+        fn on_source_changed(&self, source: Option<&BoxedValue>, _data_validation_error: Option<&BindingError>) {
+            if !self.state.validate_non_null_source(source) {
+                return;
+            }
+            match source.filter(|source| self.reads && source.is::<i32>()) {
+                Some(source) => self.state.set_value(Some(source.clone()), None),
+                None => self.state.set_error("It is no number."),
+            }
+        }
+    }
+
+    /// The binding of an expression that is there already.
+    struct Given(Rc<BindingExpression>);
+
+    impl BindingBase for Given {
+        fn create_instance(
+            &self,
+            _target: &FerroObject,
+            _target_property: Option<&'static FerroProperty>,
+            _anchor: Option<&Ref<FerroObject>>,
+        ) -> Rc<dyn BindingExpressionBase> {
+            self.0.clone()
+        }
+    }
+
+    struct Log(RefCell<Vec<String>>);
+    impl ILogSink for Log {
+        fn is_enabled(&self, level: LogEventLevel, area: &str) -> bool {
+            level == LogEventLevel::Warning && area == LogArea::BINDING
+        }
+
+        fn log(&self, _: LogEventLevel, _: &str, _: Option<&dyn Any>, message: &str) {
+            self.0.borrow_mut().push(message.to_string());
+        }
+
+        fn log_with_values(&self, _: LogEventLevel, _: &str, _: Option<&dyn Any>, _: &str, values: &[&dyn Display]) {
+            self.0.borrow_mut().push(values.iter().map(ToString::to_string).collect::<Vec<_>>().join(" | "));
+        }
+    }
+
+    let node = Number::new("Number", true);
+    let options = BindingExpressionOptions { mode: BindingMode::OneWay, ..BindingExpressionOptions::default() };
+    let expression = BindingExpression::new(Some(boxed(s("a"))), vec![node.clone() as Rc<dyn ExpressionNode>], options);
+    let base = expression.base();
+    BindingExpressionBase::start(&*expression, true);
+
+    // The expression knows that there is an error and has not written its texts.
+    assert_eq!(base.error_type(), BindingErrorType::Error);
+    assert!(base.has_unset_value());
+    assert_eq!(node.texts.get(), 0);
+
+    // They are written with the first question: that of the path and that of the place. The next one gets the same error.
+    let error = base.error().expect("an error").exception;
+    let chain = error.inner().downcast_ref::<BindingChainError>().expect("the error of a path");
+    assert_eq!(
+        (chain.reason(), chain.expression(), chain.expression_error_point()),
+        (Some("It is no number."), Some("Number"), Some("Number"))
+    );
+    assert_eq!(node.texts.get(), 2);
+    assert!(base.error().is_some_and(|again| again.exception == error));
+    assert_eq!(node.texts.get(), 2);
+
+    // The source itself is missing: the place is the source.
+    expression.on_node_error(-1, "Value is null.".into());
+    let error = base.error().expect("an error").exception;
+    assert_eq!(error.to_string(), "An error occurred binding to 'Number' at '(source)': 'Value is null.'");
+
+    // A value takes the error away.
+    node.state.set_value(Some(boxed(1)), None);
+    assert_eq!(base.error_type(), BindingErrorType::None);
+    assert!(base.error().is_none());
+
+    // A log that wants the errors gets the texts at once, the same ones.
+    let target = TextBlock::new();
+    let node = Number::new("Number", true);
+    let options = BindingExpressionOptions { mode: BindingMode::OneWay, ..BindingExpressionOptions::default() };
+    let expression = BindingExpression::new(Some(boxed(s("a"))), vec![node as Rc<dyn ExpressionNode>], options);
+    let log = Rc::new(Log(RefCell::new(Vec::new())));
+    let before = Logger::set_thread_sink(Some(log.clone()));
+    target.bind_binding(TextBlock::text_property(), &Given(expression.clone()));
+    Logger::set_thread_sink(before);
+    assert_eq!(log.0.take(), ["Text | Number | Number | It is no number."]);
+    assert!(expression.base().error().is_some_and(|error| error.exception.to_string().contains("at 'Number'")));
+
+    // A path that breaks in the middle: the place is the node that could not read, and the texts are those of the last error,
+    // whether somebody read the one before it or not.
+    let [first, second, third] = [Number::new("First", true), Number::new("Second", false), Number::new("Third", true)];
+    let nodes = vec![first.clone() as Rc<dyn ExpressionNode>, second.clone(), third.clone()];
+    let options = BindingExpressionOptions { mode: BindingMode::OneWay, ..BindingExpressionOptions::default() };
+    let expression = BindingExpression::new(Some(boxed(1)), nodes, options);
+    BindingExpressionBase::start(&*expression, true);
+    let text = || expression.base().error().expect("an error").exception.to_string();
+    assert_eq!([first.texts.get(), second.texts.get(), third.texts.get()], [0, 0, 0]);
+    assert_eq!(text(), "An error occurred binding to 'FirstSecondThird' at 'Second': 'It is no number.'");
+    second.state.set_error("It went away.");
+    first.state.set_error("It is gone.");
+    assert_eq!(text(), "An error occurred binding to 'FirstSecondThird' at 'First': 'It is gone.'");
+}
+
 /// A template binding in a template, bound to a control that has its templated parent and
-/// following it, has made none of the state few expressions have. One that has no value,
-/// because its target has lost the parent, has: the default value of the target property,
-/// which it then stands for, is kept there.
+/// following it, has made none of the state few expressions have. Nor has one that has no value,
+/// because its target has lost the parent: the default value of the target property,
+/// which it then stands for, is one for all.
 #[test]
 fn a_template_binding_that_follows_its_parent_makes_no_rare_state() {
     let parent = TextBlock::new();
@@ -1230,7 +1361,7 @@ fn a_template_binding_that_follows_its_parent_makes_no_rare_state() {
 
     target.set_templated_parent(Option::<Ref<FerroObject>>::None);
     assert_eq!(target.text(), None);
-    assert!(base.has_rare_state());
+    assert!(!base.has_rare_state());
     target.set_templated_parent(&parent);
     assert_eq!(target.text(), Some(s("two")));
 }
@@ -1270,4 +1401,90 @@ fn a_typed_value_reaches_the_store_without_a_box() {
         assert_eq!(target.get_base_value(Layoutable::width_property()), Some(value));
     }
     assert_eq!(target.width(), 9.0);
+}
+
+/// The binding of the text to `StringValue` with accessors that are given the handle of the source.
+fn bind_by_handle(
+    target: &TextBlock,
+    mode: BindingMode,
+    get: impl Fn(&Rc<ViewModel>) -> Option<String> + 'static,
+    set: impl Fn(&Rc<ViewModel>, Option<String>) + 'static,
+) {
+    let property = TypedClrPropertyInfo::<ViewModel, Option<String>>::from_handle_accessors(
+        "StringValue",
+        Some(Rc::new(move |source| Ok(get(source)))),
+        Some(Rc::new(set)),
+    );
+    let path = CompiledBindingPathBuilder::new().typed_property_info(property.notifying()).build();
+    bind_and_assert(target, &CompiledBinding::new(path).with_mode(mode));
+}
+
+/// A value on its way from the source or to it goes by the one handle the binding takes for that time. The accessors are
+/// given that one, not another that is counted.
+#[test]
+fn a_typed_binding_gives_the_accessors_the_handle_it_has() {
+    let data = ViewModel::with_string("one");
+    let target = TextBlock::with_data_context(Some(&data));
+    let held = Rc::strong_count(&data);
+    let (reads, writes) = (Rc::new(RefCell::new(Vec::new())), Rc::new(RefCell::new(Vec::new())));
+    let (read, written) = (reads.clone(), writes.clone());
+    bind_by_handle(
+        &target,
+        BindingMode::TwoWay,
+        move |source| {
+            read.borrow_mut().push(Rc::strong_count(source) - held);
+            source.string_value()
+        },
+        move |source, value| {
+            written.borrow_mut().push(Rc::strong_count(source) - held);
+            source.set_string_value(value);
+        },
+    );
+    assert_eq!(target.text(), Some(s("one")));
+    assert_eq!(reads.take().len(), 1);
+
+    data.set_string_value(Some(s("two")));
+    assert_eq!(target.text(), Some(s("two")));
+    assert_eq!(reads.take(), [1]);
+    assert!(writes.borrow().is_empty());
+
+    // Written with the handle of the write, and read again, as the source tells of it, with that of the read as well.
+    target.set_text(Some("three"));
+    assert_eq!(data.string_value(), Some(s("three")));
+    assert_eq!(writes.take(), [1]);
+    assert_eq!(reads.take(), [2]);
+    assert_eq!(Rc::strong_count(&data), held);
+}
+
+/// What a getter does may change the source and ask the target: the value the binding holds is not taken while it runs.
+#[test]
+fn a_getter_may_tell_of_a_change_and_ask_the_binding() {
+    let data = ViewModel::with_string("one");
+    let target = TextBlock::with_data_context(Some(&data));
+    let (seen, nested) = (Rc::new(RefCell::new(Vec::new())), Rc::new(Cell::new(false)));
+    let (see, tell, weak) = (seen.clone(), nested.clone(), target.to_weak());
+    bind_by_handle(
+        &target,
+        BindingMode::OneWay,
+        move |source| {
+            see.borrow_mut().push(weak.upgrade().and_then(|target| target.downcast_ref::<TextBlock>().and_then(|t| t.text())));
+            let value = source.string_value();
+            if tell.replace(false) {
+                source.set_string_value(Some(s("inner")));
+            }
+            value
+        },
+        |_, _| unreachable!("a binding one way writes nothing"),
+    );
+    assert_eq!(target.text(), Some(s("one")));
+    assert_eq!(seen.take(), [None]);
+
+    nested.set(true);
+    data.set_string_value(Some(s("outer")));
+    // The change inside is read first, and the value that was read before it is told last.
+    assert_eq!(seen.take(), [Some(s("one")), Some(s("one"))]);
+    assert_eq!(target.text(), Some(s("outer")));
+
+    data.raise_property_changed("StringValue");
+    assert_eq!(target.text(), Some(s("inner")));
 }

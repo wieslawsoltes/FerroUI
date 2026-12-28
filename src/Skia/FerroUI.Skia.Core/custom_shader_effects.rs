@@ -77,9 +77,21 @@ pub(crate) struct ShaderEffectProgram {
     /// description, or the runtime blender of an overlay masked by the
     /// content ([`MASKED_OVERLAY`]) with the blend mode as its child.
     pub(crate) blender: sk::Blender,
+    /// Whether the blender is [`MASKED_OVERLAY`].
+    masked: bool,
     /// How far the program samples the content from the pixel it colours,
     /// in device independent pixels.
     sample_radius: f32,
+}
+
+impl ShaderEffectProgram {
+    /// Tells `gr_context`, which draws the effect next, of its programs.
+    pub(crate) fn comes_to(&self, gr_context: &Rc<dyn ISkiaGrContext>) {
+        gr_context.effect_comes(&self.effect);
+        if self.masked {
+            let _ = MASKED_OVERLAY.effect_on(Some(gr_context));
+        }
+    }
 }
 
 /// The blender of an overlay masked by the content (#580): the output of the
@@ -157,6 +169,7 @@ fn build(effect: &ImmutableCustomEffect, description: &ShaderEffectDescription) 
         effect: compiled,
         samples_content: description.samples_content(),
         blender,
+        masked,
         sample_radius: sample_radius as f32,
     })
 }

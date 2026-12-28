@@ -20,6 +20,17 @@ class Names(unittest.TestCase):
         }.items():
             self.assertEqual(function_of(shown), name)
 
+    def test_the_newer_form_of_names_gives_the_same(self):
+        for older, newer in {
+            "core::ptr::drop_in_place$LT$alloc..rc..Rc$LT$app..One$GT$$GT$": "core::ptr::drop_in_place::<alloc::rc::Rc<app::One>>",
+            "_$LT$app..One$u20$as$u20$core..fmt..Debug$GT$::fmt": "<app::One as core::fmt::Debug>::fmt",
+            "app::list::List$LT$T$GT$::add": "<app::list::List<app::One>>::add::<fn(i32) -> bool, 7>",
+            "app::list::sorted": "app::list::sorted::<alloc::vec::Vec<app::One>, <app::One as app::Order>::Key>",
+            "app::step::_$u7b$$u7b$closure$u7d$$u7d$::inner": "app::step::<app::One>::{closure#3}::inner",
+            "_$LT$F$u20$as$u20$app..Call$LT$A$GT$$GT$::run": "<app::step<app::One>::{closure#0} as app::Call<app::One>>::run::<u8>",
+        }.items():
+            self.assertEqual(function_of(newer), function_of(older).replace("::_{{", "::{{"))
+
     def test_an_arrow_ends_no_bracket(self):
         self.assertEqual(function_of("app::call$LT$fn$LP$i32$RP$->bool$GT$::inner"), "app::call<>::inner")
 

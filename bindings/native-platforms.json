@@ -359,7 +359,8 @@
       "skia_expected_features": ["graphite", "metal"],
       "runtime_json_aliases": ["ios-arm64"],
       "flavors": ["full", "standard", "quartz", "progpu"],
-      "apple_frameworks": ["CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "Metal", "QuartzCore", "UIKit"]
+      "apple_frameworks": ["AudioToolbox", "CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "IOSurface", "ImageIO", "Metal", "OpenGLES", "QuartzCore", "UIKit", "UniformTypeIdentifiers"],
+      "apple_libraries": ["c++", "compression", "z"]
     },
     {
       "rid": "iossimulator-arm64",
@@ -379,7 +380,8 @@
       "skia_expected_features": ["graphite", "metal"],
       "runtime_json_aliases": ["iossimulator-arm64"],
       "flavors": ["full", "standard", "quartz", "progpu"],
-      "apple_frameworks": ["CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "Metal", "QuartzCore", "UIKit"]
+      "apple_frameworks": ["AudioToolbox", "CoreFoundation", "CoreGraphics", "CoreText", "Foundation", "IOSurface", "ImageIO", "Metal", "OpenGLES", "QuartzCore", "UIKit", "UniformTypeIdentifiers"],
+      "apple_libraries": ["c++", "compression", "z"]
     },
     {
       "rid": "browser-wasm",

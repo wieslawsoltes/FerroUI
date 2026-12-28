@@ -121,6 +121,8 @@ pub fn readback_shared_dawn_texture(info: &ferroui_dawn::DawnTextureInfo) -> Opt
         })?
     };
 
+    // The read makes a recording of its own and inserts it.
+    let compiling = shared.gate().hold_to_compile();
     let mut context = shared.lock();
     if context.is_device_lost() {
         return None;
@@ -148,6 +150,7 @@ pub fn readback_shared_dawn_texture(info: &ferroui_dawn::DawnTextureInfo) -> Opt
     super::context_async_read_pixels(&mut context, &mut surface, &dst_info, (0, 0), move |result| {
         *slot_cb.lock().unwrap_or_else(|e| e.into_inner()) = Some(result);
     });
+    drop(compiling);
     let _ = context.submit(None);
 
     let readback = (|| {

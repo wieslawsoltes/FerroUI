@@ -7,7 +7,19 @@ use crate::reactive::{IDisposable, IObservable};
 use super::effective_value::box_stored;
 use crate::{BoxedValue, FerroProperty, StyledProperty, StyledValue};
 use std::any::Any;
+use std::cell::Cell;
 use std::rc::{Rc, Weak};
+
+crate::ferro_thread_local! {
+    /// One empty `ImmediateValueFrame` kept after disposal so repeated `SetValue`/`Dispose` cycles avoid reallocating.
+    static RECYCLED_FRAME: Cell<Option<Rc<ImmediateValueFrame>>> = const { Cell::new(None) };
+    /// One `FixedValueEntry` kept after `GivenValue::end` so repeated `SetValue`/`Dispose` cycles do zero heap allocations.
+    #[cfg(feature = "language-binding")]
+    static RECYCLED_ENTRY: Cell<Option<Rc<FixedValueEntry>>> = const { Cell::new(None) };
+    /// Placeholder value stored in a parked `FixedValueEntry` while idle in `RECYCLED_ENTRY`.
+    #[cfg(feature = "language-binding")]
+    static EMPTY_BOXED: BoxedValue = Rc::new(());
+}
 
 /// Holds values with a non-local-value priority that are set directly on an
 /// object, as opposed to coming from a style.
@@ -18,7 +30,26 @@ pub struct ImmediateValueFrame {
 
 impl ImmediateValueFrame {
     pub(crate) fn new(priority: BindingPriority) -> Rc<Self> {
+        if let Some(frame) = RECYCLED_FRAME.with(|slot| {
+            let cached = slot.take()?;
+            if cached.base.priority() == priority {
+                Some(cached)
+            } else {
+                slot.set(Some(cached));
+                None
+            }
+        }) {
+            return frame;
+        }
         Rc::new_cyclic(|this| Self { base: ValueFrameBase::new(priority, FrameType::Style), this: this.clone() })
+    }
+
+    #[cfg(feature = "language-binding")]
+    pub(crate) fn recycle(frame: Rc<Self>) {
+        if Rc::strong_count(&frame) == 1 && Rc::weak_count(&frame) == 1 && frame.base.entry_count() == 0 && !frame.base.is_shared() {
+            frame.base.reset_for_reuse();
+            let _ = RECYCLED_FRAME.try_with(|slot| slot.set(Some(frame)));
+        }
     }
 
     pub(crate) fn add_binding<T: StyledValue>(
@@ -162,6 +193,32 @@ pub(crate) struct FixedValueEntry {
     pub property: &'static FerroProperty,
     /// Of the value type of the property.
     pub value: BoxedValue,
+}
+
+#[cfg(feature = "language-binding")]
+impl FixedValueEntry {
+    pub(crate) fn new_recycled(property: &'static FerroProperty, value: BoxedValue) -> Rc<Self> {
+        if let Some(mut entry) = RECYCLED_ENTRY.with(Cell::take) {
+            if let Some(inner) = Rc::get_mut(&mut entry) {
+                inner.property = property;
+                inner.value = value;
+                return entry;
+            }
+        }
+        Rc::new(Self { property, value })
+    }
+
+    pub(crate) fn recycle(mut entry: Rc<Self>, property: &'static FerroProperty) -> Option<BoxedValue> {
+        if Rc::strong_count(&entry) == 1 && Rc::weak_count(&entry) == 0 {
+            if let Some(inner) = Rc::get_mut(&mut entry) {
+                let value = std::mem::replace(&mut inner.value, EMPTY_BOXED.with(Rc::clone));
+                inner.property = property;
+                let _ = RECYCLED_ENTRY.try_with(|slot| slot.set(Some(entry)));
+                return Some(value);
+            }
+        }
+        Rc::try_unwrap(entry).ok().map(|entry| entry.value)
+    }
 }
 
 impl IValueEntry for FixedValueEntry {

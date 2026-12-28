@@ -5,6 +5,7 @@ import FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensionsFilesPart0
 import FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensionsFilesPart02
 import FerroLean.Src.Markup.FerroUIMarkupXamlLoader.CompilerExtensionsFilesPart03
 import FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ForeignDocuments
+import FerroLean.Src.Markup.FerroUIMarkupXamlLoader.OnDemand
 import FerroLean.Src.Markup.FerroUIMarkupXamlLoader.ParseIntrinsicsAndConditions
 import FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Parsers
 import FerroLean.Src.Markup.FerroUIMarkupXamlLoader.Root

@@ -732,6 +732,19 @@ fn set_value_untyped_refuses_a_value_without_an_implicit_conversion() {
     });
 }
 
+// Not from upstream: a direct property that has a value that is not a number, and is set to one again, has not changed.
+#[test]
+fn a_direct_property_set_to_what_is_not_a_number_again_has_not_changed() {
+    let target = Class1::new();
+    let raised = Counter::new();
+    let counts = raised.clone();
+    target.property_changed(move |_| counts.increment()).detach();
+    for value in [f64::NAN, f64::NAN, 1.0, 1.0, f64::NAN] {
+        target.set_double_value(value);
+    }
+    assert_eq!(3, raised.get());
+}
+
 // Not from upstream: a value of the type of a direct property is set without an untyped value,
 // and a value of another type is given back (the untyped route converts it).
 #[test]

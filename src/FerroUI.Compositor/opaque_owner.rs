@@ -14,6 +14,7 @@ use ferroui_rendering_contracts::media::IntersectionResult;
 use ferroui_rendering_contracts::platform::IHitTestGeometry;
 use std::marker::PhantomData;
 use std::ptr;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicPtr, Ordering};
 
 /// Hooks registered by an upper UI layer (such as `ferroui-base`) to manage
@@ -30,6 +31,10 @@ pub struct OpaqueOwnerHooks {
     pub custom_hit_test: fn(raw: u64, point: Point) -> Option<bool>,
     /// Invokes the owner's custom geometry hit test, if any.
     pub custom_hit_test_geometry: fn(raw: u64, geometry: &dyn IHitTestGeometry) -> Option<IntersectionResult>,
+    /// Resolves the composition visual currently adorned by an adorner owner visual.
+    pub adorned_visual: fn(raw: u64) -> Option<Rc<crate::CompositionVisual>>,
+    /// Detaches an adorner owner visual from following its adorned target.
+    pub unfollow_adorner: fn(raw: u64),
 }
 
 static OPAQUE_OWNER_HOOKS: AtomicPtr<OpaqueOwnerHooks> = AtomicPtr::new(ptr::null_mut());
@@ -154,6 +159,26 @@ impl OpaqueOwnerSlot {
             return None;
         }
         hooks().and_then(|h| (h.custom_hit_test_geometry)(self.raw, geometry))
+    }
+
+    /// Resolves the composition visual adorned by this owner when it follows one.
+    #[inline]
+    pub fn adorned_visual(&self) -> Option<Rc<crate::CompositionVisual>> {
+        if self.raw == 0 || (self.raw & 1) == 1 {
+            return None;
+        }
+        hooks().and_then(|h| (h.adorned_visual)(self.raw))
+    }
+
+    /// Stops this owner from following an adorned visual.
+    #[inline]
+    pub fn unfollow_adorner(&self) {
+        if self.raw == 0 || (self.raw & 1) == 1 {
+            return;
+        }
+        if let Some(h) = hooks() {
+            (h.unfollow_adorner)(self.raw);
+        }
     }
 
     #[cold]

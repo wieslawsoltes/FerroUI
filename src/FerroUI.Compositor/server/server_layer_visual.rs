@@ -214,7 +214,15 @@ impl IServerVisualContent for ServerLayerVisual {
     /// A shadow or an effect depends on every change of the subtree, as an
     /// effect does.
     fn has_effect(&self, visual: &ServerCompositionVisual) -> bool {
-        visual.effect().is_some() || self.visible_shadow().is_some() || self.effect_brush().is_some()
+        visual.has_effect()
+            || self.props.with_shadow(|shadow| {
+                shadow
+                    .and_then(|shadow| shadow.as_any().downcast_ref::<ServerDropShadow>())
+                    .is_some_and(ServerDropShadow::is_visible)
+            })
+            || self
+                .props
+                .with_effect_brush(|brush| brush.is_some_and(|brush| brush.as_any().is::<ServerCompositionEffectBrush>()))
     }
 
     fn render_core(

@@ -11,9 +11,9 @@ use std::cell::Cell;
 use std::marker::PhantomData;
 use std::ptr::NonNull;
 
-const IS_STATE: usize = 1;
-const IS_TEMPLATE: usize = 2;
-const MARKS: usize = IS_STATE | IS_TEMPLATE;
+pub(super) const IS_STATE: usize = 1;
+pub(super) const IS_TEMPLATE: usize = 2;
+pub(super) const MARKS: usize = IS_STATE | IS_TEMPLATE;
 const _: () = assert!(
     std::mem::align_of::<StyleState>() > MARKS
         && std::mem::align_of::<ValueStoreRareExt>() > MARKS
@@ -30,6 +30,11 @@ pub(super) struct SideCell {
 impl SideCell {
     pub const fn new() -> Self {
         Self { word: Cell::new(std::ptr::null_mut()), owns: PhantomData }
+    }
+
+    #[inline(always)]
+    pub(super) fn raw_word(&self) -> *mut u8 {
+        self.word.get()
     }
 
     #[inline(always)]
@@ -226,7 +231,21 @@ impl SideCell {
 }
 
 impl Drop for SideCell {
+    /// Most objects have nothing here.
+    #[inline]
     fn drop(&mut self) {
+        if !self.word.get().is_null() {
+            self.let_go();
+        }
+    }
+}
+
+impl SideCell {
+    /// Releases what the cell has.
+    #[inline(never)]
+    fn let_go(&mut self) {
+        #[cfg(test)]
+        super::LOOKED_FOR.set(super::LOOKED_FOR.get() + 1);
         drop(self.take_lone_template());
         drop(self.take_state());
         let rare = self.word.replace(std::ptr::null_mut()) as *mut ValueStoreRareExt;

@@ -17,12 +17,29 @@ public unsafe partial struct FerroRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool IsWatched(uint id) => (Watch >> (int)(id & 63) & (ulong)(WatchHigh >> (int)(id >> 6 & 31)) & 1) != 0;
 
+    /// <summary>Whether the property of FerroUI with the number <c>own</c>, beside one of .NET, may get its
+    /// value when FerroUI looks: nobody there hears it at once, and that of no other one waits. A record has
+    /// room for one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly bool WaitsFor(uint own)
+    {
+        uint other = Dirty >> 16;
+        return !IsWatched(own) && (other == 0 || other == own);
+    }
+
     /// <summary>Whether FerroUI tells .NET what happens to the object.</summary>
     public readonly bool IsKnown { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => (Marks & 1) != 0; }
 
     /// <summary>Whether somebody in .NET may listen to the property with a number on this object.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly bool IsHeard(uint id) => (Heard >> (int)(id & 63) & (ulong)(HeardHigh >> (int)(id >> 6 & 31)) & 1) != 0;
+}
+
+public unsafe partial struct Heirs
+{
+    /// <summary>A number that is another one as soon as one of them may show another value, or be elsewhere
+    /// in the trees: both that are in it only grow.</summary>
+    public readonly ulong Version { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => *Values + *Places; }
 }
 
 public unsafe partial struct FerroObjectForm
@@ -37,6 +54,131 @@ public unsafe partial struct FerroObjectForm
 
     /// <summary>The place in the list of the holder, from 1 on.</summary>
     public readonly int Place { [MethodImpl(MethodImplOptions.AggressiveInlining)] get => (int)(Number & 0xffff); }
+}
+
+/// <summary>The ways up the trees of the elements, from the address of one to that of the next
+/// (<c>TreePlaces</c>): whether one is above another, how far, and where two meet. Nobody holds what is on
+/// the way, as nothing changes a tree meanwhile.</summary>
+public static unsafe class FerroWays
+{
+    private static readonly TreePlaces s_places = Read();
+    private static readonly nint s_object = (nint)s_places.Object;
+    private static readonly nint s_treeMarks = (nint)s_places.TreeMarks;
+    private static readonly nint s_templatedParent = (nint)s_places.TemplatedParent;
+    private static readonly nint s_visualParent = (nint)s_places.VisualParent;
+    private static readonly nint s_parent = (nint)s_places.Parent;
+
+    private static TreePlaces Read()
+    {
+        FerroNative.EnsureLoaded();
+        return FerroImports.TreePlaces();
+    }
+
+    /// <summary>A word of an element with the address of the counts of another one, null for none.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte* Word(byte* element, nint place) => *(byte**)((byte*)element + place);
+
+    /// <summary>What FerroUI has above an element, null for nothing. The first count of one that is gone is
+    /// 0.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte* Above(byte* element, nint place)
+    {
+        var counts = Word(element, place);
+        return counts == null || *(nint*)counts == 0 ? null : (byte*)counts + s_object;
+    }
+
+    /// <summary>Whether what is above a root is the host FerroUI has a window in: for .NET nothing is above
+    /// a root but what it put it into itself.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsHost(byte* element, byte* above) => (*((byte*)element + s_treeMarks) & 8) != 0 && FerroTrees.Record((nint)above)->Class == 0;
+
+    /// <summary>The next one on the way, null at its end.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte* Next(byte* element, nint place)
+    {
+        var above = Above(element, place);
+        return above != null && IsHost(element, above) ? null : above;
+    }
+
+    /// <summary>Whether a control of .NET is found to be the nearest one around a visual FerroUI made, which
+    /// goes from an element to the one whose template it came from, and where there is none to its visual
+    /// parent. Where it is not found <c>ferro_avalonia_owner_of</c> says who is. Any object may be a
+    /// templated parent, and only a visual has the word of the visual tree: nothing is read of one until the
+    /// way up the visual tree comes to it.</summary>
+    public static bool IsAround(byte* owner, byte* part)
+    {
+        var element = part;
+        var template = Above(part, s_templatedParent);
+        while (element != null && element != owner && template != owner)
+        {
+            // Another one of .NET is nearer.
+            if (element != part && FerroTrees.Record((nint)element)->Class != 0) return false;
+            element = Above(element, s_visualParent);
+            while (template != null && element != null && element != template) element = Above(element, s_visualParent);
+            template = element == null ? null : Above(element, s_templatedParent);
+        }
+        return element != null;
+    }
+
+    /// <summary>.NET has a reference to what is above an element from now on, until FerroUI says that it is
+    /// another one (<c>moved</c>). Only the thread of the interface may say so: the byte is part of a word
+    /// FerroUI writes there.</summary>
+    public static void Know(byte* element)
+    {
+        var marks = (byte*)element + s_treeMarks;
+        *marks = (byte)((uint)*marks | 4);
+    }
+
+    /// <summary>How many steps up the visual tree or the logical one it is from an element to another one: 0
+    /// to itself, and -1 where that is not above it.</summary>
+    public static int Distance(byte* from, byte* to, bool isVisual)
+    {
+        var place = isVisual ? s_visualParent : s_parent;
+        var element = from;
+        var below = from;
+        var steps = 0;
+        while (element != to)
+        {
+            var counts = Word(element, place);
+            if (counts == null || *(nint*)counts == 0) return -1;
+            below = element;
+            element = (byte*)counts + s_object;
+            steps = steps + 1;
+        }
+        // Nothing is above a host, so a way that goes on through one ends without the other.
+        return steps > 0 && IsHost(below, to) ? -1 : steps;
+    }
+
+    /// <summary>How many elements are above one.</summary>
+    public static int Depth(byte* from, bool isVisual)
+    {
+        var place = isVisual ? s_visualParent : s_parent;
+        var element = Next(from, place);
+        var steps = 0;
+        while (element != null)
+        {
+            element = Next(element, place);
+            steps = steps + 1;
+        }
+        return steps;
+    }
+
+    /// <summary>The nearest element of the visual tree that has two elements in it, which may be one of
+    /// them; null for none. Each of the two goes up, and from the top on it goes the way of the other: then
+    /// both have made as many steps where the ways meet, and where they do not, both are at the end at
+    /// once.</summary>
+    public static byte* Common(byte* one, byte* other)
+    {
+        var place = s_visualParent;
+        var left = one;
+        var right = other;
+        while (left != right)
+        {
+            left = left == null ? other : Next(left, place);
+            right = right == null ? one : Next(right, place);
+        }
+        return left;
+    }
 }
 
 /// <summary>The values of properties where FerroUI keeps them (<c>slots.rs</c>): an object has eight slots,
@@ -207,13 +349,15 @@ public static unsafe class FerroSlots
         FerroChanges.Note(record, shown);
     }
 
-    /// <summary>The place of the object a slot has, where another one may take it: nobody else has a copy,
-    /// and nothing came with the object (<c>Place</c> in <c>managed_object.rs</c>). Null where
-    /// not.</summary>
-    public static FerroObjectForm* PlaceAt(nint target, int slot)
+    /// <summary>The place of the object a slot has for a property, where another one may take it: nobody
+    /// else has a copy, and nothing came with the object (<c>Place</c> in <c>managed_object.rs</c>). Null
+    /// where not, and where the slot is not that of the property any more: the comparison of two values,
+    /// which came since it was looked for, may be code of an application.</summary>
+    public static FerroObjectForm* PlaceAt(nint target, int slot, uint id)
     {
+        var isThere = (uint)*(ushort*)(target + s_ids + (nint)slot * 2) == id;
         var place = *(FerroObjectForm**)At(target, slot);
-        return !IsLent(target, slot) && place != null && *(ulong*)(place + 1) == 1 ? place : null;
+        return isThere && !IsLent(target, slot) && place != null && *(ulong*)(place + 1) == 1 ? place : null;
     }
 }
 
@@ -306,39 +450,140 @@ public static unsafe class FerroAnswers
     public static long Of(Answers* answers, uint number) => answers != null && number < answers->Count && answers->Version == FerroChanges.Version ? *(answers->All + (nint)number) : 0;
 }
 
+/// <summary>Who has the pixels of a bitmap a program writes into
+/// (<c>ferroui_base::platform::PixelPlace</c>). Any thread.</summary>
+public static unsafe class FerroPixels
+{
+    /// <summary>Has the pixels for the thread with a number, which waits while another one has them. Not
+    /// where the place is one of another bitmap, or of none.</summary>
+    public static bool Take(PixelPlace* place, ulong bitmap, uint thread)
+    {
+        if (place == null || Volatile.Read(ref place->Bitmap) != bitmap) return false;
+        if ((place->Holder & 0x3fff_ffff) == thread) place->Depth = place->Depth + 1;
+        else if (Interlocked.CompareExchange(ref place->Holder, thread, 0) != 0) FerroImports.PixelsWait(place, thread);
+        // The bitmap may have gone before this thread had them. Who releases it writes that first and looks for a holder then, so one of the two sees the other
+        // (`PixelPlace::release`): both steps here are in the one order of all `SeqCst` ones for it.
+        if (Volatile.Read(ref place->Bitmap) == bitmap) return true;
+        Give(place, thread);
+        return false;
+    }
+
+    /// <summary>Gives the pixels back as often as they were taken, by the thread that has them. Not by
+    /// another one, except where nobody has to wait for them.</summary>
+    public static bool Give(PixelPlace* place, uint thread)
+    {
+        var seen = place->Holder;
+        if ((seen & 0x3fff_ffff) != thread && (seen & 0x7fff_ffff) != 0x4000_0000) return false;
+        Volatile.Write(ref place->Version, place->Version + 1);
+        if (place->Depth > 0) place->Depth = place->Depth - 1;
+        else if (Interlocked.CompareExchange(ref place->Holder, 0, thread) != thread) FerroImports.PixelsGive(place);
+        return true;
+    }
+}
+
 /// <summary>The turns the jobs of .NET have among those of a dispatcher of FerroUI
 /// (<c>managed_jobs.rs</c>).</summary>
 public static unsafe class FerroTurns
 {
-    /// <summary>The highest priority a job waits with.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int Highest(in JobPlaces places) => places.First + 31 - (int)BitOperations.LeadingZeroCount(Math.Max(Volatile.Read(ref *places.Waiting), 1u));
-
-    /// <summary>Gives a job its turn where the last thing FerroUI has to do is a turn of this priority: it
-    /// is one more of those then. Any thread.</summary>
-    public static bool Add(in JobPlaces places, int priority)
+    /// <summary>Gives a job its turn, behind all that was queued with its priority before: it is one more in
+    /// the number of them, and the platform is asked to call unless somebody has since it last did. FerroUI
+    /// has a place for the turns of a priority when it has looked at the queue, and is told of those without
+    /// one. Any thread.</summary>
+    public static void Add(in JobPlaces places, int priority)
     {
-        ref uint last = ref *places.LastTurns;
-        var seen = Volatile.Read(ref last);
-        while ((seen >> 24 & 0x7f) == (uint)(priority - places.First + 1) && (seen & 0xff_ffff) != 0xff_ffff)
+        int at = priority - places.First;
+        ref uint turns = ref *(places.Turns + (nint)at);
+        var seen = Volatile.Read(ref turns);
+        while ((seen & 0x1fff_ffff) != 0x1fff_ffff)
         {
-            if (Interlocked.CompareExchange(ref last, seen + 1, seen) == seen) return true;
-            seen = Volatile.Read(ref last);
+            if (Interlocked.CompareExchange(ref turns, seen + 1, seen) == seen)
+            {
+                if ((seen & 0x2000_0000) == 0) Interlocked.Or(ref *places.Arrived, 1u << (int)at);
+                if ((Volatile.Read(ref *places.Calls) & 1u << (int)at) == 0) FerroNative.Check(FerroImports.JobsWake(places.Jobs));
+                return;
+            }
+            seen = Volatile.Read(ref turns);
         }
-        return false;
+        FerroNative.Check(FerroImports.JobsPost(places.Jobs, priority));
     }
 
-    /// <summary>The turns of this priority after the one that runs, where the next of them is the next thing
-    /// FerroUI has to do, and else 0.</summary>
-    public static uint Following(in JobPlaces places, int priority)
+    /// <summary>Takes the turn after the one that runs, whose job runs at once then, a turn less for
+    /// FerroUI: where it is the next thing FerroUI has to do, nothing but the last job has happened since,
+    /// and no timer is due. The answer is its priority, which FerroUI hears where it is another one than
+    /// that of the last job, or <c>first</c> where no turn follows.</summary>
+    public static int Next(in JobPlaces places, int priority)
     {
-        var first = 1u << 31 | (uint)(priority - places.First + 1) << 24;
-        var seen = Volatile.Read(ref *places.LastTurns);
-        return seen >= first + 2 && seen <= first + 0xff_ffff && *places.GoesOn != 0 && Highest(in places) == priority ? seen : 0;
+        if (*places.GoesOn == 0) return places.First;
+        // A turn FerroUI has not looked at yet is in the first of the two words until it is in the second.
+        uint left = Volatile.Read(ref *places.Arrived) | Volatile.Read(ref *places.Waiting);
+        while (left != 0)
+        {
+            int at = 31 - (int)BitOperations.LeadingZeroCount(left);
+            ref uint turns = ref *(places.Turns + (nint)at);
+            uint seen = Volatile.Read(ref turns);
+            // What waits with this priority is a job of FerroUI, or behind one.
+            if ((seen & 0x8000_0000) == 0 && (Volatile.Read(ref *places.Waiting) & 1u << (int)at) != 0) return places.First;
+            if ((seen & 0x1fff_ffff) == 0) left = left ^ 1u << (int)at;
+            else
+            {
+                if (at < (int)*places.Lowest || IsTimerDue(in places)) return places.First;
+                else
+                {
+                    if (Interlocked.CompareExchange(ref turns, (seen & 0x2000_0000) == 0 ? seen - 1 : seen - 1 | 0x4000_0000, seen) == seen)
+                    {
+                        if (places.First + at != priority) FerroImports.JobsPriority(places.First + at);
+                        return places.First + at;
+                    }
+                }
+            }
+        }
+        return places.First;
     }
 
-    /// <summary>Takes one of the turns <c>following</c> found, where they are the same yet.</summary>
-    public static bool Take(in JobPlaces places, uint seen) => Interlocked.CompareExchange(ref *places.LastTurns, seen - 1, seen) == seen;
+    /// <summary>Whether a timer is due since the turn began. FerroUI says once for a row how long that
+    /// takes, by its clock.</summary>
+    private static bool IsTimerDue(in JobPlaces places)
+    {
+        if (*places.GoesOn == 2) return false;
+        if (*places.Until == 0) Volatile.Write(ref *places.Until, Environment.TickCount64 + FerroImports.JobsUntil(places.Jobs));
+        return Environment.TickCount64 >= *places.Until;
+    }
+}
+
+/// <summary>What becomes of the timers of .NET, until FerroUI takes it (<c>managed_jobs.rs</c>).</summary>
+public static unsafe class FerroTimers
+{
+    /// <summary>How many timers have room among the notes.</summary>
+    public const uint Room = 16;
+
+    /// <summary>Notes what a timer is from now on. Of one that is there already only this counts, and that
+    /// it began: one that begins is behind the others, and another one keeps its place, as FerroUI takes the
+    /// notes in this order and timers tick in the order they began. The thread of the dispatcher
+    /// only.</summary>
+    public static void Note(in JobPlaces places, long number, int priority, long ticks, long since, bool begins)
+    {
+        TimerNotes* notes = places.Timers;
+        // Room first: FerroUI may ask .NET while it takes the notes.
+        if (notes->Count == Room) FerroNative.Check(FerroImports.JobsTimers(places.Jobs));
+        TimerNote* all = notes->All;
+        uint count = notes->Count;
+        uint at = 0;
+        while (at < count && (all + (nint)at)->Number != number) at = at + 1;
+        uint begun = begins || at < count && (all + (nint)at)->Begins != 0 ? 1u : 0u;
+        notes->Count = at == count ? count + 1 : count;
+        while (begins && at + 1 < count)
+        {
+            *(all + (nint)at) = *(all + ((nint)at + 1));
+            at = at + 1;
+        }
+        TimerNote* last = all + (nint)at;
+        last->Number = number;
+        last->Ticks = ticks;
+        last->Since = since;
+        last->Priority = priority;
+        last->Begins = begun;
+        if (notes->IsAwaited == 0) FerroNative.Check(FerroImports.JobsTimers(places.Jobs));
+    }
 }
 
 /// <summary>What elements answered to questions for resources (<c>managed_resources.rs</c>).</summary>
@@ -367,5 +612,116 @@ public static unsafe class FerroSignals
     {
         Volatile.Write(ref *(table->Values + (nint)slot), bits);
         Interlocked.Or(ref *(table->Dirty + (nint)(slot >> 6)), 1UL << (int)(slot & 63));
+    }
+}
+
+/// <summary>The places of the objects that own a handle (<c>managed_owned.rs</c>).</summary>
+public static unsafe class FerroOwners
+{
+    /// <summary>A bit that is in no handle: no table has so many places. With it an object has a handle that
+    /// a record names which is not drawn yet.</summary>
+    public const ulong InRecord = 1UL << 31;
+
+    /// <summary>Another one: nobody has the handle any more but that record, and it is released when that is
+    /// drawn.</summary>
+    public const ulong IsLast = 1UL << 30;
+
+    /// <summary>Apart, so that no call of the others has to look whether this class has started.</summary>
+    private static class Once
+    {
+        public static readonly ulong* OwnerFree = FerroImports.OwnerFree();
+        public static readonly long* PixelsUntold = FerroImports.PixelsUntold();
+    }
+
+    /// <summary>A free place. The thread of the interface has places of its own.</summary>
+    public static OwnerPlace* Take(bool isUiThread)
+    {
+        if (!isUiThread) return FerroImports.OwnerPlace();
+        ulong* free = Once.OwnerFree;
+        ulong first = *free;
+        OwnerPlace* place = first == 0 ? FerroImports.OwnerPlaces() : (OwnerPlace*)(nint)first;
+        Volatile.Write(ref *free, place->Handle);
+        return place;
+    }
+
+    /// <summary>The room of a place: it starts at a multiple of its size.</summary>
+    private static OwnerRoom* RoomOf(OwnerPlace* place) => (OwnerRoom*)(nint)((ulong)place & ~0xfffUL);
+
+    /// <summary>An object has the place from now on, whose weak handle is there and stands for it: the
+    /// address of the place, for <c>give</c>.</summary>
+    public static ulong Hold(OwnerPlace* place, ulong handle)
+    {
+        place->Handle = handle;
+        Volatile.Write(ref place->Turn, place->Turn + 1);
+        Volatile.Write(ref RoomOf(place)->IsNew, 1);
+        Tell();
+        return (ulong)place;
+    }
+
+    /// <summary>The object lets go of its handle, which is released, and its place is free. Only who took
+    /// the place from the object may call this, before the memory of that goes.</summary>
+    public static void Give(ulong address, bool isUiThread)
+    {
+        FerroImports.ReleaseLater(Freed(address, isUiThread), 0);
+        Tell();
+    }
+
+    /// <summary>The handle that was in a place, which is free from now on.</summary>
+    private static ulong Freed(ulong address, bool isUiThread)
+    {
+        OwnerPlace* place = (OwnerPlace*)(nint)address;
+        if (!isUiThread || RoomOf(place)->IsOfUiThread == 0) return FerroImports.OwnerGive(place);
+        ulong handle = place->Handle;
+        Volatile.Write(ref place->Turn, place->Turn + 1);
+        ulong* free = Once.OwnerFree;
+        place->Handle = *free;
+        Volatile.Write(ref *free, address);
+        return handle;
+    }
+
+    /// <summary>Tells the collector of the pixels of the bitmaps that came and went, whose own objects are
+    /// small. It may run now.</summary>
+    public static void Tell()
+    {
+        long* untold = Once.PixelsUntold;
+        if (*untold == 0) return;
+        long bytes = Interlocked.Exchange(ref *untold, 0);
+        if (bytes > 0) GC.AddMemoryPressure(bytes);
+        else if (bytes < 0) GC.RemoveMemoryPressure(-bytes);
+    }
+}
+
+/// <summary>The indexes that are selected, which are in ranges: what <c>IndexRange::get_count</c> and
+/// <c>IndexRange::get_at</c> are in FerroUI.</summary>
+public static unsafe class FerroRanges
+{
+    /// <summary>How many indexes there are.</summary>
+    public static int Count(ReadOnlySpan<IndexRange> ranges)
+    {
+        var count = 0;
+        var at = 0;
+        while (at < ranges.Length)
+        {
+            var range = ranges[at];
+            count = range.End - range.Begin + 1 + count;
+            at += 1;
+        }
+        return count;
+    }
+
+    /// <summary>The index at a place among them, and -1 where there is none.</summary>
+    public static int At(ReadOnlySpan<IndexRange> ranges, int place)
+    {
+        var left = place;
+        var at = 0;
+        while (left >= 0 && at < ranges.Length)
+        {
+            var range = ranges[at];
+            var last = range.End - range.Begin;
+            if (left <= last) return range.Begin + left;
+            left -= last + 1;
+            at += 1;
+        }
+        return -1;
     }
 }

@@ -502,8 +502,7 @@ impl Styles {
     fn hosts_may_change(&self, e: &NotifyCollectionChangedEventArgs<'_, Rc<dyn IStyle>>) {
         let count = self.count();
         let added = e.new_items.len() as isize - e.old_items.len() as isize;
-        // Below an element that is in no tree nobody knows its hosts.
-        let is_known = || self.owner().is_none_or(|owner| owner.as_element().is_none_or(|owner| owner.is_attached_to_logical_tree()));
+        let is_known = || self.owner().is_none_or(|owner| owner.as_element().is_none_or(|owner| owner.may_have_scopes_below()));
         if (count == 0) != (count as isize - added == 0) && is_known() {
             super::engine::hosts_changed();
         }
@@ -533,9 +532,11 @@ impl Styles {
         self.known.touched();
         self.hosts_may_change(e);
         let list = self.known.list();
-        if list != 0 && e.action != NotifyCollectionChangedAction::Move {
+        if e.action != NotifyCollectionChangedAction::Move {
             e.old_items.iter().for_each(|item| super::engine::unmark(&**item));
-            e.new_items.iter().for_each(|item| super::engine::mark(&**item, list));
+            if list != 0 {
+                e.new_items.iter().for_each(|item| super::engine::mark(&**item, list));
+            }
         }
         // The candidate index first: the handlers below can apply styles.
         match e.action {

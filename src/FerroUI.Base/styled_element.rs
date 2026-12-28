@@ -6,9 +6,11 @@ use crate::controls::{
     ResourceValue, ResourcesChangedEventArgs,
 };
 use crate::data::BindingPriority;
+use crate::layout::Layoutable;
 use crate::logical_tree::{IChildIndexProvider, LogicalTreeAttachmentEventArgs};
 use crate::property_store::FrameType;
 use crate::reactive::{Disposable, IDisposable, Subscription};
+use crate::rendering::IPresentationSource;
 #[cfg(feature = "language-binding")]
 use crate::styling::surroundings;
 use crate::styling::{
@@ -16,7 +18,7 @@ use crate::styling::{
     DuplicateSetterError, ContainerQuery, ControlTheme, IStyle, IStyleHost, IThemeVariantHost, Style, StyleBase, StyleHostRef,
     StyleInstance, Styles, ThemeVariant,
 };
-use crate::utilities::{HandlerList, OptionCell};
+use crate::utilities::{HandlerList, OptionCell, RareCell};
 use crate::InitializationError;
 use crate::{
     ferro_class, ferro_property, instantiate, AnyValue, BoxedValue, DirectProperty, FerroObject, FerroObjectImpl,
@@ -24,7 +26,10 @@ use crate::{
     StyledProperty, StyledPropertyOptions, TypeInfo, WeakRef,
 };
 use std::cell::{Cell, OnceCell};
+#[cfg(not(feature = "language-binding"))]
+use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Extends an [`Animatable`] with the following features:
 ///
@@ -55,13 +60,13 @@ pub struct StyledElement {
     // elements have (the events few have a handler for, a resource dictionary, styles), made
     // with the first of it. The two lists below it are subscribed to by every dynamic resource
     // and stay in the element.
-    rare: OnceCell<Box<RareState>>,
+    rare: RareCell<RareState>,
     resources_changed: HandlerList<dyn Fn(&ResourcesChangedEventArgs)>,
     actual_theme_variant_changed: HandlerList<dyn Fn()>,
     /// What is above the element that decides how it looks, which all elements with the same hosts above them share, and whether somebody at the element
     /// or below it may hear that resources changed ([`StyledElement::hear_resources`]).
     #[cfg(feature = "language-binding")]
-    place: surroundings::Place,
+    pub(crate) place: surroundings::Place,
     // The small fields, together (section 9.107): between the words they took 32 bytes.
     init_count: Cell<u32>,
     /// The hosts of styles at the element and above it, while it is in a tree (`engine::scope_of`); 0 where not known.
@@ -76,12 +81,19 @@ pub struct StyledElement {
     templated_parent_theme_applied: Cell<bool>,
     implicit_theme_known: Cell<bool>,
     is_initialized: Cell<bool>,
+    /// The element has the class [`EMPTY`], but no list of classes. With a binding it is in the word of the place.
+    #[cfg(not(feature = "language-binding"))]
+    is_empty_unlisted: Cell<bool>,
     /// The collections of logical children the element is in. Avoids a costly quadratic
     /// `contains` check when attaching to the logical tree and when a child is added.
     logical_collections: LogicalCollections,
     /// Somebody at the element or below it may hear that resources changed ([`StyledElement::hear_resources`]).
     #[cfg(not(feature = "language-binding"))]
     hears_resources: Cell<bool>,
+    /// An element that is not detached together with this one, or not as one of its logical children, inherits from it or did: one that a presenter shows, or
+    /// what a template made ([`Leaving`]).
+    #[cfg(not(feature = "language-binding"))]
+    others_inherit: Cell<bool>,
     _answers: crate::controls::shared_lookups::AnswersOfElement,
 }
 
@@ -132,6 +144,10 @@ struct RareState {
     answers: shared_lookups::AnswersOfHost,
 }
 
+/// The class of an element without content or items. A control is empty when it is made, and most have their content before a style asks for a class, which is
+/// when a list of them is made: until then it is only noted (docs/porting/desktop-performance.md, section 9.266).
+const EMPTY: &str = ":empty";
+
 impl StyledElement {
     #[doc(hidden)]
     pub const __KIND: u16 = crate::type_kinds::STYLED_ELEMENT;
@@ -159,6 +175,10 @@ ferro_class! {
         fn on_detached_from_logical_tree(this, e: &LogicalTreeAttachmentEventArgs);
         /// Called when the data context changes.
         fn on_data_context_changed(this);
+        /// Whether [`on_data_context_changed`](Self::on_data_context_changed) has anything to do: an element inherits another data context without being told
+        /// where it has not. A class that overrides that member is always told, unless it says so here as well.
+        fn hears_data_context(this) -> bool,
+            follows on_data_context_changed else StyledElement::may_hear_data_context;
         /// Called when the data context begins updating.
         fn on_data_context_begin_update(this);
         /// Called when the data context finishes updating.
@@ -277,6 +297,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
         Self::parent_constructed(this);
         if this.is_logical_root() {
             this.logical_root.set(Some(this.to_ref().downgrade()));
+            #[cfg(feature = "language-binding")]
+            this.place.mark_root();
         }
     }
 
@@ -289,15 +311,8 @@ crate::ferro_overrides! { impl FerroObjectImpl for StyledElement {
         }
         Self::parent_on_property_changed(this, change);
 
-        if !change.reaches(HANDLER) {
-            return;
-        }
-
-        if change.is_for(HANDLER, Self::theme_property().as_property()) {
-            this.on_control_theme_changed();
-        } else if change.is_for(HANDLER, ThemeVariant::actual_theme_variant_property().as_property()) {
-            let of_styles = || this.values().style_resources_changed(this, None);
-            tell_with_styles(&this.actual_theme_variant_changed, styles_hear_theme, of_styles, |handler| handler());
+        if change.reaches(HANDLER) {
+            this.styled_property_changed(change);
         }
     }
 } }
@@ -347,6 +362,10 @@ impl StyledElementImpl for StyledElement {
         }
     }
 
+    fn hears_data_context(this: &Self) -> bool {
+        this.rare.get().is_some_and(|events| !events.data_context_changed.is_empty())
+    }
+
     fn on_data_context_begin_update(_this: &Self) {}
 
     fn on_data_context_end_update(_this: &Self) {}
@@ -358,26 +377,17 @@ impl StyledElementImpl for StyledElement {
     }
 
     fn on_control_theme_changed(this: &Self) {
-        let values = this.values();
-        values.begin_styling();
-        values.remove_frames(this, FrameType::Theme);
-        values.end_styling(this);
+        this.take_styles_off(FrameType::Theme);
         this.theme_applied.set(false);
     }
 
     fn on_templated_parent_control_theme_changed(this: &Self) {
-        let values = this.values();
-        values.begin_styling();
-        values.remove_frames(this, FrameType::TemplatedParentTheme);
-        values.end_styling(this);
+        this.take_styles_off(FrameType::TemplatedParentTheme);
         this.templated_parent_theme_applied.set(false);
     }
 
     fn invalidate_styles(this: &Self, recurse: bool) {
-        let values = this.values();
-        values.begin_styling();
-        values.remove_frames(this, FrameType::Style);
-        values.end_styling(this);
+        this.take_styles_off(FrameType::Style);
         this.styles_applied.set(false);
 
         if recurse {
@@ -437,7 +447,12 @@ crate::ferro_properties! { impl StyledElement, also [
                 "DataContext",
                 StyledPropertyOptions::new(None).inherits(true).notifying(Self::data_context_notifying),
             );
-            property.changed().add_class_handler::<StyledElement>(|x, _| x.on_data_context_changed()).detach();
+            let hears = |object: &FerroObject, _: &'static FerroProperty| {
+                // SAFETY: the condition is only asked for objects of the class the handler is for
+                // (`add_class_handler_where`), which have a `StyledElement` at offset zero.
+                unsafe { crate::cast_this::<FerroObject, StyledElement>(object) }.hears_data_context()
+            };
+            property.changed().add_class_handler_where::<StyledElement>(hears, |x, _| x.on_data_context_changed()).detach();
             property
         }
     );
@@ -480,6 +495,18 @@ impl StyledElement {
     /// Where an element counts the beginnings of its initialization (`StoreLayout`).
     pub(crate) const INIT_COUNT: usize = std::mem::offset_of!(StyledElement, init_count);
 
+    /// What the class does when one of the properties it named has changed ([`on_property_changed`](crate::FerroObjectImpl::on_property_changed)).
+    #[inline(never)]
+    fn styled_property_changed(&self, change: &FerroPropertyChangedEventArgs<'_>) {
+        const HANDLER: PropertyChangeHandler = PropertyChangeHandler::StyledElement;
+        if change.is_for(HANDLER, Self::theme_property().as_property()) {
+            self.on_control_theme_changed();
+        } else if change.is_for(HANDLER, ThemeVariant::actual_theme_variant_property().as_property()) {
+            let of_styles = || self.values().style_resources_changed(self, None);
+            tell_with_styles(&self.actual_theme_variant_changed, styles_hear_theme, of_styles, |handler| handler());
+        }
+    }
+
     fn static_constructor() {
         PropertyChangeHandler::StyledElement.reacts_to(&[
             Self::theme_property().as_property(),
@@ -496,7 +523,7 @@ impl StyledElement {
         parent: OptionCell::new(),
         templated_parent: OptionCell::new(),
         implicit_theme: OptionCell::new(),
-        rare: OnceCell::new(),
+        rare: RareCell::new(),
         resources_changed: HandlerList::new(),
         actual_theme_variant_changed: HandlerList::new(),
         init_count: Cell::new(0),
@@ -504,6 +531,8 @@ impl StyledElement {
         place: surroundings::Place::new(),
         #[cfg(not(feature = "language-binding"))]
         style_scope: Cell::new(0),
+        #[cfg(not(feature = "language-binding"))]
+        others_inherit: Cell::new(false),
         last_resources_changed_event_args: Cell::new(ResourcesChangedEventArgs::default()),
         styles_applied: Cell::new(false),
         theme_applied: Cell::new(false),
@@ -511,6 +540,8 @@ impl StyledElement {
         data_context_updating: Cell::new(0),
         implicit_theme_known: Cell::new(false),
         is_initialized: Cell::new(false),
+        #[cfg(not(feature = "language-binding"))]
+        is_empty_unlisted: Cell::new(false),
         logical_collections: LogicalCollections(Cell::new(0)),
         #[cfg(not(feature = "language-binding"))]
         hears_resources: Cell::new(false),
@@ -716,15 +747,42 @@ impl StyledElement {
         self.classes_ref().clone()
     }
 
-    /// The classes, if the element ever had one.
+    /// The classes, if the element ever had one. One that is noted to be empty has none here: who asks for its classes, as rules do that name one, makes the list.
     #[inline]
     pub(crate) fn classes_if_created(&self) -> Option<&Classes> {
         self.classes.get()
     }
 
+    /// Whether the element has a class that a list would have: it is noted to be empty.
+    pub(crate) fn has_unlisted_class(&self) -> bool {
+        #[cfg(feature = "language-binding")]
+        return self.place.is_empty_unlisted();
+        #[cfg(not(feature = "language-binding"))]
+        self.is_empty_unlisted.get()
+    }
+
     #[inline]
-    fn classes_ref(&self) -> &Classes {
-        self.classes.get_or_init(Classes::new)
+    fn note_empty(&self, is_empty: bool) {
+        #[cfg(feature = "language-binding")]
+        self.place.set_empty_unlisted(is_empty);
+        #[cfg(not(feature = "language-binding"))]
+        self.is_empty_unlisted.set(is_empty);
+    }
+
+    /// Makes the list of the classes, with the one that was noted.
+    #[inline(never)]
+    fn list_classes(&self) -> &Classes {
+        let classes = self.classes.get_or_init(Classes::new);
+        if self.has_unlisted_class() {
+            self.note_empty(false);
+            self.set_pseudo_class(EMPTY, true);
+        }
+        classes
+    }
+
+    #[inline]
+    pub(crate) fn classes_ref(&self) -> &Classes {
+        self.classes.get().unwrap_or_else(|| self.list_classes())
     }
 
     /// The pseudoclasses of the element, settable by the control itself.
@@ -736,11 +794,19 @@ impl StyledElement {
     /// makes nothing: an element without classes holds none to remove. An addition (FerroUI
     /// deviation, desktop-performance.md section 9.21): every input element removed its focus,
     /// pointer-over and disabled pseudoclasses when constructed, which made its collection of
-    /// classes (three allocations) whether it would ever have a class or not.
+    /// classes (three allocations) whether it would ever have a class or not. An element that is
+    /// empty, as each control with content is when it is made, needs none for that either.
+    #[inline(never)]
     pub fn set_pseudo_class(&self, name: &str, value: bool) {
-        if value || self.classes.get().is_some() {
-            self.pseudo_classes().set(name, value);
+        if self.classes.get().is_none() {
+            if name == EMPTY {
+                return self.note_empty(value);
+            }
+            if !value {
+                return;
+            }
         }
+        self.pseudo_classes().set(name, value);
     }
 
     /// The control's data context.
@@ -995,12 +1061,20 @@ impl StyledElement {
         logical_root: std::mem::offset_of!(StyledElement, logical_root) as u32,
         logical_children: std::mem::offset_of!(StyledElement, logical_children) as u32,
         is_initialized: std::mem::offset_of!(StyledElement, is_initialized) as u32,
+        tree_marks: (std::mem::offset_of!(StyledElement, place) + surroundings::Place::MARKS) as u32,
         ..crate::language_binding::TreePlaces::OF_OBJECT
     };
 
     /// The styled element's logical parent.
     pub fn parent(&self) -> Option<Ref<StyledElement>> {
         self.parent.upgrade()
+    }
+
+    /// Whether another object is the logical parent of the element.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn is_logical_parent(&self, parent: &FerroObject) -> bool {
+        self.parent.with(|weak| weak.is_some_and(|weak| weak.points_at_base(parent)))
     }
 
     // --- initialization and styling ---------------------------------------
@@ -1103,13 +1177,13 @@ impl StyledElement {
     /// element is added to or removed from a logical children collection.
     #[inline]
     pub fn set_parent(&self, parent: impl Into<Nullable<StyledElement>>) {
-        self.set_parent_core(parent.into().0);
+        self.set_parent_core(parent.into().0, false);
     }
 
     // One body for every argument type of `set_parent`, compiled in this crate. A copy per argument
     // type, made in the crate that calls it, can lose the inlined thread-local access of
     // `ResourcesChangedEventArgs::create`, which this path runs for every child added to a parent.
-    fn set_parent_core(&self, parent: Option<Ref<StyledElement>>) {
+    fn set_parent_core(&self, parent: Option<Ref<StyledElement>>, _is_logical_child: bool) {
         let old = self.parent();
         if parent == old {
             return;
@@ -1125,11 +1199,28 @@ impl StyledElement {
         // now, so that a dynamic resource looked up since does not look up
         // again when it receives it (`ResourcesChangedEventArgs::is_newer_than`).
         let resources_changed = ResourcesChangedEventArgs::create();
+        #[cfg(not(feature = "language-binding"))]
+        let keeps_scopes = parent.is_none() && self.style_scope.replace(0) != 0;
+        #[cfg(feature = "language-binding")]
+        let keeps_scopes = false;
+        let leaving;
+        let left = if parent.is_none() && self.has_inheritance_children() {
+            leaving = Leaving::new();
+            Some(leaving.begin(self, keeps_scopes))
+        } else {
+            None
+        };
         if self.inheritance_parent().is_none() || parent.is_none() {
-            self.set_inheritance_parent(parent.clone().map(Ref::upcast::<FerroObject>));
+            self.inherit_from(parent.clone().map(Ref::upcast::<FerroObject>));
+        }
+        #[cfg(not(feature = "language-binding"))]
+        if let Some(parent) = parent.as_ref().filter(|_| !_is_logical_child) {
+            parent.others_inherit.set(true);
         }
 
         self.parent.set(parent.as_ref().map(Ref::downgrade));
+        #[cfg(feature = "language-binding")]
+        crate::language_binding::moved(self);
         // Some look for their styles and resources at the logical parent.
         self.styling_parent_changed();
         match (&old, &parent) {
@@ -1142,9 +1233,13 @@ impl StyledElement {
         let this = self.to_ref();
         let old_root = self.logical_root();
         if let Some(root) = old_root {
-            let e = LogicalTreeAttachmentEventArgs::new(root, this.clone(), old.clone());
+            #[cfg_attr(feature = "language-binding", expect(unused_mut, reason = "nobody keeps a scope there"))]
+            let mut e = LogicalTreeAttachmentEventArgs::new(root, this.clone(), old.clone());
+            #[cfg(not(feature = "language-binding"))]
+            e.set_scopes_left(engine::are_scopes_left());
             self.on_detached_from_logical_tree_core(&e);
         }
+        drop(left);
 
         if let Some(new_root) = self.find_logical_root() {
             let e =
@@ -1191,6 +1286,13 @@ impl StyledElement {
     pub fn become_logical_root(&self) {
         self.styling_parent_changed();
         self.logical_root.set(Some(self.to_ref().downgrade()));
+        self.place.mark_root();
+    }
+
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn mark_shared_answer(&self) {
+        self.place.mark_shared_answer();
     }
 
     /// The root of the logical tree the element is attached to.
@@ -1220,21 +1322,24 @@ impl StyledElement {
         #[cfg(not(feature = "language-binding"))]
         if self.logical_root.is_some() {
             engine::moved();
-            // Most often the new parent has the same scope, as the presenter of a control has that of the control: nobody below is asked then.
+            // Most often the new parent has the same scope, as the presenter of a control has that of the control: nobody below is asked then. While a
+            // subtree leaves, no number says so ([`Leaving`]).
             let known = self.style_scope.replace(0);
-            if engine::is_scope(known) && self.style_scope() != Some(known) {
+            if known != 0 && (engine::are_scopes_left() || engine::is_scope(known) && self.style_scope() != Some(known)) {
                 self.forget_scopes_below();
             }
         }
     }
 
-    /// The styles above the element are others: no scope that is kept below it holds. One that keeps a scope has a styling parent that keeps
-    /// one, but for what is below the root of another tree, which keeps none itself ([`style_scope`](Self::style_scope)).
+    /// The styles above the element are others: no scope that is kept below it holds. One that keeps a scope has a styling parent that is in a tree and
+    /// keeps one, so nobody is below one that keeps none ([`style_scope`](Self::style_scope)).
     #[cfg(not(feature = "language-binding"))]
     fn forget_scopes_below(&self) {
+        #[cfg(test)]
+        SCOPE_WALKS.with(|walks| walks.set(walks.get() + 1));
         self.for_each_inheritance_child(|child| {
             if let Some(child) = child.downcast_ref::<StyledElement>() {
-                if child.style_scope.replace(0) != 0 || child.is_logical_root() {
+                if child.style_scope.replace(0) != 0 {
                     child.forget_scopes_below();
                 }
             }
@@ -1450,7 +1555,7 @@ impl StyledElement {
         if self.apply_known_styles(None) {
             return Ok(true);
         }
-        let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
+        let has_own_styles = self.has_styles_for_itself() && self.styles().has_any_rules();
         if !has_own_styles
             && !self.templated_parent.is_some()
             && self.implicit_theme_known.get()
@@ -1515,8 +1620,11 @@ impl StyledElement {
         if self.logical_root.is_some() {
             crate::perf_count!(LogicalTreeDetachments);
             self.logical_root.set(None);
+            // It does not say any more when it has other styles. Those that inherit from it are told at the end where the subtree leaves as a whole.
             #[cfg(not(feature = "language-binding"))]
-            self.style_scope.set(0);
+            if self.style_scope.replace(0) != 0 && !e.are_scopes_left() {
+                self.forget_scopes_below();
+            }
             self.invalidate_styles(false);
             self.on_detached_from_logical_tree(e);
             if let Some(events) = self.rare.get().filter(|events| !events.detached_from_logical_tree.is_empty())
@@ -1531,6 +1639,10 @@ impl StyledElement {
                     child.on_detached_from_logical_tree_core(e);
                 }
             }
+            #[cfg(not(feature = "language-binding"))]
+            if self.others_inherit.get() && e.are_scopes_left() {
+                Leaving::note_who_stays(self);
+            }
         }
     }
 
@@ -1542,7 +1654,7 @@ impl StyledElement {
         for child in children {
             child.logical_collections.set_added();
             if child.parent().is_none() {
-                child.set_parent(self.to_ref());
+                child.set_parent_core(Some(self.to_ref()), true);
             } else {
                 // One of another parent does not tell this one who hears below it.
                 self.hear_resources();
@@ -1583,6 +1695,11 @@ impl StyledElement {
     #[inline]
     pub(crate) fn may_hear_resources(&self) -> bool {
         self.hears_resources() || !self.tells_only_children_of_resources()
+    }
+
+    /// The answer of a class with an [`on_data_context_changed`](Self::on_data_context_changed) of its own, unless it has another one.
+    fn may_hear_data_context(_this: &StyledElement) -> bool {
+        true
     }
 
     /// The answer of a class with a [`notify_child_resources_changed`](Self::notify_child_resources_changed) of its own, unless it has another one.
@@ -1642,11 +1759,28 @@ impl StyledElement {
         above.theme(std::ptr::from_ref(self.style_key()) as usize, || self.find_implicit_theme())
     }
 
+    /// Takes the styles of a kind off the element.
+    fn take_styles_off(&self, type_: FrameType) {
+        let values = self.values();
+        if !values.end_with(self, type_) {
+            values.begin_styling();
+            values.remove_frames(self, type_);
+            values.end_styling(self);
+        }
+    }
+
     /// The rules of the element are applied, as far as it has any.
     fn set_applied(&self) {
         self.theme_applied.set(true);
         self.templated_parent_theme_applied.set(true);
         self.styles_applied.set(true);
+    }
+
+    /// Whether the element has styles of its own that can be for the element itself. Those that a panel or a control has are for what is below it, most of
+    /// the time: it is styled as one like it without them then, and nothing is made of its list for it.
+    #[inline]
+    fn has_styles_for_itself(&self) -> bool {
+        self.rare.get().and_then(|rare| rare.styles.get()).is_some_and(|styles| styles.count() > 0 && styles.speaks_to(self.style_key()))
     }
 
     /// Applies what is not applied yet in one step, where an element like this one was given its rules before and has no styles of its own: it is given
@@ -1740,10 +1874,23 @@ impl StyledElement {
     /// The scope of the styles at an element without styles of its own is that above it: kept for those below it, if there are any.
     #[cfg(not(feature = "language-binding"))]
     #[inline]
-    fn keep_scope(&self, above: u32) {
-        if self.logical_children.get().is_some() {
+    fn keep_scope(&self, above: u32, are_left: bool) {
+        if self.logical_children.get().is_some() && !are_left {
             self.style_scope.set(above);
         }
+    }
+
+    /// An element that may not be among the logical children inherits from this one.
+    #[cfg(not(feature = "language-binding"))]
+    pub(crate) fn passes_values_to_others(&self) {
+        self.others_inherit.set(true);
+    }
+
+    /// Whether anybody below the element may keep a scope that says whether the element has styles: nobody does where it is in no tree, and none was asked
+    /// for at the element itself, as one that keeps a scope has a styling parent that keeps one. A root keeps none, whoever asked.
+    #[cfg(not(feature = "language-binding"))]
+    pub(crate) fn may_have_scopes_below(&self) -> bool {
+        self.logical_root.is_some() && (self.style_scope.get() != 0 || self.is_logical_root())
     }
 
     /// The scope of the styles at the element, while it is in a tree.
@@ -1757,40 +1904,76 @@ impl StyledElement {
             return None;
         }
         let is_root = self.is_logical_root();
-        let above = if is_root {
-            let mut lists: smallvec::SmallVec<[u32; 6]> = smallvec::SmallVec::new();
-            let mut host = self.styling_parent();
-            while let Some(current) = host {
-                // A host that is in no tree itself does not say when it begins to have styles.
-                if current.as_element().is_some_and(|element| !element.logical_root.is_some()) {
-                    return None;
+        let above = match self.styling_parent() {
+            // The place of the root of a tree in another one keeps it as well: who is below the root is told through it when it is another.
+            Some(StyleHostRef::Element(parent)) => parent.style_scope()?,
+            _ if !is_root => return None,
+            mut host => {
+                let mut lists: smallvec::SmallVec<[u32; 6]> = smallvec::SmallVec::new();
+                while let Some(current) = host {
+                    // A host that is in no tree itself does not say when it begins to have styles.
+                    if current.as_element().is_some_and(|element| !element.logical_root.is_some()) {
+                        return None;
+                    }
+                    host = current.styling_parent();
+                    if current.is_styles_initialized() && current.styles().count() > 0 {
+                        lists.push(engine::list_number(&current.styles()));
+                    }
                 }
-                host = current.styling_parent();
-                if current.is_styles_initialized() && current.styles().count() > 0 {
-                    lists.push(engine::list_number(&current.styles()));
-                }
+                lists.reverse();
+                engine::scope_of(&lists)?
             }
-            lists.reverse();
-            engine::scope_of(&lists)?
-        } else {
-            self.scope_above()?
         };
         let own = self.rare.get().and_then(|rare| rare.styles.get()).filter(|styles| styles.count() > 0);
         let scope = match own {
             Some(own) => engine::scope_with(above, engine::list_number(own))?,
             None => above,
         };
-        // A root has its hosts from what it says its styling parent is, which may change.
-        if !is_root {
+        // The root of a tree hears that it has another place where others inherit from it (`FerroObject::set_inheritance_parent`).
+        if (!is_root || self.had_inheritance_children()) && !engine::are_scopes_left() {
             self.style_scope.set(scope);
         }
         Some(scope)
     }
 
+    /// Whether `scope` is made of those hosts above the element, and the element itself, that have styles now.
+    #[cfg(all(test, not(feature = "language-binding")))]
+    fn is_scope_of_place(&self, scope: u32) -> bool {
+        let own = (self.is_styles_initialized() && self.styles().count() > 0).then(|| StyleHostRef::Element(self.to_ref()));
+        let lists: Vec<_> = self.hosts_above().iter().chain(&own).map(|host| engine::list_number(&host.styles())).collect();
+        engine::scope_lists(scope).as_slice() == lists
+    }
+
+    /// The number of hosts of the styles at the element where its scope answers for them; an error where they are not those there are.
+    #[cfg(all(test, not(feature = "language-binding")))]
+    pub(crate) fn hosts_of_scope(&self) -> Result<Option<usize>, String> {
+        let Some(scope) = self.style_scope() else { return Ok(None) };
+        let hosts = engine::scope_lists(scope).len();
+        if self.is_scope_of_place(scope) { Ok(Some(hosts)) } else { Err(format!("{hosts} hosts of another place")) }
+    }
+
+    /// Whether the element keeps no scope that it could answer with, or one that is right and stays so: each of those above it is in a tree and keeps one,
+    /// so that it says when it is another.
+    #[cfg(all(test, not(feature = "language-binding")))]
+    pub(crate) fn keeps_no_wrong_scope(&self) -> bool {
+        let kept = self.style_scope.get();
+        if !engine::is_scope(kept) {
+            return true;
+        }
+        let mut above = self.styling_parent();
+        while let Some(StyleHostRef::Element(element)) = above {
+            if !engine::is_scope(element.style_scope.get()) || !element.logical_root.is_some() {
+                return false;
+            }
+            above = element.styling_parent();
+        }
+        self.logical_root.is_some() && self.is_scope_of_place(kept)
+    }
+
     /// Gives the element the rules of what is not applied yet (its theme, the theme of its templated parent, the styles
     /// in scope) as a set that all elements like it share, and marks it as applied. What the engine can not share stays
     /// as it is, to be applied style by style. `hosts`: the hosts above the element that have styles, the outermost
-    /// first, and whether the element has some itself.
+    /// first, and whether the element has some for itself.
     fn apply_shared_styles(&self, hosts: Option<(&[StyleHostRef], bool)>) {
         if !engine::is_enabled() {
             return;
@@ -1828,7 +2011,7 @@ impl StyledElement {
                     all = self.hosts_above();
                     all.retain(|host| speaks(host));
                 }
-                (&*all, self.is_styles_initialized() && self.styles().count() > 0)
+                (&*all, self.has_styles_for_itself())
             }
         };
         let give = |asked: engine::Asked| {
@@ -2137,7 +2320,7 @@ impl StyledElement {
             if style
                 .as_object()
                 .and_then(|o| o.downcast_ref::<StyleBase>())
-                .is_some_and(StyleBase::has_setters_or_animations)
+                .is_some_and(StyleBase::has_any)
             {
                 return true;
             }
@@ -2165,9 +2348,11 @@ impl StyledElement {
 
                 if let Some(children) = self.logical_children.get() {
                     let this: &FerroObject = self;
+                    // One with a data context of its own is in no update of those above, also where that is in the other property than `property`, which a language
+                    // binding has for it.
+                    let own = Self::data_context_property().as_property();
                     for child in children.snapshot().iter() {
-                        if child.is_inheritance_parent(this) && !child.is_set(property)
-                        {
+                        if child.is_inheritance_parent(this) && child.values().has_neither(property, own) {
                             child.data_context_notifying_core(property, update_started);
                         }
                     }
@@ -2183,6 +2368,19 @@ impl StyledElement {
     #[cfg(feature = "language-binding")]
     pub(crate) fn is_updating_data_context(&self, property: &'static FerroProperty) -> bool {
         self.data_context_updating.get() == (property.id() as u16).wrapping_add(1)
+    }
+
+    /// Notes that the update of `property` has begun for the element, or is over, where neither its class nor those below it do anything then. False: another one was running, or none.
+    #[cfg(feature = "language-binding")]
+    #[inline]
+    pub(crate) fn note_updating(&self, property: &'static FerroProperty, is_updating: bool) -> bool {
+        let number = (property.id() as u16).wrapping_add(1);
+        let (from, to) = if is_updating { (0, number) } else { (number, 0) };
+        let is_from = self.data_context_updating.get() == from;
+        if is_from {
+            self.data_context_updating.set(to);
+        }
+        is_from
     }
 
     /// The priority-aware setter used by templates.
@@ -2334,6 +2532,185 @@ impl AttachStylingContext {
     fn come_back(&mut self, _above: [(); 0]) {}
 }
 
+crate::ferro_thread_local! {
+    /// The last of the subtrees that leave their tree now, one inside the notifications of another.
+    static LEAVING: Cell<*const Leaving> = const { Cell::new(std::ptr::null()) };
+}
+
+/// How many subtrees leave their trees now, on all threads, and may ask for their layout together: nobody looks for one of the thread where there is none.
+static SUBTREES_LEAVING: AtomicU32 = AtomicU32::new(0);
+
+#[cfg(all(test, not(feature = "language-binding")))]
+crate::ferro_thread_local! {
+    /// The elements whose children were walked over to have them forget their scopes.
+    pub(crate) static SCOPE_WALKS: Cell<u32> = const { Cell::new(0) };
+    /// A subtree that leaves forgets its scopes before anything else happens, as one does that stays in a tree and has another parent.
+    pub(crate) static FORGETS_AT_ONCE: Cell<bool> = const { Cell::new(false) };
+    /// How many elements at a time might stay when their subtree leaves, at most.
+    pub(crate) static MOST_STAYING: Cell<usize> = const { Cell::new(0) };
+}
+
+#[cfg(test)]
+crate::ferro_thread_local! {
+    /// Each element of a subtree that leaves goes to the layout manager itself.
+    pub(crate) static QUEUED_APART: Cell<bool> = const { Cell::new(false) };
+}
+
+/// A subtree that leaves its tree, and what all its elements would do each for itself.
+///
+/// They keep the scope of the styles there ([`StyledElement::style_scope`]) until each is detached and forgets it, so nobody walks over them before
+/// that only to have it forgotten. No element answers with the scope that it keeps meanwhile, or keeps another one: who asks has the hosts looked for.
+/// What inherits from the subtree and stays in a tree, as the content of a presenter that leaves alone, forgets its scope at the end.
+///
+/// Each is to be measured where it goes, and asks the layout manager of the tree it is in still ([`queue`](Self::queue)).
+pub(crate) struct Leaving {
+    before: Cell<*const Leaving>,
+    /// The elements may keep the scope still.
+    #[cfg(not(feature = "language-binding"))]
+    keeps_scopes: Cell<bool>,
+    #[cfg(not(feature = "language-binding"))]
+    staying: RefCell<smallvec::SmallVec<[Ref<StyledElement>; 2]>>,
+    /// The tree of the first element that asked to be measured, where the renderer can wait for the next layout pass (`IRenderer::waits_for_layout`).
+    layout: OnceCell<Option<Rc<dyn IPresentationSource>>>,
+    /// It is among `SUBTREES_LEAVING`: not any more where each element goes to the layout manager itself.
+    is_counted: Cell<bool>,
+}
+
+/// The end of a [`Leaving`].
+struct Left<'a>(&'a Leaving);
+
+impl Leaving {
+    #[inline]
+    fn new() -> Self {
+        Self {
+            before: Cell::new(std::ptr::null()),
+            #[cfg(not(feature = "language-binding"))]
+            keeps_scopes: Cell::new(false),
+            #[cfg(not(feature = "language-binding"))]
+            staying: RefCell::default(),
+            layout: OnceCell::new(),
+            is_counted: Cell::new(true),
+        }
+    }
+
+    /// `_top` has no parent from here on, and is detached before the answer goes, with what is below it. `_keeps_scopes`: it had a scope. Where it had none
+    /// what is below it and has one from elsewhere forgets it where it is detached, and so it does where nobody inherits from the element, which leaves alone.
+    #[inline]
+    fn begin(&self, _top: &StyledElement, _keeps_scopes: bool) -> Left<'_> {
+        #[cfg(all(test, not(feature = "language-binding")))]
+        let _keeps_scopes = _keeps_scopes && !(FORGETS_AT_ONCE.get() && { _top.forget_scopes_below(); true });
+        #[cfg(not(feature = "language-binding"))]
+        if _keeps_scopes {
+            self.keeps_scopes.set(true);
+            engine::scopes_are_left(true);
+        }
+        self.before.set(LEAVING.with(|last| last.replace(self)));
+        SUBTREES_LEAVING.fetch_add(1, Ordering::Relaxed);
+        Left(self)
+    }
+
+    /// Has the element measured where it goes, as the layout manager of the tree it leaves does that is asked for it. The first of a subtree that asks goes
+    /// the whole way: to that manager, which checks it, and to the renderer. The others in the same tree take their places in the queue of the manager.
+    /// Returns false where the element is to go the whole way: each does in a window with a layout manager or a renderer of a program.
+    #[inline]
+    pub(crate) fn queue(element: &Layoutable) -> bool {
+        SUBTREES_LEAVING.load(Ordering::Relaxed) != 0 && Self::queue_with_others(element)
+    }
+
+    fn queue_with_others(element: &Layoutable) -> bool {
+        #[cfg(test)]
+        if QUEUED_APART.get() {
+            return false;
+        }
+        // SAFETY: a subtree that leaves is in the list from `begin` until the end of `Left`, which borrows it.
+        let Some(last) = (unsafe { LEAVING.with(Cell::get).as_ref() }) else { return false };
+        // SAFETY: nothing runs before it is compared, or a handle to it is made.
+        let Some(source) = (unsafe { element.presentation_source_unheld() }) else { return true };
+        match last.layout.get() {
+            Some(Some(known)) if Rc::ptr_eq(known, source) => {
+                known.layout_and_renderer().is_some_and(|(manager, _)| manager.queue_left(element))
+            }
+            Some(_) => false,
+            None => {
+                let source = source.clone();
+                let waits = source.layout_and_renderer().is_some_and(|(_, renderer)| renderer.waits_for_layout());
+                if last.layout.set(waits.then_some(source)).is_ok() && !waits {
+                    last.is_not_counted();
+                }
+                false
+            }
+        }
+    }
+
+    fn is_not_counted(&self) {
+        if self.is_counted.replace(false) {
+            SUBTREES_LEAVING.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+}
+
+#[cfg(not(feature = "language-binding"))]
+impl Leaving {
+    /// The element was detached, and those of its subtree with it: another one that inherits from it may stay ([`may_stay`](Self::may_stay)).
+    fn note_who_stays(element: &StyledElement) {
+        // SAFETY: as in `queue_with_others`.
+        let last = unsafe { LEAVING.with(Cell::get).as_ref() }.filter(|last| last.keeps_scopes.get());
+        element.for_each_inheritance_child(|child| {
+            if let Some(child) = child.downcast_ref::<StyledElement>().filter(|child| child.style_scope.get() != 0) {
+                match last {
+                    Some(last) => last.may_stay(child),
+                    // A program told the elements itself, with what it was told before.
+                    None => element.forget_scopes_below(),
+                }
+            }
+        });
+    }
+
+    /// Most that may stay are detached a little later, as what is in a control after its presenter. These have no scope any more and go from the list when
+    /// the next one comes: a page keeps no more at a time than its controls are deep in each other.
+    fn may_stay(&self, element: &StyledElement) {
+        loop {
+            let mut staying = self.staying.borrow_mut();
+            if staying.last().is_none_or(|last| last.style_scope.get() != 0) {
+                staying.push(element.to_ref());
+                #[cfg(test)]
+                MOST_STAYING.set(MOST_STAYING.get().max(staying.len()));
+                return;
+            }
+            let detached = staying.pop();
+            drop(staying);
+            // The last reference to an element runs what a program does at its end.
+            drop(detached);
+        }
+    }
+
+    /// Those that kept a scope are detached and have forgotten it, but for `staying`; a subtree in whose notifications this one left may keep some still.
+    fn end(&self, mut before: *const Leaving) {
+        // SAFETY: as in `queue_with_others`.
+        while let Some(one) = unsafe { before.as_ref() }.filter(|one| !one.keeps_scopes.get()) {
+            before = one.before.get();
+        }
+        engine::scopes_are_left(!before.is_null());
+        for element in self.staying.take() {
+            if element.style_scope.replace(0) != 0 {
+                element.forget_scopes_below();
+            }
+        }
+    }
+}
+
+impl Drop for Left<'_> {
+    fn drop(&mut self) {
+        let before = self.0.before.get();
+        LEAVING.with(|last| last.set(before));
+        self.0.is_not_counted();
+        #[cfg(not(feature = "language-binding"))]
+        if self.0.keeps_scopes.get() {
+            self.0.end(before);
+        }
+    }
+}
+
 /// What is above the elements of a subtree that is attached, carried top-down across `StyledElement::on_attached_to_logical_tree_core`: what one finds
 /// there, the next one at the same place has. It holds as long as nothing above changes ([`engine::Stamp`]), which a handler that runs meanwhile may do,
 /// and is looked at anew then. An element that has another styling parent than the one the walk comes from looks for itself.
@@ -2362,12 +2739,15 @@ struct Place {
     parent: *const StyledElement,
     scope: Option<u32>,
     seen: u32,
+    /// The walk is in a notification of a subtree that leaves, which ends after it: nobody keeps a scope ([`Leaving`]).
+    are_scopes_left: bool,
 }
 
 #[cfg(not(feature = "language-binding"))]
 impl Place {
     fn of(parent: &StyledElement, seen: u32) -> Self {
-        Self { parent, scope: if engine::is_enabled() { parent.style_scope() } else { None }, seen }
+        let scope = if engine::is_enabled() { parent.style_scope() } else { None };
+        Self { parent, scope, seen, are_scopes_left: engine::are_scopes_left() }
     }
 
     #[inline]
@@ -2445,7 +2825,7 @@ impl AttachStylingContext {
         if !place.is_above(element) || !self.plain.has(element, scope, self.themes.number) {
             return false;
         }
-        element.keep_scope(scope);
+        element.keep_scope(scope, place.are_scopes_left);
         true
     }
 
@@ -2552,7 +2932,7 @@ impl AttachStylingContext {
             // Without styles and resources of its own, what is below it has what is above it.
             if let Some(scope) = place.scope.filter(|_| !element.may_have_resources() && !element.is_logical_root()) {
                 if !is_plain {
-                    element.keep_scope(scope);
+                    element.keep_scope(scope, place.are_scopes_left);
                 }
                 return Level { seen, above: Above::Same(std::mem::replace(&mut place.parent, std::ptr::from_ref(element))) };
             }

@@ -17,6 +17,7 @@ pub use ferroui_compositor::testing;
 pub mod interactions;
 pub mod system_backdrops;
 
+mod adorners;
 mod alpha_mask;
 mod compositing_renderer;
 mod element_composition_preview;
@@ -25,6 +26,9 @@ mod simulation_lease;
 mod ui_bridge;
 
 // Re-export all core compositor types from `ferroui-compositor`.
+#[doc(hidden)]
+pub use ferroui_compositor::AdornedPlace;
+pub(crate) use adorners::Adorners;
 pub use ferroui_compositor::{
     holder_passes, AmbientLight, AnimationCompletion, AnimationController, AnimationControllerProgressBehavior,
     AsCompositionObject, BatchCompletionGuard, BooleanKeyFrameAnimation, ColorKeyFrameAnimation,
@@ -61,7 +65,7 @@ pub use ferroui_compositor::{
     OverlayAccessibilityNode, OverlayFramePlan, OverlayHitTestResult, OverlayHoverTransition, OverlayInputRouter,
     OverlaySlicePlanner, OverlayTargetCoordinator, OverlayTilePlan, OverlayVisualCandidate, PendingAnimations,
     PointLight, QuaternionKeyFrameAnimation, RectangleClip, RedirectVisual, RelativePointKeyFrameAnimation,
-    RelativeScalarKeyFrameAnimation, RenderContextState, RenderInterfaceFeature, RenderSurfaces, ReplacedItems,
+    RelativeScalarKeyFrameAnimation, RenderContextState, RenderInterfaceFeature, RenderSurfaces, ReplacedEntries,
     ScalarKeyFrameAnimation, ScalarNaturalMotionAnimation, ScopedItem, ServerGpuImportedObjectBase,
     ServerImportedGpuImage, ServerImportedGpuSemaphore, ServerJobError, ServerJobTask, ShapeVisual,
     SharedCompositorClock, SimulationEffectUpdate, SimulationFrame, SimulationId, SimulationMode,
@@ -72,7 +76,7 @@ pub use ferroui_compositor::{
     VectorKeyFrameAnimation, VisualUnorderedCollection,
 };
 #[cfg(any(test, feature = "testing"))]
-pub use ferroui_compositor::{HIT_TEST_AABB_TREE_THRESHOLD, NO_SCOPE};
+pub use ferroui_compositor::{HIT_TEST_AABB_TREE_THRESHOLD, NO_SCOPE, WRITTEN_FOR_TESTS};
 #[cfg(any(test, feature = "frame-capture"))]
 pub use ferroui_compositor::{compare_framebuffers, FrameCaptureError, FrameCaptureErrorKind, FrameComparison};
 
@@ -95,6 +99,8 @@ pub(crate) use ui_bridge::{
 
 #[cfg(test)]
 mod compositor_tests;
+#[cfg(test)]
+mod render_data_tests;
 #[cfg(test)]
 mod render_thread_tests;
 #[cfg(test)]

@@ -9,11 +9,13 @@
 
 use super::bloom_bit;
 use crate::{FerroObject, FerroProperty};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, RefCell, UnsafeCell};
 use std::rc::Rc;
 
 /// The number of no property.
 const NOTHING: u32 = u32::MAX;
+/// How many property IDs live inline inside [`TemplateShape`] to avoid chasing the `ids` vector on typed reads.
+const INLINE_SHAPE_IDS: usize = 8;
 
 /// One property of a template.
 #[derive(Clone, Copy)]
@@ -48,13 +50,28 @@ impl PartialEq for ShapeItem {
 /// The properties of the elements of a class, in the order in which their templates give them.
 ///
 /// Items are only ever added at the end, so what an element that counts some of them sees stays.
-#[derive(Default)]
 pub(crate) struct TemplateShape {
+    /// First [`INLINE_SHAPE_IDS`] property IDs kept inline at offset 0 for zero-indirection lookup.
+    first_ids: UnsafeCell<[u32; INLINE_SHAPE_IDS]>,
     items: RefCell<Vec<ShapeItem>>,
+    /// The property IDs of `items`, kept in lockstep for compact non-reentrant lookup on typed reads.
+    ids: RefCell<Vec<u32>>,
     /// Bits of the properties followed ([`bloom_bit`]), of all items.
     sources: Cell<u64>,
     /// The lists that have as many items in common with this one as the number says, and go on with another.
     others: RefCell<Vec<(u32, Rc<TemplateShape>)>>,
+}
+
+impl Default for TemplateShape {
+    fn default() -> Self {
+        Self {
+            first_ids: UnsafeCell::new([NOTHING; INLINE_SHAPE_IDS]),
+            items: RefCell::default(),
+            ids: RefCell::default(),
+            sources: Cell::new(0),
+            others: RefCell::default(),
+        }
+    }
 }
 
 crate::ferro_thread_local! {
@@ -89,6 +106,11 @@ impl TemplateShape {
             None => {
                 debug_assert_eq!(items.len(), count, "nobody has more items than the list");
                 items.push(item);
+                self.ids.borrow_mut().push(item.id);
+                if count < INLINE_SHAPE_IDS {
+                    // SAFETY: single-threaded UI store; `first_ids[count]` is only read by elements whose `count > index`.
+                    unsafe { (*self.first_ids.get())[count] = item.id };
+                }
                 self.sources.set(self.sources.get() | item.source.map_or(0, |source| bloom_bit(source.id())));
                 return (None, false);
             }
@@ -101,8 +123,18 @@ impl TemplateShape {
         let mut own = Vec::with_capacity(count + 1);
         own.extend_from_slice(&items[..count]);
         own.push(item);
+        let ids: Vec<u32> = own.iter().map(|entry| entry.id).collect();
+        let mut first = [NOTHING; INLINE_SHAPE_IDS];
+        let copy = ids.len().min(INLINE_SHAPE_IDS);
+        first[..copy].copy_from_slice(&ids[..copy]);
         let sources = own.iter().filter_map(|item| item.source).fold(0, |bits, source| bits | bloom_bit(source.id()));
-        let other = Rc::new(Self { items: RefCell::new(own), sources: Cell::new(sources), others: RefCell::default() });
+        let other = Rc::new(Self {
+            first_ids: UnsafeCell::new(first),
+            items: RefCell::new(own),
+            ids: RefCell::new(ids),
+            sources: Cell::new(sources),
+            others: RefCell::default(),
+        });
         others.push((count as u32, other.clone()));
         (Some(other), false)
     }
@@ -119,7 +151,62 @@ impl TemplateShape {
     /// The place of a property among the first `count`.
     #[inline]
     pub fn place_of(&self, count: usize, id: u32) -> Option<usize> {
-        self.items.borrow()[..count].iter().position(|item| item.id == id)
+        self.ids.borrow()[..count].iter().position(|&known| known == id)
+    }
+
+    /// The first property ID of this shape, without borrowing `RefCell`.
+    ///
+    /// # Safety
+    /// At least one item has been added to this shape, and `after` is not running concurrently.
+    #[inline(always)]
+    pub(crate) unsafe fn first_id_unchecked(&self) -> u32 {
+        // SAFETY: `first_ids[0]` is written once on the first `after` call and never mutated afterward.
+        unsafe { (*self.first_ids.get())[0] }
+    }
+
+    /// The place of a property among `1..count`, without borrowing `RefCell`.
+    ///
+    /// # Safety
+    /// No code mutating `TemplateShape` (`after`) runs concurrently on this thread, and `1 < count <= self.ids.borrow().len()`.
+    #[inline(always)]
+    pub(crate) unsafe fn place_after_first_unchecked(&self, count: usize, id: u32) -> Option<usize> {
+        debug_assert!(count > 1);
+        debug_assert!(self.ids.try_borrow().is_ok());
+        // SAFETY: `first_ids`/`ids` are append-only in `after`.
+        let ptr = if count <= INLINE_SHAPE_IDS {
+            unsafe { (*self.first_ids.get()).as_ptr() }
+        } else {
+            let ids = unsafe { &*self.ids.as_ptr() };
+            debug_assert!(count <= ids.len());
+            ids.as_ptr()
+        };
+        let mut at = 1;
+        loop {
+            // SAFETY: `at < count <= len`.
+            if unsafe { *ptr.add(at) } == id {
+                return Some(at);
+            }
+            at += 1;
+            if at == count {
+                return None;
+            }
+        }
+    }
+
+    /// The place of a property among the first `count`, without borrowing `RefCell`.
+    ///
+    /// # Safety
+    /// No code mutating `TemplateShape` (`after`) runs concurrently on this thread, and `0 < count <= self.ids.borrow().len()`.
+    #[inline(always)]
+    pub(crate) unsafe fn place_of_unchecked(&self, count: usize, id: u32) -> Option<usize> {
+        debug_assert!(count > 0);
+        if unsafe { self.first_id_unchecked() } == id {
+            return Some(0);
+        }
+        if count <= 1 {
+            return None;
+        }
+        unsafe { self.place_after_first_unchecked(count, id) }
     }
 
     /// The place, from `from` on, of the next property that follows `source`.

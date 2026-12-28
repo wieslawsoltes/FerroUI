@@ -83,6 +83,9 @@ impl Own {
 impl Drop for Own {
     fn drop(&mut self) {
         if self.kept != 0 {
+            if crate::managed::is_process_exiting() {
+                return;
+            }
             // SAFETY: .NET gave the function and the handle, which nobody uses after this.
             unsafe { (self.calls().release)(self.kept()) };
         }

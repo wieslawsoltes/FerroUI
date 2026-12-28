@@ -41,6 +41,13 @@ internal sealed partial class PropertyAccessorNode : ExpressionNode, IPropertyAc
             return;
         }
 
+        if (_kept?.Reads(source) == true)
+        {
+            _accessor = _kept;
+            _accessor.Subscribe(_onValueChanged);
+            return;
+        }
+
         var reference = WeakObject.To(source);
         if (_plugin.Start(reference, PropertyName)is { } accessor)
         {
@@ -62,9 +69,10 @@ internal sealed partial class PropertyAccessorNode : ExpressionNode, IPropertyAc
         }
     }
 
+    private PropertyAccessorBase? _kept;
     protected override void Unsubscribe(object oldSource)
     {
         _accessor?.Dispose();
-        _accessor = null;
+        (_kept, _accessor) = (_accessor as PropertyAccessorBase, null);
     }
 }

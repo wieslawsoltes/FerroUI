@@ -1,5 +1,6 @@
 use crate::animation::animators::{interpolate_erased, ErasedAnimator};
 use crate::animation::easings::Easing;
+use crate::animation::clock_rows::{ClockRow, RowPlace, Tick};
 use crate::animation::{
     Animatable, Animation, ClockTime, FillMode, IClock, IterationType, PlayState, PlaybackDirection,
     SignedDuration,
@@ -95,14 +96,16 @@ pub(crate) struct AnimationInstance {
     target_control: WeakRef<Animatable>,
     visual_target: Option<WeakRef<Visual>>,
     on_complete_action: Option<Rc<dyn Fn()>>,
-    /// The subscription to the clock the run is on, as long as it runs.
-    ticks: RefCell<Option<Subscription>>,
+    /// The run is a row of the table of its clock, as long as it goes on.
+    place: RowPlace,
     property_changed_sub: RefCell<Option<Subscription>>,
     visibility_changed_sub: RefCell<Option<Subscription>>,
     detached_sub: RefCell<Option<Subscription>>,
     base_clock: Rc<dyn IClock>,
     /// The time of the run, which starts with the first tick and stands still while the run is paused.
     time: ClockTime,
+    /// How often the animation had changed when the run read its properties ([`Animation::changes`]).
+    read_at: Cell<Option<u64>>,
     ease_func: RefCell<Easing>,
     neutral_value: RefCell<Option<BoxedValue>>,
     fill_mode: Cell<FillMode>,
@@ -130,11 +133,13 @@ pub(crate) struct AnimationInstance {
 
 /// Holds the instance strongly: a running animation stays alive until it
 /// completes or is disposed, whether or not its subscription is kept.
-struct StepObserver(Rc<AnimationInstance>);
+struct RunRow(Rc<AnimationInstance>);
 
-impl IObserver<SignedDuration> for StepObserver {
-    fn on_next(&self, value: SignedDuration) {
-        self.0.tick(value);
+impl ClockRow for RunRow {
+    fn tick(&self, tick: &Tick) {
+        if self.0.place.is_ticked_by(tick) {
+            self.0.tick(tick.time);
+        }
     }
 }
 
@@ -159,12 +164,13 @@ impl AnimationInstance {
             target_control: control.downgrade(),
             visual_target: visual_target.map(Ref::downgrade),
             on_complete_action: on_complete,
-            ticks: RefCell::new(None),
+            place: RowPlace::default(),
             property_changed_sub: RefCell::new(None),
             visibility_changed_sub: RefCell::new(None),
             detached_sub: RefCell::new(None),
             base_clock,
             time: ClockTime::default(),
+            read_at: Cell::new(None),
             ease_func: RefCell::new(ease_func),
             neutral_value: RefCell::new(None),
             fill_mode: Cell::new(FillMode::None),
@@ -208,9 +214,14 @@ impl AnimationInstance {
 
     fn fetch_properties(&self) -> Result<(), AnimationError> {
         let animation = &self.animation;
-        animation.update_easing(&self.ease_func);
-
         self.speed_ratio_prev.set(self.speed_ratio.get());
+        self.playback_direction_prev.set(self.playback_direction.get());
+        let changes = animation.changes();
+        if self.read_at.replace(Some(changes)) == Some(changes) {
+            return Ok(());
+        }
+
+        animation.update_easing(&self.ease_func);
         self.speed_ratio.set(animation.speed_ratio());
         check_speed_ratio(self.speed_ratio.get())?;
 
@@ -233,8 +244,6 @@ impl AnimationInstance {
             self.iteration_count.set(None);
         }
 
-        self.playback_direction_prev
-            .set(self.playback_direction.get());
         self.playback_direction.set(animation.playback_direction());
         self.fill_mode.set(animation.fill_mode());
         Ok(())
@@ -244,8 +253,10 @@ impl AnimationInstance {
         // Guard against reentrancy: `do_complete` can trigger `unsubscribed`
         // via the completion action's disposal chain, and then the completion
         // itself calls it again.
-        let ticks = self.ticks.borrow_mut().take();
-        let Some(ticks) = ticks else { return };
+        if self.place.number() == 0 {
+            return;
+        }
+        self.place.leave();
 
         // Animation may have been stopped before it has finished.
         if self.can_apply_final_fill() && !self.animation.keeps_fill_at_animation_priority() {
@@ -257,12 +268,7 @@ impl AnimationInstance {
         if let Some(subscription) = property_changed_sub {
             subscription.dispose();
         }
-        let was_paused = self.time.play_state() == PlayState::Pause;
         self.time.set_play_state(PlayState::Stop);
-        ticks.dispose();
-        if was_paused {
-            self.base_clock.subscriber_goes_on();
-        }
 
         let visibility_changed_sub = self.visibility_changed_sub.borrow_mut().take();
         if let Some(subscription) = visibility_changed_sub {
@@ -279,8 +285,7 @@ impl AnimationInstance {
             return;
         };
         self.time.begin();
-        let ticks = self.base_clock.subscribe(Rc::new(StepObserver(this)));
-        *self.ticks.borrow_mut() = Some(Subscription::new(ticks));
+        self.place.begin(Rc::new(RunRow(this)), &self.base_clock);
 
         if let Some(visual) = self.visual_target.as_ref().and_then(WeakRef::upgrade) {
             if self.should_pause_on_invisible {
@@ -328,11 +333,11 @@ impl AnimationInstance {
         match self.time.play_state() {
             PlayState::Run if !is_visible => {
                 self.time.set_play_state(PlayState::Pause);
-                self.base_clock.subscriber_rests();
+                self.place.rest();
             }
             PlayState::Pause if is_visible => {
                 self.time.set_play_state(PlayState::Run);
-                if let Some(time) = self.base_clock.subscriber_goes_on() {
+                if let Some(time) = self.place.goes_on() {
                     self.time.leave_out_up_to(time);
                 }
             }
@@ -342,10 +347,6 @@ impl AnimationInstance {
 
     /// A tick of the clock the run is on.
     fn tick(&self, clock_time: SignedDuration) {
-        // The run may have ended in this tick, by what another one did.
-        if self.time.play_state() == PlayState::Stop {
-            return;
-        }
         let Some(frame_tick) = self.time.advance(clock_time) else { return };
         // Paused before the first tick: the time starts all the same.
         if self.time.play_state() == PlayState::Pause {
@@ -354,7 +355,8 @@ impl AnimationInstance {
 
         // The animated object is gone without the animation having been
         // disposed: end it, which releases the clock.
-        if self.target_control.upgrade().is_none() {
+        // SAFETY: nothing is done with the control.
+        if unsafe { self.target_control.with_live(|_| ()) }.is_none() {
             self.do_complete(true);
             return;
         }

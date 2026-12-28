@@ -11,9 +11,10 @@ export: the C# gets their addresses from `ferro_avalonia_bound`.
     python3 scripts/dotnet_linker.py --list      the functions the C# sources import
     FERROUI_LINKER=<linker>                        the linker that is called; without it `cc`, on Windows `link.exe`
 
-The library is for macOS 12, the lowest version the packages have a framework for (`net11.0-macos12.0`), and not for the 11.0 of a program
-in Rust. From 12 on the linker writes chained fixups, which are smaller. (Page by page, on the first touch, the system changes only the images a
-program starts with; .NET loads this library later, and all of it is changed then.) The version is changed in the arguments of this link alone: MACOSX_DEPLOYMENT_TARGET would have Skia built anew.
+The library is for macOS 13.3, and not for the 11.0 of a program in Rust: the C++ parts, built with a newer Xcode, call `std::__libcpp_verbose_abort`, which the
+system has since then. Everything else it calls is older. (The run time of .NET 11 needs 14.0.) From 12 on the linker writes chained fixups, which are smaller.
+(Page by page, on the first touch, the system changes only the images a program starts with; .NET loads this library later, and all of it is changed then.)
+The version is changed in the arguments of this link alone: MACOSX_DEPLOYMENT_TARGET would have Skia built anew.
 
 On Windows rustc starts it through `scripts/dotnet_linker.bat`, as it can not start a Python file there.
 
@@ -96,7 +97,7 @@ LIBRARY = re.compile(r"(?:^|[/\\:])(?:lib)?ferroui_avalonia\.(?:dylib|so|dll)$")
 # The crate the others are built on, as a library of its own among the inputs: after link-time optimization it has nothing to link.
 CRATE = re.compile(r"(?:^|[/\\])libferroui_base-[0-9a-f]+\.rlib$")
 # The lowest version of macOS the library is for.
-MACOS = "12.0"
+MACOS = "13.3"
 VERSION = re.compile(r"^(-mmacosx?-version-min=|(?:--target=)?[a-z0-9_]+-apple-macosx?)[0-9.]+$")
 
 
@@ -109,10 +110,14 @@ def for_macos(given):
     return [VERSION.sub(rf"\g<1>{MACOS}", one) for one in given]
 
 
-def without_idle_frameworks(plain):
-    """For the library on macOS, the option that leaves out the frameworks nothing in it calls: each one it names is loaded with it, and MetalKit alone
-    brings the model loader of the system along."""
-    return ["-Wl,-dead_strip_dylibs"] if any(LIBRARY.search(one) for one in plain) and any(VERSION.match(one) for one in plain) else []
+def without_idle_parts(plain):
+    """For the library on macOS, the options that leave out what nothing in it calls and nothing of the system reads: the frameworks (each one it names
+    is loaded with it, and MetalKit alone brings the model loader of the system along), and the table of where each function begins, for a tool that
+    looks at a library without names. The library with names that is kept beside a release says it as well. With `-O2` functions that are equal,
+    instruction by instruction and in all they refer to, stand in the library once, as they do on Windows (`/OPT:ICF`): the linker does it only when it is
+    told that this is no build for debugging, and rustc does not tell it. The address of a function says nothing in Rust, and rustc folds what is equal
+    before the last optimizations too."""
+    return ["-Wl,-dead_strip_dylibs", "-Wl,-no_function_starts", "-Wl,-O2"] if any(LIBRARY.search(one) for one in plain) and any(VERSION.match(one) for one in plain) else []
 
 
 def main():
@@ -135,7 +140,7 @@ def main():
         raise SystemExit("the crates of the library are linked one by one, without link-time optimization: give Cargo the --crate-type, before the --")
     # rustc puts the folder of the linker of Visual Studio first in the PATH it gives this process.
     linker = os.environ.get("FERROUI_LINKER") or (shutil.which("link.exe") or "link.exe" if os.name == "nt" else "cc")
-    return subprocess.run([linker, *for_macos(given), *without_idle_frameworks(plain)]).returncode
+    return subprocess.run([linker, *for_macos(given), *without_idle_parts(plain)]).returncode
 
 
 if __name__ == "__main__":

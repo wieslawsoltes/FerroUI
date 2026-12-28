@@ -1,3 +1,4 @@
+use super::render_data_resources::PenHandles;
 use super::server_resource_helper_extensions::{
     brush_get_server, brush_render_resource, is_immutable_brush, is_immutable_pen, pen_get_client, pen_get_server,
     pen_render_resource,
@@ -30,6 +31,17 @@ struct PushEntry {
 
 /// A resource whose reference on the compositor is held by the render data
 /// being recorded.
+#[cfg(any(test, feature = "testing"))]
+#[doc(hidden)]
+pub enum RecordedResource {
+    Brush(Rc<dyn IBrush>),
+    Pen(Rc<dyn IPen>),
+    /// Mutable geometry or other UI-layer render resource tracked through
+    /// [`ICompositionRenderResource`].
+    Custom(Rc<dyn ICompositionRenderResource>),
+}
+
+#[cfg(not(any(test, feature = "testing")))]
 pub(crate) enum RecordedResource {
     Brush(Rc<dyn IBrush>),
     Pen(Rc<dyn IPen>),
@@ -41,7 +53,8 @@ pub(crate) enum RecordedResource {
 impl RecordedResource {
     /// The identity of the resource.
     #[inline]
-    pub(crate) fn identity(&self) -> (u8, usize) {
+    #[doc(hidden)]
+    pub fn identity(&self) -> (u8, usize) {
         match self {
             RecordedResource::Brush(brush) => (0, Rc::as_ptr(brush) as *const () as usize),
             RecordedResource::Pen(pen) => (1, Rc::as_ptr(pen) as *const () as usize),
@@ -86,6 +99,8 @@ pub struct RenderDataDrawingContext {
     /// The emptied stream of a recording that was discarded, for the next recording (FerroUI
     /// addition, desktop-performance.md, section 9.28).
     spare_stream: Option<RenderDataStream>,
+    /// Where the pen that was drawn with last is in the table of `stream`: an element draws its lines with one.
+    last_pen: PenHandles,
     resources: Vec<RecordedResource>,
     resources_hash_set: FxHashSet<usize>,
     push_stack: Vec<PushEntry>,
@@ -98,6 +113,7 @@ impl RenderDataDrawingContext {
             compositor,
             stream: None,
             spare_stream: None,
+            last_pen: PenHandles::NULL,
             resources: Vec::new(),
             resources_hash_set: FxHashSet::default(),
             push_stack: Vec::new(),
@@ -111,9 +127,40 @@ impl RenderDataDrawingContext {
         self.compositor.as_ref()
     }
 
+    /// The recording, and where the pen it was drawn with last is in its table. One that begins has none.
+    fn recording(&mut self) -> (&mut RenderDataStream, &mut PenHandles) {
+        let (spare, last_pen) = (&mut self.spare_stream, &mut self.last_pen);
+        let stream = self.stream.get_or_insert_with(|| {
+            *last_pen = PenHandles::NULL;
+            spare.take().unwrap_or_default()
+        });
+        (stream, last_pen)
+    }
+
     fn stream(&mut self) -> &mut RenderDataStream {
-        let spare = &mut self.spare_stream;
-        self.stream.get_or_insert_with(|| spare.take().unwrap_or_default())
+        self.recording().0
+    }
+
+    /// The handle of the brush, and its reference on the compositor taken.
+    fn intern_brush(&mut self, brush: Option<&Rc<dyn IBrush>>) -> i32 {
+        self.add_brush_resource(brush);
+        let server_brush = brush_get_server(brush, self.compositor.as_deref());
+        self.stream().resources.intern(server_brush)
+    }
+
+    /// The handles of the pen, and its reference on the compositor taken; the pen of the drawing before is not looked up again.
+    fn intern_pen(&mut self, pen: Option<&Rc<dyn IPen>>) -> PenHandles {
+        let Some(known) = pen else { return PenHandles::NULL };
+        let (stream, last_pen) = self.recording();
+        if stream.resources.is_client_pen(last_pen.client, known) {
+            return *last_pen;
+        }
+        self.add_pen_resource(pen);
+        let compositor = self.compositor.as_deref();
+        let (server_pen, client_pen) = (pen_get_server(pen, compositor), pen_get_client(pen, compositor));
+        let (stream, last_pen) = self.recording();
+        *last_pen = stream.resources.intern_pen(server_pen, client_pen);
+        *last_pen
     }
 
     fn add_brush_resource(&mut self, brush: Option<&Rc<dyn IBrush>>) {
@@ -329,11 +376,8 @@ impl RenderDataDrawingContext {
 
     /// Records a stroked line between `p1` and `p2`.
     pub fn draw_line(&mut self, pen: &Rc<dyn IPen>, p1: Point, p2: Point) {
-        self.add_pen_resource(Some(pen));
-        let compositor = self.compositor.clone();
-        let server_pen = pen_get_server(Some(pen), compositor.as_deref());
-        let client_pen = pen_get_client(Some(pen), compositor.as_deref());
-        self.stream().draw_line(server_pen, client_pen, p1, p2);
+        let pen = self.intern_pen(Some(pen));
+        self.stream().record_line(pen, p1, p2);
     }
 
     /// Records an immutable platform geometry (`Arc<dyn IGeometryImpl>`).
@@ -346,18 +390,9 @@ impl RenderDataDrawingContext {
         if brush.is_none() && pen.is_none() {
             return;
         }
-        self.add_brush_resource(brush);
-        self.add_pen_resource(pen);
-        let compositor = self.compositor.clone();
-        let server_brush = brush_get_server(brush, compositor.as_deref());
-        let server_pen = pen_get_server(pen, compositor.as_deref());
-        let client_pen = pen_get_client(pen, compositor.as_deref());
-        self.stream().draw_geometry(
-            server_brush,
-            server_pen,
-            client_pen,
-            Some(RenderDataResource::GeometryImpl(geometry.clone())),
-        );
+        let brush = self.intern_brush(brush);
+        let pen = self.intern_pen(pen);
+        self.stream().record_geometry(brush, pen, Some(RenderDataResource::GeometryImpl(geometry.clone())));
     }
 
     /// Records a mutable geometry tracked by an upper layer (e.g. `ferroui-base::media::Geometry`).
@@ -371,8 +406,8 @@ impl RenderDataDrawingContext {
         if brush.is_none() && pen.is_none() {
             return;
         }
-        self.add_brush_resource(brush);
-        self.add_pen_resource(pen);
+        let brush = self.intern_brush(brush);
+        let pen = self.intern_pen(pen);
         let geometry = match self.compositor.clone() {
             Some(compositor) => {
                 self.add_custom_resource(resource.clone());
@@ -381,11 +416,7 @@ impl RenderDataDrawingContext {
             }
             None => client.geometry_impl().map(RenderDataResource::GeometryImpl),
         };
-        let compositor = self.compositor.clone();
-        let server_brush = brush_get_server(brush, compositor.as_deref());
-        let server_pen = pen_get_server(pen, compositor.as_deref());
-        let client_pen = pen_get_client(pen, compositor.as_deref());
-        self.stream().draw_geometry(server_brush, server_pen, client_pen, geometry);
+        self.stream().record_geometry(brush, pen, geometry);
     }
 
     /// Records a filled and/or stroked rectangle with optional corner radii and box shadows.
@@ -402,13 +433,9 @@ impl RenderDataDrawingContext {
         if brush.is_none() && pen.is_none() && *box_shadows == BoxShadows::default() {
             return;
         }
-        self.add_brush_resource(brush);
-        self.add_pen_resource(pen);
-        let compositor = self.compositor.clone();
-        let server_brush = brush_get_server(brush, compositor.as_deref());
-        let server_pen = pen_get_server(pen, compositor.as_deref());
-        let client_pen = pen_get_client(pen, compositor.as_deref());
-        self.stream().draw_rectangle(server_brush, server_pen, client_pen, rrect, box_shadows);
+        let brush = self.intern_brush(brush);
+        let pen = self.intern_pen(pen);
+        self.stream().record_rectangle(brush, pen, rrect, box_shadows);
     }
 
     /// Records a filled and/or stroked ellipse inscribed in `rect`.

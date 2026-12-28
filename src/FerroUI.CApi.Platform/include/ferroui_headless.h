@@ -123,6 +123,10 @@ FerroStatus ferro_headless_window_impl_z_order(FerroHandle this, int32_t* out);
 // ferro_last_error(). Any thread.
 FerroStatus ferro_headless_window_impl_last_frame(FerroHandle this, FerroHandle* out);
 
+// Calls `ferroui_headless::HeadlessWindowImpl::frame_number`. Returns FERRO_OK, or a negative status with the message in
+// ferro_last_error(). Any thread.
+FerroStatus ferro_headless_window_impl_frame_number(FerroHandle this, uint64_t* out);
+
 // Calls `ferroui_headless::HeadlessWindowImpl::key_press`. Returns FERRO_OK, or a negative status with the message in
 // ferro_last_error(). Any thread.
 FerroStatus ferro_headless_window_impl_key_press(FerroHandle this, int32_t key, int32_t modifiers, int32_t physical_key, bool has_key_symbol, const char* key_symbol, int64_t key_symbol_length);

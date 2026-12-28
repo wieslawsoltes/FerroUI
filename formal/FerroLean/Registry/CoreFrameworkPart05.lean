@@ -312,7 +312,8 @@ def laws : List LawEntry := [
   LawEntry.mk "FerroLean.Src.FerroUIView.RootFilesPart01.conversions_color_premul8_bounds" "coreFramework" "src/FerroUI.View/conversions.rs" "L13-L33" "conversions.rs: 8-bit premultiplied color channels never exceed alpha, source channel, or 255.",
   LawEntry.mk "FerroLean.Src.FerroUIView.RootFilesPart01.diagnostics_diagnostic_discriminants_valid" "coreFramework" "src/FerroUI.View/diagnostics.rs" "L15-L23" "diagnostics.rs (`Diagnostic`): 3 enum discriminants are pairwise distinct and clamping raw tags into [0, 2] is bounded & idempotent.",
   LawEntry.mk "FerroLean.Src.FerroUIView.RootFilesPart01.element_key_discriminants_valid" "coreFramework" "src/FerroUI.View/element.rs" "L25-L32" "element.rs (`Key`): 2 enum discriminants are pairwise distinct and clamping raw tags into [0, 1] is bounded & idempotent.",
-  LawEntry.mk "FerroLean.Src.FerroUIView.RootFilesPart01.error_boundary_bounded_clamp_order_safe" "coreFramework" "src/FerroUI.View/error_boundary.rs" "L101-L116" "error_boundary.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi."
+  LawEntry.mk "FerroLean.Src.FerroUIView.RootFilesPart01.error_boundary_bounded_clamp_order_safe" "coreFramework" "src/FerroUI.View/error_boundary.rs" "L101-L116" "error_boundary.rs: bounded arithmetic / clamping preserves [lo, hi] containment, idempotence, and order monotonicity for all lo <= hi.",
+  LawEntry.mk "FerroLean.Src.FerroUIBase.StylingFilesPart03.styling_style_table_selector_step_discriminants_valid" "coreFramework" "src/FerroUI.Base/styling/style_table.rs" "L28-L58" "style_table.rs (`SelectorStep`): 13 enum discriminants are pairwise distinct and clamping raw tags into [0, 12] is bounded & idempotent."
 ]
 
 end FerroLean.Registry.CoreFrameworkPart05

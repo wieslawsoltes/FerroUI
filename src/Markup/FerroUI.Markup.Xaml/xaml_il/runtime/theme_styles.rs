@@ -6,8 +6,10 @@
 //! lookup of its key, with hundreds of statements that differ only in their operands: a style
 //! created, a selector chain built step by step, a setter added with a dynamic resource, a
 //! constant, a static resource or a template. Written as a declarative table, a control theme is
-//! data that one non-generic function interprets, making the calls the statements made, in the
-//! same order, with the same errors at the same positions:
+//! data that the theme keeps, and that becomes objects as elements need them
+//! (`ferroui_base::styling::StyleTable`). What depends on the place the theme is built at is made
+//! by one non-generic function when the theme is built, in the order the statements had, with the
+//! same errors at the same positions:
 //!
 //! | Generated code | Table | Interpreter |
 //! |---|---|---|
@@ -25,71 +27,31 @@
 
 use std::rc::Rc;
 
-use ferroui_base::data::core::ValueType;
+use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::{BindingBase, BindingPriority};
 use ferroui_base::metadata::{MarkupType, MarkupTyped, MarkupValue};
-use ferroui_base::styling::{ControlTheme, Selector, Selectors, Setter, SetterBase, Style, StyleBase};
+pub use ferroui_base::styling::{PropertyFn, SelectorStep};
+use ferroui_base::styling::{ControlTheme, Selector, Selectors, Setter, SetterBase, Style, StyleBase, StyleData, StyleRow, StyleTable};
 use ferroui_base::{
     BoxedValue, CornerRadius, FerroObject, FerroProperty, Ref, StaticType, StyledProperty, Thickness,
     TypeIdentity, TypeInfo, UnsetValueType,
 };
 
 use super::compiled::{
-    add_dynamic_resource_setter_with_parent, add_setter, add_setter_value, add_setter_value_with_parent, bind,
-    bind_template_binding, boxed, cast, cast_checked, class_handle, class_markup, clr_property_info, defer, exact, is_instance,
-    markup_handle, new_setter, new_setter_with_parent, no_setter, provide_value_invoked, setter_value_property, string_object,
-    to_object, to_value, unset_value, DeferredBuild,
+    bind, bind_template_binding, boxed, cast, cast_checked, class_handle, class_markup, clr_property_info, defer, dynamic_resource,
+    exact, is_instance, markup_handle, new_setter, new_setter_with_parent, no_setter, provide_value_invoked, setter_value,
+    setter_value_target, static_resource, string_object, to_object, to_value, unset_value, DeferredBuild,
 };
 use super::XamlIlContext;
-use crate::markup_extensions::StaticResourceExtension;
+use crate::markup_extensions::{DynamicResourceExtension, StaticResourceExtension};
 use crate::templates::ControlTemplate;
 use crate::XamlLoadError;
-
-/// The definition of a registered property, as generated code names it
-/// (`rt::property(Button::background_property())`, `rt::class_property("pressed")`): one
-/// function per property and generated file, shared by its tables.
-pub type PropertyFn = fn() -> &'static FerroProperty;
 
 /// A setter value with statements of its own: the statements generated code wrote for the
 /// value, in a function of the factory, called with the context of the build.
 pub type ThemeValueFn = fn(&Rc<XamlIlContext>) -> Result<MarkupValue, XamlLoadError>;
 
 // --- selectors ----------------------------------------------------------------------------
-
-/// One step of a selector chain: the call of `Selectors` that generated code wrote for it, with
-/// the selector so far as its previous selector.
-#[derive(Clone, Copy)]
-pub enum SelectorStep {
-    /// `Selectors::nesting(previous)` (`^`).
-    Nesting,
-    /// `Selectors::class(previous, name)` (`.name`, `:pseudo-class`).
-    Class(&'static str),
-    /// `Selectors::name(previous, name)` (`#name`).
-    Name(&'static str),
-    /// `Selectors::template(previous)` (`/template/`).
-    Template,
-    /// `Selectors::child(previous)` (`>`).
-    Child,
-    /// `Selectors::descendant(previous)` (a space).
-    Descendant,
-    /// `Selectors::of_type_identity(previous, identity)`: exactly the class.
-    OfType(&'static TypeIdentity),
-    /// `Selectors::is_type_identity(previous, identity)` (`:is(Type)`): the class or a derived
-    /// one.
-    Is(&'static TypeIdentity),
-    /// `Selectors::nth_child(previous, step, offset)`.
-    NthChild(i32, i32),
-    /// `Selectors::nth_last_child(previous, step, offset)`.
-    NthLastChild(i32, i32),
-    /// `Selectors::not(previous, argument)`, the argument built after the selector so far.
-    Not { argument: &'static [SelectorStep] },
-    /// `Selectors::or([..])` of the alternatives, built in order. It starts a chain: generated
-    /// code calls it without a previous selector.
-    Or { alternatives: &'static [&'static [SelectorStep]] },
-    /// `Selectors::property_equals_untyped(previous, property, value)`, the property before the
-    /// value.
-    PropertyEquals { property: PropertyFn, value: fn() -> BoxedValue },
-}
 
 /// The selector of the chain `steps`: each step applied to the selector the steps before it
 /// built, in order; `None` for an empty chain (generated code writes no empty chain).
@@ -240,27 +202,144 @@ pub enum ThemeValue {
 }
 
 /// Builds the control theme `table` with `context`, the context of the build of its deferred
-/// content: the calls the factory of generated code made, in the same order. The first failure
-/// is the error, with the theme left on the parent stack of that context, as there.
+/// content. The theme keeps the table and makes its setters and nested styles when somebody needs
+/// them (`ferroui_base::styling::StyleTable`); what depends on the place the theme is built at is
+/// made now, in the order of the document: the target type, the theme it is based on, templates,
+/// and values looked up as static resources or computed by statements of generated code. The first
+/// failure is the error, with the theme left on the parent stack of the context, as the statements
+/// of the factory left it.
 #[inline(never)]
-pub fn build_control_theme(context: &Rc<XamlIlContext>, table: &ControlThemeTable) -> Result<MarkupValue, XamlLoadError> {
+pub fn build_control_theme(context: &Rc<XamlIlContext>, table: &'static ControlThemeTable) -> Result<MarkupValue, XamlLoadError> {
     let theme = ControlTheme::new();
+    let styles = StyleTable::new(&theme, table, has_setters(table.members));
     if table.parent {
         context.push_parent(to_value(theme.clone()));
     }
-    for member in table.members {
-        match member {
-            StyleMember::TargetType(type_) => {
-                ControlTheme::__markup_set_TargetType(&theme, Some(*type_));
-            }
-            StyleMember::BasedOn { key, line, position } => based_on(context, &theme, *key, *line, *position)?,
-            member => add_member(context, theme.upcast_ref::<StyleBase>(), member)?,
-        }
-    }
+    load_members(context, &theme, &styles, 0, table.members)?;
     if table.parent {
         context.pop_parent();
     }
     Ok(to_value(theme.clone()))
+}
+
+fn has_setters(members: &[StyleMember]) -> bool {
+    members.iter().any(|member| matches!(member, StyleMember::Setter(_)))
+}
+
+/// Whether a setter of the members, or of a style nested in them, has to be made where the theme is built.
+fn needs_place(members: &[StyleMember]) -> bool {
+    members.iter().any(|member| match member {
+        StyleMember::Setter(setter) => setter.value.needs_place(),
+        StyleMember::Style { members, .. } => needs_place(members),
+        _ => false,
+    })
+}
+
+/// Adds the styles nested in the style `number` to the table of its theme, and makes of its members what depends on the
+/// place.
+fn load_members(
+    context: &Rc<XamlIlContext>,
+    theme: &Ref<ControlTheme>,
+    styles: &StyleTable,
+    number: u32,
+    members: &'static [StyleMember],
+) -> Result<(), XamlLoadError> {
+    for member in members {
+        match member {
+            StyleMember::TargetType(type_) => ControlTheme::__markup_set_TargetType(theme, Some(*type_)),
+            StyleMember::BasedOn { key, line, position } => based_on(context, theme, *key, *line, *position)?,
+            StyleMember::Setter(setter) if setter.value.needs_place() => styles.add_setter(number, theme_setter(context, setter)?),
+            StyleMember::Setter(_) => {}
+            StyleMember::Style { parent, selector, members, .. } => {
+                let steps = selector.unwrap_or_default();
+                let nested = styles.nest(StyleRow { data: member, steps, parent: number, has_setters: has_setters(members) });
+                let is_parent = *parent && needs_place(members);
+                if is_parent {
+                    context.push_parent(to_value(styles.style(theme, nested)));
+                }
+                load_members(context, theme, styles, nested, members)?;
+                if is_parent {
+                    context.pop_parent();
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn setters_of(members: &'static [StyleMember], add: &mut dyn FnMut(Option<Rc<Setter>>)) {
+    for member in members {
+        if let StyleMember::Setter(setter) = member {
+            add((!setter.value.needs_place()).then(|| setter.make()));
+        }
+    }
+}
+
+impl StyleData for ControlThemeTable {
+    fn setters(&'static self, add: &mut dyn FnMut(Option<Rc<Setter>>)) {
+        setters_of(self.members, add);
+    }
+
+    fn selector(&self, steps: &'static [SelectorStep]) -> Option<Selector> {
+        build_selector(steps)
+    }
+}
+
+/// A nested style.
+impl StyleData for StyleMember {
+    fn setters(&'static self, add: &mut dyn FnMut(Option<Rc<Setter>>)) {
+        if let StyleMember::Style { members, .. } = self {
+            setters_of(members, add);
+        }
+    }
+
+    fn selector(&self, steps: &'static [SelectorStep]) -> Option<Selector> {
+        build_selector(steps)
+    }
+}
+
+impl ThemeValue {
+    /// Whether the value depends on the place the theme is built at. A development build with hot reload keeps the
+    /// extension of a dynamic resource with its place.
+    fn needs_place(&self) -> bool {
+        match self {
+            ThemeValue::Static { .. } | ThemeValue::Template(_) | ThemeValue::Computed(_) => true,
+            ThemeValue::Dynamic(_) => cfg!(all(feature = "hot-reload", debug_assertions)),
+            _ => false,
+        }
+    }
+
+    /// The value, for one that needs no place.
+    fn constant(&self) -> MarkupValue {
+        match *self {
+            ThemeValue::Bool(value) => to_object(value),
+            ThemeValue::Int(value) => to_object(value),
+            ThemeValue::Double(value) => to_object(value),
+            ThemeValue::Text(value) => string_object(value),
+            ThemeValue::Thickness([left, top, right, bottom]) => to_object(Thickness::__markup_new_3(left, top, right, bottom)),
+            ThemeValue::CornerRadius([top_left, top_right, bottom_right, bottom_left]) => {
+                to_object(CornerRadius::__markup_new_3(top_left, top_right, bottom_right, bottom_left))
+            }
+            ThemeValue::Expression(value) => value(),
+            _ => None,
+        }
+    }
+}
+
+impl ThemeSetter {
+    /// The setter, for a value that needs no place.
+    fn make(&'static self) -> Rc<Setter> {
+        let property = (self.property)();
+        match &self.value {
+            ThemeValue::Dynamic(key) => Setter::with_resource(property, key, DynamicResourceExtension::binding_of),
+            ThemeValue::Absent => new_setter(property),
+            value => {
+                let setter = new_setter(property);
+                Setter::__markup_set_Value(&setter, setter_value(&setter, value.constant()));
+                setter
+            }
+        }
+    }
 }
 
 /// `BasedOn="{StaticResource key}"`: the extension created with the key, `ProvideValue` with
@@ -295,97 +374,29 @@ fn based_on(context: &Rc<XamlIlContext>, theme: &Ref<ControlTheme>, key: ThemeKe
     Ok(())
 }
 
-/// Adds the setter or the nested style `member` to `style`.
-fn add_member(context: &Rc<XamlIlContext>, style: &Ref<StyleBase>, member: &StyleMember) -> Result<(), XamlLoadError> {
-    match member {
-        StyleMember::Setter(setter) => add_theme_setter(context, style, setter),
-        StyleMember::Style { parent, selector, members, line, position } => {
-            let nested = Style::new();
-            if *parent {
-                context.push_parent(to_value(nested.clone()));
-            }
-            if let Some(steps) = selector {
-                Style::__markup_set_Selector(&nested, build_selector(steps));
-                nested.enable_selector_index();
-            }
-            for member in members.iter() {
-                add_member(context, nested.upcast_ref::<StyleBase>(), member)?;
-            }
-            if *parent {
-                context.pop_parent();
-            }
-            StyleBase::__markup_Add_1(style, cast(nested.clone(), *line, *position)?);
-            Ok(())
-        }
-        // The members of the control theme itself; the emitter writes them in no nested style.
-        StyleMember::TargetType(_) | StyleMember::BasedOn { .. } => Ok(()),
+/// The setter `setter`, made with `context`: on the parent stack while its value is made where its form says so.
+fn theme_setter(context: &Rc<XamlIlContext>, setter: &ThemeSetter) -> Result<Rc<Setter>, XamlLoadError> {
+    let property = (setter.property)();
+    let is_parent = setter.form == SetterForm::Parented || matches!(setter.value, ThemeValue::Dynamic(_));
+    let created = if is_parent { new_setter_with_parent(context, property) } else { new_setter(property) };
+    if !matches!(setter.value, ThemeValue::Absent) {
+        let value = theme_value(context, &setter.value)?;
+        Setter::__markup_set_Value(&created, setter_value(&created, value));
     }
-}
-
-/// Adds the setter `setter` to `style`, as the statements of generated code for its form made it.
-fn add_theme_setter(context: &Rc<XamlIlContext>, style: &Ref<StyleBase>, setter: &ThemeSetter) -> Result<(), XamlLoadError> {
-    match setter.value {
-        ThemeValue::Dynamic(key) => {
-            add_dynamic_resource_setter_with_parent(context, style, (setter.property)(), key);
-            return Ok(());
-        }
-        ThemeValue::Absent => {
-            let created = Setter::__markup_new_0();
-            Setter::__markup_set_Property(&created, Some((setter.property)()));
-            StyleBase::__markup_Add_0(style, created.clone() as Rc<dyn SetterBase>);
-            return Ok(());
-        }
-        _ => {}
+    if is_parent {
+        context.pop_parent();
     }
-    match setter.form {
-        SetterForm::Plain => {
-            let property = (setter.property)();
-            let value = theme_value(context, &setter.value)?;
-            add_setter(style, property, value);
-        }
-        SetterForm::Created => {
-            let created = new_setter((setter.property)());
-            let value = theme_value(context, &setter.value)?;
-            add_setter_value(style, &created, value);
-        }
-        SetterForm::Parented => {
-            let created = new_setter_with_parent(context, (setter.property)());
-            let value = theme_value(context, &setter.value)?;
-            add_setter_value_with_parent(context, style, &created, value);
-        }
-    }
-    Ok(())
+    Ok(created)
 }
 
 /// The value `value` of a setter, made with `context`.
 fn theme_value(context: &Rc<XamlIlContext>, value: &ThemeValue) -> Result<MarkupValue, XamlLoadError> {
     Ok(match *value {
-        ThemeValue::Static { key, line, position } => {
-            let extension = StaticResourceExtension::__markup_new_1(string_object(key));
-            let provided: MarkupValue = provide_value_invoked(
-                context,
-                setter_value_property(),
-                &extension,
-                StaticResourceExtension::__markup_ProvideValue_0,
-                line,
-                position,
-            )?;
-            provided
-        }
+        ThemeValue::Static { key, line, position } => static_resource(context, setter_value_target(), key, line, position)?,
         ThemeValue::Template(template) => theme_template(context, &template)?,
-        ThemeValue::Null => None,
-        ThemeValue::Bool(value) => to_object(value),
-        ThemeValue::Int(value) => to_object(value),
-        ThemeValue::Double(value) => to_object(value),
-        ThemeValue::Text(value) => string_object(value),
-        ThemeValue::Thickness([left, top, right, bottom]) => to_object(Thickness::__markup_new_3(left, top, right, bottom)),
-        ThemeValue::CornerRadius([top_left, top_right, bottom_right, bottom_left]) => {
-            to_object(CornerRadius::__markup_new_3(top_left, top_right, bottom_right, bottom_left))
-        }
-        ThemeValue::Expression(value) => value(),
+        ThemeValue::Dynamic(key) => to_object(dynamic_resource(context, key)),
         ThemeValue::Computed(value) => value(context)?,
-        // Made by `add_theme_setter` itself.
-        ThemeValue::Dynamic(_) | ThemeValue::Absent => None,
+        value => value.constant(),
     })
 }
 
@@ -447,6 +458,19 @@ pub struct ResourceChoice {
     pub position: i32,
 }
 
+/// Whether `value` is of the type the typed setter takes, as nearly every value is: neither the unset marker nor a binding.
+fn is_what_setter_takes(value: &MarkupValue, instance: ValueHandle) -> bool {
+    let Some(value) = value else { return false };
+    match (ValueTypes::as_object(&**value), instance) {
+        (Some(object), ValueHandle::Class(class)) => std::ptr::eq(object.get_type(), class),
+        (None, ValueHandle::Of(of)) => {
+            let taken = of();
+            value.value_type_id() == taken.id() && !taken.is_object()
+        }
+        _ => false,
+    }
+}
+
 /// The untyped part of [`assign_resource_value`]: the checks in the order of generated code,
 /// the unset marker and the binding handled here. `Ok(true)` when the typed setter takes the
 /// value.
@@ -457,6 +481,9 @@ fn untyped_resource_choice(
     value: &MarkupValue,
     choice: &ResourceChoice,
 ) -> Result<bool, XamlLoadError> {
+    if is_what_setter_takes(value, choice.instance) {
+        return Ok(true);
+    }
     if choice.unset && is_instance(value, markup_handle(<UnsetValueType as MarkupTyped>::MARKUP)) {
         unset_value(target, property);
         return Ok(false);
@@ -489,6 +516,7 @@ pub fn assign_resource_value<T: ferroui_base::StyledValue>(
     let typed: T = exact(value, choice.member, choice.index, choice.line, choice.position)?;
     match priority {
         None => target.set_value(property, typed),
+        Some(BindingPriority::Template) => target.set_template_value(property, typed),
         Some(priority) => {
             let _ = target.set_value_with_priority(property, typed, priority);
         }

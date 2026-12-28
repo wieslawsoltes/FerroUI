@@ -10,7 +10,7 @@ public static unsafe partial class FerroBound
     {
         FerroNative.EnsureLoaded();
         var table = FerroImports.Bound(fingerprint);
-        return table != null ? table : throw new InvalidOperationException("The library of FerroUI is not the one FerroUI.DotNet was generated for.");
+        return table != null ? table : throw new InvalidOperationException(FerroNative.OtherThan(fingerprint));
     }
 
     /// <summary>A text as FerroUI reads it: in the room given, or in one of its own when it is longer.</summary>
@@ -118,42 +118,40 @@ public unsafe partial struct FerroSlice : IDisposable
     public readonly void Dispose() { if (Token != 0) FerroAbi.Check(FerroAbi.ferro_slice_release(Token)); }
 }
 
-/// <summary>Owns a handle of FerroUI for an object or a value of .NET. It is an object of its own because a finalizer keeps
-/// everything its object refers to for one more collection, and because a struct has none.</summary>
-public sealed class FerroOwned(ulong handle)
+/// <summary>Owns a handle of FerroUI for an object or a value of .NET, which may be a struct. It has no finalizer: a place in FerroUI has the handle and knows
+/// this weakly, and the look after a collection gives back what an object that is gone has owned (<c>managed_owned.rs</c>).</summary>
+public sealed class FerroOwned
 {
-    /// <summary>A bit that is in no handle: no table has so many places. With it here a record names the handle that is not drawn yet.</summary>
-    private const ulong InRecord = 1UL << 31;
-    /// <summary>Another one: nobody has the handle any more but that record, and it is released when that is drawn.</summary>
-    private const ulong IsLast = 1UL << 30;
     private object?[]? _kept;
-    private ulong _handle = handle;
+    private ulong _handle, _place;
+
+    public FerroOwned(ulong handle) => _place = (_handle = handle) == 0 ? 0 : FerroElements.Own(this, handle);
 
     /// <summary>The handle, to call FerroUI with. What was recorded with it is drawn before that, as the call may change it.</summary>
     public ulong Handle => (int)_handle >= 0 ? _handle : AfterDrawing();
 
     private ulong AfterDrawing()
     {
-        if ((_handle & IsLast) != 0) return 0;
+        if ((_handle & FerroOwners.IsLast) != 0) return 0;
         // No other thread takes part in the drawing.
         if (FerroNative.IsUiThread) FerroSharedRing.FlushIfPending();
-        return _handle & ~InRecord;
+        return _handle & ~FerroOwners.InRecord;
     }
 
     /// <summary>The handle for a record. <paramref name="kept"/> has this until it is drawn.</summary>
     public ulong ForRecord(List<object?> kept)
     {
-        if ((_handle & IsLast) != 0) return 0;
+        if ((_handle & FerroOwners.IsLast) != 0) return 0;
         kept.Add(this);
-        ulong handle = _handle & ~InRecord;
-        if (handle != 0) _handle = handle | InRecord;
+        ulong handle = _handle & ~FerroOwners.InRecord;
+        if (handle != 0) _handle = handle | FerroOwners.InRecord;
         return handle;
     }
 
     internal void IsDrawn()
     {
-        bool isLast = (_handle & IsLast) != 0;
-        _handle &= ~(InRecord | IsLast);
+        bool isLast = (_handle & FerroOwners.IsLast) != 0;
+        _handle &= ~(FerroOwners.InRecord | FerroOwners.IsLast);
         if (isLast) Release();
     }
 
@@ -170,17 +168,15 @@ public sealed class FerroOwned(ulong handle)
     /// <summary>The value is another one now.</summary>
     public void Forget() => _kept = null;
 
-    /// <summary>Releases the handle, now or as soon as what was recorded with it is drawn; there is none after this.</summary>
+    /// <summary>Releases the handle, now or as soon as what was recorded with it is drawn; there is none after this. One of two threads does it, and no look before.</summary>
     public void Release()
     {
-        if ((int)_handle < 0) { _handle |= IsLast; return; }
-        GC.SuppressFinalize(this);
-        FerroHandleRegistry.ScheduleRelease(_handle);
+        if ((int)_handle < 0) { _handle |= FerroOwners.IsLast; return; }
         _handle = 0;
+        if (Interlocked.Exchange(ref _place, 0) is not 0 and var place) FerroOwners.Give(place, FerroNative.IsUiThread);
+        GC.KeepAlive(this);
     }
 
     /// <summary>Runs what FerroUI gave for later. Who has it can run it again.</summary>
     public void Run() { FerroCalls.Run(Handle); GC.KeepAlive(this); }
-
-    ~FerroOwned() => FerroHandleRegistry.ScheduleRelease(_handle & ~(InRecord | IsLast));
 }

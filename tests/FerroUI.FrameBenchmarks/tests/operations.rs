@@ -89,7 +89,7 @@ use ferroui_controls::testing::{CompositorTestServices, MockWindowImpl, MockWind
 use ferroui_controls::{
     Application, AssignedBinding, Border, Button, Canvas, CheckBox, ColumnDefinitions, ComboBox, Control, Flyout, Grid, GridSplitter,
     ItemsControl, ItemsSource, ListBox, Menu, MenuItem, Panel, ProgressBar, RowDefinitions, ScrollViewer, SelectionMode, Slider, StackPanel, TabControl,
-    TabItem, TableView, TableViewColumnHeader, TableViewTextColumn, TextBlock, TextBox, TreeView, TreeViewItem, Window, WindowResizeReason, WrapPanel,
+    TabItem, TableView, TableViewColumnHeader, TableViewTextColumn, TextBlock, TextBox, ToolTip, TreeView, TreeViewItem, Window, WindowResizeReason, WrapPanel,
 };
 use ferroui_frame_benchmarks::{page_in_the_program, Roboto};
 use ferroui_themes_fluent::FluentTheme;
@@ -623,8 +623,8 @@ enum Picture {
 /// What the pictures of an operation have to say, by its name.
 fn picture_of(name: &str) -> Picture {
     match name {
-        "nothing" | "an unused resource" | "a local value" | "jobs" | "a timer" | "a hidden progress bar"
-        | "paused animations of the compositor" => Picture::None,
+        "nothing" | "an unused resource" | "a local value" | "a number" | "a number that may be refused" | "a direct number" | "jobs" | "a timer"
+        | "a hidden progress bar" | "paused animations of the compositor" => Picture::None,
         "a content" | "a form" | "a content that comes back" => Picture::Alike,
         // Boxes that lie over one another, and styles of which a stronger one may be on.
         "a z-index" | "a pile" | "classes in combination" => Picture::Sometimes,
@@ -1710,6 +1710,26 @@ operations! {
         around.children().add(&canvas);
         Stage::new(&around, move |_, time| Canvas::set_left(&canvas, (time % 50) as f64))
     };
+    over_a_panel_between_pixels: "over a panel that rests between pixels", PAIR, Change, 2, 60, |_, size| {
+        // Something small, as a caret, changes over a panel that has moved and came to rest between two pixels of the window.
+        let (canvas, _boxes) = boxes(size);
+        let way = TranslateTransform::new();
+        canvas.set_render_transform(Some(way.clone().into()));
+        let caret = Border::new();
+        caret.set_width(2.0);
+        caret.set_height(16.0);
+        Canvas::set_left(&caret, 301.0);
+        Canvas::set_top(&caret, 3.0);
+        let around = Canvas::new();
+        around.children().add(&canvas);
+        around.children().add(&caret);
+        Stage::new(&around, move |_, time| {
+            if time <= 5 {
+                way.set_x(if time < 5 { time as f64 } else { 4.5 });
+            }
+            caret.set_background(Some(fresh(time)));
+        })
+    };
     a_pile: "a pile", PAIR, Whole, 1, 60, |_, size| {
         // Translucent boxes that all lie over one another, one of which is changed.
         let canvas = Canvas::new();
@@ -2012,6 +2032,28 @@ operations! {
         let shown = boxes.clone();
         Stage::new(&canvas, move |_, time| boxes.iter().for_each(|item| item.set_tag(Some(Rc::new(time as i32) as BoxedValue))))
             .seen(move |_, _| format!("{:?}", shown[0].tag().and_then(|tag| tag.downcast_ref::<i32>().copied())))
+    };
+    a_number: "a number", PAIR, Whole, 1, 60, |_, size| {
+        // Every box gets another number that nothing shows: the write of a local value, and nothing beside it.
+        let (canvas, boxes) = boxes(size);
+        let shown = boxes.clone();
+        Stage::new(&canvas, move |_, time| boxes.iter().for_each(|item| ToolTip::set_show_delay(item, 400 + (time % 2) as i32)))
+            .seen(move |_, _| ToolTip::get_show_delay(&shown[0]).to_string())
+    };
+    a_direct_number: "a direct number", PAIR, Whole, 1, 60, |_, size| {
+        // As before, of a property whose value the object has itself, and which nobody listens to.
+        let (canvas, _boxes) = boxes(size);
+        let animations: Vec<_> = (0..size).map(|_| Animation::new()).collect();
+        let shown = animations[0].clone();
+        Stage::new(&canvas, move |_, time| animations.iter().for_each(|item| item.set_speed_ratio(1.0 + (time % 2) as f64)))
+            .seen(move |_, _| shown.speed_ratio().to_string())
+    };
+    a_number_that_may_be_refused: "a number that may be refused", PAIR, Whole, 1, 60, |_, size| {
+        // As before, of a property with a validation. The boxes are in no grid.
+        let (canvas, boxes) = boxes(size);
+        let shown = boxes.clone();
+        Stage::new(&canvas, move |_, time| boxes.iter().for_each(|item| Grid::set_row(item, (time % 2) as i32)))
+            .seen(move |_, _| Grid::get_row(&shown[0]).to_string())
     };
 
     // Layout.

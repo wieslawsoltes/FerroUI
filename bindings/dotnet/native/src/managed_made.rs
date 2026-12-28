@@ -16,7 +16,7 @@ pub(crate) fn tell(object: &FerroObject, what: i32) {
     }
 }
 
-/// Tells .NET how many pages a pager has, which are numbered from 1, and when they change (`made`, with their number).
+/// Tells .NET how many pages a pager has when they change ([`tell_pages`]).
 pub(crate) fn connect(object: &Ref<FerroObject>, settings: &PipsPagerTemplateSettings) {
     let weak = object.downgrade();
     settings.pips().add_collection_changed(Rc::new(move |_| {
@@ -24,10 +24,10 @@ pub(crate) fn connect(object: &Ref<FerroObject>, settings: &PipsPagerTemplateSet
             tell_pages(&object);
         }
     }));
-    tell_pages(object);
 }
 
-fn tell_pages(object: &FerroObject) {
+/// Tells .NET how many pages a pager has, which are numbered from 1 (`made`, with their number).
+pub(crate) fn tell_pages(object: &FerroObject) {
     if let Some(settings) = object.downcast_ref::<PipsPagerTemplateSettings>() {
         tell(object, settings.pips().count() as i32);
     }
