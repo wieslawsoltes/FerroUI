@@ -3,7 +3,7 @@
 //! `org.freedesktop.portal.Print.PreparePrint` takes (the keys of `GtkPrintSettings` and
 //! `GtkPageSetup`), and back from what its response returns.
 
-#![cfg_attr(not(unix), allow(dead_code))]
+#![cfg_attr(not(all(unix, not(target_os = "macos"), not(target_os = "ios"))), allow(dead_code))]
 
 use ferroui_printing::{
     Collation, Duplexing, OutputColor, PageMediaSize, PageOrientation, PageRange, PageResolution, PrintTicket,

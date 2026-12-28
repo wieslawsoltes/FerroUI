@@ -7,7 +7,7 @@
 
 use ferroui_geometry::Rect;
 use ferroui_windowing_contracts::input::text_input::{
-    ITextInputMethodImpl, TextInputContentType, TextInputMethodClient, TextInputOptions,
+    ITextInputMethodClient, ITextInputMethodImpl, TextInputContentType, TextInputOptionsData,
 };
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -86,8 +86,8 @@ pub enum XboxOskState {
 /// `ITextInputMethodImpl` bridging FerroUI `TextBox`/`PasswordBox` focus to Xbox GDK's
 /// `XGameUiShowTextEntryAsync` virtual keyboard.
 pub struct XboxTextInputMethod {
-    client: RefCell<Option<Rc<dyn TextInputMethodClient>>>,
-    options: RefCell<TextInputOptions>,
+    client: RefCell<Option<Rc<dyn ITextInputMethodClient>>>,
+    options: RefCell<TextInputOptionsData>,
     cursor_rect: RefCell<Rect>,
     state: RefCell<XboxOskState>,
     default_max_length: u32,
@@ -105,7 +105,7 @@ impl XboxTextInputMethod {
     pub fn new(default_max_length: u32) -> Self {
         Self {
             client: RefCell::new(None),
-            options: RefCell::new(TextInputOptions::default()),
+            options: RefCell::new(TextInputOptionsData::default()),
             cursor_rect: RefCell::new(Rect::default()),
             state: RefCell::new(XboxOskState::Idle),
             default_max_length: default_max_length.max(1),
@@ -170,7 +170,7 @@ impl XboxTextInputMethod {
 }
 
 impl ITextInputMethodImpl for XboxTextInputMethod {
-    fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+    fn set_client(&self, client: Option<Rc<dyn ITextInputMethodClient>>) {
         let had_client = client.is_some();
         *self.client.borrow_mut() = client;
         if !had_client {
@@ -182,7 +182,7 @@ impl ITextInputMethodImpl for XboxTextInputMethod {
         *self.cursor_rect.borrow_mut() = rect;
     }
 
-    fn set_options(&self, options: &TextInputOptions) {
+    fn set_options(&self, options: &TextInputOptionsData) {
         *self.options.borrow_mut() = options.clone();
     }
 
@@ -220,7 +220,7 @@ mod tests {
 
         let osk = XboxTextInputMethod::new(64);
         assert!(!osk.show_virtual_keyboard()); // no client attached yet
-        let mut opts = TextInputOptions::default();
+        let mut opts = TextInputOptionsData::default();
         opts.content_type = TextInputContentType::Email;
         osk.set_options(&opts);
         assert_eq!(osk.active_scope(), XGameUiTextEntryInputScope::EmailSmtpAddress);
