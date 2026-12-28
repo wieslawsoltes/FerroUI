@@ -1033,10 +1033,10 @@ extern fn osprey_ffi_null() -> Ptr
 // Specifies which bounds of a visual its backdrop effect is limited to
 // (`Visual::backdrop_effect`).
 type BackdropEffectBoundsSource = BackdropEffectBoundsSourceLayout | BackdropEffectBoundsSourceSubtree
-// backdropEffectBoundsSourceName(value: BackdropEffectBoundsSource) -> string: the name of a member, which the ABI sets by name.
-fn backdropEffectBoundsSourceName(value) = match value {
-    BackdropEffectBoundsSourceLayout => "Layout"
-    BackdropEffectBoundsSourceSubtree => "Subtree"
+// backdropEffectBoundsSourceValue(value: BackdropEffectBoundsSource) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn backdropEffectBoundsSourceValue(value) = match value {
+    BackdropEffectBoundsSourceLayout => 0
+    BackdropEffectBoundsSourceSubtree => 1
 }
 
 // Selects whether a backdrop effect keeps a snapshot of what is behind the visual, or reads it
@@ -1044,167 +1044,167 @@ fn backdropEffectBoundsSourceName(value) = match value {
 // effect from the tree behind the visual, on the GPU of each backend, with no read-back of the
 // target: the mode is a hint that the compositor may follow (`docs/porting/DEVIATIONS.md`).
 type BackdropEffectCache = BackdropEffectCacheDefault | BackdropEffectCacheRetained | BackdropEffectCacheVolatile
-// backdropEffectCacheName(value: BackdropEffectCache) -> string: the name of a member, which the ABI sets by name.
-fn backdropEffectCacheName(value) = match value {
-    BackdropEffectCacheDefault => "Default"
-    BackdropEffectCacheRetained => "Retained"
-    BackdropEffectCacheVolatile => "Volatile"
+// backdropEffectCacheValue(value: BackdropEffectCache) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn backdropEffectCacheValue(value) = match value {
+    BackdropEffectCacheDefault => 0
+    BackdropEffectCacheRetained => 1
+    BackdropEffectCacheVolatile => 2
 }
 
 // Defines how a background is drawn relative to its border.
 type BackgroundSizing = BackgroundSizingInnerBorderEdge | BackgroundSizingOuterBorderEdge | BackgroundSizingCenterBorder
-// backgroundSizingName(value: BackgroundSizing) -> string: the name of a member, which the ABI sets by name.
-fn backgroundSizingName(value) = match value {
-    BackgroundSizingInnerBorderEdge => "InnerBorderEdge"
-    BackgroundSizingOuterBorderEdge => "OuterBorderEdge"
-    BackgroundSizingCenterBorder => "CenterBorder"
+// backgroundSizingValue(value: BackgroundSizing) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn backgroundSizingValue(value) = match value {
+    BackgroundSizingInnerBorderEdge => 0
+    BackgroundSizingOuterBorderEdge => 1
+    BackgroundSizingCenterBorder => 2
 }
 
 // Describes the flow direction of content.
 type FlowDirection = FlowDirectionLeftToRight | FlowDirectionRightToLeft
-// flowDirectionName(value: FlowDirection) -> string: the name of a member, which the ABI sets by name.
-fn flowDirectionName(value) = match value {
-    FlowDirectionLeftToRight => "LeftToRight"
-    FlowDirectionRightToLeft => "RightToLeft"
+// flowDirectionValue(value: FlowDirection) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn flowDirectionValue(value) = match value {
+    FlowDirectionLeftToRight => 0
+    FlowDirectionRightToLeft => 1
 }
 
 // Specifies the available font stretches (the OS/2 `usWidthClass` scale).
 type FontStretch = FontStretchNormal | FontStretchUltraCondensed | FontStretchExtraCondensed | FontStretchCondensed | FontStretchSemiCondensed | FontStretchSemiExpanded | FontStretchExpanded | FontStretchExtraExpanded | FontStretchUltraExpanded
-// fontStretchName(value: FontStretch) -> string: the name of a member, which the ABI sets by name.
-fn fontStretchName(value) = match value {
-    FontStretchNormal => "Normal"
-    FontStretchUltraCondensed => "UltraCondensed"
-    FontStretchExtraCondensed => "ExtraCondensed"
-    FontStretchCondensed => "Condensed"
-    FontStretchSemiCondensed => "SemiCondensed"
-    FontStretchSemiExpanded => "SemiExpanded"
-    FontStretchExpanded => "Expanded"
-    FontStretchExtraExpanded => "ExtraExpanded"
-    FontStretchUltraExpanded => "UltraExpanded"
+// fontStretchValue(value: FontStretch) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn fontStretchValue(value) = match value {
+    FontStretchNormal => 5
+    FontStretchUltraCondensed => 1
+    FontStretchExtraCondensed => 2
+    FontStretchCondensed => 3
+    FontStretchSemiCondensed => 4
+    FontStretchSemiExpanded => 6
+    FontStretchExpanded => 7
+    FontStretchExtraExpanded => 8
+    FontStretchUltraExpanded => 9
 }
 
 // Defines the available font styles.
 type FontStyle = FontStyleNormal | FontStyleItalic | FontStyleOblique
-// fontStyleName(value: FontStyle) -> string: the name of a member, which the ABI sets by name.
-fn fontStyleName(value) = match value {
-    FontStyleNormal => "Normal"
-    FontStyleItalic => "Italic"
-    FontStyleOblique => "Oblique"
+// fontStyleValue(value: FontStyle) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn fontStyleValue(value) = match value {
+    FontStyleNormal => 0
+    FontStyleItalic => 1
+    FontStyleOblique => 2
 }
 
 // Defines how a control aligns itself horizontally in its parent control.
 type HorizontalAlignment = HorizontalAlignmentStretch | HorizontalAlignmentLeft | HorizontalAlignmentCenter | HorizontalAlignmentRight
-// horizontalAlignmentName(value: HorizontalAlignment) -> string: the name of a member, which the ABI sets by name.
-fn horizontalAlignmentName(value) = match value {
-    HorizontalAlignmentStretch => "Stretch"
-    HorizontalAlignmentLeft => "Left"
-    HorizontalAlignmentCenter => "Center"
-    HorizontalAlignmentRight => "Right"
+// horizontalAlignmentValue(value: HorizontalAlignment) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn horizontalAlignmentValue(value) = match value {
+    HorizontalAlignmentStretch => 0
+    HorizontalAlignmentLeft => 1
+    HorizontalAlignmentCenter => 2
+    HorizontalAlignmentRight => 3
 }
 
 // Defines vertical or horizontal orientation.
 type Orientation = OrientationHorizontal | OrientationVertical
-// orientationName(value: Orientation) -> string: the name of a member, which the ABI sets by name.
-fn orientationName(value) = match value {
-    OrientationHorizontal => "Horizontal"
-    OrientationVertical => "Vertical"
+// orientationValue(value: Orientation) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn orientationValue(value) = match value {
+    OrientationHorizontal => 0
+    OrientationVertical => 1
 }
 
 // Defines constants that specify the orientation of a RefreshVisualizer.
 type RefreshVisualizerOrientation = RefreshVisualizerOrientationAuto | RefreshVisualizerOrientationNormal | RefreshVisualizerOrientationRotate90DegreesCounterclockwise | RefreshVisualizerOrientationRotate270DegreesCounterclockwise
-// refreshVisualizerOrientationName(value: RefreshVisualizerOrientation) -> string: the name of a member, which the ABI sets by name.
-fn refreshVisualizerOrientationName(value) = match value {
-    RefreshVisualizerOrientationAuto => "Auto"
-    RefreshVisualizerOrientationNormal => "Normal"
-    RefreshVisualizerOrientationRotate90DegreesCounterclockwise => "Rotate90DegreesCounterclockwise"
-    RefreshVisualizerOrientationRotate270DegreesCounterclockwise => "Rotate270DegreesCounterclockwise"
+// refreshVisualizerOrientationValue(value: RefreshVisualizerOrientation) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn refreshVisualizerOrientationValue(value) = match value {
+    RefreshVisualizerOrientationAuto => 0
+    RefreshVisualizerOrientationNormal => 1
+    RefreshVisualizerOrientationRotate90DegreesCounterclockwise => 2
+    RefreshVisualizerOrientationRotate270DegreesCounterclockwise => 3
 }
 
 // Defines how text is aligned.
 type TextAlignment = TextAlignmentLeft | TextAlignmentCenter | TextAlignmentRight | TextAlignmentStart | TextAlignmentEnd | TextAlignmentDetectFromContent | TextAlignmentJustify
-// textAlignmentName(value: TextAlignment) -> string: the name of a member, which the ABI sets by name.
-fn textAlignmentName(value) = match value {
-    TextAlignmentLeft => "Left"
-    TextAlignmentCenter => "Center"
-    TextAlignmentRight => "Right"
-    TextAlignmentStart => "Start"
-    TextAlignmentEnd => "End"
-    TextAlignmentDetectFromContent => "DetectFromContent"
-    TextAlignmentJustify => "Justify"
+// textAlignmentValue(value: TextAlignment) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn textAlignmentValue(value) = match value {
+    TextAlignmentLeft => 0
+    TextAlignmentCenter => 1
+    TextAlignmentRight => 2
+    TextAlignmentStart => 3
+    TextAlignmentEnd => 4
+    TextAlignmentDetectFromContent => 5
+    TextAlignmentJustify => 6
 }
 
 // Where a text block puts the height layout rounding adds to it: below its text (the
 // reference's placement, the default) or above it (WinUI's).
 type TextLayoutRoundingPlacement = TextLayoutRoundingPlacementBelow | TextLayoutRoundingPlacementAbove
-// textLayoutRoundingPlacementName(value: TextLayoutRoundingPlacement) -> string: the name of a member, which the ABI sets by name.
-fn textLayoutRoundingPlacementName(value) = match value {
-    TextLayoutRoundingPlacementBelow => "Below"
-    TextLayoutRoundingPlacementAbove => "Above"
+// textLayoutRoundingPlacementValue(value: TextLayoutRoundingPlacement) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn textLayoutRoundingPlacementValue(value) = match value {
+    TextLayoutRoundingPlacementBelow => 0
+    TextLayoutRoundingPlacementAbove => 1
 }
 
 // How the box of each line of text is bounded: by the ascent and the descent of its font (the
 // default), or trimmed to the cap height above the baseline, to the baseline below it, or
 // both.
 type TextLineBounds = TextLineBoundsFull | TextLineBoundsTrimToCapHeight | TextLineBoundsTrimToBaseline | TextLineBoundsTight
-// textLineBoundsName(value: TextLineBounds) -> string: the name of a member, which the ABI sets by name.
-fn textLineBoundsName(value) = match value {
-    TextLineBoundsFull => "Full"
-    TextLineBoundsTrimToCapHeight => "TrimToCapHeight"
-    TextLineBoundsTrimToBaseline => "TrimToBaseline"
-    TextLineBoundsTight => "Tight"
+// textLineBoundsValue(value: TextLineBounds) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn textLineBoundsValue(value) = match value {
+    TextLineBoundsFull => 0
+    TextLineBoundsTrimToCapHeight => 1
+    TextLineBoundsTrimToBaseline => 2
+    TextLineBoundsTight => 3
 }
 
 // Controls the wrapping mode of text.
 type TextWrapping = TextWrappingNoWrap | TextWrappingWrap | TextWrappingWrapWithOverflow
-// textWrappingName(value: TextWrapping) -> string: the name of a member, which the ABI sets by name.
-fn textWrappingName(value) = match value {
-    TextWrappingNoWrap => "NoWrap"
-    TextWrappingWrap => "Wrap"
-    TextWrappingWrapWithOverflow => "WrapWithOverflow"
+// textWrappingValue(value: TextWrapping) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn textWrappingValue(value) = match value {
+    TextWrappingNoWrap => 0
+    TextWrappingWrap => 1
+    TextWrappingWrapWithOverflow => 2
 }
 
 // Defines how a control aligns itself vertically in its parent control.
 type VerticalAlignment = VerticalAlignmentStretch | VerticalAlignmentTop | VerticalAlignmentCenter | VerticalAlignmentBottom
-// verticalAlignmentName(value: VerticalAlignment) -> string: the name of a member, which the ABI sets by name.
-fn verticalAlignmentName(value) = match value {
-    VerticalAlignmentStretch => "Stretch"
-    VerticalAlignmentTop => "Top"
-    VerticalAlignmentCenter => "Center"
-    VerticalAlignmentBottom => "Bottom"
+// verticalAlignmentValue(value: VerticalAlignment) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn verticalAlignmentValue(value) = match value {
+    VerticalAlignmentStretch => 0
+    VerticalAlignmentTop => 1
+    VerticalAlignmentCenter => 2
+    VerticalAlignmentBottom => 3
 }
 
 // Describes how the [`Window::closing`] event behaves in the presence of child windows.
 type WindowClosingBehavior = WindowClosingBehaviorOwnerAndChildWindows | WindowClosingBehaviorOwnerWindowOnly
-// windowClosingBehaviorName(value: WindowClosingBehavior) -> string: the name of a member, which the ABI sets by name.
-fn windowClosingBehaviorName(value) = match value {
-    WindowClosingBehaviorOwnerAndChildWindows => "OwnerAndChildWindows"
-    WindowClosingBehaviorOwnerWindowOnly => "OwnerWindowOnly"
+// windowClosingBehaviorValue(value: WindowClosingBehavior) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn windowClosingBehaviorValue(value) = match value {
+    WindowClosingBehaviorOwnerAndChildWindows => 0
+    WindowClosingBehaviorOwnerWindowOnly => 1
 }
 
 // Determines window decorations (title bar, border, etc) for a window.
 type WindowDecorations = WindowDecorationsNone | WindowDecorationsBorderOnly | WindowDecorationsFull
-// windowDecorationsName(value: WindowDecorations) -> string: the name of a member, which the ABI sets by name.
-fn windowDecorationsName(value) = match value {
-    WindowDecorationsNone => "None"
-    WindowDecorationsBorderOnly => "BorderOnly"
-    WindowDecorationsFull => "Full"
+// windowDecorationsValue(value: WindowDecorations) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn windowDecorationsValue(value) = match value {
+    WindowDecorationsNone => 0
+    WindowDecorationsBorderOnly => 1
+    WindowDecorationsFull => 2
 }
 
 // Determines the startup location of the window.
 type WindowStartupLocation = WindowStartupLocationManual | WindowStartupLocationCenterScreen | WindowStartupLocationCenterOwner
-// windowStartupLocationName(value: WindowStartupLocation) -> string: the name of a member, which the ABI sets by name.
-fn windowStartupLocationName(value) = match value {
-    WindowStartupLocationManual => "Manual"
-    WindowStartupLocationCenterScreen => "CenterScreen"
-    WindowStartupLocationCenterOwner => "CenterOwner"
+// windowStartupLocationValue(value: WindowStartupLocation) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn windowStartupLocationValue(value) = match value {
+    WindowStartupLocationManual => 0
+    WindowStartupLocationCenterScreen => 1
+    WindowStartupLocationCenterOwner => 2
 }
 
 // Defines the minimized/maximized state of a window.
 type WindowState = WindowStateNormal | WindowStateMinimized | WindowStateMaximized | WindowStateFullScreen
-// windowStateName(value: WindowState) -> string: the name of a member, which the ABI sets by name.
-fn windowStateName(value) = match value {
-    WindowStateNormal => "Normal"
-    WindowStateMinimized => "Minimized"
-    WindowStateMaximized => "Maximized"
-    WindowStateFullScreen => "FullScreen"
+// windowStateValue(value: WindowState) -> int: the integer value of a member, passed directly to `ferro_set_i64` / `ferro_frame_i64`.
+fn windowStateValue(value) = match value {
+    WindowStateNormal => 0
+    WindowStateMinimized => 1
+    WindowStateMaximized => 2
+    WindowStateFullScreen => 3
 }

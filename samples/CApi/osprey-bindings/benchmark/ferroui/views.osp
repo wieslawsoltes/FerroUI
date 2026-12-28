@@ -8,7 +8,7 @@
 
 namespace ferroviews;
 
-import ferroui::{backdropEffectBoundsSourceName, backdropEffectCacheName, backgroundSizingName, clickModeName, ferro_raise, flowDirectionName, fontStretchName, fontStyleName, horizontalAlignmentName, orientationName, refreshVisualizerOrientationName, textAlignmentName, textLayoutRoundingPlacementName, textLineBoundsName, textWrappingName, verticalAlignmentName}
+import ferroui::{backdropEffectBoundsSourceValue, backdropEffectCacheValue, backgroundSizingValue, clickModeValue, ferro_raise, ferro_release, flowDirectionValue, fontStretchValue, fontStyleValue, horizontalAlignmentValue, orientationValue, refreshVisualizerOrientationValue, textAlignmentValue, textLayoutRoundingPlacementValue, textLineBoundsValue, textWrappingValue, verticalAlignmentValue}
 
 // ---- elements ------------------------------------------------------------------------------
 
@@ -45,7 +45,7 @@ fn areVerticalSnapPointsRegular(value) = AttrBool { attrBoolProperty: 38, attrBo
 fn background(value) = AttrText { attrTextProperty: 73, attrTextValue: value }
 // backgroundSizing(value: BackgroundSizing) -> Attr<M>: sets BackgroundSizing (Border,
 // ContentPresenter, TemplatedControl).
-fn backgroundSizing(value) = AttrText { attrTextProperty: 74, attrTextValue: backgroundSizingName(value: value) }
+fn backgroundSizing(value) = AttrInteger { attrIntegerProperty: 74, attrIntegerValue: backgroundSizingValue(value: value) }
 // borderBrush(value: string) -> Attr<M>: sets BorderBrush (Border, ContentPresenter,
 // TemplatedControl).
 fn borderBrush(value) = AttrText { attrTextProperty: 90, attrTextValue: value }
@@ -55,7 +55,7 @@ fn borderThickness(value) = AttrText { attrTextProperty: 91, attrTextValue: valu
 // boxShadow(value: string) -> Attr<M>: sets BoxShadow (Border, ContentPresenter).
 fn boxShadow(value) = AttrText { attrTextProperty: 97, attrTextValue: value }
 // clickMode(value: ClickMode) -> Attr<M>: sets ClickMode (Button).
-fn clickMode(value) = AttrText { attrTextProperty: 153, attrTextValue: clickModeName(value: value) }
+fn clickMode(value) = AttrInteger { attrIntegerProperty: 153, attrIntegerValue: clickModeValue(value: value) }
 // clipToBounds(value: bool) -> Attr<M>: sets ClipToBounds (Visual).
 fn clipToBounds(value) = AttrBool { attrBoolProperty: 157, attrBoolValue: value }
 // commandParameter(value: string) -> Attr<M>: sets CommandParameter (Button, KeyBinding,
@@ -85,10 +85,10 @@ fn fontFeatures(value) = AttrText { attrTextProperty: 323, attrTextValue: value 
 fn fontSize(value) = AttrNumber { attrNumberProperty: 324, attrNumberValue: value }
 // fontStretch(value: FontStretch) -> Attr<M>: sets FontStretch (ContentPresenter,
 // RichTextBlock, TemplatedControl, TextBlock).
-fn fontStretch(value) = AttrText { attrTextProperty: 325, attrTextValue: fontStretchName(value: value) }
+fn fontStretch(value) = AttrInteger { attrIntegerProperty: 325, attrIntegerValue: fontStretchValue(value: value) }
 // fontStyle(value: FontStyle) -> Attr<M>: sets FontStyle (ContentPresenter, FontIconSource,
 // RichTextBlock, TemplatedControl, TextBlock).
-fn fontStyle(value) = AttrText { attrTextProperty: 326, attrTextValue: fontStyleName(value: value) }
+fn fontStyle(value) = AttrInteger { attrIntegerProperty: 326, attrIntegerValue: fontStyleValue(value: value) }
 // fontWeight(value: string) -> Attr<M>: sets FontWeight (ContentPresenter, FontIconSource,
 // RichTextBlock, TemplatedControl, TextBlock).
 fn fontWeight(value) = AttrText { attrTextProperty: 327, attrTextValue: value }
@@ -101,11 +101,11 @@ fn height(value) = AttrNumber { attrNumberProperty: 374, attrNumberValue: value 
 fn heightText(value) = AttrText { attrTextProperty: 374, attrTextValue: value }
 // horizontalAlignment(value: HorizontalAlignment) -> Attr<M>: sets HorizontalAlignment
 // (Layoutable).
-fn horizontalAlignment(value) = AttrText { attrTextProperty: 378, attrTextValue: horizontalAlignmentName(value: value) }
+fn horizontalAlignment(value) = AttrInteger { attrIntegerProperty: 378, attrIntegerValue: horizontalAlignmentValue(value: value) }
 // horizontalContentAlignment(value: HorizontalAlignment) -> Attr<M>: sets
 // HorizontalContentAlignment (CalendarDatePicker, ComboBox, ContentControl, ContentPage,
 // ContentPresenter, DrawerPage, NumericUpDown, TabControl, TableViewColumn, TextBox).
-fn horizontalContentAlignment(value) = AttrText { attrTextProperty: 381, attrTextValue: horizontalAlignmentName(value: value) }
+fn horizontalContentAlignment(value) = AttrInteger { attrIntegerProperty: 381, attrIntegerValue: horizontalAlignmentValue(value: value) }
 // hotKey(value: string) -> Attr<M>: sets HotKey (Button, MenuItem, SplitButton).
 fn hotKey(value) = AttrText { attrTextProperty: 389, attrTextValue: value }
 // inlines(value: string) -> Attr<M>: sets Inlines (Span, TextBlock).
@@ -149,11 +149,11 @@ fn opacityMask(value) = AttrText { attrTextProperty: 669, attrTextValue: value }
 // orientation(value: Orientation) -> Attr<M>: sets Orientation (PipsPager, ProgressBar,
 // RefreshVisualizer, ScrollBar, Slider, StackPanel, TickBar, Track, VariableSizedWrapGrid,
 // VirtualizingStackPanel, WrapPanel).
-fn orientation(value) = AttrText { attrTextProperty: 671, attrTextValue: orientationName(value: value) }
+fn orientation(value) = AttrInteger { attrIntegerProperty: 671, attrIntegerValue: orientationValue(value: value) }
 // orientationRefreshVisualizerOrientation(value: RefreshVisualizerOrientation) -> Attr<M>:
 // sets Orientation (PipsPager, ProgressBar, RefreshVisualizer, ScrollBar, Slider, StackPanel,
 // TickBar, Track, VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel).
-fn orientationRefreshVisualizerOrientation(value) = AttrText { attrTextProperty: 671, attrTextValue: refreshVisualizerOrientationName(value: value) }
+fn orientationRefreshVisualizerOrientation(value) = AttrInteger { attrIntegerProperty: 671, attrIntegerValue: refreshVisualizerOrientationValue(value: value) }
 // padding(value: string) -> Attr<M>: sets Padding (ContentPresenter, Decorator, Grid,
 // RichTextBlock, TemplatedControl, TextBlock).
 fn padding(value) = AttrText { attrTextProperty: 678, attrTextValue: value }
@@ -181,7 +181,7 @@ fn text(value) = AttrText { attrTextProperty: 944, attrTextValue: value }
 fn textBlockBaselineOffset(value) = AttrNumber { attrNumberProperty: 946, attrNumberValue: value }
 // textBlockLayoutRoundingPlacement(value: TextLayoutRoundingPlacement) -> Attr<M>: sets
 // TextBlock.LayoutRoundingPlacement (TextBlock).
-fn textBlockLayoutRoundingPlacement(value) = AttrText { attrTextProperty: 947, attrTextValue: textLayoutRoundingPlacementName(value: value) }
+fn textBlockLayoutRoundingPlacement(value) = AttrInteger { attrIntegerProperty: 947, attrIntegerValue: textLayoutRoundingPlacementValue(value: value) }
 // textBlockLineHeight(value: float) -> Attr<M>: sets TextBlock.LineHeight (TextBlock).
 fn textBlockLineHeight(value) = AttrNumber { attrNumberProperty: 948, attrNumberValue: value }
 // textBlockLineSpacing(value: float) -> Attr<M>: sets TextBlock.LineSpacing (TextBlock).
@@ -190,13 +190,13 @@ fn textBlockLineSpacing(value) = AttrNumber { attrNumberProperty: 949, attrNumbe
 fn textBlockMaxLines(value) = AttrInteger { attrIntegerProperty: 950, attrIntegerValue: value }
 // textBlockTextAlignment(value: TextAlignment) -> Attr<M>: sets TextBlock.TextAlignment
 // (TextBlock).
-fn textBlockTextAlignment(value) = AttrText { attrTextProperty: 951, attrTextValue: textAlignmentName(value: value) }
+fn textBlockTextAlignment(value) = AttrInteger { attrIntegerProperty: 951, attrIntegerValue: textAlignmentValue(value: value) }
 // textBlockTextLineBounds(value: TextLineBounds) -> Attr<M>: sets TextBlock.TextLineBounds
 // (TextBlock).
-fn textBlockTextLineBounds(value) = AttrText { attrTextProperty: 952, attrTextValue: textLineBoundsName(value: value) }
+fn textBlockTextLineBounds(value) = AttrInteger { attrIntegerProperty: 952, attrIntegerValue: textLineBoundsValue(value: value) }
 // textBlockTextWrapping(value: TextWrapping) -> Attr<M>: sets TextBlock.TextWrapping
 // (TextBlock).
-fn textBlockTextWrapping(value) = AttrText { attrTextProperty: 954, attrTextValue: textWrappingName(value: value) }
+fn textBlockTextWrapping(value) = AttrInteger { attrIntegerProperty: 954, attrIntegerValue: textWrappingValue(value: value) }
 // textDecorations(value: string) -> Attr<M>: sets TextDecorations (RichEditBox, RichTextBlock,
 // TextBlock).
 fn textDecorations(value) = AttrText { attrTextProperty: 959, attrTextValue: value }
@@ -207,13 +207,13 @@ fn useLayoutRounding(value) = AttrBool { attrBoolProperty: 1093, attrBoolValue: 
 // useWinUiMeasureRounding(value: bool) -> Attr<M>: sets UseWinUiMeasureRounding (Layoutable).
 fn useWinUiMeasureRounding(value) = AttrBool { attrBoolProperty: 1097, attrBoolValue: value }
 // verticalAlignment(value: VerticalAlignment) -> Attr<M>: sets VerticalAlignment (Layoutable).
-fn verticalAlignment(value) = AttrText { attrTextProperty: 1104, attrTextValue: verticalAlignmentName(value: value) }
+fn verticalAlignment(value) = AttrInteger { attrIntegerProperty: 1104, attrIntegerValue: verticalAlignmentValue(value: value) }
 // verticalContentAlignment(value: VerticalAlignment) -> Attr<M>: sets VerticalContentAlignment
 // (CalendarDatePicker, ComboBox, ContentControl, ContentPage, ContentPresenter, DatePicker,
 // DrawerPage, NumericUpDown, TabControl, TextBox, TimePicker).
-fn verticalContentAlignment(value) = AttrText { attrTextProperty: 1107, attrTextValue: verticalAlignmentName(value: value) }
+fn verticalContentAlignment(value) = AttrInteger { attrIntegerProperty: 1107, attrIntegerValue: verticalAlignmentValue(value: value) }
 // visualFlowDirection(value: FlowDirection) -> Attr<M>: sets Visual.FlowDirection (Visual).
-fn visualFlowDirection(value) = AttrText { attrTextProperty: 1121, attrTextValue: flowDirectionName(value: value) }
+fn visualFlowDirection(value) = AttrInteger { attrIntegerProperty: 1121, attrIntegerValue: flowDirectionValue(value: value) }
 // width(value: float) -> Attr<M>: sets Width (ColumnDefinition, Layoutable, TableViewColumn).
 fn width(value) = AttrNumber { attrNumberProperty: 1128, attrNumberValue: value }
 // widthText(value: string) -> Attr<M>: sets Width (ColumnDefinition, Layoutable,
@@ -228,10 +228,10 @@ fn isTextScaleFactorEnabled(value) = AttrBool { attrBoolProperty: 1162, attrBool
 fn backdropEffect(value) = AttrText { attrTextProperty: 1176, attrTextValue: value }
 // backdropEffectBoundsSource(value: BackdropEffectBoundsSource) -> Attr<M>: sets
 // BackdropEffectBoundsSource (Visual).
-fn backdropEffectBoundsSource(value) = AttrText { attrTextProperty: 1177, attrTextValue: backdropEffectBoundsSourceName(value: value) }
+fn backdropEffectBoundsSource(value) = AttrInteger { attrIntegerProperty: 1177, attrIntegerValue: backdropEffectBoundsSourceValue(value: value) }
 // backdropEffectCache(value: BackdropEffectCache) -> Attr<M>: sets BackdropEffectCache
 // (Visual).
-fn backdropEffectCache(value) = AttrText { attrTextProperty: 1178, attrTextValue: backdropEffectCacheName(value: value) }
+fn backdropEffectCache(value) = AttrInteger { attrIntegerProperty: 1178, attrIntegerValue: backdropEffectCacheValue(value: value) }
 // fontVariations(value: string) -> Attr<M>: sets FontVariations (RichTextBlock,
 // TemplatedControl, TextBlock).
 fn fontVariations(value) = AttrText { attrTextProperty: 1179, attrTextValue: value }
@@ -357,22 +357,57 @@ fn onVerticalSnapPointsChanged(message) = AttrOn { attrOnEvent: 101, attrOnMessa
 
 // raiseClickAt(key: int) -> int: raises Click on the control of the element with the key
 // `key`, as the control does.
-fn raiseClickAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 6))
+fn raiseClickAt(key) = {
+    let found = findKey(key: key)
+    let status = toInt(ferro_raise(object: found, event: 6))
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
+    status
+}
 // raiseContextCanceledAt(key: int) -> int: raises ContextCanceled on the control of the
 // element with the key `key`, as the control does.
-fn raiseContextCanceledAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 11))
+fn raiseContextCanceledAt(key) = {
+    let found = findKey(key: key)
+    let status = toInt(ferro_raise(object: found, event: 11))
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
+    status
+}
 // raiseHorizontalSnapPointsChangedAt(key: int) -> int: raises HorizontalSnapPointsChanged on
 // the control of the element with the key `key`, as the control does.
-fn raiseHorizontalSnapPointsChangedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 29))
+fn raiseHorizontalSnapPointsChangedAt(key) = {
+    let found = findKey(key: key)
+    let status = toInt(ferro_raise(object: found, event: 29))
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
+    status
+}
 // raiseIsTextTrimmedChangedAt(key: int) -> int: raises IsTextTrimmedChanged on the control of
 // the element with the key `key`, as the control does.
-fn raiseIsTextTrimmedChangedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 34))
+fn raiseIsTextTrimmedChangedAt(key) = {
+    let found = findKey(key: key)
+    let status = toInt(ferro_raise(object: found, event: 34))
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
+    status
+}
 // raiseLoadedAt(key: int) -> int: raises Loaded on the control of the element with the key
 // `key`, as the control does.
-fn raiseLoadedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 37))
+fn raiseLoadedAt(key) = {
+    let found = findKey(key: key)
+    let status = toInt(ferro_raise(object: found, event: 37))
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
+    status
+}
 // raiseUnloadedAt(key: int) -> int: raises Unloaded on the control of the element with the key
 // `key`, as the control does.
-fn raiseUnloadedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 99))
+fn raiseUnloadedAt(key) = {
+    let found = findKey(key: key)
+    let status = toInt(ferro_raise(object: found, event: 99))
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
+    status
+}
 // raiseVerticalSnapPointsChangedAt(key: int) -> int: raises VerticalSnapPointsChanged on the
 // control of the element with the key `key`, as the control does.
-fn raiseVerticalSnapPointsChangedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 101))
+fn raiseVerticalSnapPointsChangedAt(key) = {
+    let found = findKey(key: key)
+    let status = toInt(ferro_raise(object: found, event: 101))
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
+    status
+}

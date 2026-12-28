@@ -537,11 +537,11 @@ def generate_abi(model, names, selection, header, manifest=None):
         lines += comment(enum["doc"])
         members = [names.member(enum["name"], member) for member in enum["members"]]
         lines.append(f"type {type_name} = " + " | ".join(members))
-        lines.append(f"// {camel(enum['words'])}Name(value: {type_name}) -> string: the name of a member, which"
-                     " the ABI sets by name.")
-        lines.append(f"fn {camel(enum['words'])}Name(value) = match value {{")
+        lines.append(f"// {camel(enum['words'])}Value(value: {type_name}) -> int: the integer value of a member,"
+                     " passed directly to `ferro_set_i64` / `ferro_frame_i64`.")
+        lines.append(f"fn {camel(enum['words'])}Value(value) = match value {{")
         for member, osprey_member in zip(enum["members"], members):
-            lines.append(f"    {osprey_member} => {osprey_string(member['name'])}")
+            lines.append(f"    {osprey_member} => {member['value']}")
         lines.append("}")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
@@ -707,8 +707,8 @@ def generate_objects(model, names, selection):
             lines += signature(name, f"object: int, value: {type_}", "int", f"sets {prop['name']} ({owners}). {doc}")
             if setter_kind.startswith("enum:"):
                 enum = setter_kind[5:]
-                value = f"{camel(names.enums[enum]['words'])}Name(value: value)"
-                call = setter_call("string", "object", prop["id"], value)
+                value = f"{camel(names.enums[enum]['words'])}Value(value: value)"
+                call = setter_call("int", "object", prop["id"], value)
             else:
                 call = setter_call(setter_kind, "object", prop["id"], "value")
             lines.append(f"fn {name}(object, value) = {{")
@@ -839,8 +839,8 @@ def generate_views(model, names, selection):
                 body = f"AttrNumber {{ attrNumberProperty: {prop['id']}, attrNumberValue: value }}"
             elif kind.startswith("enum:"):
                 enum = kind[5:]
-                body = (f"AttrText {{ attrTextProperty: {prop['id']}, "
-                        f"attrTextValue: {camel(names.enums[enum]['words'])}Name(value: value) }}")
+                body = (f"AttrInteger {{ attrIntegerProperty: {prop['id']}, "
+                        f"attrIntegerValue: {camel(names.enums[enum]['words'])}Value(value: value) }}")
             else:
                 body = f"AttrText {{ attrTextProperty: {prop['id']}, attrTextValue: value }}"
             lines.append(f"fn {name}(value) = {body}")
@@ -876,7 +876,12 @@ def generate_views(model, names, selection):
         name = f"raise{pascal(event['words'])}At"
         lines += signature(name, "key: int", "int", f"raises {event['name']} on the control of the element with the"
                            " key `key`, as the control does.")
-        lines.append(f"fn {name}(key) = toInt(ferro_raise(object: findKey(key: key), event: {event['id']}))")
+        lines.append(f"fn {name}(key) = {{")
+        lines.append("    let found = findKey(key: key)")
+        lines.append(f"    let status = toInt(ferro_raise(object: found, event: {event['id']}))")
+        lines.append("    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }")
+        lines.append("    status")
+        lines.append("}")
     return "\n".join(lines).rstrip() + "\n", counts
 
 

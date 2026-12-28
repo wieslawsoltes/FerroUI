@@ -10,7 +10,7 @@
 
 import ferroui::*
 import ferroviews::*
-import ferroobjects::{fontSize as setFontSize, getFontSize, onClick as subscribeClick}
+import ferroobjects::{fontSize as setFontSize, getFontSize, onClick as subscribeClick, orientation as setOrientation}
 
 // Nanoseconds of the monotonic clock of macOS (CLOCK_UPTIME_RAW).
 extern fn clock_gettime_nsec_np(clock: int32) -> int
@@ -30,6 +30,11 @@ fn textOf(i) = match i % 2 {
 fn sizeOf(i) = match i % 2 {
     0 => 12.0
     _ => 13.0
+}
+
+fn orientOf(i) = match i % 2 {
+    0 => OrientationHorizontal
+    _ => OrientationVertical
 }
 
 fn oneText(i) -> Element<Message> = border([], [textBlock([key(1), text(textOf(i))])])
@@ -76,7 +81,8 @@ fn runCase(case, i, object, root) = match case {
         })
         signalsApply()
     }
-    _ => signalReadNumber(root) > 0.0 ? 0 : 1
+    9 => signalReadNumber(root) > 0.0 ? 0 : 1
+    _ => setOrientation(object, orientOf(i))
 }
 
 // The nanoseconds of one operation over one sample.
@@ -122,7 +128,7 @@ fn main() = {
     print("benchmark: the median of 9 samples, nanoseconds per operation\nwrite FontSize (layer 1 setter)           ${median(0, 100000, text, root)} ns\nread FontSize (layer 1 getter)            ${median(1, 100000, text, root)} ns\nraise Click to the one dispatcher         ${median(2, 100000, button, root)} ns\nraise Click through the trampoline        ${median(2, 100000, trampolined, root)} ns\nframe: one text block, its text changes   ${median(3, 100000, text, root)} ns\nframe: 100 text blocks, one changes       ${median(4, 1000, text, root)} ns")
     let _ = ferro_frame_clear(root: root)
     print("frame: 100 memo text blocks, one changes  ${median(5, 1000, text, root)} ns\nthe view of 100 text blocks alone         ${median(6, 1000, text, root)} ns")
-    let _ = signalsInit(256)
+    let _ = signalsInit(1024)
     let first = signalNumber(12.0)
     let _ = signalBind(text, fontSizePropertyId(), first)
     let _ = range(1, 100) |> fold(0, fn(_acc, _n) => signalBind(text, fontSizePropertyId(), signalNumber(12.0)))
@@ -131,4 +137,6 @@ fn main() = {
     let watched = signalNumber(0.0)
     let _ = signalWatch(text, fontSizePropertyId(), watched)
     print("read a watched signal (FontSize)          ${median(9, 100000, text, watched)} ns")
+    let panel = ferro_create(typeId: stackPanelTypeId())
+    print("write Orientation (layer 1 enum setter)   ${median(10, 100000, panel, root)} ns")
 }

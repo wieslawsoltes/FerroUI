@@ -48,7 +48,12 @@ fn script() = {
 }
 
 // The content of a button as text.
-fn textAtContent(key) = "${ferro_get_cstr_or(object: findKey(key), property: contentPropertyId(), fallback: "")}"
+fn textAtContent(key) = {
+    let found = findKey(key)
+    let text = "${ferro_get_cstr_or(object: found, property: contentPropertyId(), fallback: "")}"
+    let _ = if found != 0 { toInt(ferro_release(object: found)) } else { 0 }
+    text
+}
 
 fn dispatch(tag, _sender: int, _arg: int) = {
     handle Arith {
